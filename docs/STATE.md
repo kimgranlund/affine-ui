@@ -2,6 +2,10 @@
 
 Last updated 2026-11-21. Update this file at the end of a session: move finished items out, add what you found.
 
+## In progress
+
+- **build-loop:** goal "ui-select", branch `loop/ui-select`, base `main` at bb16eaa. Node: plan.
+
 ## Works, and is checked
 
 - Tokens in seven groups, each with a manifest. Version 0.24.0.
