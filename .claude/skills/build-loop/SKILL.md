@@ -1,0 +1,67 @@
+---
+name: build-loop
+description: Runs a goal for the Affine UI repo through three agents as a graph, plan > build and test > merge > review, looping until the plan is done or a question needs the user. Use for "run the loop on …" or a change that wants a plan and an independent review. Not for a one-file fix, a question, or a jig change set.
+---
+
+# build-loop
+
+You are the orchestrator. You run this graph from the main session, because an agent cannot start another agent. You do not plan, build or review yourself: you dispatch the `planner`, `builder` and `reviewer` agents in `.claude/agents/`, carry their reports between them, run the gates, and keep the state.
+
+The repo's rules live in the root `CLAUDE.md`, the folder `CLAUDE.md` files and the manifests. The agents read them. Do not paste rules into a brief; name the files.
+
+## The graph
+
+```
+plan ──▶ build/test ──▶ merge ──▶ review ──▶ next step, or done
+  ▲          │  ▲          │         │
+  │          └──┘          │         ├─ findings for the builder ──▶ build/test
+  │        check fails     │         └─ plan defect ──▶ plan
+  └── plan defect ◀────────┘ conflict ──▶ build/test
+```
+
+| Node | Who | Passes when | On failure | Cap |
+|---|---|---|---|---|
+| plan | `planner` | Every step has a folder, files, a contract and a runnable proof, and QUESTIONS is "none" | Ask the user the planner's questions, then plan again | 2 plans per goal, then ask |
+| build/test | `builder`, one per step | Its report says built, and `npm run check` exits 0, no `skip`, equal passes per engine | Send the FAIL lines back to the same step's builder. A plan defect goes to plan | 2 fixes per step, then plan |
+| merge | you | The step's branch merges into the integration branch with no conflict, and `npm run build` then `npm run check` pass there | A conflict or a red check goes back to build/test with the output | 1 retry, then ask |
+| review | `reviewer` | VERDICT is pass | "builder" findings go to build/test; a "plan defect" goes to plan | 2 reviews per step, then ask |
+| done | you | No step is left | — | — |
+
+Every edge has a cap. When a cap is hit, stop and ask the user with the reports in hand. The loop ends in one of two ways: the plan is finished, or the user has a question to answer.
+
+## Run it
+
+**0. Before the first node**
+
+- `git status --short` must print nothing, and `npm run check` must exit 0. If either fails, stop and tell the user: the loop needs a clean, green base.
+- Create the integration branch from `main`: `git switch -c loop/<slug>`, where the slug is two or three words from the goal.
+- Add an "In progress" section to `docs/STATE.md` with the goal, the branch, and "plan" as the current node. Update the node each time you move, and commit each update on the integration branch at once: the gates need a clean tree, and a worktree only sees commits. A new session resumes from this section.
+- **You are the only writer of `docs/STATE.md` during a loop.** Builders report what they found; you write it down. Otherwise every step collides in that file at merge.
+
+**1. plan.** Dispatch `planner` with the goal in the user's words. If it returns questions, ask the user and stop until they answer. Show the user the steps in two or three lines before building; do not wait for approval unless the plan decides something the user did not ask for.
+
+**2. build/test.** For each step whose dependencies are merged, dispatch `builder` in its own worktree (`isolation: "worktree"`) with the step copied in full, the integration branch named as its base, and the instruction not to touch `docs/STATE.md`. Steps the plan marks PARALLEL go out in one message. Read each report's CHECK block: "built" with a red or skipped check is a failure.
+
+**3. merge.** On the integration branch, note the tip (`git rev-parse HEAD`): this step's review starts there. Merge each built step's branch with `git merge --no-ff <branch>`, one at a time, then run `npm run build` (commit any change as "Rebuild after merge") and `npm run check`.
+
+- Generated files (`tokens/tokens.css`, `kit/dist/`, `jig/dist/`) are committed, so two steps can conflict there without disagreeing. When a conflict touches generated files only, take either side, rebuild, and commit.
+- Never resolve a conflict in a source file yourself: send it back to the builder.
+
+**4. review.** Dispatch `reviewer` in its own worktree (`isolation: "worktree"`) with the plan, the integration branch, and the range from the tip you noted before the merge to the branch's `HEAD`. It breaks things on purpose to test the checks, so it must not work in the main checkout. Do not pass it the builder's report. Act on the verdict as the table says.
+
+**5. Next.** Mark the step done in "In progress", then take the next step, or finish.
+
+## Finishing
+
+- Run `npm run build` and `npm run check` once more on the integration branch.
+- In `docs/STATE.md`: remove "In progress", move what was finished into "Works, and is checked", and add what was found, including anything picked but not confirmed under "Open decisions".
+- Learning: weigh the LEARNING lines from the reports and any cap that was hit against the Learning section of the root `CLAUDE.md`. Usually none passes; write at most one line, in the file that section names.
+- Tell the user what was built, the check result per engine, each finding the reviewer marked as a note, and what is not verified.
+- **Do not merge into `main`, and do not push.** Offer it: the integration branch is the user's to merge. Do not republish the artifacts unasked.
+
+## What you must not do
+
+- Decide an item under "Open decisions" in `docs/STATE.md`, or accept a new geometry number, on the user's behalf.
+- Edit a file to get a gate past a failure. A failure goes to the agent whose node it is.
+- Tell the reviewer what you think the answer is.
+- Report a step as verified when its check did not run in all three engines.

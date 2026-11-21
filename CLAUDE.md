@@ -33,6 +33,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `jig/` | The tuning panel, as a source file and a build | `jig/CLAUDE.md` |
 | `demo/` | A page that uses the kit as an app would | `demo/CLAUDE.md` |
 | `scripts/` | build, check, serve | `scripts/CLAUDE.md` |
+| `.claude/` | Three agents (planner, builder, reviewer) and the `build-loop` skill that runs them as a graph | `.claude/CLAUDE.md` |
 | `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why) | — |
 
 To find what exists, read a registry, not the folders:
@@ -51,6 +52,20 @@ A manifest is the contract. To use a component or a token, read its manifest, no
 - **Add to the registry** when you add a component or a token group.
 - **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.
+
+## Learning
+
+These files are the repo's only memory; git holds the history. Write a learning down only when all four hold:
+
+1. **It cost something:** a failed check, a blocking review finding, a hit cap, or a correction from the user.
+2. **A fresh agent would repeat it:** no entry file says it, and no manifest or check message would have told it in time.
+3. **It is about a kind of work, not this task:** it reads without the incident.
+4. **It changes an action:** one line, "when X, do Y, because Z".
+
+- **Where:** the narrowest file every affected agent reads, where the cause is defined, not where it showed. A folder's `CLAUDE.md` first (Consume or Author), an agent file for how a role works, this file last and then only as a pointer.
+- **Not learnings:** where work stands (`docs/STATE.md`), an open decision (ask the user), anything the code or a check now prevents.
+- **Budget:** 60 non-blank lines per entry file, 70 words per line; `npm run check` fails past either. Sharpen an existing line before adding one; at the budget, delete or merge one first. Delete a line when a check enforces it, when what it names is gone, or when you follow it and find it wrong.
+- **When:** once, at the end of a session, with the `docs/STATE.md` update, and at most one line; the commit message says what happened. Most sessions add none. In the build-loop only the orchestrator writes.
 
 ## Current state
 

@@ -68,6 +68,64 @@ if (kit) {
   check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(kit), 'jig/dist/jig.html is current', 'run `npm run build`');
 }
 
+// ---- agents: the three roles and the loop that runs them point at things that exist ----
+section('agents');
+{
+  const exists = (path) => readFile(at(path)).then(() => true, () => readdir(at(path)).then(() => true, () => false));
+  const scripts = Object.keys(JSON.parse(await read('package.json')).scripts);
+  const roles = { planner: false, builder: true, reviewer: false };   // may it edit?
+  const found = (await readdir(at('.claude/agents')).catch(() => [])).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
+  check(same(found, Object.keys(roles)), '.claude/agents holds planner, builder and reviewer', diff(found, Object.keys(roles)));
+  const skill = await read('.claude/skills/build-loop/SKILL.md').catch(() => '');
+  check(Object.keys(roles).every((r) => skill.includes('`' + r + '`')) && /^name: build-loop$/m.test(skill), '.claude/skills/build-loop names its three agents');
+  const models = {};
+  const texts = { '.claude/skills/build-loop/SKILL.md': skill, '.claude/CLAUDE.md': await read('.claude/CLAUDE.md').catch(() => '') };
+  for (const [role, edits] of Object.entries(roles)) {
+    const text = texts[`.claude/agents/${role}.md`] = await read('.claude/agents', role + '.md').catch(() => '');
+    const head = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
+    const tools = (/^tools: (.+)$/m.exec(head)?.[1] ?? '').split(/,\s*/);
+    const problems = [];
+    if (!new RegExp(`^name: ${role}$`, 'm').test(head)) problems.push('name is not ' + role);
+    if (!/^description: .{40,}$/m.test(head)) problems.push('no description');
+    if (edits !== tools.some((t) => t === 'Edit' || t === 'Write')) problems.push(edits ? 'cannot edit' : 'is read-only but lists Edit or Write');
+    models[role] = /^model: (\w+)$/m.exec(head)?.[1] ?? 'inherit';
+    if (!['inherit', 'haiku', 'sonnet', 'opus', 'fable'].includes(models[role])) problems.push(`model ${models[role]} is not an alias`);
+    const effort = /^effort: (.*)$/m.exec(head)?.[1];
+    if (effort !== undefined && !['low', 'medium', 'high', 'xhigh', 'max'].includes(effort)) problems.push(`effort ${effort} is not a level`);
+    if (!/^```\n[A-Z]+ /m.test(text)) problems.push('no report block');
+    check(!problems.length, `.claude/agents/${role}.md: front matter, tools and a report block`, problems.join('; '));
+  }
+  check(models.reviewer !== 'inherit' && models.reviewer !== models.builder, '.claude/agents: the reviewer is pinned to a model other than the builder\'s', `builder is ${models.builder}, reviewer is ${models.reviewer}`);
+  for (const [file, text] of Object.entries(texts)) {
+    const missing = [];
+    for (const [, ref] of text.matchAll(/`([^`\n]+)`/g)) {
+      const script = /^npm run ([\w:-]+)/.exec(ref)?.[1];
+      if (script) { if (!scripts.includes(script)) missing.push(ref); continue; }
+      if (/^[\w.\/-]+(\/|\.(md|ts|mjs|js|css|html|json))$/.test(ref) && !(await exists(ref)) && !(await exists('.claude/' + ref))) missing.push(ref);
+    }
+    check(!missing.length, `${file}: every file and script it names exists`, 'missing: ' + missing.join(', '));
+  }
+}
+
+// ---- entry files: each stays inside the budget the root CLAUDE.md states ----
+section('entry files');
+{
+  const budget = /(\d+) non-blank lines per entry file, (\d+) words per line/.exec(await read('CLAUDE.md'));
+  check(!!budget, 'CLAUDE.md states the budget for entry files', 'the Learning section must say "N non-blank lines per entry file, M words per line"');
+  const [maxLines, maxWords] = budget ? [+budget[1], +budget[2]] : [0, 0];
+  const dirs = (await readdir(root, { withFileTypes: true })).filter((d) => d.isDirectory() && !['node_modules', '.git'].includes(d.name)).map((d) => d.name);
+  const files = ['CLAUDE.md', ...dirs.map((d) => `${d}/CLAUDE.md`), ...(await readdir(at('.claude/agents')).catch(() => [])).map((f) => `.claude/agents/${f}`)];
+  for (const s of await readdir(at('.claude/skills')).catch(() => [])) files.push(`.claude/skills/${s}/SKILL.md`);
+  for (const file of files) {
+    const text = await read(file).catch(() => null);
+    if (text === null) continue;
+    const lines = text.split('\n').filter((l) => l.trim());
+    const long = lines.filter((l) => l.trim().split(/\s+/).length > maxWords);
+    check(lines.length <= maxLines && !long.length, `${file}: ${lines.length} of ${maxLines} lines`,
+      lines.length > maxLines ? `${lines.length - maxLines} over: delete or merge a line before adding one (CLAUDE.md, Learning)` : `${long.length} line(s) over ${maxWords} words, starting "${long[0]?.trim().slice(0, 50)}"`);
+  }
+}
+
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
 if (!process.argv.includes('--static')) {
   section('browser');

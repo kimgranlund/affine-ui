@@ -8,13 +8,17 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 - Kit: signals, templates, context, `UIElement`, `UIFormElement`, and 16 components.
 - Jig: canvas and panel built from the kit; tokens and kit inlined by the build.
 - Form layouts: `ui-field-group` titles a set of fields and hands its label layout (stacked, inline, hidden) to each `ui-field` (decision D19). No token was added.
-- `npm run check`: 170 checks pass: 29 static, and 47 in each of Chromium 159, Firefox 159 and WebKit 27.2 (Playwright 1.65.1), first run in all three on 2026-11-21.
+- Git: the folder is a repository since 2026-11-21, on `main`, with one baseline commit. No remote.
+- Agents: `planner`, `builder` and `reviewer` in `.claude/agents/`, and the `build-loop` skill that runs them as plan > build/test > merge > review (see `.claude/CLAUDE.md`). Models and effort are pinned: planner opus high, builder sonnet medium, reviewer fable high. `check` verifies their front matter, tools and every file and script they name.
+- Learning: the root `CLAUDE.md` says what counts as a learning, where it goes, and the budget (60 non-blank lines per entry file, 70 words per line). `check` enforces the budget on every `CLAUDE.md`, agent and skill file. Tightest now: `kit/CLAUDE.md` at 57 lines, the root at 53.
+- `npm run check`: 193 checks pass: 52 static, and 47 in each of Chromium 159, Firefox 159 and WebKit 27.2 (Playwright 1.65.1), first run in all three on 2026-11-21.
 - Firefox needed two fixes (decision D18): the page line height moved from the root to `body`, and the jig's tier previews set theirs on their children. `check` now fails if a scope in the jig loses its tokens.
 
 ## Not verified
 
 - **Firefox and WebKit by eye, and on older versions.** `check` passes in both and control heights in the demo and jig equal Chromium's, but nobody has looked at the pages there. Only the current engines ran; the floor (Chrome 125, Safari 17.4, Firefox 128, for `:state()`, `@property` and constructable stylesheets) is untested.
 - **The demo in `check`.** `check` never loads `demo/`; it was compared across engines by hand once.
+- **The build-loop, end to end.** The agents and the skill are written and their references are checked, but the loop has not been run on a real goal: worktree builders, merges into `loop/<slug>` and the caps are untested.
 - **Screen readers.** Roles and names are asserted in tests; nothing was listened to.
 - **Colour contrast.** Not machine-checked.
 - **Tier multipliers** (Content ×1.5, Brand ×2) were judged on three small examples, not on real pages.
