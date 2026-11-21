@@ -1,0 +1,19 @@
+/* Space tiers: Product, Content and Brand. A tier sets the text size and multiplies the space around content.
+   Source of truth for this group. Manifest: tiers.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+:root {
+  --tier-content: 1.5;
+  --tier-brand: 2;
+  --tier-content-text: 2px;  /* a content page sets its text this much larger than product */
+  --tier-brand-text: 4px;  /* a brand page sets its text this much larger than product */
+  --tier: 1;  /* the product tier */
+}
+
+:root, .scope, ui-tier {
+  --tier-inner: max(1, calc(var(--tier) / 2));  /* a tier at half strength, for inside a surface */
+}
+
+/* rules */
+.tier-product, ui-tier { --tier: 1; }
+.tier-content, ui-tier[tier="content"] { --tier: var(--tier-content); font-size: calc(1em + var(--tier-content-text)); }
+.tier-brand, ui-tier[tier="brand"] { --tier: var(--tier-brand); font-size: calc(1em + var(--tier-brand-text)); }
+ui-tier { display: block; }

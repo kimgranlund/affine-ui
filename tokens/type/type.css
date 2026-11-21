@@ -1,0 +1,43 @@
+/* Type: Six roles, each a line in F, in sm, md and lg. sm and lg are the same scale read at smaller and larger text.
+   Source of truth for this group. Manifest: type.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+:root {
+  --title-step: 2px;  /* a card or dialog title is the body size plus this */
+  --label-step: -2px;  /* labels, help text and text in nested controls are the body size plus this */
+  --subheading-offset: -2px;  /* sub-heading = S + this */
+  --heading-offset: 0px;  /* heading = S + this */
+  --display-offset: -10px;  /* display = tier * (2 * S + this): the one role a tier multiplies */
+  --type-step: 2px;  /* sm is the whole scale at text this much smaller, lg at text this much larger */
+  --role-gap: 2px;  /* from title up, a role is never closer than this to the role below (display: twice this) */
+  --text-floor: 9px;  /* no text is set smaller than this */
+}
+
+:root, .scope, ui-tier {
+  --leading: calc(var(--slot) - var(--F));  /* line height = size + leading */
+  --f-sm: calc(var(--F) - var(--type-step));
+  --s-sm: calc(var(--slot-slope) * var(--f-sm) + var(--slot-offset));
+  --text-label-sm: max(calc(var(--f-sm) + var(--label-step)), var(--text-floor));
+  --text-body-sm: max(var(--f-sm), var(--text-floor));
+  --text-title-sm: max(calc(var(--f-sm) + var(--title-step)), calc(var(--text-body-sm) + var(--role-gap)));
+  --text-subheading-sm: max(calc(var(--s-sm) + var(--subheading-offset)), calc(var(--text-title-sm) + var(--role-gap)));
+  --text-heading-sm: max(calc(var(--s-sm) + var(--heading-offset)), calc(var(--text-subheading-sm) + var(--role-gap)));
+  --text-display-sm: max(calc(var(--tier) * (2 * var(--s-sm) + var(--display-offset))), calc(var(--text-heading-sm) + 2 * var(--role-gap)));
+  --f-md: var(--F);
+  --s-md: calc(var(--slot-slope) * var(--f-md) + var(--slot-offset));
+  --text-label: max(calc(var(--f-md) + var(--label-step)), var(--text-floor));
+  --text-body: max(var(--f-md), var(--text-floor));
+  --text-title: max(calc(var(--f-md) + var(--title-step)), calc(var(--text-body) + var(--role-gap)));
+  --text-subheading: max(calc(var(--s-md) + var(--subheading-offset)), calc(var(--text-title) + var(--role-gap)));
+  --text-heading: max(calc(var(--s-md) + var(--heading-offset)), calc(var(--text-subheading) + var(--role-gap)));
+  --text-display: max(calc(var(--tier) * (2 * var(--s-md) + var(--display-offset))), calc(var(--text-heading) + 2 * var(--role-gap)));
+  --f-lg: calc(var(--F) + var(--type-step));
+  --s-lg: calc(var(--slot-slope) * var(--f-lg) + var(--slot-offset));
+  --text-label-lg: max(calc(var(--f-lg) + var(--label-step)), var(--text-floor));
+  --text-body-lg: max(var(--f-lg), var(--text-floor));
+  --text-title-lg: max(calc(var(--f-lg) + var(--title-step)), calc(var(--text-body-lg) + var(--role-gap)));
+  --text-subheading-lg: max(calc(var(--s-lg) + var(--subheading-offset)), calc(var(--text-title-lg) + var(--role-gap)));
+  --text-heading-lg: max(calc(var(--s-lg) + var(--heading-offset)), calc(var(--text-subheading-lg) + var(--role-gap)));
+  --text-display-lg: max(calc(var(--tier) * (2 * var(--s-lg) + var(--display-offset))), calc(var(--text-heading-lg) + 2 * var(--role-gap)));
+  --line-label: calc(var(--text-label) + var(--leading));
+  --line-body: calc(var(--text-body) + var(--leading));
+  --line-title: calc(var(--text-title) + var(--leading));
+}

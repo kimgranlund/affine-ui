@@ -1,0 +1,12 @@
+/** Every token group, in load order. Add a group here when you add its folder; `npm run check` fails on a folder that is missing. */
+import control from './control/control.manifest.ts';
+import radius from './radius/radius.manifest.ts';
+import type from './type/type.manifest.ts';
+import small from './small/small.manifest.ts';
+import levels from './levels/levels.manifest.ts';
+import tiers from './tiers/tiers.manifest.ts';
+import color from './color/color.manifest.ts';
+
+export const tokenGroups = [control, radius, type, small, levels, tiers, color];
+
+export default tokenGroups;

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affine UI components</title>
+<link rel="stylesheet" href="../tokens/tokens.css">
+<style>
+  body { margin: 0; }
+  main { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--page-margin); max-width: 60em; margin: 0 auto; }
+  section { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
+  header p, section > p { margin: 0; color: var(--color-muted); max-width: 44em; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: var(--surface-padding); align-items: start; }
+  pre { margin: 0; padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-line); border-radius: var(--control-radius);
+        background: var(--color-bench); font: var(--text-label)/1.5 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre; }
+  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(16em, 1fr)); gap: var(--surface-padding); align-items: start; }
+  .col { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
+  .frame { border: var(--border) dashed var(--color-line); border-radius: var(--surface-radius); padding: var(--page-margin); display: flex; flex-direction: column; gap: var(--page-margin); }
+  ui-tier.frame { display: flex; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="ty t-label t-kicker">Affine UI</span>
+    <h1 class="ty t-heading">Web components for the affine geometry system</h1>
+    <p>Every element on this page is a custom element grown from <code>UIElement</code> or <code>UIFormElement</code>. Sizes come from the font size of the scope they sit in. There is no build step and no dependency.</p>
+  </header>
+
+  <section>
+    <h2 class="ty t-subheading">A real form</h2>
+    <p>These controls are form-associated: the browser submits, validates and resets them. Submit it empty to see the field show its control's message. Tab through it: the radio group is one stop, and arrows move inside it.</p>
+    <div class="two">
+      <form id="signup">
+        <ui-card heading="Invite a teammate">
+          <p slot="description">They get an email with a link that lasts seven days.</p>
+          <ui-stack>
+            <ui-field label="Work email" help="We only use it to send the invite.">
+              <ui-input name="email" type="email" placeholder="name@company.com" required autocomplete="off"><ui-icon slot="start" name="user"></ui-icon></ui-input>
+            </ui-field>
+            <ui-field label="Team">
+              <ui-input name="team" placeholder="Find a team" value="Design"><ui-icon slot="start" name="search"></ui-icon></ui-input>
+            </ui-field>
+            <ui-radio-group name="role" value="member" aria-label="Role">
+              <ui-radio value="member">Member</ui-radio>
+              <ui-radio value="admin">Admin</ui-radio>
+              <ui-radio value="owner">Owner</ui-radio>
+            </ui-radio-group>
+            <ui-checkbox name="updates" checked>Email me when they join</ui-checkbox>
+            <ui-switch name="public">Show them in the public directory</ui-switch>
+          </ui-stack>
+          <ui-button slot="actions" variant="primary" type="submit"><ui-icon slot="start" name="plus"></ui-icon>Send invite</ui-button>
+          <ui-button slot="actions" type="reset">Reset</ui-button>
+        </ui-card>
+      </form>
+      <pre id="out" aria-live="polite"></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="ty t-subheading">Form layouts</h2>
+    <p>A <code>&lt;ui-field-group&gt;</code> titles a set of fields and sets where their labels go: <code>layout="inline"</code> puts them beside the controls, <code>layout="hidden"</code> shows none and leaves the name to the placeholder, or to a leading icon as well. Hidden labels suit short, familiar forms: once a value is typed, nothing on screen names the field. The choice fields here are text inputs standing in for a select, which the kit does not have yet.</p>
+    <div class="three">
+      <div class="col"><span class="ty t-label t-kicker">Inline labels</span>
+      <form onsubmit="event.preventDefault()">
+        <ui-stack gap="surface">
+          <ui-field-group heading="Deployment" layout="inline">
+            <ui-field label="Environment"><ui-input name="environment" placeholder="Choose"></ui-input></ui-field>
+            <ui-field label="Region"><ui-input name="region" placeholder="Choose"></ui-input></ui-field>
+          </ui-field-group>
+          <ui-field-group heading="Alerts" layout="inline">
+            <ui-field label="Channel"><ui-input name="channel" placeholder="Choose"></ui-input></ui-field>
+            <ui-field label="Owner"><ui-input name="owner" placeholder="Choose"></ui-input></ui-field>
+          </ui-field-group>
+          <ui-field-group heading="Sign in" layout="inline">
+            <ui-field label="Username"><ui-input name="username" placeholder="Username"></ui-input></ui-field>
+            <ui-field label="Password"><ui-input name="password" type="password" placeholder="Password"></ui-input></ui-field>
+          </ui-field-group>
+          <ui-field-group layout="inline">
+            <ui-field><div class="bar"><ui-button variant="primary" type="submit">Submit</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>
+          </ui-field-group>
+        </ui-stack>
+      </form>
+      </div>
+      <div class="col"><span class="ty t-label t-kicker">No visible labels</span>
+      <form onsubmit="event.preventDefault()">
+        <ui-stack gap="surface">
+          <ui-field-group heading="Deployment" layout="hidden">
+            <ui-field label="Environment"><ui-input name="environment" placeholder="Environment"></ui-input></ui-field>
+            <ui-field label="Region"><ui-input name="region" placeholder="Region"></ui-input></ui-field>
+          </ui-field-group>
+          <ui-field-group heading="Alerts" layout="hidden">
+            <ui-field label="Channel"><ui-input name="channel" placeholder="Channel"></ui-input></ui-field>
+            <ui-field label="Owner"><ui-input name="owner" placeholder="Owner"></ui-input></ui-field>
+          </ui-field-group>
+          <ui-field-group heading="Sign in" layout="hidden">
+            <ui-field label="Username"><ui-input name="username" placeholder="Username"></ui-input></ui-field>
+            <ui-field label="Password"><ui-input name="password" type="password" placeholder="Password"></ui-input></ui-field>
+          </ui-field-group>
+          <ui-field-group layout="hidden">
+            <ui-field><div class="bar"><ui-button variant="primary" type="submit">Submit</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>
+          </ui-field-group>
+        </ui-stack>
+      </form>
+      </div>
+      <div class="col"><span class="ty t-label t-kicker">Icon, no visible label</span>
+      <form onsubmit="event.preventDefault()">
+        <ui-stack gap="surface">
+          <ui-field-group heading="Deployment" layout="hidden">
+            <ui-field label="Environment"><ui-input name="environment" placeholder="Choose"><ui-icon slot="start" name="house"></ui-icon></ui-input></ui-field>
+            <ui-field label="Region"><ui-input name="region" placeholder="Choose"><ui-icon slot="start" name="search"></ui-icon></ui-input></ui-field>
+          </ui-field-group>
+          <ui-field-group heading="Alerts" layout="hidden">
+            <ui-field label="Channel"><ui-input name="channel" placeholder="Choose"><ui-icon slot="start" name="bell"></ui-icon></ui-input></ui-field>
+            <ui-field label="Owner"><ui-input name="owner" placeholder="Choose"><ui-icon slot="start" name="user"></ui-icon></ui-input></ui-field>
+          </ui-field-group>
+          <ui-field-group heading="Sign in" layout="hidden">
+            <ui-field label="Username"><ui-input name="username" placeholder="Username"><ui-icon slot="start" name="user"></ui-icon></ui-input></ui-field>
+            <ui-field label="Password"><ui-input name="password" type="password" placeholder="Password"><ui-icon slot="start" name="check"></ui-icon></ui-input></ui-field>
+          </ui-field-group>
+          <ui-field-group layout="hidden">
+            <ui-field><div class="bar"><ui-button variant="primary" type="submit">Submit</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>
+          </ui-field-group>
+        </ui-stack>
+      </form>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="ty t-subheading">One number sets the size</h2>
+    <p>The box below has the class <code>scope</code> and a font size. Nothing else is set: height is 4F − 26, the slot 2F − 8, the corner F − 6.</p>
+    <div class="bar"><span id="size-label">Font size</span><ui-slider id="size" min="10" max="22" value="14" label="Font size"></ui-slider><span id="size-out"></span></div>
+    <div class="scope bar" id="scope" style="font-size:14px">
+      <ui-button variant="primary"><ui-icon slot="start" name="plus"></ui-icon>New member</ui-button>
+      <ui-button>Cancel</ui-button>
+      <ui-button aria-label="Download"><ui-icon slot="start" name="download"></ui-icon></ui-button>
+      <ui-input placeholder="Search" style="width:14em"><ui-icon slot="start" name="search"></ui-icon></ui-input>
+      <ui-checkbox checked>Remember</ui-checkbox>
+      <ui-switch checked>Alerts</ui-switch>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="ty t-subheading">Tiers, and a provider</h2>
+    <p><code>&lt;ui-tier&gt;</code> sets the text size and the space for a kind of page, and provides its tier as context. The note inside reads it without knowing where it comes from.</p>
+    <ui-radio-group id="tier-pick" value="product" aria-label="Tier" style="flex-direction:row;gap:var(--row-gap)">
+      <ui-radio value="product">Product</ui-radio><ui-radio value="content">Content</ui-radio><ui-radio value="brand">Brand</ui-radio>
+    </ui-radio-group>
+    <ui-tier id="tier" class="frame">
+      <div><span class="ty t-label t-kicker">Workspace</span><span class="ty t-heading">Team settings</span><span class="ty t-body t-subtitle">Manage who is on the team.</span></div>
+      <ui-card heading="Invite by link">
+        <p slot="description">Share one link with the whole team.</p>
+        <ui-input placeholder="Work email"><ui-icon slot="start" name="user"></ui-icon></ui-input>
+        <demo-tier-note></demo-tier-note>
+        <ui-button slot="actions" variant="primary">Create link</ui-button>
+      </ui-card>
+    </ui-tier>
+  </section>
+
+  <section>
+    <h2 class="ty t-subheading">Grow your own</h2>
+    <p>This rating is 25 lines on top of <code>UIFormElement</code>. It was not written for this kit: it submits under its name, is required, resets, and takes arrow keys because the base and the platform do that work.</p>
+    <div class="two">
+      <form id="rate" class="bar" onsubmit="event.preventDefault(); this.querySelector('output').textContent = 'Submitted rating=' + new FormData(this).get('rating')">
+        <demo-rating name="rating" required aria-label="Rating"></demo-rating>
+        <ui-button type="submit">Rate</ui-button>
+        <output></output>
+      </form>
+<pre>class DemoRating extends UIFormElement {
+  static props = { max: { type: Number, default: 5 } };
+  static styles = css`button.on { background: var(--color-accent) }`;
+
+  pick(n) { this.value = String(n); }
+  problem() {
+    return this.required &amp;&amp; !this.value
+      ? { flags: { valueMissing: true }, message: 'Please pick a rating.' }
+      : null;
+  }
+  render() {
+    const stars = Array.from({ length: this.max }, (_, i) =&gt; i + 1);
+    return html`${repeat(stars, (n) =&gt; n, (n) =&gt; html`
+      &lt;button class=${() =&gt; (this.value &gt;= n ? 'on' : '')}
+              @click=${() =&gt; this.pick(n)}&gt;&lt;/button&gt;`)}`;
+  }
+}
+define('demo-rating', DemoRating);</pre>
+    </div>
+  </section>
+</main>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run build)",
+      "Bash(npm run check)",
+      "Bash(npm run check:static)",
+      "Bash(node scripts/build.mjs)",
+      "Bash(node scripts/check.mjs:*)"
+    ],
+    "deny": [
+      "Read(./kit/dist/**)",
+      "Read(./jig/dist/**)",
+      "Edit(./kit/dist/**)",
+      "Edit(./jig/dist/**)",
+      "Edit(./tokens/tokens.css)"
+    ]
+  }
+}

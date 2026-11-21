@@ -1,0 +1,55 @@
+# tokens/
+
+The system itself. Everything else in the repo reads these values.
+
+```
+registry.ts                every group, in load order
+manifest.ts                the shape of a group manifest
+<group>/<group>.css        SOURCE: the group's constants and derived tokens
+<group>/<group>.manifest.ts   the group's contract: each token, its formula, its line in F, its rules
+tokens.css                 GENERATED: every group concatenated. Never edit.
+```
+
+Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `color`. The geometry is explained in `docs/model.md`.
+
+## Consume
+
+- A page links `tokens/tokens.css` once. Components then work anywhere on it.
+- **Resize a region:** give an element the class `scope` and a font size. Every derived token re-resolves for it.
+- **Set a kind of page:** wrap it in `<ui-tier tier="content">` (or `brand`), or add `class="scope tier-content"`.
+- **Read derived tokens only** (`--control-height`, `--slot`, `--margin`, `--inset`, `--gutter`, `--control-radius`, `--surface-padding`, …). Never a constant (`--slot-slope`), and never a length literal.
+- Distances are measured from the outer edge. Padding is the distance minus `--border`: `padding: calc(var(--surface-padding) - var(--border))`.
+- To find a token: open the group's manifest. `line` gives its value as a line in F at the defaults (`--control-height` is `4F - 26`).
+
+## Author
+
+A group stylesheet has exactly this shape, and `scripts/lib.mjs` parses it, so keep it:
+
+```css
+:root {                       /* constants: literals, declared once */
+  --name: value;  /* note */
+}
+
+:root, .scope, ui-tier {      /* derived: calc() over constants and other derived tokens */
+  --name: calc(...);
+}
+
+/* rules */                   /* optional: selectors of this group, after this exact comment */
+```
+
+**Change a constant**
+1. Edit the value in `<group>/<group>.css`.
+2. Edit the same `default` in `<group>/<group>.manifest.ts`, and any `line` it changes.
+3. `npm run build && npm run check`. The jig's rules run in the check: a failing rule means the value breaks the system, not that the rule needs loosening.
+4. Record why in `docs/decisions.md`.
+
+**Add a derived token:** add it to the derived block and to `derived` in the manifest with its `formula` copied exactly. Give `line` when it is a single line in F.
+
+**Add a group:** make `tokens/<id>/<id>.css` and `<id>.manifest.ts` (copy `radius/`, the smallest), then add it to `registry.ts`.
+
+Rules for a new value:
+- A token is a line `a·F + b`. It is whole at every whole font size exactly when `a` and `b` are integers. Check the two numbers; do not sample sizes.
+- A rule comparing two lines holds across the range when it holds at both ends (10px and 22px). A floor or cap adds the size where it starts.
+- **No token-driven `line-height` on an element that declares `--F`** (the root, `.scope`, `ui-tier`). Firefox reads `line-height: var(--line-body)` there as a cycle through the registered `--F` and voids the tokens that line height reads, and everything built on them. Put it on `body` or on the children. A literal or an `em` value is fine.
+- A constant the jig should tune also needs a dial: see `jig/CLAUDE.md`.
+- `color` is not geometry. It is left out of the jig build, and its contrast is not machine-checked yet.

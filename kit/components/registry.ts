@@ -1,0 +1,38 @@
+/** Every component of the kit. Add a component here when you add its folder; `npm run check` fails on a folder that is missing. */
+import iconManifest from './icon/icon.manifest.ts';
+import buttonManifest from './button/button.manifest.ts';
+import fieldManifest from './field/field.manifest.ts';
+import fieldGroupManifest from './field-group/field-group.manifest.ts';
+import inputManifest from './input/input.manifest.ts';
+import numberManifest from './number/number.manifest.ts';
+import textareaManifest from './textarea/textarea.manifest.ts';
+import sliderManifest from './slider/slider.manifest.ts';
+import checkboxManifest from './checkbox/checkbox.manifest.ts';
+import switchManifest from './switch/switch.manifest.ts';
+import radioGroupManifest from './radio-group/radio-group.manifest.ts';
+import radioManifest from './radio/radio.manifest.ts';
+import stackManifest from './stack/stack.manifest.ts';
+import cardManifest from './card/card.manifest.ts';
+import joinManifest from './join/join.manifest.ts';
+import tierManifest from './tier/tier.manifest.ts';
+
+export const components = [
+  iconManifest,
+  buttonManifest,
+  fieldManifest,
+  fieldGroupManifest,
+  inputManifest,
+  numberManifest,
+  textareaManifest,
+  sliderManifest,
+  checkboxManifest,
+  switchManifest,
+  radioGroupManifest,
+  radioManifest,
+  stackManifest,
+  cardManifest,
+  joinManifest,
+  tierManifest,
+];
+
+export default components;

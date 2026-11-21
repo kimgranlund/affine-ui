@@ -1,0 +1,317 @@
+// Browser tests. Open test/index.html through a server, or run `npm test`. Results land on window.results.
+import { signal, computed, settled, html, render, repeat, createContext, UIElement, UIFormElement, css, define } from '../core/index.js';
+import '../components/index.js';
+import { registerIcons, phosphor, TierContext } from '../components/index.js';
+
+registerIcons(phosphor);
+const stage = document.getElementById('stage');
+const results = [];
+const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
+const test = async (name, fn) => {
+  stage.replaceChildren();
+  try { await fn(); results.push({ name, ok: true }); } catch (error) { results.push({ name, ok: false, error: String(error.message ?? error) }); }
+};
+const mount = async (markup) => { stage.innerHTML = markup; await settled(); await settled(); return stage.firstElementChild; };
+const px = (el, prop) => Math.round(parseFloat(getComputedStyle(el)[prop]) * 100) / 100;
+
+// ---- templates ----
+await test('html: every kind of hole, written once and updated in place', async () => {
+  let clicks = 0;
+  const view = (label, off, cls) => html`<button class="b ${cls}" ?disabled=${off} .title=${label} data-x=${null} @click=${() => clicks++}>${label}</button>`;
+  render(view('Save', false, 'one'), stage);
+  const button = stage.querySelector('button');
+  eq([button.className, button.disabled, button.title, button.textContent, button.hasAttribute('data-x')], ['b one', false, 'Save', 'Save', false], 'first render');
+  button.click();
+  render(view('Saved', true, 'two'), stage);
+  eq(stage.querySelector('button') === button, true, 'the node is reused');
+  eq([button.className, button.disabled, button.title, button.textContent, clicks], ['b two', true, 'Saved', 'Saved', 1], 'second render');
+});
+
+await test('html: a signal in a hole updates that hole alone, and text is never parsed as HTML', async () => {
+  const name = signal('<b>Ada</b>'), on = signal(false);
+  let renders = 0;
+  const view = () => { renders++; return html`<p class=${() => (on.value ? 'on' : 'off')}>Hello ${name}</p>`; };
+  render(view(), stage);
+  const p = stage.querySelector('p');
+  eq([p.textContent, p.children.length, p.className], ['Hello <b>Ada</b>', 0, 'off'], 'first');
+  name.value = 'Grace'; on.value = true;
+  await settled();
+  eq([p.textContent, p.className, renders], ['Hello Grace', 'on', 1], 'after the signals changed');
+});
+
+await test('html: nested templates, conditionals, lists and keyed lists keep their nodes', async () => {
+  const items = signal([{ id: 1, t: 'a' }, { id: 2, t: 'b' }, { id: 3, t: 'c' }]);
+  const show = signal(true);
+  render(html`<ul>${() => repeat(items.value, (i) => i.id, (i) => html`<li>${i.t}</li>`)}</ul>${() => (show.value ? html`<em>yes</em>` : null)}${[1, 2].map((n) => html`<i>${n}</i>`)}`, stage);
+  const [a, b, c] = stage.querySelectorAll('li');
+  eq([stage.querySelectorAll('li').length, !!stage.querySelector('em'), stage.querySelectorAll('i').length], [3, true, 2], 'first');
+  items.value = [{ id: 3, t: 'c' }, { id: 1, t: 'A' }];
+  show.value = false;
+  await settled();
+  const after = [...stage.querySelectorAll('li')];
+  eq([after.length, after[0] === c, after[1] === a, after[1].textContent, b.isConnected, !!stage.querySelector('em')], [2, true, true, 'A', false, false], 'after reorder');
+});
+
+await test('html: an element hole runs once and its cleanup runs on removal', async () => {
+  const log = [];
+  const dispose = render(html`<div ${(el) => { log.push('in ' + el.localName); return () => log.push('out'); }}></div>`, stage);
+  dispose();
+  eq([log, stage.childNodes.length], [['in div', 'out'], 0], 'ref');
+});
+
+// ---- UIElement ----
+class TCounter extends UIElement {
+  static props = { count: { type: Number, default: 0 }, tone: { type: String, values: ['plain', 'loud'], default: 'plain' }, open: Boolean, data: Object };
+  static styles = css`:host { display: inline-block; }`;
+  log = [];
+  connected() { this.log.push('connected'); this.listen(this, 'click', () => this.count++); }
+  disconnected() { this.log.push('disconnected'); }
+  changed(name, value, before) { this.log.push(`${name}:${before}>${value}`); }
+  rendered(first) { this.log.push(first ? 'rendered first' : 'rendered'); }
+  render() { return html`<span>${this.count}</span>`; }
+}
+define('t-counter', TCounter);
+
+await test('UIElement: props are signals with attributes; defaults are not written; enums and numbers parse', async () => {
+  const el = await mount('<t-counter count="2" tone="nope" open></t-counter>');
+  eq([el.count, el.tone, el.open, el.getAttribute('tone')], [2, 'plain', true, 'nope'], 'from attributes');
+  el.count = 5; el.tone = 'loud'; el.open = false;
+  eq([el.getAttribute('count'), el.getAttribute('tone'), el.hasAttribute('open')], ['5', 'loud', false], 'reflected');
+  el.count = 0;
+  eq(el.hasAttribute('count'), false, 'the default removes the attribute');
+  el.data = { a: 1 };
+  eq([el.data, el.hasAttribute('data')], [{ a: 1 }, false], 'an Object prop is property-only');
+});
+
+await test('UIElement: lifecycle order, render on change, and everything stops on disconnect', async () => {
+  const el = await mount('<t-counter></t-counter>');
+  eq(el.log, ['connected', 'rendered first'], 'connect');
+  el.click(); el.click();
+  eq(el.count, 2, 'listener');
+  await el.updated;
+  eq([el.shadowRoot.querySelector('span').textContent, el.log.at(-1)], ['2', 'rendered'], 'one render for two writes');
+  el.remove();
+  await Promise.resolve(); await settled();
+  eq(el.log.at(-1), 'disconnected', 'disconnected');
+  const before = el.count;
+  el.click();
+  eq(el.count, before, 'the listener is gone');
+  stage.append(el);
+  await settled();
+  eq([el.log.at(-2), el.log.at(-1), el.shadowRoot.querySelectorAll('span').length], ['connected', 'rendered first', 1], 'reconnect renders once more, once');
+});
+
+await test('UIElement: a property set before the element is defined is kept', async () => {
+  const el = document.createElement('t-late');
+  el.count = 7;
+  stage.append(el);
+  class TLate extends UIElement { static props = { count: Number }; render() { return html`${this.count}`; } }
+  define('t-late', TLate);
+  await settled();
+  eq([el.count, el.getAttribute('count'), el.shadowRoot.textContent], [7, '7', '7'], 'early property');
+});
+
+await test('UIElement: props and styles add up down the class chain', async () => {
+  class Base extends UIElement { static props = { a: String }; static styles = css`:host { color: red; }`; }
+  class Leaf extends Base { static props = { b: Number }; static styles = css`:host { display: block; }`; }
+  define('t-leaf', Leaf);
+  const el = await mount('<t-leaf a="x" b="2"></t-leaf>');
+  eq([el.a, el.b, el.shadowRoot.adoptedStyleSheets.length, getComputedStyle(el).display], ['x', 2, 3, 'block'], 'inherited');
+});
+
+// ---- context ----
+await test('context: a consumer finds its provider through shadow roots, follows changes, and falls back', async () => {
+  const Theme = createContext('theme', 'none');
+  class TProvider extends UIElement { static props = { theme: { type: String, default: 'a' } }; connected() { this.provide(Theme, this.prop('theme')); } render() { return html`<div><slot></slot><t-consumer id="inner"></t-consumer></div>`; } }
+  class TConsumer extends UIElement { connected() { this.theme = this.consume(Theme); } render() { return html`${this.theme}`; } }
+  define('t-consumer', TConsumer);
+  stage.innerHTML = '<t-provider><t-consumer id="slotted"></t-consumer></t-provider><t-consumer id="outside"></t-consumer>';
+  await settled();
+  const slotted = stage.querySelector('#slotted'), outside = stage.querySelector('#outside');
+  eq([slotted.shadowRoot.textContent, outside.shadowRoot.textContent], ['none', 'none'], 'no provider yet: the fallback');
+  define('t-provider', TProvider); // the provider arrives after its consumers
+  await settled();
+  const provider = stage.querySelector('t-provider'), inner = provider.shadowRoot.querySelector('#inner');
+  eq([slotted.shadowRoot.textContent, inner.shadowRoot.textContent, outside.shadowRoot.textContent], ['a', 'a', 'none'], 'late provider');
+  provider.theme = 'b';
+  await settled();
+  eq([slotted.shadowRoot.textContent, inner.shadowRoot.textContent], ['b', 'b'], 'live');
+});
+
+// ---- UIFormElement and the components ----
+const form = async (inner) => mount(`<form>${inner}</form>`);
+const data = (f) => Object.fromEntries(new FormData(f));
+
+await test('ui-input: submits under its name, validates like a native input, resets, and obeys a fieldset', async () => {
+  const f = await form('<fieldset><ui-input name="email" type="email" required value="a@b.co"></ui-input></fieldset>');
+  const input = f.querySelector('ui-input'), inner = input.shadowRoot.querySelector('input');
+  eq([data(f), f.checkValidity(), inner.value], [{ email: 'a@b.co' }, true, 'a@b.co'], 'first');
+  inner.value = 'nope'; inner.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  eq([input.value, data(f), input.validity.typeMismatch, f.checkValidity(), input.matches(':state(user-invalid)')], ['nope', { email: 'nope' }, true, false, false], 'typed an invalid value');
+  inner.dispatchEvent(new Event('change', { bubbles: true }));
+  await settled();
+  eq([input.matches(':state(user-invalid)'), input.matches(':invalid')], [true, true], 'told after change');
+  input.value = '';
+  eq(input.validity.valueMissing, true, 'required, set from script');
+  f.reset();
+  await settled();
+  eq([input.value, inner.value, input.matches(':state(user-invalid)')], ['a@b.co', 'a@b.co', false], 'reset');
+  f.querySelector('fieldset').disabled = true;
+  await settled();
+  eq([input.isDisabled, inner.disabled, input.matches(':state(disabled)'), data(f)], [true, true, true, {}], 'fieldset disabled');
+});
+
+await test('ui-checkbox and ui-switch: one base, click and keyboard, value only when on', async () => {
+  const f = await form('<ui-checkbox name="updates" required>Email me</ui-checkbox><ui-switch name="public" value="yes" checked>Public</ui-switch>');
+  const box = f.querySelector('ui-checkbox'), sw = f.querySelector('ui-switch');
+  eq([data(f), f.checkValidity(), box.internals.role, sw.internals.role, box.tabIndex], [{ public: 'yes' }, false, 'checkbox', 'switch', 0], 'first');
+  let changes = 0; f.addEventListener('change', () => changes++);
+  box.click();
+  sw.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  await settled();
+  eq([data(f), f.checkValidity(), box.matches(':state(checked)'), sw.internals.ariaChecked, changes], [{ updates: 'on' }, true, true, 'false', 2], 'toggled');
+  f.reset();
+  eq([box.checked, sw.checked], [false, true], 'reset');
+});
+
+await test('ui-radio-group: radios find the group by context, one tab stop, arrows move and select', async () => {
+  const f = await form('<ui-radio-group name="plan" value="team"><div><ui-radio value="free">Free</ui-radio></div><ui-radio value="team">Team</ui-radio><ui-radio value="org">Org</ui-radio></ui-radio-group>');
+  const [free, team, org] = f.querySelectorAll('ui-radio');
+  eq([data(f), team.matches(':state(checked)'), free.matches(':state(checked)'), [free.tabIndex, team.tabIndex, org.tabIndex]], [{ plan: 'team' }, true, false, [-1, 0, -1]], 'first');
+  team.focus();
+  team.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true }));
+  await settled();
+  eq([data(f), org.matches(':state(checked)'), org.tabIndex, document.activeElement === org], [{ plan: 'org' }, true, 0, true], 'arrow down');
+  free.click();
+  await settled();
+  eq([data(f), free.internals.ariaChecked], [{ plan: 'free' }, 'true'], 'click a nested radio');
+});
+
+await test('ui-field: names its control, and shows the control\'s error in place of the help text', async () => {
+  const f = await form('<ui-field label="Work email" help="Used to sign in."><ui-input name="email" type="email" required></ui-input></ui-field>');
+  const field = f.querySelector('ui-field'), input = f.querySelector('ui-input'), inner = input.shadowRoot.querySelector('input');
+  const help = field.shadowRoot.querySelector('.help');
+  eq([inner.getAttribute('aria-label'), help.textContent, help.className], ['Work email', 'Used to sign in.', 'help'], 'first');
+  f.requestSubmit();
+  await settled();
+  eq([help.className, help.textContent.length > 0, help.textContent !== 'Used to sign in.'], ['help error', true, true], 'after a failed submit');
+  input.value = 'a@b.co';
+  await settled();
+  eq(help.textContent, 'Used to sign in.', 'fixed');
+});
+
+await test('ui-field inline: labels sit beside controls, which line up whatever the label, and actions line up with them', async () => {
+  const f = await form('<div class="scope" style="font-size:14px;width:400px"><ui-field-group layout="inline"><ui-field label="Env" id="a"><ui-input name="a"></ui-input></ui-field><ui-field label="A much longer environment label that has to wrap" id="b"><ui-input name="b"></ui-input></ui-field><ui-field id="c"><div id="acts"><ui-button>Go</ui-button></div></ui-field></ui-field-group></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const box = (id, sel) => f.querySelector(id).querySelector(sel).getBoundingClientRect();
+  const a = box('#a', 'ui-input'), b = box('#b', 'ui-input'), acts = box('#c', '#acts');
+  const label = f.querySelector('#a').shadowRoot.querySelector('label').getBoundingClientRect();
+  const host = f.querySelector('#a').getBoundingClientRect(), longHost = f.querySelector('#b').getBoundingClientRect();
+  eq([a.height, a.left - host.left, b.left === a.left, acts.left === a.left, a.width, label.height, label.top === a.top], [30, 120, true, true, 280, 30, true], 'the label column is 4H, the control fills the rest');
+  eq([longHost.height > 30, b.top === longHost.top], [true, true], 'a long label wraps and the control stays at the top');
+  const field = f.querySelector('#a'), text = field.shadowRoot.querySelector('label');
+  field.label = 'Supercalifragilisticexpialidocious'; field.help = 'Help';
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const help = field.shadowRoot.querySelector('.help').getBoundingClientRect(), now = box('#a', 'ui-input');
+  eq([text.scrollWidth <= text.clientWidth, now.left === a.left, help.left === now.left, help.top - now.bottom], [true, true, true, 5], 'one long word breaks inside the column, and the help sits under the control');
+});
+
+await test('ui-field-group: a named group that hands its layout down; a field\'s own layout wins', async () => {
+  const f = await form('<ui-field-group heading="Sign in" layout="inline"><ui-field label="User" id="a"><ui-input name="u"></ui-input></ui-field><ui-field label="Pass" layout="stacked" id="b"><ui-input name="p"></ui-input></ui-field></ui-field-group><ui-field-group id="bare"><ui-field label="Loose" id="c"><ui-input name="l"></ui-input></ui-field></ui-field-group><ui-field label="Alone" id="d"><ui-input name="x"></ui-input></ui-field>');
+  const group = f.querySelector('ui-field-group'), bare = f.querySelector('#bare');
+  const cls = (id) => f.querySelector(id).shadowRoot.querySelector('.field').className;
+  eq([cls('#a'), cls('#b'), cls('#c'), cls('#d')], ['field inline', 'field stacked', 'field stacked', 'field stacked'], 'first');
+  eq([group.internals.role, group.internals.ariaLabel, bare.internals.ariaLabel, group.shadowRoot.querySelector('strong').textContent], ['group', 'Sign in', null, 'Sign in'], 'role and name');
+  eq([px(group, 'borderTopWidth'), px(bare, 'borderTopWidth'), getComputedStyle(bare.shadowRoot.querySelector('strong')).display], [1, 0, 'none'], 'a rule only with a heading');
+  group.layout = 'hidden';
+  await settled();
+  eq([cls('#a'), cls('#b')], ['field hidden', 'field stacked'], 'the group changed');
+  const a = f.querySelector('#a');
+  eq([getComputedStyle(a.shadowRoot.querySelector('label')).display, a.querySelector('ui-input').shadowRoot.querySelector('input').getAttribute('aria-label')], ['none', 'User'], 'hidden: no label box, the control keeps the name');
+  a.layout = 'inline';
+  await settled();
+  eq(cls('#a'), 'field inline', 'its own layout wins');
+});
+
+await test('ui-button: submits and resets its form, and a disabled button does neither', async () => {
+  const f = await form('<ui-input name="q" value="x"></ui-input><ui-button type="submit" variant="primary">Go</ui-button><ui-button type="reset">Clear</ui-button>');
+  let submits = 0; f.addEventListener('submit', (e) => { e.preventDefault(); submits++; });
+  const [go, clear] = f.querySelectorAll('ui-button');
+  go.shadowRoot.querySelector('button').click();
+  f.querySelector('ui-input').value = 'changed';
+  clear.shadowRoot.querySelector('button').click();
+  eq([submits, f.querySelector('ui-input').value], [1, 'x'], 'submit and reset');
+  go.disabled = true;
+  await settled();
+  go.shadowRoot.querySelector('button').click();
+  eq([submits, go.shadowRoot.querySelector('button').disabled], [1, true], 'disabled');
+});
+
+await test('ui-slider: a native range underneath; submits a number inside min and max; the track follows', async () => {
+  const f = await form('<ui-slider name="size" min="10" max="22" value="14" label="Font size"></ui-slider>');
+  const slider = f.querySelector('ui-slider'), inner = slider.shadowRoot.querySelector('input');
+  eq([data(f), inner.value, inner.getAttribute('aria-label'), inner.style.getPropertyValue('--pn'), slider.getBoundingClientRect().height], [{ size: '14' }, '14', 'Font size', String(4 / 12), 30], 'first');
+  inner.value = '22'; inner.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  slider.value = '99';
+  await settled();
+  eq([data(f), inner.value, inner.style.getPropertyValue('--pn')], [{ size: '22' }, '22', '1'], 'held at max');
+  f.reset();
+  await settled();
+  eq([data(f), inner.value], [{ size: '14' }, '14'], 'reset');
+});
+
+await test('ui-number: arrows step inside min and max, a host can take a step over, and it validates', async () => {
+  const f = await form('<ui-number name="slope" min="0" max="4" step="0.5" value="2" unit="×F" label="Slope"></ui-number>');
+  const box = f.querySelector('ui-number'), inner = box.shadowRoot.querySelector('input');
+  eq([data(f), inner.getAttribute('role'), inner.getAttribute('aria-label'), inner.getAttribute('aria-valuenow'), inner.getAttribute('aria-valuemax'), box.getBoundingClientRect().height], [{ slope: '2' }, 'spinbutton', 'Slope (×F)', '2', '4', 30], 'first');
+  const key = (k, o) => inner.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true, ...o }));
+  key('ArrowUp'); key('ArrowUp', { shiftKey: true }); key('ArrowDown', { altKey: true });
+  eq(box.value, '3.9', 'up 0.5, up to the max, down a fifth of a step');
+  let seen = null;
+  box.addEventListener('step', (e) => { seen = e.detail; e.preventDefault(); }, { once: true });
+  key('ArrowDown');
+  eq([seen, box.value], [{ direction: -1, value: 3.4 }, '3.9'], 'a cancelled step is not applied');
+  box.value = '9';
+  eq([box.validity.rangeOverflow, f.checkValidity()], [true, false], 'out of range');
+});
+
+await test('ui-join, nested controls and a toggle button', async () => {
+  const el = await mount('<div class="scope" style="font-size:14px;width:400px"><ui-join><ui-input id="a" value="x"><ui-button slot="end" size="sm" id="n">Copy</ui-button></ui-input><ui-button id="b" aria-pressed="true" aria-label="Go">Invite</ui-button></ui-join><ui-textarea id="t" value="hi"></ui-textarea></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const a = el.querySelector('#a'), b = el.querySelector('#b'), n = el.querySelector('#n');
+  const box = a.shadowRoot.querySelector('.box'), bb = b.shadowRoot.querySelector('button');
+  const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect(), nr = n.getBoundingClientRect();
+  eq([px(box, 'borderTopLeftRadius'), px(box, 'borderTopRightRadius'), px(bb, 'borderTopLeftRadius'), px(bb, 'borderTopRightRadius'), Math.round((ar.right - br.left) * 100) / 100], [8, 0, 0, 8, 1], 'joined: outer corners only, overlapping by the border');
+  eq([nr.height, nr.top - ar.top, ar.bottom - nr.bottom, ar.right - nr.right], [20, 5, 5, 5], 'a nested button is the slot, one margin from top, bottom and side');
+  eq([bb.getAttribute('aria-pressed'), bb.getAttribute('aria-label')], ['true', 'Go'], 'ARIA is forwarded to the real button');
+  b.setAttribute('aria-pressed', 'false');
+  await settled(); await settled();
+  eq([bb.getAttribute('aria-pressed'), el.querySelector('#t').shadowRoot.querySelector('textarea').value], ['false', 'hi'], 'and follows');
+});
+
+// ---- geometry: the components land on the system's numbers ----
+await test('geometry: at 14px a control is 30 tall with an 8px corner; text sits 10 from the edge, an icon box 5', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px"><ui-button id="t">Save</ui-button><ui-button id="i"><ui-icon slot="start" name="plus"></ui-icon>New</ui-button><ui-input id="n" placeholder="x"><ui-icon slot="start" name="user"></ui-icon></ui-input><ui-checkbox id="c">c</ui-checkbox><ui-card id="k" heading="h">body</ui-card></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const edge = (host, inner) => Math.round((inner.getBoundingClientRect().left - host.getBoundingClientRect().left) * 100) / 100;
+  const textEdge = (host) => { const r = document.createRange(); r.selectNodeContents([...host.childNodes].filter((n) => n.nodeType === 3).at(-1)); return Math.round((r.getBoundingClientRect().left - host.getBoundingClientRect().left) * 100) / 100; };
+  const t = row.querySelector('#t'), i = row.querySelector('#i'), n = row.querySelector('#n'), c = row.querySelector('#c'), k = row.querySelector('#k');
+  const tb = t.shadowRoot.querySelector('button');
+  eq([t.getBoundingClientRect().height, px(tb, 'borderTopLeftRadius'), textEdge(t)], [30, 8, 10], 'text button');
+  eq([edge(i, i.querySelector('ui-icon')), i.querySelector('ui-icon').getBoundingClientRect().width, textEdge(i)], [5, 20, 30], 'icon button: M, S, then M + S + G');
+  eq([n.getBoundingClientRect().height, edge(n, n.querySelector('ui-icon')), edge(n, n.shadowRoot.querySelector('input'))], [30, 5, 30], 'input');
+  eq([c.shadowRoot.querySelector('.mark').getBoundingClientRect().width, c.shadowRoot.querySelector('.box').getBoundingClientRect().width], [16, 20], 'mark F + 2 in a slot box');
+  eq([px(k, 'paddingTop') + px(k, 'borderTopWidth'), px(k, 'borderTopLeftRadius')], [20, 13], 'card: padding S, radius r + M');
+});
+
+await test('geometry: a scope rescales everything from its font size, and a tier sets text and space', async () => {
+  const el = await mount('<div><div class="scope" style="font-size:18px"><ui-button id="b">Save</ui-button></div><ui-tier tier="brand"><ui-button id="t">Save</ui-button><ui-card id="k">x</ui-card><t-tier></t-tier></ui-tier></div>');
+  class TTier extends UIElement { connected() { this.tier = this.consume(TierContext); } render() { return html`${this.tier}`; } }
+  define('t-tier', TTier);
+  await settled();
+  eq([el.querySelector('#b').getBoundingClientRect().height, getComputedStyle(el.querySelector('ui-tier')).fontSize, el.querySelector('#t').getBoundingClientRect().height, px(el.querySelector('#k'), 'paddingTop') + 1, el.querySelector('t-tier').shadowRoot.textContent],
+    [46, '18px', 46, 28, 'brand'], '4F - 26 at 18; brand is F + 4 with half the tier on card padding');
+});
+
+window.results = results;
+document.body.append(Object.assign(document.createElement('pre'), { textContent: results.map((r) => `${r.ok ? 'pass' : 'FAIL'}  ${r.name}${r.ok ? '' : '\n      ' + r.error}`).join('\n') }));

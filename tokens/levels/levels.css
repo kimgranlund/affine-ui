@@ -1,0 +1,22 @@
+/* Container levels: The spacing of each level above a control: field, group, surface, region, page.
+   Source of truth for this group. Manifest: levels.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+:root {
+  --field-gap-factor: 1;  /* x M: label to control, control to help */
+  --group-gap-factor: 0.5;  /* x H: between fields */
+  --surface-factor: 1;  /* x S: card padding, and the gap between groups in it */
+  --dialog-factor: 1;  /* x H: dialog padding */
+  --region-factor: 1;  /* x S: sidebar padding, and its rail-to-list gutter */
+  --page-factor: 1;  /* x H: content area margin, and the gap between surfaces in it */
+}
+
+:root, .scope, ui-tier {
+  --field-gap: calc(var(--field-gap-factor) * var(--margin));
+  --group-gap: calc(var(--group-gap-factor) * var(--control-height));
+  --surface-base: calc(var(--surface-factor) * var(--slot));
+  --surface-padding: calc(var(--tier-inner) * var(--surface-base));
+  --section-gap: calc(var(--tier) * var(--surface-base));  /* above a heading that starts a new section of text */
+  --dialog-base: calc(var(--dialog-factor) * var(--control-height));
+  --dialog-padding: calc(var(--tier-inner) * var(--dialog-base));
+  --region-padding: calc(var(--region-factor) * var(--slot));
+  --page-margin: calc(var(--tier) * var(--page-factor) * var(--control-height));
+}

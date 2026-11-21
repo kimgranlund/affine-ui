@@ -1,0 +1,14 @@
+/* Small controls: Marks (checkbox, radio, switch) and a control nested in another control's slot.
+   Source of truth for this group. Manifest: small.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+:root {
+  --mark-step: 2px;  /* a checkbox, radio or switch is the body size plus this */
+  --mark-corner: 0.25;  /* checkbox corner as a share of the mark */
+}
+
+:root, .scope, ui-tier {
+  --mark: calc(var(--F) + var(--mark-step));
+  --mark-radius: calc(var(--mark-corner) * var(--mark));
+  --switch-width: calc(2 * var(--mark) - 4 * var(--border));
+  --switch-thumb: calc(var(--mark) - 4 * var(--border));
+  --nested-height: var(--slot);
+}

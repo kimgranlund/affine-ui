@@ -1,0 +1,14 @@
+/* Radius: The control corner as its own line in F, capped at a pill. Each level out adds one corner step.
+   Source of truth for this group. Manifest: radius.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+:root {
+  --radius-slope: 1;
+  --radius-offset: -6px;  /* radius = slope * F + offset, capped at a pill */
+  --corner-factor: 1;  /* x M: the radius added per level out. Nested r - M, control r, card r + M, dialog r + 2M */
+}
+
+:root, .scope, ui-tier {
+  --control-radius: clamp(0px, calc(var(--radius-slope) * var(--F) + var(--radius-offset)), calc(var(--control-height) / 2));
+  --nested-radius: max(0px, calc(var(--control-radius) - var(--margin)));  /* one level in: r - M */
+  --surface-radius: calc(var(--control-radius) + var(--corner-factor) * var(--margin));  /* one level out: r + corner * M */
+  --dialog-radius: calc(var(--control-radius) + 2 * var(--corner-factor) * var(--margin));  /* two levels out */
+}

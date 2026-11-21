@@ -1,0 +1,24 @@
+import { defineTokens } from '../manifest.ts';
+
+/** Radius. Authoring and consuming rules: ../CLAUDE.md */
+export default defineTokens({
+  id: "radius",
+  title: "Radius",
+  summary: "The control corner as its own line in F, capped at a pill. Each level out adds one corner step.",
+  files: ["radius.css"],
+  constants: [
+    { name: "--radius-slope", default: "1" },
+    { name: "--radius-offset", default: "-6px", note: "radius = slope * F + offset, capped at a pill" },
+    { name: "--corner-factor", default: "1", note: "x M: the radius added per level out. Nested r - M, control r, card r + M, dialog r + 2M" },
+  ],
+  derived: [
+    { name: "--control-radius", formula: "clamp(0px, calc(var(--radius-slope) * var(--F) + var(--radius-offset)), calc(var(--control-height) / 2))", line: "F - 6" },
+    { name: "--nested-radius", formula: "max(0px, calc(var(--control-radius) - var(--margin)))", line: "3", note: "one level in: r - M" },
+    { name: "--surface-radius", formula: "calc(var(--control-radius) + var(--corner-factor) * var(--margin))", line: "2F - 15", note: "one level out: r + corner * M" },
+    { name: "--dialog-radius", formula: "calc(var(--control-radius) + 2 * var(--corner-factor) * var(--margin))", line: "3F - 24", note: "two levels out" },
+  ],
+  rules: [
+    "control radius <= H / 2 (capped at a pill)",
+    "Each level out adds corner-factor * M: nested r - M, control r, surface r + M, dialog r + 2M",
+  ],
+});

@@ -1,0 +1,20 @@
+// Every component, defined. Import one component's file instead to load only what a page uses.
+// The list of components and what each one offers is registry.ts.
+export { UIIcon, registerIcons } from './icon/icon.js';
+export { phosphor } from './icon/icons-phosphor.js';
+export { UIButton } from './button/button.js';
+export { UIField, FieldContext } from './field/field.js';
+export { UIFieldGroup, FieldGroupContext } from './field-group/field-group.js';
+export { UIInput } from './input/input.js';
+export { UINumber } from './number/number.js';
+export { UITextarea } from './textarea/textarea.js';
+export { UISlider } from './slider/slider.js';
+export { UIToggleElement } from './toggle/toggle.js';
+export { UICheckbox } from './checkbox/checkbox.js';
+export { UISwitch } from './switch/switch.js';
+export { UIRadioGroup, RadioContext } from './radio-group/radio-group.js';
+export { UIRadio } from './radio/radio.js';
+export { UIStack } from './stack/stack.js';
+export { UICard } from './card/card.js';
+export { UIJoin } from './join/join.js';
+export { UITier, TierContext } from './tier/tier.js';
