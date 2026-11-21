@@ -4,7 +4,7 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 
 ## In progress
 
-- **build-loop:** goal "ui-select", branch `loop/ui-select`, base `main` at bb16eaa. Node: plan.
+- **build-loop:** goal "ui-select", branch `loop/ui-select`, base `main` at bb16eaa. Plan: 1 the `ui-select` component (kit), 2 the demo and decisions. Node: build/test, step 1.
 
 ## Works, and is checked
 
