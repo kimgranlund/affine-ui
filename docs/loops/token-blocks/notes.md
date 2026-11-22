@@ -12,3 +12,15 @@ Notes are recorded, not fixed in their step. The orchestrator moves what is left
 6. Plan defect: `scripts/CLAUDE.md` points at `kit/CLAUDE.md`, Properties, which S4 writes.
 7. The message for a custom property declared in a styling rule lists all eleven channels as keeping theirs; only join's two and slider's three may be declared.
 8. Unproven: branches of `blockProblems` with no fixture (a private name declared twice; a block default naming nothing known; a token default with no fallback, a wrong constant default, a wrong focus-ring fallback; an em in a base file; the join and slider exemptions; every look property but `opacity` and `border-radius`). Each bites when called directly (`probes/s2-review-1/bypass.mjs`, `exemptions.mjs`). `5e-1em` passes.
+
+## S1, review 1: fail (one blocking finding)
+
+Blocking, builder: the `selected` claim in `kit/test/cases.js` cannot fail. The example option is first, so the select chooses it at mount and `:state(selected)` holds with the driver emptied; that case then measures an option in a closed list. The other six drivers fail when emptied. Fix F1.
+
+Notes:
+2. Plan defect: real changes pass `paint --pages`: a stack with `row` and a `gap` value, a number with an icon, `ui-option > ui-icon`; an input's affix spans, kbd and switch and the unchecked checkbox are seen by the jig line only. The S3 replan adds cases for the input, the number's icon, a chosen focused radio and the unchecked checkbox; F1 adds the stack and the option's icon.
+3. Plan defect: S3's first line could not go green on S1's cases (ten names read by rules no case matched). The S3 replan answers it.
+4. `paint --pages` compares `jig/dist/jig.html` as it lies: a source change without a build passes the jig line.
+5. A missing engine does not fail a paint run ("skip", exit 0); any launch error reads as "not installed"; page errors are printed and do not fail.
+6. Plan defect: the plan's swap proof is also red on quiet+pressed; the harness is right.
+7. Unproven: emptied drivers ran in Chromium at F14 only, but for user-invalid and selected; the pages are compared in one light frame with nothing driven.
