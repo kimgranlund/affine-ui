@@ -11,6 +11,7 @@
     "./core/*": "./kit/core/*",
     "./components/*": "./kit/components/*",
     "./tokens.css": "./tokens/tokens.css",
+    "./fonts.css": "./tokens/fonts.css",
     "./kit.css": "./kit/kit.css"
   },
   "sideEffects": [

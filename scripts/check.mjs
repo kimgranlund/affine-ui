@@ -47,6 +47,32 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
 }
 
+// fonts.css changes nothing unless loaded: the defaults equal what is used today, and only fonts.css reads --font-display or wires a role to a face.
+{
+  // The stylesheet's value and the manifest's default must both say it.
+  const colorCss = await read('tokens/color/color.css');
+  const fromCss = (name) => new RegExp('^\\s*' + name + ':\\s*([^;]+);', 'm').exec(colorCss)?.[1].trim();
+  const def = (name) => { const m = colorGroup.constants.find((c) => c.name === name)?.default; return m === fromCss(name) ? m : `${m} in the manifest, ${fromCss(name)} in color.css`; };
+  const mono = /var\(--font-mono,\s*([^)]*)\)/;
+  const fallbacks = [];
+  for (const f of ['kit/components/number/number.css', 'kit/components/textarea/textarea.css']) fallbacks.push([f, mono.exec(await read(f).catch(() => ''))?.[1].trim()]);
+  const reads = [];
+  for (const dir of ['tokens', 'kit/components', 'demo', 'jig']) {
+    for (const f of await readdir(at(dir), { recursive: true })) {
+      if (/(^|\/)(dist|node_modules)\//.test(f) || !/\.(css|html|js)$/.test(f) || `${dir}/${f}` === 'tokens/fonts.css') continue;
+      if (/var\(\s*--font-display/.test(await read(dir, f))) reads.push(`${dir}/${f}`);
+    }
+  }
+  const roles = (await read('tokens/type/type-roles.css').catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const problems = [
+    def('--font-display') !== def('--font-body') && `--font-display defaults to ${def('--font-display')}, not the --font-body default`,
+    ...fallbacks.filter(([, v]) => v !== def('--font-mono')).map(([f, v]) => `--font-mono defaults to ${def('--font-mono')} but ${f} falls back to ${v}`),
+    reads.length && `read outside tokens/fonts.css: ${reads.join(', ')}`,
+    /font-family/.test(roles) && 'tokens/type/type-roles.css sets font-family: only tokens/fonts.css wires a role to a face',
+  ].filter(Boolean);
+  check(!problems.length, 'fonts.css changes nothing unless loaded', problems.join('; '));
+}
+
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
 const list = await components();
@@ -326,7 +352,10 @@ if (!process.argv.includes('--static')) {
     try { browser = await engines[name].launch(); } catch { console.log(`skip  ${name} (not installed)`); continue; }
     ran++;
     const context = await browser.newContext();
-    await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    // Google Fonts: the stylesheet request is answered empty and noted (tokens/fonts.css), the font files are refused.
+    const fontsAsked = [];
+    await context.route(/^https:\/\/fonts\.googleapis\.com\//, (r) => { fontsAsked.push(r.request().url()); return r.fulfill({ contentType: 'text/css', body: '' }); });
+    await context.route(/^https:\/\/fonts\.gstatic\.com\//, (r) => r.abort());
     // ui-icon loads icons from a CDN at run time. The check stays off the network: it answers each such request itself and notes what was asked.
     let iconsAsked = [];
     await context.route(/^https:\/\/cdn\.jsdelivr\.net\//, (r) => { iconsAsked.push(r.request().url()); return r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M0,0H256V256H0Z"/></svg>' }); });
@@ -338,6 +367,7 @@ if (!process.argv.includes('--static')) {
     // Trusted input for the suite: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {down|move|up|click: [x, y]}, {release: true}.
     // A test that fails between a down and its up leaves the button pressed (WebKit then fails the next pointer test too): the step {release: true} lets up a button still held, and the suite sends it before each test.
     let held = false;
+    await page.exposeFunction('fontsAsked', () => fontsAsked.slice());
     await page.exposeFunction('drive', async (steps) => {
       for (const s of steps) {
         if ('release' in s) { if (held) { held = false; await page.mouse.up(); } continue; }
@@ -437,6 +467,14 @@ if (!process.argv.includes('--static')) {
     const bad = demo.selects.flatMap((x) => [x.role !== 'combobox' && `${x.name}: role ${JSON.stringify(x.role)}, not combobox`, !x.options && `${x.name}: no ui-option in its list part`, x.native && `${x.name}: a native select inside`, !x.named && `${x.name}: no label text, aria-label or aria-labelledby`, x.height !== x.want && `${x.name}: ${x.height}px tall, a control is ${x.want}px`].filter(Boolean));
     check(demo.selects.length > 0 && !bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, demo.selects.length ? bad.join(' | ') : 'no ui-select found on the demo');
     await page.waitForFunction(() => [...document.querySelectorAll('ui-icon[name]')].every((i) => i.querySelector(':scope > svg[data-part="glyph"]')), null, { timeout: 5000 }).catch(() => {});
+    // Nothing changes on a page that does not load tokens/fonts.css: the roles keep the body stack and a number's text the monospace fallback.
+    const faces = await page.evaluate(() => {
+      const of = (css) => { const p = document.createElement('span'); p.style.fontFamily = css; document.body.append(p); const v = getComputedStyle(p).fontFamily; p.remove(); return v; };
+      const family = (el) => el ? getComputedStyle(el).fontFamily : null;
+      return { body: of('var(--font-body)'), mono: of('ui-monospace, Menlo, monospace'), heading: family(document.querySelector('.t-heading')), kicker: family(document.querySelector('.t-kicker')), number: family(document.querySelector('ui-number > [data-part="text"]')) };
+    });
+    const faceProblems = [['.t-heading', faces.heading, faces.body], ['.t-kicker', faces.kicker, faces.body], ['a ui-number text part', faces.number, faces.mono]].filter(([, got, want]) => got === null || got !== want).map(([what, got, want]) => `${what} is ${got}, expected ${want}`);
+    check(!faceProblems.length, `${name}: the demo keeps the body face on headings and kickers and the monospace fallback on a number's text`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, and --font-display and --font-mono must default to what is used today');
     const demoInputs = await inputsOf(page, cdp);
     const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));
     const pinned = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@phosphor-icons\/core@\d+\.\d+\.\d+\/assets\/regular\/([a-z0-9-]+)\.svg$/;
