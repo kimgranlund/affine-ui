@@ -110,10 +110,10 @@ function cssRules(css) {
   walk(css);
   return out;
 }
-/** Every var() in a value, nested ones too: its name, its fallback (null when it has none) and its whole text. */
+/** The one reader of var(): every var() in a text, nested ones too, in any case, with white space or line breaks after `var(` and around the name (comments are stripped by the caller). Its name, its fallback (null when it has none) and its whole text. */
 function varCalls(value) {
   const calls = [];
-  for (const m of value.matchAll(/var\(/g)) {
+  for (const m of value.matchAll(/(?<![\w-])var\(/gi)) {
     let depth = 1, j = m.index + 4;
     while (j < value.length && depth) { if (value[j] === '(') depth++; else if (value[j] === ')') depth--; j++; }
     const inner = value.slice(m.index + 4, j - 1), comma = inner.indexOf(',');
@@ -124,19 +124,17 @@ function varCalls(value) {
 const constantDefault = new Map(groups.flatMap((g) => g.constants.map((c) => [c.name, c.default])));
 // A token read is a var() of a name a token group declares, or of --font-mono (no group declares it: tokens/fonts.css does, so it needs a fallback and no more).
 const isTokenRead = (name) => allTokens.has(name) || name === '--font-mono';
-/** The problems of one component's own stylesheet against its manifest's `properties`. Empty `properties` passes only when the stylesheet (its base's file included) reads no token. */
-function propertyProblems(c, own) {
-  if (!c.properties?.length) return [];
+/** The problems of one component's stylesheets (its base's file too; `files` are the texts, comments stripped) against its manifest's `properties`, which may be empty. */
+function propertyProblems(c, files) {
   const problems = [];
-  const rules = cssRules(stripComments(own));
+  const rules = files.flatMap(cssRules);
   const bare = rules.filter((r) => r.selector === c.tag);
   const longer = list.filter((o) => o.id.startsWith(c.id + '-')).map((o) => `--${o.id}-`);
   const mine = (n) => n.startsWith(`--${c.id}-`) && !allTokens.has(n) && !longer.some((p) => n.startsWith(p));
-  const declaredNames = new Set(), readNames = new Set(), reads = [], fallbackCalls = [];
+  const declaredNames = new Set(), readNames = new Set(), reads = [];
   for (const r of rules) for (const [name, value] of r.decls) {
     if (mine(name)) declaredNames.add(name);
     for (const v of varCalls(value)) { if (mine(v.name)) readNames.add(v.name); if (isTokenRead(v.name)) reads.push({ ...v, decl: name, value }); }
-    for (const v of varCalls(value)) if (mine(v.name)) fallbackCalls.push({ name: v.name, fallback: v.fallback, value });
   }
   const sheetNames = new Set([...declaredNames, ...readNames]);
   if (!same([...sheetNames], c.properties.map((p) => p.name))) problems.push('properties: ' + diff([...sheetNames], c.properties.map((p) => p.name)) + ' (first: the stylesheet; second: the manifest)');
@@ -147,9 +145,7 @@ function propertyProblems(c, own) {
     else for (const r of rules) for (const [, value] of r.decls) for (const v of varCalls(value)) if (v.name === p.name && v.fallback !== squash(p.default)) problems.push(`${p.name} is read with fallback ${v.fallback ?? 'none'}, the manifest default is ${p.default}`);
   }
   for (const v of reads) {
-    // The one exception: a token read inside the fallback of a read-only listed property (listed, never declared), where no custom-property declaration can hold it.
-    const inReadOnly = fallbackCalls.some((f) => f.value === v.value && !declaredNames.has(f.name) && c.properties.some((p) => p.name === f.name) && f.fallback?.includes(v.text));
-    if (!v.decl.startsWith('--') && !inReadOnly) problems.push(`${v.text} sits in \`${v.decl}\`: read a token only in a custom-property declaration, and read the property in the rule`);
+    if (!v.decl.startsWith('--')) problems.push(`${v.text} sits in \`${v.decl}\`: read a token only in a custom-property declaration, and read the property in the rule`);
     if (v.fallback === null) { problems.push(`${v.text} has no fallback`); continue; }
     if (v.name.startsWith('--color-')) { if (v.fallback !== fallbackOf[v.name]) problems.push(`${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}`); }
     else if (v.name === '--focus-ring') { const want = squash(constantDefault.get(v.name).replace(/var\((--color-[\w-]+)\)/g, (_, n) => fallbackOf[n])); if (v.fallback !== want) problems.push(`--focus-ring falls back to ${v.fallback}, expected ${want} (its default with each colour as its named fallback)`); }
@@ -174,9 +170,9 @@ for (const c of list) {
   if (c.base === 'UIToggleElement') source += await read('kit/components/toggle/toggle.js');
   if (c.base === 'UITextElement') source += await read('kit/components/text/text.js');
   let styles = '';
-  for (const file of cssFiles(c)) styles += stripComments(await read('kit/components', file).catch(() => ''));
-  const own = await read('kit/components', c.id, c.css).catch(() => '');
-  const used = [...new Set([...styles.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];
+  const files = [];
+  for (const file of cssFiles(c)) { const text = stripComments(await read('kit/components', file).catch(() => '')); files.push({ file, text }); styles += text; }
+  const used = [...new Set(varCalls(styles).map((v) => v.name).filter((n) => n.startsWith('--')))];
   const geometry = used.filter((n) => allTokens.has(n) && !n.startsWith('--color-') && !n.startsWith('--font-') && n !== '--focus-ring');
   const colors = used.filter((n) => n.startsWith('--color-'));
   const problems = [];
@@ -186,13 +182,12 @@ for (const c of list) {
   if ((await read('kit/components', c.id, `${c.id}.define.js`).catch(() => null)) !== defineFile) problems.push(`${c.id}.define.js is missing or is not exactly: import define from core/element.js, import ${c.class} from ./${c.file}, define('${c.tag}', ${c.class})`);
   if (!styles) problems.push(`no stylesheet ${c.css}`);
   if (/attachShadow|shadowRoot|adoptedStyleSheets|<slot[\s>]/.test(source)) problems.push('uses a shadow root or a slot: components are light DOM');
-  if (/var\(--/.test(source)) problems.push('reads a token in script: the look belongs in ' + c.css);
+  if (varCalls(source).some((v) => v.name.startsWith('--'))) problems.push('reads a token in script: the look belongs in ' + c.css);
   if (!same(geometry, c.tokens)) problems.push('tokens: ' + diff(geometry, c.tokens));
   if (!same(colors, c.colors)) problems.push('colors: ' + diff(colors, c.colors));
   for (const m of (source + styles).matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
-  const tokenReads = used.filter(isTokenRead);
-  if (!c.properties?.length && tokenReads.length) problems.push(`${c.css} reads tokens (${tokenReads.join(', ')}) and the manifest lists no properties: list them`);
-  problems.push(...propertyProblems(c, own));
+  if (!c.properties?.length) for (const f of files) { const reads = [...new Set(varCalls(f.text).map((v) => v.name).filter(isTokenRead))]; if (reads.length) problems.push(`${f.file.split('/').pop()} reads tokens (${reads.join(', ')}) and the manifest lists no properties: list them`); }
+  problems.push(...propertyProblems(c, files.map((f) => f.text)));
   check(!problems.length, `kit/${c.id}: the manifest matches ${c.file} and ${c.css}`, problems.join('; '));
 }
 const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mjs')], { encoding: 'utf8' });
@@ -585,17 +580,17 @@ if (!process.argv.includes('--static')) {
     for (const r of live) check(!r.problem, `${name}: ui-${r.id} props and defaults match its manifest`, r.problem);
     // A component that lists `properties` must lay out the same without the tokens as with them, at 16px. See docs/model.md "Fallbacks without the tokens".
     // Two frames, each with its own registry: one links the four page files (tokens, colour, motion, reset) and the component's CSS, the example in a `.scope` at 16px; the other links the component's CSS only, at 16px.
-    // The same line height and face on both (reset.css gives them to the first; they are not the component's), and every element's box, padding, border, radius, gap, font size and line height are compared. Each enum value and boolean is set on the root in turn.
+    // The same line height and face on both, inline on the host (reset.css gives them to the first, on :root; they are not the component's), and every element's box, padding, border, radius, gap, font size and line height are compared. Each enum value and boolean is set on the root in turn.
     const headless = list.filter((c) => c.properties?.length).map((c) => ({ id: c.id, tag: c.tag, example: c.example, props: c.props, css: cssFiles(c) }));
     for (const c of headless) {
       const problem = await page.evaluate(async (c) => {
         const url = (path) => new URL('/' + path, location.href).href;
         const tagsIn = [...new Set([c.tag, ...[...c.example.matchAll(/<(ui-[a-z-]+)/g)].map((m) => m[1])])];
         const sheet = (files) => files.map((f) => `<link rel="stylesheet" href="${url(f)}">`).join('');
-        const base = '<style>html { font-family: system-ui, sans-serif; } body { margin: 0; width: 600px; }</style>';
+        const base = '<style>body { margin: 0; width: 600px; }</style>', face = 'font-family:system-ui,sans-serif;'; // the face is inline on the host: no stylesheet linked in one frame only can outrank it
         const frames = {
-          with: `<!doctype html>${sheet(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css'])}${sheet(c.css.map((f) => 'kit/components/' + f))}${base}<body><div class="scope" style="font-size:16px"><div id="host" style="line-height:var(--line-body)"></div></div>`,
-          without: `<!doctype html>${sheet(c.css.map((f) => 'kit/components/' + f))}${base}<body><div style="font-size:16px"><div id="host" style="line-height:1.5em"></div></div>`,
+          with: `<!doctype html>${sheet(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css'])}${sheet(c.css.map((f) => 'kit/components/' + f))}${base}<body><div class="scope" style="font-size:16px"><div id="host" style="${face}line-height:var(--line-body)"></div></div>`,
+          without: `<!doctype html>${sheet(c.css.map((f) => 'kit/components/' + f))}${base}<body><div style="font-size:16px"><div id="host" style="${face}line-height:1.5em"></div></div>`,
         };
         const variants = [{}, ...c.props.filter((p) => p.type === 'boolean').map((p) => ({ [p.attribute || p.name.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())]: '' })), ...c.props.filter((p) => p.type === 'enum').flatMap((p) => (p.values || []).map((v) => ({ [p.attribute || p.name.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())]: v })))];
         const measure = async (html) => {
@@ -732,7 +727,7 @@ if (!process.argv.includes('--static')) {
     });
     const baseProblems = Object.entries(pageBase).filter(([, [got, want]]) => !got || got !== want).map(([what, [got, want]]) => `${what}: ${got}, expected ${want}`);
     check(!baseProblems.length, `${name}: the demo has the page base: the root background is the paper, its font the body face, the body line height the body line`, baseProblems.join(' | ') + '. The page must link tokens/reset.css after the token files');
-    check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, and --font-display and --font-mono must default to what is used today');
+    check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, --font-display must default to the body face, and --font-mono must be declared nowhere but tokens/fonts.css');
     const demoInputs = await inputsOf(page, cdp);
     const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));
     const pinned = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@phosphor-icons\/core@\d+\.\d+\.\d+\/assets\/regular\/([a-z0-9-]+)\.svg$/;
