@@ -36,7 +36,7 @@
   <header>
     <span class="ty t-label t-kicker">Affine UI</span>
     <h1 class="ty t-heading">Web components for the affine geometry system</h1>
-    <p>Every component on this page is a light-DOM custom element grown from the kit's base classes: the element is the control, none wraps a native one, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency. Icons are Phosphor: <code>&lt;ui-icon name&gt;</code> loads each one by name from a CDN.</p>
+    <p>Every component on this page is a light-DOM custom element grown from the kit's base classes: the element is the control, none wraps a native input, select or textarea, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency. Icons are Phosphor: <code>&lt;ui-icon name&gt;</code> loads each one by name from a CDN.</p>
   </header>
 
   <section>
@@ -44,7 +44,7 @@
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
       <ui-card heading="No native controls">
-        <p data-part="description">No component wraps a native control now. A text box is an editable part of the element, and the slider and the select are the element itself.</p>
+        <p data-part="description">No kit component wraps a native input, select or textarea now; <code>ui-button type="submit"</code> keeps one hidden native submit button. A text box is an editable part of the element, and the slider and the select are the element itself.</p>
         <span class="ty t-label how">21 Nov 2026 · 0.27.0</span>
         <ui-stack>
           <ui-input type="email" placeholder="Work email" aria-label="Work email"><ui-icon name="envelope-simple"></ui-icon></ui-input>
@@ -60,7 +60,7 @@
         <span class="ty t-label"><a href="#form">In the fields</a> · <a href="#sizing">In buttons</a></span>
       </ui-card>
       <ui-card heading="Number, textarea and join">
-        <p data-part="description">The three components this page was missing, so it now shows all 17.</p>
+        <p data-part="description">The three components this page was missing, so it now shows all 18.</p>
         <span class="ty t-label how">21 Nov 2026 · 0.25.0</span>
         <ui-stack>
           <ui-number min="1" max="12" value="3" aria-label="Replicas"><ui-icon name="x"></ui-icon></ui-number>

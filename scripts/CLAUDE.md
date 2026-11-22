@@ -23,11 +23,14 @@ What `check` covers, in order:
 3. **generated**: `kit/kit.css`, `kit/dist` and `jig/dist` equal a fresh build.
 4. **agents**: `.claude/agents` holds planner, builder and reviewer; each has front matter, the right tools (planner and reviewer cannot edit) and a report block; the reviewer is pinned to a model other than the builder's; the build-loop skill names all three; every file and `npm run` script they name exists.
 5. **entry files**: every `CLAUDE.md`, agent and skill file is inside the budget the root `CLAUDE.md` states (non-blank lines per file, words per line).
-6. **browser** (each engine Playwright has): the kit suite, every manifest's props and defaults against the live class, and the demo, which loads with no error.
-   On the demo and the jig: no `input`, `select` or `textarea` inside any `ui-*` (a `ui-field` may wrap a page's own); every `ui-input`, `ui-number`, `ui-textarea`, `ui-slider` and `ui-select` exposes one named textbox, spinbutton, slider or combobox; each demo `ui-select` is named and one control tall.
-   The jig makes one change on ArrowUp, refuses a foreign base, resolves its tokens on every scope, has no failing rule at 10, 14 and 22px, keeps `data-jig-constant` on `ui-number`, undoes typed text before a dial, and re-solves when a `ui-select` picks its Solve target.
+6. **browser** (each engine Playwright has; the icon lines print here too, under no header of their own): the kit suite, every manifest's props and defaults against the live class, then the demo and the jig.
+   The demo loads with no error, each of its `ui-select` is named and one control tall, and it loads each icon once, by name, from the pinned Phosphor source. The check answers icon requests itself and never reaches the network.
+   The jig loads with no error, asks the network for no icon, has its markers, and keeps `data-jig-constant` on `ui-number`.
+   It starts with an empty change set and a stamped base hash, makes one change on ArrowUp, and refuses a foreign base.
+   It resolves its tokens on every scope, has a canvas button 30px tall at 14px text, and has no failing rule at 10, 14 and 22px.
+   It undoes typed text before a dial, opens the Solve list inside the viewport at its select with rows one panel control tall, and re-solves when a `ui-select` picks the Solve target.
+   On the demo and the jig: no `input`, `select` or `textarea` inside any `ui-*` (a `ui-field` may wrap a page's own); every `ui-input`, `ui-number`, `ui-textarea`, `ui-slider` and `ui-select` exposes one named textbox, spinbutton, slider or combobox.
    The kit suite page has `window.drive(steps)`: trusted `{type}`, `{press}` and `{down|move|up|click: [x, y]}`. Tests that type or drag use it. Only Chromium has one extra line (a removed `ui-field` is collected): only it lets `check` force a garbage collection.
-7. **icons** (same engines): the demo loads each icon once, by name, from the pinned Phosphor source, and the jig asks the network for none. The check answers those requests itself and never reaches the network.
 
 Read every line: `skip` means an engine was not installed, so that engine is unverified.
 

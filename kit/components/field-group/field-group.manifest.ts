@@ -26,7 +26,7 @@ export default defineComponent({
   tokens: ["--border", "--field-gap", "--group-gap", "--line-label", "--text-label"],
   colors: ["--color-ink", "--color-muted"],
   a11y: { role: "group (on the element)", name: "The heading.", keys: [] },
-  example: "<ui-field-group heading=\"Sign in\" layout=\"inline\"><ui-field label=\"Username\"><ui-input><input data-part=\"input\" name=\"user\"></ui-input></ui-field></ui-field-group>",
+  example: "<ui-field-group heading=\"Sign in\" layout=\"inline\"><ui-field label=\"Username\"><ui-input name=\"user\"></ui-input></ui-field></ui-field-group>",
   notes: [
     "The gap between two groups belongs to their parent: put them in <ui-stack gap=\"surface\"> or a ui-card.",
     "It is a group by role, not a native fieldset: it does not disable the controls inside. Wrap it in a fieldset for that.",
