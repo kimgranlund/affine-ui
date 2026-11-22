@@ -36,13 +36,23 @@
   <header>
     <span class="ty t-label t-kicker">Affine UI</span>
     <h1 class="ty t-heading">Web components for the affine geometry system</h1>
-    <p>Every component on this page is a light-DOM custom element grown from <code>UIElement</code> or <code>UIFormElement</code>: the element is the control, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency. Icons are Phosphor: <code>&lt;ui-icon name&gt;</code> loads each one by name from a CDN.</p>
+    <p>Every component on this page is a light-DOM custom element grown from the kit's base classes: the element is the control, none wraps a native one, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency. Icons are Phosphor: <code>&lt;ui-icon name&gt;</code> loads each one by name from a CDN.</p>
   </header>
 
   <section>
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="No native controls">
+        <p data-part="description">No component wraps a native control now. A text box is an editable part of the element, and the slider and the select are the element itself.</p>
+        <span class="ty t-label how">21 Nov 2026 · 0.27.0</span>
+        <ui-stack>
+          <ui-input type="email" placeholder="Work email" aria-label="Work email"><ui-icon name="envelope-simple"></ui-icon></ui-input>
+          <ui-select aria-label="Region" placeholder="Choose a region"><ui-icon name="globe"></ui-icon><div data-part="list"><ui-option value="eu">Europe</ui-option><ui-option value="us">United States</ui-option></div></ui-select>
+          <ui-slider min="10" max="22" value="14" aria-label="Text size"></ui-slider>
+        </ui-stack>
+        <span class="ty t-label"><a href="#form">In the form</a> · <a href="#layouts">In the form layouts</a> · <a href="#sizing">The slider</a></span>
+      </ui-card>
       <ui-card heading="Icons by name">
         <p data-part="description">Any Phosphor icon by its name. Each file is loaded once from a CDN at run time; the kit ships no icon set.</p>
         <span class="ty t-label how">21 Nov 2026 · 0.26.0</span>
@@ -58,15 +68,6 @@
           <ui-join><ui-input type="email" placeholder="Work email" aria-label="Work email"></ui-input><ui-button>Invite</ui-button></ui-join>
         </ui-stack>
         <span class="ty t-label"><a href="#form">Textarea</a> · <a href="#layouts">Number</a> · <a href="#sizing">Join</a></span>
-      </ui-card>
-      <ui-card heading="Select">
-        <p data-part="description">A select the kit draws itself: a box with a leading icon and a chevron, and a list written as ui-option elements that opens under it.</p>
-        <span class="ty t-label how">21 Nov 2026 · 0.25.0</span>
-        <ui-stack>
-          <ui-select aria-label="Environment" value="production"><div data-part="list"><ui-option value="production">Production</ui-option><ui-option value="staging">Staging</ui-option><ui-option value="development">Development</ui-option></div></ui-select>
-          <ui-select aria-label="Region" placeholder="Choose a region" required><ui-icon name="globe"></ui-icon><div data-part="list"><ui-option value="eu">Europe</ui-option><ui-option value="us">United States</ui-option></div></ui-select>
-        </ui-stack>
-        <span class="ty t-label"><a href="#layouts">In the form layouts</a></span>
       </ui-card>
     </div>
   </section>

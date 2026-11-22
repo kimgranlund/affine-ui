@@ -47,9 +47,6 @@ export const tabStop = (el, disabled) => {
   if (el.dataset.tabindex === 'kit') el.tabIndex = disabled ? -1 : 0;
 };
 
-/** The author's native control inside a wrapper: the child marked data-part="input". @param {Element} root @returns {any} */
-export const inputOf = (root) => root.querySelector(':scope > [data-part="input"]');
-
 /**
  * place: puts a popup under its anchor, or above it when it does not fit. Call it after popup.showPopover(): a closed
  * popup has no size. It writes --popup-x, --popup-y, --popup-width and --popup-space on the popup, and data-side

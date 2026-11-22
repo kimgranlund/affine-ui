@@ -14,7 +14,8 @@ components/<id>/<id>.js           the class
 components/<id>/<id>.css          its look: plain CSS on the tag, in the cascade layer `kit`
 components/<id>/<id>.manifest.ts  its contract
 components/toggle/                UIToggleElement and toggle.css, shared by checkbox and switch (not an element)
-components/shared.js              press, commit, tabStop, inputOf
+components/text/                  UITextElement and text.css, the base of input, number and textarea (not an element)
+components/shared.js              press, commit, tabStop, place, anchored (a popup's placement and dismissal)
 kit.css              GENERATED: every component stylesheet, in registry order. Never edit.
 dist/                GENERATED: the kit as one script, window.AffineUI. Never edit.
 test/                signals tests (Node) and the browser suite
@@ -32,7 +33,7 @@ Each `core/` file starts with a comment that documents its whole surface. Read t
 
 - To use a component, read `components/<id>/<id>.manifest.ts`: `props`, `children`, `events`, `states`, `a11y`, `example`.
 - **Markup is the API.** `children` says what goes inside: a part is a child marked `data-part="<name>"`, written by the author (`by: "author"`) or created by the element (`by: "element"`).
-- **Native controls are the author's.** `ui-input`, `ui-number`, `ui-slider`, `ui-textarea` and `ui-select` are boxes around an `<input>`, `<textarea>` or `<select>` marked `data-part="input"` that carries the name, value and constraints.
+- **No component wraps a native control.** `ui-input`, `ui-number` and `ui-textarea` grow from `UITextElement`, which owns an editable `data-part="text"` span; `ui-slider` and `ui-select` are themselves the control. `value` is a property, never written to the DOM; the `value` attribute is `defaultValue`.
 - **Restyle with plain CSS.** Kit rules sit in `@layer kit`, so any unlayered rule on the tag or a part wins. That cuts both ways: a page reset or a bare `input {}` or `label {}` rule also beats the kit; put such rules in a layer declared before `kit`. Examples: `ui-button { … }`, `ui-field > [data-part="label"] { … }`, `ui-checkbox:state(checked) { … }`.
 - A prop is a property and a kebab-case attribute. Custom states (`:state(checked)`, `:state(disabled)`) are listed in the manifest.
 - **Icons:** `<ui-icon name>` takes a Phosphor icon name and loads its file once from a CDN at run time. `registerIcons({ name: pathData })` draws your own or works offline; `setIconSource()` changes or turns off the source (see the icon manifest).
@@ -40,11 +41,11 @@ Each `core/` file starts with a comment that documents its whole surface. Read t
 
 ## Author a component
 
-1. Pick the base: `UIFormElement` if the element itself holds a form value or is a button, else `UIElement`. A box around a native control is a `UIElement`.
-2. Copy the nearest folder: `checkbox/` for a control with a created mark, `input/` for a box around a native control, `card/` for a container, `radio-group/` with `radio/` for a provider and its consumers, `stack/` for CSS only.
+1. Pick the base: `UITextElement` for typed text, `UIToggleElement` for a checked control, `UIFormElement` if the element itself holds a form value or is a button, else `UIElement`.
+2. Copy the nearest folder: `checkbox/` for a control with a created mark, `input/` for typed text, `slider/` for a control that draws its own parts, `select/` for a popup list, `card/` for a container, `radio-group/` with `radio/` for a provider and its consumers, `stack/` for CSS only.
 3. Write `<id>/<id>.js` (end with `define('ui-<id>', UIName)`), `<id>/<id>.css` and `<id>/<id>.manifest.ts`. List every prop, inherited ones included.
 4. Add it to `components/registry.ts` and `components/index.js`.
-5. Add a test to `test/browser.test.js` that mounts it in a real `<form>` or scope and measures it.
+5. Add a test to `test/browser.test.js` that mounts it in a real `<form>` or scope and measures it. Type, press and drag through `drive(...)`: a synthetic event is untrusted. The suite cancels `invalid`.
 6. `npm run build && npm run check`.
 
 Rules:
@@ -55,8 +56,7 @@ Rules:
 - **CSS cannot see a text node.** Where an edge depends on what is there, pad for text and pull an icon in, as `button.css` does.
 - **Geometry.** An icon box is `--slot` square, one `--margin` from the outer edge; text sits two. A nested control is `--nested-height` tall. No `px` literal above 2.
 - **Lifecycle.** Start everything in `connected()` with `this.effect`, `this.listen`, `this.use`, `this.provide`, `this.consume`. They stop on disconnect; do not write teardown.
-- **Forms.** A custom control overrides `formValue()`, `problem()` and `restore()`, and fires `commit(this)`. A box leaves the form to its native control.
+- **Forms.** A custom control overrides `formValue()`, `problem()` and `restore()`, and fires `commit(this)`. Its own handlers check `isDisabled`: only native controls ignore input when disabled.
 - **Accessibility.** `static role` puts the role on the element; `tabStop()` and `press` give it a tab stop and keys. Never overwrite an `aria-label` or `tabindex` the author wrote.
-- **A script write to a native input fires no event.** A box that mirrors the value (`ui-slider`, `ui-number`) offers `value` and `update()`.
 
 Known gaps are in `docs/STATE.md`.
