@@ -146,9 +146,7 @@ type ComponentManifest = {
 - Strictness: an error for what breaks (an option outside a select, a button in a button), which fails `check`; advice for what is only unusual (a card inside a field), which is reported and does not fail.
 - `level` merges into `kinds`: its values become kinds and a component lists all that apply. The layout-only rule in `check`, which reads `level` today, is rewritten on kinds.
 
-**Open, for the user**
-
-- The vocabulary of kinds, which should stay small. A starting list: `form-control`, `action`, `icon`, `option`, `field`, `group`, `surface`, `part`, `control`, `page`, plus `text` and native tags.
+- The vocabulary of kinds starts as `form-control`, `action`, `icon`, `option`, `field`, `group`, `surface`, `part`, `control`, `page`, plus `text` and native tags. It should stay small: an addition is asked of the user.
 
 ## What it buys
 
