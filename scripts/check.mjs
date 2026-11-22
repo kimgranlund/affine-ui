@@ -134,11 +134,14 @@ section('entry files');
 }
 
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
-/** What a page's ui-input elements hold: native controls inside them, and what each exposes as an accessible tree.
+/** The role each text control exposes, on its text part. */
+const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton' };
+/** What a page's ui-input and ui-number elements hold: native controls inside them, and what each exposes as an accessible tree.
  *  One not on screen (a hidden tab, a hidden box) is copied into view and read there: ariaSnapshot() is empty for what is not rendered. */
 async function inputsOf(page) {
-  const found = await page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('ui-input')];
+  const tags = Object.keys(TEXT_ROLES);
+  const found = await page.evaluate((tags) => {
+    const boxes = [...document.querySelectorAll(tags.join(', '))];
     document.getElementById('probe-host')?.remove();
     const host = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'probe-host' }));
     host.style.cssText = 'position:fixed;left:0;top:0;width:300px;font-size:14px';
@@ -150,17 +153,19 @@ async function inputsOf(page) {
       copy.removeAttribute('id'); copy.removeAttribute('hidden'); copy.setAttribute('data-probe', String(i));
       host.appendChild(copy); copies++;
     });
-    return { n: boxes.length, copies, native: document.querySelectorAll('ui-input input, ui-input select, ui-input textarea').length };
-  });
+    return { n: boxes.length, copies, native: document.querySelectorAll(tags.flatMap((t) => [`${t} input`, `${t} select`, `${t} textarea`]).join(', ')).length };
+  }, tags);
   await page.waitForTimeout(100);
   const problems = [];
   for (let i = 0; i < found.n; i++) {
-    const snapshot = (await page.locator(`ui-input[data-probe="${i}"]`).first().ariaSnapshot()).trim();
-    // An affix, a key hint or a nested button shows as text or a button beside it; the box must hold exactly one textbox, and it must be named.
-    const boxes = snapshot.split('\n').filter((line) => /^- textbox\b/.test(line));
-    if (boxes.length !== 1 || !/^- textbox "[^"]+"(?:: .*)?$/.test(boxes[0])) problems.push(`ui-input ${i}: ${JSON.stringify(snapshot)}`);
+    const locator = page.locator(`[data-probe="${i}"]`).first();
+    const tag = await locator.evaluate((el) => el.localName), role = TEXT_ROLES[tag];
+    const snapshot = (await locator.ariaSnapshot()).trim();
+    // An affix, a key hint or a nested button shows as text or a button beside it; the box must hold exactly one control of its role, and it must be named.
+    const boxes = snapshot.split('\n').filter((line) => new RegExp(`^- ${role}\\b`).test(line));
+    if (boxes.length !== 1 || !new RegExp(`^- ${role} "[^"]+"(?::.*)?$`).test(boxes[0])) problems.push(`${tag} ${i}: ${JSON.stringify(snapshot)}`);
   }
-  await page.evaluate(() => { document.getElementById('probe-host')?.remove(); document.querySelectorAll('ui-input[data-probe]').forEach((b) => b.removeAttribute('data-probe')); });
+  await page.evaluate(() => { document.getElementById('probe-host')?.remove(); document.querySelectorAll('[data-probe]').forEach((b) => b.removeAttribute('data-probe')); });
   return { ...found, problems };
 }
 
@@ -289,8 +294,8 @@ if (!process.argv.includes('--static')) {
       check(refused, `${name}: the jig refuses a change set made against another base`);
       const jigInputs = await inputsOf(page);
       const n = demoInputs.n + jigInputs.n, native = demoInputs.native + jigInputs.native, copies = demoInputs.copies + jigInputs.copies;
-      check(n > 0 && native === 0, `${name}: no input, select or textarea inside ui-input on the demo or the jig (${n})`, n ? `${native} found: a ui-input is a text control of its own and wraps no native one` : 'no ui-input found on either page');
-      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input on the demo and the jig exposes one named textbox (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input found on either page');
+      check(n > 0 && native === 0, `${name}: no input, select or textarea inside ui-input or ui-number on the demo or the jig (${n})`, n ? `${native} found: a ui-input and a ui-number are text controls of their own and wrap no native one` : 'no ui-input or ui-number found on either page');
+      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input and ui-number on the demo and the jig exposes one named textbox or spinbutton (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input or ui-number found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
       for (const [size, list] of Object.entries(jig.rules)) check(!list.length, `${name}: no jig rule fails at ${size}px text`, list.join(' | '));

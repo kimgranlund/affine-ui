@@ -1,101 +1,103 @@
 // @ts-check
 /**
- * <ui-number min="0" max="4" step="0.5" unit="×F"><input data-part="input" name="slope" value="2" aria-label="Slot slope"></ui-number>
- * A value box: a unit and a number, around a native text input the author writes. The input carries the name
- * and the value; this class gives it the spinbutton role, keeps aria-valuenow, min and max in step, and marks
- * it invalid (setCustomValidity) while it holds something that is not a number inside min and max.
+ * <ui-number min="0" max="4" step="0.5" unit="×F" name="slope" value="2" aria-label="Slot slope"></ui-number>
+ * A value box: a unit and a number, grown from UITextElement (read text/text.js for the value, the events, the
+ * editing and the form). The element is the form control and the box; the part it creates,
+ * <span data-part="text">, is typed into and carries the spinbutton role, the name, aria-valuenow, aria-valuemin
+ * and aria-valuemax. Its keyboard hint (inputmode) is decimal, unless the author wrote their own on the element.
+ * Something that is not a number inside min and max makes the element invalid (badInput, rangeUnderflow,
+ * rangeOverflow), so the form will not submit it.
  * Arrow keys step it; Shift steps by ten, Alt by a fifth. Before a step is applied the element fires a
  * cancelable `step` event ({ direction, value }), so a host can take the step over (to snap it, say).
- * The element creates the unit (data-part="unit") before the input. Geometry: a composite input, the unit two
- * margins from the edge.
+ * A step that is applied fires `input`; `change` follows when the user leaves the box or presses Enter.
+ * The element creates the unit (data-part="unit") before everything else. Geometry: a composite input, the unit
+ * two margins from the edge, an author's icon one.
+ * The stylesheet reads the element's states (:state(disabled), :state(user-invalid), :state(empty)); this class
+ * moves the focus to the text on a press elsewhere in the box.
  */
-import { UIElement, define } from '../../core/index.js';
-import { commit, inputOf } from '../shared.js';
+import { define } from '../../core/index.js';
+import { UITextElement } from '../text/text.js';
 
 const round = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 const finite = (/** @type {number} */ n) => (Number.isFinite(n) ? String(n) : null);
+/** A press on one of these keeps its own behaviour: the box does not take the focus from it. */
+const INTERACTIVE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable], ui-button, ui-switch, ui-checkbox';
+
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
-export class UINumber extends UIElement {
+export class UINumber extends UITextElement {
   static props = {
     min: { type: Number, default: -Infinity },
     max: { type: Number, default: Infinity },
     step: { type: Number, default: 1 },
     unit: String,
   };
-  static parts = { unit: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } } };
-
-  /** The author's input. @returns {HTMLInputElement | null} */
-  get input() { return inputOf(this); }
-  /** Focus goes to the native control: the box itself is not focusable. @param {FocusOptions} [options] */
-  focus(options) { this.input?.focus(options); }
-
-  /** The input's value. Writing it here also updates what assistive technology hears. */
-  get value() { return this.input?.value ?? ''; }
-  set value(value) { const input = this.input; if (input) { input.value = String(value); this.update(); } }
+  static parts = {
+    unit: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
+    text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'spinbutton' } },
+  };
 
   /** Holds a number inside min and max. @param {number} n */
   clamp(n) { const self = /** @type {any} */ (this); return Math.min(self.max, Math.max(self.min, round(n))); }
 
-  /** Why the value is not valid, as a message, or '' when it is. */
   problem() {
-    const self = /** @type {any} */ (this), text = this.value;
-    if (text === '') return '';
+    const found = super.problem();
+    if (found) return found;
+    const self = /** @type {any} */ (this), text = self.value.trim();
+    const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
+    if (text === '') return null;
     const n = Number(text);
-    if (Number.isNaN(n)) return 'Please enter a number.';
-    if (n < self.min) return `Please enter ${self.min} or more.`;
-    if (n > self.max) return `Please enter ${self.max} or less.`;
-    return '';
-  }
-
-  /** Brings the input's role, ARIA values and validity in step with its value and this element's limits. */
-  update() {
-    const self = /** @type {any} */ (this), input = this.input;
-    if (!input) return;
-    if (!input.hasAttribute('role')) input.setAttribute('role', 'spinbutton');
-    if (!input.hasAttribute('inputmode')) input.setAttribute('inputmode', 'decimal');
-    if (!input.hasAttribute('autocomplete')) input.setAttribute('autocomplete', 'off');
-    const text = input.value;
-    put(input, 'aria-valuenow', text === '' || Number.isNaN(Number(text)) ? null : text);
-    put(input, 'aria-valuemin', finite(self.min));
-    put(input, 'aria-valuemax', finite(self.max));
-    input.setCustomValidity(this.problem());
+    if (!Number.isFinite(n)) return { flags: { badInput: true }, message: 'Please enter a number.', anchor };
+    if (n < self.min) return { flags: { rangeUnderflow: true }, message: `Please enter ${self.min} or more.`, anchor };
+    if (n > self.max) return { flags: { rangeOverflow: true }, message: `Please enter ${self.max} or less.`, anchor };
+    return null;
   }
 
   /** Steps the value. @param {1 | -1} direction @param {number} [factor] */
   stepBy(direction, factor = 1) {
-    const self = /** @type {any} */ (this), input = this.input;
-    if (!input || input.disabled || input.readOnly) return;
-    const from = Number(input.value);
-    const value = this.clamp((Number.isNaN(from) ? 0 : from) + direction * self.step * factor);
+    const self = /** @type {any} */ (this);
+    if (!this.editable) return;
+    const from = Number(self.value);
+    const value = this.clamp((Number.isFinite(from) ? from : 0) + direction * self.step * factor);
     if (!this.emit('step', { direction, value })) return;
-    input.value = String(value);
-    this.update();
-    commit(input);
+    self.value = String(value);
+    this.touch();
+    this.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertReplacementText', data: String(value) }));
   }
 
   connected() {
-    const self = /** @type {any} */ (this);
+    const self = /** @type {any} */ (this), part = this.textPart;
     this.effect(() => {
       const text = self.unit;
-      const part = text ? this.ensurePart('unit') : this.querySelector(':scope > [data-part="unit"]');
-      if (text && part) { part.textContent = text; part.hidden = false; }
-      else if (part?.hasAttribute('data-created')) /** @type {HTMLElement} */ (part).hidden = true;
+      const unit = text ? this.ensurePart('unit') : this.querySelector(':scope > [data-part="unit"]');
+      if (text && unit) { unit.textContent = text; unit.hidden = false; }
+      else if (unit?.hasAttribute('data-created')) /** @type {HTMLElement} */ (unit).hidden = true;
     });
-    this.effect(() => { self.min; self.max; this.update(); });
-    this.listen(this, 'input', () => this.update());
-    this.listen(this.ownerDocument, 'reset', () => queueMicrotask(() => this.update()), { capture: true });
+    this.effect(() => {
+      const text = String(self.value).trim();
+      put(part, 'aria-valuenow', text === '' || !Number.isFinite(Number(text)) ? null : text);
+    });
+    this.effect(() => { put(part, 'aria-valuemin', finite(self.min)); });
+    this.effect(() => { put(part, 'aria-valuemax', finite(self.max)); });
+    // The keyboard hint is decimal unless the author wrote their own on the element, which the base copies.
+    const hint = () => { if (!this.hasAttribute('inputmode')) put(part, 'inputmode', 'decimal'); };
+    this.effect(hint);
+    this.use((root) => {
+      const observer = new MutationObserver(hint);
+      observer.observe(root, { attributes: true, attributeFilter: ['inputmode'] });
+      return () => observer.disconnect();
+    });
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ e) => {
-      if (e.target !== this.input || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      if (e.target !== part || e.isComposing || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
       e.preventDefault();
       this.stepBy(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey ? 10 : e.altKey ? 0.2 : 1);
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
-      const input = this.input;
-      if (!input || input.disabled || event.target === input) return;
+      const own = /** @type {Element} */ (event.target).closest(INTERACTIVE);
+      if (this.isDisabled || (own && own !== this && this.contains(own))) return;
       event.preventDefault();
-      input.focus();
+      this.focus();
     });
   }
 }

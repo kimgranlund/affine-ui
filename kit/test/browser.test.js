@@ -446,27 +446,73 @@ await test('ui-slider: the author\'s native range is the control; the track foll
   eq([data(f), inner.style.getPropertyValue('--pn')], [{ size: '14' }, String(4 / 12)], 'reset');
 });
 
-await test('ui-number: arrows step the author\'s input inside min and max, a host can take a step over, and it validates', async () => {
-  const f = await form('<ui-number min="0" max="4" step="0.5" unit="×F"><input data-part="input" name="slope" value="2" aria-label="Slope (×F)"></ui-number>');
-  const box = f.querySelector('ui-number'), inner = f.querySelector('input'), unit = box.querySelector('[data-part="unit"]');
-  eq([data(f), inner.getAttribute('role'), inner.getAttribute('aria-valuenow'), inner.getAttribute('aria-valuemax'), box.getBoundingClientRect().height], [{ slope: '2' }, 'spinbutton', '2', '4', 30], 'first');
-  eq([unit.textContent, unit.getAttribute('aria-hidden'), box.firstElementChild === unit, box.lastElementChild === inner, box.shadowRoot], ['×F', 'true', true, true, null], 'the unit is created before the input');
-  const press = (k, o) => inner.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
-  let changes = 0; f.addEventListener('change', () => changes++);
-  press('ArrowUp'); press('ArrowUp', { shiftKey: true }); press('ArrowDown', { altKey: true });
-  eq([inner.value, data(f), inner.getAttribute('aria-valuenow'), changes], ['3.9', { slope: '3.9' }, '3.9', 3], 'up 0.5, up to the max, down a fifth of a step');
+await test('ui-number: the element is the form control and the text part its spinbutton; arrows step and clamp, a host can take a step over, and it validates', async () => {
+  const f = await form('<ui-number id="n" min="0" max="4" step="0.5" unit="×F" name="slope" value="2" aria-label="Slope (×F)"></ui-number><ui-button type="submit">Go</ui-button>');
+  await settled();
+  const box = f.querySelector('ui-number'), part = box.querySelector(':scope > [data-part="text"]'), unit = box.querySelector('[data-part="unit"]');
+  const aria = () => ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].map((n) => part.getAttribute(n));
+  eq([data(f), part.getAttribute('role'), aria(), part.getAttribute('inputmode'), part.textContent, box.getBoundingClientRect().height, box.internals.role], [{ slope: '2' }, 'spinbutton', ['2', '0', '4'], 'decimal', '2', 30, null], 'first: the spinbutton is the text part, with its range');
+  eq([unit.textContent, unit.getAttribute('aria-hidden'), box.firstElementChild === unit, box.children[1] === part, box.children.length, box.querySelector('input, textarea, select'), box.shadowRoot], ['×F', 'true', true, true, 2, null, null], 'the unit is created at the start, the text part after it, and no native control');
+  // Steps, from trusted keys. The keydown must be cancelled, or the browser would move the caret or scroll the page.
+  const cancelled = [], inputs = [], changes = [];
+  const onKey = (e) => { if (e.key.startsWith('Arrow')) cancelled.push(e.defaultPrevented); };
+  document.addEventListener('keydown', onKey);
+  box.addEventListener('input', (e) => inputs.push(e.target.value)); box.addEventListener('change', () => changes.push(box.value));
+  box.focus();
+  await drive([{ press: 'ArrowUp' }, { press: 'Shift+ArrowUp' }, { press: 'Alt+ArrowDown' }]);
+  await settled();
+  eq([box.value, part.textContent, data(f), aria()[0], inputs], ['3.9', '3.9', { slope: '3.9' }, '3.9', ['2.5', '4', '3.9']], 'up 0.5, up ten steps to the max, down a fifth of a step');
+  eq([cancelled, changes], [[true, true, true], []], 'each arrow key is cancelled; change waits for the user to commit');
+  document.removeEventListener('keydown', onKey);
   let seen = null;
   box.addEventListener('step', (e) => { seen = e.detail; e.preventDefault(); }, { once: true });
-  press('ArrowDown');
-  eq([seen, inner.value], [{ direction: -1, value: 3.4 }, '3.9'], 'a cancelled step is not applied');
+  await drive([{ press: 'ArrowDown' }]);
+  await settled();
+  eq([seen, box.value, part.textContent, inputs.length], [{ direction: -1, value: 3.4 }, '3.9', '3.9', 3], 'a cancelled step is not applied');
+  // Not a number: the opposite state first (a valid empty box), then typed text.
+  box.value = '';
+  await settled();
+  eq([box.validity.valid, f.checkValidity(), aria()[0]], [true, true, null], 'empty is valid and has no value now');
+  box.select();
+  await drive([{ type: 'abc' }]);
+  await settled();
+  eq([box.value, box.validity.badInput, box.validationMessage, f.checkValidity(), aria()[0]], ['abc', true, 'Please enter a number.', false, null], 'text that is not a number is badInput, and says no value now');
   box.value = '9';
-  eq([inner.validity.customError, inner.validationMessage, f.checkValidity(), inner.getAttribute('aria-valuenow')], [true, 'Please enter 4 or less.', false, '9'], 'out of range');
+  await settled();
+  eq([box.validity.rangeOverflow, box.validity.badInput, box.validationMessage, aria()[0]], [true, false, 'Please enter 4 or less.', '9'], 'above the max');
+  box.value = '-1';
+  await settled();
+  eq([box.validity.rangeUnderflow, box.validity.rangeOverflow, box.validationMessage], [true, false, 'Please enter 0 or more.'], 'below the min');
   box.value = '3';
-  eq([inner.validity.valid, f.checkValidity()], [true, true], 'back in range');
-  const row = await mount('<div class="scope" style="font-size:14px;width:200px"><ui-number id="u" unit="x"><input data-part="input" aria-label="a"></ui-number><ui-number id="i"><ui-icon name="x"></ui-icon><input data-part="input" aria-label="b"></ui-number></div>');
+  await settled();
+  eq([box.validity.valid, f.checkValidity(), box.matches(':state(invalid)')], [true, true, false], 'back in range');
+  // A reset returns to the value attribute, and the part, the aria value and the validity follow.
+  box.value = '9'; f.requestSubmit();
+  await settled();
+  eq([box.matches(':state(user-invalid)'), part.getAttribute('aria-invalid')], [true, 'true'], 'before the reset: invalid and shown');
+  f.reset();
+  await settled();
+  eq([box.value, part.textContent, aria()[0], data(f), box.matches(':state(user-invalid)'), box.validity.valid], ['2', '2', '2', { slope: '2' }, false, true], 'reset');
+  // Enter: change, then the form's default button submits; an invalid value does not submit.
+  let submitted = 0;
+  f.addEventListener('submit', (e) => { e.preventDefault(); submitted++; });
+  changes.length = 0;
+  box.value = '1'; box.focus();
+  await drive([{ type: '.5' }, { press: 'Enter' }]);
+  await settled();
+  eq([box.value, changes, submitted], ['1.5', ['1.5'], 1], 'Enter commits and submits');
+  box.select();
+  await drive([{ type: 'x' }, { press: 'Enter' }]);
+  await settled();
+  eq([box.value, submitted, box.matches(':state(user-invalid)')], ['x', 1, true], 'an invalid value is not submitted');
+});
+
+await test('geometry: ui-number puts the unit 10 from the edge and an icon box 5, in a box 30 tall', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;width:200px"><ui-number id="u" unit="x" aria-label="a"></ui-number><ui-number id="i" aria-label="b"><ui-icon name="x"></ui-icon></ui-number></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
   const left = (id, sel) => Math.round((row.querySelector(`#${id} ${sel}`).getBoundingClientRect().left - row.querySelector(`#${id}`).getBoundingClientRect().left) * 100) / 100;
   const icon = row.querySelector('#i ui-icon').getBoundingClientRect();
-  eq([left('u', '[data-part="unit"]'), left('i', 'ui-icon'), icon.width, row.querySelector('#i').getBoundingClientRect().height], [10, 5, 20, 30], 'a unit sits two margins from the edge; an icon box sits one');
+  eq([left('u', '[data-part="unit"]'), left('i', 'ui-icon'), icon.width, row.querySelector('#i').getBoundingClientRect().height, row.querySelector('#u').getBoundingClientRect().height], [10, 5, 20, 30, 30], 'a unit sits two margins from the edge; an icon box sits one');
 });
 
 await test('ui-join, nested controls and a toggle button', async () => {
