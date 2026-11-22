@@ -1052,6 +1052,82 @@ await test('ui-select: the value is a native select\'s: an option without a valu
   eq([w3.value, text('w3'), data(f).w3], ['a', 'A', 'a'], 'then an option added before it does not change that');
 });
 
+await test('ui-select: the value model, as a table: one chosen option, which changes only at a first option, a pick, a write, a reset or the attribute, and its option going away', async () => {
+  // An option is its value, upper-cased as its text; a trailing "!" is a disabled one. An action is [what, argument]; after each, the value is expected.
+  const make = (v) => { const o = document.createElement('ui-option'); o.value = v.replace('!', ''); o.textContent = o.value.toUpperCase(); if (v.endsWith('!')) o.disabled = true; return o; };
+  const acts = {
+    prepend: (s, v) => listOf(s).prepend(make(v)),
+    append: (s, v) => listOf(s).append(make(v)),
+    remove: (s, v) => optionsOf(s).find((o) => o.value === v).remove(),
+    disable: (s, v) => { optionsOf(s).find((o) => o.value === v).disabled = true; },
+    enable: (s, v) => { optionsOf(s).find((o) => o.value === v).disabled = false; },
+    revalue: (s, v) => { const [from, to] = v.split('>'); optionsOf(s).find((o) => o.value === from).value = to; },
+    write: (s, v) => { s.value = v; },
+    pick: (s, v) => { s.open = true; optionsOf(s).find((o) => o.value === v).click(); },
+    attr: (s, v) => { s.setAttribute('value', v); },
+    reset: (s) => { s.closest('form').reset(); },
+    fill: (s, v) => listOf(s).append(...v.split(',').map(make)),
+  };
+  const rows = [
+    // first options
+    ['no attribute, no placeholder: the first option', '', ['a', 'b'], [['start', '', 'a']]],
+    ['no attribute, a placeholder: none', 'placeholder="Pick"', ['a', 'b'], [['start', '', '']]],
+    ['the attribute names an option', 'value="b"', ['a', 'b'], [['start', '', 'b']]],
+    ['the attribute names an option, a placeholder', 'value="b" placeholder="Pick"', ['a', 'b'], [['start', '', 'b']]],
+    ['the attribute names a disabled option: it is chosen', 'value="a"', ['a!', 'b'], [['start', '', 'a']]],
+    ['the attribute names no option: the first enabled one', 'value="zzz"', ['a!', 'b'], [['start', '', 'b']]],
+    ['the attribute names no option, a placeholder: none', 'value="zzz" placeholder="Pick"', ['a', 'b'], [['start', '', '']]],
+    ['all disabled: none', '', ['a!', 'b!'], [['start', '', '']]],
+    ['options arrive for a select that had none', 'value="b"', [], [['fill', 'a,b', 'b']]],
+    ['options arrive, the attribute names none', 'value="zzz"', [], [['fill', 'a,b', 'a'], ['append', 'zzz', 'a']]],
+    ['a value written before the options arrive is met by them', '', [], [['write', 'b', 'b'], ['fill', 'a,b', 'b']]],
+    // a pick
+    ['a pick', 'value="b"', ['a', 'b', 'c'], [['pick', 'c', 'c'], ['pick', 'a', 'a']]],
+    // a write
+    ['a write names an option', 'value="b"', ['a', 'b', 'c'], [['write', 'c', 'c']]],
+    ['a write of a value no option has: the first enabled option', 'value="b"', ['a!', 'b', 'c'], [['write', 'nope', 'b'], ['write', 'c', 'c'], ['write', '', 'b']]],
+    ['a write of a value no option has: none with a placeholder', 'value="b" placeholder="Pick" required', ['a', 'b'], [['write', 'nope', ''], ['write', 'b', 'b'], ['write', '', '']]],
+    // a reset and the attribute
+    ['a reset resolves as at first', 'value="b"', ['a', 'b', 'c'], [['write', 'c', 'c'], ['reset', '', 'b']]],
+    ['a reset against the list as it is now', '', ['b', 'c'], [['pick', 'c', 'c'], ['prepend', 'x', 'c'], ['reset', '', 'x']]],
+    ['a reset with a placeholder', 'placeholder="Pick"', ['a', 'b'], [['write', 'b', 'b'], ['reset', '', '']]],
+    ['the attribute changing', 'value="b"', ['a', 'b', 'c'], [['write', 'a', 'a'], ['attr', 'c', 'c'], ['attr', 'zzz', 'a']]],
+    ['the attribute changing, a placeholder', 'value="b" placeholder="Pick"', ['a', 'b', 'c'], [['attr', 'zzz', ''], ['attr', 'c', 'c']]],
+    // the chosen option going away
+    ['the chosen option goes: the first enabled one', 'value="b"', ['a!', 'b', 'c'], [['remove', 'b', 'c']]],
+    ['the chosen option goes: none with a placeholder', 'value="b" placeholder="Pick"', ['a', 'b'], [['remove', 'b', '']]],
+    ['the chosen option goes, all others disabled: none', 'value="b"', ['a!', 'b', 'c!'], [['remove', 'b', '']]],
+    ['the chosen option\'s own value changes', 'value="b"', ['a', 'b', 'c'], [['revalue', 'b>bb', 'a']]],
+    ['the chosen option\'s own value changes, a placeholder', 'value="b" placeholder="Pick"', ['a', 'b'], [['revalue', 'b>bb', '']]],
+    // at no other moment
+    ['an option before or after the chosen one changes nothing', 'value="b"', ['a', 'b'], [['prepend', 'n', 'b'], ['append', 'z', 'b'], ['prepend', 'm', 'b']]],
+    ['enabling or disabling another option changes nothing', '', ['a!', 'b', 'c'], [['enable', 'a', 'b'], ['disable', 'c', 'b'], ['disable', 'a', 'b']]],
+    ['disabling the chosen option changes nothing', 'value="b"', ['a', 'b'], [['disable', 'b', 'b'], ['enable', 'b', 'b']]],
+    // the findings
+    ['finding 1: a disabled later, b removed: the first enabled option, not a disabled one', 'value="b"', ['a', 'b', 'c'], [['disable', 'a', 'b'], ['remove', 'b', 'c'], ['write', 'nope', 'c']]],
+    ['finding 2: n prepended, b removed: the first option as it is now', 'value="b"', ['a', 'b'], [['prepend', 'n', 'b'], ['remove', 'b', 'n']]],
+    ['finding 2: the same with b written', '', ['a', 'b'], [['write', 'b', 'b'], ['prepend', 'n', 'b'], ['remove', 'b', 'n']]],
+    ['finding 2: the same with b picked', '', ['a', 'b'], [['pick', 'b', 'b'], ['prepend', 'n', 'b'], ['remove', 'b', 'n']]],
+    ['finding 3: n prepended, then a value no option has is written', 'value="b"', ['a', 'b'], [['prepend', 'n', 'b'], ['write', 'nope', 'n']]],
+    ['finding 4: an option with the attribute\'s value arrives later', 'value="zzz"', ['a', 'b'], [['append', 'zzz', 'a']]],
+    ['finding 4: with an earlier written value', 'value="b"', ['a', 'b'], [['write', 'zzz', 'a'], ['append', 'zzz', 'a']]],
+    ['finding 5: b removed, a new b arrives', 'value="b"', ['a', 'b'], [['remove', 'b', 'a'], ['append', 'b', 'a']]],
+    ['finding 5: the same with a placeholder', 'value="b" placeholder="Pick"', ['a', 'b'], [['remove', 'b', ''], ['append', 'b', '']]],
+  ];
+  // One form for each row, so that a reset reaches one select. Every mismatch is collected, so that one run names every row that fails.
+  const bad = [];
+  for (const [name, attrs, opts, steps] of rows) {
+    const f = await form(`<ui-select name="s" aria-label="S" ${attrs}><div data-part="list">${opts.map((v) => `<ui-option value="${v.replace('!', '')}"${v.endsWith('!') ? ' disabled' : ''}>${v.replace('!', '').toUpperCase()}</ui-option>`).join('')}</div></ui-select>`);
+    const s = f.querySelector('ui-select'), placeholder = (attrs.match(/placeholder="([^"]*)"/) ?? [])[1] ?? '';
+    for (const [what, arg, want] of steps) {
+      if (what !== 'start') { acts[what](s, arg); await soon(); }
+      const got = [s.value, s.querySelector(':scope > [data-part="value"]').textContent, data(f).s], expect = [want, want && optionsOf(s).length ? want.toUpperCase() : placeholder, want];
+      if (JSON.stringify(got) !== JSON.stringify(expect)) bad.push(`${name}: after ${what}${arg ? ' ' + arg : ''}: the value, the shown text and the submitted value: expected ${JSON.stringify(expect)}, got ${JSON.stringify(got)}`);
+    }
+  }
+  eq(bad, [], 'every row');
+});
+
 await test('ui-select: a touch scroll that starts on the box opens nothing, a tap opens it, a mouse opens on the press, a right press does not, and a release over an option picks it', async () => {
   const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f">${selectKit('s', 'S', [['a', 'A'], ['b', 'B'], ['c', 'C', 1], ['d', 'D']])}</form></div>`);
   const f = row.querySelector('#f'), s = row.querySelector('#s'), [oa, ob, oc, od] = optionsOf(s);
@@ -1185,6 +1261,23 @@ await test('ui-select: a pointer resting on the list does not take the active op
   eq(activeOf(s), 'v12', 'twelve Downs from the top');
   await press('Enter');
   eq([s.value, isOpen(s)], ['v12', false], 'Enter picks what the keys chose, not the row under the pointer');
+});
+
+await test('ui-select: a touch or pen event over an option is a move only when its coordinates changed', async () => {
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px">${selectKit('s', 'S', Array.from({ length: 8 }, (_, i) => [`v${i}`, `Option ${i}`]))}</div>`);
+  const s = row.querySelector('#s'), o3 = optionsOf(s)[3];
+  s.scrollIntoView(); await settled();
+  s.focus(); await press('ArrowDown'); await settled();
+  const [x, y] = mid(o3), over = (dx) => o3.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'pen', clientX: x + dx, clientY: y }));
+  eq([isOpen(s), activeOf(s)], [true, 'v0'], 'first: open on the chosen option');
+  over(0); await settled();
+  eq(activeOf(s), 'v3', 'a pen event at a new position makes the option active');
+  await press('ArrowDown'); await settled();
+  eq(activeOf(s), 'v4', 'a key moves on');
+  over(0); await settled();
+  eq(activeOf(s), 'v4', 'a pen event at the same position is no move');
+  over(1); await settled();
+  eq(activeOf(s), 'v3', 'a pen event at another position is');
 });
 
 await test('ui-select: a held key repeats arrows, Page keys and letters, and does nothing for Enter and Space', async () => {
