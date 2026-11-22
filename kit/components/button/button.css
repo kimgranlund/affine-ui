@@ -5,21 +5,27 @@
    both sides, and every icon directly in it pulls in by one margin on each side of its box. The gap is the
    gutter plus that pull, so a label still sits one gutter from an icon's box, and an icon alone makes a square. */
 @layer kit {
-  ui-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
-    gap: calc(var(--gutter) + var(--margin)); height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
-    border: var(--border) solid var(--color-edge);
-    border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius));
-    background: var(--color-bench); color: var(--color-ink); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
+  ui-button { --button-height: var(--control-height, 2.375em); --button-padding-inline: calc(var(--text-edge, 0.875em) - var(--border, 1px));
+    --button-gap: calc(var(--gutter, 0.4375em) + var(--margin, 0.4375em)); --button-icon-margin: calc(-1 * var(--margin, 0.4375em));
+    --button-radius: var(--control-radius, 0.625em); --button-border-width: var(--border, 1px); --button-border-color: var(--color-edge, lightslategray);
+    --button-bg: var(--color-bench, white); --button-fg: var(--color-ink, black); --button-focus-ring: var(--focus-ring, 2px solid teal);
+    --button-sm-min-width: var(--nested-height, calc(24em / 14)); --button-sm-font-size: var(--text-label, 0.875em);
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+    gap: var(--button-gap); height: var(--button-height); padding-inline: var(--button-padding-inline);
+    border: var(--button-border-width) solid var(--button-border-color);
+    border-radius: var(--radius-start, var(--button-radius)) var(--radius-end, var(--button-radius)) var(--radius-end, var(--button-radius)) var(--radius-start, var(--button-radius));
+    background: var(--button-bg); color: var(--button-fg); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
     -webkit-user-select: none; user-select: none; flex-shrink: 0; }
   ui-button[hidden], ui-button > [data-part="submit"] { display: none !important; }
-  ui-button > ui-icon { margin-inline: calc(-1 * var(--margin)); }
-  ui-button[variant="primary"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
-  ui-button[variant="quiet"] { background: transparent; border-color: transparent; }
-  ui-button[aria-pressed="true"] { background: var(--color-tint); border-color: var(--color-ink); }
-  ui-button[variant="quiet"][aria-pressed="true"] { background: transparent; color: var(--color-ink); }
-  ui-button[size="sm"] { height: var(--nested-height); min-width: var(--nested-height); padding-inline: var(--margin);
-    gap: calc(var(--gutter) / 2 + var(--margin)); font-size: var(--text-label); border-radius: var(--nested-radius); }
-  ui-button[size="sm"] > ui-icon { --slot: var(--nested-height); --icon-md: var(--text-label); --icon-sm: var(--text-label); --icon-lg: var(--text-label); }
-  ui-button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-button > ui-icon { margin-inline: var(--button-icon-margin); }
+  ui-button[variant="primary"] { --button-bg: var(--color-accent, teal); --button-border-color: var(--color-accent, teal); --button-fg: var(--color-on-accent, white); }
+  ui-button[variant="quiet"] { --button-bg: transparent; --button-border-color: transparent; }
+  ui-button[aria-pressed="true"] { --button-bg: var(--color-tint, gainsboro); --button-border-color: var(--color-ink, black); }
+  ui-button[variant="quiet"][aria-pressed="true"] { --button-bg: transparent; --button-fg: var(--color-ink, black); }
+  ui-button[size="sm"] { --button-height: var(--nested-height, calc(24em / 14)); --button-padding-inline: var(--margin, 0.5em);
+    --button-gap: calc(var(--gutter, 0.5em) / 2 + var(--margin, 0.5em)); --button-radius: var(--nested-radius, calc(3em / 14)); --button-icon-margin: calc(-1 * var(--margin, 0.5em));
+    min-width: var(--button-sm-min-width); font-size: var(--button-sm-font-size); border-radius: var(--button-radius); }
+  ui-button[size="sm"] > ui-icon { --slot: var(--nested-height, calc(24em / 14)); --icon-md: var(--text-label, 1em); --icon-sm: var(--text-label, 1em); --icon-lg: var(--text-label, 1em); }
+  ui-button:focus-visible { outline: var(--button-focus-ring); outline-offset: 2px; }
   ui-button:state(disabled) { opacity: 0.45; cursor: default; }
 }

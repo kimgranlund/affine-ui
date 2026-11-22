@@ -2,9 +2,10 @@
    Source of this component's look. Contract: icon.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-icon { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--slot); height: var(--slot); }
+  ui-icon { --icon-box-size: var(--slot, 1.5em); --icon-glyph-size: var(--icon-md, 1.25em);
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--icon-box-size); height: var(--icon-box-size); }
   ui-icon[hidden] { display: none !important; }
-  ui-icon > svg { display: block; width: var(--icon-md); height: var(--icon-md); fill: currentColor; }
-  ui-icon[size="sm"] > svg { width: var(--icon-sm); height: var(--icon-sm); }
-  ui-icon[size="lg"] > svg { width: var(--icon-lg); height: var(--icon-lg); }
+  ui-icon > svg { display: block; width: var(--icon-glyph-size); height: var(--icon-glyph-size); fill: currentColor; }
+  ui-icon[size="sm"] { --icon-glyph-size: var(--icon-sm, 1em); }
+  ui-icon[size="lg"] { --icon-glyph-size: var(--icon-lg, 1.5em); }
 }
