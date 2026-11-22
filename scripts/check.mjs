@@ -217,7 +217,9 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
 }
 {
   // Layers, lowest first. Found by esbuild (it parses, so a comment or a string is no import); a plugin records every specifier and resolves it here: ./ and ../, /kit/..., and a bare package name through `exports`.
-  const rank = (f) => f.startsWith('tokens/') ? 0 : f.startsWith('kit/core/') ? 1 : f.startsWith('kit/components/') ? 2 : /^kit\/(recipes|blocks)\//.test(f) ? 3 : f.startsWith('kit/shells/') ? 4 : null; // null: a page, or kit/manifest.ts
+  // Every repo-local target has a rank or is listed. Pages (demo, jig, kit/test) rank above shells. A listed file belongs to no layer and ranks below all: it may import only listed files.
+  const listed = ['kit/manifest.ts'];
+  const rank = (f) => listed.includes(f) ? -1 : f.startsWith('tokens/') ? 0 : f.startsWith('kit/core/') ? 1 : f.startsWith('kit/components/') ? 2 : /^kit\/(recipes|blocks)\//.test(f) ? 3 : f.startsWith('kit/shells/') ? 4 : /^(demo|jig|kit\/test)\//.test(f) ? 5 : null; // null: in no layer
   const walk = async (dir) => {
     const out = [];
     let entries = [];
@@ -227,39 +229,43 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
   };
   const files = [];
   for (const dir of ['tokens', 'kit/core', 'kit/components', 'kit/recipes', 'kit/blocks', 'kit/shells']) files.push(...await walk(dir));
+  files.push(...listed);
   const exportsMap = JSON.parse(await read('package.json')).exports ?? {};
+  const norm = (spec, base) => decodeURIComponent(new URL(spec, base).pathname).slice(1); // the real path: dots and doubled slashes settled
   const resolve = (importer, spec) => {
-    const from = importer.split('/').slice(0, -1);
-    if (spec.startsWith('./') || spec.startsWith('../')) {
-      const out = [...from];
-      for (const part of spec.split(/[?#]/)[0].split('/')) { if (part === '..') out.pop(); else if (part !== '.' && part !== '') out.push(part); }
-      return out.join('/');
-    }
-    if (spec.startsWith('/') && !spec.startsWith('//')) return spec.slice(1).split(/[?#]/)[0];
+    if (spec.startsWith('./') || spec.startsWith('../')) return norm(spec, `file:///${importer}`);
+    if (spec.startsWith('/') && !spec.startsWith('//')) return norm(spec, 'file:///');
     for (const [key, target] of Object.entries(exportsMap)) {
       const k = key.replace(/^\.\//, ''), t = String(target).replace(/^\.\//, '');
-      if (k.endsWith('*') ? spec.startsWith(`affine-ui/${k.slice(0, -1)}`) : spec === `affine-ui/${k}`) return k.endsWith('*') ? t.slice(0, -1) + spec.slice(`affine-ui/${k.slice(0, -1)}`.length) : t;
+      if (k.endsWith('*') ? spec.startsWith(`affine-ui/${k.slice(0, -1)}`) : spec === `affine-ui/${k}`) return norm('/' + (k.endsWith('*') ? t.slice(0, -1) + spec.slice(`affine-ui/${k.slice(0, -1)}`.length) : t), 'file:///');
     }
     return null; // a package, a URL or a node: module: not ours
   };
   const problems = [];
+  const seen = [];
   const es = await esbuild();
   if (!es) problems.push('esbuild is not installed: run `npm install`');
-  else try {
-    const seen = [];
+  else {
     const plugin = { name: 'imports', setup(b) { b.onResolve({ filter: /.*/ }, (a) => { if (a.kind === 'entry-point') return undefined; seen.push([a.importer, a.path]); return { path: a.path, external: true }; }); } };
-    await es.build({ entryPoints: files.map((f) => at(f)), bundle: true, outdir: at('.layers-out'), outbase: root, write: false, logLevel: 'silent', plugins: [plugin], format: 'esm' });
-    for (const [abs, spec] of seen) {
-      const importer = abs.slice(root.length).replaceAll('\\', '/');
-      const target = resolve(importer, spec);
-      if (target === null) continue;
-      const mine = rank(importer), theirs = rank(target);
-      if (mine !== null && theirs !== null && theirs > mine) problems.push(`${importer} imports ${spec}, a higher layer`);
-      const priv = /^kit\/(blocks|shells)\/([^/]+)\/components\//.exec(target);
-      if (priv && !importer.startsWith(`kit/${priv[1]}/${priv[2]}/`)) problems.push(`${importer} imports ${spec}, private to kit/${priv[1]}/${priv[2]}/`);
+    try {
+      // verbatimModuleSyntax: a value import in a .ts file is kept even if unused, as Node keeps it; `import type` and `{ type X }` are dropped. Each entry has its own output name, so two files with one base name do not clash.
+      await es.build({ entryPoints: files.map((f, i) => ({ in: at(f), out: String(i) })), bundle: true, outdir: at('.layers-out'), write: false, logLevel: 'silent', plugins: [plugin], format: 'esm', tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } } });
+    } catch (e) {
+      const where = (e.errors ?? []).map((x) => `${x.location ? `${String(x.location.file).replace(root, '')}:${x.location.line}: ` : ''}${x.text}`);
+      problems.push(`could not read the imports: ${where.length ? where.join('; ') : String(e.message).split('\n')[0]}`);
     }
-  } catch (e) { problems.push(`could not read the imports: ${String(e.message).split('\n')[0]}`); }
-  check(!problems.length, 'no file imports from a higher layer or another block\'s private folder (tokens, kit/core, kit/components, kit/recipes and kit/blocks, kit/shells, lowest first; demo, jig and kit/test are pages and are not read; kit/test/probes/ too)', problems.join('; '));
+  }
+  for (const [abs, spec] of seen) {
+    const importer = abs.slice(root.length).replaceAll('\\', '/');
+    const target = resolve(importer, spec);
+    if (target === null) continue;
+    const mine = rank(importer), theirs = rank(target);
+    if (theirs === null) problems.push(`${importer} imports ${spec}, a file that is in no layer and not listed (${listed.join(', ')})`);
+    else if (mine !== null && theirs > mine) problems.push(`${importer} imports ${spec}, ${mine < 0 ? 'and a listed file imports nothing from a layer' : 'a higher layer'}`);
+    const priv = /^kit\/(blocks|shells)\/([^/]+)\/components\//.exec(target);
+    if (priv && !importer.startsWith(`kit/${priv[1]}/${priv[2]}/`)) problems.push(`${importer} imports ${spec}, private to kit/${priv[1]}/${priv[2]}/`);
+  }
+  check(!problems.length, 'no file imports from a higher layer or another block\'s private folder (tokens, kit/core, kit/components, kit/recipes and kit/blocks, kit/shells, then the pages demo, jig and kit/test, lowest first; only the pages are not read, kit/manifest.ts is listed and imports nothing from a layer)', problems.join('; '));
 }
 {
   const pkg = JSON.parse(await read('package.json'));

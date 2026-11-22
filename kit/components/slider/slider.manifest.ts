@@ -36,8 +36,8 @@ export default defineComponent({
   properties: [
     { name: "--slider-width", default: "12em", note: "No token: the width the stylesheet always had." },
     { name: "--slider-height", default: "var(--control-height, 2.375em)" },
-    { name: "--slider-thumb-width", default: "var(--text-edge, 0.875em)", note: "Read by the script-set --tw." },
-    { name: "--slider-track-height", default: "calc(var(--margin, 0.4375em) + var(--border, 1px))", note: "Read by the script-set --th." },
+    { name: "--slider-thumb-width", default: "var(--text-edge, 0.875em)", note: "Read by the stylesheet's own private --tw, which it declares." },
+    { name: "--slider-track-height", default: "calc(var(--margin, 0.4375em) + var(--border, 1px))", note: "Read by the stylesheet's own private --th, which it declares." },
     { name: "--slider-fill", default: "var(--color-ink, black)" },
     { name: "--slider-track-bg", default: "var(--color-track, lightgray)" },
     { name: "--slider-thumb-height", default: "var(--slot, 1.5em)" },

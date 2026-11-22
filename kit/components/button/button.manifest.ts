@@ -36,7 +36,7 @@ export default defineComponent({
     { name: "--button-padding-inline", default: "calc(var(--text-edge, 0.875em) - var(--border, 1px))" },
     { name: "--button-gap", default: "calc(var(--gutter, 0.4375em) + var(--margin, 0.4375em))" },
     { name: "--button-icon-margin", default: "calc(-1 * var(--margin, 0.4375em))", note: "The pull of an icon directly inside, on each side of its box." },
-    { name: "--button-radius", default: "var(--control-radius, 0.625em)", note: "Joined to others, --radius-start and --radius-end take its place at the outer corners." },
+    { name: "--button-radius", default: "var(--control-radius, 0.625em)", note: "In a ui-join an md button takes every corner from --radius-start and --radius-end, so this has no effect at any corner there; a small button (size=\"sm\") keeps it in a join." },
     { name: "--button-border-width", default: "var(--border, 1px)" },
     { name: "--button-border-color", default: "var(--color-edge, lightslategray)" },
     { name: "--button-bg", default: "var(--color-bench, white)" },
