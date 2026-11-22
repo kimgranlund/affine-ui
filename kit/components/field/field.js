@@ -7,14 +7,14 @@
  * (data-part="help") from its attributes, before and after what the author wrote; an author may write either
  * part instead. It wires them to the control inside: the label names it, the help describes it, and while the
  * control is invalid and the user is due to be told, the help shows the control's own message.
- * The control is found by what it is: the first native input, select or textarea inside, or the first
- * ui-checkbox, ui-switch or ui-radio-group.
+ * The control is found by what it is: the first native input (not hidden), select or textarea inside, or the first
+ * form-associated element that is not a ui-button (ui-checkbox, ui-switch, ui-radio-group, a kit text control).
  * layout puts the label above the control (stacked), beside it (inline) or out of sight (hidden: it still names
  * the control). Left at auto, a field takes the layout of the ui-field-group around it; field.css does that.
  */
 import { UIElement, define, signal } from '../../core/index.js';
 
-const CONTROL = 'input:not([type="hidden"]), select, textarea, ui-checkbox, ui-switch, ui-radio-group';
+const CONTROL = 'input:not([type="hidden"]), select, textarea';
 const NATIVE = 'input, select, textarea';
 let serial = 0;
 
@@ -34,7 +34,14 @@ export class UIField extends UIElement {
   #said = new WeakMap();
 
   /** The control this field belongs to, and not one in a field nested inside it. @returns {any} */
-  get control() { return [...this.querySelectorAll(CONTROL)].find((el) => el.closest(this.localName) === this) ?? null; }
+  get control() {
+    const own = (/** @type {Element} */ el) => el.closest(this.localName) === this;
+    for (const el of this.querySelectorAll('*')) {
+      const face = el.localName.includes('-') && /** @type {any} */ (el.constructor).formAssociated === true && el.localName !== 'ui-button';
+      if ((face || el.matches(CONTROL)) && own(el)) return el;
+    }
+    return null;
+  }
 
   /** @param {Element} el */
   #id(el) { if (!el.id) el.id = `ui-field-${++serial}`; return el.id; }
