@@ -34,6 +34,8 @@ export default defineComponent({
     "Inline: the label is regular weight and muted, so the values lead, and starts at the field's edge, under the group's title. The label column is four control heights wide for every field, so controls line up. Set --field-label-width on the group or form to change it. A longer label wraps.",
     "Inline does not fall back to stacked in a narrow container.",
     "Hidden: the label is clipped, not removed, so it still names the control. Give the control a placeholder or a leading icon. Suited to short, familiar forms.",
+    "The label's for: written only when the label has none, and changed only while it still holds the value the field wrote, so it follows the current control; a for the author wrote is never touched, wherever it points. A control the field gave an aria-labelledby loses it when the field names another.",
+    "A field waits once per connection for each element that is not defined yet, so an element whose upgrade failed does not keep it looking again; it names the control that worked.",
     "It never replaces an aria-label, aria-labelledby or aria-describedby the author wrote.",
   ],
 });

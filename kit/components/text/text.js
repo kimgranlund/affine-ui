@@ -43,7 +43,9 @@
  * with "\n" holds one phantom "\n" the browser added to show the last line (Chromium and WebKit). A script write sets
  * one text node, plus a closing <br> when the value ends in "\n" (else the last empty line would not show). A pasted
  * CRLF becomes "\n" and line breaks are kept; maxlength counts a line break as one. A <div> is not expected (no browser
- * made one from typing, paste or execCommand), but one that is there starts a line: <div>a</div><div><br></div><div>b</div> reads "a\n\nb".
+ * made one from typing, paste or execCommand), but one that is there is a block, as in a browser: it ends the line before it and the line inside it, and an empty one (no <br>) has no height and adds none.
+ * <div>a</div><div><br></div><div>b</div> reads "a\n\nb", <div>a</div><div></div><div>b</div> reads "a\nb", x<div>y</div>z reads "x\ny\nz".
+ * A single-line part holds its value as one text node and nothing else (a lone <br> may stay in an empty one): any element that reaches it is removed.
  * Typing stops at maxlength. Between compositionstart and compositionend nothing is written to the part;
  * at compositionend the part is read as the value (Firefox fires the last `input` after compositionend), unless the page wrote the value
  * meanwhile, and maxlength is applied then. A drop is left to the browser: line breaks it brings are dropped
@@ -124,24 +126,47 @@ export const caretToEnd = (part) => {
  * @param {HTMLElement} part
  */
 const readLines = (part) => {
-  let out = '';
-  // True once a <div> line has begun: each further <div> starts a new line, even after an empty one.
-  let block = false;
+  /** @type {string[]} */
+  const lines = [];
+  // The line being filled, or null between lines. '' is a line that has begun and is empty so far.
+  /** @type {string | null} */
+  let line = null;
+  // A block (<div>) ends the line before it and the line inside it; an empty one has no height, so it adds none.
+  const closeBlock = () => { if (line) lines.push(line); line = null; };
   /** @param {Node} node */
   const walk = (node) => {
-    if (node.nodeType === Node.TEXT_NODE) { out += (node.nodeValue ?? '').replace(/\r\n|\r/g, '\n'); return; }
-    // A <br> with nothing after it in its parent is the browser's placeholder for an empty last line, not a line break.
-    if (node.nodeName === 'BR') { if (node.nextSibling) out += '\n'; return; }
-    if (node !== part && node.nodeName === 'DIV') {
-      if (block || (out !== '' && !out.endsWith('\n'))) out += '\n';
-      block = true;
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = (node.nodeValue ?? '').replace(/\r\n|\r/g, '\n');
+      if (text === '') return;
+      text.split('\n').forEach((piece, i) => {
+        if (i > 0) { lines.push(line ?? ''); line = ''; }
+        line = (line ?? '') + piece;
+      });
+      return;
     }
+    if (node.nodeName === 'BR') {
+      // A <br> ends its line. The last one in its parent adds nothing more: after text it is the browser's placeholder, and alone it is an empty line.
+      lines.push(line ?? ''); line = null;
+      return;
+    }
+    const block = node !== part && node.nodeName === 'DIV';
+    if (block) closeBlock();
     node.childNodes.forEach(walk);
+    if (block) closeBlock();
   };
   walk(part);
+  if (/** @type {string | null} */ (line) !== null) lines.push(/** @type {string} */ (line));
+  let out = lines.join('\n');
   // A text node that ends the part with "\n" holds one the browser added to show the last line.
   if (part.lastChild?.nodeType === Node.TEXT_NODE && out.endsWith('\n')) out = out.slice(0, -1);
   return out;
+};
+
+/** True when a single-line part holds exactly its value as one text node: nothing else, no element (a lone <br> is allowed in an empty part). @param {HTMLElement} part @param {string} value */
+const oneLine = (part, value) => {
+  const kids = part.childNodes;
+  for (const n of kids) if (n.nodeType !== Node.TEXT_NODE && !(value === '' && kids.length === 1 && n.nodeName === 'BR')) return false;
+  return part.textContent === value;
 };
 
 /** How many characters of the part the selection covers. @param {HTMLElement} part */
@@ -270,8 +295,8 @@ export class UITextElement extends UIFormElement {
     const part = this.textPart;
     if (this.#composing) return;
     const value = /** @type {any} */ (this).value;
-    // A single-line part is compared as it stands: a line break that reached it (a drop, execCommand) is not in the value, and goes.
-    if ((this.#multiline ? this.#read() : part.textContent) === value) return;
+    // A single-line part must hold its value as one text node and nothing else: a line break or an element that reached it (a drop, execCommand, a script) goes.
+    if (this.#multiline ? this.#read() === value : oneLine(part, value)) return;
     part.textContent = value;
     // A value that ends in a line break needs a closing <br>, or the empty last line would not show.
     if (this.#multiline && value.endsWith('\n')) part.append(document.createElement('br'));

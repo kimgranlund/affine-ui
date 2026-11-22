@@ -179,7 +179,9 @@ body.jig-off .jig-top { justify-content: center; }
 .ctx output { font-family: var(--mono); font-size: var(--text-label); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ctx .wide { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: var(--gutter); min-width: 0; }
 /* The panel's controls are the kit's components, sized by the panel's own frozen tokens. */
-.jig ui-slider, .jig ui-textarea, .tool ui-textarea { display: block; width: 100%; }
+.jig ui-slider { display: block; width: 100%; }
+/* ui-textarea keeps the kit's display (a column its text part fills): only its width is the panel's. */
+.jig ui-textarea, .tool ui-textarea { width: 100%; }
 .jig ui-number, .jig ui-input { width: 100%; }
 .jig ui-button { flex: none; }
 .jig ui-select { width: 100%; min-width: 0; }

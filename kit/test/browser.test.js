@@ -980,15 +980,65 @@ await test('ui-field: waits once per undefined tag however often it reconnects, 
     eq([field.control === control, control.getAttribute('aria-labelledby') === label.id && label.id.length > 0], [true, true], 're-appended, the control is found and named');
   } finally { customElements.whenDefined = original; }
   // The label's for follows the current control; an author's for that still points inside the field stays.
-  const g = await form('<ui-field label="One" id="g1"><ui-input name="a"></ui-input></ui-field><ui-field id="g2"><label data-part="label" for="g2-keep">Own</label><ui-input name="b"></ui-input><ui-input name="c"><input data-part="input" id="g2-keep" name="c"></ui-input></ui-field>');
+  const g = await form('<ui-field label="One" id="g1"><ui-input name="a"></ui-input></ui-field><ui-field id="g2"><label data-part="label" for="g2-keep">Own</label><ui-input name="b"></ui-input><ui-input name="c" id="g2-keep"></ui-input></ui-field>');
   await soon();
   const one = g.querySelector('#g1'), first = one.control, lab = one.querySelector('[data-part="label"]');
   eq([lab.htmlFor === first.id, first.id.length > 0], [true, true], 'the label names the first control');
   first.remove();
-  const next = document.createElement('ui-input'); next.innerHTML = '<input data-part="input" name="z">';
+  const next = document.createElement('ui-input'); next.name = 'z';
   one.append(next); await soon(); await soon();
   eq([one.control === next, lab.htmlFor === one.control.id, lab.htmlFor !== first.id], [true, true, true], 'a new control: the label follows it');
   eq(g.querySelector('#g2 label').htmlFor, 'g2-keep', 'an author-written for that points inside the field stays');
+});
+
+await test('ui-field: a tag that is defined but whose upgrade failed is not waited for: the page answers, and the field names the control that worked', async () => {
+  const original = customElements.whenDefined, asked = [];
+  customElements.whenDefined = function (name) { asked.push(name); return original.call(this, name); };
+  const count = (tag) => asked.filter((n) => n === tag).length;
+  // The browser reports the failed upgrade to window.onerror: this test expects it, so it must not fail the suite.
+  const reported = [], swallow = (e) => { reported.push(String(e.message)); e.preventDefault(); };
+  window.addEventListener('error', swallow);
+  try {
+    class Boom extends HTMLElement { constructor() { super(); throw new Error('t-zz-boom failed to upgrade'); } }
+    customElements.define('t-zz-boom', Boom);
+    const f = await form('<ui-field label="L" id="b1"><t-zz-boom></t-zz-boom><ui-input name="n"></ui-input></ui-field>');
+    await soon();
+    const b1 = f.querySelector('#b1'), input = b1.querySelector('ui-input'), label = b1.querySelector('[data-part="label"]');
+    eq([b1.querySelector('t-zz-boom').matches(':defined'), customElements.get('t-zz-boom') === Boom, reported.length > 0], [false, true, true], 'first: the tag is defined and its element is not (the upgrade failed and was reported)');
+    eq([b1.control === input, label.htmlFor === input.id && input.id.length > 0, input.getAttribute('aria-labelledby') === label.id], [true, true, true], 'the field names its real control');
+    eq(count('t-zz-boom'), 1, 'one wait for the element, not one after another');
+    // The same, when the tag is defined while the field waits.
+    const g = await form('<ui-field label="L" id="b2"><t-zz-boom-late></t-zz-boom-late><ui-input name="m"></ui-input></ui-field>');
+    await soon();
+    const b2 = g.querySelector('#b2');
+    eq([count('t-zz-boom-late'), b2.control === b2.querySelector('ui-input')], [1, true], 'first: one wait for the undefined tag, and the control is already found');
+    customElements.define('t-zz-boom-late', class extends HTMLElement { constructor() { super(); throw new Error('t-zz-boom-late failed to upgrade'); } });
+    await soon(); await new Promise((r) => setTimeout(r, 50)); await soon();
+    eq([count('t-zz-boom-late'), b2.control === b2.querySelector('ui-input'), b2.querySelector('ui-input').getAttribute('aria-labelledby') === b2.querySelector('[data-part="label"]').id], [1, true, true], 'defined, and its upgrade failed: no second wait, the field still answers');
+  } finally { customElements.whenDefined = original; window.removeEventListener('error', swallow); }
+});
+
+await test('ui-field: the label\'s for is the field\'s own only while the field wrote it: an author\'s for is never touched, in the page or in a shadow root; a control that is replaced loses the name the field gave it', async () => {
+  // Opposite first: a label with no for gets one, and the custom control is named.
+  const f = await form('<ui-field label="One" id="a"><ui-input name="a"></ui-input></ui-field><ui-input id="outside" aria-label="outside"></ui-input><ui-field id="b"><label data-part="label" for="outside">Out</label><ui-input name="b"></ui-input></ui-field><ui-field id="c"><label data-part="label" for="nowhere">Nowhere</label><ui-input name="c"></ui-input></ui-field>');
+  await soon();
+  const a = f.querySelector('#a'), first = a.control, label = a.querySelector('[data-part="label"]');
+  eq([label.htmlFor === first.id && first.id.length > 0, first.getAttribute('aria-labelledby') === label.id], [true, true], 'first: the field wrote the for and named the control');
+  // A control added before the current one: the for the field wrote follows, and the old control loses its name.
+  const earlier = document.createElement('ui-input'); earlier.name = 'z';
+  a.prepend(earlier);
+  await soon(); await soon();
+  eq([a.control === earlier, label.htmlFor === earlier.id, earlier.getAttribute('aria-labelledby') === label.id, first.hasAttribute('aria-labelledby')], [true, true, true, false], 'a control added before the first one takes the label, and the old one is no longer named by it');
+  // An author's for, pointing outside the field or at nothing, stays.
+  eq([f.querySelector('#b label').htmlFor, f.querySelector('#c label').htmlFor], ['outside', 'nowhere'], 'an author\'s for that points outside the field, or at no id, is not replaced');
+  // In a shadow root, an author's for that points inside the field stays.
+  const host = document.createElement('div');
+  stage.append(host);
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = '<ui-field id="s"><label data-part="label" for="second">Own</label><ui-input></ui-input><ui-input id="second"></ui-input></ui-field>';
+  await soon();
+  const s = root.querySelector('#s');
+  eq([s.control === s.querySelector('ui-input'), s.querySelector('label').htmlFor], [true, 'second'], 'in a shadow root the author\'s for stays, wherever the control is');
 });
 
 await test('ui-field inline: labels sit beside controls, which line up whatever the label, and actions line up with them', async () => {
@@ -1457,6 +1507,39 @@ await test('ui-number: a step is a commit (input then change, nothing more at bl
   eq(box.value, '0.2', 'Alt up is a fifth of a step');
   await drive([{ press: 'Alt+ArrowDown' }, { press: 'Alt+ArrowDown' }]);
   eq(box.value, '-0.2', 'Alt down is a fifth of a step');
+});
+
+await test('ui-number: a step that changes nothing fires no input and no change, and a typed edit before it still commits once, at blur, as a native number input does', async () => {
+  const f = await form('<ui-number id="a" max="10" value="10" aria-label="a"></ui-number><ui-number id="b" max="5" aria-label="b"></ui-number>');
+  await settled();
+  const a = f.querySelector('#a'), b = f.querySelector('#b'), log = [], steps = [];
+  for (const el of [a, b]) { el.addEventListener('input', () => log.push(`${el.id}:input:${el.value}`)); el.addEventListener('change', () => log.push(`${el.id}:change:${el.value}`)); el.addEventListener('step', (e) => steps.push(`${el.id}:${e.detail.value}`)); }
+  // The opposite first: a step that does change the value fires both.
+  a.focus();
+  await drive([{ press: 'ArrowDown' }]);
+  eq(log, ['a:input:9', 'a:change:9'], 'first: a step that changes the value fires input then change');
+  await drive([{ press: 'ArrowUp' }]);
+  log.length = 0; steps.length = 0;
+  // A typed edit, then a step at the limit, then blur: the native sequence, once.
+  log.length = 0; steps.length = 0;
+  b.focus();
+  await drive([{ type: '5' }]);
+  eq(log, ['b:input:5'], 'a typed 5 fires input');
+  await drive([{ press: 'ArrowUp' }]);
+  textOf(b).blur();
+  await settled();
+  eq([log, b.value], [['b:input:5', 'b:change:5'], '5'], 'type 5 (max 5), ArrowUp, blur: input:5 change:5, as a native number input');
+  log.length = 0; steps.length = 0;
+  // At the limit: nothing, at the step or at blur. The step event is still offered, so a host can take it over.
+  a.focus();
+  await drive([{ press: 'ArrowUp' }]);
+  textOf(a).blur();
+  await settled();
+  eq([log, steps, a.value], [[], ['a:10'], '10'], 'value 10, max 10: ArrowUp then blur fires no input and no change (the step event is still proposed)');
+  // stepBy() at the limit is as quiet.
+  log.length = 0;
+  b.stepBy(1);
+  eq(log, [], 'stepBy() at the limit fires nothing');
 });
 
 await test('ui-number: readonly does not step, text that is not a number steps from 0, a press on the unit or an icon focuses the text, aria-valuemin and aria-valuemax follow min and max', async () => {
@@ -2302,16 +2385,37 @@ await test('ui-input, ui-number: a line break that reaches the part, by a drop o
   }
 });
 
-await test('ui-input, ui-textarea: text composed in Firefox (U+2212 is typed as a composition there) is kept, whichever of compositionend and input comes first', async () => {
-  const f = await form('<ui-input id="i" name="i" aria-label="i"></ui-input><ui-textarea id="t" name="t" aria-label="t"></ui-textarea>');
+await test('ui-input, ui-number: an element that reaches a single-line part (a hand-built <br> or <div>) is cleaned: the part holds its value as one text node', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;width:300px"><ui-input id="i" aria-label="i"></ui-input><ui-input id="ri" aria-label="ri"></ui-input><ui-number id="n" aria-label="n"></ui-number><ui-number id="rn" aria-label="rn"></ui-number></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  for (const [id, ref] of [['i', 'ri'], ['n', 'rn']]) {
+    const el = row.querySelector('#' + id), part = textPart(el), one = textPart(row.querySelector('#' + ref)).getBoundingClientRect().height;
+    const shape = () => [el.value, part.childNodes.length, part.firstChild?.nodeType, part.querySelector('*') === null, part.getBoundingClientRect().height === one];
+    el.focus();
+    await drive([{ type: 'ab' }]);
+    await settled();
+    eq(shape(), ['ab', 1, 3, true, true], `${id}: first: typed text is one text node, one line tall`);
+    for (const [html, value] of [['a<br>b', 'ab'], ['<div>a</div><div>b</div>', 'ab'], ['x<div>y</div>z', 'xyz']]) {
+      part.innerHTML = html;
+      part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+      await settled(); await new Promise((r) => requestAnimationFrame(r));
+      eq([shape(), part.textContent], [[value, 1, 3, true, true], value], `${id}: ${html} is cleaned to one text node`);
+    }
+    el.blur();
+  }
+});
+
+await test('ui-input, ui-number, ui-textarea: text composed in Firefox (U+2212 is typed as a composition there) is kept, whichever of compositionend and input comes first', async () => {
+  const f = await form('<ui-input id="i" name="i" aria-label="i"></ui-input><ui-number id="n" name="n" aria-label="n"></ui-number><ui-textarea id="t" name="t" aria-label="t"></ui-textarea>');
   await settled();
-  for (const id of ['i', 't']) {
+  for (const id of ['i', 'n', 't']) {
     const el = f.querySelector('#' + id), part = textPart(el);
     eq([el.value, part.textContent], ['', ''], `${id}: first, empty`);
     el.focus();
     await drive([{ type: 'a−b' }]);
     await settled();
     eq([el.value, part.textContent, data(f)[id]], ['a−b', 'a−b', 'a−b'], `${id}: the value, the text and the submitted value hold what was typed`);
+    if (id === 'n') eq([el.validity.badInput, f.checkValidity()], [true, false], 'n: the minus sign is kept, and the text is no number');
   }
 });
 
@@ -2387,6 +2491,13 @@ await test('ui-textarea: typed lines, hand-built divs, reset, restore, required,
   eq(await dom('<div>a</div><div>b</div>'), 'a\nb', 'two divs');
   eq(await dom('x<div>y</div>'), 'x\ny', 'text, then a div');
   eq(await dom('<div><br></div><div>b</div>'), '\nb', 'an empty first div, then b');
+  // What a browser shows as lines: a div is a block, an empty one has no height, a <br> alone in one is an empty line.
+  eq(await dom('<div>a</div>b'), 'a\nb', 'a div, then text');
+  eq(await dom('x<div>y</div>z'), 'x\ny\nz', 'text, a div, text');
+  eq(await dom('<div><div>a</div><div>b</div></div><div>c</div>'), 'a\nb\nc', 'nested divs');
+  eq(await dom('<div>a</div><div></div><div>b</div>'), 'a\nb', 'an empty div has no height: no line');
+  eq(await dom('a<br><br>b'), 'a\n\nb', 'br, br: a blank line');
+  eq(await dom('<div>a<br></div><div>b</div>'), 'a\nb', 'a br that ends a div\'s text adds no line');
   // Reset and restore with lines.
   t.value = 'p\nq\n';
   r.value = 'changed\n';
