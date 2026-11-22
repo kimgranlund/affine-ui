@@ -169,7 +169,7 @@ if (!process.argv.includes('--static')) {
       }
     });
     await page.goto(`${base}/kit/test/`);
-    const results = await page.waitForFunction(() => window.results, null, { timeout: 60000 }).then((h) => h.jsonValue()).catch(() => null);
+    const results = await page.waitForFunction(() => window.results, null, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => null);
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.error);
 
