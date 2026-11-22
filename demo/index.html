@@ -53,7 +53,7 @@
         <p data-part="description">The three components this page was missing, so it now shows all 17.</p>
         <span class="ty t-label how">21 Nov 2026 · 0.25.0</span>
         <ui-stack>
-          <ui-number min="1" max="12"><ui-icon name="x"></ui-icon><input data-part="input" value="3" aria-label="Replicas" autocomplete="off"></ui-number>
+          <ui-number min="1" max="12" value="3" aria-label="Replicas"><ui-icon name="x"></ui-icon></ui-number>
           <ui-textarea><textarea data-part="input" rows="2" placeholder="Add a note" aria-label="Note"></textarea></ui-textarea>
           <ui-join><ui-input type="email" placeholder="Work email" aria-label="Work email"></ui-input><ui-button>Invite</ui-button></ui-join>
         </ui-stack>
@@ -120,7 +120,7 @@
           <ui-field-group heading="Target" layout="inline">
             <ui-field label="Environment"><ui-select><select data-part="input" name="environment"><option value="production" selected>Production</option><option value="staging">Staging</option><option value="development">Development</option></select></ui-select></ui-field>
             <ui-field label="Region"><ui-select><select data-part="input" name="region"><option value="eu-north-1" selected>eu-north-1</option><option value="eu-west-1">eu-west-1</option><option value="us-east-1">us-east-1</option><option value="ap-southeast-1">ap-southeast-1</option></select></ui-select></ui-field>
-            <ui-field label="Replicas"><ui-number min="1" max="12"><input data-part="input" name="replicas" value="3" autocomplete="off"></ui-number></ui-field>
+            <ui-field label="Replicas"><ui-number min="1" max="12" name="replicas" value="3"></ui-number></ui-field>
           </ui-field-group>
           <ui-field-group heading="Notify" layout="inline">
             <ui-field label="Channel"><ui-input name="channel" value="#deploys"></ui-input></ui-field>

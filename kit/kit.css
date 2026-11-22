@@ -81,9 +81,9 @@
 /* white-space keeps spaces as typed (the browser would insert a no-break space otherwise). The part scrolls
    inside its box to keep the caret in view; hidden overflow draws no scrollbar and still scrolls. */
 @layer kit {
-  ui-input > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0; overflow: hidden; white-space: pre;
+  ui-input > [data-part="text"], ui-number > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0; overflow: hidden; white-space: pre;
     background: transparent; color: inherit; font: inherit; cursor: text; }
-  ui-input:state(empty) > [data-part="text"]::before { content: attr(data-placeholder); pointer-events: none; }
+  ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before { content: attr(data-placeholder); pointer-events: none; }
 }
 
 /* <ui-input>: a text control and its box: a button's anatomy, icon boxes one margin from the edge, text two.
@@ -138,7 +138,8 @@
 }
 
 /* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
-   Source of this component's look. Contract: number.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: number.manifest.ts. Reaches the page through kit/kit.css, which is generated.
+   The text part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css. */
 
 @layer kit {
   ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); min-width: 0; height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
@@ -147,12 +148,11 @@
   ui-number:has(> ui-icon) { padding-inline-start: var(--inset); }
   ui-number > ui-icon { color: var(--color-muted); }
   ui-number > [data-part="unit"] { font-size: var(--text-label); color: var(--color-muted); white-space: nowrap; }
-  ui-number > [data-part="input"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; color: inherit;
-    font: inherit; font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; text-align: right; }
-  ui-number > [data-part="input"]::placeholder { color: var(--color-muted); opacity: 1; }
+  ui-number > [data-part="text"] { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; text-align: right; }
+  ui-number:state(empty) > [data-part="text"]::before { color: var(--color-muted); }
   ui-number:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-number:has(> [data-part="input"]:user-invalid) { border-color: var(--color-bad); }
-  ui-number:has(> [data-part="input"]:disabled) { opacity: 0.45; cursor: default; }
+  ui-number:state(user-invalid) { border-color: var(--color-bad); }
+  ui-number:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
 /* <ui-textarea>: a multi-line control with a one-line control's border, radius and text edge.

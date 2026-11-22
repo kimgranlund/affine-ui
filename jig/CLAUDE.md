@@ -46,6 +46,6 @@ The contract the page must keep (a checker depends on it):
 - `data-jig="system"` on the panel, `data-jig-canvas` on the canvas, `data-jig-constant="<path>"` on each constant's control.
 - `window.jig.changeSet()` is valid at all times and has no changes at load.
 - `window.jig.importSet(text)` returns refusal reasons, and applies nothing when it refuses.
-- `data-jig-constant` sits on the native input inside each constant's `ui-number`: the input is the control, with the spinbutton role and its value range.
+- `data-jig-constant` sits on each constant's `ui-number` element: focusing it focuses its spinbutton, and its `value` is the number.
 
 Still plain markup in the canvas: the sidebar's nav rows, the tabs and the type specimens. The kit has no component for them yet.
