@@ -1705,11 +1705,13 @@ await test('ui-textarea: lines typed, deleted and selected-all read back the sam
   const f = await form('<ui-textarea id="t" name="note" aria-label="Note"></ui-textarea>');
   await settled();
   const t = f.querySelector('#t'), part = textPart(t);
+  const submits = submitsOf(f);
   eq([t.value, t.matches(':state(empty)'), part.getAttribute('role'), part.getAttribute('aria-multiline'), part.getAttribute('contenteditable'), t.querySelector('input, textarea, select'), data(f)], ['', true, 'textbox', 'true', 'plaintext-only', null, { note: '' }], 'first: empty, a multi-line textbox, no native control');
   t.focus();
   await drive([{ type: 'a' }, { press: 'Enter' }, { type: 'b' }, { press: 'Enter' }, { press: 'Enter' }, { type: 'c' }]);
   await settled();
   eq([t.value, data(f), t.matches(':state(empty)')], ['a\nb\n\nc', { note: 'a\nb\n\nc' }, false], 'a, Enter, b, Enter, Enter, c');
+  eq(submits.length, 0, 'Enter in a lone textarea submits nothing (the form\'s submit is prevented here, so a submit fails by this name)');
   await drive([{ press: 'Backspace' }]);
   await settled();
   eq(t.value, 'a\nb\n\n', 'Backspace removes the c and leaves the two line breaks: a trailing br or phantom line is not a line');
@@ -1823,10 +1825,121 @@ await test('ui-textarea: rows set the height (60, 110 at 14px); mono is label si
   const mono = px(q('m').querySelector('[data-part="text"]'), 'fontSize'), plain = px(textPart(q('b')), 'fontSize');
   eq([mono, plain, mono < plain, getComputedStyle(q('m')).fontFamily !== getComputedStyle(q('b')).fontFamily, h('m')], [small, 14, true, true, Math.round((5 * 1.5 * small + 10) * 100) / 100], 'mono sets the label size, in the monospace face, on a line and a half');
   const radius = px(q('i'), 'borderTopLeftRadius');
-  eq([px(q('a'), 'borderTopLeftRadius'), radius, px(q('a'), 'borderTopWidth'), getComputedStyle(q('a')).resize, px(textPart(q('a')), 'borderTopWidth'), px(q('a'), 'paddingLeft')], [8, 8, 1, 'vertical', 0, 9], 'the corner is the control\'s, and the border, padding and resize are on the element');
+  eq([px(q('a'), 'borderTopLeftRadius'), radius, px(q('a'), 'borderTopWidth'), getComputedStyle(q('a')).resize, px(textPart(q('a')), 'borderTopWidth'), px(textPart(q('a')), 'paddingLeft')], [8, 8, 1, 'vertical', 0, 9], 'the corner is the control\'s, the border and resize are on the element and the padding on the text part that fills it');
   eq([getComputedStyle(q('a')).outlineStyle, getComputedStyle(textPart(q('a'))).outlineStyle], ['none', 'none'], 'no ring while not focused');
   textPart(q('a')).focus();
   eq([getComputedStyle(q('a')).outlineStyle !== 'none', getComputedStyle(textPart(q('a'))).outlineStyle], [true, 'none'], 'the focus ring is the element\'s, not the part\'s');
+});
+
+await test('ui-input, ui-number: a line break that reaches the part, by a drop or execCommand, is in neither the value nor the DOM', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;width:300px"><ui-input id="i" aria-label="i"></ui-input><ui-input id="ri" aria-label="ri"></ui-input><ui-number id="n" aria-label="n"></ui-number><ui-number id="rn" aria-label="rn"></ui-number></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  for (const [id, ref] of [['i', 'ri'], ['n', 'rn']]) {
+    const el = row.querySelector('#' + id), part = textPart(el), one = textPart(row.querySelector('#' + ref)).getBoundingClientRect().height;
+    eq([el.value, part.textContent, part.getBoundingClientRect().height === one, part.getBoundingClientRect().height > 0], ['', '', true, true], `${id}: first, empty and one line tall`);
+    el.focus();
+    document.execCommand('insertText', false, 'a\nb');
+    await settled(); await new Promise((r) => requestAnimationFrame(r));
+    eq([el.value, part.textContent, part.querySelector('br'), part.getBoundingClientRect().height === one], ['ab', 'ab', null, true], `${id}: a line break from execCommand is dropped from the value, the text and the height`);
+    el.blur();
+  }
+});
+
+await test('ui-input, ui-textarea: text composed in Firefox (U+2212 is typed as a composition there) is kept, whichever of compositionend and input comes first', async () => {
+  const f = await form('<ui-input id="i" name="i" aria-label="i"></ui-input><ui-textarea id="t" name="t" aria-label="t"></ui-textarea>');
+  await settled();
+  for (const id of ['i', 't']) {
+    const el = f.querySelector('#' + id), part = textPart(el);
+    eq([el.value, part.textContent], ['', ''], `${id}: first, empty`);
+    el.focus();
+    await drive([{ type: 'a−b' }]);
+    await settled();
+    eq([el.value, part.textContent, data(f)[id]], ['a−b', 'a−b', 'a−b'], `${id}: the value, the text and the submitted value hold what was typed`);
+  }
+});
+
+await test('ui-textarea: a press anywhere in the box keeps or gives focus to the text and fires no change; below the last line the caret goes to the end, on the text it goes where pressed; a press outside commits', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;width:300px;margin:30px"><ui-textarea id="t" rows="5" aria-label="t"></ui-textarea><button id="other">other</button></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const t = row.querySelector('#t'), part = textPart(t), changes = [];
+  row.addEventListener('change', () => changes.push(t.value));
+  t.value = 'one';
+  t.focus();
+  await drive([{ type: 'X' }]);
+  eq([t.value, document.activeElement === part, changes.length], ['oneX', true, 0], 'typing, focused, nothing committed');
+  const box = t.getBoundingClientRect();
+  const other = row.querySelector('#other').getBoundingClientRect();
+  await drive([{ click: [other.left + other.width / 2, other.top + other.height / 2] }]);
+  await settled();
+  eq([document.activeElement === part, changes], [false, ['oneX']], 'the opposite first: a press outside the box (on a button) blurs and commits');
+  t.focus();
+  await drive([{ type: 'Y' }]);
+  await drive([{ click: [box.left + box.width / 2, box.bottom - 8] }]);
+  await settled();
+  eq([document.activeElement === part, changes.length], [true, 1], 'a press low in the box, below the text: still focused, nothing committed');
+  await drive([{ type: 'Z' }]);
+  eq(t.value, 'oneXYZ', 'and typing goes on at the end');
+  const text = part.firstChild, r = document.createRange();
+  r.setStart(text, 1); r.collapse(true);
+  const at = r.getClientRects()[0] ?? r.getBoundingClientRect();
+  await drive([{ click: [at.left, at.top + at.height / 2] }]);
+  await drive([{ type: 'Q' }]);
+  eq([t.value, document.activeElement === part, changes.length], ['oQneXYZ', true, 1], 'a press on the first line\'s text puts the caret there');
+  await drive([{ click: [box.left + 3, box.top + box.height / 2] }]);
+  await drive([{ type: 'E' }]);
+  eq([t.value, document.activeElement === part, changes.length], ['oQneXYZE', true, 1], 'a press in the box\'s padding focuses the text and puts the caret at the end');
+  await drive([{ click: [box.left + 0.5, box.top + box.height / 2] }]);
+  await drive([{ type: 'F' }]);
+  eq([t.value, document.activeElement === part, changes.length], ['oQneXYZEF', true, 1], 'a press on the border keeps the focus, caret at the end');
+  const size = box.height;
+  await drive([{ down: [box.right - 4, box.bottom - 4] }, { move: [box.right - 4, box.bottom + 36] }, { up: [box.right - 4, box.bottom + 36] }]);
+  eq(t.getBoundingClientRect().height > size + 20, true, 'the resize corner still drags the box taller');
+  t.disabled = true;
+  await settled();
+  part.blur();
+  await drive([{ click: [box.left + box.width / 2, box.bottom - 8] }]);
+  eq(document.activeElement === part, false, 'a disabled box takes no focus from a press below its text');
+});
+
+await test('ui-textarea: typed lines, hand-built divs, reset, restore, required, minlength and change on blur', async () => {
+  const f = await form('<ui-textarea id="t" name="n" required minlength="4" aria-label="t"></ui-textarea><ui-textarea id="r" name="r" value="x\ny" aria-label="r"></ui-textarea>');
+  await settled();
+  const t = f.querySelector('#t'), r = f.querySelector('#r'), part = textPart(t), changes = [];
+  f.addEventListener('change', (e) => changes.push(e.target.id + ':' + e.target.value));
+  eq([t.validity.valueMissing, r.value, textPart(r).textContent], [true, 'x\ny', 'x\ny'], 'first: required and empty, a default with a line break');
+  // A value that ends in a line break, typed with real keys: the browser's phantom last line is not read as a second one.
+  t.focus();
+  await drive([{ type: 'ab' }, { press: 'Enter' }, { press: 'Enter' }]);
+  await settled();
+  eq([t.value, t.validity.valueMissing, t.validity.tooShort, t.validity.valid], ['ab\n\n', false, false, true], 'ab, Enter, Enter: two line breaks count: four characters');
+  await drive([{ press: 'Backspace' }, { press: 'Backspace' }]);
+  await settled();
+  eq([t.value, t.validity.tooShort], ['ab', true], 'two Backspaces: too short after the user edit');
+  await drive([{ press: 'Enter' }]);
+  await settled();
+  eq([t.value, t.validity.tooShort], ['ab\n', true], 'a trailing line break is one character: three is still too short');
+  await drive([{ type: 'c' }]);
+  await settled();
+  eq([t.value, t.validity.valid], ['ab\nc', true], 'four characters, valid');
+  eq(changes, [], 'no change yet');
+  part.blur();
+  eq(changes, ['t:ab\nc'], 'change fires on blur with the lines');
+  // Hand-built divs.
+  const dom = async (html) => { part.innerHTML = html; part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' })); await settled(); return t.value; };
+  eq(await dom('<div>a</div><div><br></div><div>b</div>'), 'a\n\nb', 'three divs, the middle one empty: a, a blank line, b');
+  eq(await dom('<div>a</div><div>b</div>'), 'a\nb', 'two divs');
+  eq(await dom('x<div>y</div>'), 'x\ny', 'text, then a div');
+  eq(await dom('<div><br></div><div>b</div>'), '\nb', 'an empty first div, then b');
+  // Reset and restore with lines.
+  t.value = 'p\nq\n';
+  r.value = 'changed\n';
+  await settled();
+  f.reset();
+  await settled();
+  eq([t.value, r.value, textPart(r).textContent, data(f).r], ['', 'x\ny', 'x\ny', 'x\ny'], 'a reset returns a multi-line default, and empties the other');
+  r.formStateRestoreCallback('k\n\nl\n');
+  await settled();
+  eq([r.value, data(f).r, lineBreaksOf(r)], ['k\n\nl\n', 'k\n\nl\n', ['k\n\nl\n', '<br>']], 'restore puts a multi-line value back, with its closing br');
 });
 
 window.results = results;

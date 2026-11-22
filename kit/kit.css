@@ -78,13 +78,14 @@
    geometry belong to each element's own stylesheet, so this file reads no token.
    Source of this look. Reaches the page through kit/kit.css, which is generated. */
 
-/* ui-textarea: the part is a block of wrapped lines (pre-wrap keeps spaces and each "\n"), and the element scrolls, not the part. */
+/* ui-textarea: the part is a block of wrapped lines (pre-wrap keeps spaces and each "\n"), and the element scrolls, not the part.
+   The element is a column and the part grows to fill it, so a press anywhere below the last line lands on the text, which the browser handles. */
 /* white-space keeps spaces as typed (the browser would insert a no-break space otherwise). The part scrolls
    inside its box to keep the caret in view; hidden overflow draws no scrollbar and still scrolls. */
 @layer kit {
   ui-input > [data-part="text"], ui-number > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0; overflow: hidden; white-space: pre;
     background: transparent; color: inherit; font: inherit; cursor: text; }
-  ui-textarea > [data-part="text"] { box-sizing: border-box; display: block; margin: 0; border: 0; outline: 0; white-space: pre-wrap; overflow-wrap: break-word;
+  ui-textarea > [data-part="text"] { box-sizing: border-box; display: block; flex: 1 0 auto; margin: 0; border: 0; outline: 0; white-space: pre-wrap; overflow-wrap: break-word;
     background: transparent; color: inherit; font: inherit; cursor: text; }
   ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before { content: attr(data-placeholder) / ""; pointer-events: none; }
 }
@@ -182,12 +183,13 @@
 
 /* --line is one line of text (the body line, or one and a half label sizes for mono); --rows is written by the script.
    The box is at least two controls tall, and at least rows lines plus padding and border: two and five lines at text size 14, 60 and 110 tall.
-   The padding and the border sit on the element, and so do the focus ring and the vertical resize. */
+   The text part fills the box (see ../text/text.css), so the height comes from this formula alone. The padding sits on the text part and the border on the element, and so do the focus ring and the vertical resize. */
 @layer kit {
-  ui-textarea { --line: var(--line-body); box-sizing: border-box; display: block; min-width: 0; overflow: auto; resize: vertical;
+  ui-textarea { --line: var(--line-body); box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; overflow: auto; resize: vertical;
     min-height: max(calc(2 * var(--control-height)), calc(var(--rows, 2) * var(--line) + 2 * var(--inset) + 2 * var(--border)));
-    padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
+    border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
     background: var(--color-paper); color: var(--color-ink); line-height: var(--line); cursor: text; }
+  ui-textarea > [data-part="text"] { padding: var(--inset) calc(var(--text-edge) - var(--border)); }
   ui-textarea[hidden] { display: none !important; }
   ui-textarea[mono] { --line: calc(1.5 * var(--text-label)); font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: var(--text-label); }
   ui-textarea:state(empty) > [data-part="text"]::before { color: var(--color-muted); }
