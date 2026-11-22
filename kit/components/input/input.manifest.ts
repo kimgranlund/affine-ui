@@ -37,6 +37,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--inset", "--margin", "--mark", "--nested-height", "--nested-radius", "--slot", "--text-label"],
   colors: ["--color-bad", "--color-bench", "--color-edge", "--color-ink", "--color-line", "--color-muted", "--color-paper"],
+  properties: [],
   a11y: { role: "textbox (on the text part)", name: "A ui-field around it, a label element for its id, or aria-label on the element.", keys: ["Enter submits the form, as in any native input"] },
   example: "<ui-input name=\"email\" type=\"email\" placeholder=\"Work email\" required><ui-icon name=\"envelope-simple\"></ui-icon></ui-input>",
   notes: [

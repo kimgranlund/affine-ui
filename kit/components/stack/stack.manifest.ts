@@ -24,6 +24,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--field-gap", "--group-gap", "--page-margin", "--row-gap", "--section-gap", "--surface-padding"],
   colors: [],
+  properties: [],
   a11y: { role: null, name: "None.", keys: [] },
   example: "<ui-stack gap=\"group\"><ui-input aria-label=\"Name\"></ui-input><ui-button>Save</ui-button></ui-stack>",
   notes: [],

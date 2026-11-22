@@ -27,6 +27,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--border", "--dialog-padding", "--dialog-radius", "--line-title", "--row-gap", "--surface-padding", "--surface-radius", "--text-title"],
   colors: ["--color-bench", "--color-edge", "--color-line", "--color-muted"],
+  properties: [],
   a11y: { role: null, name: "None. Wrap it in a section or dialog when the page needs the landmark.", keys: [] },
   example: "<ui-card heading=\"Invite by link\"><p data-part=\"description\">Share one link.</p><div data-part=\"actions\"><ui-button variant=\"primary\">Create link</ui-button></div></ui-card>",
   notes: [

@@ -20,6 +20,9 @@ What `check` covers, in order:
 
 1. **tokens**: the registry lists every group; each manifest's constants, defaults and formulas equal its stylesheet; `tokens.geometry.css`, `tokens.color.css` and `tokens.motion.css` are current; each of those three and `reset.css` loads alone (a `var()` without a fallback names a property of its own file, a colour fallback is the manifest's).
 2. **kit**: the registry lists every component; each manifest's tag, tokens and colours equal its class, define file and stylesheet; no shadow root, slot or token in a class; no `px` above 2; the signals tests.
+   A component that lists `properties` also keeps: the names equal those the stylesheet declares or reads; each default equals the bare-tag declaration (or each fallback).
+   A token is read only in a custom-property declaration, with a fallback (a constant's equals its manifest default, a colour's its note, the focus ring's its default with named colours; `--font-mono` needs one); an `em` is a token's fallback or a listed default. Comments are stripped first.
+   `properties: []` passes, and a `note` line in the browser part names those components.
    No barrel: no `index.js` or `index.mjs` under `kit/`, and nothing under `kit`, `demo`, `jig`, `scripts` or `tokens` imports one or a bare `components/` or `core/`, by any specifier.
    `package.json` has the `./core/*` and `./components/*` exports; `exports` and `sideEffects` name files that exist; `sideEffects` reaches every define file and no class file.
 3. **generated**: `jig/dist` and `demo/dist` equal a fresh build (a stale file prints `<file> is current` as FAIL; `<file> builds` fails only when the build throws); the jig's bundle (esbuild's metafile, not the text of `jig/kit.js`) holds the define file of every `ui-*` tag `jig/jig.src.html` uses and exports `registerIcons`, and the same list picks the CSS the jig inlines, so a comment or a dead import counts for nothing.
@@ -27,6 +30,8 @@ What `check` covers, in order:
 5. **entry files**: every `CLAUDE.md`, agent and skill file is inside the budget the root `CLAUDE.md` states (non-blank lines per file, words per line).
 6. **browser** (each engine Playwright has; the icon lines print here too, under no header of their own): the kit suite, every manifest's props and defaults against the live class, then the demo and the jig.
    Without `tokens/fonts.css` the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a `ui-textarea[mono]` (a probe stands in for the two it lacks). The static line "fonts.css changes nothing unless loaded" says no token file declares `--font-mono`, `--font-display` defaults to the body face, and only `fonts.css` reads it.
+   Each component with `properties` has one line per engine, "`ui-<id>` without the tokens lays out as with them at 16px": its manifest `example`, and again with each enum value and boolean on its root, in a frame with the token files and one with the component's CSS alone, both at 16px.
+   Every box, padding, border, radius, gap, font size and line height agrees within 0.01px. It needs no edit when a component gains `properties`.
    The demo loads with no error and every `ui-*` tag on it is defined, each of its `ui-select` is named and one control tall, and it loads each icon once, by name, from the pinned Phosphor source. The check answers icon requests itself and never reaches the network.
    `demo/dist/demo.html` loads with no error from one file (no link, no `src`, no request but the icons), defines every `ui-*` tag it holds, and a `ui-button` is 30px tall at 14px text.
    The jig loads with no error, asks the network for no icon, has its markers, and keeps `data-jig-constant` on `ui-number`.

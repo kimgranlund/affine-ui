@@ -881,7 +881,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
    Source of this component's look. Contract: radio-group.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-radio-group { display: flex; flex-direction: column; gap: var(--field-gap); }
+  ui-radio-group { --radio-group-gap: var(--field-gap, 0.4375em); display: flex; flex-direction: column; gap: var(--radio-group-gap); }
   ui-radio-group[hidden] { display: none !important; }
 }
 

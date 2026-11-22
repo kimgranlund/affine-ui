@@ -27,6 +27,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--control-height", "--field-gap", "--line-label", "--text-edge", "--text-label"],
   colors: ["--color-bad", "--color-muted"],
+  properties: [],
   a11y: { role: null, name: "The label names the control: by for on a native control; by for and aria-labelledby on a form-associated one. The help describes it (aria-describedby).", keys: [] },
   example: "<ui-field label=\"Work email\" help=\"We only use it to send the invite.\"><ui-input name=\"email\" type=\"email\" required></ui-input></ui-field>",
   notes: [

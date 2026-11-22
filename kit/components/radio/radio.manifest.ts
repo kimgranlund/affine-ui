@@ -25,6 +25,7 @@ export default defineComponent({
   consumes: ["RadioContext"],
   tokens: ["--border", "--gutter", "--mark", "--nested-radius", "--slot"],
   colors: ["--color-accent", "--color-ink", "--color-on-accent", "--color-paper"],
+  properties: [],
   a11y: { role: "radio (on the element)", name: "Its text.", keys: ["Space selects; the group handles the arrows"] },
   example: "<ui-radio value=\"team\">Team</ui-radio>",
   notes: [],

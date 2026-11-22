@@ -33,6 +33,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--icon-md", "--inset", "--margin", "--slot", "--text-edge"],
   colors: ["--color-bad", "--color-edge", "--color-ink", "--color-muted", "--color-paper"],
+  properties: [],
   a11y: { role: "combobox (on the element, with a tab stop, aria-haspopup, aria-expanded, aria-controls, aria-required and aria-activedescendant); the list is a listbox named from the select's own name", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: [
     "Closed: Down, Enter or Space opens on the selected option; Up and Home open on the first option, End on the last; a printable key opens on the first match",
     "Open: Up and Down move one option, Page Up and Page Down ten, Home and End to the ends; Enter, Space or Alt+Up picks and closes; Tab picks, closes and moves on; Escape closes without a pick",

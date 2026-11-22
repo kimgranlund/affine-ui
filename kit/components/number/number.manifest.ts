@@ -41,6 +41,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--inset", "--text-edge", "--text-label"],
   colors: ["--color-bad", "--color-edge", "--color-ink", "--color-muted", "--color-paper"],
+  properties: [],
   a11y: { role: "spinbutton (on the text part, with aria-valuenow, aria-valuemin and aria-valuemax)", name: "A ui-field around it, a label element for its id, or aria-label on the element.", keys: ["ArrowUp and ArrowDown step", "Shift steps by ten", "Alt steps by a fifth", "Enter submits the form"] },
   example: "<ui-number min=\"0\" max=\"4\" step=\"0.5\" unit=\"×F\" name=\"slope\" value=\"2\" aria-label=\"Slot slope (×F)\"></ui-number>",
   notes: [

@@ -30,6 +30,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--border", "--gutter", "--mark", "--motion-duration", "--motion-easing", "--nested-radius", "--slot", "--switch-thumb", "--switch-width"],
   colors: ["--color-accent", "--color-bench", "--color-track"],
+  properties: [],
   a11y: { role: "switch (on the element)", name: "Its text, or aria-label on the element.", keys: ["Space and Enter toggle"] },
   example: "<ui-switch name=\"public\">Public profile</ui-switch>",
   notes: [],
