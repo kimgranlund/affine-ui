@@ -1,0 +1,20 @@
+// Every document under docs/, and every published page that tracks this repo. `npm run check` reads it (the "records" section).
+// A document's status is repeated on its own third line. A record is deleted when the goal it waits for is done.
+// A generated page stores the first 16 hex digits of the SHA-256 of its source file as published; `check` prints a `stale` line when the file has moved on.
+export default {
+  docs: [
+    { file: "STATE.md", status: "maintained" },
+    { file: "model.md", status: "maintained" },
+    { file: "decisions.md", status: "maintained" },
+    { file: "loops/README.md", status: "maintained" },
+    { file: "manifest-review.md", status: "record", date: "2026-11-22", waitsFor: "the manifest schema goal" },
+    { file: "agent-bridge.md", status: "record", date: "2026-11-22", waitsFor: "the agent bridge goal" },
+  ],
+  pages: [
+    { title: "Affine UI Runs", url: "https://claude.ai/artifact/3J8GqoN3Zk9QkAiyZ7XjAL", kind: "live" },
+    { title: "Affine UI Roadmap", url: "https://claude.ai/artifact/WJpxbEedxcvggvV5RKEx4r", kind: "snapshot", asOf: "2026-11-22" },
+    { title: "Affine UI Agent System", url: "https://claude.ai/artifact/MvPmv8xzshicFA17j1LrTr", kind: "snapshot", asOf: "2026-11-22" },
+    { title: "Affine UI Components", url: "https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR", kind: "generated", source: "demo/dist/demo.html", published: "725b9292f6a2aaef" },
+    { title: "Affine Geometry Jig", url: "https://claude.ai/artifact/WZAH2ymPoseJqyaB5Wi6DD", kind: "generated", source: "jig/dist/jig.html", published: "" },
+  ],
+};

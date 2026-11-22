@@ -1,6 +1,8 @@
 # The component manifest schema, read for generative UI
 
-Recorded 2026-11-22, to act on after the headless restructure (`loop/headless-kit`) is merged: that run changes every manifest and adds per-component properties. Nothing here is built, and the proposed shape is not agreed field by field.
+Status: record of 2026-11-22, waits for the manifest schema goal.
+
+Recorded 2026-11-22, to act on after the headless restructure (`loop/headless-kit`) is merged: that run changes every manifest and adds per-component properties. Nothing here is built, and the proposed shape is not agreed field by field (Q6 in `docs/STATE.md`).
 
 "Generative UI" here means a model or a program that picks components, composes markup from the manifests, and has its output validated.
 

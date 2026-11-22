@@ -45,7 +45,7 @@ Write the run board and the log (`docs/loops/README.md`) three times: at the sta
 
 ## Finishing
 
-- In `docs/STATE.md`: remove "In progress", move what was finished into "Works, and is checked", add what was found, list each pick under "Open decisions", and say what was not reviewed.
+- In `docs/STATE.md`: remove "In progress", move what was finished into "Works, and is checked", add what was found, list each pick under "Open decisions" with an id, delete the record the goal acted on with its row in `docs/registry.ts`, and say what was not reviewed.
 - Learning: at most one line, by the Learning section of the root `CLAUDE.md`.
 - Tell the user what was built, the check per engine, what you looked at, and what is not verified or not reviewed.
 - **Merge into `main` only at the user's word** (a standing word for the session counts), with the undo point in the merge message. Never push. Remove the loop's worktree after the last reviewer reports.

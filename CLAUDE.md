@@ -17,8 +17,8 @@ Node 22.18 or later (it runs the `.ts` manifests directly). No framework and no 
 ## Before you say a change is done
 
 1. `npm run build`
-2. `npm run check` exits 0. Read the output: a `skip` line is a check that did not run.
-3. Update `docs/STATE.md` if you finished, started or found something.
+2. `npm run check` exits 0. Read the output: a `skip` line is a check that did not run, a `stale` line a published page behind its source (`docs/registry.ts`).
+3. Update `docs/STATE.md` if you finished, started or found something. A question for the user is open only in its "Open decisions" register, by id; a new document goes in `docs/registry.ts` with a status.
 
 If `check` cannot run the browser part, say so in your report. Do not describe unverified work as verified.
 
@@ -34,7 +34,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `demo/` | A page that uses the kit as an app would | `demo/CLAUDE.md` |
 | `scripts/` | build, check, serve | `scripts/CLAUDE.md` |
 | `.claude/` | Three agents (planner, builder, reviewer) and the `build-loop` skill that runs them as a graph | `.claude/CLAUDE.md` |
-| `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each loop run's plan, log and probes), `manifest-review.md`, `agent-bridge.md` and `context-hygiene.md` (three records to act on) | `docs/loops/README.md` |
+| `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each loop run's plan, log and probes), `registry.ts` (every document's status, every published page's kind), `manifest-review.md` and `agent-bridge.md` (two records to act on) | `docs/loops/README.md` |
 
 To find what exists, read a registry, not the folders:
 

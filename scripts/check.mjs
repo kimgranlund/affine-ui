@@ -514,6 +514,57 @@ section('agents');
   }
 }
 
+// ---- records: one register of open questions, a status on every document, a kind for every published page (docs/registry.ts) ----
+section('records');
+{
+  const { createHash } = await import('node:crypto');
+  const reg = (await import(at('docs/registry.ts'))).default;
+  const onDisk = [...(await readdir(at('docs'))).filter((f) => f.endsWith('.md')), 'loops/README.md'];
+  const statusLine = (d) => d.status === 'maintained' ? 'Status: maintained.' : d.status === 'record' ? `Status: record of ${d.date}, waits for ${d.waitsFor}.` : `Status: superseded by ${d.by}.`;
+  const docBad = [];
+  if (!same(reg.docs.map((d) => d.file), onDisk)) docBad.push(`docs/registry.ts and the files under docs/ differ (${diff(reg.docs.map((d) => d.file), onDisk)})`);
+  for (const d of reg.docs) {
+    const third = (await read('docs', d.file).catch(() => '')).split('\n')[2] ?? '';
+    if (!['maintained', 'record', 'superseded'].includes(d.status)) docBad.push(`${d.file}: status "${d.status}" is not maintained, record or superseded`);
+    else if (d.status === 'record' && !(/^\d{4}-\d\d-\d\d$/.test(d.date ?? '') && d.waitsFor)) docBad.push(`${d.file}: a record needs a date and the goal it waits for`);
+    else if (d.status === 'superseded' && !(d.by && await read(d.by).then(() => true, () => false))) docBad.push(`${d.file}: superseded by a file that does not exist`);
+    else if (third !== statusLine(d)) docBad.push(`${d.file}: its third line is "${third.slice(0, 60)}", the registry says "${statusLine(d)}"`);
+  }
+  check(!docBad.length, 'docs: every document is in docs/registry.ts, with the status its third line states', docBad.join('; '));
+
+  // The register: the "Open decisions" section of docs/STATE.md. A reference to a Q id anywhere else must name an entry it holds.
+  const state = await read('docs/STATE.md');
+  const regText = state.slice(state.indexOf('\n## Open decisions'), state.indexOf('\n## ', state.indexOf('\n## Open decisions') + 4));
+  const open = regText.split('\n### ')[0]; // a sub-section holds what is settled, not open
+  const entries = [...open.matchAll(/^- \*\*(Q\d+)\*\* \(([^)]*)\): /gm)].map((m) => ({ id: m[1], head: m[2] }));
+  const qBad = [];
+  if (!regText) qBad.push('docs/STATE.md has no "## Open decisions" section');
+  for (const e of entries) if (!/^asked \d{4}-\d\d-\d\d; blocks [^;]+(; deferred until [^;]+)?$/.test(e.head)) qBad.push(`${e.id}: its head must read "asked YYYY-MM-DD; blocks …" and may end "; deferred until …", it reads "${e.head}"`);
+  const ids = entries.map((e) => e.id);
+  if (new Set(ids).size !== ids.length) qBad.push(`an id is used twice: ${ids.join(', ')}`);
+  for (const m of open.matchAll(/^- \*\*(?!Q\d+\*\* \()[^\n]{0,40}/gm)) qBad.push(`an entry without an id and a head: "${m[0]}"`);
+  const elsewhere = [['docs/STATE.md', state.replace(regText, '')]];
+  for (const f of ['CLAUDE.md', '.claude/CLAUDE.md', 'kit/CLAUDE.md', 'tokens/CLAUDE.md', 'scripts/CLAUDE.md', 'jig/CLAUDE.md', 'demo/CLAUDE.md', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
+  for (const [f, text] of elsewhere) for (const m of text.matchAll(/(?<![\w-])Q(\d+)(?![\w-])/g)) if (!ids.includes(`Q${m[1]}`)) qBad.push(`${f} refers to Q${m[1]}, which the register does not hold (answered, or never asked)`);
+  check(!qBad.length, 'docs/STATE.md: every open question has an id, the date asked and what it blocks, and no file refers to one that is not open', [...new Set(qBad)].join('; '));
+
+  const branch = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim();
+  check(branch !== 'main' || !/^## In progress/m.test(state), 'docs/STATE.md on main has no "In progress" section', 'a loop keeps that section on its own branch and removes it when it finishes: a loop was merged unfinished, or a session worked on main');
+
+  // Published pages. A generated page is stale when its source file is no longer the one that was published. A stale line does not fail: read it, as a skip line.
+  const pageBad = [];
+  for (const p of reg.pages) {
+    if (!['live', 'generated', 'snapshot'].includes(p.kind) || !/^https:\/\//.test(p.url ?? '')) { pageBad.push(`${p.title}: needs a url and a kind of live, generated or snapshot`); continue; }
+    if (p.kind === 'snapshot' && !/^\d{4}-\d\d-\d\d$/.test(p.asOf ?? '')) pageBad.push(`${p.title}: a snapshot needs the date it is as of`);
+    if (p.kind !== 'generated') continue;
+    const bytes = await readFile(at(p.source ?? '')).catch(() => null);
+    if (!bytes) { pageBad.push(`${p.title}: its source ${p.source} does not exist`); continue; }
+    const now = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    if (now !== p.published) console.log(`stale  ${p.title}: ${p.source} is not what was published (${p.published || 'never recorded'}); republish it, then set published: "${now}" in docs/registry.ts`);
+  }
+  check(!pageBad.length, 'docs/registry.ts: every published page has a url and a kind, a snapshot its date, a generated page its source', pageBad.join('; '));
+}
+
 // ---- entry files: each stays inside the budget the root CLAUDE.md states ----
 section('entry files');
 {
