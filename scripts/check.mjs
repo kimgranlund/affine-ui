@@ -336,6 +336,35 @@ if (!process.argv.includes('--static')) {
       await page.keyboard.press('ControlOrMeta+Z');
       const dial = await count();
       check(dial === 0, `${name}: undo outside a text control undoes the dial change`, `${dial} changes remain after undo with a dial focused`);
+      // Solve's target is a ui-select; a pick re-solves, by mouse and by keys, and nothing else moves.
+      const solveState = () => page.evaluate(() => { const el = document.getElementById('s-target'); return { tag: el?.localName ?? null, options: el ? el.querySelectorAll('ui-option').length : 0, native: document.querySelectorAll('select').length, value: el?.value ?? null, out: document.getElementById('s-out')?.textContent ?? null, open: el ? el.matches(':state(open)') : false, changes: window.jig.changeSet().changes.length }; });
+      const before = await solveState();
+      const target = page.locator('#s-target');
+      let mouse = null, keys = null, geo = null, solveError = '';
+      if (before.tag === 'ui-select' && before.options >= 2) {
+        try {
+          await target.scrollIntoViewIfNeeded({ timeout: 3000 });
+          await target.click({ timeout: 3000 });
+          const opened = await solveState();
+          geo = await page.evaluate(() => { const box = document.getElementById('s-target'), list = box.querySelector('[data-part="list"]'), row = box.querySelector('ui-option'), ref = document.getElementById('s-value'), l = list.getBoundingClientRect(), b = box.getBoundingClientRect(); return { row: row.getBoundingClientRect().height, control: ref.getBoundingClientRect().height, box: b.height, gap: l.top - b.bottom, left: l.left - b.left, inside: l.top >= 0 && l.left >= 0 && l.bottom <= document.documentElement.clientHeight && l.right <= document.documentElement.clientWidth, shown: l.height > 0 }; });
+          const second = page.locator('#s-target ui-option').nth(1);
+          const optionValue = await second.getAttribute('value');
+          await second.click({ timeout: 3000 });
+          mouse = { opened: opened.open, after: await solveState(), optionValue };
+          await page.mouse.move(0, 0);
+          await target.focus({ timeout: 3000 });
+          await page.keyboard.press('ArrowDown');
+          const openedByKey = (await solveState()).open;
+          await page.keyboard.press('ArrowDown');
+          await page.keyboard.press('Enter');
+          keys = { opened: openedByKey, after: await solveState() };
+        } catch (e) { solveError = String(e.message).split('\n')[0]; }
+      }
+      const solved = before.tag === 'ui-select' && before.options >= 2 && before.native === 0 && before.value === '--control-height' && !!before.out && !before.open
+        && !solveError && mouse && mouse.opened && mouse.after.value === mouse.optionValue && mouse.after.value !== before.value && mouse.after.out !== before.out && !mouse.after.open
+        && keys && keys.opened && keys.after.value !== mouse.after.value && keys.after.out !== mouse.after.out && !keys.after.open && keys.after.changes === before.changes && mouse.after.changes === before.changes;
+      check(!!geo && geo.shown && geo.row === geo.control && geo.row === geo.box && geo.inside && Math.abs(geo.left) < 1, `${name}: the jig's Solve list opens inside the viewport at the select, with rows one panel control tall`, `measured ${JSON.stringify(geo)}: the list is a descendant of the panel and must read its tokens (row = a panel ui-number's height)`);
+      check(solved, `${name}: the jig's Solve target is a ui-select, and picking one re-solves`, `before ${JSON.stringify(before)}; mouse ${JSON.stringify(mouse)}; keys ${JSON.stringify(keys)}${solveError ? '; ' + solveError : ''}. #s-target must be a ui-select with at least two ui-option, no native select in the jig, and a pick must run solve() without opening, stepping or undoing anything else`);
     }
     await browser.close();
   }
