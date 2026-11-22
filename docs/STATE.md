@@ -108,7 +108,8 @@ Confirmed by the user on 2026-11-22 and no longer open: control radius is F − 
 1. Look at the D22 controls on screen in the three engines, the failed submit in Firefox first, and answer open decision 5.
 2. The headless restructure, as its own loop goal (see "Decided on 2026-11-22").
 3. Colour primitives from the Radix scales (see "Decided on 2026-11-22"), which revisits the fallback colours the restructure picks.
-4. Blocks, recipes and shells, proved with the jig as a block, the dialog as a recipe and an App Shell. Write a `CLAUDE.md` with Consume and Author for each new layer, and the dependency check, before the first one is built.
-5. Parity with Aria UI's component list, shared behaviour in `kit/core` first.
-6. For the loop itself, once the restructure is merged (it changes the same files): split `kit/test/browser.test.js` by component, stop committing generated files, and test what the guides say `check` prints. Also bring `.claude/skills/build-loop/briefs.md` and `docs/loops/README.md` under the line budget and the path check: today `check` reads neither.
-7. A contrast check for the colour group in `scripts/check.mjs`.
+4. The manifest schema for generative UI, after the restructure merges: structured `children` (what a part accepts, how many, where a tag must sit), `use` and `avoid`, checked examples, a validator in `check`, and a generated catalog. The review and the proposed shape are in `docs/manifest-review.md`; the shape is not agreed.
+5. Blocks, recipes and shells, proved with the jig as a block, the dialog as a recipe and an App Shell. Write a `CLAUDE.md` with Consume and Author for each new layer, and the dependency check, before the first one is built.
+6. Parity with Aria UI's component list, shared behaviour in `kit/core` first.
+7. For the loop itself, once the restructure is merged (it changes the same files): split `kit/test/browser.test.js` by component, stop committing generated files, and test what the guides say `check` prints. Also bring `.claude/skills/build-loop/briefs.md` and `docs/loops/README.md` under the line budget and the path check: today `check` reads neither.
+8. A contrast check for the colour group in `scripts/check.mjs`.
