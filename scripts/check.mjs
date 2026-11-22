@@ -678,6 +678,27 @@ const bounded = async (work, ms) => {
   try { return await Promise.race([work.then(() => undefined, (error) => ({ error })), new Promise((r) => { timer = setTimeout(() => r(TIMED_OUT), ms); })]); }
   finally { clearTimeout(timer); work.catch(() => {}); }
 };
+/** Trusted input for a test page: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {down|move|up|click: [x, y]}, {release: true}.
+ *  A test that fails between a down and its up leaves the button pressed (WebKit then fails the next pointer test too): the step {release: true} lets up a button still held, and the suite sends it before each test. */
+const exposeDrive = async (page) => {
+  let held = false;
+  await page.exposeFunction('drive', async (steps) => {
+    for (const s of steps) {
+      if ('release' in s) { if (held) { held = false; await page.mouse.up(); } continue; }
+      if ('type' in s) await page.keyboard.type(s.type);
+      else if ('press' in s) await page.keyboard.press(s.press);
+      else if ('down' in s) { await page.mouse.move(...s.down); await page.mouse.down(); held = true; }
+      else if ('move' in s) await page.mouse.move(...s.move);
+      else if ('up' in s) { await page.mouse.move(...s.up); await page.mouse.up(); held = false; }
+      else if ('click' in s) await page.mouse.click(...s.click);
+      else throw new Error(`drive: unknown step ${JSON.stringify(s)}`);
+    }
+  });
+};
+/** The longest the page of the reach lines may take to load, and the longest one component's measuring may take, in ms. There is no bound on the whole part: a new component adds time, not a limit. */
+const REACH_BOUND_MS = 20000;
+/** What a reach case sets on a name, chosen by the name's suffix, first match wins. A radius takes 7px, not 3px: the nested radius is 3px at every size, so 3px would change nothing. */
+const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : '3px');
 /** Closes a browser in at most 10s. A close that does not return is left behind: the check ends with process.exit, and Playwright ends the browsers it launched then. */
 const closeBrowser = async (browser) => {
   let timer;
@@ -717,20 +738,8 @@ if (!process.argv.includes('--static')) {
     page.on('pageerror', (e) => errors.push(e.message));
     // Trusted input for the suite: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {down|move|up|click: [x, y]}, {release: true}.
     // A test that fails between a down and its up leaves the button pressed (WebKit then fails the next pointer test too): the step {release: true} lets up a button still held, and the suite sends it before each test.
-    let held = false;
     await page.exposeFunction('fontsAsked', () => fontsAsked.slice());
-    await page.exposeFunction('drive', async (steps) => {
-      for (const s of steps) {
-        if ('release' in s) { if (held) { held = false; await page.mouse.up(); } continue; }
-        if ('type' in s) await page.keyboard.type(s.type);
-        else if ('press' in s) await page.keyboard.press(s.press);
-        else if ('down' in s) { await page.mouse.move(...s.down); await page.mouse.down(); held = true; }
-        else if ('move' in s) await page.mouse.move(...s.move);
-        else if ('up' in s) { await page.mouse.move(...s.up); await page.mouse.up(); held = false; }
-        else if ('click' in s) await page.mouse.click(...s.click);
-        else throw new Error(`drive: unknown step ${JSON.stringify(s)}`);
-      }
-    });
+    await exposeDrive(page);
     // The suite has a hard bound (SUITE_BOUND_MS, scripts/CLAUDE.md). A page that hangs never answers Playwright, so the bound is a timer on this side: when it fires the engine fails, its browser is closed and the next engine runs.
     // Everything on the suite page (goto, the wait, every evaluate) is inside kitPart, which is raced against the bound below. goto has no timeout of its own: a page that hangs before load must be reported as a timeout, not as a finished suite.
     const kitPart = (async () => {
@@ -1147,8 +1156,102 @@ if (!process.argv.includes('--static')) {
     if (cdp) await cdp.detach();
     })();
     const pagesEnd = await bounded(pagesPart, PAGES_BOUND_MS);
-    if (pagesEnd?.error) { abandoned = true; report(false, `${name}: the demo and the jig failed: ${first(pagesEnd.error)}`, `a call on /demo/ or /jig/dist/jig.html threw before both pages finished (a page that does not load, or closed under the check). The ${name} browser was closed and the other engines ran.`); }
-    else if (pagesEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo and the jig timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/ or /jig/dist/jig.html did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
+    if (pagesEnd?.error) { abandoned = true; report(false, `${name}: the demo and the jig failed: ${first(pagesEnd.error)}`, `a call on /demo/ or /jig/dist/jig.html threw before both pages finished (a page that does not load, or closed under the check). The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
+    else if (pagesEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo and the jig timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/ or /jig/dist/jig.html did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
+    reach: if (!abandoned) {
+      // Reach (kit/test/cases.js; S3 of docs/loops/token-blocks): each listed property, set inline on the element and on a wrapper, must change a case's snapshot when it should.
+      // Its own page: the suite page with its tests replaced by the kit's define files, so it has the suite's stylesheets and none of its state. Each component is one evaluate, bounded on its own.
+      // A case is mounted, put in its state, made to hold still; then, with no wait, each name is set, measured and unset. A change counts only if unsetting it puts the snapshot back.
+      const rerrors = [];
+      const rp = await context.newPage();
+      rp.on('pageerror', (e) => rerrors.push(e.message));
+      await exposeDrive(rp);
+      await rp.route(`${base}/kit/test/browser.test.js`, (r) => r.fulfill({ contentType: 'text/javascript', body: `${list.map((m) => `import '/kit/components/${m.id}/${m.id}.define.js';`).join('\n')}\nwindow.reachReady = true;\n` }));
+      const loaded = await bounded((async () => { await rp.goto(`${base}/kit/test/`, { timeout: 0 }); await rp.waitForFunction(() => window.reachReady, null, { timeout: 0 }); })(), REACH_BOUND_MS);
+      if (loaded) {
+        abandoned = true;
+        report(false, `${name}: the reach page did not load in ${REACH_BOUND_MS / 1000}s`, `${loaded === TIMED_OUT ? 'the page did not finish loading' : first(loaded.error)}: a define file in the registry failed to import, so window.reachReady was never set. ${rerrors.join(' | ')}`);
+        await closeBrowser(browser);
+        break reach;
+      }
+      await rp.bringToFront();
+      const reachOf = [];
+      for (const c of list.filter((m) => m.properties?.length)) {
+        const block = (await Promise.all(cssFiles(c).map((f) => read('kit/components', f).catch(() => '')))).slice(-1).some((t) => t.includes('/* tokens */'));
+        let res;
+        const end = await bounded((async () => {
+          res = await rp.evaluate(async (c) => {
+            const now = () => performance.now();
+            const paint = await import('/kit/test/cases.js'), icon = await import('/kit/components/icon/icon.js');
+            icon.registerIcons(paint.standIns([c])); icon.setIconSource(null);
+            const settle = async (host) => { await Promise.all([...host.querySelectorAll('*')].map((e) => e.settled)); for (let n = 0; n < 3; n++) await new Promise((r) => setTimeout(r, 0)); };
+            const out = { inline: {}, wrap: {}, tried: [], drivers: [], unsteady: [], cases: 0, ms: { waits: 0, inline: 0, wrap: 0 } };
+            for (const p of c.names) { out.inline[p.name] = false; out.wrap[p.name] = false; }
+            for (const k of paint.cases(c)) {
+              out.cases++;
+              const host = document.createElement('div');
+              host.className = 'scope'; host.style.fontSize = '17px'; // not 14: a sentinel of 3px must not equal a default such as 3em / 14
+              document.body.append(host);
+              const start = now(), spent = { inline: 0, wrap: 0 };
+              try {
+                const wrap = document.createElement('div');
+                host.append(wrap);
+                wrap.innerHTML = k.html;
+                await settle(host);
+                const root = wrap.querySelector(k.root);
+                for (const [a, v] of Object.entries(k.attrs)) root.setAttribute(a, v);
+                try { await paint.apply(k, root, { drive: window.drive, host: wrap }); } catch (e) { out.drivers.push(String(e.message ?? e)); continue; }
+                // The base holds still: two snapshots a settle apart are equal, in at most three settles.
+                let base = JSON.stringify(paint.snapshot(host)), held = false;
+                for (let n = 0; n < 3 && !held; n++) { await settle(host); const s = JSON.stringify(paint.snapshot(host)); held = s === base; base = s; }
+                if (!held) { out.unsteady.push(k.name); continue; }
+                const found = { inline: new Set(), wrap: new Set() };
+                let steady = true;
+                for (const [mode, el] of [['inline', root], ['wrap', wrap]]) {
+                  const t = now();
+                  const left = c.names.filter((p) => !out[mode][p.name]);
+                  const set = (list) => list.forEach((p) => el.style.setProperty(p.name, p.value));
+                  const unset = (list) => list.forEach((p) => el.style.removeProperty(p.name));
+                  const snap = () => JSON.stringify(paint.snapshot(host));
+                  if (left.length) {
+                    set(left); const all = snap(); unset(left);
+                    if (all !== base) for (const p of left) {
+                      set([p]); const withIt = snap(); unset([p]);
+                      if (withIt === base) continue;
+                      if (snap() === base) found[mode].add(p.name); else { steady = false; break; }
+                    }
+                  }
+                  spent[mode] = now() - t;
+                  if (!steady) break;
+                }
+                if (!steady) { out.unsteady.push(k.name); continue; }
+                out.tried.push(k.name);
+                for (const mode of ['inline', 'wrap']) for (const n of found[mode]) out[mode][n] = true;
+              } finally {
+                host.remove(); document.querySelectorAll('span[data-paint]').forEach((s) => s.remove());
+                out.ms.inline += spent.inline; out.ms.wrap += spent.wrap; out.ms.waits += now() - start - spent.inline - spent.wrap;
+              }
+            }
+            return out;
+          }, { id: c.id, tag: c.tag, props: c.props, example: c.example, names: c.properties.map((p) => ({ name: p.name, value: sentinel(p.name) })) }).catch((e) => ({ error: first(e) }));
+        })(), REACH_BOUND_MS);
+        if (end === TIMED_OUT || end?.error) {
+          abandoned = true;
+          report(false, `${name}: the reach lines timed out at ${c.tag} after ${REACH_BOUND_MS / 1000}s`, `${end === TIMED_OUT ? `measuring ${c.tag} did not finish` : first(end.error)}: a state driver or a settle never returned. The ${name} browser was closed and the other engines ran. ${rerrors.join(' | ')}`);
+          await closeBrowser(browser);
+          break reach;
+        }
+        reachOf.push({ c, block, res });
+      }
+      const said = (r) => (r.res.error ? `${r.c.tag}: ${r.res.error}` : null);
+      const inlineBad = reachOf.flatMap((r) => { if (said(r)) return [said(r)]; const left = Object.entries(r.res.inline).filter(([, ok]) => !ok).map(([n]) => n); return left.length ? [`${left.join(', ')} on ${r.c.tag} (cases tried: ${r.res.tried.join(', ') || 'none'})`] : []; });
+      check(!inlineBad.length, `${name}: every listed property restyles its component, set on the element`, `no case's computed style or box changed when ${inlineBad.join('; ')}: the stylesheet does not read the property, or no case in kit/test/cases.js puts the component in the state that reads it`);
+      const wrapBad = reachOf.flatMap((r) => said(r) ? [said(r)] : Object.entries(r.res.wrap).filter(([, ok]) => ok !== r.block).map(([n, ok]) => `${n} ${ok ? 'reaches' : 'does not reach'} ${r.c.tag}, whose stylesheet ${r.block ? 'has' : 'has no'} token block`));
+      check(!wrapBad.length, `${name}: a listed property set on an ancestor reaches its component exactly when its stylesheet has a token block`, `${wrapBad.slice(0, 6).join('; ')}${wrapBad.length > 6 ? `; and ${wrapBad.length - 6} more` : ''}`);
+      const stateBad = reachOf.flatMap((r) => [...(r.res.drivers || []), ...(r.res.unsteady || []).map((n) => `${r.c.tag}: ${n} did not hold still`)]);
+      check(!stateBad.length, `${name}: each case reaches its state and holds still`, `${[...new Set(stateBad)].slice(0, 6).join('; ')}: a driver in kit/test/cases.js did not produce the :state(), :focus-visible or :popover-open it claims, or a case's computed style kept changing with nothing set`);
+      await rp.close();
+    }
     await closeBrowser(browser);
   }
   server.close();
