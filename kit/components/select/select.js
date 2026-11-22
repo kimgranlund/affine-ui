@@ -13,8 +13,9 @@
  * changes only at these moments. When the select first has options (at connect, or when they arrive for a select that had none; options
  * added in one task are settled together): the first option whose value is the value attribute (`defaultValue`), else none with a
  * placeholder, else the first enabled option. A pick: the picked option. A write: the first option with that value, else none with a
- * placeholder, else the first enabled option. A form reset or a change of the value attribute: as for the first options, against the list
- * as it is then. The chosen option leaving the list (or its own value changing): none with a placeholder, else the first enabled option
+ * placeholder, else the first enabled option. A form reset or a change of the value attribute's text (made at once; the same text again is no change): as for the first
+ * options, against the list as it is then. While the document is being parsed the first options wait until parsing is done, the value read
+ * live against the options so far. The chosen option leaving the list (or its own value changing): none with a placeholder, else the first enabled option
  * as the list is then. At no other moment: an option added, or enabled or disabled, changes nothing, and an option that appears later with
  * the value of the attribute or of an earlier write does not take the value over. With no options, a written value or the attribute is
  * the value, kept for the options to meet.
@@ -153,9 +154,26 @@ export class UISelect extends UIFormElement {
     untracked(() => {
       const options = this.options;
       if (!options.length) { this.#choice.value = undefined; return; }
+      // While the document is still being parsed the select's markup may not be complete (the parser runs microtasks between elements): the
+      // choice stays open, and the value is read live against the options so far. It is made when parsing is done.
+      if (document.readyState === 'loading') return;
       const choice = this.#choice.peek(), now = this.#resolve(options, choice);
       if (choice === undefined || now !== choice) { this.#choice.value = now; this.#written.value = null; }
     });
+  }
+
+  /**
+   * A change of the value attribute's text (not setting it to the text it has) resolves the choice again, as at first, at once: a write
+   * or pick made after it in the same task wins.
+   * @param {string} attribute @param {string | null} before @param {string | null} text
+   */
+  attributeChangedCallback(attribute, before, text) {
+    super.attributeChangedCallback(attribute, before, text);
+    if (attribute !== 'value' || before === text) return;
+    const had = this.#choice.peek() !== undefined;
+    this.#written.value = null;
+    this.#choice.value = undefined;
+    if (had) this.#settle();
   }
 
   /** The option the value names, or null. Reactive. @returns {HTMLElement | null} */
@@ -277,6 +295,8 @@ export class UISelect extends UIFormElement {
     const chevron = /** @type {HTMLElement} */ (this.ensurePart('chevron'));
     if (!chevron.firstChild) chevron.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_UP_DOWN}"></path></svg>`;
     this.#settle();
+    // Parsing done: a select whose options were still arriving makes its choice now.
+    if (document.readyState === 'loading') this.listen(document, 'readystatechange', () => this.#settle());
 
     this.provide(SelectContext, {
       selected: this.computed(() => this.selected),
@@ -339,8 +359,6 @@ export class UISelect extends UIFormElement {
     // property writes the attribute, which is a mutation seen here.
     const observer = new MutationObserver((records) => {
       const own = (/** @type {Node} */ node) => { const el = node.nodeType === 1 ? /** @type {Element} */ (node) : node.parentElement; return !!el?.closest('[data-part="value"], [data-part="chevron"]'); };
-      // The select's own value attribute changing resolves the choice again, as at first.
-      if (records.some((r) => r.target === this && r.attributeName === 'value')) { this.#written.value = null; this.#choice.value = undefined; }
       if (records.some((r) => !own(r.target))) { this.#settle(); this.#tick.value++; }
     });
     observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled'] });

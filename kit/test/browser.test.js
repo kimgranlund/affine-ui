@@ -1065,6 +1065,9 @@ await test('ui-select: the value model, as a table: one chosen option, which cha
     write: (s, v) => { s.value = v; },
     pick: (s, v) => { s.open = true; optionsOf(s).find((o) => o.value === v).click(); },
     attr: (s, v) => { s.setAttribute('value', v); },
+    // Several actions in one task: the later one wins over the earlier.
+    attrwrite: (s, v) => { const [a, w] = v.split('>'); s.setAttribute('value', a); s.value = w; },
+    attrpick: (s, v) => { const [a, p] = v.split('>'); s.setAttribute('value', a); s.open = true; optionsOf(s).find((o) => o.value === p).click(); },
     reset: (s) => { s.closest('form').reset(); },
     fill: (s, v) => listOf(s).append(...v.split(',').map(make)),
   };
@@ -1093,6 +1096,9 @@ await test('ui-select: the value model, as a table: one chosen option, which cha
     ['a reset with a placeholder', 'placeholder="Pick"', ['a', 'b'], [['write', 'b', 'b'], ['reset', '', '']]],
     ['the attribute changing', 'value="b"', ['a', 'b', 'c'], [['write', 'a', 'a'], ['attr', 'c', 'c'], ['attr', 'zzz', 'a']]],
     ['the attribute changing, a placeholder', 'value="b" placeholder="Pick"', ['a', 'b', 'c'], [['attr', 'zzz', ''], ['attr', 'c', 'c']]],
+    ['finding: an attribute set and then a value written in one task: the write wins', 'value="b"', ['a', 'b', 'c'], [['attrwrite', 'c>a', 'a']]],
+    ['finding: an attribute set and then a pick in one task: the pick wins', 'value="b"', ['a', 'b', 'c'], [['attrpick', 'c>a', 'a']]],
+    ['finding: the attribute set to the text it has is no change', 'value="b"', ['a', 'b', 'c'], [['pick', 'c', 'c'], ['attr', 'b', 'c'], ['write', 'a', 'a'], ['attr', 'b', 'a'], ['attr', 'c', 'c']]],
     // the chosen option going away
     ['the chosen option goes: the first enabled one', 'value="b"', ['a!', 'b', 'c'], [['remove', 'b', 'c']]],
     ['the chosen option goes: none with a placeholder', 'value="b" placeholder="Pick"', ['a', 'b'], [['remove', 'b', '']]],
@@ -1126,6 +1132,19 @@ await test('ui-select: the value model, as a table: one chosen option, which cha
     }
   }
   eq(bad, [], 'every row');
+});
+
+await test('ui-select: markup parsed after the kit is defined (the bundle as a classic script in head) waits for its later options', async () => {
+  const frame = document.createElement('iframe');
+  frame.src = new URL('./parse.html', import.meta.url).href;
+  const loaded = new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  document.body.append(frame);
+  try {
+    await loaded; await soon();
+    const d = frame.contentDocument, at = (id) => d.getElementById(id);
+    const read = (id) => [at(id).value, at(id).querySelector(':scope > [data-part="value"]').textContent, new FormData(d.getElementById('f')).get(id)];
+    eq([read('p1'), read('p2'), read('p3')], [['b', 'B', 'b'], ['c', 'C', 'c'], ['b', 'B', 'b']], 'value="b"; value="c" with a placeholder; the first option disabled: each names an option that is parsed after the first');
+  } finally { frame.remove(); }
 });
 
 await test('ui-select: a touch scroll that starts on the box opens nothing, a tap opens it, a mouse opens on the press, a right press does not, and a release over an option picks it', async () => {
