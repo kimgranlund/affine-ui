@@ -7,8 +7,9 @@ Last updated 2026-11-22. Update this file at the end of a session: move finished
 - **Loop:** the headless restructure (see "Decided on 2026-11-22, not built"). Branch `loop/headless-kit`, worktree `.claude/worktrees/loop-headless-kit`, from `main` at fc186a8. Base check: 536 passes, exit 0.
 - **Plan:** `docs/headless-plan.md` (plan 2 of 2, QUESTIONS none). The user's answers of 2026-11-22 are in `docs/headless-plan-questions.md`. `settled` and the dependency check are in this goal. The plan's "picked, not confirmed" list (a named colour per token, property names that avoid a token, font weights, helper names) goes under "Open decisions" when the loop finishes.
 - **Order:** S1 · S2 with S3 · S4 · S5 · S6 · S7 · S8 · S9 · S10 · S11 · S22 · S12 · S13 to S16 together · S17 · S19 with S20 · S21.
-- **Merged:** S1 (bffb08c), S3 (8deb484), S2 (11d4e17), S4 (abe8010). `main` merged in again at 7564331 (1b23501). Check at abe8010: 542 passes, 58 static, Chromium 162, Firefox 161, WebKit 161. S1 to S4 are in review.
-- **Node:** review of S1 to S4; build/test of S5.
+- **Merged:** S1 (bffb08c), S3 (8deb484), S2 (11d4e17), S4 (abe8010). `main` merged in again at 7564331 (1b23501). Check at abe8010: 542 passes, 58 static, Chromium 162, Firefox 161, WebKit 161. S1, S2 and S4 are in review.
+- **Reviewed, pass:** S3. Notes: until S8's per-file frames no check guards which group goes to which token file; the lists of generated files in the root `CLAUDE.md`, the skill and `.claude/settings.json` do not name the split files until S11.
+- **Node:** review of S1, S2 and S4; build/test of S5.
 - **Found:** S2's proof says a define import left out of the demo turns "the demo loads with no error" red. It does not (tried with `radio-group`): until S22's line for the built demo, nothing checks that the demo registers every tag it uses. The new define test's id list in `kit/test/browser.test.js` is written out by hand; a new component must be added there.
 
 ## Works, and is checked
