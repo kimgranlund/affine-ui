@@ -95,6 +95,21 @@ export class UISlider extends UIFormElement {
     return true;
   }
 
+  /** Ends a drag at once, without an event; set by connected(). @type {() => void} */
+  #endDrag = () => {};
+
+  /** @param {string} name @param {unknown} value @param {unknown} before */
+  changed(name, value, before) {
+    super.changed(name, value, before);
+    if (name === 'disabled' && this.isDisabled) this.#endDrag();
+  }
+
+  /** @param {boolean} disabled */
+  formDisabledCallback(disabled) {
+    super.formDisabledCallback(disabled);
+    if (this.isDisabled) this.#endDrag();
+  }
+
   connected() {
     const track = this.ensurePart('track'), thumb = /** @type {HTMLElement} */ (this.ensurePart('thumb'));
     void track;
@@ -102,6 +117,16 @@ export class UISlider extends UIFormElement {
     let before = '';
     // `heard` is true when a pointer move or press fired input since the press: a cancel then owes the listeners the restored value.
     let heard = false;
+    // The pointer of the drag in progress, so that disabling can let go of it.
+    let held = -1;
+    // Disabled mid-drag: the drag is over at that moment and nothing fires, even if it is enabled again before the next pointer
+    // event; the dragged value stays. Letting go of the capture fires lostpointercapture, which finds no drag left.
+    this.#endDrag = () => {
+      if (before === '') return;
+      before = '';
+      heard = false;
+      try { this.releasePointerCapture(held); } catch { /* the pointer has gone */ }
+    };
     this.effect(() => tabStop(this, this.isDisabled));
     this.effect(() => {
       const { min, max } = this.#range, value = Number(this.value);
@@ -155,6 +180,7 @@ export class UISlider extends UIFormElement {
       if (this.isDisabled || event.button !== 0 || !event.isPrimary) return;
       before = this.value;
       heard = false;
+      held = event.pointerId;
       try { this.setPointerCapture(event.pointerId); } catch { /* a pointer that has gone */ }
       follow(event);
     });

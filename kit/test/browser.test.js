@@ -1948,6 +1948,24 @@ await test('ui-slider: a slider disabled during a drag stops following and fires
   eq([a.value, log.length], [String(at(x(60))), 2], 'and the release fires no change');
 });
 
+await test('ui-slider: a drag ends the moment the slider is disabled, even if it is enabled again before the next pointer event', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  await drive([{ down: [x(30), y] }, { move: [x(60), y] }]);
+  eq(log, ['input:' + at(x(30)), 'input:' + at(x(60))], 'first: the press and a move fired input');
+  a.disabled = true;
+  a.disabled = false;
+  await settled();
+  await drive([{ move: [x(100), y] }, { up: [x(120), y] }]);
+  eq([a.value, log.length], [String(at(x(60))), 2], 'the drag ended at the disable: the move and the release fire nothing and change nothing');
+  // A new press works, and its `heard` starts false: a cancel of a press that moved nothing fires no input.
+  await drive([{ down: [x(60), y] }]);
+  a.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, isPrimary: true, bubbles: true }));
+  eq([a.value, log.length], [String(at(x(60))), 2], 'a press on the thumb where it is, then a cancel: nothing fires');
+  await drive([{ up: [x(60), y] }]);
+  await drive([{ down: [x(30), y] }, { up: [x(30), y] }]);
+  eq([a.value, log.slice(2)], [String(at(x(30))), ['input:' + at(x(30)), 'change:' + at(x(30))]], 'a fresh press after re-enabling moves it and commits');
+});
+
 await test('ui-slider: a release after the slider was disabled mid-drag fires no change, even with no move between', async () => {
   const { a, log, y, x, at } = await sliderRig();
   await drive([{ down: [x(30), y] }]);
