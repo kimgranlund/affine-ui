@@ -124,7 +124,7 @@ function varCalls(value) {
 const constantDefault = new Map(groups.flatMap((g) => g.constants.map((c) => [c.name, c.default])));
 // A token read is a var() of a name a token group declares, or of --font-mono (no group declares it: tokens/fonts.css does, so it needs a fallback and no more).
 const isTokenRead = (name) => allTokens.has(name) || name === '--font-mono';
-/** The problems of one component's own stylesheet against its manifest's `properties`. Empty `properties` passes: nothing is converted yet. */
+/** The problems of one component's own stylesheet against its manifest's `properties`. Empty `properties` passes only when the stylesheet (its base's file included) reads no token. */
 function propertyProblems(c, own) {
   if (!c.properties?.length) return [];
   const problems = [];
@@ -190,6 +190,8 @@ for (const c of list) {
   if (!same(geometry, c.tokens)) problems.push('tokens: ' + diff(geometry, c.tokens));
   if (!same(colors, c.colors)) problems.push('colors: ' + diff(colors, c.colors));
   for (const m of (source + styles).matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
+  const tokenReads = used.filter(isTokenRead);
+  if (!c.properties?.length && tokenReads.length) problems.push(`${c.css} reads tokens (${tokenReads.join(', ')}) and the manifest lists no properties: list them`);
   problems.push(...propertyProblems(c, own));
   check(!problems.length, `kit/${c.id}: the manifest matches ${c.file} and ${c.css}`, problems.join('; '));
 }
@@ -479,7 +481,6 @@ if (!process.argv.includes('--static')) {
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}`;
   let ran = 0;
-  { const none = list.filter((c) => !c.properties?.length).map((c) => c.tag); console.log(`note  ${none.length} of ${list.length} components list no properties yet, so the line "without the tokens lays out as with them" does not run for them: ${none.join(', ')}`); }
   const report = check;
   for (const name of ['chromium', 'firefox', 'webkit']) {
     // A part that timed out is left running on a closed browser: once it is abandoned its late lines are dropped, so they cannot read as failures of their own.
