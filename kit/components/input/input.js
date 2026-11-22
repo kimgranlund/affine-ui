@@ -1,36 +1,82 @@
 // @ts-check
 /**
- * <ui-input>
- *   <ui-icon name="user"></ui-icon>
- *   <input data-part="input" name="email" type="email" placeholder="Work email" required>
+ * <ui-input name="email" type="email" placeholder="Work email" required>
+ *   <ui-icon name="envelope-simple"></ui-icon>
  * </ui-input>
- * The box around a native input the author writes and marks data-part="input". The input carries the name, the
- * value, the type and every constraint, and takes part in the form by itself: typing, autofill, validation,
- * Enter to submit and a disabled fieldset are the browser's own.
- * What is written before the input sits at the start of the box, what is written after it at the end: an icon,
- * a text affix (<span>http://</span>), a key hint (<kbd>), or a nested control (<ui-button size="sm">,
- * <ui-switch>), which sits one margin from the top, side and bottom.
+ * A single-line text control, grown from UITextElement (read text/text.js for the value, the events, the
+ * validity and the editing). The element is the form control and the box; the part it creates,
+ * <span data-part="text">, is typed into and carries the textbox role and the name.
+ * What is written before the text sits at the start of the box: an icon, or a text affix (<span>http://</span>).
+ * The text part is created at the end, so to put anything after the text (a <span> affix, a <kbd> key hint, a
+ * nested <ui-button size="sm"> or <ui-switch>) the author writes the part where it goes: <span data-part="text"></span>.
  * The anatomy is a button's: icon boxes one margin from the edge, text two.
- * The stylesheet reads the input's own state (:disabled, :user-invalid, focus); this class only moves the
- * focus to the input on a press elsewhere in the box.
+ * `type` is text, email, url, tel or search. It sets the keyboard hint (inputmode) and spell checking the way
+ * a native input does, unless the author wrote their own on the element; email and url also check the value.
+ * `pattern` is a regular expression the whole value must match. There is no password type: use a native input.
+ * The stylesheet reads the element's states (:state(disabled), :state(user-invalid), :state(empty)); this class
+ * moves the focus to the text on a press elsewhere in the box.
  */
-import { UIElement, define } from '../../core/index.js';
-import { inputOf } from '../shared.js';
+import { define } from '../../core/index.js';
+import { UITextElement } from '../text/text.js';
 
+const TYPES = ['text', 'email', 'url', 'tel', 'search'];
+/** The keyboard hint each type asks for, as a native input does. */
+const MODES = { email: 'email', url: 'url', tel: 'tel', search: 'search' };
+/** HTML's valid e-mail address rule. */
+const EMAIL = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+/** A press on one of these keeps its own behaviour: the box does not take the focus from it. */
 const INTERACTIVE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable], ui-button, ui-switch, ui-checkbox';
 
-export class UIInput extends UIElement {
-  /** The author's input. @returns {HTMLInputElement | null} */
-  get input() { return inputOf(this); }
-  /** Focus goes to the native control: the box itself is not focusable. @param {FocusOptions} [options] */
-  focus(options) { this.input?.focus(options); }
+/** @param {Element} el @param {string} name @param {string | null} value */
+const put = (el, name, value) => {
+  if (el.getAttribute(name) === value) return;
+  if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
+};
+
+export class UIInput extends UITextElement {
+  static props = {
+    type: { type: String, values: TYPES, default: 'text' },
+    pattern: String,
+  };
+  static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox' } } };
+
+  /** Writes the keyboard hint and spell checking the type asks for, where the author wrote none on the element. */
+  #defaults() {
+    const part = this.textPart, type = /** @type {any} */ (this).type;
+    /** @type {Record<string, string | null>} */
+    const want = { inputmode: /** @type {Record<string, string>} */ (MODES)[type] ?? null, spellcheck: type === 'text' || type === 'search' ? null : 'false' };
+    for (const [name, value] of Object.entries(want)) if (!this.hasAttribute(name)) put(part, name, value);
+  }
+
+  problem() {
+    const found = super.problem();
+    if (found) return found;
+    const self = /** @type {any} */ (this);
+    const value = self.value, anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
+    if (value === '') return null;
+    if (self.type === 'email' && !EMAIL.test(value.trim())) return { flags: { typeMismatch: true }, message: 'Please enter an email address.', anchor };
+    if (self.type === 'url' && !URL.canParse(value.trim())) return { flags: { typeMismatch: true }, message: 'Please enter a URL.', anchor };
+    if (self.pattern) {
+      let match = true;
+      try { match = new RegExp(`^(?:${self.pattern})$`, 'v').test(value); } catch { /* a pattern that does not compile matches everything, as natively */ }
+      if (!match) return { flags: { patternMismatch: true }, message: 'Please match the requested format.', anchor };
+    }
+    return null;
+  }
 
   connected() {
+    this.effect(() => { void /** @type {any} */ (this).type; this.#defaults(); });
+    // An author's inputmode or spellcheck on the element wins (the base copies it); when it goes, the type's default returns.
+    this.use((root) => {
+      const observer = new MutationObserver(() => this.#defaults());
+      observer.observe(root, { attributes: true, attributeFilter: ['inputmode', 'spellcheck'] });
+      return () => observer.disconnect();
+    });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
-      const input = this.input, target = /** @type {Element} */ (event.target);
-      if (!input || input.disabled || target.closest(INTERACTIVE)) return;
+      const own = /** @type {Element} */ (event.target).closest(INTERACTIVE);
+      if (this.isDisabled || (own && own !== this && this.contains(own))) return;
       event.preventDefault();
-      input.focus();
+      this.focus();
     });
   }
 }

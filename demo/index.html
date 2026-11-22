@@ -55,7 +55,7 @@
         <ui-stack>
           <ui-number min="1" max="12"><ui-icon name="x"></ui-icon><input data-part="input" value="3" aria-label="Replicas" autocomplete="off"></ui-number>
           <ui-textarea><textarea data-part="input" rows="2" placeholder="Add a note" aria-label="Note"></textarea></ui-textarea>
-          <ui-join><ui-input><input data-part="input" type="email" placeholder="Work email" aria-label="Work email" autocomplete="off"></ui-input><ui-button>Invite</ui-button></ui-join>
+          <ui-join><ui-input type="email" placeholder="Work email" aria-label="Work email"></ui-input><ui-button>Invite</ui-button></ui-join>
         </ui-stack>
         <span class="ty t-label"><a href="#form">Textarea</a> · <a href="#layouts">Number</a> · <a href="#sizing">Join</a></span>
       </ui-card>
@@ -73,17 +73,17 @@
 
   <section id="form">
     <h2 class="ty t-subheading">A real form</h2>
-    <p>The text inputs are native inputs inside a <code>&lt;ui-input&gt;</code> box, and the kit's own controls are form-associated, so the browser submits, validates and resets all of them. Submit it empty to see the field show its control's message. Tab through it: the radio group is one stop, and arrows move inside it.</p>
+    <p>The text boxes are <code>&lt;ui-input&gt;</code> elements, form-associated like the checkbox and the switch, so the browser submits, validates and resets them with the other controls. Submit it empty to see the field show its control's message. Tab through it: the radio group is one stop, and arrows move inside it.</p>
     <div class="two">
       <form id="signup">
         <ui-card heading="Invite a teammate">
           <p data-part="description">They get an email with a link that lasts seven days.</p>
           <ui-stack>
             <ui-field label="Work email" layout="hidden" help="We only use it to send the invite.">
-              <ui-input><ui-icon name="envelope-simple"></ui-icon><input data-part="input" name="email" type="email" placeholder="name@company.com" required autocomplete="off"></ui-input>
+              <ui-input name="email" type="email" placeholder="name@company.com" required><ui-icon name="envelope-simple"></ui-icon></ui-input>
             </ui-field>
             <ui-field label="Team" layout="hidden">
-              <ui-input><ui-icon name="magnifying-glass"></ui-icon><input data-part="input" name="team" placeholder="Find a team" value="Design"></ui-input>
+              <ui-input name="team" placeholder="Find a team" value="Design"><ui-icon name="magnifying-glass"></ui-icon></ui-input>
             </ui-field>
             <ui-field label="Note" layout="hidden" help="Optional. It goes at the top of the email.">
               <ui-textarea><textarea data-part="input" name="note" rows="3" placeholder="Add a note"></textarea></ui-textarea>
@@ -114,8 +114,8 @@
       <form onsubmit="event.preventDefault()">
         <ui-stack gap="surface">
           <ui-field-group heading="Service" layout="inline">
-            <ui-field label="Name"><ui-input><input data-part="input" name="service" value="checkout-api" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="Repository"><ui-input><input data-part="input" name="repo" value="northwind/shop" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Name"><ui-input name="service" value="checkout-api"></ui-input></ui-field>
+            <ui-field label="Repository"><ui-input name="repo" value="northwind/shop"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Target" layout="inline">
             <ui-field label="Environment"><ui-select><select data-part="input" name="environment"><option value="production" selected>Production</option><option value="staging">Staging</option><option value="development">Development</option></select></ui-select></ui-field>
@@ -123,8 +123,8 @@
             <ui-field label="Replicas"><ui-number min="1" max="12"><input data-part="input" name="replicas" value="3" autocomplete="off"></ui-number></ui-field>
           </ui-field-group>
           <ui-field-group heading="Notify" layout="inline">
-            <ui-field label="Channel"><ui-input><input data-part="input" name="channel" value="#deploys" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="On call"><ui-input><input data-part="input" name="oncall" placeholder="Nobody yet" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Channel"><ui-input name="channel" value="#deploys"></ui-input></ui-field>
+            <ui-field label="On call"><ui-input name="oncall" placeholder="Nobody yet"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group layout="inline">
             <ui-field><div class="bar"><ui-button variant="primary" type="submit">Deploy</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>
@@ -136,18 +136,17 @@
       <form onsubmit="event.preventDefault()">
         <ui-stack gap="surface">
           <ui-field-group heading="Contact" layout="hidden">
-            <ui-field label="Email"><ui-input><input data-part="input" name="email" type="email" placeholder="Email" value="rana@northwind.example" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="Phone"><ui-input><input data-part="input" name="phone" type="tel" placeholder="Phone" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Email"><ui-input name="email" type="email" placeholder="Email" value="rana@northwind.example"></ui-input></ui-field>
+            <ui-field label="Phone"><ui-input name="phone" type="tel" placeholder="Phone"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Deliver to" layout="hidden">
-            <ui-field label="Full name"><ui-input><input data-part="input" name="fullname" placeholder="Full name" value="Rana Haddad" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="Street address"><ui-input><input data-part="input" name="street" placeholder="Street address" value="Hornsgatan 24" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="Postcode"><ui-input><input data-part="input" name="postcode" placeholder="Postcode" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="City"><ui-input><input data-part="input" name="city" placeholder="City" value="Stockholm" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Full name"><ui-input name="fullname" placeholder="Full name" value="Rana Haddad"></ui-input></ui-field>
+            <ui-field label="Street address"><ui-input name="street" placeholder="Street address" value="Hornsgatan 24"></ui-input></ui-field>
+            <ui-field label="Postcode"><ui-input name="postcode" placeholder="Postcode"></ui-input></ui-field>
+            <ui-field label="City"><ui-input name="city" placeholder="City" value="Stockholm"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Sign in" layout="hidden">
-            <ui-field label="Username"><ui-input><input data-part="input" name="username" placeholder="Username" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="Password"><ui-input><input data-part="input" name="password" type="password" placeholder="Password" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Username"><ui-input name="username" placeholder="Username"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group layout="hidden">
             <ui-field><div class="bar"><ui-button variant="primary" type="submit">Continue</ui-button><ui-button type="reset">Back</ui-button></div></ui-field>
@@ -159,12 +158,12 @@
       <form onsubmit="event.preventDefault()">
         <ui-stack gap="surface">
           <ui-field-group heading="Search" layout="hidden">
-            <ui-field label="Keywords"><ui-input><ui-icon name="magnifying-glass"></ui-icon><input data-part="input" name="q" placeholder="Keywords" value="two-bed flat, balcony" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="Neighbourhood"><ui-input><ui-icon name="map-pin"></ui-icon><input data-part="input" name="area" placeholder="Neighbourhood" value="Södermalm" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Keywords"><ui-input name="q" placeholder="Keywords" value="two-bed flat, balcony"><ui-icon name="magnifying-glass"></ui-icon></ui-input></ui-field>
+            <ui-field label="Neighbourhood"><ui-input name="area" placeholder="Neighbourhood" value="Södermalm"><ui-icon name="map-pin"></ui-icon></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Alert me" layout="hidden">
-            <ui-field label="Alert name"><ui-input><ui-icon name="bell"></ui-icon><input data-part="input" name="alert" placeholder="Name this alert" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="Send to"><ui-input><ui-icon name="envelope-simple"></ui-icon><input data-part="input" name="to" placeholder="Send to" value="rana@northwind.example" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Alert name"><ui-input name="alert" placeholder="Name this alert"><ui-icon name="bell"></ui-icon></ui-input></ui-field>
+            <ui-field label="Send to"><ui-input name="to" placeholder="Send to" value="rana@northwind.example"><ui-icon name="envelope-simple"></ui-icon></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Save to" layout="hidden">
             <ui-field label="List"><ui-select><ui-icon name="heart"></ui-icon><select data-part="input" name="list"><option value="" disabled>List</option><option value="spring-move" selected>Spring move</option><option value="weekend-viewings">Weekend viewings</option></select></ui-select></ui-field>
@@ -186,8 +185,8 @@
       <ui-button variant="primary"><ui-icon name="plus"></ui-icon>New member</ui-button>
       <ui-button>Cancel</ui-button>
       <ui-button aria-label="Download"><ui-icon name="download"></ui-icon></ui-button>
-      <ui-input><ui-icon name="magnifying-glass"></ui-icon><input data-part="input" placeholder="Search" style="width:14em"></ui-input>
-      <ui-join><ui-input><input data-part="input" type="email" placeholder="Work email" aria-label="Work email" style="width:14em"></ui-input><ui-button>Invite</ui-button></ui-join>
+      <ui-input placeholder="Search" aria-label="Search" style="width:14em"><ui-icon name="magnifying-glass"></ui-icon></ui-input>
+      <ui-join><ui-input type="email" placeholder="Work email" aria-label="Work email" style="width:14em"></ui-input><ui-button>Invite</ui-button></ui-join>
       <ui-checkbox checked>Remember</ui-checkbox>
       <ui-switch checked>Alerts</ui-switch>
     </div>
@@ -203,7 +202,7 @@
       <div><span class="ty t-label t-kicker">Workspace</span><span class="ty t-heading">Team settings</span><span class="ty t-body t-subtitle">Manage who is on the team.</span></div>
       <ui-card heading="Invite by link">
         <p data-part="description">Share one link with the whole team.</p>
-        <ui-input><ui-icon name="envelope-simple"></ui-icon><input data-part="input" placeholder="Work email"></ui-input>
+        <ui-input placeholder="Work email" aria-label="Work email"><ui-icon name="envelope-simple"></ui-icon></ui-input>
         <demo-tier-note></demo-tier-note>
 <div data-part="actions">
         <ui-button variant="primary">Create link</ui-button>

@@ -74,31 +74,42 @@
   ui-field-group > [data-part="heading"] { display: block; font-size: var(--text-label); line-height: var(--line-label); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-muted); }
 }
 
-/* <ui-input>: the box around a native input: a button's anatomy, icon boxes one margin from the edge, text two.
+/* The text part of a single-line text control (UITextElement): what every such element shares. Colours and
+   geometry belong to each element's own stylesheet, so this file reads no token.
+   Source of this look. Reaches the page through kit/kit.css, which is generated. */
+
+/* white-space keeps spaces as typed (the browser would insert a no-break space otherwise). The part scrolls
+   inside its box to keep the caret in view; hidden overflow draws no scrollbar and still scrolls. */
+@layer kit {
+  ui-input > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0; overflow: hidden; white-space: pre;
+    background: transparent; color: inherit; font: inherit; cursor: text; }
+  ui-input:state(empty) > [data-part="text"]::before { content: attr(data-placeholder); pointer-events: none; }
+}
+
+/* <ui-input>: a text control and its box: a button's anatomy, icon boxes one margin from the edge, text two.
    Source of this component's look. Contract: input.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
 
-/* What is written before the input is at the start, what is written after it at the end. The box pads one
-   margin; the input adds a second where it meets an edge, and a text affix does the same on its outer side. */
+/* What is written before the text part is at the start, what is written after it at the end. The box pads one
+   margin; the text part adds a second where it meets an edge, and a text affix does the same on its outer side.
+   The part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css. */
 @layer kit {
   ui-input { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); min-width: 0; height: var(--control-height); padding-inline: var(--inset);
     border: var(--border) solid var(--color-edge); background: var(--color-paper); color: var(--color-ink); cursor: text;
     border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius)); }
   ui-input[hidden] { display: none !important; }
-  ui-input > [data-part="input"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0;
-    background: transparent; color: inherit; font: inherit; }
-  ui-input > [data-part="input"]:first-child { padding-inline-start: var(--margin); }
-  ui-input > [data-part="input"]:last-child { padding-inline-end: var(--margin); }
-  ui-input > [data-part="input"]::placeholder { color: var(--color-muted); opacity: 1; }
+  ui-input > [data-part="text"]:first-child { padding-inline-start: var(--margin); }
+  ui-input > [data-part="text"]:last-child { padding-inline-end: var(--margin); }
+  ui-input:state(empty) > [data-part="text"]::before { color: var(--color-muted); }
   ui-input > ui-icon { color: var(--color-muted); }
-  ui-input > :is(span, kbd) { white-space: nowrap; font-weight: 500; }
-  ui-input > span:has(~ [data-part="input"]) { padding-inline-start: var(--margin); }
-  ui-input > [data-part="input"] ~ span { padding-inline-end: var(--margin); }
+  ui-input > :is(span, kbd):not([data-part]) { white-space: nowrap; font-weight: 500; }
+  ui-input > span:not([data-part]):has(~ [data-part="text"]) { padding-inline-start: var(--margin); }
+  ui-input > [data-part="text"] ~ span:not([data-part]) { padding-inline-end: var(--margin); }
   ui-input > kbd { box-sizing: border-box; display: inline-flex; align-items: center; height: var(--nested-height); padding-inline: var(--margin); border: var(--border) solid var(--color-line);
     border-radius: var(--nested-radius); background: var(--color-bench); color: var(--color-muted); font: inherit; font-size: var(--text-label); }
-  ui-input > [data-part="input"] ~ ui-switch { margin-inline-end: calc((var(--slot) - var(--mark)) / 2); min-height: 0; }
+  ui-input > [data-part="text"] ~ ui-switch { margin-inline-end: calc((var(--slot) - var(--mark)) / 2); min-height: 0; }
   ui-input:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-input:has(> [data-part="input"]:user-invalid) { border-color: var(--color-bad); }
-  ui-input:has(> [data-part="input"]:disabled) { opacity: 0.45; cursor: default; }
+  ui-input:state(user-invalid) { border-color: var(--color-bad); }
+  ui-input:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
 /* <ui-select>: the box around a native select: the select covers the box, an icon sits under it, a chevron over it.

@@ -12,6 +12,8 @@ export type Prop = {
   default: boolean | string | number;
   /** For an enum: the values it accepts. Anything else reads as the default. */
   values?: string[];
+  /** The attribute that carries it, when not the kebab-case name: a string for another name, false for a property only. */
+  attribute?: string | false;
   note?: string;
 };
 
@@ -21,8 +23,8 @@ export type ComponentManifest = {
   /** The custom element name: always ui-<id>. */
   tag: string;
   class: string;
-  /** What it grows from. UIToggleElement is kit/components/toggle. */
-  base: 'UIElement' | 'UIFormElement' | 'UIToggleElement';
+  /** What it grows from. UIToggleElement is kit/components/toggle, UITextElement is kit/components/text. */
+  base: 'UIElement' | 'UIFormElement' | 'UIToggleElement' | 'UITextElement';
   file: string;
   /** Its stylesheet, beside the class. kit/kit.css is generated from these. */
   css: string;
