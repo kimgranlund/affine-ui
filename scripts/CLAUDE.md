@@ -31,6 +31,7 @@ Read every line: `skip` means an engine was not installed, so that engine is unv
 
 - A new generated file gets a function in `lib.mjs`, a write in `build.mjs` and an "is current" check in `check.mjs`. All three, or the check cannot catch a stale file.
 - A check prints `pass` or `FAIL` and one line that says what to do. It never fixes anything.
+- When a test asserts a state after an action (focus, validity, a class), first put the element in the opposite state and assert that: an earlier step in the same test may already have produced it.
 - When you add a check or a test, break what it guards once, run it, see it fail, then restore: one that cannot fail hides the bug it was written for.
 - `lib.mjs` parses the token stylesheets by their shape (see `tokens/CLAUDE.md`). If you change that shape, change `sections()` with it.
 - The full jig contract checker lives in the design plugin's ui-kit-inspector skill, outside this repo. `check.mjs` covers the same ground more briefly.

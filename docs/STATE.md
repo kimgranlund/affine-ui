@@ -2,28 +2,26 @@
 
 Last updated 2026-11-21. Update this file at the end of a session: move finished items out, add what you found.
 
-## In progress
-
-- **build-loop:** goal "ui-select", branch `loop/ui-select`, base `main` at bb16eaa. The first plan's step 1 was built for the shadow-DOM kit (commit 2b2adea on `worktree-agent-a962b5abac0619b0c`, not merged) and is obsolete since the light-DOM rewrite (D20, c5e3695) landed on this branch. Plan 2: 1 the `ui-select` component (kit), 2 `check` loads the demo (scripts), 3 selects in the demo. Steps 1 and 2 built and merged (216 checks). Node: review, steps 1 and 2, range ffdf335 to 3d97282. Step 3 is built and verified (216 checks) on `worktree-agent-a55faa8da8ee7b793` at ef04d88, not merged. Review 1 of steps 1 and 2 failed on one blocking finding: the focus assertion in the first ui-select test cannot fail. The fix and step 3 are merged (216 checks). Node: review 2, the fix and step 3, range 0b5c9e6 to HEAD.
-
 ## Works, and is checked
 
 - Tokens in seven groups, each with a manifest. Version 0.25.0 (the light-DOM kit, decision D20).
-- Kit: signals, templates, context, `UIElement`, `UIFormElement`, and 16 light-DOM components, each a class, a manifest and a CSS file (decision D20). No shadow roots; `kit/kit.css` is generated.
+- Kit: signals, templates, context, `UIElement`, `UIFormElement`, and 17 light-DOM components, each a class, a manifest and a CSS file (decision D20). No shadow roots; `kit/kit.css` is generated.
 - Jig: canvas and panel built from the kit; tokens and kit inlined by the build.
 - Form layouts: `ui-field-group` titles a set of fields and sets the label layout (stacked, inline, hidden) of each `ui-field` inside (decision D19). No token was added.
-- Git: the folder is a repository since 2026-11-21, on `main`, with one baseline commit. No remote.
+- `ui-select`: a box around the author's native `<select data-part="input">`, with an optional leading icon and a chevron; the open list is the browser's. Named and described by `ui-field` like any native control. The demo's Environment, Region and List fields use it.
+- Git: a repository since 2026-11-21, no remote. `main` holds the baseline and the agents (bb16eaa). `loop/ui-select` holds the light-DOM rewrite, 0.25.0 and `ui-select`, reviewed and not merged into `main`: that merge is the user's.
 - Agents: `planner`, `builder` and `reviewer` in `.claude/agents/`, and the `build-loop` skill that runs them as plan > build/test > merge > review (see `.claude/CLAUDE.md`). Models and effort are pinned: planner opus high, builder sonnet medium, reviewer fable high. `check` verifies their front matter, tools and every file and script they name.
 - Learning: the root `CLAUDE.md` says what counts as a learning, where it goes, and the budget (60 non-blank lines per entry file, 70 words per line). `check` enforces the budget on every `CLAUDE.md`, agent and skill file. Tightest now: `kit/CLAUDE.md` at 57 lines, the root at 53.
-- `npm run check`: 197 checks pass: 53 static, and 48 in each of Chromium 159, Firefox 159 and WebKit 27.2 (Playwright 1.65.1), first run in all three on 2026-11-21.
+- `npm run check`: 216 checks pass: 54 static, and 54 in each of Chromium 159, Firefox 159 and WebKit 27.2 (Playwright 1.65.1). It now loads `demo/` in each engine: no page or console error, and every `ui-select` there is named and one control tall.
 - Firefox needed two fixes (decision D18): the page line height moved from the root to `body`, and the jig's tier previews set theirs on their children. `check` now fails if a scope in the jig loses its tokens.
 
 ## Not verified
 
 - **Firefox and WebKit by eye, and on older versions.** `check` passes in both and control heights in the demo and jig equal Chromium's, but nobody has looked at the pages there. Only the current engines ran; the floor (Chrome 125, Safari 17.4, Firefox 128, for `:state()`, `@property`, `@layer`, `:has()` and `:user-invalid`) is untested.
-- **The demo in `check`.** `check` never loads `demo/`; it was compared across engines by hand once.
-- **The build-loop, end to end.** The agents and the skill are written and their references are checked, but the loop has not been run on a real goal: worktree builders, merges into `loop/<slug>` and the caps are untested.
+- **The demo beyond loading.** `check` loads `demo/` and tests its selects; nothing else on the page is asserted. The select line passes at any count, so removing the selects would not fail it.
+- **The build-loop's caps.** The loop ran once, on `ui-select` (two plans, three steps, one failed review, one fix, a passing review). No cap was hit, so the stop-and-ask edges are untested.
 - **Screen readers.** Roles and names are asserted in tests; nothing was listened to.
+- **`ui-select` by eye.** Text position is measured as offset plus padding, not rendered text, so an engine's own indent inside a select would not show. The demo was looked at in Chromium only; the open list and focus ring in no engine.
 - **The light-DOM rewrite by eye.** Every component in the jig sits where it did before (compared box by box in Chromium), and the demo was looked at in Chromium. The jig's panel interactions beyond what `check` drives were not exercised by hand.
 - **Colour contrast.** Not machine-checked.
 - **Tier multipliers** (Content ×1.5, Brand ×2) were judged on three small examples, not on real pages.
@@ -40,10 +38,14 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 
 ## Known gaps
 
-- No component yet for: select, menu, dialog behaviour (focus trap, backdrop), tabs, tooltip, sidebar nav rows. The jig still uses native elements or plain markup for these.
+- No component yet for: menu, dialog behaviour (focus trap, backdrop), tabs, tooltip, sidebar nav rows. The jig still uses a native select and plain markup for these.
 - The jig contract checker in the design plugin's ui-kit-inspector skill has not been run since `data-jig-constant` moved from `ui-number` to the native input inside it.
 - The inline field layout does not fall back to stacked in a narrow container.
 - `ui-field-group` is a group by role, not a native fieldset: it does not disable the controls inside.
+- `ui-select` is not in `ui-join`: `join.css` does not let it grow, and its corners do not read `--radius-start` or `--radius-end`.
+- The `ui-input` test's focus assertion cannot fail: with `input.focus()` removed from the press handler in `input.js`, `check` still passes. The chevron test accepts any non-empty path, so a wrong glyph would pass.
+- Loop builders cannot run `git` in their sandbox, so the orchestrator commits each step for them; `builder.md` and the skill still say the builder commits. Builders also misreport or skip pass counts: the orchestrator reran every check.
+- The loop switches the shared checkout to its branch. Another session editing there lands on the loop's branch: on 2026-11-21 this swept the forms session's rewrite and version bump into `loop/ui-select`.
 - A component's parts are placed when it connects. A page that streams markup into an element after its script has run may see a created part land before later children arrive.
 - Nothing is painted in a custom state before the script runs: `:state(checked)` needs the element defined, so a checked box shows unchecked until then.
 - A disabled `ui-input` box reads `:disabled` on its input; there is no `disabled` attribute on the box.
@@ -58,6 +60,6 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 
 ## Next, in the order I would do them
 
-1. `ui-select` and `ui-menu`, then replace the native select and menu in the jig.
+1. `ui-menu`, then replace the native select and menu in the jig.
 2. Sidebar components (`ui-nav`, `ui-nav-item`), then convert the jig's sidebar.
 3. A contrast check for the colour group in `scripts/check.mjs`.
