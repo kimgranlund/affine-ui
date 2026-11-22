@@ -2,6 +2,12 @@
 
 Last updated 2026-11-22. Update this file at the end of a session: move finished items out, add what you found.
 
+## In progress
+
+- **Loop:** the headless restructure (see "Decided on 2026-11-22, not built"). Branch `loop/headless-kit`, worktree `.claude/worktrees/loop-headless-kit`, from `main` at fc186a8. Base check: 536 passes, exit 0.
+- **Node:** plan (plan 1 of 2).
+- **Not agreed, ask before building on them:** an `await element.settled` rule, a dependency check from import paths, extra manifest fields.
+
 ## Works, and is checked
 
 - Tokens in seven groups, each with a manifest. Version 0.27.0: no kit control wraps a native control (decision D22). 0.26.0 was icons by name (D21), 0.25.0 the light-DOM kit (D20).
