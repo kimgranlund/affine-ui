@@ -59,6 +59,7 @@ Rules:
 - **A binding is one effect that writes one thing**, and writes only when the value differs: an observer that sees its own write loops forever.
 - **CSS.** One file, every rule inside `@layer kit`, every selector starting at the tag. Children by `>` and `data-part`. Keep `[hidden] { display: none }` for the root and its parts.
 - **CSS cannot see a text node.** Where an edge depends on what is there, pad for text and pull an icon in, as `button.css` does.
+- **Properties.** A token is read only through a property, `--<id>[-<part>][-<state>]-<role>`, declared on the bare tag with its token and a fallback (`var(--field-gap, 0.4375em)`) and listed in the manifest's `properties`; a variant redefines it. Never a token's name; `--pn`, `--rows`, `--popup-*`, `--tw`, `--th`, `--at`, `--radius-start` and `--radius-end` keep theirs.
 - **Geometry.** An icon box is `--slot` square, one `--margin` from the outer edge; text sits two. A nested control is `--nested-height` tall. No `px` literal above 2.
 - **Lifecycle.** Start everything in `connected()` with `this.effect`, `this.listen`, `this.use`, `this.provide`, `this.consume`. They stop on disconnect; do not write teardown.
 - **Timing.** When a manifest says when something happens, name the mechanism ("when the observer delivers", "when the effect runs") and say what a disconnected element does. Observers and effects batch per microtask, the parser runs one between elements, and both stop on disconnect, so "in the same task" is false.

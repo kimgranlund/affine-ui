@@ -31,6 +31,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--margin", "--nested-height", "--nested-radius", "--text-edge", "--text-label"],
   colors: ["--color-accent", "--color-bench", "--color-edge", "--color-ink", "--color-on-accent", "--color-tint"],
+  properties: [],
   a11y: { role: "button (on the element)", name: "Its text, or aria-label on the element. aria-pressed, aria-expanded and aria-haspopup go on the element too.", keys: ["Enter and Space activate"] },
   example: "<ui-button variant=\"primary\" type=\"submit\"><ui-icon name=\"plus\"></ui-icon>Send invite</ui-button>",
   notes: [

@@ -25,6 +25,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--icon-lg", "--icon-md", "--icon-sm", "--slot"],
   colors: [],
+  properties: [],
   a11y: { role: null, name: "None: the glyph is hidden from assistive technology. Name the control the icon sits in.", keys: [] },
   example: "<ui-icon name=\"user\"></ui-icon>",
   notes: [

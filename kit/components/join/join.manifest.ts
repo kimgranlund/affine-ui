@@ -22,6 +22,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--border", "--control-radius"],
   colors: [],
+  properties: [],
   a11y: { role: null, name: "None.", keys: [] },
   example: "<ui-join><ui-input placeholder=\"Work email\" aria-label=\"Work email\"></ui-input><ui-button variant=\"primary\">Invite</ui-button></ui-join>",
   notes: [],

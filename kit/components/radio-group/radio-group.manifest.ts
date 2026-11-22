@@ -28,6 +28,9 @@ export default defineComponent({
   consumes: [],
   tokens: ["--field-gap"],
   colors: [],
+  properties: [
+    { name: "--radio-group-gap", default: "var(--field-gap, 0.4375em)", note: "The space between the radios." },
+  ],
   a11y: { role: "radiogroup (on the element)", name: "aria-label on the element, or a ui-field around it.", keys: ["Arrow keys move and select"] },
   example: "<ui-radio-group name=\"plan\" value=\"team\" aria-label=\"Plan\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio></ui-radio-group>",
   notes: [],

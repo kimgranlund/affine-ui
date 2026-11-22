@@ -30,6 +30,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--border", "--gutter", "--mark", "--mark-radius", "--nested-radius", "--slot"],
   colors: ["--color-accent", "--color-ink", "--color-on-accent", "--color-paper"],
+  properties: [],
   a11y: { role: "checkbox (on the element)", name: "Its text, or aria-label on the element.", keys: ["Space toggles"] },
   example: "<ui-checkbox name=\"updates\" checked>Email me updates</ui-checkbox>",
   notes: [],

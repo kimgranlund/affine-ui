@@ -3,7 +3,7 @@
  * A manifest is the component's contract with its users: read it instead of the source to use a component.
  * A component is a light-DOM custom element: the element is the control, its children are the author's, and its
  * look is the CSS file beside it.
- * `npm run check` fails if a manifest disagrees with its class or its stylesheet on props, defaults, tokens or the tag.
+ * `npm run check` fails if a manifest disagrees with its class or its stylesheet on props, defaults, tokens, properties or the tag.
  */
 export type Prop = {
   /** The property name. The attribute is the same name in kebab case. */
@@ -48,6 +48,12 @@ export type ComponentManifest = {
   /** The tokens its stylesheet reads, other than colour, fonts and the focus ring. Checked against the stylesheet. */
   tokens: string[];
   colors: string[];
+  /**
+   * Its own custom properties, `--<id>-<role>`, each declared on the bare tag with this default; set one on the element to restyle it.
+   * A default reads a token with a fallback (`var(--field-gap, 0.4375em)`): a length falls back in em at F = 16, a colour to a named colour.
+   * `npm run check` compares the names and defaults with the stylesheet. An empty list means the stylesheet is not converted yet.
+   */
+  properties: { name: string; default: string; note?: string }[];
   a11y: { role: string | null; name: string; keys: string[] };
   example: string;
   notes: string[];

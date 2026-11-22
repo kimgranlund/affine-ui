@@ -23,6 +23,7 @@ export default defineComponent({
   consumes: ["SelectContext"],
   tokens: ["--control-height", "--gutter", "--margin", "--nested-radius"],
   colors: ["--color-ink", "--color-muted", "--color-tint"],
+  properties: [],
   a11y: { role: "option (on the element, with aria-selected and aria-disabled)", name: "Its text.", keys: ["None of its own: the select handles the keys"] },
   example: "<ui-option value=\"eu\">Europe</ui-option>",
   notes: [

@@ -36,6 +36,7 @@ export default defineComponent({
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--inset", "--line-body", "--text-edge", "--text-label"],
   colors: ["--color-bad", "--color-edge", "--color-ink", "--color-muted", "--color-paper"],
+  properties: [],
   a11y: { role: "textbox, aria-multiline (on the text part)", name: "A ui-field around it, a label element for its id, or aria-label on the element.", keys: ["Enter inserts a line break and never submits the form"] },
   example: "<ui-textarea name=\"note\" rows=\"3\" placeholder=\"Why\" aria-label=\"Note\"></ui-textarea>",
   notes: [
