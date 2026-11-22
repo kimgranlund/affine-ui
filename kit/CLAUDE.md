@@ -32,7 +32,7 @@ Each `core/` file starts with a comment that documents its whole surface. Read t
 
 - To use a component, read `components/<id>/<id>.manifest.ts`: `props`, `children`, `events`, `states`, `a11y`, `example`.
 - **Markup is the API.** `children` says what goes inside: a part is a child marked `data-part="<name>"`, written by the author (`by: "author"`) or created by the element (`by: "element"`).
-- **Text entry is the author's native control.** `ui-input`, `ui-number`, `ui-slider` and `ui-textarea` are boxes around an `<input data-part="input">` or `<textarea data-part="input">` that carries the name, value and constraints.
+- **Native controls are the author's.** `ui-input`, `ui-number`, `ui-slider`, `ui-textarea` and `ui-select` are boxes around an `<input>`, `<textarea>` or `<select>` marked `data-part="input"` that carries the name, value and constraints.
 - **Restyle with plain CSS.** Kit rules sit in `@layer kit`, so any unlayered rule on the tag or a part wins. That cuts both ways: a page reset or a bare `input {}` or `label {}` rule also beats the kit; put such rules in a layer declared before `kit`. Examples: `ui-button { … }`, `ui-field > [data-part="label"] { … }`, `ui-checkbox:state(checked) { … }`.
 - A prop is a property and a kebab-case attribute. Custom states (`:state(checked)`, `:state(disabled)`) are listed in the manifest.
 - Icons are registered once: `registerIcons(phosphor)`, or your own `{ name: pathData }` on a 256 grid.

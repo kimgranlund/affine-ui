@@ -4,6 +4,7 @@ import buttonManifest from './button/button.manifest.ts';
 import fieldManifest from './field/field.manifest.ts';
 import fieldGroupManifest from './field-group/field-group.manifest.ts';
 import inputManifest from './input/input.manifest.ts';
+import selectManifest from './select/select.manifest.ts';
 import numberManifest from './number/number.manifest.ts';
 import textareaManifest from './textarea/textarea.manifest.ts';
 import sliderManifest from './slider/slider.manifest.ts';
@@ -22,6 +23,7 @@ export const components = [
   fieldManifest,
   fieldGroupManifest,
   inputManifest,
+  selectManifest,
   numberManifest,
   textareaManifest,
   sliderManifest,
