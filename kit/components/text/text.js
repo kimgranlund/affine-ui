@@ -25,6 +25,13 @@
  * Enter: `change` if the value changed; then the form's default button is clicked, or requestSubmit() runs when
  * the form has one single-line text field and no submit button. It never inserts a line break.
  * Paste: plain text on one line (each line break becomes a space), cut to maxlength, inserted so undo works.
+ * Several lines (`static multiline = true`, ui-textarea): Enter inserts a line break and never submits, and the element
+ * is no text field for implicit submission. Each line break in the value is exactly one "\n", whatever the browser
+ * built: a "\n" in a text node (Chromium; all three with white-space: pre-wrap), a <br>, or a <div>. A <br> that is
+ * the part's last child, or alone in an empty part or line, is not a line break, and a text node that ends the part
+ * with "\n" holds one phantom "\n" the browser added to show the last line (Chromium and WebKit). A script write sets
+ * one text node, plus a closing <br> when the value ends in "\n" (else the last empty line would not show). A pasted
+ * CRLF becomes "\n" and line breaks are kept; maxlength counts a line break as one.
  * Typing stops at maxlength. Between compositionstart and compositionend nothing is written to the part;
  * maxlength is applied after compositionend. A drop is left to the browser: line breaks it brings are dropped
  * from the value, and a value over maxlength shows as tooLong.
@@ -55,6 +62,26 @@ const caretToEnd = (part) => {
   range.collapse(true);
   selection.removeAllRanges();
   selection.addRange(range);
+};
+
+/**
+ * The value an editable part holds, several lines: every line break one "\n" (see the header).
+ * @param {HTMLElement} part
+ */
+const readLines = (part) => {
+  let out = '';
+  /** @param {Node} node */
+  const walk = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) { out += (node.nodeValue ?? '').replace(/\r\n|\r/g, '\n'); return; }
+    // A <br> with nothing after it in its parent is the browser's placeholder for an empty last line, not a line break.
+    if (node.nodeName === 'BR') { if (node.nextSibling) out += '\n'; return; }
+    if (node !== part && node.nodeName === 'DIV' && out !== '' && !out.endsWith('\n')) out += '\n';
+    node.childNodes.forEach(walk);
+  };
+  walk(part);
+  // A text node that ends the part with "\n" holds one the browser added to show the last line.
+  if (part.lastChild?.nodeType === Node.TEXT_NODE && out.endsWith('\n')) out = out.slice(0, -1);
+  return out;
 };
 
 /** How many characters of the part the selection covers. @param {HTMLElement} part */
@@ -113,8 +140,10 @@ export class UITextElement extends UIFormElement {
     selection.addRange(range);
   }
 
-  /** What the part holds as a value: its text, on one line. */
-  #read() { return (this.textPart.textContent ?? '').replace(/[\r\n]/g, ''); }
+  get #multiline() { return /** @type {typeof UITextElement} */ (this.constructor).multiline; }
+
+  /** What the part holds as a value: its text, on one line, or several lines with each break one "\n". */
+  #read() { return this.#multiline ? readLines(this.textPart) : (this.textPart.textContent ?? '').replace(/[\r\n]/g, ''); }
 
   problem() {
     const self = /** @type {any} */ (this);
@@ -133,8 +162,11 @@ export class UITextElement extends UIFormElement {
   /** @param {string} name @param {unknown} value @param {unknown} before */
   changed(name, value, before) {
     if (name === 'value') {
-      // A native input drops line breaks from a value written to it.
-      if (typeof value === 'string' && /[\r\n]/.test(value)) { /** @type {any} */ (this).value = value.replace(/[\r\n]+/g, ''); return; }
+      // A native input drops line breaks from a value written to it; a textarea keeps them, as "\n".
+      if (typeof value === 'string' && /[\r\n]/.test(value)) {
+        const fixed = this.#multiline ? value.replace(/\r\n|\r/g, '\n') : value.replace(/[\r\n]+/g, '');
+        if (fixed !== value) { /** @type {any} */ (this).value = fixed; return; }
+      }
       if (!this.#syncing) this.#dirty = true;
     } else if (name === 'defaultValue' && !this.#dirty) {
       this.#syncing = true;
@@ -156,8 +188,10 @@ export class UITextElement extends UIFormElement {
     const part = this.textPart;
     if (this.#composing) return;
     const value = /** @type {any} */ (this).value;
-    if (part.textContent === value) return;
+    if (this.#read() === value) return;
     part.textContent = value;
+    // A value that ends in a line break needs a closing <br>, or the empty last line would not show.
+    if (this.#multiline && value.endsWith('\n')) part.append(document.createElement('br'));
     if (document.activeElement === part) caretToEnd(part);
   }
 
@@ -239,7 +273,8 @@ export class UITextElement extends UIFormElement {
 
     this.listen(part, 'beforeinput', (/** @type {InputEvent} */ event) => {
       if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
-        if (!/** @type {typeof UITextElement} */ (this.constructor).multiline) { event.preventDefault(); this.#enter(); }
+        if (!this.#multiline) { event.preventDefault(); this.#enter(); return; }
+        if (self.maxlength - (this.#read().length - selectedLength(part)) < 1) event.preventDefault();
         return;
       }
       if (event.isComposing || event.inputType === 'insertCompositionText' || event.inputType !== 'insertText' || !event.data) return;
@@ -249,7 +284,7 @@ export class UITextElement extends UIFormElement {
 
     this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
-      if (/** @type {typeof UITextElement} */ (this.constructor).multiline) return;
+      if (this.#multiline) return;
       event.preventDefault();
       this.#enter();
     });
@@ -257,7 +292,8 @@ export class UITextElement extends UIFormElement {
     this.listen(part, 'paste', (/** @type {ClipboardEvent} */ event) => {
       event.preventDefault();
       if (!this.editable) return;
-      const text = (event.clipboardData?.getData('text/plain') ?? '').replace(/\r\n|[\r\n]/g, ' ');
+      const plain = event.clipboardData?.getData('text/plain') ?? '';
+      const text = this.#multiline ? plain.replace(/\r\n|\r/g, '\n') : plain.replace(/\r\n|[\r\n]/g, ' ');
       this.#insert(self.maxlength - (this.#read().length - selectedLength(part)), text);
     });
 

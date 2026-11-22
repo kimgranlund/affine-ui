@@ -135,8 +135,8 @@ section('entry files');
 
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
 /** The role each text control exposes, on its text part. */
-const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton' };
-/** What a page's ui-input and ui-number elements hold: native controls inside them, and what each exposes as an accessible tree.
+const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox' };
+/** What a page's ui-input, ui-number and ui-textarea elements hold: native controls inside them, and what each exposes as an accessible tree.
  *  One not on screen (a hidden tab, a hidden box) is copied into view and read there: ariaSnapshot() is empty for what is not rendered. */
 async function inputsOf(page) {
   const tags = Object.keys(TEXT_ROLES);
@@ -294,8 +294,8 @@ if (!process.argv.includes('--static')) {
       check(refused, `${name}: the jig refuses a change set made against another base`);
       const jigInputs = await inputsOf(page);
       const n = demoInputs.n + jigInputs.n, native = demoInputs.native + jigInputs.native, copies = demoInputs.copies + jigInputs.copies;
-      check(n > 0 && native === 0, `${name}: no input, select or textarea inside ui-input or ui-number on the demo or the jig (${n})`, n ? `${native} found: a ui-input and a ui-number are text controls of their own and wrap no native one` : 'no ui-input or ui-number found on either page');
-      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input and ui-number on the demo and the jig exposes one named textbox or spinbutton (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input or ui-number found on either page');
+      check(n > 0 && native === 0, `${name}: no input, select or textarea inside ui-input, ui-number or ui-textarea on the demo or the jig (${n})`, n ? `${native} found: a ui-input, a ui-number and a ui-textarea are text controls of their own and wrap no native one` : 'no ui-input, ui-number or ui-textarea found on either page');
+      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number and ui-textarea on the demo and the jig exposes one named textbox or spinbutton (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input, ui-number or ui-textarea found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
       for (const [size, list] of Object.entries(jig.rules)) check(!list.length, `${name}: no jig rule fails at ${size}px text`, list.join(' | '));

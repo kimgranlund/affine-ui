@@ -78,12 +78,15 @@
    geometry belong to each element's own stylesheet, so this file reads no token.
    Source of this look. Reaches the page through kit/kit.css, which is generated. */
 
+/* ui-textarea: the part is a block of wrapped lines (pre-wrap keeps spaces and each "\n"), and the element scrolls, not the part. */
 /* white-space keeps spaces as typed (the browser would insert a no-break space otherwise). The part scrolls
    inside its box to keep the caret in view; hidden overflow draws no scrollbar and still scrolls. */
 @layer kit {
   ui-input > [data-part="text"], ui-number > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0; overflow: hidden; white-space: pre;
     background: transparent; color: inherit; font: inherit; cursor: text; }
-  ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before { content: attr(data-placeholder); pointer-events: none; }
+  ui-textarea > [data-part="text"] { box-sizing: border-box; display: block; margin: 0; border: 0; outline: 0; white-space: pre-wrap; overflow-wrap: break-word;
+    background: transparent; color: inherit; font: inherit; cursor: text; }
+  ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before { content: attr(data-placeholder); pointer-events: none; }
 }
 
 /* <ui-input>: a text control and its box: a button's anatomy, icon boxes one margin from the edge, text two.
@@ -156,19 +159,23 @@
 }
 
 /* <ui-textarea>: a multi-line control with a one-line control's border, radius and text edge.
-   Source of this component's look. Contract: textarea.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: textarea.manifest.ts. Reaches the page through kit/kit.css, which is generated.
+   The text part's own rules (pre-wrap, the placeholder, no outline) are in ../text/text.css. */
 
+/* --line is one line of text (the body line, or one and a half label sizes for mono); --rows is written by the script.
+   The box is at least two controls tall, and at least rows lines plus padding and border: two and five lines at text size 14, 60 and 110 tall.
+   The padding and the border sit on the element, and so do the focus ring and the vertical resize. */
 @layer kit {
-  ui-textarea { display: block; min-width: 0; }
-  ui-textarea[hidden] { display: none !important; }
-  ui-textarea > [data-part="input"] { box-sizing: border-box; display: block; width: 100%; min-height: calc(2 * var(--control-height)); margin: 0; resize: vertical;
+  ui-textarea { --line: var(--line-body); box-sizing: border-box; display: block; min-width: 0; overflow: auto; resize: vertical;
+    min-height: max(calc(2 * var(--control-height)), calc(var(--rows, 2) * var(--line) + 2 * var(--inset) + 2 * var(--border)));
     padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
-    background: var(--color-paper); color: var(--color-ink); font: inherit; line-height: var(--line-body); }
-  ui-textarea[mono] > [data-part="input"] { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: var(--text-label); line-height: 1.5; }
-  ui-textarea > [data-part="input"]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-textarea > [data-part="input"]::placeholder { color: var(--color-muted); opacity: 1; }
-  ui-textarea > [data-part="input"]:user-invalid { border-color: var(--color-bad); }
-  ui-textarea > [data-part="input"]:disabled { opacity: 0.45; }
+    background: var(--color-paper); color: var(--color-ink); line-height: var(--line); cursor: text; }
+  ui-textarea[hidden] { display: none !important; }
+  ui-textarea[mono] { --line: calc(1.5 * var(--text-label)); font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: var(--text-label); }
+  ui-textarea:state(empty) > [data-part="text"]::before { color: var(--color-muted); }
+  ui-textarea:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-textarea:state(user-invalid) { border-color: var(--color-bad); }
+  ui-textarea:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
 /* <ui-slider>: a native range input drawn as a thick track that breaks around a tall pill thumb.
