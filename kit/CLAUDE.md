@@ -21,7 +21,7 @@ dist/                GENERATED: the kit as one script, window.AffineUI. Never ed
 test/                signals tests (Node) and the browser suite
 ```
 
-Each `core/` file starts with a comment that documents its whole surface. Read that header, not the body. One slip: `form.js`'s header names `validity()`; the method to override is `problem()`, and `validity` is a getter.
+Each `core/` file starts with a comment that documents its whole surface. Read that header, not the body.
 
 ## Consume
 
@@ -56,6 +56,7 @@ Rules:
 - **CSS cannot see a text node.** Where an edge depends on what is there, pad for text and pull an icon in, as `button.css` does.
 - **Geometry.** An icon box is `--slot` square, one `--margin` from the outer edge; text sits two. A nested control is `--nested-height` tall. No `px` literal above 2.
 - **Lifecycle.** Start everything in `connected()` with `this.effect`, `this.listen`, `this.use`, `this.provide`, `this.consume`. They stop on disconnect; do not write teardown.
+- **Timing.** When a manifest says when something happens, name the mechanism: "before the next microtask" for an observer or effect, and what a disconnected element does. Observers and effects batch per microtask, the parser runs one between elements, and both stop on disconnect, so "in the same task" is false.
 - **Forms.** A custom control overrides `formValue()`, `problem()` and `restore()`, and fires `commit(this)`. Its own handlers check `isDisabled`: the browser does not stop a custom element's input when disabled.
 - **Accessibility.** `static role` puts the role on the element; `tabStop()` and `press` give it a tab stop and keys. Never overwrite an `aria-label` or `tabindex` the author wrote.
 

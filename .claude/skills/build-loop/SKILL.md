@@ -22,7 +22,7 @@ plan ──▶ build/test ──▶ merge ──▶ review ──▶ next step, 
 | Node | Who | Passes when | On failure | Cap |
 |---|---|---|---|---|
 | plan | `planner` | Every step has a folder, files, a contract and a runnable proof, and QUESTIONS is "none" | Ask the user the planner's questions, then plan again | 2 plans per goal, then ask |
-| build/test | `builder`, one per step | Its report says built, and your own `npm run check` in its worktree exits 0, no `skip`, equal passes per engine | Send the FAIL lines back to the same step's builder. A plan defect goes to plan | 2 fixes per step, then plan |
+| build/test | `builder`, one per step | Its report says built, and your own `npm run check` in its worktree exits 0, no `skip`, the same passes in Firefox and WebKit and one more in Chromium | Send the FAIL lines back to the same step's builder. A plan defect goes to plan | 2 fixes per step, then plan |
 | merge | you | The step's branch merges into the integration branch with no conflict, and `npm run build` then `npm run check` pass there | A conflict or a red check goes back to build/test with the output | 1 retry, then ask |
 | review | `reviewer` | VERDICT is pass | "builder" findings go to build/test; a "plan defect" goes to plan | 2 reviews per step, then ask |
 | done | you | No step is left | — | — |
