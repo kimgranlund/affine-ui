@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews merged work in this repo against its plan and returns pass or fail with findings. Read-only: it runs the check and breaks new checks on purpose, but edits nothing it keeps. Use from the build-loop skill after a merge. Not for building, fixing, or reviewing a plan that has not been built.
+description: Reviews merged work in this repo against its plan and returns pass or fail with findings. Read-only: it runs the check and breaks new checks on purpose, but edits nothing it keeps. Use from the build-loop skill after a gate, by risk. Not for building, fixing, or reviewing a plan that has not been built.
 tools: Read, Grep, Glob, Bash
 model: fable
 effort: high
@@ -30,7 +30,9 @@ Work only in the directory you are given, a worktree at that branch's tip: absol
 
 A finding needs evidence: the file and line, the command and its output, or the contract line it breaks. Do not report style preferences. Do not fix anything.
 
-A finding is **blocking** only if it breaks the step's contract, makes a sentence in a manifest or an entry file false, or is a regression against the commit before the range. Everything else is a **note**: say it, and do not fail the review for it. For a blocking finding say which of the three it is.
+A finding is **blocking** only if behaviour a page or a consumer relies on is broken, a new check cannot fail, or it is a regression against the commit before the range. Everything else is a **note**: say it, and do not fail the review for it. A false sentence in a manifest or an entry file is a note marked "sentence", with the corrected wording, which the orchestrator applies at once.
+
+**Budget.** The loop does not wait for you, and your findings are a fix queue. Spend your time where a fault would cost a page most: behaviour first, then whether the new checks bite, then sentences. Stop probing an area once its proofs hold and three attempts to break it have failed. Aim to report within 20 minutes; say what you left unprobed under UNPROVEN.
 
 Write your probe scripts in the scratch directory if you are given one, not in the worktree: the orchestrator keeps them for the next round and for tests. Given none, say in the report where you put them.
 

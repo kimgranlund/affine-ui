@@ -10,6 +10,16 @@ STEP        the step, copied in full from the plan (docs/loops/<slug>/plan.md)
 DO NOT      touch docs/STATE.md; run git
 ```
 
+## A batch, to each builder (all in one message)
+
+```
+DIRECTORY   the loop's worktree, shared with the other builders of the batch
+FILES       the only files you may write, by path
+PATTERN     the pilot to copy: its files, and the plan step that lists this builder's names and values
+CHECK       npm run check:static, your own lines only; no build, no full check, no git
+REPORT      150 words: what you wrote, where you left the plan and why, what the plan got wrong
+```
+
 ## A fix, to the builder
 
 ```
