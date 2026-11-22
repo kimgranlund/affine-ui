@@ -37,7 +37,9 @@
  * disconnect: the timer is stopped each time); the same character again steps through the options that start with it.
  * Focus leaving the select closes the list. The list scrolls itself, never the page, to show the active option.
  */
-import { UIFormElement, define, signal, untracked, createContext } from '../../core/index.js';
+import { UIFormElement } from '../../core/form.js';
+import { signal, untracked } from '../../core/signals.js';
+import { createContext } from '../../core/context.js';
 import { commit, tabStop, place, anchored } from '../shared.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
 
@@ -301,7 +303,12 @@ export class UISelect extends UIFormElement {
     if (!chevron.firstChild) chevron.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_UP_DOWN}"></path></svg>`;
     this.#settle();
     // Parsing done: a select whose options were still arriving makes its choice now.
-    if (document.readyState === 'loading') this.listen(document, 'readystatechange', () => this.#settle());
+    if (document.readyState === 'loading') {
+      // `settled` waits for the end of parsing as well: the hold ends when the listener has made the choice.
+      const parsed = Promise.withResolvers();
+      this.hold(parsed.promise);
+      this.listen(document, 'readystatechange', () => { this.#settle(); parsed.resolve(undefined); });
+    }
 
     this.provide(SelectContext, {
       selected: this.computed(() => this.selected),
@@ -500,4 +507,3 @@ export class UISelect extends UIFormElement {
     this.effect(() => { if (this.isDisabled) untracked(() => this.#forget()); });
   }
 }
-define('ui-select', UISelect);

@@ -4,7 +4,7 @@
  * It holds no state of its own: checked is whether the group's value equals its own.
  * The element creates the mark (data-part="mark") before the label the author wrote.
  */
-import { UIElement, define } from '../../core/index.js';
+import { UIElement } from '../../core/element.js';
 import { press } from '../shared.js';
 import { RadioContext } from '../radio-group/radio-group.js';
 
@@ -27,4 +27,3 @@ export class UIRadio extends UIElement {
     this.listen(this, 'click', () => { if (!self.disabled) group.value?.select(self.value); });
   }
 }
-define('ui-radio', UIRadio);

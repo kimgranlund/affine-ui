@@ -3,7 +3,7 @@
  * A manifest is the component's contract with its users: read it instead of the source to use a component.
  * A component is a light-DOM custom element: the element is the control, its children are the author's, and its
  * look is the CSS file beside it.
- * `npm run check` fails if a manifest disagrees with its class or its stylesheet on props, defaults, tokens or the tag.
+ * `npm run check` fails if a manifest disagrees with its class or its stylesheet on props, defaults, tokens, properties or the tag.
  */
 export type Prop = {
   /** The property name. The attribute is the same name in kebab case. */
@@ -25,8 +25,9 @@ export type ComponentManifest = {
   class: string;
   /** What it grows from. UIToggleElement is kit/components/toggle, UITextElement is kit/components/text. */
   base: 'UIElement' | 'UIFormElement' | 'UIToggleElement' | 'UITextElement';
+  /** The class. Importing it registers nothing; `<id>.define.js` beside it registers the tag. */
   file: string;
-  /** Its stylesheet, beside the class. kit/kit.css is generated from these. */
+  /** Its stylesheet, beside the class. A page links it, after its base's file. */
   css: string;
   /** Where it sits in the system's levels. A part lives inside a control. */
   level: 'part' | 'control' | 'field' | 'group' | 'surface' | 'page';
@@ -44,9 +45,15 @@ export type ComponentManifest = {
   /** Contexts it provides to what is below it, and consumes from what is above. */
   provides: string[];
   consumes: string[];
-  /** The geometry tokens its stylesheet reads. Checked against the stylesheet. */
+  /** The tokens its stylesheet reads, other than colour, fonts and the focus ring. Checked against the stylesheet. */
   tokens: string[];
   colors: string[];
+  /**
+   * Its own custom properties, `--<id>-<role>`, each declared on the bare tag with this default; set one on the element to restyle it.
+   * A default mostly reads a token with a fallback (`var(--field-gap, 0.4375em)`): a length in em at F = 16, a colour a named colour. Exceptions: `--border` falls back to `1px`, motion to seconds and `ease`, a focus ring to `2px solid teal`, and some read no token.
+   * `npm run check` compares the names and defaults with the stylesheet. An empty list means the stylesheet reads no token.
+   */
+  properties: { name: string; default: string; note?: string }[];
   a11y: { role: string | null; name: string; keys: string[] };
   example: string;
   notes: string[];

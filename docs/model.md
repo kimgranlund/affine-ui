@@ -79,3 +79,35 @@ Six roles. Line height is the size plus one leading, S − F.
 - **Inequalities:** a rule comparing two lines holds across a range when it holds at both ends. A floor or cap adds the size where it starts.
 - **Crossings:** two lines meet at (b₂ − b₁) / (a₁ − a₂). Use it to state thresholds exactly.
 - **Hitting a target:** at a fixed F each token is linear in each constant, so "make H 32 at 14px" has one exact answer per constant. The jig's Solve lists them.
+
+## Fallbacks without the tokens
+
+A component reads each token through its own property with a fallback: `--radio-group-gap: var(--field-gap, 0.4375em)`. A page that links no token file gets the fallback. A fallback is `k·F` for one F, so it equals its token at that size only. The reference is **F = 16**, the browser's own text size: every ratio is k / 16, a page with no tokens at its default size is the system at F = 16, and nothing is rounded.
+
+| Token | At F = 16 | Fallback |
+|---|---|---|
+| slot, icon-lg, nested-height, surface-padding, section-gap, line-body | 24 | `1.5em` |
+| margin, gutter, field-gap | 7 | `0.4375em` |
+| inset | 6 | `0.375em` |
+| row-gap, text-edge, text-label, switch-thumb | 14 | `0.875em` |
+| control-height, dialog-padding, page-margin | 38 | `2.375em` |
+| icon-sm | 16 | `1em` |
+| icon-md | 20 | `1.25em` |
+| control-radius | 10 | `0.625em` |
+| nested-radius | 3 | `0.1875em` |
+| surface-radius | 17 | `1.0625em` |
+| dialog-radius | 24 | `1.5em` |
+| line-label | 22 | `1.375em` |
+| line-title | 26 | `1.625em` |
+| text-title, mark | 18 | `1.125em` |
+| mark-radius | 4.5 | `0.28125em` |
+| switch-width | 32 | `2em` |
+| group-gap | 19 | `1.1875em` |
+| border | 1 | `1px` (a constant, not a length in F) |
+
+- **An element with its own font size:** on an element whose font size is a token (label 14px or title 18px at F = 16), `em` is that size, not the scope's. A fallback there is the value over that size: at F = 16 a 24px length on a label is `calc(24em / 14)`, and on a title `calc(24em / 18)`. Write a decimal only when it terminates (`1.5em`); never truncated digits.
+- **Tiers:** the tier tokens (surface-padding, section-gap, dialog-padding, page-margin) fall back at tier 1, the Product tier.
+- **Colours** fall back to a named colour, stated once as `fallback: <name>` in each colour constant's note in `tokens/color/color.manifest.ts`. A named colour ignores the dark scheme. The focus ring falls back to its default with each colour named: `2px solid teal`.
+- **Motion** and every other constant fall back to the constant's manifest default.
+- `--font-mono` is no token: only `tokens/fonts.css` declares it, so a component reads it with a monospace fallback and a page's own value stays.
+- **What `check` does with them:** the manifest's `properties` equal what the stylesheet declares; every token read sits in a property, with a fallback; an `em` is a token's fallback or a listed default; a colour fallback equals its note. For each component that lists `properties` it also renders the manifest `example`, and again with each enum value and boolean set on its root, in two frames at 16px: one with the token files and `reset.css`, one with the component's CSS alone. Every box, padding, border, radius, gap, font size and line height must agree within 0.01px. In the frame with tokens the example sits in a `.scope` at 16px with `line-height: var(--line-body)`; in the other, in a 16px block with `line-height: 1.5em`, which is what `reset.css` gives a page.

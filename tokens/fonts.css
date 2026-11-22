@@ -1,0 +1,8 @@
+/* Optional faces. Link after the token files; a page that does not link it renders as before, even one that sets its own --font-mono.
+   Imports Inter and sets --font-mono (declared in no token file) and --font-display; display, heading and subheading take Inter Tight and the Display role weight 800, the kicker, number text and mono textarea IBM Plex Mono.
+   The only file that wires type roles to a face, and that sets the Display role to 800 (type-roles.css keeps 600). A second run-time CDN beside the icons. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;800&family=IBM+Plex+Mono:wght@400;500&display=swap");
+:root { --font-display: "Inter Tight", "Inter", "Segoe UI", system-ui, sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+.t-display, .t-heading, .t-subheading { font-family: var(--font-display); }
+.t-display { font-weight: 800; }
+.t-kicker { font-family: var(--font-mono); }

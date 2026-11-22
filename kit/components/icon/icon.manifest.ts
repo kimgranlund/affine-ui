@@ -25,10 +25,14 @@ export default defineComponent({
   consumes: [],
   tokens: ["--icon-lg", "--icon-md", "--icon-sm", "--slot"],
   colors: [],
+  properties: [
+    { name: "--icon-box-size", default: "var(--slot, 1.5em)", note: "The side of the box." },
+    { name: "--icon-glyph-size", default: "var(--icon-md, 1.25em)", note: "The side of the glyph; size sm and lg set it to the small and large glyph." },
+  ],
   a11y: { role: null, name: "None: the glyph is hidden from assistive technology. Name the control the icon sits in.", keys: [] },
   example: "<ui-icon name=\"user\"></ui-icon>",
   notes: [
-    "An unregistered name is fetched once per page from jsDelivr, at @phosphor-icons/core 2.1.1, regular weight. Every viewer's browser makes that request, and offline the icon is blank: the box keeps its size.",
+    "An unregistered name is fetched once per page from jsDelivr, at @phosphor-icons/core 2.1.1, regular weight. Every viewer's browser makes that request, and offline the icon is blank: the box keeps its size. `settled` does not wait for an icon file.",
     "registerIcons({ name: pathData }) draws a name at once with no request. Path data is on a 256 grid.",
     "setIconSource(base) loads from your own host; setIconSource((name) => url) for a weight whose files carry a suffix; setIconSource(null) loads nothing.",
     "Only the path data of a fetched file is used; its markup is never inserted. Names are lowercase letters, digits and hyphens.",

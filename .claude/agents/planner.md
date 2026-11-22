@@ -26,7 +26,7 @@ For each step, write the manifest as it will be after the step, before saying an
 Each step is small enough for one builder to finish and check, and names:
 
 - **Folder:** the one folder it mainly changes (`tokens/`, `kit/`, `jig/`, `demo/`, `scripts/`), so the builder knows which `CLAUDE.md` to read.
-- **Files:** each file it creates or changes, the registry and `kit/components/index.js` included.
+- **Files:** each file it creates or changes, the registry included.
 - **Contract:** the manifest change, as above. "None" for a step with no manifest.
 - **Proof:** the tests it adds to `kit/test/browser.test.js` and what each measures, or the `check` lines that must pass. A step with no runnable proof is not a step yet.
 - **Depends on:** earlier steps it needs, or "none". Steps with no dependency between them and no shared file may be built at the same time; say so.

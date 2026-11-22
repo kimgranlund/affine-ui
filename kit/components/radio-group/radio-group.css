@@ -1,7 +1,7 @@
 /* <ui-radio-group>: its radios in a column, one field gap apart.
-   Source of this component's look. Contract: radio-group.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: radio-group.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-radio-group { display: flex; flex-direction: column; gap: var(--field-gap); }
+  ui-radio-group { --radio-group-gap: var(--field-gap, 0.4375em); display: flex; flex-direction: column; gap: var(--radio-group-gap); }
   ui-radio-group[hidden] { display: none !important; }
 }

@@ -3,7 +3,7 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, kitCss, cssFiles, kitBundle, jigHtml } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const fails = [];
@@ -33,46 +33,316 @@ for (const g of groups) {
   check(cOk && dOk && values && formulas, `tokens/${g.id}: the manifest matches ${g.files[0]}`,
     !cOk ? 'constants: ' + diff(constants.map(([n]) => n), g.constants.map((c) => c.name)) : !dOk ? 'derived: ' + diff(derived.map(([n]) => n), g.derived.map((d) => d.name)) : !values ? 'a constant\'s default differs from the stylesheet' : 'a derived formula differs from the stylesheet');
 }
-check((await read('tokens/tokens.css').catch(() => '')) === await tokensCss(), 'tokens/tokens.css is current', 'run `npm run build`');
+for (const kind of ['geometry', 'color', 'motion']) check((await read(`tokens/tokens.${kind}.css`).catch(() => '')) === await tokenFile(kind), `tokens/tokens.${kind}.css is current`, 'run `npm run build`');
+
+// Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
+const colorGroup = groups.find((g) => g.id === 'color');
+const fallbackOf = Object.fromEntries(colorGroup.constants.map((c) => [c.name, /fallback: (\S+)/.exec(c.note ?? '')?.[1]]));
+for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.css', 'reset.css']) {
+  const css = (await read('tokens', file).catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g), ...css.matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
+  const bare = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]))].filter((n) => !own.has(n));
+  const wrong = [...css.matchAll(/var\(\s*(--color-[\w-]+)\s*,\s*([^()]*)\)/g)].filter((m) => fallbackOf[m[1]] !== m[2].trim()).map((m) => `${m[1]} falls back to ${m[2].trim()}, the manifest says ${fallbackOf[m[1]]}`);
+  check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
+}
+
+// fonts.css changes nothing unless loaded: no token file declares --font-mono (a page's own stays), --font-display defaults to the body face, and only fonts.css reads --font-display or wires a role to a face.
+{
+  const colorCss = await read('tokens/color/color.css');
+  const fromCss = (name) => new RegExp('^\\s*' + name + ':\\s*([^;]+);', 'm').exec(colorCss)?.[1].trim();
+  const def = (name) => { const m = colorGroup.constants.find((c) => c.name === name)?.default; return m === fromCss(name) ? m : `${m} in the manifest, ${fromCss(name)} in color.css`; };
+  const declared = [];
+  for (const f of await readdir(at('tokens'), { recursive: true })) {
+    if (/(^|\/)(dist|node_modules)\//.test(f) || !/\.css$/.test(f) || f === 'fonts.css') continue;
+    if (/(^|[;{\s])--font-mono\s*:/.test(await read('tokens', f))) declared.push(`tokens/${f}`);
+  }
+  if (colorGroup.constants.some((c) => c.name === '--font-mono')) declared.push('tokens/color/color.manifest.ts');
+  const reads = [];
+  for (const dir of ['tokens', 'kit/components', 'demo', 'jig']) {
+    for (const f of await readdir(at(dir), { recursive: true })) {
+      if (/(^|\/)(dist|node_modules)\//.test(f) || !/\.(css|html|js)$/.test(f) || `${dir}/${f}` === 'tokens/fonts.css') continue;
+      if (/var\(\s*--font-display/.test(await read(dir, f))) reads.push(`${dir}/${f}`);
+    }
+  }
+  const roles = (await read('tokens/type/type-roles.css').catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const problems = [
+    declared.length && `--font-mono is declared in ${declared.join(', ')}: only tokens/fonts.css sets it, so a page's own --font-mono is not outranked`,
+    def('--font-display') !== def('--font-body') && `--font-display defaults to ${def('--font-display')}, not the --font-body default`,
+    reads.length && `read outside tokens/fonts.css: ${reads.join(', ')}`,
+    /font-family/.test(roles) && 'tokens/type/type-roles.css sets font-family: only tokens/fonts.css wires a role to a face',
+  ].filter(Boolean);
+  check(!problems.length, 'fonts.css changes nothing unless loaded', problems.join('; '));
+}
+
+// ---- component properties: the rules a stylesheet with `properties` keeps (kit/CLAUDE.md, docs/model.md "Fallbacks without the tokens") ----
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const squash = (v) => v.replace(/\s+/g, ' ').trim();
+/** Every rule of a stylesheet, comments already stripped: its selector and declarations, at-rules entered (@layer, @media), not their preludes. */
+function cssRules(css) {
+  const out = [];
+  const walk = (text) => {
+    let i = 0;
+    while (i < text.length) {
+      const open = text.indexOf('{', i);
+      if (open < 0) break;
+      const selector = squash(text.slice(i, open).replace(/^[\s;}]+/, ''));
+      let depth = 1, j = open + 1;
+      while (j < text.length && depth) { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; j++; }
+      const body = text.slice(open + 1, j - 1);
+      if (selector.startsWith('@')) walk(body);
+      else {
+        const decls = [];
+        let depthP = 0, start = 0;
+        for (let k = 0; k <= body.length; k++) {
+          const ch = body[k];
+          if (ch === '(') depthP++; else if (ch === ')') depthP--;
+          if ((ch === ';' && !depthP) || k === body.length) {
+            const d = body.slice(start, k), colon = d.indexOf(':');
+            if (colon > 0) decls.push([d.slice(0, colon).trim(), squash(d.slice(colon + 1))]);
+            start = k + 1;
+          }
+        }
+        out.push({ selector, decls });
+      }
+      i = j;
+    }
+  };
+  walk(css);
+  return out;
+}
+/** The one reader of var(): every var() in a text, nested ones too, in any case, with white space or line breaks after `var(` and around the name (comments are stripped by the caller). Its name, its fallback (null when it has none) and its whole text. */
+function varCalls(value) {
+  const calls = [];
+  for (const m of value.matchAll(/(?<![\w-])var\(/gi)) {
+    let depth = 1, j = m.index + 4;
+    while (j < value.length && depth) { if (value[j] === '(') depth++; else if (value[j] === ')') depth--; j++; }
+    const inner = value.slice(m.index + 4, j - 1), comma = inner.indexOf(',');
+    calls.push({ name: (comma < 0 ? inner : inner.slice(0, comma)).trim(), fallback: comma < 0 ? null : squash(inner.slice(comma + 1)), text: value.slice(m.index, j) });
+  }
+  return calls;
+}
+const constantDefault = new Map(groups.flatMap((g) => g.constants.map((c) => [c.name, c.default])));
+// A token read is a var() of a name a token group declares, or of --font-mono (no group declares it: tokens/fonts.css does, so it needs a fallback and no more).
+const isTokenRead = (name) => allTokens.has(name) || name === '--font-mono';
+/** The problems of one component's stylesheets (its base's file too; `files` are the texts, comments stripped) against its manifest's `properties`, which may be empty. */
+function propertyProblems(c, files) {
+  const problems = [];
+  const rules = files.flatMap(cssRules);
+  const bare = rules.filter((r) => r.selector === c.tag);
+  const longer = list.filter((o) => o.id.startsWith(c.id + '-')).map((o) => `--${o.id}-`);
+  const mine = (n) => n.startsWith(`--${c.id}-`) && !allTokens.has(n) && !longer.some((p) => n.startsWith(p));
+  const declaredNames = new Set(), readNames = new Set(), reads = [];
+  for (const r of rules) for (const [name, value] of r.decls) {
+    if (mine(name)) declaredNames.add(name);
+    for (const v of varCalls(value)) { if (mine(v.name)) readNames.add(v.name); if (isTokenRead(v.name)) reads.push({ ...v, decl: name, value }); }
+  }
+  const sheetNames = new Set([...declaredNames, ...readNames]);
+  if (!same([...sheetNames], c.properties.map((p) => p.name))) problems.push('properties: ' + diff([...sheetNames], c.properties.map((p) => p.name)) + ' (first: the stylesheet; second: the manifest)');
+  for (const p of c.properties) {
+    const onTag = bare.flatMap((r) => r.decls).filter(([n]) => n === p.name).map(([, v]) => v);
+    if (onTag.length) { if (onTag.some((v) => v !== squash(p.default))) problems.push(`${p.name} is ${onTag.join(' / ')} on ${c.tag}, the manifest default is ${p.default}`); }
+    else if (declaredNames.has(p.name)) problems.push(`${p.name} is declared, but not on the bare ${c.tag} rule: declare its default there`);
+    else for (const r of rules) for (const [, value] of r.decls) for (const v of varCalls(value)) if (v.name === p.name && v.fallback !== squash(p.default)) problems.push(`${p.name} is read with fallback ${v.fallback ?? 'none'}, the manifest default is ${p.default}`);
+  }
+  for (const v of reads) {
+    if (!v.decl.startsWith('--')) problems.push(`${v.text} sits in \`${v.decl}\`: read a token only in a custom-property declaration, and read the property in the rule`);
+    if (v.fallback === null) { problems.push(`${v.text} has no fallback`); continue; }
+    if (v.name.startsWith('--color-')) { if (v.fallback !== fallbackOf[v.name]) problems.push(`${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}`); }
+    else if (v.name === '--focus-ring') { const want = squash(constantDefault.get(v.name).replace(/var\((--color-[\w-]+)\)/g, (_, n) => fallbackOf[n])); if (v.fallback !== want) problems.push(`--focus-ring falls back to ${v.fallback}, expected ${want} (its default with each colour as its named fallback)`); }
+    else if (constantDefault.has(v.name) && !v.name.startsWith('--font-') && v.fallback !== squash(constantDefault.get(v.name))) problems.push(`${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`);
+  }
+  for (const r of rules) for (const [name, value] of r.decls) {
+    let rest = value;
+    for (const v of varCalls(value)) if (isTokenRead(v.name)) rest = rest.replace(v.text, 'V');
+    if (!/(?<![\w-])\d*\.?\d+em\b/.test(rest)) continue;
+    if (!(name.startsWith('--') && c.properties.some((p) => p.name === name && squash(p.default) === value))) problems.push(`\`${name}: ${value}\` holds an em outside a token's fallback: a length reads a token, with its fallback`);
+  }
+  return problems;
+}
 
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
 const list = await components();
 const folders = await manifestFolders('kit/components');
 check(same(list.map((c) => c.id), folders), 'kit/components/registry.ts lists every component folder', diff(list.map((c) => c.id), folders));
-const index = await read('kit/components/index.js');
 for (const c of list) {
   let source = await read('kit/components', c.id, c.file);
   if (c.base === 'UIToggleElement') source += await read('kit/components/toggle/toggle.js');
   if (c.base === 'UITextElement') source += await read('kit/components/text/text.js');
   let styles = '';
-  for (const file of cssFiles(c)) styles += await read('kit/components', file).catch(() => '');
-  const used = [...new Set([...styles.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];
+  const files = [];
+  for (const file of cssFiles(c)) { const text = stripComments(await read('kit/components', file).catch(() => '')); files.push({ file, text }); styles += text; }
+  const used = [...new Set(varCalls(styles).map((v) => v.name).filter((n) => n.startsWith('--')))];
   const geometry = used.filter((n) => allTokens.has(n) && !n.startsWith('--color-') && !n.startsWith('--font-') && n !== '--focus-ring');
   const colors = used.filter((n) => n.startsWith('--color-'));
   const problems = [];
   if (c.tag !== `ui-${c.id}`) problems.push(`tag is ${c.tag}, expected ui-${c.id}`);
-  if (!source.includes(`define('${c.tag}', ${c.class})`)) problems.push(`${c.file} does not define('${c.tag}', ${c.class})`);
-  if (!index.includes(`./${c.id}/${c.file}`)) problems.push('not exported from kit/components/index.js');
+  if (/(?<![\w.])define\(|customElements\.define/.test(source)) problems.push(`${c.file} or its base registers a tag: that belongs in ${c.id}.define.js`);
+  const defineFile = `// @ts-check\n/** Registers <${c.tag}>. */\nimport { define } from '../../core/element.js';\nimport { ${c.class} } from './${c.file}';\ndefine('${c.tag}', ${c.class});\n`;
+  if ((await read('kit/components', c.id, `${c.id}.define.js`).catch(() => null)) !== defineFile) problems.push(`${c.id}.define.js is missing or is not exactly: import define from core/element.js, import ${c.class} from ./${c.file}, define('${c.tag}', ${c.class})`);
   if (!styles) problems.push(`no stylesheet ${c.css}`);
   if (/attachShadow|shadowRoot|adoptedStyleSheets|<slot[\s>]/.test(source)) problems.push('uses a shadow root or a slot: components are light DOM');
-  if (/var\(--/.test(source)) problems.push('reads a token in script: the look belongs in ' + c.css);
+  if (varCalls(source).some((v) => v.name.startsWith('--'))) problems.push('reads a token in script: the look belongs in ' + c.css);
   if (!same(geometry, c.tokens)) problems.push('tokens: ' + diff(geometry, c.tokens));
   if (!same(colors, c.colors)) problems.push('colors: ' + diff(colors, c.colors));
   for (const m of (source + styles).matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
+  if (!Array.isArray(c.properties)) problems.push('the manifest has no `properties` field: list the component\'s own properties, an empty list if its stylesheet reads no token');
+  else if (!c.properties.length) for (const f of files) { const reads = [...new Set(varCalls(f.text).map((v) => v.name).filter(isTokenRead))]; if (reads.length) problems.push(`${f.file.split('/').pop()} reads tokens (${reads.join(', ')}) and the manifest lists no properties: list them`); }
+  if (Array.isArray(c.properties)) problems.push(...propertyProblems(c, files.map((f) => f.text)));
   check(!problems.length, `kit/${c.id}: the manifest matches ${c.file} and ${c.css}`, problems.join('; '));
 }
 const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mjs')], { encoding: 'utf8' });
 check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | '));
 
+{
+  // every file under a folder, relative to the root; only node_modules is left out
+  const walk = async (dir) => {
+    const out = [];
+    for (const e of await readdir(at(dir), { withFileTypes: true })) {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) { if (e.name !== 'node_modules') out.push(...await walk(p)); } else out.push(p);
+    }
+    return out;
+  };
+  const files = [];
+  for (const dir of ['kit', 'demo', 'jig', 'scripts', 'tokens']) files.push(...await walk(dir));
+  const barrel = (spec) => /(^|\/)index\.[cm]?js$/.test(spec) || /(^|\/)(core|components)\/?$/.test(spec);
+  const problems = files.filter((f) => f.startsWith('kit/') && barrel(f)).map((f) => `${f} exists`);
+  for (const f of files.filter((f) => /\.(m?js|html)$/.test(f))) {
+    const text = await read(f);
+    for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\bsrc=)["']([^"'\n]*)["']/g)) {
+      if (barrel(m[1])) problems.push(`${f} imports ${m[1]}`);
+    }
+  }
+  check(!problems.length, 'kit/ has no barrel: no index.js (or .mjs) under kit/, and no file under kit, demo, jig, scripts or tokens imports one or a bare components/ or core/ folder; only node_modules is left out', problems.join('; '));
+}
+{
+  // Layers, lowest first. Found by esbuild (it parses, so a comment or a string is no import); a plugin records every specifier and resolves it here: ./ and ../, /kit/..., and a bare package name through `exports`.
+  // Every repo-local target has a rank or is listed. Pages (demo, jig, kit/test) rank above shells. A listed file belongs to no layer and ranks below all: it may import only listed files.
+  const listed = ['kit/manifest.ts'];
+  const rank = (f) => listed.includes(f) ? -1 : f.startsWith('tokens/') ? 0 : f.startsWith('kit/core/') ? 1 : f.startsWith('kit/components/') ? 2 : /^kit\/(recipes|blocks)\//.test(f) ? 3 : f.startsWith('kit/shells/') ? 4 : /^(demo|jig|kit\/test)\//.test(f) ? 5 : null; // null: in no layer
+  const walk = async (dir) => {
+    const out = [];
+    let entries = [];
+    try { entries = await readdir(at(dir), { withFileTypes: true }); } catch { return out; } // recipes, blocks and shells may not exist yet
+    for (const e of entries) { const p = `${dir}/${e.name}`; if (e.isDirectory()) { if (e.name !== 'node_modules') out.push(...await walk(p)); } else if (/\.(m?js|ts)$/.test(e.name)) out.push(p); }
+    return out;
+  };
+  const files = [];
+  for (const dir of ['tokens', 'kit/core', 'kit/components', 'kit/recipes', 'kit/blocks', 'kit/shells']) files.push(...await walk(dir));
+  files.push(...listed);
+  const exportsMap = JSON.parse(await read('package.json')).exports ?? {};
+  const decode = (path) => { try { return decodeURIComponent(path); } catch { return null; } }; // a bare % is not an escape: the path is not one file
+  const norm = (spec, base) => decode(new URL(spec, base).pathname)?.slice(1) ?? false; // the real path: dots and doubled slashes settled; false when it is malformed
+  const resolve = (importer, spec) => {
+    if (spec.startsWith('./') || spec.startsWith('../')) return norm(spec, `file:///${importer}`);
+    if (spec.startsWith('/') && !spec.startsWith('//')) return norm(spec, 'file:///');
+    for (const [key, target] of Object.entries(exportsMap)) {
+      const k = key.replace(/^\.\//, ''), t = String(target).replace(/^\.\//, '');
+      if (k.endsWith('*') ? spec.startsWith(`affine-ui/${k.slice(0, -1)}`) : spec === `affine-ui/${k}`) return norm('/' + (k.endsWith('*') ? t.slice(0, -1) + spec.slice(`affine-ui/${k.slice(0, -1)}`.length) : t), 'file:///');
+    }
+    return null; // a package, a URL or a node: module: not ours
+  };
+  const problems = [];
+  const seen = [];
+  const es = await esbuild();
+  if (!es) problems.push('esbuild is not installed: run `npm install`');
+  else {
+    const plugin = { name: 'imports', setup(b) { b.onResolve({ filter: /.*/ }, (a) => { if (a.kind === 'entry-point') return undefined; seen.push([a.importer, a.path]); return { path: a.path, external: true }; }); } };
+    try {
+      // verbatimModuleSyntax: a value import in a .ts file is kept even if unused, as Node keeps it; `import type` is dropped; `{ type X }` is kept, so it is read and checked like a value import. Each entry has its own output name, so two files with one base name do not clash.
+      await es.build({ entryPoints: files.map((f, i) => ({ in: at(f), out: String(i) })), bundle: true, outdir: at('.layers-out'), write: false, logLevel: 'silent', plugins: [plugin], format: 'esm', tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } } });
+    } catch (e) {
+      const where = (e.errors ?? []).map((x) => `${x.location ? `${String(x.location.file).replace(root, '')}:${x.location.line}: ` : ''}${x.text}`);
+      problems.push(`could not read the imports: ${where.length ? where.join('; ') : String(e.message).split('\n')[0]}`);
+    }
+  }
+  for (const [abs, spec] of seen) {
+    const importer = abs.slice(root.length).replaceAll('\\', '/');
+    const target = resolve(importer, spec);
+    if (target === false) { problems.push(`${importer} imports ${spec}, which is not a path (a bare % is no escape)`); continue; }
+    if (target === null) continue;
+    const mine = rank(importer), theirs = rank(target);
+    if (theirs === null) problems.push(`${importer} imports ${spec}, a file that is in no layer and not listed (${listed.join(', ')})`);
+    else if (mine !== null && theirs > mine) problems.push(`${importer} imports ${spec}, ${mine < 0 ? 'and a listed file imports nothing from a layer' : 'a higher layer'}`);
+    const priv = /^kit\/(blocks|shells)\/([^/]+)\/components\//.exec(target);
+    if (priv && !importer.startsWith(`kit/${priv[1]}/${priv[2]}/`)) problems.push(`${importer} imports ${spec}, private to kit/${priv[1]}/${priv[2]}/`);
+  }
+  check(!problems.length, 'no file imports from a higher layer or another block\'s private folder (tokens, kit/core, kit/components, kit/recipes and kit/blocks, kit/shells, then the pages demo, jig and kit/test, lowest first; only the pages are not read, kit/manifest.ts is listed and imports nothing from a layer)', problems.join('; '));
+}
+{
+  const pkg = JSON.parse(await read('package.json'));
+  const walk = async (dir) => (await readdir(at(dir), { withFileTypes: true })).flatMap((e) => e.isDirectory() ? [] : [`${dir}/${e.name}`]);
+  const defines = [], classes = [], all = [...await walk('kit/core')];
+  for (const d of await readdir(at('kit/components'), { withFileTypes: true })) if (d.isDirectory()) {
+    const here = await walk(`kit/components/${d.name}`);
+    all.push(...here);
+    defines.push(...here.filter((f) => f.endsWith('.define.js')));
+    classes.push(...here.filter((f) => f === `kit/components/${d.name}/${d.name}.js`));
+  }
+  const glob = (g) => new RegExp('^' + g.replace(/^\.\//, '').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '(?:.*/)?') + '$');
+  const exists = async (p) => { try { await readFile(at(p)); return true; } catch { try { await readdir(at(p)); return true; } catch { return false; } } };
+  const problems = [];
+  for (const [key, target] of Object.entries(pkg.exports ?? {})) {
+    const t = String(target).replace(/^\.\//, '');
+    if (!await exists(t.replace(/\/?\*.*$/, '') || '.')) problems.push(`exports "${key}" names ${target}, which does not exist`);
+  }
+  for (const key of ['./core/*', './components/*']) if (!pkg.exports?.[key]) problems.push(`exports has no "${key}"`);
+  const effects = pkg.sideEffects || [];
+  if (!Array.isArray(effects)) problems.push('sideEffects is not a list');
+  else {
+    for (const g of effects) if (!g.includes('*') && !await exists(g.replace(/^\.\//, ''))) problems.push(`sideEffects names ${g}, which does not exist`);
+    for (const f of defines) if (!effects.some((g) => glob(g).test(f))) problems.push(`sideEffects does not reach ${f}`);
+    for (const g of effects.filter((g) => !g.startsWith('**') && g.includes('*'))) if (!all.some((f) => glob(g).test(f))) problems.push(`sideEffects ${g} matches no file`);
+    for (const f of classes) if (effects.some((g) => glob(g).test(f))) problems.push(`sideEffects reaches the class file ${f}: only define files and css have effects`);
+  }
+  check(!problems.length, 'package.json exports and sideEffects name only files that exist, exports has ./core/* and ./components/*, and sideEffects matches every define file and no class file', problems.join('; '));
+}
+
+// Each page links the CSS of every ui-* tag it uses, once, each base's file before its component's own: the cascade is the link order.
+{
+  const pages = [['kit/test/index.html', null], ['kit/test/parse.html', ['kit/test/parse.html']], ['demo/index.html', ['demo/index.html', 'demo/demo.js']]];
+  const problems = [];
+  for (const [page, sources] of pages) {
+    const html = await read(page);
+    const dir = page.slice(0, page.lastIndexOf('/'));
+    const linked = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map((m) => new URL(m[1], `http://x/${dir}/`).pathname.slice(1)).filter((p) => p.startsWith('kit/components/')).map((p) => p.slice('kit/components/'.length));
+    // A page that links any token file links all three, then reset.css, before every component.
+    const sheets = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map((m) => new URL(m[1], `http://x/${dir}/`).pathname.slice(1));
+    const base = ['geometry', 'color', 'motion'].map((k) => `tokens/tokens.${k}.css`).concat('tokens/reset.css');
+    if (base.some((f) => sheets.includes(f))) {
+      const pos = base.map((f) => sheets.indexOf(f));
+      for (const f of base) if (!sheets.includes(f)) problems.push(`${page} links a token file and not ${f}`);
+      if (!pos.includes(-1) && pos.some((n, i) => i && n < pos[i - 1])) problems.push(`${page} does not link geometry, color, motion, reset in that order`);
+      const firstOther = sheets.findIndex((p) => p.startsWith('kit/components/'));
+      if (firstOther !== -1 && pos.some((n) => n > firstOther)) problems.push(`${page} links a component before the token files`);
+    }
+    const text = sources ? (await Promise.all(sources.map((s) => read(s)))).join('\n') : null;
+    const used = list.filter((c) => !text || new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(text));
+    for (const c of used) {
+      const files = cssFiles(c);
+      for (const f of files) if (!linked.includes(f)) problems.push(`${page} uses ${c.tag} and does not link ${f}`);
+      for (const f of files.slice(0, -1)) if (linked.includes(f) && linked.indexOf(f) > linked.indexOf(files.at(-1))) problems.push(`${page} links ${f} after ${files.at(-1)}`);
+    }
+    for (const f of new Set(linked)) if (linked.indexOf(f) !== linked.lastIndexOf(f)) problems.push(`${page} links ${f} twice`);
+  }
+  check(!problems.length, 'each page links the CSS of every ui-* tag it uses, base first', problems.join('; '));
+}
+
 // ---- generated files are current ----
 section('generated');
-let kit = '';
-try { kit = await kitBundle(); } catch (error) { check(false, 'kit bundle builds', error.message); }
-check((await read('kit/kit.css').catch(() => '')) === await kitCss(), 'kit/kit.css is current', 'run `npm run build`');
-if (kit) {
-  check((await read('kit/dist/affine-ui.min.js').catch(() => '')).trim() === kit, 'kit/dist/affine-ui.min.js is current', 'run `npm run build`');
-  check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(kit), 'jig/dist/jig.html is current', 'run `npm run build`');
+try { check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(), 'jig/dist/jig.html is current', 'run `npm run build`'); } catch (error) { check(false, 'jig/dist/jig.html builds', error.message); }
+try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHtml(), 'demo/dist/demo.html is current', 'run `npm run build`'); } catch (error) { check(false, 'demo/dist/demo.html builds', error.message); }
+{
+  try {
+    const bundle = await jigBundle();
+    const have = new Set(bundle.ids);
+    const src = await read('jig/jig.src.html');
+    const used = list.filter((c) => new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(src));
+    const missing = used.filter((c) => !have.has(c.id)).map((c) => c.tag);
+    const exported = bundle.exports.includes('registerIcons');
+    check(!missing.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', missing.length ? `the jig's bundle has no define file for ${missing.join(', ')}: add import '../kit/components/<id>/<id>.define.js' to jig/kit.js (a comment does not import)` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
+  } catch (error) { check(false, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', `the bundle does not build: ${error.message}`); }
 }
 
 // ---- agents: the three roles and the loop that runs them point at things that exist ----
@@ -270,7 +540,10 @@ if (!process.argv.includes('--static')) {
     try { browser = await engines[name].launch(); } catch { console.log(`skip  ${name} (not installed)`); continue; }
     ran++;
     const context = await browser.newContext();
-    await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    // Google Fonts: the stylesheet request is answered empty and noted (tokens/fonts.css), the font files are refused.
+    const fontsAsked = [];
+    await context.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.googleapis\.com\//i, (r) => { fontsAsked.push(r.request().url()); return r.fulfill({ contentType: 'text/css', body: '' }); });
+    await context.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.gstatic\.com\//i, (r) => r.abort());
     // ui-icon loads icons from a CDN at run time. The check stays off the network: it answers each such request itself and notes what was asked.
     let iconsAsked = [];
     await context.route(/^https:\/\/cdn\.jsdelivr\.net\//, (r) => { iconsAsked.push(r.request().url()); return r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M0,0H256V256H0Z"/></svg>' }); });
@@ -282,6 +555,7 @@ if (!process.argv.includes('--static')) {
     // Trusted input for the suite: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {down|move|up|click: [x, y]}, {release: true}.
     // A test that fails between a down and its up leaves the button pressed (WebKit then fails the next pointer test too): the step {release: true} lets up a button still held, and the suite sends it before each test.
     let held = false;
+    await page.exposeFunction('fontsAsked', () => fontsAsked.slice());
     await page.exposeFunction('drive', async (steps) => {
       for (const s of steps) {
         if ('release' in s) { if (held) { held = false; await page.mouse.up(); } continue; }
@@ -313,6 +587,63 @@ if (!process.argv.includes('--static')) {
       return { id: c.id, problem: off.length ? 'defaults differ: ' + off.map((p) => `${p.name} is ${el[p.name]}, manifest says ${p.default}`).join('; ') : '' };
     }), list.map((c) => ({ ...c, props: c.props.map((p) => ({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default })) })));
     for (const r of live) check(!r.problem, `${name}: ui-${r.id} props and defaults match its manifest`, r.problem);
+    // A component that lists `properties` must lay out the same without the tokens as with them, at 16px. See docs/model.md "Fallbacks without the tokens".
+    // Two frames, each with its own registry: one links the four page files (tokens, colour, motion, reset) and the component's CSS, the example in a `.scope` at 16px; the other links the component's CSS only, at 16px.
+    // The same line height and face on both, inline on the host (reset.css gives them to the first, on :root; they are not the component's), and every element's box, padding, border, radius, gap, font size and line height are compared. Each enum value and boolean is set on the root in turn.
+    const headless = list.filter((c) => c.properties?.length).map((c) => ({ id: c.id, tag: c.tag, example: c.example, props: c.props, css: cssFiles(c) }));
+    for (const c of headless) {
+      const problem = await page.evaluate(async (c) => {
+        const url = (path) => new URL('/' + path, location.href).href;
+        const tagsIn = [...new Set([c.tag, ...[...c.example.matchAll(/<(ui-[a-z-]+)/g)].map((m) => m[1])])];
+        const sheet = (files) => files.map((f) => `<link rel="stylesheet" href="${url(f)}">`).join('');
+        const base = '<style>body { margin: 0; width: 600px; }</style>', face = 'font-family:system-ui,sans-serif;'; // the face is inline on the host: no stylesheet linked in one frame only can outrank it
+        const frames = {
+          with: `<!doctype html>${sheet(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css'])}${sheet(c.css.map((f) => 'kit/components/' + f))}${base}<body><div class="scope" style="font-size:16px"><div id="host" style="${face}line-height:var(--line-body)"></div></div>`,
+          without: `<!doctype html>${sheet(c.css.map((f) => 'kit/components/' + f))}${base}<body><div style="font-size:16px"><div id="host" style="${face}line-height:1.5em"></div></div>`,
+        };
+        const variants = [{}, ...c.props.filter((p) => p.type === 'boolean').map((p) => ({ [p.attribute || p.name.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())]: '' })), ...c.props.filter((p) => p.type === 'enum').flatMap((p) => (p.values || []).map((v) => ({ [p.attribute || p.name.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())]: v })))];
+        const measure = async (html) => {
+          const frame = document.createElement('iframe');
+          frame.style.cssText = 'width:640px;height:400px;border:0;display:block';
+          frame.srcdoc = html;
+          document.body.append(frame);
+          await new Promise((r) => frame.addEventListener('load', r, { once: true }));
+          try {
+            const win = frame.contentWindow, doc = frame.contentDocument, host = doc.getElementById('host');
+            for (const id of tagsIn) await win.eval(`import(${JSON.stringify(url('kit/components/' + id.slice(3) + '/' + id.slice(3) + '.define.js'))})`);
+            const icon = await win.eval(`import(${JSON.stringify(url('kit/components/icon/icon.js'))})`);
+            icon.setIconSource(null);
+            const out = [];
+            for (const attrs of variants) {
+              host.innerHTML = c.example;
+              const root = host.querySelector(c.tag);
+              for (const [k, v] of Object.entries(attrs)) root.setAttribute(k, v);
+              for (let n = 0; n < 3; n++) await new Promise((r) => setTimeout(r, 0)); // not rAF: WebKit runs none in a frame that is off screen
+              const o = host.getBoundingClientRect();
+              out.push([...host.querySelectorAll('*')].map((el, i) => {
+                const st = win.getComputedStyle(el), r = el.getBoundingClientRect();
+                return { at: `${JSON.stringify(attrs)} <${el.localName}>#${i}`, box: [r.left - o.left, r.top - o.top, r.width, r.height], padding: [st.paddingTop, st.paddingRight, st.paddingBottom, st.paddingLeft], border: [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth], radius: [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomRightRadius, st.borderBottomLeftRadius], gap: [st.rowGap, st.columnGap], fontSize: [st.fontSize], lineHeight: [st.lineHeight] };
+              }));
+            }
+            return out;
+          } finally { frame.remove(); }
+        };
+        const a = await measure(frames.with), b = await measure(frames.without);
+        const bad = [];
+        const same = (x, y) => (typeof x === 'number' ? Math.abs(x - y) <= 0.01 : x === y || (parseFloat(x) === parseFloat(x) && String(x).endsWith('px') && Math.abs(parseFloat(x) - parseFloat(y)) <= 0.01));
+        a.forEach((vs, v) => {
+          if (vs.length !== b[v].length) { bad.push(`${vs.length} elements with the tokens, ${b[v].length} without`); return; }
+          vs.forEach((e, i) => { for (const k of ['box', 'padding', 'border', 'radius', 'gap', 'fontSize', 'lineHeight']) e[k].forEach((x, j) => { if (!same(x, b[v][i][k][j])) bad.push(`${e.at} ${k}[${j}]: ${x} with the tokens, ${b[v][i][k][j]} without`); }); });
+        });
+        return bad.slice(0, 6).join('; ') + (bad.length > 6 ? `; and ${bad.length - 6} more` : '');
+      }, c);
+      check(!problem, `${name}: ${c.tag} without the tokens lays out as with them at 16px`, problem + ' (a fallback in the stylesheet or the manifest differs from the token at F = 16; see docs/model.md, "Fallbacks without the tokens")');
+    }
+    // Reduced motion stays with each component: with the preference on, a switch's track has no transition.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reduced = await page.evaluate(() => { const sw = document.createElement('ui-switch'); document.body.append(sw); const track = sw.querySelector('[data-part="track"]'); const out = track ? [getComputedStyle(track).transitionDuration, getComputedStyle(track, '::before').transitionDuration] : null; sw.remove(); return out; });
+    await page.emulateMedia({ reducedMotion: null });
+    check(reduced?.every((d) => d === '0s') === true, `${name}: ui-switch: its transition is 0s under prefers-reduced-motion`, `the track and its thumb have transition-duration ${JSON.stringify(reduced)}: the @media (prefers-reduced-motion: reduce) rule in kit/components/switch/switch.css is lost`);
     // Only Chromium lets the check force a garbage collection, so only it prints this line. 20 plain fields are the control group: if they survive, the GC call did not work.
     if (name === 'chromium') {
       const cdp = await context.newCDPSession(page);
@@ -357,7 +688,7 @@ if (!process.argv.includes('--static')) {
     iconsAsked = [];
     let cdp = name === 'chromium' ? await context.newCDPSession(page) : null;
     await page.goto(`${base}/demo/`);
-    await page.waitForFunction(() => customElements.get('ui-field'), null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => customElements.get('demo-rating'), null, { timeout: 15000 }).catch(() => {});
     const demo = await page.evaluate(async () => {
       const settled = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       await settled();
@@ -370,18 +701,75 @@ if (!process.argv.includes('--static')) {
         probe.remove();
         return { name: box.id || box.getAttribute('name') || box.getAttribute('aria-label') || box.localName, role: box.internals?.role ?? null, options: box.querySelectorAll(':scope > [data-part="list"] > ui-option').length, native: box.querySelectorAll('select').length, named, height: box.getBoundingClientRect().height, want };
       });
-      return { defined: !!customElements.get('ui-field'), selects };
+      const undefinedTags = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-') && !customElements.get(t)))];
+      return { defined: !!customElements.get('ui-field'), undefinedTags, tags: new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-'))).size, selects };
     });
-    check(demo.defined && !errors.length, `${name}: the demo loads with no error`, demo.defined ? errors.join(' | ') : 'ui-field is not defined on /demo/. ' + errors.join(' | '));
+    check(demo.defined && !demo.undefinedTags.length && !errors.length, `${name}: the demo loads with no error and defines every ui-* tag it holds (${demo.tags} tags)`, [!demo.defined && 'ui-field is not defined on /demo/', demo.undefinedTags.length && `not defined: ${demo.undefinedTags.join(', ')}: add the define import to demo/demo.js`, ...errors].filter(Boolean).join(' | '));
     const bad = demo.selects.flatMap((x) => [x.role !== 'combobox' && `${x.name}: role ${JSON.stringify(x.role)}, not combobox`, !x.options && `${x.name}: no ui-option in its list part`, x.native && `${x.name}: a native select inside`, !x.named && `${x.name}: no label text, aria-label or aria-labelledby`, x.height !== x.want && `${x.name}: ${x.height}px tall, a control is ${x.want}px`].filter(Boolean));
     check(demo.selects.length > 0 && !bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, demo.selects.length ? bad.join(' | ') : 'no ui-select found on the demo');
     await page.waitForFunction(() => [...document.querySelectorAll('ui-icon[name]')].every((i) => i.querySelector(':scope > svg[data-part="glyph"]')), null, { timeout: 5000 }).catch(() => {});
+    // Nothing changes on a page that does not load tokens/fonts.css: every role keeps the body stack, a number's text and a mono textarea the monospace fallback.
+    // The demo has no .t-display and no ui-textarea[mono]: a probe stands in for each that is missing, and is removed.
+    const faces = await page.evaluate(() => {
+      const of = (css) => { const p = document.createElement('span'); p.style.fontFamily = css; document.body.append(p); const v = getComputedStyle(p).fontFamily; p.remove(); return v; };
+      const probes = [];
+      const pick = (selector, make) => { let el = document.querySelector(selector); if (!el) { el = make(); document.body.append(el); probes.push(el); } return el; };
+      const span = (cls) => () => { const e = document.createElement('span'); e.className = 'ty ' + cls; return e; };
+      const els = [
+        ['.t-display', pick('.t-display', span('t-display')), 'body'],
+        ['.t-heading', pick('.t-heading', span('t-heading')), 'body'],
+        ['.t-subheading', pick('.t-subheading', span('t-subheading')), 'body'],
+        ['.t-kicker', pick('.t-kicker', span('t-kicker')), 'body'],
+        ['a ui-number text part', document.querySelector('ui-number > [data-part="text"]'), 'mono'],
+        ['a ui-textarea[mono]', pick('ui-textarea[mono]', () => { const e = document.createElement('ui-textarea'); e.setAttribute('mono', ''); e.setAttribute('aria-label', 'probe'); return e; }), 'mono'],
+      ];
+      const out = { body: of('var(--font-body)'), mono: of('ui-monospace, Menlo, monospace'), found: els.map(([what, el, want]) => [what, el ? getComputedStyle(el).fontFamily : null, want]) };
+      probes.forEach((e) => e.remove());
+      return out;
+    });
+    const faceProblems = faces.found.map(([what, got, want]) => [what, got, faces[want]]).filter(([, got, want]) => got === null || got !== want).map(([what, got, want]) => `${what} is ${got}, expected ${want}`);
+    // The page base: reset.css is linked, so the root has the paper, the body face and the body line. Each is compared with the token read on the page.
+    const pageBase = await page.evaluate(() => {
+      const of = (css, prop, host = document.body) => { const p = document.createElement('span'); p.style[prop] = css; host.append(p); const v = getComputedStyle(p)[prop]; p.remove(); return v; };
+      const root = getComputedStyle(document.documentElement), body = getComputedStyle(document.body);
+      return { paper: [root.backgroundColor, of('var(--color-paper)', 'backgroundColor')], line: [body.lineHeight, of('var(--line-body)', 'lineHeight')], family: [root.fontFamily, of('var(--font-body)', 'fontFamily')] };
+    });
+    const baseProblems = Object.entries(pageBase).filter(([, [got, want]]) => !got || got !== want).map(([what, [got, want]]) => `${what}: ${got}, expected ${want}`);
+    check(!baseProblems.length, `${name}: the demo has the page base: the root background is the paper, its font the body face, the body line height the body line`, baseProblems.join(' | ') + '. The page must link tokens/reset.css after the token files');
+    check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, --font-display must default to the body face, and --font-mono must be declared nowhere but tokens/fonts.css');
     const demoInputs = await inputsOf(page, cdp);
     const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));
     const pinned = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@phosphor-icons\/core@\d+\.\d+\.\d+\/assets\/regular\/([a-z0-9-]+)\.svg$/;
     const wanted = [...new Set(icons.map((i) => i.name))], got = iconsAsked.map((u) => pinned.exec(u)?.[1] ?? u);
     const iconProblems = [!wanted.length && 'the demo has no ui-icon', !same(got, wanted) && 'asked and on the page differ. ' + diff(got, wanted), icons.some((i) => !i.drawn) && 'not drawn: ' + icons.filter((i) => !i.drawn).map((i) => i.name).join(', ')].filter(Boolean);
     check(!iconProblems.length, `${name}: the demo loads each icon once, by name, from the pinned Phosphor source (${wanted.length} names)`, iconProblems.join(' | '));
+    // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
+    {
+      const built = await context.newPage();
+      const builtErrors = [];
+      built.on('pageerror', (e) => builtErrors.push(e.message));
+      built.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) builtErrors.push(m.text()); });
+      const requested = [];
+      built.on('request', (r) => { if (/^https?:/.test(r.url()) && !/^https:\/\/cdn\.jsdelivr\.net\//.test(r.url()) && r.url() !== `${base}/demo/dist/demo.html`) requested.push(r.url()); });
+      await built.goto(`${base}/demo/dist/demo.html`);
+      await built.waitForFunction(() => customElements.get('demo-rating'), null, { timeout: 15000 }).catch(() => {});
+      const b = await built.evaluate(async () => {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const tags = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-')))];
+        const scope = document.createElement('div');
+        scope.style.fontSize = '14px';
+        const button = document.createElement('ui-button');
+        button.textContent = 'Probe';
+        scope.append(button);
+        document.body.append(scope);
+        const height = button.getBoundingClientRect().height;
+        scope.remove();
+        return { tags: tags.length, undefinedTags: tags.filter((t) => !customElements.get(t)), height, links: document.querySelectorAll('link[rel="stylesheet"]').length, scripts: document.querySelectorAll('script[src]').length };
+      });
+      const builtProblems = [b.undefinedTags.length && `not defined: ${b.undefinedTags.join(', ')}`, b.height !== 30 && `a ui-button is ${b.height}px tall at 14px text, expected 30`, b.links && `${b.links} stylesheet links left`, b.scripts && `${b.scripts} script with a src left`, requested.length && `requested: ${requested.join(', ')}`, ...builtErrors].filter(Boolean);
+      check(!builtProblems.length && b.tags > 0, `${name}: demo/dist/demo.html loads with no error, defines every ui-* tag it holds (${b.tags} tags), and a ui-button is 30px tall at 14px text`, builtProblems.join(' | ') + '. Run `npm run build`; look at demoHtml() in scripts/lib.mjs: every stylesheet and the script must be inlined');
+      await built.close();
+    }
     // A real drag on the demo's size slider resizes its scope: the opposite state first (14px text, a 30px control), then the drag.
     const demoSize = () => page.evaluate(() => { const s = document.getElementById('size'), sc = document.getElementById('scope'), b = sc?.querySelector('ui-button'); return { value: s ? s.value : null, font: sc ? sc.style.fontSize : null, height: b ? b.getBoundingClientRect().height : null, out: document.getElementById('size-out')?.textContent ?? null }; });
     let dragged = null, dragError = '';

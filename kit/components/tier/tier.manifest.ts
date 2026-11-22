@@ -23,6 +23,7 @@ export default defineComponent({
   consumes: [],
   tokens: [],
   colors: [],
+  properties: [],
   a11y: { role: null, name: "None.", keys: [] },
   example: "<ui-tier tier=\"content\"><ui-card heading=\"Invite by link\"></ui-card></ui-tier>",
   notes: [],

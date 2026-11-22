@@ -1,13 +1,13 @@
 /* <ui-stack>: a column or a row with one of the system's gaps.
-   Source of this component's look. Contract: stack.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: stack.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-stack { display: flex; flex-direction: column; gap: var(--group-gap); min-width: 0; }
+  ui-stack { --stack-gap: var(--group-gap, 1.1875em); display: flex; flex-direction: column; gap: var(--stack-gap); min-width: 0; }
   ui-stack[hidden] { display: none !important; }
-  ui-stack[row] { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
-  ui-stack[gap="field"] { gap: var(--field-gap); }
-  ui-stack[gap="row"] { gap: var(--row-gap); }
-  ui-stack[gap="surface"] { gap: var(--surface-padding); }
-  ui-stack[gap="section"] { gap: var(--section-gap); }
-  ui-stack[gap="page"] { gap: var(--page-margin); }
+  ui-stack[row] { --stack-gap: var(--row-gap, 0.875em); flex-direction: row; flex-wrap: wrap; align-items: center; }
+  ui-stack[gap="field"] { --stack-gap: var(--field-gap, 0.4375em); }
+  ui-stack[gap="row"] { --stack-gap: var(--row-gap, 0.875em); }
+  ui-stack[gap="surface"] { --stack-gap: var(--surface-padding, 1.5em); }
+  ui-stack[gap="section"] { --stack-gap: var(--section-gap, 1.5em); }
+  ui-stack[gap="page"] { --stack-gap: var(--page-margin, 2.375em); }
 }

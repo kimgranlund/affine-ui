@@ -9,7 +9,7 @@
  * type="submit" keeps a hidden native submit button as a part, so the form has a default button for Enter in a
  * text field and a real submitter.
  */
-import { UIFormElement, define } from '../../core/index.js';
+import { UIFormElement } from '../../core/form.js';
 import { press, tabStop } from '../shared.js';
 
 export class UIButton extends UIFormElement {
@@ -54,4 +54,3 @@ export class UIButton extends UIFormElement {
     });
   }
 }
-define('ui-button', UIButton);

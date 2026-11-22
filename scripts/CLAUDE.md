@@ -3,7 +3,7 @@
 ```
 build.mjs   writes every generated file
 check.mjs   says whether the repo is sound
-serve.mjs   a static server for the demo, the tests and the jig
+serve.mjs   a static server for the demo, the tests and the jig; it also builds `/kit/test/kit.iife.js` (every define file, bundled in memory once per server, on the first request) for `kit/test/parse.html`
 lib.mjs     how the generated files are made; build and check share it, so they cannot disagree
 ```
 
@@ -11,20 +11,30 @@ lib.mjs     how the generated files are made; build and check share it, so they 
 
 | Command | Does | Exit |
 |---|---|---|
-| `npm run build` | `tokens/tokens.css`, `kit/kit.css`, `kit/dist/affine-ui.min.js`, `jig/dist/jig.html` | 0, or throws |
+| `npm run build` | `tokens/tokens.geometry.css`, `tokens/tokens.color.css`, `tokens/tokens.motion.css`, `jig/dist/jig.html`, `demo/dist/demo.html` | 0, or throws |
 | `npm run check` | All checks below | 0 passed · 1 a check failed · 2 could not run |
 | `npm run check:static` | The same without the browser checks | as above |
 | `npm run serve [port]` | Serves the repo root | — |
 
 What `check` covers, in order:
 
-1. **tokens**: the registry lists every group; each manifest's constants, defaults and formulas equal its stylesheet; `tokens.css` is current.
-2. **kit**: the registry lists every component; each manifest's tag equals its class and its tokens and colours equal its stylesheet; no shadow root, slot or token in a class; no `px` literal above 2; the signals tests.
-3. **generated**: `kit/kit.css`, `kit/dist` and `jig/dist` equal a fresh build.
+1. **tokens**: the registry lists every group; each manifest's constants, defaults and formulas equal its stylesheet; `tokens.geometry.css`, `tokens.color.css` and `tokens.motion.css` are current; each of those three and `reset.css` loads alone (a `var()` without a fallback names a property of its own file, a colour fallback is the manifest's).
+2. **kit**: the registry lists every component; each manifest's tag, tokens and colours equal its class, define file and stylesheet; no shadow root, slot or token in a class; no `px` above 2; the signals tests.
+   Every component, `properties` empty or not, keeps these on its stylesheet and its base's (comments stripped; one `var()` parser: any case, white space or a line break after `var(` and around the name): the property names equal those declared or read; each default equals the bare-tag declaration (or each fallback).
+   A token is read only in a custom-property declaration, with a fallback (a constant's equals its manifest default, a colour's its note, the focus ring's its default with named colours; `--font-mono` needs one), with no exception; an `em` is a token's fallback or a listed default.
+   `properties: []` passes only if no stylesheet of the component reads a token (`ui-tier`); else the line fails and names the file that holds the read. The headless line runs for every component with properties.
+   No barrel: no `index.js` or `index.mjs` under `kit/`, and nothing under `kit`, `demo`, `jig`, `scripts` or `tokens` imports one or a bare `components/` or `core/`, by any specifier.
+   Layers, lowest first: `tokens`, `kit/core`, `kit/components`, `kit/recipes` and `kit/blocks` (one layer), `kit/shells`, then pages (`demo`, `jig`, `kit/test`, not read). esbuild reads each `.js`, `.mjs` or `.ts` in a layer (a `.ts` value import counts, `import type` does not). Every specifier, dots settled, must land in its own layer or lower, or in listed `kit/manifest.ts`, which imports no layer; else red. `kit/(blocks|shells)/<x>/components/`: only from inside `<x>`.
+   `package.json` has the `./core/*` and `./components/*` exports; `exports` and `sideEffects` name files that exist; `sideEffects` reaches every define file and no class file.
+3. **generated**: `jig/dist` and `demo/dist` equal a fresh build (a stale file prints `<file> is current` as FAIL; `<file> builds` fails only when the build throws); the jig's bundle (esbuild's metafile, not the text of `jig/kit.js`) holds the define file of every `ui-*` tag `jig/jig.src.html` uses and exports `registerIcons`, and the same list picks the CSS the jig inlines, so a comment or a dead import counts for nothing.
 4. **agents**: `.claude/agents` holds planner, builder and reviewer; each has front matter, the right tools (planner and reviewer cannot edit) and a report block; the reviewer is pinned to a model other than the builder's; the build-loop skill names all three; every file and `npm run` script they name exists.
 5. **entry files**: every `CLAUDE.md`, agent and skill file is inside the budget the root `CLAUDE.md` states (non-blank lines per file, words per line).
 6. **browser** (each engine Playwright has; the icon lines print here too, under no header of their own): the kit suite, every manifest's props and defaults against the live class, then the demo and the jig.
-   The demo loads with no error, each of its `ui-select` is named and one control tall, and it loads each icon once, by name, from the pinned Phosphor source. The check answers icon requests itself and never reaches the network.
+   Without `tokens/fonts.css` the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a `ui-textarea[mono]` (a probe stands in for the two it lacks). The static line "fonts.css changes nothing unless loaded" says no token file declares `--font-mono`, `--font-display` defaults to the body face, and only `fonts.css` reads it.
+   Each component with `properties` has one line per engine, "`ui-<id>` without the tokens lays out as with them at 16px": its manifest `example`, and again with each enum value and boolean on its root, in a frame with the token files and one with the component's CSS alone, both at 16px.
+   Every box, padding, border, radius, gap, font size and line height agrees within 0.01px. It needs no edit when a component gains `properties`.
+   The demo loads with no error and every `ui-*` tag on it is defined, each of its `ui-select` is named and one control tall, and it loads each icon once, by name, from the pinned Phosphor source. The check answers icon requests itself and never reaches the network.
+   `demo/dist/demo.html` loads with no error from one file (no link, no `src`, no request but the icons), defines every `ui-*` tag it holds, and a `ui-button` is 30px tall at 14px text.
    The jig loads with no error, asks the network for no icon, has its markers, and keeps `data-jig-constant` on `ui-number`.
    It starts with an empty change set and a stamped base hash, makes one change on ArrowUp, and refuses a foreign base.
    It resolves its tokens on every scope, has a canvas button 30px tall at 14px text, and has no failing rule at 10, 14 and 22px.
@@ -36,12 +46,14 @@ What `check` covers, in order:
    Every `ui-input`, `ui-number`, `ui-textarea`, `ui-slider` and `ui-select` exposes one named textbox, spinbutton, slider or combobox. A name that comes only from `title` fails. Chromium reads a slider's and a select's role from the browser's accessibility tree; Firefox and WebKit give a page driver none, so the element is read there.
    A mouse press 4px above the bottom edge of the first jig `ui-textarea` that is visible and not in an off-screen panel (it may need scrolling to) has focus in its text part while the button is held and after; it fails, with a message, when the jig has none, or none on screen.
    Undo with a dial focused fails with a message, not a crash, if no `data-jig-constant` exists. Each slider line's failure says what it expected and what to look at.
+   One line sets `prefers-reduced-motion: reduce` and fails if a `ui-switch`'s track or thumb still has a transition (reduced motion stays in each component's stylesheet).
    The size table line clicks the Sizes tab, then a row's button, with real clicks.
    The kit suite has a hard bound of 60s per engine (a normal run takes 7 to 9s, measured on a busy machine). It covers goto, the wait and every call on the suite page: hung before load, in a test or after, past it is `FAIL <engine>: kit suite timed out`, the browser is closed (the close is bounded too), the other engines run, exit 1.
    The demo and the jig share a bound of 180s per engine: `FAIL <engine>: the demo and the jig timed out`.
    A call that throws in either part (a demo that never loads fails `goto` at 30s) is one `FAIL <engine>: kit suite failed: ...` or `the demo and the jig failed: ...`, with the error's first line; `bounded` catches every call not caught where it is made, the browser is closed and the other engines run.
    The kit part's own `goto`, wait and `jsonValue` are caught where they are made: a throw there is not one `kit suite failed` line: it prints a `kit suite finished` FAIL and then others, and the error's text can be lost.
-   The kit suite page has `window.drive(steps)`: trusted `{type}`, `{press}`, `{down|move|up|click: [x, y]}` and `{release: true}`, which lets up a button still held; the suite sends it before each test. Only Chromium has one extra line (a removed `ui-field` is collected): only it lets `check` force a garbage collection.
+   The kit suite page also has `window.fontsAsked()`: the Google Fonts stylesheet requests so far (any scheme; answered empty, font files refused). The fonts test asserts the pinned URL once, six faces with `fonts.css`, and a page's own `--font-mono` kept without it.
+The kit suite page has `window.drive(steps)`: trusted `{type}`, `{press}`, `{down|move|up|click: [x, y]}` and `{release: true}`, which lets up a button still held; the suite sends it before each test. Only Chromium has one extra line (a removed `ui-field` is collected): only it lets `check` force a garbage collection.
 
 Read every line: `skip` means an engine was not installed, so that engine is unverified.
 
@@ -53,3 +65,4 @@ Read every line: `skip` means an engine was not installed, so that engine is unv
 - When you add a check or a test, break what it guards once, run it, see it fail, then restore: one that cannot fail hides the bug it was written for.
 - `lib.mjs` parses the token stylesheets by their shape (see `tokens/CLAUDE.md`). If you change that shape, change `sections()` with it.
 - The full jig contract checker lives in the design plugin's ui-kit-inspector skill, outside this repo. `check.mjs` covers the same ground more briefly.
+- When a check finds something in source text (an import, a `var()`, a link), parse it or strip comments first, and prove a commented-out, a spaced and an upper-case form each go red, because the browser reads forms a pattern misses and the pattern counts code that never runs.

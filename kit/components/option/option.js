@@ -9,7 +9,8 @@
  * Its value is the value attribute or property; with neither it is its text (trimmed, whitespace collapsed), as a native
  * option's is, and follows the text. To give it an empty value, write value="" (or set the property to '').
  */
-import { UIElement, define, signal } from '../../core/index.js';
+import { UIElement } from '../../core/element.js';
+import { signal } from '../../core/signals.js';
 import { SelectContext } from '../select/select.js';
 
 let serial = 0;
@@ -53,4 +54,3 @@ export class UIOption extends UIElement {
     this.effect(() => () => watch.disconnect());
   }
 }
-define('ui-option', UIOption);

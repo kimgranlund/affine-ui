@@ -2,8 +2,8 @@
 /**
  * signals.js: the reactive kernel. It imports nothing.
  *
- * Surface: signal, computed, effect, scope, untracked, settled, isSignal.
- * Taken unchanged from the kit of the design plugin's ui-frameworks skill, where it is tested (rules K1 to K11).
+ * Surface: signal, computed, effect, scope, untracked, settled, scheduled, isSignal.
+ * Taken from the kit of the design plugin's ui-frameworks skill, where it is tested (rules K1 to K11), with `scheduled` added.
  *
  * - A signal is read and written through .value, and read without subscribing through .peek().
  * - A computed is lazy and cached: it recomputes only when a source really changed.
@@ -259,6 +259,9 @@ export function untracked(fn) {
 
 /** Resolves once the effects that are waiting have run. @returns {Promise<void>} */
 export const settled = () => pending ?? Promise.resolve();
+
+/** Whether an effect flush is queued: effects are waiting to run. @returns {boolean} */
+export const scheduled = () => pending !== null;
 
 /** True for a signal or a computed. @param {unknown} v @returns {v is Signal<unknown>} */
 export const isSignal = (v) => typeof v === 'object' && v !== null && '_n' in v && 'peek' in v;

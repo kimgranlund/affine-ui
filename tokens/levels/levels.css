@@ -1,5 +1,5 @@
 /* Container levels: The spacing of each level above a control: field, group, surface, region, page.
-   Source of truth for this group. Manifest: levels.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+   Source of truth for this group. Manifest: levels.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   --field-gap-factor: 1;  /* x M: label to control, control to help */
   --group-gap-factor: 0.5;  /* x H: between fields */

@@ -57,7 +57,7 @@
  * One MutationObserver per root node (the document, or a shadow root) follows the labels for every text control in it; a control that moves
  * to another root, in one task or with moveBefore, joins that root's and names itself again from the labels there.
  */
-import { UIFormElement } from '../../core/index.js';
+import { UIFormElement } from '../../core/form.js';
 import { tabStop } from '../shared.js';
 
 /** Attributes copied from the element to the part. */

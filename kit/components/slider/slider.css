@@ -1,15 +1,18 @@
 /* <ui-slider>: a thick track that breaks around a tall pill thumb, both drawn by the element.
-   Source of this component's look. Contract: slider.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: slider.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* --pn is the value as a share of the range; slider.js keeps it on the element. The thumb's centre is at tw/2 + share × (100% − tw). */
 @layer kit {
-  ui-slider { position: relative; box-sizing: border-box; display: inline-block; width: 12em; min-width: 0; height: var(--control-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
-    --tw: var(--text-edge); --th: calc(var(--margin) + var(--border));
+  ui-slider { --slider-width: 12em; --slider-height: var(--control-height, 2.375em); --slider-thumb-width: var(--text-edge, 0.875em); --slider-track-height: calc(var(--margin, 0.4375em) + var(--border, 1px));
+    --slider-fill: var(--color-ink, black); --slider-track-bg: var(--color-track, lightgray); --slider-thumb-height: var(--slot, 1.5em); --slider-thumb-radius: var(--margin, 0.4375em); --slider-thumb-bg: var(--color-ink, black);
+    --slider-focus-ring: var(--focus-ring, 2px solid teal); --slider-focus-radius: var(--control-radius, 0.625em);
+    position: relative; box-sizing: border-box; display: inline-block; width: var(--slider-width); min-width: 0; height: var(--slider-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+    --tw: var(--slider-thumb-width); --th: var(--slider-track-height);
     --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw))); }
   ui-slider[hidden] { display: none !important; }
-  ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--control-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
-    background: linear-gradient(to right, var(--color-ink) 0, var(--color-ink) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--color-track) calc(var(--at) + var(--tw)), var(--color-track) 100%); }
-  ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--control-height) - var(--slot)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--slot); border-radius: var(--margin); background: var(--color-ink); pointer-events: none; }
-  ui-slider:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--control-radius); }
+  ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
+    background: linear-gradient(to right, var(--slider-fill) 0, var(--slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--slider-track-bg) calc(var(--at) + var(--tw)), var(--slider-track-bg) 100%); }
+  ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--slider-height) - var(--slider-thumb-height)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--slider-thumb-height); border-radius: var(--slider-thumb-radius); background: var(--slider-thumb-bg); pointer-events: none; }
+  ui-slider:focus-visible { outline: var(--slider-focus-ring); outline-offset: 2px; border-radius: var(--slider-focus-radius); }
   ui-slider:state(disabled) { opacity: 0.45; cursor: default; }
 }

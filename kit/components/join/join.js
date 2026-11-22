@@ -4,7 +4,6 @@
  * Joined controls: they overlap by the border, and only the outer corners keep the control radius.
  * It is styled by join.css alone.
  */
-import { UIElement, define } from '../../core/index.js';
+import { UIElement } from '../../core/element.js';
 
 export class UIJoin extends UIElement {}
-define('ui-join', UIJoin);

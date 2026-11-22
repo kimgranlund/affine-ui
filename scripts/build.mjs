@@ -1,13 +1,11 @@
-// Writes every generated file: tokens/tokens.css, kit/kit.css, kit/dist/affine-ui.min.js, jig/dist/jig.html.
+// Writes every generated file: tokens/tokens.geometry.css, tokens/tokens.color.css, tokens/tokens.motion.css, jig/dist/jig.html, demo/dist/demo.html.
 // node scripts/build.mjs
 import { mkdir, writeFile } from 'node:fs/promises';
-import { at, tokensCss, kitCss, kitBundle, jigHtml } from './lib.mjs';
+import { at, tokenFile, jigHtml, demoHtml } from './lib.mjs';
 
-await writeFile(at('tokens/tokens.css'), await tokensCss());
-await writeFile(at('kit/kit.css'), await kitCss());
-const kit = await kitBundle();
-await mkdir(at('kit/dist'), { recursive: true });
-await writeFile(at('kit/dist/affine-ui.min.js'), kit + '\n');
+for (const kind of ['geometry', 'color', 'motion']) await writeFile(at(`tokens/tokens.${kind}.css`), await tokenFile(kind));
 await mkdir(at('jig/dist'), { recursive: true });
-await writeFile(at('jig/dist/jig.html'), await jigHtml(kit));
-console.log(`built  tokens/tokens.css  kit/kit.css  kit/dist/affine-ui.min.js (${(kit.length / 1024).toFixed(1)} kB)  jig/dist/jig.html`);
+await writeFile(at('jig/dist/jig.html'), await jigHtml());
+await mkdir(at('demo/dist'), { recursive: true });
+await writeFile(at('demo/dist/demo.html'), await demoHtml());
+console.log(`built  tokens/tokens.geometry.css  tokens/tokens.color.css  tokens/tokens.motion.css  jig/dist/jig.html  demo/dist/demo.html`);

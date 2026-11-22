@@ -3,6 +3,7 @@
 A live panel that tunes the system's constants against the real components, and hands back a change set.
 
 ```
+kit.js           SOURCE. The define file of each ui-* tag the jig uses, and `registerIcons`. Add one here when the markup gains a tag; `check` fails on a missing one.
 jig.src.html     SOURCE. Markup, styles and script, with seven marks the build fills.
 dist/jig.html    GENERATED single file: this is what gets published. Never edit.
 ```
@@ -13,7 +14,7 @@ The build (`scripts/build.mjs`) fills these, four rows for seven marks:
 |---|---|
 | `/*TOKENS:host*/` | The geometry groups from `tokens/`, scoped to `.host`. The dials write inline styles on `.host`, which override these. |
 | `/*TOKENS:panel*/` | The same tokens scoped to `.jig, .tool`, so the panel is built from the system but the dials never move it. |
-| `/*KIT*/`, `/*KITCSS*/` | `kit/dist/affine-ui.min.js` and `kit/kit.css` |
+| `/*KIT*/`, `/*KITCSS*/` | `jig/kit.js` bundled in memory (`window.AffineUI`), and the stylesheets of the components it imports |
 | `__TOKENS_SHA__`, `__VERSION__`, `/*HOMES*/{}` | The hash of the host tokens, the package version, and which file declares each constant |
 
 So the jig has no token values and no component code of its own. If it looks wrong, the fix is almost always in `tokens/` or `kit/`.

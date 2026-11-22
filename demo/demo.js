@@ -1,6 +1,26 @@
 // The demo's own code: two components grown from the foundation, and the page wiring.
-import { UIElement, UIFormElement, define, html, repeat } from '../kit/core/index.js';
-import { TierContext } from '../kit/components/index.js';
+import { UIElement, define } from '../kit/core/element.js';
+import { UIFormElement } from '../kit/core/form.js';
+import { html, repeat } from '../kit/core/html.js';
+import '../kit/components/icon/icon.define.js';
+import '../kit/components/button/button.define.js';
+import '../kit/components/field/field.define.js';
+import '../kit/components/field-group/field-group.define.js';
+import '../kit/components/input/input.define.js';
+import '../kit/components/select/select.define.js';
+import '../kit/components/option/option.define.js';
+import '../kit/components/number/number.define.js';
+import '../kit/components/textarea/textarea.define.js';
+import '../kit/components/slider/slider.define.js';
+import '../kit/components/checkbox/checkbox.define.js';
+import '../kit/components/switch/switch.define.js';
+import '../kit/components/radio-group/radio-group.define.js';
+import '../kit/components/radio/radio.define.js';
+import '../kit/components/stack/stack.define.js';
+import '../kit/components/card/card.define.js';
+import '../kit/components/join/join.define.js';
+import '../kit/components/tier/tier.define.js';
+import { TierContext } from '../kit/components/tier/tier.js';
 
 /* A component from UIElement: a template and a consumed context. Its look is in index.html: plain CSS on the tag. */
 class DemoTierNote extends UIElement {

@@ -1,5 +1,5 @@
 /* Small controls: Marks (checkbox, radio, switch) and a control nested in another control's slot.
-   Source of truth for this group. Manifest: small.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+   Source of truth for this group. Manifest: small.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   --mark-step: 2px;  /* a checkbox, radio or switch is the body size plus this */
   --mark-corner: 0.25;  /* checkbox corner as a share of the mark */

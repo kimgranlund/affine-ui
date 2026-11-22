@@ -7,14 +7,19 @@ registry.ts                every group, in load order
 manifest.ts                the shape of a group manifest
 <group>/<group>.css        SOURCE: the group's constants and derived tokens
 <group>/<group>.manifest.ts   the group's contract: each token, its formula, its line in F, its rules
-tokens.css                 GENERATED: every group concatenated. Never edit.
+tokens.geometry.css        GENERATED: every group but color and motion. Never edit.
+tokens.color.css           GENERATED: the color group. Never edit.
+tokens.motion.css          GENERATED: the motion group. Never edit.
+reset.css                  SOURCE: the page base (font, background, colour, body line height); loads alone
+fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono from Google Fonts and wires type roles to them
 ```
 
-Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `color`. The geometry is explained in `docs/model.md`.
+Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `color`, `motion`. The geometry is explained in `docs/model.md`.
 
 ## Consume
 
-- A page links `tokens/tokens.css` once, and `kit/kit.css` for the components. They then work anywhere on it.
+- A page links `tokens.geometry.css`, `tokens.color.css`, `tokens.motion.css` and `reset.css`, in that order, and each component's CSS file (see `kit/CLAUDE.md`). They then work anywhere on it. Each token file loads alone: every `var()` in them has a fallback or names a property of its own file. A colour fallback is the name in the colour manifest's `note`.
+- **Faces:** link `tokens/fonts.css` after the token files for display headings and kickers in their own faces. Without it nothing changes, even with a page's own `--font-mono` (declared in no token file). With it: Inter is imported, display, heading and subheading take Inter Tight, Display takes weight 800 (`type-roles.css` keeps 600), the kicker, number text and mono textarea take IBM Plex Mono. Only it reads `--font-display`.
 - **Resize a region:** give an element the class `scope` and a font size. Every derived token re-resolves for it.
 - **Set a kind of page:** wrap it in `<ui-tier tier="content">` (or `brand`), or add `class="scope tier-content"`.
 - **Read derived tokens only** (`--control-height`, `--slot`, `--margin`, `--inset`, `--gutter`, `--control-radius`, `--surface-padding`, …). Never a constant (`--slot-slope`), and never a length literal.
@@ -45,11 +50,11 @@ A group stylesheet has exactly this shape, and `scripts/lib.mjs` parses it, so k
 
 **Add a derived token:** add it to the derived block and to `derived` in the manifest with its `formula` copied exactly. Give `line` when it is a single line in F.
 
-**Add a group:** make `tokens/<id>/<id>.css` and `<id>.manifest.ts` (copy `radius/`, the smallest), then add it to `registry.ts`.
+**Add a group:** make `tokens/<id>/<id>.css` and `<id>.manifest.ts` (copy `radius/`, the smallest geometry group), then add it to `registry.ts`. It lands in `tokens.geometry.css` unless it is `color` or `motion`, which have their own files (`tokenFile` in `scripts/lib.mjs`).
 
 Rules for a new value:
 - A token is a line `a·F + b`. It is whole at every whole font size exactly when `a` and `b` are integers. Check the two numbers; do not sample sizes.
 - A rule comparing two lines holds across the range when it holds at both ends (10px and 22px). A floor or cap adds the size where it starts.
 - **No token-driven `line-height` on an element that declares `--F`** (the root, `.scope`, `ui-tier`). Firefox reads `line-height: var(--line-body)` there as a cycle through the registered `--F` and voids the tokens that line height reads, and everything built on them. Put it on `body` or on the children. A literal or an `em` value is fine.
 - A constant the jig should tune also needs a dial: see `jig/CLAUDE.md`.
-- `color` is not geometry. It is left out of the jig build, and its contrast is not machine-checked yet.
+- `color` and `motion` are not geometry. Both are left out of the jig build; colour contrast is not machine-checked yet. Reduced motion stays in each component's stylesheet.

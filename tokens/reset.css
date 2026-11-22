@@ -1,0 +1,4 @@
+/* The page base. Loadable alone: every token has a fallback. */
+:root { font-family: var(--font-body, system-ui, sans-serif); background: var(--color-paper, whitesmoke); color: var(--color-ink, black); }
+/* On body, not the root: an element that declares --F cannot take its line height from a token (Firefox reads it as a cycle and voids the tokens). */
+body { line-height: var(--line-body, 1.5em); }

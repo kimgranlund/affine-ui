@@ -1,5 +1,5 @@
 /* <ui-tier>: a block; its text size and space come from tokens/tiers.
-   Source of this component's look. Contract: tier.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: tier.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-tier { display: block; }
