@@ -132,41 +132,8 @@ function fallbackProblem(v) {
   if (constantDefault.has(v.name) && !v.name.startsWith('--font-') && v.fallback !== squash(constantDefault.get(v.name))) return `${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`;
   return null;
 }
-/** The problems of one component's stylesheets (its base's file too; `files` are the texts, comments stripped) against its manifest's `properties`, which may be empty. */
-function propertyProblems(c, files) {
-  const problems = [];
-  const rules = files.flatMap(cssRules);
-  const bare = rules.filter((r) => r.selector === c.tag);
-  const longer = list.filter((o) => o.id.startsWith(c.id + '-')).map((o) => `--${o.id}-`);
-  const mine = (n) => n.startsWith(`--${c.id}-`) && !allTokens.has(n) && !longer.some((p) => n.startsWith(p));
-  const declaredNames = new Set(), readNames = new Set(), reads = [];
-  for (const r of rules) for (const [name, value] of r.decls) {
-    if (mine(name)) declaredNames.add(name);
-    for (const v of varCalls(value)) { if (mine(v.name)) readNames.add(v.name); if (isTokenRead(v.name)) reads.push({ ...v, decl: name, value }); }
-  }
-  const sheetNames = new Set([...declaredNames, ...readNames]);
-  if (!same([...sheetNames], c.properties.map((p) => p.name))) problems.push('properties: ' + diff([...sheetNames], c.properties.map((p) => p.name)) + ' (first: the stylesheet; second: the manifest)');
-  for (const p of c.properties) {
-    const onTag = bare.flatMap((r) => r.decls).filter(([n]) => n === p.name).map(([, v]) => v);
-    if (onTag.length) { if (onTag.some((v) => v !== squash(p.default))) problems.push(`${p.name} is ${onTag.join(' / ')} on ${c.tag}, the manifest default is ${p.default}`); }
-    else if (declaredNames.has(p.name)) problems.push(`${p.name} is declared, but not on the bare ${c.tag} rule: declare its default there`);
-    else for (const r of rules) for (const [, value] of r.decls) for (const v of varCalls(value)) if (v.name === p.name && v.fallback !== squash(p.default)) problems.push(`${p.name} is read with fallback ${v.fallback ?? 'none'}, the manifest default is ${p.default}`);
-  }
-  for (const v of reads) {
-    if (!v.decl.startsWith('--')) problems.push(`${v.text} sits in \`${v.decl}\`: read a token only in a custom-property declaration, and read the property in the rule`);
-    const bad = fallbackProblem(v);
-    if (bad) problems.push(bad);
-  }
-  for (const r of rules) for (const [name, value] of r.decls) {
-    let rest = value;
-    for (const v of varCalls(value)) if (isTokenRead(v.name)) rest = rest.replace(v.text, 'V');
-    if (!/(?<![\w-])\d*\.?\d+em\b/.test(rest)) continue;
-    if (!(name.startsWith('--') && c.properties.some((p) => p.name === name && squash(p.default) === value))) problems.push(`\`${name}: ${value}\` holds an em outside a token's fallback: a length reads a token, with its fallback`);
-  }
-  return problems;
-}
 
-// ---- the token block (docs/component-tokens.md): a stylesheet holding `/* tokens */` keeps these rules, in place of propertyProblems ----
+// ---- the token block (kit/CLAUDE.md, Properties; docs/decisions.md D25): every stylesheet of a component with properties holds `/* tokens */` and keeps these rules ----
 const channels = new Set(['--pn', '--rows', '--popup-x', '--popup-y', '--popup-width', '--popup-space', '--radius-start', '--radius-end', '--tw', '--th', '--at']);
 const lookProps = new Set(['color', 'background', 'background-color', 'border-color', 'outline', 'outline-offset', 'opacity', 'font-weight', 'font-size', 'font-family', 'line-height', 'letter-spacing', 'text-transform', 'border-radius']);
 const emIn = (value) => /(?<![\w-])\d*\.?\d+em\b/.test(value);
@@ -268,7 +235,7 @@ for (const c of list) {
   for (const m of (source + styles).matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
   if (!Array.isArray(c.properties)) problems.push('the manifest has no `properties` field: list the component\'s own properties, an empty list if its stylesheet reads no token');
   else if (!c.properties.length) for (const f of files) { const reads = [...new Set(varCalls(f.text).map((v) => v.name).filter(isTokenRead))]; if (reads.length) problems.push(`${f.file.split('/').pop()} reads tokens (${reads.join(', ')}) and the manifest lists no properties: list them`); }
-  if (Array.isArray(c.properties) && !marked) problems.push(...propertyProblems(c, files.map((f) => f.text)));
+  if (Array.isArray(c.properties) && c.properties.length && !marked) problems.push(`${c.css} has no \`/* tokens */\` block: a component that lists properties opens its stylesheet with one (kit/CLAUDE.md, Properties)`);
   check(!problems.length, `kit/${c.id}: the manifest matches ${c.file} and ${c.css}`, problems.join('; '));
   if (marked && Array.isArray(c.properties)) {
     const raws = files.map((f) => ({ file: f.file, raw: f.raw }));
@@ -1184,7 +1151,7 @@ if (!process.argv.includes('--static')) {
             const now = () => performance.now();
             const paint = await import('/kit/test/cases.js'), icon = await import('/kit/components/icon/icon.js');
             icon.registerIcons(paint.standIns([c])); icon.setIconSource(null);
-            const settle = async (host) => { await Promise.all([...host.querySelectorAll('*')].map((e) => e.settled)); for (let n = 0; n < 3; n++) await new Promise((r) => setTimeout(r, 0)); };
+            const settle = async (host) => { await Promise.all([...host.querySelectorAll('*')].map((e) => e.settled)); for (let n = 0; n < 3; n++) await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 20)); }; // 20 ms on the clock: a chain of 0 ms timers can end with no other timer fired, and a moving page then reads as still
             const out = { inline: {}, wrap: {}, tried: [], drivers: [], unsteady: [], cases: 0, ms: { waits: 0, inline: 0, wrap: 0 } };
             for (const p of c.names) { out.inline[p.name] = false; out.wrap[p.name] = false; }
             for (const k of paint.cases(c)) {
@@ -1247,7 +1214,7 @@ if (!process.argv.includes('--static')) {
       const inlineBad = reachOf.flatMap((r) => { if (said(r)) return [said(r)]; const left = Object.entries(r.res.inline).filter(([, ok]) => !ok).map(([n]) => n); return left.length ? [`${left.join(', ')} on ${r.c.tag} (cases tried: ${r.res.tried.join(', ') || 'none'})`] : []; });
       check(!inlineBad.length, `${name}: every listed property restyles its component, set on the element`, `no case's computed style or box changed when ${inlineBad.join('; ')}: the stylesheet does not read the property, or no case in kit/test/cases.js puts the component in the state that reads it`);
       const wrapBad = reachOf.flatMap((r) => said(r) ? [said(r)] : Object.entries(r.res.wrap).filter(([, ok]) => ok !== r.block).map(([n, ok]) => `${n} ${ok ? 'reaches' : 'does not reach'} ${r.c.tag}, whose stylesheet ${r.block ? 'has' : 'has no'} token block`));
-      check(!wrapBad.length, `${name}: a listed property set on an ancestor reaches its component exactly when its stylesheet has a token block`, `${wrapBad.slice(0, 6).join('; ')}${wrapBad.length > 6 ? `; and ${wrapBad.length - 6} more` : ''}`);
+      check(!wrapBad.length, `${name}: every listed property set on an ancestor reaches its component`, `${wrapBad.slice(0, 6).join('; ')}${wrapBad.length > 6 ? `; and ${wrapBad.length - 6} more` : ''}`);
       const stateBad = reachOf.flatMap((r) => [...(r.res.drivers || []), ...(r.res.unsteady || []).map((n) => `${r.c.tag}: ${n} did not hold still`)]);
       check(!stateBad.length, `${name}: each case reaches its state and holds still`, `${[...new Set(stateBad)].slice(0, 6).join('; ')}: a driver in kit/test/cases.js did not produce the :state(), :focus-visible or :popover-open it claims, or a case's computed style kept changing with nothing set`);
       await rp.close();

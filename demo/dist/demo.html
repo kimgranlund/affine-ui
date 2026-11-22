@@ -224,12 +224,18 @@ body { line-height: var(--line-body, 1.5em); }
    Source of this component's look. Contract: icon.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-icon { --icon-box-size: var(--slot, 1.5em); --icon-glyph-size: var(--icon-md, 1.25em);
-    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--icon-box-size); height: var(--icon-box-size); }
+  /* tokens */
+  ui-icon {
+    --_icon-box-size: var(--icon-box-size, var(--slot, 1.5em));
+    --_icon-glyph-size: var(--icon-glyph-size, var(--icon-md, 1.25em));
+    --_icon-sm-glyph-size: var(--icon-sm-glyph-size, var(--icon-sm, 1em));
+    --_icon-lg-glyph-size: var(--icon-lg-glyph-size, var(--icon-lg, 1.5em));
+  }
+  ui-icon { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--_icon-box-size); height: var(--_icon-box-size); }
   ui-icon[hidden] { display: none !important; }
-  ui-icon > svg { display: block; width: var(--icon-glyph-size); height: var(--icon-glyph-size); fill: currentColor; }
-  ui-icon[size="sm"] { --icon-glyph-size: var(--icon-sm, 1em); }
-  ui-icon[size="lg"] { --icon-glyph-size: var(--icon-lg, 1.5em); }
+  ui-icon > svg { display: block; width: var(--_icon-glyph-size); height: var(--_icon-glyph-size); fill: currentColor; }
+  ui-icon[size="sm"] > svg { width: var(--_icon-sm-glyph-size); height: var(--_icon-sm-glyph-size); }
+  ui-icon[size="lg"] > svg { width: var(--_icon-lg-glyph-size); height: var(--_icon-lg-glyph-size); }
 }
 </style>
 <style>
@@ -300,23 +306,34 @@ body { line-height: var(--line-body, 1.5em); }
    Source of this component's look. Contract: field.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* A field's layout is its own attribute, or with none the layout of the ui-field-group around it.
-   Inline: every label takes one column, four control heights wide (--field-label-column, set on the field, overrides it), so
+   Inline: every label takes one column, four control heights wide (--field-label-column, set on the field or any ancestor, overrides it), so
    controls line up, and starts at the field's own edge, under the group's title; an absent label still keeps the column. Hidden: the label is clipped, not removed, so it
    still names the control. */
 @layer kit {
-  ui-field { --field-stack-gap: var(--field-gap, 0.4375em); --field-label-padding-inline: var(--text-edge, 1em); --field-label-font-size: var(--text-label, 0.875em); --field-label-line-height: var(--line-label, calc(22em / 14));
-    --field-help-fg: var(--color-muted, dimgray); --field-label-inline-min-height: var(--control-height, calc(38em / 14)); --field-label-inline-fg: var(--color-muted, dimgray);
-    --field-label-column: calc(4 * var(--control-height, 2.375em));
-    display: flex; flex-direction: column; gap: var(--field-stack-gap); min-width: 0; }
+  /* tokens */
+  ui-field {
+    --_field-stack-gap: var(--field-stack-gap, var(--field-gap, 0.4375em));
+    --_field-label-padding-inline: var(--field-label-padding-inline, var(--text-edge, 1em));
+    --_field-label-font-size: var(--field-label-font-size, var(--text-label, 0.875em));
+    --_field-label-line-height: var(--field-label-line-height, var(--line-label, calc(22em / 14)));
+    --_field-help-fg: var(--field-help-fg, var(--color-muted, dimgray));
+    --_field-label-inline-min-height: var(--field-label-inline-min-height, var(--control-height, calc(38em / 14)));
+    --_field-label-inline-fg: var(--field-label-inline-fg, var(--color-muted, dimgray));
+    --_field-label-column: var(--field-label-column, calc(4 * var(--control-height, 2.375em)));
+    --_field-invalid-help-fg: var(--field-invalid-help-fg, var(--color-bad, brown));
+    --_field-label-font-weight: var(--field-label-font-weight, 500);
+    --_field-inline-label-font-weight: var(--field-inline-label-font-weight, 400);
+  }
+  ui-field { display: flex; flex-direction: column; gap: var(--_field-stack-gap); min-width: 0; }
   ui-field[hidden], ui-field > [hidden] { display: none !important; }
-  ui-field > :is([data-part="label"], [data-part="help"]) { padding-inline: var(--field-label-padding-inline); font-size: var(--field-label-font-size); line-height: var(--field-label-line-height); }
-  ui-field > [data-part="label"] { font-weight: 500; }
-  ui-field > [data-part="help"] { color: var(--field-help-fg); }
-  ui-field:state(invalid) { --field-help-fg: var(--color-bad, brown); }
+  ui-field > :is([data-part="label"], [data-part="help"]) { padding-inline: var(--_field-label-padding-inline); font-size: var(--_field-label-font-size); line-height: var(--_field-label-line-height); }
+  ui-field > [data-part="label"] { font-weight: var(--_field-label-font-weight); }
+  ui-field > [data-part="help"] { color: var(--_field-help-fg); }
+  ui-field:state(invalid) > [data-part="help"] { color: var(--_field-invalid-help-fg); }
 
-  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) { display: grid; grid-template-columns: var(--field-label-column) minmax(0, 1fr); column-gap: 0; align-items: start; }
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) { display: grid; grid-template-columns: var(--_field-label-column) minmax(0, 1fr); column-gap: 0; align-items: start; }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > [data-part="label"] { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: flex; align-items: center;
-    min-height: var(--field-label-inline-min-height); padding-inline-start: 0; overflow-wrap: anywhere; font-weight: 400; color: var(--field-label-inline-fg); }
+    min-height: var(--_field-label-inline-min-height); padding-inline-start: 0; overflow-wrap: anywhere; font-weight: var(--_field-inline-label-font-weight); color: var(--_field-label-inline-fg); }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > [data-part="label"][hidden] { display: none !important; }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > :not([data-part="label"]) { grid-column: 2; }
 
@@ -329,13 +346,24 @@ body { line-height: var(--line-body, 1.5em); }
 
 /* The label layout a group hands to its fields is in field/field.css. */
 @layer kit {
-  ui-field-group { --field-group-gap: var(--group-gap, 1.1875em); --field-group-rule-gap: var(--field-gap, 0.4375em); --field-group-rule-width: var(--border, 1px); --field-group-rule-color: var(--color-ink, black);
-    --field-group-heading-font-size: var(--text-label, 0.875em); --field-group-heading-line-height: var(--line-label, calc(22em / 14)); --field-group-heading-tracking: 0.16em; --field-group-heading-fg: var(--color-muted, dimgray);
-    box-sizing: border-box; display: flex; flex-direction: column; gap: var(--field-group-gap); min-width: 0; }
+  /* tokens */
+  ui-field-group {
+    --_field-group-gap: var(--field-group-gap, var(--group-gap, 1.1875em));
+    --_field-group-rule-gap: var(--field-group-rule-gap, var(--field-gap, 0.4375em));
+    --_field-group-rule-width: var(--field-group-rule-width, var(--border, 1px));
+    --_field-group-rule-color: var(--field-group-rule-color, var(--color-ink, black));
+    --_field-group-heading-font-size: var(--field-group-heading-font-size, var(--text-label, 0.875em));
+    --_field-group-heading-line-height: var(--field-group-heading-line-height, var(--line-label, calc(22em / 14)));
+    --_field-group-heading-tracking: var(--field-group-heading-tracking, 0.16em);
+    --_field-group-heading-fg: var(--field-group-heading-fg, var(--color-muted, dimgray));
+    --_field-group-heading-font-weight: var(--field-group-heading-font-weight, 500);
+    --_field-group-heading-text-transform: var(--field-group-heading-text-transform, uppercase);
+  }
+  ui-field-group { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--_field-group-gap); min-width: 0; }
   ui-field-group[hidden], ui-field-group > [hidden] { display: none !important; }
-  ui-field-group[heading] { padding-top: var(--field-group-rule-gap); border-top: var(--field-group-rule-width) solid var(--field-group-rule-color); }
+  ui-field-group[heading] { padding-top: var(--_field-group-rule-gap); border-top: var(--_field-group-rule-width) solid var(--_field-group-rule-color); }
   /* The title is set as a kicker: the label size, in capitals, spaced and muted, so it reads as a caption of the rule and not as a heading. */
-  ui-field-group > [data-part="heading"] { display: block; font-size: var(--field-group-heading-font-size); line-height: var(--field-group-heading-line-height); font-weight: 500; letter-spacing: var(--field-group-heading-tracking); text-transform: uppercase; color: var(--field-group-heading-fg); }
+  ui-field-group > [data-part="heading"] { display: block; font-size: var(--_field-group-heading-font-size); line-height: var(--_field-group-heading-line-height); font-weight: var(--_field-group-heading-font-weight); letter-spacing: var(--_field-group-heading-tracking); text-transform: var(--_field-group-heading-text-transform); color: var(--_field-group-heading-fg); }
 }
 </style>
 <style>
@@ -362,35 +390,53 @@ body { line-height: var(--line-body, 1.5em); }
 /* What is written before the text part is at the start, what is written after it at the end. The box pads one
    margin; the text part adds a second where it meets an edge, and a text affix does the same on its outer side.
    The part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css.
-   Each token is read through a property declared on the bare tag, with its value at 16px as the fallback (docs/model.md);
-   the kbd's fallbacks are over 14, its own font size. */
+   The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md);
+   the kbd's fallbacks are over 14, its own font size. The rules read the private names only. */
 @layer kit {
+  /* tokens */
   ui-input {
-    --input-height: var(--control-height, 2.375em); --input-gap: var(--gutter, 0.4375em); --input-padding-inline: var(--inset, 0.375em);
-    --input-border-width: var(--border, 1px); --input-border-color: var(--color-edge, lightslategray); --input-radius: var(--control-radius, 0.625em);
-    --input-bg: var(--color-paper, whitesmoke); --input-fg: var(--color-ink, black); --input-focus-ring: var(--focus-ring, 2px solid teal);
-    --input-text-padding-inline: var(--margin, 0.4375em); --input-placeholder-fg: var(--color-muted, dimgray); --input-icon-fg: var(--color-muted, dimgray);
-    --input-switch-margin: calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2);
-    --input-kbd-height: var(--nested-height, calc(24em / 14)); --input-kbd-padding-inline: var(--margin, 0.5em); --input-kbd-border-color: var(--color-line, gainsboro);
-    --input-kbd-radius: var(--nested-radius, calc(3em / 14)); --input-kbd-bg: var(--color-bench, white); --input-kbd-fg: var(--color-muted, dimgray);
-    --input-kbd-font-size: var(--text-label, 0.875em);
-    box-sizing: border-box; display: flex; align-items: center; gap: var(--input-gap); min-width: 0; height: var(--input-height); padding-inline: var(--input-padding-inline);
-    border: var(--input-border-width) solid var(--input-border-color); background: var(--input-bg); color: var(--input-fg); cursor: text;
-    border-radius: var(--radius-start, var(--input-radius)) var(--radius-end, var(--input-radius)) var(--radius-end, var(--input-radius)) var(--radius-start, var(--input-radius)); }
+    --_input-height: var(--input-height, var(--control-height, 2.375em));
+    --_input-gap: var(--input-gap, var(--gutter, 0.4375em));
+    --_input-padding-inline: var(--input-padding-inline, var(--inset, 0.375em));
+    --_input-border-width: var(--input-border-width, var(--border, 1px));
+    --_input-border-color: var(--input-border-color, var(--color-edge, lightslategray));
+    --_input-radius: var(--input-radius, var(--control-radius, 0.625em));
+    --_input-bg: var(--input-bg, var(--color-paper, whitesmoke));
+    --_input-fg: var(--input-fg, var(--color-ink, black));
+    --_input-focus-ring: var(--input-focus-ring, var(--focus-ring, 2px solid teal));
+    --_input-text-padding-inline: var(--input-text-padding-inline, var(--margin, 0.4375em));
+    --_input-placeholder-fg: var(--input-placeholder-fg, var(--color-muted, dimgray));
+    --_input-icon-fg: var(--input-icon-fg, var(--color-muted, dimgray));
+    --_input-switch-margin: var(--input-switch-margin, calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2));
+    --_input-kbd-height: var(--input-kbd-height, var(--nested-height, calc(24em / 14)));
+    --_input-kbd-padding-inline: var(--input-kbd-padding-inline, var(--margin, 0.5em));
+    --_input-kbd-border-color: var(--input-kbd-border-color, var(--color-line, gainsboro));
+    --_input-kbd-radius: var(--input-kbd-radius, var(--nested-radius, calc(3em / 14)));
+    --_input-kbd-bg: var(--input-kbd-bg, var(--color-bench, white));
+    --_input-kbd-fg: var(--input-kbd-fg, var(--color-muted, dimgray));
+    --_input-kbd-font-size: var(--input-kbd-font-size, var(--text-label, 0.875em));
+    --_input-user-invalid-border-color: var(--input-user-invalid-border-color, var(--color-bad, brown));
+    --_input-affix-font-weight: var(--input-affix-font-weight, 500);
+    --_input-focus-offset: var(--input-focus-offset, 2px);
+    --_input-disabled-opacity: var(--input-disabled-opacity, 0.45);
+  }
+  ui-input { box-sizing: border-box; display: flex; align-items: center; gap: var(--_input-gap); min-width: 0; height: var(--_input-height); padding-inline: var(--_input-padding-inline);
+    border: var(--_input-border-width) solid var(--_input-border-color); background: var(--_input-bg); color: var(--_input-fg); cursor: text;
+    border-radius: var(--radius-start, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-start, var(--_input-radius)); }
   ui-input[hidden] { display: none !important; }
-  ui-input > [data-part="text"]:first-child { padding-inline-start: var(--input-text-padding-inline); }
-  ui-input > [data-part="text"]:last-child { padding-inline-end: var(--input-text-padding-inline); }
-  ui-input:state(empty) > [data-part="text"]::before { color: var(--input-placeholder-fg); }
-  ui-input > ui-icon { color: var(--input-icon-fg); }
-  ui-input > :is(span, kbd):not([data-part]) { white-space: nowrap; font-weight: 500; }
-  ui-input > span:not([data-part]):has(~ [data-part="text"]) { padding-inline-start: var(--input-text-padding-inline); }
-  ui-input > [data-part="text"] ~ span:not([data-part]) { padding-inline-end: var(--input-text-padding-inline); }
-  ui-input > kbd { box-sizing: border-box; display: inline-flex; align-items: center; height: var(--input-kbd-height); padding-inline: var(--input-kbd-padding-inline); border: var(--input-border-width) solid var(--input-kbd-border-color);
-    border-radius: var(--input-kbd-radius); background: var(--input-kbd-bg); color: var(--input-kbd-fg); font: inherit; font-size: var(--input-kbd-font-size); }
-  ui-input > [data-part="text"] ~ ui-switch { margin-inline-end: var(--input-switch-margin); min-height: 0; }
-  ui-input:focus-within { outline: var(--input-focus-ring); outline-offset: 2px; }
-  ui-input:state(user-invalid) { --input-border-color: var(--color-bad, brown); }
-  ui-input:state(disabled) { opacity: 0.45; cursor: default; }
+  ui-input > [data-part="text"]:first-child { padding-inline-start: var(--_input-text-padding-inline); }
+  ui-input > [data-part="text"]:last-child { padding-inline-end: var(--_input-text-padding-inline); }
+  ui-input:state(empty) > [data-part="text"]::before { color: var(--_input-placeholder-fg); }
+  ui-input > ui-icon { color: var(--_input-icon-fg); }
+  ui-input > :is(span, kbd):not([data-part]) { white-space: nowrap; font-weight: var(--_input-affix-font-weight); }
+  ui-input > span:not([data-part]):has(~ [data-part="text"]) { padding-inline-start: var(--_input-text-padding-inline); }
+  ui-input > [data-part="text"] ~ span:not([data-part]) { padding-inline-end: var(--_input-text-padding-inline); }
+  ui-input > kbd { box-sizing: border-box; display: inline-flex; align-items: center; height: var(--_input-kbd-height); padding-inline: var(--_input-kbd-padding-inline); border: var(--_input-border-width) solid var(--_input-kbd-border-color);
+    border-radius: var(--_input-kbd-radius); background: var(--_input-kbd-bg); color: var(--_input-kbd-fg); font: inherit; font-size: var(--_input-kbd-font-size); }
+  ui-input > [data-part="text"] ~ ui-switch { margin-inline-end: var(--_input-switch-margin); min-height: 0; }
+  ui-input:focus-within { outline: var(--_input-focus-ring); outline-offset: var(--_input-focus-offset); }
+  ui-input:state(user-invalid) { border-color: var(--_input-user-invalid-border-color); }
+  ui-input:state(disabled) { opacity: var(--_input-disabled-opacity); cursor: default; }
 }
 </style>
 <style>
@@ -400,37 +446,59 @@ body { line-height: var(--line-body, 1.5em); }
 /* Three columns on one row: icon, nothing, chevron. The value part spans all three inside the border and pads its text
    clear of the icon and the chevron; the icon comes first in the markup so the value paints over it. */
 @layer kit {
-  ui-select { --select-height: var(--control-height, 2.375em); --select-border-width: var(--border, 1px); --select-border-color: var(--color-edge, lightslategray); --select-radius: var(--control-radius, 0.625em);
-    --select-bg: var(--color-paper, whitesmoke); --select-fg: var(--color-ink, black); --select-focus-ring: var(--focus-ring, 2px solid teal);
-    --select-value-padding-inline: calc(var(--text-edge, 0.875em) - var(--border, 1px)) calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em) - var(--border, 1px));
-    --select-value-icon-padding-start: calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em) - var(--border, 1px));
-    --select-placeholder-fg: var(--color-muted, dimgray); --select-icon-margin: var(--inset, 0.375em); --select-icon-fg: var(--color-muted, dimgray);
-    --select-chevron-size: var(--slot, 1.5em); --select-chevron-margin: var(--inset, 0.375em); --select-chevron-fg: var(--color-muted, dimgray); --select-chevron-glyph-size: var(--icon-md, 1.25em);
-    --select-list-offset: var(--margin, 0.4375em); --select-list-padding: var(--inset, 0.375em); --select-list-max-height: calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em));
-    --select-list-border-color: var(--color-edge, lightslategray); --select-list-radius: var(--control-radius, 0.625em); --select-list-bg: var(--color-paper, whitesmoke); --select-list-fg: var(--color-ink, black);
-    box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-width: 0; height: var(--select-height);
-    border: var(--select-border-width) solid var(--select-border-color); border-radius: var(--select-radius); background: var(--select-bg); color: var(--select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; }
+  /* tokens */
+  ui-select {
+    --_select-height: var(--select-height, var(--control-height, 2.375em));
+    --_select-border-width: var(--select-border-width, var(--border, 1px));
+    --_select-border-color: var(--select-border-color, var(--color-edge, lightslategray));
+    --_select-radius: var(--select-radius, var(--control-radius, 0.625em));
+    --_select-bg: var(--select-bg, var(--color-paper, whitesmoke));
+    --_select-fg: var(--select-fg, var(--color-ink, black));
+    --_select-focus-ring: var(--select-focus-ring, var(--focus-ring, 2px solid teal));
+    --_select-value-padding-inline: var(--select-value-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)) calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em) - var(--border, 1px)));
+    --_select-value-icon-padding-start: var(--select-value-icon-padding-start, calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em) - var(--border, 1px)));
+    --_select-placeholder-fg: var(--select-placeholder-fg, var(--color-muted, dimgray));
+    --_select-icon-margin: var(--select-icon-margin, var(--inset, 0.375em));
+    --_select-icon-fg: var(--select-icon-fg, var(--color-muted, dimgray));
+    --_select-chevron-size: var(--select-chevron-size, var(--slot, 1.5em));
+    --_select-chevron-margin: var(--select-chevron-margin, var(--inset, 0.375em));
+    --_select-chevron-fg: var(--select-chevron-fg, var(--color-muted, dimgray));
+    --_select-chevron-glyph-size: var(--select-chevron-glyph-size, var(--icon-md, 1.25em));
+    --_select-list-offset: var(--select-list-offset, var(--margin, 0.4375em));
+    --_select-list-padding: var(--select-list-padding, var(--inset, 0.375em));
+    --_select-list-max-height: var(--select-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));
+    --_select-list-border-color: var(--select-list-border-color, var(--color-edge, lightslategray));
+    --_select-list-radius: var(--select-list-radius, var(--control-radius, 0.625em));
+    --_select-list-bg: var(--select-list-bg, var(--color-paper, whitesmoke));
+    --_select-list-fg: var(--select-list-fg, var(--color-ink, black));
+    --_select-user-invalid-border-color: var(--select-user-invalid-border-color, var(--color-bad, brown));
+    --_select-focus-offset: var(--select-focus-offset, 2px);
+    --_select-disabled-opacity: var(--select-disabled-opacity, 0.45);
+  }
+  ui-select {
+    box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-width: 0; height: var(--_select-height);
+    border: var(--_select-border-width) solid var(--_select-border-color); border-radius: var(--_select-radius); background: var(--_select-bg); color: var(--_select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; }
   ui-select[hidden], ui-select > [hidden] { display: none !important; }
   ui-select > [data-part="value"] { box-sizing: border-box; grid-column: 1 / -1; grid-row: 1; align-self: center; display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    padding-inline: var(--select-value-padding-inline); }
-  ui-select > ui-icon ~ [data-part="value"] { padding-inline-start: var(--select-value-icon-padding-start); }
-  ui-select > ui-icon { grid-column: 1; grid-row: 1; margin-inline-start: var(--select-icon-margin); color: var(--select-icon-fg); }
-  ui-select > [data-part="chevron"] { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: var(--select-chevron-size); height: var(--select-chevron-size); margin-inline-end: var(--select-chevron-margin);
-    color: var(--select-chevron-fg); pointer-events: none; }
-  ui-select > [data-part="chevron"] > svg { width: var(--select-chevron-glyph-size); height: var(--select-chevron-glyph-size); fill: currentColor; }
-  ui-select:state(placeholder) > [data-part="value"] { color: var(--select-placeholder-fg); }
-  ui-select:focus-visible { outline: var(--select-focus-ring); outline-offset: 2px; }
-  ui-select:state(user-invalid) { --select-border-color: var(--color-bad, brown); }
-  ui-select:state(disabled) { opacity: 0.45; cursor: default; }
+    padding-inline: var(--_select-value-padding-inline); }
+  ui-select > ui-icon ~ [data-part="value"] { padding-inline-start: var(--_select-value-icon-padding-start); }
+  ui-select > ui-icon { grid-column: 1; grid-row: 1; margin-inline-start: var(--_select-icon-margin); color: var(--_select-icon-fg); }
+  ui-select > [data-part="chevron"] { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: var(--_select-chevron-size); height: var(--_select-chevron-size); margin-inline-end: var(--_select-chevron-margin);
+    color: var(--_select-chevron-fg); pointer-events: none; }
+  ui-select > [data-part="chevron"] > svg { width: var(--_select-chevron-glyph-size); height: var(--_select-chevron-glyph-size); fill: currentColor; }
+  ui-select:state(placeholder) > [data-part="value"] { color: var(--_select-placeholder-fg); }
+  ui-select:focus-visible { outline: var(--_select-focus-ring); outline-offset: var(--_select-focus-offset); }
+  ui-select:state(user-invalid) { border-color: var(--_select-user-invalid-border-color); }
+  ui-select:state(disabled) { opacity: var(--_select-disabled-opacity); cursor: default; }
 
   /* The list: a popover placed by script (see place() in shared.js). Rows are one control tall; the padding is one margin
      inside the border, so a row's text, one margin in, lines up with the box's text. It holds at most 8 rows, and less where there is less room.
-     The list is a child, so it reads the box's --select-border-width. */
+     The list is a child, so it reads the box's --select-border-width, which the box declares as --_select-border-width. */
   ui-select > [data-part="list"]:not(:popover-open) { display: none; }
-  ui-select > [data-part="list"] { position: fixed; inset: auto; inset-inline-start: var(--popup-x); top: var(--popup-y); box-sizing: border-box; margin: 0; margin-block-start: var(--select-list-offset);
-    padding: var(--select-list-padding); width: max-content; min-width: var(--popup-width); max-width: 100vw; max-height: min(var(--select-list-max-height), var(--popup-space));
-    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--select-list-padding); border: var(--select-border-width) solid var(--select-list-border-color); border-radius: var(--select-list-radius);
-    background: var(--select-list-bg); color: var(--select-list-fg); cursor: default; }
+  ui-select > [data-part="list"] { position: fixed; inset: auto; inset-inline-start: var(--popup-x); top: var(--popup-y); box-sizing: border-box; margin: 0; margin-block-start: var(--_select-list-offset);
+    padding: var(--_select-list-padding); width: max-content; min-width: var(--popup-width); max-width: 100vw; max-height: min(var(--_select-list-max-height), var(--popup-space));
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_select-list-padding); border: var(--_select-border-width) solid var(--_select-list-border-color); border-radius: var(--_select-list-radius);
+    background: var(--_select-list-bg); color: var(--_select-list-fg); cursor: default; }
 }
 </style>
 <style>
@@ -438,41 +506,67 @@ body { line-height: var(--line-body, 1.5em); }
    Source of this component's look. Contract: option.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-option { --option-height: var(--control-height, 2.375em); --option-gap: var(--gutter, 0.4375em); --option-padding-inline: var(--margin, 0.4375em); --option-radius: var(--nested-radius, 0.1875em);
-    --option-fg: var(--color-ink, black); --option-active-bg: var(--color-tint, gainsboro); --option-disabled-fg: var(--color-muted, dimgray);
-    box-sizing: border-box; display: flex; align-items: center; gap: var(--option-gap); height: var(--option-height); padding-inline: var(--option-padding-inline);
-    border-radius: var(--option-radius); color: var(--option-fg); white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
+  /* tokens */
+  ui-option {
+    --_option-height: var(--option-height, var(--control-height, 2.375em));
+    --_option-gap: var(--option-gap, var(--gutter, 0.4375em));
+    --_option-padding-inline: var(--option-padding-inline, var(--margin, 0.4375em));
+    --_option-radius: var(--option-radius, var(--nested-radius, 0.1875em));
+    --_option-fg: var(--option-fg, var(--color-ink, black));
+    --_option-active-bg: var(--option-active-bg, var(--color-tint, gainsboro));
+    --_option-disabled-fg: var(--option-disabled-fg, var(--color-muted, dimgray));
+    --_option-selected-font-weight: var(--option-selected-font-weight, 500);
+  }
+  ui-option {
+    box-sizing: border-box; display: flex; align-items: center; gap: var(--_option-gap); height: var(--_option-height); padding-inline: var(--_option-padding-inline);
+    border-radius: var(--_option-radius); color: var(--_option-fg); white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
   ui-option[hidden] { display: none !important; }
   ui-option > ui-icon { flex: none; }
-  ui-option:state(active) { background: var(--option-active-bg); }
-  ui-option:state(selected) { font-weight: 500; }
-  ui-option:state(disabled) { color: var(--option-disabled-fg); cursor: default; }
+  ui-option:state(active) { background: var(--_option-active-bg); }
+  ui-option:state(selected) { font-weight: var(--_option-selected-font-weight); }
+  ui-option:state(disabled) { color: var(--_option-disabled-fg); cursor: default; }
 }
 </style>
 <style>
 /* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
    Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css.
-   Each token is read through a property declared on the bare tag, with its value at 16px as the fallback (docs/model.md). */
+   The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md).
+   The rules read the private names only. */
 
 @layer kit {
+  /* tokens */
   ui-number {
-    --number-height: var(--control-height, 2.375em); --number-gap: var(--gutter, 0.4375em); --number-padding-inline: calc(var(--text-edge, 0.875em) - var(--border, 1px));
-    --number-icon-padding-start: var(--inset, 0.375em); --number-border-width: var(--border, 1px); --number-border-color: var(--color-edge, lightslategray);
-    --number-radius: var(--control-radius, 0.625em); --number-bg: var(--color-paper, whitesmoke); --number-fg: var(--color-ink, black);
-    --number-focus-ring: var(--focus-ring, 2px solid teal); --number-unit-font-size: var(--text-label, 0.875em); --number-unit-fg: var(--color-muted, dimgray);
-    --number-text-font: var(--font-mono, ui-monospace, Menlo, monospace); --number-placeholder-fg: var(--color-muted, dimgray); --number-icon-fg: var(--color-muted, dimgray);
-    box-sizing: border-box; display: flex; align-items: center; gap: var(--number-gap); min-width: 0; height: var(--number-height); padding-inline: var(--number-padding-inline);
-    border: var(--number-border-width) solid var(--number-border-color); border-radius: var(--number-radius); background: var(--number-bg); color: var(--number-fg); cursor: text; }
+    --_number-height: var(--number-height, var(--control-height, 2.375em));
+    --_number-gap: var(--number-gap, var(--gutter, 0.4375em));
+    --_number-padding-inline: var(--number-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
+    --_number-icon-padding-start: var(--number-icon-padding-start, var(--inset, 0.375em));
+    --_number-border-width: var(--number-border-width, var(--border, 1px));
+    --_number-border-color: var(--number-border-color, var(--color-edge, lightslategray));
+    --_number-radius: var(--number-radius, var(--control-radius, 0.625em));
+    --_number-bg: var(--number-bg, var(--color-paper, whitesmoke));
+    --_number-fg: var(--number-fg, var(--color-ink, black));
+    --_number-focus-ring: var(--number-focus-ring, var(--focus-ring, 2px solid teal));
+    --_number-unit-font-size: var(--number-unit-font-size, var(--text-label, 0.875em));
+    --_number-unit-fg: var(--number-unit-fg, var(--color-muted, dimgray));
+    --_number-text-font: var(--number-text-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_number-placeholder-fg: var(--number-placeholder-fg, var(--color-muted, dimgray));
+    --_number-icon-fg: var(--number-icon-fg, var(--color-muted, dimgray));
+    --_number-user-invalid-border-color: var(--number-user-invalid-border-color, var(--color-bad, brown));
+    --_number-focus-offset: var(--number-focus-offset, 2px);
+    --_number-disabled-opacity: var(--number-disabled-opacity, 0.45);
+  }
+  ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--_number-gap); min-width: 0; height: var(--_number-height); padding-inline: var(--_number-padding-inline);
+    border: var(--_number-border-width) solid var(--_number-border-color); border-radius: var(--_number-radius); background: var(--_number-bg); color: var(--_number-fg); cursor: text; }
   ui-number[hidden], ui-number > [hidden] { display: none !important; }
-  ui-number:has(> ui-icon) { padding-inline-start: var(--number-icon-padding-start); }
-  ui-number > ui-icon { color: var(--number-icon-fg); }
-  ui-number > [data-part="unit"] { font-size: var(--number-unit-font-size); color: var(--number-unit-fg); white-space: nowrap; }
-  ui-number > [data-part="text"] { font-family: var(--number-text-font); font-variant-numeric: tabular-nums; text-align: right; }
-  ui-number:state(empty) > [data-part="text"]::before { color: var(--number-placeholder-fg); }
-  ui-number:focus-within { outline: var(--number-focus-ring); outline-offset: 2px; }
-  ui-number:state(user-invalid) { --number-border-color: var(--color-bad, brown); }
-  ui-number:state(disabled) { opacity: 0.45; cursor: default; }
+  ui-number:has(> ui-icon) { padding-inline-start: var(--_number-icon-padding-start); }
+  ui-number > ui-icon { color: var(--_number-icon-fg); }
+  ui-number > [data-part="unit"] { font-size: var(--_number-unit-font-size); color: var(--_number-unit-fg); white-space: nowrap; }
+  ui-number > [data-part="text"] { font-family: var(--_number-text-font); font-variant-numeric: tabular-nums; text-align: right; }
+  ui-number:state(empty) > [data-part="text"]::before { color: var(--_number-placeholder-fg); }
+  ui-number:focus-within { outline: var(--_number-focus-ring); outline-offset: var(--_number-focus-offset); }
+  ui-number:state(user-invalid) { border-color: var(--_number-user-invalid-border-color); }
+  ui-number:state(disabled) { opacity: var(--_number-disabled-opacity); cursor: default; }
 }
 </style>
 <style>
@@ -483,30 +577,44 @@ body { line-height: var(--line-body, 1.5em); }
 /* --textarea-line-height is one line of text (the body line, or one and a half label sizes for mono); --rows is written by the script.
    The box is at least two controls tall, and at least rows lines plus padding and border: two and five lines at text size 14, 60 and 110 tall.
    The text part fills the box (see ../text/text.css), so the height comes from this formula alone. The padding sits on the text part and the border on the element, and so do the focus ring and the vertical resize.
-   Each token is read through a property declared on the bare tag, with its value at 16px as the fallback (docs/model.md). The mono rule sets the
-   element's own font size, so it redefines the properties that carry an em over 14. The line height is not on an element that declares --F (tokens/CLAUDE.md). */
+   The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md). The mono rule sets the
+   element's own font size and reads the mono names, whose fallbacks carry an em over 14. The line height is not on an element that declares --F (tokens/CLAUDE.md). */
 @layer kit {
+  /* tokens */
   ui-textarea {
-    --textarea-line-height: var(--line-body, 1.5em);
-    --textarea-min-height: max(calc(2 * var(--control-height, 2.375em)), calc(var(--rows, 2) * var(--textarea-line-height) + 2 * var(--inset, 0.375em) + 2 * var(--border, 1px)));
-    --textarea-border-width: var(--border, 1px); --textarea-border-color: var(--color-edge, lightslategray); --textarea-radius: var(--control-radius, 0.625em);
-    --textarea-bg: var(--color-paper, whitesmoke); --textarea-fg: var(--color-ink, black); --textarea-focus-ring: var(--focus-ring, 2px solid teal);
-    --textarea-text-padding: var(--inset, 0.375em) calc(var(--text-edge, 0.875em) - var(--border, 1px)); --textarea-placeholder-fg: var(--color-muted, dimgray);
-    --textarea-mono-font: var(--font-mono, ui-monospace, Menlo, monospace); --textarea-mono-font-size: var(--text-label, 0.875em);
-    box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; overflow: auto; resize: vertical;
-    min-height: var(--textarea-min-height);
-    border: var(--textarea-border-width) solid var(--textarea-border-color); border-radius: var(--textarea-radius);
-    background: var(--textarea-bg); color: var(--textarea-fg); line-height: var(--textarea-line-height); cursor: text; }
-  ui-textarea > [data-part="text"] { padding: var(--textarea-text-padding); }
+    --_textarea-line-height: var(--textarea-line-height, var(--line-body, 1.5em));
+    --_textarea-min-height: var(--textarea-min-height, max(calc(2 * var(--control-height, 2.375em)), calc(var(--rows, 2) * var(--_textarea-line-height) + 2 * var(--inset, 0.375em) + 2 * var(--border, 1px))));
+    --_textarea-border-width: var(--textarea-border-width, var(--border, 1px));
+    --_textarea-border-color: var(--textarea-border-color, var(--color-edge, lightslategray));
+    --_textarea-radius: var(--textarea-radius, var(--control-radius, 0.625em));
+    --_textarea-bg: var(--textarea-bg, var(--color-paper, whitesmoke));
+    --_textarea-fg: var(--textarea-fg, var(--color-ink, black));
+    --_textarea-focus-ring: var(--textarea-focus-ring, var(--focus-ring, 2px solid teal));
+    --_textarea-text-padding: var(--textarea-text-padding, var(--inset, 0.375em) calc(var(--text-edge, 0.875em) - var(--border, 1px)));
+    --_textarea-placeholder-fg: var(--textarea-placeholder-fg, var(--color-muted, dimgray));
+    --_textarea-mono-font: var(--textarea-mono-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_textarea-mono-font-size: var(--textarea-mono-font-size, var(--text-label, 0.875em));
+    --_textarea-mono-line-height: var(--textarea-mono-line-height, calc(1.5 * var(--text-label, 1em)));
+    --_textarea-mono-min-height: var(--textarea-mono-min-height, max(calc(2 * var(--control-height, calc(38em / 14))), calc(var(--rows, 2) * var(--_textarea-mono-line-height) + 2 * var(--inset, calc(6em / 14)) + 2 * var(--border, 1px))));
+    --_textarea-mono-radius: var(--textarea-mono-radius, var(--control-radius, calc(10em / 14)));
+    --_textarea-mono-text-padding: var(--textarea-mono-text-padding, var(--inset, calc(6em / 14)) calc(var(--text-edge, 1em) - var(--border, 1px)));
+    --_textarea-user-invalid-border-color: var(--textarea-user-invalid-border-color, var(--color-bad, brown));
+    --_textarea-focus-offset: var(--textarea-focus-offset, 2px);
+    --_textarea-disabled-opacity: var(--textarea-disabled-opacity, 0.45);
+  }
+  ui-textarea { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; overflow: auto; resize: vertical;
+    min-height: var(--_textarea-min-height);
+    border: var(--_textarea-border-width) solid var(--_textarea-border-color); border-radius: var(--_textarea-radius);
+    background: var(--_textarea-bg); color: var(--_textarea-fg); line-height: var(--_textarea-line-height); cursor: text; }
+  ui-textarea > [data-part="text"] { padding: var(--_textarea-text-padding); }
   ui-textarea[hidden] { display: none !important; }
-  ui-textarea[mono] { --textarea-line-height: calc(1.5 * var(--text-label, 1em));
-    --textarea-min-height: max(calc(2 * var(--control-height, calc(38em / 14))), calc(var(--rows, 2) * var(--textarea-line-height) + 2 * var(--inset, calc(6em / 14)) + 2 * var(--border, 1px)));
-    --textarea-radius: var(--control-radius, calc(10em / 14)); --textarea-text-padding: var(--inset, calc(6em / 14)) calc(var(--text-edge, 1em) - var(--border, 1px));
-    font-family: var(--textarea-mono-font); font-size: var(--textarea-mono-font-size); }
-  ui-textarea:state(empty) > [data-part="text"]::before { color: var(--textarea-placeholder-fg); }
-  ui-textarea:focus-within { outline: var(--textarea-focus-ring); outline-offset: 2px; }
-  ui-textarea:state(user-invalid) { --textarea-border-color: var(--color-bad, brown); }
-  ui-textarea:state(disabled) { opacity: 0.45; cursor: default; }
+  ui-textarea[mono] { line-height: var(--_textarea-mono-line-height); min-height: var(--_textarea-mono-min-height); border-radius: var(--_textarea-mono-radius);
+    font-family: var(--_textarea-mono-font); font-size: var(--_textarea-mono-font-size); }
+  ui-textarea[mono] > [data-part="text"] { padding: var(--_textarea-mono-text-padding); }
+  ui-textarea:state(empty) > [data-part="text"]::before { color: var(--_textarea-placeholder-fg); }
+  ui-textarea:focus-within { outline: var(--_textarea-focus-ring); outline-offset: var(--_textarea-focus-offset); }
+  ui-textarea:state(user-invalid) { border-color: var(--_textarea-user-invalid-border-color); }
+  ui-textarea:state(disabled) { opacity: var(--_textarea-disabled-opacity); cursor: default; }
 }
 </style>
 <style>
@@ -515,89 +623,116 @@ body { line-height: var(--line-body, 1.5em); }
 
 /* --pn is the value as a share of the range; slider.js keeps it on the element. The thumb's centre is at tw/2 + share × (100% − tw). */
 @layer kit {
-  ui-slider { --slider-width: 12em; --slider-height: var(--control-height, 2.375em); --slider-thumb-width: var(--text-edge, 0.875em); --slider-track-height: calc(var(--margin, 0.4375em) + var(--border, 1px));
-    --slider-fill: var(--color-ink, black); --slider-track-bg: var(--color-track, lightgray); --slider-thumb-height: var(--slot, 1.5em); --slider-thumb-radius: var(--margin, 0.4375em); --slider-thumb-bg: var(--color-ink, black);
-    --slider-focus-ring: var(--focus-ring, 2px solid teal); --slider-focus-radius: var(--control-radius, 0.625em);
-    position: relative; box-sizing: border-box; display: inline-block; width: var(--slider-width); min-width: 0; height: var(--slider-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
-    --tw: var(--slider-thumb-width); --th: var(--slider-track-height);
+  /* tokens */
+  ui-slider {
+    --_slider-width: var(--slider-width, 12em);
+    --_slider-height: var(--slider-height, var(--control-height, 2.375em));
+    --_slider-thumb-width: var(--slider-thumb-width, var(--text-edge, 0.875em));
+    --_slider-track-height: var(--slider-track-height, calc(var(--margin, 0.4375em) + var(--border, 1px)));
+    --_slider-fill: var(--slider-fill, var(--color-ink, black));
+    --_slider-track-bg: var(--slider-track-bg, var(--color-track, lightgray));
+    --_slider-thumb-height: var(--slider-thumb-height, var(--slot, 1.5em));
+    --_slider-thumb-radius: var(--slider-thumb-radius, var(--margin, 0.4375em));
+    --_slider-thumb-bg: var(--slider-thumb-bg, var(--color-ink, black));
+    --_slider-focus-ring: var(--slider-focus-ring, var(--focus-ring, 2px solid teal));
+    --_slider-focus-radius: var(--slider-focus-radius, var(--control-radius, 0.625em));
+    --_slider-focus-offset: var(--slider-focus-offset, 2px);
+    --_slider-disabled-opacity: var(--slider-disabled-opacity, 0.45);
+  }
+  ui-slider {
+    position: relative; box-sizing: border-box; display: inline-block; width: var(--_slider-width); min-width: 0; height: var(--_slider-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+    --tw: var(--_slider-thumb-width); --th: var(--_slider-track-height);
     --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw))); }
   ui-slider[hidden] { display: none !important; }
-  ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
-    background: linear-gradient(to right, var(--slider-fill) 0, var(--slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--slider-track-bg) calc(var(--at) + var(--tw)), var(--slider-track-bg) 100%); }
-  ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--slider-height) - var(--slider-thumb-height)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--slider-thumb-height); border-radius: var(--slider-thumb-radius); background: var(--slider-thumb-bg); pointer-events: none; }
-  ui-slider:focus-visible { outline: var(--slider-focus-ring); outline-offset: 2px; border-radius: var(--slider-focus-radius); }
-  ui-slider:state(disabled) { opacity: 0.45; cursor: default; }
+  ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--_slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
+    background: linear-gradient(to right, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
+  ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
+  ui-slider:focus-visible { outline: var(--_slider-focus-ring); outline-offset: var(--_slider-focus-offset); border-radius: var(--_slider-focus-radius); }
+  ui-slider:state(disabled) { opacity: var(--_slider-disabled-opacity); cursor: default; }
 }
 </style>
 <style>
 /* What <ui-checkbox> and <ui-switch> share: a row of a mark and the label the author wrote.
-   It reads no token: gap, height, radius and focus ring are each component's own properties.
+   It reads no token and sets no look: gap, height, radius, focus ring, outline offset and disabled opacity are each component's own properties.
    Not a component: a page links it once, before the two; see kit/CLAUDE.md. */
 @layer kit {
   :is(ui-checkbox, ui-switch) { box-sizing: border-box; display: inline-flex; align-items: center;
     cursor: pointer; -webkit-user-select: none; user-select: none; }
   :is(ui-checkbox, ui-switch)[hidden] { display: none !important; }
-  :is(ui-checkbox, ui-switch):focus-visible { outline-offset: 2px; }
-  :is(ui-checkbox, ui-switch):state(disabled) { opacity: 0.45; cursor: default; pointer-events: none; }
+  :is(ui-checkbox, ui-switch):state(disabled) { cursor: default; pointer-events: none; }
 }
 </style>
 <style>
-/* <ui-checkbox>: the mark is F + 2, centred in a slot-sized box.
+/* <ui-checkbox>: the mark is F + 2, centred in a slot-sized box. Row, cursor and hidden come from toggle.css.
    Source of this component's look. Contract: checkbox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
+  /* tokens */
   ui-checkbox {
-    --checkbox-gap: var(--gutter, 0.4375em);
-    --checkbox-min-height: max(var(--slot, 1.5em), var(--checkbox-mark-size));
-    --checkbox-radius: var(--nested-radius, 0.1875em);
-    --checkbox-focus-ring: var(--focus-ring, 2px solid teal);
-    --checkbox-mark-size: var(--mark, 1.125em);
-    --checkbox-mark-margin: calc((var(--checkbox-min-height) - var(--checkbox-mark-size)) / 2);
-    --checkbox-mark-border-width: var(--border, 1px);
-    --checkbox-mark-border-color: var(--color-ink, black);
-    --checkbox-mark-radius: var(--mark-radius, 0.28125em);
-    --checkbox-mark-bg: var(--color-paper, whitesmoke);
-    --checkbox-glyph-size: calc(var(--checkbox-mark-size) - 4 * var(--checkbox-mark-border-width));
-    --checkbox-checked-fg: var(--color-on-accent, white);
-    gap: var(--checkbox-gap); min-height: var(--checkbox-min-height); border-radius: var(--checkbox-radius); }
-  ui-checkbox:focus-visible { outline: var(--checkbox-focus-ring); }
+    --_checkbox-gap: var(--checkbox-gap, var(--gutter, 0.4375em));
+    --_checkbox-min-height: var(--checkbox-min-height, max(var(--slot, 1.5em), var(--_checkbox-mark-size)));
+    --_checkbox-radius: var(--checkbox-radius, var(--nested-radius, 0.1875em));
+    --_checkbox-focus-ring: var(--checkbox-focus-ring, var(--focus-ring, 2px solid teal));
+    --_checkbox-mark-size: var(--checkbox-mark-size, var(--mark, 1.125em));
+    --_checkbox-mark-margin: var(--checkbox-mark-margin, calc((var(--_checkbox-min-height) - var(--_checkbox-mark-size)) / 2));
+    --_checkbox-mark-border-width: var(--checkbox-mark-border-width, var(--border, 1px));
+    --_checkbox-mark-border-color: var(--checkbox-mark-border-color, var(--color-ink, black));
+    --_checkbox-mark-radius: var(--checkbox-mark-radius, var(--mark-radius, 0.28125em));
+    --_checkbox-mark-bg: var(--checkbox-mark-bg, var(--color-paper, whitesmoke));
+    --_checkbox-mark-fg: var(--checkbox-mark-fg, transparent);
+    --_checkbox-glyph-size: var(--checkbox-glyph-size, calc(var(--_checkbox-mark-size) - 4 * var(--_checkbox-mark-border-width)));
+    --_checkbox-checked-fg: var(--checkbox-checked-fg, var(--color-on-accent, white));
+    --_checkbox-checked-mark-bg: var(--checkbox-checked-mark-bg, var(--color-accent, teal));
+    --_checkbox-checked-mark-border-color: var(--checkbox-checked-mark-border-color, var(--color-accent, teal));
+    --_checkbox-focus-offset: var(--checkbox-focus-offset, 2px);
+    --_checkbox-disabled-opacity: var(--checkbox-disabled-opacity, 0.45);
+  }
+  ui-checkbox { gap: var(--_checkbox-gap); min-height: var(--_checkbox-min-height); border-radius: var(--_checkbox-radius); }
+  ui-checkbox:focus-visible { outline: var(--_checkbox-focus-ring); outline-offset: var(--_checkbox-focus-offset); }
+  ui-checkbox:state(disabled) { opacity: var(--_checkbox-disabled-opacity); }
   ui-checkbox > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;
-    width: var(--checkbox-mark-size); height: var(--checkbox-mark-size); margin: var(--checkbox-mark-margin);
-    border: var(--checkbox-mark-border-width) solid var(--checkbox-mark-border-color); border-radius: var(--checkbox-mark-radius); background: var(--checkbox-mark-bg); color: transparent; }
-  ui-checkbox > [data-part="mark"] > svg { width: var(--checkbox-glyph-size); height: var(--checkbox-glyph-size); fill: currentColor; }
-  ui-checkbox:state(checked) { --checkbox-mark-bg: var(--color-accent, teal); --checkbox-mark-border-color: var(--color-accent, teal); }
-  ui-checkbox:state(checked) > [data-part="mark"] { color: var(--checkbox-checked-fg); }
+    width: var(--_checkbox-mark-size); height: var(--_checkbox-mark-size); margin: var(--_checkbox-mark-margin);
+    border: var(--_checkbox-mark-border-width) solid var(--_checkbox-mark-border-color); border-radius: var(--_checkbox-mark-radius); background: var(--_checkbox-mark-bg); color: var(--_checkbox-mark-fg); }
+  ui-checkbox > [data-part="mark"] > svg { width: var(--_checkbox-glyph-size); height: var(--_checkbox-glyph-size); fill: currentColor; }
+  ui-checkbox:state(checked) > [data-part="mark"] { background: var(--_checkbox-checked-mark-bg); border-color: var(--_checkbox-checked-mark-border-color); color: var(--_checkbox-checked-fg); }
 }
 </style>
 <style>
-/* <ui-switch>: the track is one mark tall, in a slot-tall row; the thumb is the track's own.
+/* <ui-switch>: the track is one mark tall, in a slot-tall row; the thumb is the track's own. Row, cursor and hidden come from toggle.css.
    Source of this component's look. Contract: switch.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
+  /* tokens */
   ui-switch {
-    --switch-gap: var(--gutter, 0.4375em);
-    --switch-min-height: max(var(--slot, 1.5em), var(--switch-track-height));
-    --switch-radius: var(--nested-radius, 0.1875em);
-    --switch-focus-ring: var(--focus-ring, 2px solid teal);
-    --switch-track-width: var(--switch-width, 2em);
-    --switch-track-height: var(--mark, 1.125em);
-    --switch-track-margin: calc((var(--switch-min-height) - var(--switch-track-height)) / 2);
-    --switch-track-padding: calc(2 * var(--border, 1px));
-    --switch-track-radius: calc(var(--switch-track-height) / 2);
-    --switch-track-bg: var(--color-track, lightgray);
-    --switch-duration: var(--motion-duration, 0.12s);
-    --switch-easing: var(--motion-easing, ease);
-    --switch-thumb-size: var(--switch-thumb, 0.875em);
-    --switch-thumb-bg: var(--color-bench, white);
-    --switch-checked-shift: calc(var(--switch-track-width) - var(--switch-thumb-size) - 2 * var(--switch-track-padding));
-    gap: var(--switch-gap); min-height: var(--switch-min-height); border-radius: var(--switch-radius); }
-  ui-switch:focus-visible { outline: var(--switch-focus-ring); }
+    --_switch-gap: var(--switch-gap, var(--gutter, 0.4375em));
+    --_switch-min-height: var(--switch-min-height, max(var(--slot, 1.5em), var(--_switch-track-height)));
+    --_switch-radius: var(--switch-radius, var(--nested-radius, 0.1875em));
+    --_switch-focus-ring: var(--switch-focus-ring, var(--focus-ring, 2px solid teal));
+    --_switch-track-width: var(--switch-track-width, var(--switch-width, 2em));
+    --_switch-track-height: var(--switch-track-height, var(--mark, 1.125em));
+    --_switch-track-margin: var(--switch-track-margin, calc((var(--_switch-min-height) - var(--_switch-track-height)) / 2));
+    --_switch-track-padding: var(--switch-track-padding, calc(2 * var(--border, 1px)));
+    --_switch-track-radius: var(--switch-track-radius, calc(var(--_switch-track-height) / 2));
+    --_switch-track-bg: var(--switch-track-bg, var(--color-track, lightgray));
+    --_switch-duration: var(--switch-duration, var(--motion-duration, 0.12s));
+    --_switch-easing: var(--switch-easing, var(--motion-easing, ease));
+    --_switch-thumb-size: var(--switch-thumb-size, var(--switch-thumb, 0.875em));
+    --_switch-thumb-bg: var(--switch-thumb-bg, var(--color-bench, white));
+    --_switch-thumb-radius: var(--switch-thumb-radius, 50%);
+    --_switch-checked-shift: var(--switch-checked-shift, calc(var(--_switch-track-width) - var(--_switch-thumb-size) - 2 * var(--_switch-track-padding)));
+    --_switch-checked-track-bg: var(--switch-checked-track-bg, var(--color-accent, teal));
+    --_switch-focus-offset: var(--switch-focus-offset, 2px);
+    --_switch-disabled-opacity: var(--switch-disabled-opacity, 0.45);
+  }
+  ui-switch { gap: var(--_switch-gap); min-height: var(--_switch-min-height); border-radius: var(--_switch-radius); }
+  ui-switch:focus-visible { outline: var(--_switch-focus-ring); outline-offset: var(--_switch-focus-offset); }
+  ui-switch:state(disabled) { opacity: var(--_switch-disabled-opacity); }
   ui-switch > [data-part="track"] { box-sizing: border-box; display: flex; align-items: center; flex: none;
-    width: var(--switch-track-width); height: var(--switch-track-height); margin-block: var(--switch-track-margin); padding: var(--switch-track-padding);
-    border-radius: var(--switch-track-radius); background: var(--switch-track-bg); transition: background var(--switch-duration) var(--switch-easing); }
-  ui-switch > [data-part="track"]::before { content: ""; width: var(--switch-thumb-size); height: var(--switch-thumb-size); border-radius: 50%; background: var(--switch-thumb-bg); transition: translate var(--switch-duration) var(--switch-easing); }
-  ui-switch:state(checked) { --switch-track-bg: var(--color-accent, teal); }
-  ui-switch:state(checked) > [data-part="track"]::before { translate: var(--switch-checked-shift) 0; }
+    width: var(--_switch-track-width); height: var(--_switch-track-height); margin-block: var(--_switch-track-margin); padding: var(--_switch-track-padding);
+    border-radius: var(--_switch-track-radius); background: var(--_switch-track-bg); transition: background var(--_switch-duration) var(--_switch-easing); }
+  ui-switch > [data-part="track"]::before { content: ""; width: var(--_switch-thumb-size); height: var(--_switch-thumb-size); border-radius: var(--_switch-thumb-radius); background: var(--_switch-thumb-bg); transition: translate var(--_switch-duration) var(--_switch-easing); }
+  ui-switch:state(checked) > [data-part="track"] { background: var(--_switch-checked-track-bg); }
+  ui-switch:state(checked) > [data-part="track"]::before { translate: var(--_switch-checked-shift) 0; }
   @media (prefers-reduced-motion: reduce) { ui-switch > [data-part="track"], ui-switch > [data-part="track"]::before { transition: none; } }
 }
 </style>
@@ -606,7 +741,11 @@ body { line-height: var(--line-body, 1.5em); }
    Source of this component's look. Contract: radio-group.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-radio-group { --radio-group-gap: var(--field-gap, 0.4375em); display: flex; flex-direction: column; gap: var(--radio-group-gap); }
+  /* tokens */
+  ui-radio-group {
+    --_radio-group-gap: var(--radio-group-gap, var(--field-gap, 0.4375em));
+  }
+  ui-radio-group { display: flex; flex-direction: column; gap: var(--_radio-group-gap); }
   ui-radio-group[hidden] { display: none !important; }
 }
 </style>
@@ -615,29 +754,38 @@ body { line-height: var(--line-body, 1.5em); }
    Source of this component's look. Contract: radio.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
+  /* tokens */
   ui-radio {
-    --radio-gap: var(--gutter, 0.4375em);
-    --radio-min-height: max(var(--slot, 1.5em), var(--radio-mark-size));
-    --radio-radius: var(--nested-radius, 0.1875em);
-    --radio-focus-ring: var(--focus-ring, 2px solid teal);
-    --radio-mark-size: var(--mark, 1.125em);
-    --radio-mark-margin: calc((var(--radio-min-height) - var(--radio-mark-size)) / 2);
-    --radio-mark-border-width: var(--border, 1px);
-    --radio-mark-border-color: var(--color-ink, black);
-    --radio-mark-bg: var(--color-paper, whitesmoke);
-    --radio-dot-size: calc(var(--radio-mark-size) / 2 - var(--radio-mark-border-width));
-    --radio-checked-dot-bg: var(--color-on-accent, white);
-    box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--radio-gap); min-height: var(--radio-min-height);
-    cursor: pointer; border-radius: var(--radio-radius); -webkit-user-select: none; user-select: none; }
+    --_radio-gap: var(--radio-gap, var(--gutter, 0.4375em));
+    --_radio-min-height: var(--radio-min-height, max(var(--slot, 1.5em), var(--_radio-mark-size)));
+    --_radio-radius: var(--radio-radius, var(--nested-radius, 0.1875em));
+    --_radio-focus-ring: var(--radio-focus-ring, var(--focus-ring, 2px solid teal));
+    --_radio-mark-size: var(--radio-mark-size, var(--mark, 1.125em));
+    --_radio-mark-margin: var(--radio-mark-margin, calc((var(--_radio-min-height) - var(--_radio-mark-size)) / 2));
+    --_radio-mark-border-width: var(--radio-mark-border-width, var(--border, 1px));
+    --_radio-mark-border-color: var(--radio-mark-border-color, var(--color-ink, black));
+    --_radio-mark-radius: var(--radio-mark-radius, 50%);
+    --_radio-mark-bg: var(--radio-mark-bg, var(--color-paper, whitesmoke));
+    --_radio-dot-size: var(--radio-dot-size, calc(var(--_radio-mark-size) / 2 - var(--_radio-mark-border-width)));
+    --_radio-dot-radius: var(--radio-dot-radius, 50%);
+    --_radio-dot-bg: var(--radio-dot-bg, transparent);
+    --_radio-checked-mark-bg: var(--radio-checked-mark-bg, var(--color-accent, teal));
+    --_radio-checked-mark-border-color: var(--radio-checked-mark-border-color, var(--color-accent, teal));
+    --_radio-checked-dot-bg: var(--radio-checked-dot-bg, var(--color-on-accent, white));
+    --_radio-focus-offset: var(--radio-focus-offset, 2px);
+    --_radio-disabled-opacity: var(--radio-disabled-opacity, 0.45);
+  }
+  ui-radio { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--_radio-gap); min-height: var(--_radio-min-height);
+    cursor: pointer; border-radius: var(--_radio-radius); -webkit-user-select: none; user-select: none; }
   ui-radio[hidden] { display: none !important; }
   ui-radio > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;
-    width: var(--radio-mark-size); height: var(--radio-mark-size); margin: var(--radio-mark-margin);
-    border: var(--radio-mark-border-width) solid var(--radio-mark-border-color); border-radius: 50%; background: var(--radio-mark-bg); }
-  ui-radio > [data-part="mark"]::before { content: ""; width: var(--radio-dot-size); height: var(--radio-dot-size); border-radius: 50%; background: transparent; }
-  ui-radio:state(checked) { --radio-mark-bg: var(--color-accent, teal); --radio-mark-border-color: var(--color-accent, teal); }
-  ui-radio:state(checked) > [data-part="mark"]::before { background: var(--radio-checked-dot-bg); }
-  ui-radio:focus-visible { outline: var(--radio-focus-ring); outline-offset: 2px; }
-  ui-radio:is([disabled], :state(disabled)) { opacity: 0.45; cursor: default; pointer-events: none; }
+    width: var(--_radio-mark-size); height: var(--_radio-mark-size); margin: var(--_radio-mark-margin);
+    border: var(--_radio-mark-border-width) solid var(--_radio-mark-border-color); border-radius: var(--_radio-mark-radius); background: var(--_radio-mark-bg); }
+  ui-radio > [data-part="mark"]::before { content: ""; width: var(--_radio-dot-size); height: var(--_radio-dot-size); border-radius: var(--_radio-dot-radius); background: var(--_radio-dot-bg); }
+  ui-radio:state(checked) > [data-part="mark"] { background: var(--_radio-checked-mark-bg); border-color: var(--_radio-checked-mark-border-color); }
+  ui-radio:state(checked) > [data-part="mark"]::before { background: var(--_radio-checked-dot-bg); }
+  ui-radio:focus-visible { outline: var(--_radio-focus-ring); outline-offset: var(--_radio-focus-offset); }
+  ui-radio:is([disabled], :state(disabled)) { opacity: var(--_radio-disabled-opacity); cursor: default; pointer-events: none; }
 }
 </style>
 <style>
@@ -645,14 +793,24 @@ body { line-height: var(--line-body, 1.5em); }
    Source of this component's look. Contract: stack.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-stack { --stack-gap: var(--group-gap, 1.1875em); display: flex; flex-direction: column; gap: var(--stack-gap); min-width: 0; }
+  /* tokens */
+  ui-stack {
+    --_stack-gap: var(--stack-gap, var(--group-gap, 1.1875em));
+    --_stack-row-gap: var(--stack-row-gap, var(--row-gap, 0.875em));
+    --_stack-gap-field: var(--stack-gap-field, var(--field-gap, 0.4375em));
+    --_stack-gap-row: var(--stack-gap-row, var(--row-gap, 0.875em));
+    --_stack-gap-surface: var(--stack-gap-surface, var(--surface-padding, 1.5em));
+    --_stack-gap-section: var(--stack-gap-section, var(--section-gap, 1.5em));
+    --_stack-gap-page: var(--stack-gap-page, var(--page-margin, 2.375em));
+  }
+  ui-stack { display: flex; flex-direction: column; gap: var(--_stack-gap); min-width: 0; }
   ui-stack[hidden] { display: none !important; }
-  ui-stack[row] { --stack-gap: var(--row-gap, 0.875em); flex-direction: row; flex-wrap: wrap; align-items: center; }
-  ui-stack[gap="field"] { --stack-gap: var(--field-gap, 0.4375em); }
-  ui-stack[gap="row"] { --stack-gap: var(--row-gap, 0.875em); }
-  ui-stack[gap="surface"] { --stack-gap: var(--surface-padding, 1.5em); }
-  ui-stack[gap="section"] { --stack-gap: var(--section-gap, 1.5em); }
-  ui-stack[gap="page"] { --stack-gap: var(--page-margin, 2.375em); }
+  ui-stack[row] { gap: var(--_stack-row-gap); flex-direction: row; flex-wrap: wrap; align-items: center; }
+  ui-stack[gap="field"] { gap: var(--_stack-gap-field); }
+  ui-stack[gap="row"] { gap: var(--_stack-gap-row); }
+  ui-stack[gap="surface"] { gap: var(--_stack-gap-surface); }
+  ui-stack[gap="section"] { gap: var(--_stack-gap-section); }
+  ui-stack[gap="page"] { gap: var(--_stack-gap-page); }
 }
 </style>
 <style>
@@ -660,19 +818,32 @@ body { line-height: var(--line-body, 1.5em); }
    Source of this component's look. Contract: card.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-card { --card-gap: var(--surface-padding, 1.5em); --card-padding: calc(var(--surface-padding, 1.5em) - var(--border, 1px)); --card-border-width: var(--border, 1px);
-    --card-border-color: var(--color-line, gainsboro); --card-radius: var(--surface-radius, 1.0625em); --card-bg: var(--color-bench, white);
-    --card-heading-font-size: var(--text-title, 1.125em); --card-heading-line-height: var(--line-title, calc(26em / 18)); --card-description-fg: var(--color-muted, dimgray);
-    --card-actions-gap: var(--row-gap, 0.875em);
-    box-sizing: border-box; display: flex; flex-direction: column; gap: var(--card-gap); min-width: 0;
-    padding: var(--card-padding); border: var(--card-border-width) solid var(--card-border-color);
-    border-radius: var(--card-radius); background: var(--card-bg); }
+  /* tokens */
+  ui-card {
+    --_card-gap: var(--card-gap, var(--surface-padding, 1.5em));
+    --_card-padding: var(--card-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
+    --_card-border-width: var(--card-border-width, var(--border, 1px));
+    --_card-border-color: var(--card-border-color, var(--color-line, gainsboro));
+    --_card-radius: var(--card-radius, var(--surface-radius, 1.0625em));
+    --_card-bg: var(--card-bg, var(--color-bench, white));
+    --_card-heading-font-size: var(--card-heading-font-size, var(--text-title, 1.125em));
+    --_card-heading-line-height: var(--card-heading-line-height, var(--line-title, calc(26em / 18)));
+    --_card-description-fg: var(--card-description-fg, var(--color-muted, dimgray));
+    --_card-actions-gap: var(--card-actions-gap, var(--row-gap, 0.875em));
+    --_card-dialog-padding: var(--card-dialog-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
+    --_card-dialog-radius: var(--card-dialog-radius, var(--dialog-radius, 1.5em));
+    --_card-dialog-border-color: var(--card-dialog-border-color, var(--color-edge, lightslategray));
+    --_card-heading-font-weight: var(--card-heading-font-weight, 600);
+  }
+  ui-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--_card-gap); min-width: 0;
+    padding: var(--_card-padding); border: var(--_card-border-width) solid var(--_card-border-color);
+    border-radius: var(--_card-radius); background: var(--_card-bg); }
   ui-card[hidden], ui-card > [hidden] { display: none !important; }
-  ui-card[level="dialog"] { --card-padding: calc(var(--dialog-padding, 2.375em) - var(--border, 1px)); --card-radius: var(--dialog-radius, 1.5em); --card-border-color: var(--color-edge, lightslategray); }
-  ui-card > [data-part="heading"] { display: block; font-size: var(--card-heading-font-size); line-height: var(--card-heading-line-height); font-weight: 600; }
-  ui-card > [data-part="description"] { margin: 0; color: var(--card-description-fg); }
-  ui-card > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: calc(-1 * var(--card-gap)); }
-  ui-card > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--card-actions-gap); }
+  ui-card[level="dialog"] { padding: var(--_card-dialog-padding); border-radius: var(--_card-dialog-radius); border-color: var(--_card-dialog-border-color); }
+  ui-card > [data-part="heading"] { display: block; font-size: var(--_card-heading-font-size); line-height: var(--_card-heading-line-height); font-weight: var(--_card-heading-font-weight); }
+  ui-card > [data-part="description"] { margin: 0; color: var(--_card-description-fg); }
+  ui-card > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: calc(-1 * var(--_card-gap)); }
+  ui-card > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_card-actions-gap); }
 }
 </style>
 <style>
@@ -680,12 +851,17 @@ body { line-height: var(--line-body, 1.5em); }
    Source of this component's look. Contract: join.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-join { --join-radius: var(--control-radius, 0.625em); --join-overlap: calc(-1 * var(--border, 1px)); display: flex; min-width: 0; }
+  /* tokens */
+  ui-join {
+    --_join-radius: var(--join-radius, var(--control-radius, 0.625em));
+    --_join-overlap: var(--join-overlap, calc(-1 * var(--border, 1px)));
+  }
+  ui-join { display: flex; min-width: 0; }
   ui-join[hidden] { display: none !important; }
   ui-join > * { --radius-start: 0px; --radius-end: 0px; }
-  ui-join > :first-child { --radius-start: var(--join-radius); }
-  ui-join > :last-child { --radius-end: var(--join-radius); }
-  ui-join > :not(:first-child) { margin-inline-start: var(--join-overlap); }
+  ui-join > :first-child { --radius-start: var(--_join-radius); }
+  ui-join > :last-child { --radius-end: var(--_join-radius); }
+  ui-join > :not(:first-child) { margin-inline-start: var(--_join-overlap); }
   ui-join > :is(ui-input, ui-number) { flex: 1 1 auto; }
 }
 </style>
@@ -735,6 +911,15 @@ body { line-height: var(--line-body, 1.5em); }
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="Token blocks">
+        <p data-part="description">Every component stylesheet opens with a block of all its tokens. A page sets a public name such as <code>--button-bg</code> on any ancestor and every button inside takes it; a variant keeps its own (<code>--button-primary-bg</code>).</p>
+        <span class="ty t-label how">22 Nov 2026 · 0.29.0</span>
+        <div class="bar" style="--button-bg: var(--color-tint)">
+          <ui-button>Default</ui-button>
+          <ui-button variant="primary">Primary</ui-button>
+        </div>
+        <span class="ty t-label"><a href="#form">In the form</a> · <a href="#sizing">In buttons</a></span>
+      </ui-card>
       <ui-card heading="Headless kit">
         <p data-part="description">Each component is a class, a define file and a stylesheet, and reads the system through properties on its own tag: <code>--button-bg</code> set on an element restyles that one button. Without the token files the kit still looks right at 16px.</p>
         <span class="ty t-label how">22 Nov 2026 · 0.28.0</span>
@@ -753,12 +938,6 @@ body { line-height: var(--line-body, 1.5em); }
           <ui-slider min="10" max="22" value="14" aria-label="Text size"></ui-slider>
         </ui-stack>
         <span class="ty t-label"><a href="#form">In the form</a> · <a href="#layouts">In the form layouts</a> · <a href="#sizing">The slider</a></span>
-      </ui-card>
-      <ui-card heading="Icons by name">
-        <p data-part="description">Any Phosphor icon by its name. Each file is loaded once from a CDN at run time; the kit ships no icon set.</p>
-        <span class="ty t-label how">21 Nov 2026 · 0.26.0</span>
-        <div class="bar"><ui-icon name="bell"></ui-icon><ui-icon name="heart"></ui-icon><ui-icon name="globe"></ui-icon><ui-icon name="map-pin"></ui-icon><ui-icon name="envelope-simple"></ui-icon><ui-icon name="lock"></ui-icon><ui-icon name="gear"></ui-icon><ui-icon name="magnifying-glass"></ui-icon></div>
-        <span class="ty t-label"><a href="#form">In the fields</a> · <a href="#sizing">In buttons</a></span>
       </ui-card>
     </div>
   </section>

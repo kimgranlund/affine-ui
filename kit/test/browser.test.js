@@ -2000,9 +2000,9 @@ await test('ui-field inline: labels sit beside controls, which line up whatever 
   await soon(); await new Promise((r) => requestAnimationFrame(r));
   const help = box('#a', '[data-part="help"]'), now = box('#a', 'ui-input');
   eq([text.scrollWidth <= text.clientWidth, now.left === a.left, help.left === now.left, help.top - now.bottom], [true, true, true, 5], 'one long word breaks inside the column, and the help sits under the control');
-  // The column is --field-label-column, declared on the field: set on the field it wins; set on an ancestor, or as the old --field-label-width, it changes nothing.
+  // The column is --field-label-column, declared on the field: set on the field or on an ancestor it reaches the field; the old --field-label-width changes nothing.
   const column = async (outer, own) => { const root = await mount(`<div class="scope" style="font-size:14px;width:400px;${outer}"><ui-field layout="inline" label="x" style="${own}"><ui-input></ui-input></ui-field></div>`); await soon(); const field = root.firstElementChild; return field.querySelector('ui-input').getBoundingClientRect().left - field.getBoundingClientRect().left; };
-  eq([await column('', ''), await column('', '--field-label-column:50px'), await column('--field-label-column:50px', ''), await column('--field-label-width:100px', '')], [120, 50, 120, 120], 'the column: 4H with nothing set; the field\'s own property sets it; an ancestor\'s and the old --field-label-width do not reach it');
+  eq([await column('', ''), await column('', '--field-label-column:50px'), await column('--field-label-column:50px', ''), await column('--field-label-width:100px', '')], [120, 50, 50, 120], 'the column: 4H with nothing set; the field\'s own property sets it; an ancestor\'s value reaches the field; the old --field-label-width does not');
 });
 
 await test('ui-field-group: a named group whose layout reaches its fields; a field\'s own layout wins', async () => {

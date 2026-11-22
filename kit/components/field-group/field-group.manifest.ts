@@ -34,6 +34,8 @@ export default defineComponent({
     { name: "--field-group-heading-line-height", default: "var(--line-label, calc(22em / 14))" },
     { name: "--field-group-heading-tracking", default: "0.16em", note: "No token: the letter spacing the title always had, copied from the kicker role." },
     { name: "--field-group-heading-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--field-group-heading-font-weight", default: "500" },
+    { name: "--field-group-heading-text-transform", default: "uppercase" },
   ],
   a11y: { role: "group (on the element)", name: "The heading.", keys: [] },
   example: "<ui-field-group heading=\"Sign in\" layout=\"inline\"><ui-field label=\"Username\"><ui-input name=\"user\"></ui-input></ui-field></ui-field-group>",

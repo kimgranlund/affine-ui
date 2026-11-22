@@ -2,12 +2,22 @@
    Source of this component's look. Contract: stack.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-stack { --stack-gap: var(--group-gap, 1.1875em); display: flex; flex-direction: column; gap: var(--stack-gap); min-width: 0; }
+  /* tokens */
+  ui-stack {
+    --_stack-gap: var(--stack-gap, var(--group-gap, 1.1875em));
+    --_stack-row-gap: var(--stack-row-gap, var(--row-gap, 0.875em));
+    --_stack-gap-field: var(--stack-gap-field, var(--field-gap, 0.4375em));
+    --_stack-gap-row: var(--stack-gap-row, var(--row-gap, 0.875em));
+    --_stack-gap-surface: var(--stack-gap-surface, var(--surface-padding, 1.5em));
+    --_stack-gap-section: var(--stack-gap-section, var(--section-gap, 1.5em));
+    --_stack-gap-page: var(--stack-gap-page, var(--page-margin, 2.375em));
+  }
+  ui-stack { display: flex; flex-direction: column; gap: var(--_stack-gap); min-width: 0; }
   ui-stack[hidden] { display: none !important; }
-  ui-stack[row] { --stack-gap: var(--row-gap, 0.875em); flex-direction: row; flex-wrap: wrap; align-items: center; }
-  ui-stack[gap="field"] { --stack-gap: var(--field-gap, 0.4375em); }
-  ui-stack[gap="row"] { --stack-gap: var(--row-gap, 0.875em); }
-  ui-stack[gap="surface"] { --stack-gap: var(--surface-padding, 1.5em); }
-  ui-stack[gap="section"] { --stack-gap: var(--section-gap, 1.5em); }
-  ui-stack[gap="page"] { --stack-gap: var(--page-margin, 2.375em); }
+  ui-stack[row] { gap: var(--_stack-row-gap); flex-direction: row; flex-wrap: wrap; align-items: center; }
+  ui-stack[gap="field"] { gap: var(--_stack-gap-field); }
+  ui-stack[gap="row"] { gap: var(--_stack-gap-row); }
+  ui-stack[gap="surface"] { gap: var(--_stack-gap-surface); }
+  ui-stack[gap="section"] { gap: var(--_stack-gap-section); }
+  ui-stack[gap="page"] { gap: var(--_stack-gap-page); }
 }

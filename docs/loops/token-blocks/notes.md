@@ -24,3 +24,9 @@ Notes:
 5. A missing engine does not fail a paint run ("skip", exit 0); any launch error reads as "not installed"; page errors are printed and do not fail.
 6. Plan defect: the plan's swap proof is also red on quiet+pressed; the harness is right.
 7. Unproven: emptied drivers ran in Chromium at F14 only, but for user-invalid and selected; the pages are compared in one light frame with nothing driven.
+
+## S3, review 1: fail (one blocking finding)
+
+Blocking, builder: a case whose host padding grows on a 0 ms interval passes line 3 in WebKit (red 1 of 3 runs for `ui-card · default`; the open select and the focused input pass). The settle, three chained 0 ms timers, can end in under 1 ms with no other timer fired. Fixed by the orchestrator with a 20 ms floor on the settle, which the reviewer's probe showed misses 0 of 10 in every engine; not re-reviewed.
+
+Notes: a change every 50 ms is missed with or without the floor (the plan never says over what period a case must hold still); `apply` tests the state once and the settles after it do not re-test; the evaluate's `ms` and `cases` are read by nothing; `end?.error` cannot fire, so a throw in the page reads oddly in line 1 and line 3 passes; opening and closing the reach page sit outside any bound; the reach page's errors print only on a timeout or a failed load.

@@ -3,11 +3,22 @@
 
 /* The label layout a group hands to its fields is in field/field.css. */
 @layer kit {
-  ui-field-group { --field-group-gap: var(--group-gap, 1.1875em); --field-group-rule-gap: var(--field-gap, 0.4375em); --field-group-rule-width: var(--border, 1px); --field-group-rule-color: var(--color-ink, black);
-    --field-group-heading-font-size: var(--text-label, 0.875em); --field-group-heading-line-height: var(--line-label, calc(22em / 14)); --field-group-heading-tracking: 0.16em; --field-group-heading-fg: var(--color-muted, dimgray);
-    box-sizing: border-box; display: flex; flex-direction: column; gap: var(--field-group-gap); min-width: 0; }
+  /* tokens */
+  ui-field-group {
+    --_field-group-gap: var(--field-group-gap, var(--group-gap, 1.1875em));
+    --_field-group-rule-gap: var(--field-group-rule-gap, var(--field-gap, 0.4375em));
+    --_field-group-rule-width: var(--field-group-rule-width, var(--border, 1px));
+    --_field-group-rule-color: var(--field-group-rule-color, var(--color-ink, black));
+    --_field-group-heading-font-size: var(--field-group-heading-font-size, var(--text-label, 0.875em));
+    --_field-group-heading-line-height: var(--field-group-heading-line-height, var(--line-label, calc(22em / 14)));
+    --_field-group-heading-tracking: var(--field-group-heading-tracking, 0.16em);
+    --_field-group-heading-fg: var(--field-group-heading-fg, var(--color-muted, dimgray));
+    --_field-group-heading-font-weight: var(--field-group-heading-font-weight, 500);
+    --_field-group-heading-text-transform: var(--field-group-heading-text-transform, uppercase);
+  }
+  ui-field-group { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--_field-group-gap); min-width: 0; }
   ui-field-group[hidden], ui-field-group > [hidden] { display: none !important; }
-  ui-field-group[heading] { padding-top: var(--field-group-rule-gap); border-top: var(--field-group-rule-width) solid var(--field-group-rule-color); }
+  ui-field-group[heading] { padding-top: var(--_field-group-rule-gap); border-top: var(--_field-group-rule-width) solid var(--_field-group-rule-color); }
   /* The title is set as a kicker: the label size, in capitals, spaced and muted, so it reads as a caption of the rule and not as a heading. */
-  ui-field-group > [data-part="heading"] { display: block; font-size: var(--field-group-heading-font-size); line-height: var(--field-group-heading-line-height); font-weight: 500; letter-spacing: var(--field-group-heading-tracking); text-transform: uppercase; color: var(--field-group-heading-fg); }
+  ui-field-group > [data-part="heading"] { display: block; font-size: var(--_field-group-heading-font-size); line-height: var(--_field-group-heading-line-height); font-weight: var(--_field-group-heading-font-weight); letter-spacing: var(--_field-group-heading-tracking); text-transform: var(--_field-group-heading-text-transform); color: var(--_field-group-heading-fg); }
 }

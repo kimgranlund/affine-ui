@@ -19,3 +19,7 @@ The build-loop on the goal "a token block in every component stylesheet", 2026-1
 | S4 | merge | clean | 1 | 3 |
 | S1 | build/test | fix 1 built | 2 | 16 |
 | S1 | merge | clean, 691 passes, paint 0 differences | 2 | 9 |
+| S3 | review | fail: the hold-still wait; fixed inline with a 20 ms floor | 1 | 33 |
+| S5 to S9 | build | five builders in one worktree, in parallel, 38 to 61 s each | 1 | 2 |
+| S10, S11 | build | written by the orchestrator | 1 | 15 |
+| S5 to S11 | gate | build, check 707 passes, paint 0 differences, first run | 1 | 10 |

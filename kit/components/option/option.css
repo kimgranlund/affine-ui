@@ -2,13 +2,23 @@
    Source of this component's look. Contract: option.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-option { --option-height: var(--control-height, 2.375em); --option-gap: var(--gutter, 0.4375em); --option-padding-inline: var(--margin, 0.4375em); --option-radius: var(--nested-radius, 0.1875em);
-    --option-fg: var(--color-ink, black); --option-active-bg: var(--color-tint, gainsboro); --option-disabled-fg: var(--color-muted, dimgray);
-    box-sizing: border-box; display: flex; align-items: center; gap: var(--option-gap); height: var(--option-height); padding-inline: var(--option-padding-inline);
-    border-radius: var(--option-radius); color: var(--option-fg); white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
+  /* tokens */
+  ui-option {
+    --_option-height: var(--option-height, var(--control-height, 2.375em));
+    --_option-gap: var(--option-gap, var(--gutter, 0.4375em));
+    --_option-padding-inline: var(--option-padding-inline, var(--margin, 0.4375em));
+    --_option-radius: var(--option-radius, var(--nested-radius, 0.1875em));
+    --_option-fg: var(--option-fg, var(--color-ink, black));
+    --_option-active-bg: var(--option-active-bg, var(--color-tint, gainsboro));
+    --_option-disabled-fg: var(--option-disabled-fg, var(--color-muted, dimgray));
+    --_option-selected-font-weight: var(--option-selected-font-weight, 500);
+  }
+  ui-option {
+    box-sizing: border-box; display: flex; align-items: center; gap: var(--_option-gap); height: var(--_option-height); padding-inline: var(--_option-padding-inline);
+    border-radius: var(--_option-radius); color: var(--_option-fg); white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
   ui-option[hidden] { display: none !important; }
   ui-option > ui-icon { flex: none; }
-  ui-option:state(active) { background: var(--option-active-bg); }
-  ui-option:state(selected) { font-weight: 500; }
-  ui-option:state(disabled) { color: var(--option-disabled-fg); cursor: default; }
+  ui-option:state(active) { background: var(--_option-active-bg); }
+  ui-option:state(selected) { font-weight: var(--_option-selected-font-weight); }
+  ui-option:state(disabled) { color: var(--_option-disabled-fg); cursor: default; }
 }
