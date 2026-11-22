@@ -1,6 +1,6 @@
 /* The text part of a single-line text control (UITextElement): what every such element shares. Colours and
    geometry belong to each element's own stylesheet, so this file reads no token.
-   Source of this look. Reaches the page through kit/kit.css, which is generated. */
+   Source of this look. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* ui-textarea: the part is a block of wrapped lines (pre-wrap keeps spaces and each "\n"), and the element scrolls, not the part.
    The element is a column and the part grows to fill it, so a press anywhere below the last line lands on the text, which the browser handles. */

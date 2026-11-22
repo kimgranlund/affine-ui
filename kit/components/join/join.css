@@ -1,5 +1,5 @@
 /* <ui-join>: controls in a row that overlap by the border; only the outer corners are round.
-   Source of this component's look. Contract: join.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: join.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-join { display: flex; min-width: 0; }

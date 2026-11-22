@@ -27,7 +27,7 @@ export type ComponentManifest = {
   base: 'UIElement' | 'UIFormElement' | 'UIToggleElement' | 'UITextElement';
   /** The class. Importing it registers nothing; `<id>.define.js` beside it registers the tag. */
   file: string;
-  /** Its stylesheet, beside the class. kit/kit.css is generated from these. */
+  /** Its stylesheet, beside the class. A page links it, after its base's file. */
   css: string;
   /** Where it sits in the system's levels. A part lives inside a control. */
   level: 'part' | 'control' | 'field' | 'group' | 'surface' | 'page';

@@ -19,7 +19,7 @@ Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `color`, `motio
 
 ## Consume
 
-- A page links `tokens/tokens.css` once, and `kit/kit.css` for the components. They then work anywhere on it.
+- A page links `tokens/tokens.css` once, and each component's CSS file (see `kit/CLAUDE.md`). They then work anywhere on it.
 - Or link `tokens.geometry.css`, `tokens.color.css`, `tokens.motion.css` and `reset.css`, each loadable alone: every `var()` in them has a fallback or names a property of its own file. A colour fallback is the name in the colour manifest's `note`.
 - **Faces:** link `tokens/fonts.css` after the token files to get display headings and kickers in their own faces. Without it nothing changes; it is the only file that reads `--font-display`.
 - **Resize a region:** give an element the class `scope` and a font size. Every derived token re-resolves for it.

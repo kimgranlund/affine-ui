@@ -1,5 +1,5 @@
 /* <ui-field>: a label, a control and its help, one field gap apart.
-   Source of this component's look. Contract: field.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: field.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* A field's layout is its own attribute, or with none the layout of the ui-field-group around it.
    Inline: every label takes one column, four control heights wide (--field-label-width overrides it), so

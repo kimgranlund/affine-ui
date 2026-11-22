@@ -1,5 +1,5 @@
 /* <ui-checkbox>: the mark is F + 2, centred in a slot-sized box.
-   Source of this component's look. Contract: checkbox.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: checkbox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-checkbox > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;

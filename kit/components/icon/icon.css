@@ -1,5 +1,5 @@
 /* <ui-icon>: an S-square box with the glyph centred in it.
-   Source of this component's look. Contract: icon.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: icon.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-icon { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--slot); height: var(--slot); }

@@ -16,7 +16,6 @@ components/<id>/<id>.manifest.ts  its contract, typed by manifest.ts (kit/manife
 components/toggle/                UIToggleElement and toggle.css, shared by checkbox and switch (not an element)
 components/text/                  UITextElement and text.css, the base of input, number and textarea (not an element)
 components/shared.js              press, commit, tabStop, place, anchored (a popup's placement and dismissal)
-kit.css              GENERATED: every component stylesheet, in registry order. Never edit.
 test/                signals tests (Node) and the browser suite
 ```
 
@@ -26,11 +25,13 @@ Each `core/` file starts with a comment that documents its whole surface. Read t
 
 ```html
 <link rel="stylesheet" href="tokens/tokens.css">
-<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="kit/components/<id>/<id>.css">
 <script type="module" src="kit/components/<id>/<id>.define.js"></script>
 ```
 
-One script line per tag used: a define file registers only its own tag, so `ui-select` also needs `option.define.js` and `ui-radio-group` needs `radio.define.js`.
+One link and one script line per tag used. A define file registers only its own tag, so `ui-select` also needs `option.define.js` and `ui-radio-group` needs `radio.define.js`.
+
+A page links each CSS file once, after its base's (`text/text.css` before `input`, `number` and `textarea`; `toggle/toggle.css` before `checkbox` and `switch`), and the order of the files is the cascade order.
 
 - To use a component, read `components/<id>/<id>.manifest.ts`: `props`, `children`, `events`, `states`, `a11y`, `example`.
 - **Markup is the API.** `children` says what goes inside: a part is a child marked `data-part="<name>"`, written by the author (`by: "author"`) or created by the element (`by: "element"`).
