@@ -2,8 +2,10 @@
 // It extracts the base commit (git archive, into the OS temp dir), serves it as /base/ and the work tree as /head/ from one server, and renders
 // every case of kit/test/cases.js in both, in Chromium, Firefox and WebKit, in eight frames (tokens at F = 10, 14, 16 and 22; a Brand tier
 // at 14; dark; reduced motion; and no tokens at 16). It compares every computed longhand and box, exactly, and prints pass or FAIL per engine
-// and component with the first 6 differences. Exit 0: none. Exit 1: a difference, or a driver that did not produce its state.
-// --pages also compares demo/ (its "Recent builds" section removed in both trees) and jig/dist/jig.html. Build first: `npm run build`.
+// and component with the first 6 differences. Exit 0: none. Exit 1: a difference, a driver that did not produce its state, an engine that
+// could not be launched or died, or a page error. --pages also compares demo/ (its "Recent builds" section removed in both trees) and
+// jig/dist/jig.html, and fails when that file is not what the work tree's sources build (jigHtml() of scripts/lib.mjs, as `check` asks).
+// Build first: `npm run build`.
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
@@ -11,7 +13,7 @@ import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { components, cssFiles } from '../../../scripts/lib.mjs';
+import { components, cssFiles, jigHtml, read } from '../../../scripts/lib.mjs';
 
 const BASE_REV = (process.argv.find((a) => a.startsWith('--base=')) ?? '--base=187d255').slice(7);
 const pages = process.argv.includes('--pages');
@@ -131,11 +133,17 @@ const engines = pw?.default ?? pw;
 if (!engines) { console.log('cannot run: Playwright is not installed (npm ci)'); process.exit(2); }
 
 const stub = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M32,32H224V224H32Z"/></svg>';
+if (pages) {
+  let current = false;
+  try { current = (await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(); } catch (e) { console.log(`        jigHtml() threw: ${e.message}`); }
+  if (!current) report(false, 'jig  jig/dist/jig.html is not what the work tree\'s sources build (stale or missing): run `npm run build`; --pages would compare an old page');
+}
 let ran = 0;
 for (const name of ['chromium', 'firefox', 'webkit']) {
   let browser;
-  try { browser = await engines[name].launch(); } catch { console.log(`skip  ${name} (not installed)`); continue; }
+  try { browser = await engines[name].launch(); } catch (e) { report(false, `${name}  cannot be launched: ${String(e.message ?? e).split('\n')[0]}`); continue; }
   ran++;
+  try {
   const started = Date.now();
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await context.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.googleapis\.com\//i, (r) => r.fulfill({ contentType: 'text/css', body: '' }));
@@ -201,11 +209,15 @@ for (const name of ['chromium', 'firefox', 'webkit']) {
     }
   }
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
-  console.log(`time  ${name}  ${seconds}s${errors.length ? `  (${errors.length} page errors, first: ${errors[0]})` : ''}`);
-  await browser.close();
+  console.log(`time  ${name}  ${seconds}s`);
+  if (errors.length) report(false, `${name}  ${errors.length} page errors`, errors);
+  } catch (e) {
+    report(false, `${name}  the run stopped: ${String(e.message ?? e).split('\n')[0]}`);
+  }
+  await browser.close().catch(() => {});
 }
 server.close();
 rmSync(scratch, { recursive: true, force: true });
 if (!ran) { console.log('cannot run: no browser installed'); process.exit(2); }
-console.log(`${bad ? 'FAIL' : 'pass'}  ${list.length} components, ${ran} engines, ${bad} lines failed of ${checked}`);
+console.log(`${bad ? 'FAIL' : 'pass'}  ${list.length} components, ${ran} of 3 engines, ${bad} lines failed of ${checked}`);
 process.exit(bad ? 1 : 0);
