@@ -88,6 +88,65 @@ counterExamples: [{
 
 **What a model is shown.** Wrong markup in a prompt can prime a model to reproduce it. Selection negatives go in the catalog a model reads, phrased as a condition and the right answer, with no wrong markup to copy. Markup counter-examples stay out of the default catalog: they feed the validator and the tests, and when generated markup fails validation the matching counter-example, its reason and its fix are what is sent back as the correction.
 
+## Composability
+
+Added 2026-11-22. Three things, kept apart: what may contain what, what a child needs from above it, and what a parent does to its children. The manifests hold pieces of all three; they are not connected.
+
+**Principles**
+
+1. Declare each fact on one side. A parent says what its parts accept; a child says only what it cannot live without. Two sides that list each other drift.
+2. Accept kinds, not tag lists. If `ui-field` accepts "one form control", a new control only has to say it is one.
+3. Derive what the source already knows, as `check` derives layout-only elements from `level` today.
+4. A composition is documented by an example that is validated, not by prose.
+
+**Declared in a manifest**
+
+```ts
+type ComponentManifest = {
+  // …
+  kinds: string[];        // what it can be: ['form-control'], ['action'], ['icon'], ['option']
+  children: {
+    part: string; by: 'author' | 'element'; what: string;
+    accepts?: string[];   // kinds, 'text', or a native tag: ['form-control'], ['icon', 'text'], ['a']
+    count?: 'one' | 'optional' | 'many';
+    order?: 'first' | 'last' | 'any';
+  }[];
+  within?: string[];      // only when it cannot work elsewhere: ['ui-select > [data-part=list]']
+  effects: { on: string; does: string }[];   // what it does to what is inside it
+};
+```
+
+| Component | Declares | Meaning |
+|---|---|---|
+| `ui-field` | part `""` accepts `form-control`, count `one`; effect on `form-control`: "names it and shows its validation message" | Any current or future control fits; the cross-component behaviour is stated where it is caused |
+| `ui-option` | kinds `option`; within `ui-select > [data-part=list]` | Useless anywhere else, so it says so |
+| `ui-button` | kinds `action`, `form-control`; part `""` accepts `text` and `icon` | A button inside a button is invalid without a rule written for it |
+
+**Derived, not declared**
+
+- Required context: a component that `consumes` a context must sit under one that `provides` it. Both fields exist today.
+- Joinable: a component is joinable when its stylesheet reads the properties `ui-join` sets (`--radius-start`, `--radius-end`). `ui-select` is not, which is a known gap.
+- Form participation: from `base`.
+
+**Where it is documented**
+
+- In the manifest: the grammar above.
+- Generated from the manifests: one "what can go inside what" table in the catalog.
+- In `kit/recipes`: the canonical compositions (a form layout, a toolbar, a field row). A recipe's `uses` list is the composition's dependency list, so multi-component examples belong there, not in one component's manifest.
+- Blocks and shells: a region has the shape of a child, so it accepts kinds too.
+
+**What `check` then enforces**
+
+- Every example, recipe and `fix` passes the validator: kinds, counts, order, `within` and context.
+- Every counter-example fails it for the rule it names.
+- A derived fact that disagrees with a declared one fails, as props and defaults do now.
+
+**Open, for the user**
+
+- How strict: proposed is an error for what breaks (an option outside a select) and advice, which does not fail `check`, for what is unusual (a card inside a field).
+- The vocabulary of kinds, which should stay small. A starting list: `form-control`, `action`, `icon`, `option`, `field`, `group`, `surface`, plus `text` and native tags.
+- Whether `level` and `kinds` merge. `level` is one value and covers the last three; keeping both means two things to keep true.
+
 ## What it buys
 
 - **A validator.** With `accepts`, `count` and `within`, `check` can parse every example and fail on a tag, attribute, enum value or nesting the manifests do not allow. The same validator checks generated markup, and the examples become tests.
