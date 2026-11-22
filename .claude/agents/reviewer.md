@@ -13,7 +13,7 @@ Work only in the directory you are given, a worktree at that branch's tip: absol
 ## Do, in this order
 
 1. **Read the plan's contracts**, then the manifests in the diff. Each manifest must say what its step's contract says. Read the manifest before the source.
-2. **Run it yourself:** `npm run build`, then `npm run check`. The build must leave the tree unchanged (`git status --short` prints nothing, `node_modules` aside; run `npm ci` first if it is missing): a change means a generated file was stale or edited by hand. The check must exit 0 with no `skip` line and equal passes per engine.
+2. **Run it yourself:** `npm run build`, then `npm run check`. The build must leave the tree unchanged (`git status --short` prints nothing, `node_modules` aside; run `npm ci` first if it is missing): a change means a generated file was stale or edited by hand. The check must exit 0 with no `skip` line, the same passes in Firefox and WebKit, and one more in Chromium.
 3. **Read the diff** (`git diff <range>`) against the rules in the root `CLAUDE.md` and the `CLAUDE.md` of each folder touched. What `check` cannot see is yours to see:
    - A token-driven `line-height` on an element that declares `--F` (`tokens/CLAUDE.md`).
    - A new geometry number nobody confirmed, or an item from "Open decisions" in `docs/STATE.md` decided silently.

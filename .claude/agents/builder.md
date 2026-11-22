@@ -27,7 +27,7 @@ The repo's rules are in the root `CLAUDE.md` and load by themselves. They bind y
 ## Check
 
 1. `npm run build`
-2. `npm run check`. Read every line. It must exit 0 with no `skip` line and the same number of passes in each engine.
+2. `npm run check`. Read every line. It must exit 0 with no `skip` line, the same passes in Firefox and WebKit, and one more in Chromium.
 
 A failing jig rule means the value breaks the system, not that the rule needs loosening.
 
