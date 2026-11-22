@@ -9,8 +9,9 @@ registerIcons(icons);
 setIconSource(null);
 const stage = document.getElementById('stage');
 const results = [];
-// A failed submit makes Firefox show its own validation bubble, and the next real mouse press dismisses the bubble instead of reaching the page.
-// Cancelling `invalid` stops the browser showing it; the event still reaches every listener, so the kit's own handling of it is unchanged.
+// A failed submit makes Firefox run its reporting step, and after it every real mouse press is lost (keys still arrive) until the control is blurred or typed into.
+// It is the browser's reporting step, not the event and not the focus. Cancelling `invalid` skips the step; the event still reaches every listener, so the kit's own handling of it is unchanged.
+// The cost: the browser no longer moves focus to the first invalid control, so no test in this suite can observe failed-submit focus.
 stage.addEventListener('invalid', (e) => e.preventDefault(), true);
 const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
 const test = async (name, fn) => {
@@ -179,7 +180,7 @@ await test('ui-input: the element is the form control and the text part its text
   await settled();
   eq([box.value, box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-edge)'), part.getAttribute('aria-invalid')], ['a@b.co', false, true, null], 'reset');
   part.blur();
-  eq(document.activeElement === part, false, 'the text starts unfocused: the failed submit had focused it');
+  eq(document.activeElement === part, false, 'the text starts unfocused');
   box.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
   eq(document.activeElement === part, true, 'a press on the box focuses the text');
   part.blur();
@@ -348,8 +349,24 @@ await test('ui-field: names a form-associated control as it names a native one, 
   await soon();
   eq([a.matches(':state(invalid)'), help.textContent.length > 0, help.textContent !== 'Six digits.'], [true, true, true], 'shows the error after a failed submit');
   const b = f.querySelector('#b');
-  eq([b.control, b.querySelector('ui-button').hasAttribute('aria-labelledby'), b.querySelector('[data-part="label"]')?.hidden ?? true], [null, false, true], 'a ui-button is not a control: no label, no name written');
+  eq([b.control, b.querySelector('[data-part="label"]')?.hidden ?? true], [null, true], 'a ui-button is not a control: the field has none and no label');
   eq([f.querySelector('#c').control, f.querySelector('#d').control === f.querySelector('t-face[name="in"]')], [null, true], 'a nested field keeps its own control');
+});
+
+await test('ui-field: names a control that is defined or upgraded after the field, and an author-written label names it at once', async () => {
+  const named = (field) => { const c = field.control, l = field.querySelector('[data-part="label"]'); return [!!c && !!l && c.getAttribute('aria-labelledby') === l.id && l.id.length > 0, !!l && l.htmlFor.length > 0 && l.htmlFor === c?.id]; };
+  // 1. A control whose class arrives after the field is mounted.
+  const f = await form('<ui-field label="Late" id="l1"><t-zz-late name="x"></t-zz-late></ui-field><ui-field id="l2"><label data-part="label">Own</label><t-face name="q"></t-face></ui-field><ui-field id="l3"><label data-part="label">Alerts</label><ui-switch name="a"><span data-part="track"></span>On</ui-switch></ui-field>');
+  const l1 = f.querySelector('#l1');
+  eq([l1.control, f.querySelector('#l1 [data-part="label"]').htmlFor, f.querySelector('t-zz-late').hasAttribute('aria-labelledby')], [null, '', false], 'before the definition the field has no control');
+  class TLate extends UIFormElement {}
+  define('t-zz-late', TLate);
+  await soon();
+  eq(named(l1), [true, true], 'defined later: named without any event');
+  // 2. An already-defined control that creates no child, under a label the author wrote.
+  eq(named(f.querySelector('#l2')), [true, true], 'an author-written label names a form-associated control that makes no part');
+  // 3. A switch with its track written by the author, under a label the author wrote.
+  eq(named(f.querySelector('#l3')), [true, true], 'an author-written label names a ui-switch whose track the author wrote');
 });
 
 await test('ui-field inline: labels sit beside controls, which line up whatever the label, and actions line up with them', async () => {
@@ -577,6 +594,8 @@ await test('harness: trusted keys and pointer reach the page', async () => {
   form.querySelector('input').addEventListener('invalid', () => invalid++);
   form.requestSubmit();
   eq([invalid, form.checkValidity()], [1, false], 'the submit failed');
+  // Without the listener Firefox loses every press for as long as its reporting step lasts; 200 ms is always inside it, so the guard fails every run.
+  await new Promise((r) => setTimeout(r, 200));
   const r = p.getBoundingClientRect(), x = Math.round(r.left) + 20, y = Math.round(r.top) + 30;
   await drive([{ down: [x, y] }, { move: [x + 4, y + 2] }, { up: [x + 10, y + 5] }]);
   eq(pointer.filter((q) => q[0] !== 'pointermove').map((q) => q.slice(0, 4)), [['pointerdown', true, x, y], ['pointerup', true, x + 10, y + 5]], 'press and release');
