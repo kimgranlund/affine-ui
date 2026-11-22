@@ -3,7 +3,7 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, tokenFile, kitCss, cssFiles, kitBundle, jigHtml } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, tokenFile, kitCss, cssFiles, kitBundle, jigHtml, jigComponentIds } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const fails = [];
@@ -73,9 +73,14 @@ section('generated');
 let kit = '';
 try { kit = await kitBundle(); } catch (error) { check(false, 'kit bundle builds', error.message); }
 check((await read('kit/kit.css').catch(() => '')) === await kitCss(), 'kit/kit.css is current', 'run `npm run build`');
-if (kit) {
-  check((await read('kit/dist/affine-ui.min.js').catch(() => '')).trim() === kit, 'kit/dist/affine-ui.min.js is current', 'run `npm run build`');
-  check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(kit), 'jig/dist/jig.html is current', 'run `npm run build`');
+if (kit) check((await read('kit/dist/affine-ui.min.js').catch(() => '')).trim() === kit, 'kit/dist/affine-ui.min.js is current', 'run `npm run build`');
+try { check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(), 'jig/dist/jig.html is current', 'run `npm run build`'); } catch (error) { check(false, 'jig/dist/jig.html builds', error.message); }
+{
+  const have = new Set(await jigComponentIds());
+  const src = await read('jig/jig.src.html');
+  const used = list.filter((c) => new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(src));
+  const missing = used.filter((c) => !have.has(c.id)).map((c) => c.tag);
+  check(!missing.length && /export \{ registerIcons \} from '\.\.\/kit\/components\/icon\/icon\.js';/.test(await read('jig/kit.js')), 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', `jig/kit.js has no define import for ${missing.join(', ') || '(none; registerIcons export missing)'}: add import '../kit/components/<id>/<id>.define.js'`);
 }
 
 // ---- agents: the three roles and the loop that runs them point at things that exist ----
