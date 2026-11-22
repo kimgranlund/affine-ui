@@ -137,8 +137,9 @@ section('entry files');
 /** The role each text control exposes, on its text part. */
 const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox', 'ui-slider': 'slider', 'ui-select': 'combobox' };
 /** What a page's ui-input, ui-number, ui-textarea, ui-slider and ui-select elements expose as an accessible tree, and the native controls inside any ui-* element (a text control's role is on its text part; a slider and a select are their own role, read from their internals).
- *  One not on screen (a hidden tab, a hidden box) is copied into view and read there: ariaSnapshot() is empty for what is not rendered. */
-async function inputsOf(page) {
+ *  One not on screen (a hidden tab, a hidden box) is copied into view and read there: ariaSnapshot() is empty for what is not rendered.
+ *  For the slider and the select, Chromium (a CDP session passed as `cdp`) reads the browser's real accessibility tree: role, name, and not ignored. Firefox and WebKit have no CDP, so there the element is read instead: its internals role, no role attribute over it, no aria-hidden on it or above it, and a name by the accname order (aria-labelledby text, then aria-label, then label text). */
+async function inputsOf(page, cdp = null) {
   const tags = Object.keys(TEXT_ROLES);
   const found = await page.evaluate((tags) => {
     const boxes = [...document.querySelectorAll(tags.join(', '))];
@@ -146,8 +147,11 @@ async function inputsOf(page) {
     const host = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'probe-host' }));
     host.style.cssText = 'position:fixed;left:0;top:0;width:300px;font-size:14px';
     let copies = 0;
+    const hiddenFromAt = [];
     boxes.forEach((box, i) => {
-      const shown = box.checkVisibility({ visibilityProperty: true }) && !box.closest('[aria-hidden="true"]');
+      const visible = box.checkVisibility({ visibilityProperty: true });
+      if (visible && box.closest('[aria-hidden="true"]')) hiddenFromAt.push(i);
+      const shown = visible && !box.closest('[aria-hidden="true"]');
       if (shown) { box.setAttribute('data-probe', String(i)); return; }
       const copy = box.cloneNode(true);
       copy.removeAttribute('id'); copy.removeAttribute('hidden'); copy.setAttribute('data-probe', String(i));
@@ -159,7 +163,7 @@ async function inputsOf(page) {
     const inUi = (el) => { let up = el.parentElement; while (up && !up.localName.startsWith('ui-')) up = up.parentElement; return up; };
     const ui = [...document.querySelectorAll('*')].filter((el) => el.localName.startsWith('ui-') && !el.closest('#probe-host')).length;
     const native = [...document.querySelectorAll('input, select, textarea')].filter((el) => { const up = inUi(el); return up && up.localName !== 'ui-field' && !el.closest('#probe-host'); }).map((el) => `${el.localName} in ${inUi(el).localName}`);
-    return { n: boxes.length, copies, ui, native };
+    return { n: boxes.length, copies, ui, native, hiddenFromAt };
   }, tags);
   await page.waitForTimeout(100);
   const problems = [];
@@ -167,9 +171,28 @@ async function inputsOf(page) {
     const locator = page.locator(`[data-probe="${i}"]`).first();
     const tag = await locator.evaluate((el) => el.localName), role = TEXT_ROLES[tag];
     if (role === 'slider' || role === 'combobox') {
-      // The slider and the select are their own role, set through ElementInternals; Playwright's accessibility snapshot reads only attributes and tags, so it shows nothing for them. Read the role from the element and its name from its attributes or labels.
-      const own = await locator.evaluate((el) => ({ role: el.internals?.role ?? null, named: !!(el.getAttribute('aria-label')?.trim() || el.getAttribute('aria-labelledby')?.trim() || el.labels?.length) }));
-      if (own.role !== role || !own.named) problems.push(`${tag} ${i}: role ${JSON.stringify(own.role)}, ${own.named ? 'named' : 'no aria-label, aria-labelledby or label'}`);
+      // The slider and the select are their own role, set through ElementInternals; Playwright's accessibility snapshot reads only attributes and tags, so it shows nothing for them.
+      // Chromium: read the real tree. Elsewhere: read the element.
+      const own = await locator.evaluate((el) => {
+        const text = (node) => (node?.textContent ?? '').trim();
+        const ids = (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter(Boolean);
+        const name = (ids.length ? ids.map(text).join(' ').trim() : '') || (el.getAttribute('aria-label') ?? '').trim() || [...(el.labels ?? [])].map(text).join(' ').trim();
+        return { role: el.internals?.role ?? null, override: el.getAttribute('role'), name };
+      });
+      const faults = [];
+      if (cdp) {
+        const { result } = await cdp.send('Runtime.evaluate', { expression: `document.querySelector('[data-probe="${i}"]')` });
+        const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false });
+        const node = nodes?.[0];
+        if (!node || node.ignored || node.role?.value !== role) faults.push(`the browser's tree says ${node?.ignored ? 'ignored' : JSON.stringify(node?.role?.value ?? null)}, not ${role}`);
+        else if (!String(node.name?.value ?? '').trim()) faults.push('the browser gives it no name');
+      } else {
+        if (own.role !== role) faults.push(`role ${JSON.stringify(own.role)}`);
+        if (own.override !== null && own.override !== role) faults.push(`a role attribute ${JSON.stringify(own.override)} overrides it`);
+        if (!own.name) faults.push('no name: aria-labelledby gives no text, and there is no aria-label or label text');
+      }
+      if (found.hiddenFromAt.includes(i)) faults.push('aria-hidden on it or above it');
+      if (faults.length) problems.push(`${tag} ${i}: ${faults.join(', ')}`);
       continue;
     }
     const snapshot = (await locator.ariaSnapshot()).trim();
@@ -180,6 +203,25 @@ async function inputsOf(page) {
   await page.evaluate(() => { document.getElementById('probe-host')?.remove(); document.querySelectorAll('[data-probe]').forEach((b) => b.removeAttribute('data-probe')); });
   return { ...found, problems };
 }
+
+/** Three frames: a page that measures in requestAnimationFrame has finished. */
+const frames = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+/** A real drag along a slider, with the mouse: press at one share of its width, move through the middle, release at the other. Throws when it is missing or off screen; the button is let up either way. */
+async function dragAlong(page, selector, from, to) {
+  const el = page.locator(selector).first();
+  await el.scrollIntoViewIfNeeded({ timeout: 3000 });
+  const box = await el.boundingBox();
+  if (!box) throw new Error(`${selector} has no box`);
+  const y = box.y + box.height / 2, x = (share) => box.x + box.width * share;
+  let down = false;
+  try {
+    await page.mouse.move(x(from), y);
+    await page.mouse.down(); down = true;
+    await page.mouse.move(x((from + to) / 2), y, { steps: 3 });
+    await page.mouse.move(x(to), y, { steps: 3 });
+  } finally { if (down) await page.mouse.up(); }
+}
+const first = (e) => String(e?.message ?? e).split('\n')[0];
 
 if (!process.argv.includes('--static')) {
   section('browser');
@@ -204,14 +246,17 @@ if (!process.argv.includes('--static')) {
     let page = await context.newPage();
     let errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    // Trusted input for the suite: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {down|move|up|click: [x, y]}.
+    // Trusted input for the suite: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {down|move|up|click: [x, y]}, {release: true}.
+    // A test that fails between a down and its up leaves the button pressed (WebKit then fails the next pointer test too): the step {release: true} lets up a button still held, and the suite sends it before each test.
+    let held = false;
     await page.exposeFunction('drive', async (steps) => {
       for (const s of steps) {
+        if ('release' in s) { if (held) { held = false; await page.mouse.up(); } continue; }
         if ('type' in s) await page.keyboard.type(s.type);
         else if ('press' in s) await page.keyboard.press(s.press);
-        else if ('down' in s) { await page.mouse.move(...s.down); await page.mouse.down(); }
+        else if ('down' in s) { await page.mouse.move(...s.down); await page.mouse.down(); held = true; }
         else if ('move' in s) await page.mouse.move(...s.move);
-        else if ('up' in s) { await page.mouse.move(...s.up); await page.mouse.up(); }
+        else if ('up' in s) { await page.mouse.move(...s.up); await page.mouse.up(); held = false; }
         else if ('click' in s) await page.mouse.click(...s.click);
         else throw new Error(`drive: unknown step ${JSON.stringify(s)}`);
       }
@@ -259,6 +304,7 @@ if (!process.argv.includes('--static')) {
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) errors.push(m.text()); });
     iconsAsked = [];
+    let cdp = name === 'chromium' ? await context.newCDPSession(page) : null;
     await page.goto(`${base}/demo/`);
     await page.waitForFunction(() => customElements.get('ui-field'), null, { timeout: 15000 }).catch(() => {});
     const demo = await page.evaluate(async () => {
@@ -279,12 +325,20 @@ if (!process.argv.includes('--static')) {
     const bad = demo.selects.flatMap((x) => [x.role !== 'combobox' && `${x.name}: role ${JSON.stringify(x.role)}, not combobox`, !x.options && `${x.name}: no ui-option in its list part`, x.native && `${x.name}: a native select inside`, !x.named && `${x.name}: no label text, aria-label or aria-labelledby`, x.height !== x.want && `${x.name}: ${x.height}px tall, a control is ${x.want}px`].filter(Boolean));
     check(demo.selects.length > 0 && !bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, demo.selects.length ? bad.join(' | ') : 'no ui-select found on the demo');
     await page.waitForFunction(() => [...document.querySelectorAll('ui-icon[name]')].every((i) => i.querySelector(':scope > svg[data-part="glyph"]')), null, { timeout: 5000 }).catch(() => {});
-    const demoInputs = await inputsOf(page);
+    const demoInputs = await inputsOf(page, cdp);
     const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));
     const pinned = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@phosphor-icons\/core@\d+\.\d+\.\d+\/assets\/regular\/([a-z0-9-]+)\.svg$/;
     const wanted = [...new Set(icons.map((i) => i.name))], got = iconsAsked.map((u) => pinned.exec(u)?.[1] ?? u);
     const iconProblems = [!wanted.length && 'the demo has no ui-icon', !same(got, wanted) && 'asked and on the page differ. ' + diff(got, wanted), icons.some((i) => !i.drawn) && 'not drawn: ' + icons.filter((i) => !i.drawn).map((i) => i.name).join(', ')].filter(Boolean);
     check(!iconProblems.length, `${name}: the demo loads each icon once, by name, from the pinned Phosphor source (${wanted.length} names)`, iconProblems.join(' | '));
+    // A real drag on the demo's size slider resizes its scope: the opposite state first (14px text, a 30px control), then the drag.
+    const demoSize = () => page.evaluate(() => { const s = document.getElementById('size'), sc = document.getElementById('scope'), b = sc?.querySelector('ui-button'); return { value: s ? s.value : null, font: sc ? sc.style.fontSize : null, height: b ? b.getBoundingClientRect().height : null, out: document.getElementById('size-out')?.textContent ?? null }; });
+    let dragged = null, dragError = '';
+    const beforeDrag = await demoSize();
+    try { await dragAlong(page, '#size', 0.9, 0.12); await frames(page); dragged = await demoSize(); } catch (e) { dragError = first(e); }
+    const v = Number(dragged?.value);
+    check(!dragError && beforeDrag.value === '14' && beforeDrag.height === 30 && v < 14 && v >= 10 && dragged.font === `${v}px` && dragged.height === 4 * v - 26 && dragged.out === `${v}px text, ${4 * v - 26}px controls`, `${name}: dragging the demo's size slider resizes its scope`, `before ${JSON.stringify(beforeDrag)}, after ${JSON.stringify(dragged)}${dragError ? ', ' + dragError : ''}. #size must exist, a real drag must change its value, and the scope's font size and its control's height (4F - 26) must follow`);
+    if (cdp) await cdp.detach();
     await page.close();
 
     // the jig: loads clean, holds the contract's shape, an arrow key makes one change, and no rule fails across the range
@@ -293,6 +347,7 @@ if (!process.argv.includes('--static')) {
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) errors.push(m.text()); });
     iconsAsked = [];
+    cdp = name === 'chromium' ? await context.newCDPSession(page) : null;
     await page.goto(`${base}/jig/dist/jig.html`);
     await page.waitForFunction(() => window.jig, null, { timeout: 15000 }).catch(() => {});
     const jig = await page.evaluate(async () => {
@@ -322,10 +377,10 @@ if (!process.argv.includes('--static')) {
       check(jig.clean && jig.sha, `${name}: the jig's change set is empty at load and its base hash is stamped`);
       check(changes.length === 1 && /^tokens\//.test(changes[0].home), `${name}: ArrowUp makes one change, and its home is a token file`, JSON.stringify(changes).slice(0, 200));
       check(refused, `${name}: the jig refuses a change set made against another base`);
-      const jigInputs = await inputsOf(page);
+      const jigInputs = await inputsOf(page, cdp);
       const n = demoInputs.n + jigInputs.n, ui = demoInputs.ui + jigInputs.ui, native = [...demoInputs.native, ...jigInputs.native], copies = demoInputs.copies + jigInputs.copies;
       check(ui > 0 && native.length === 0, `${name}: no input, select or textarea inside any ui-* element on the demo or the jig (${ui} ui-* elements)`, ui ? `${native.length} found, ${[...new Set(native)].join(', ')}: no kit component wraps a native control (decision D22). Only a ui-field may wrap a page's own` : 'no ui-* element found on either page');
-      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea, ui-slider and ui-select on the demo and the jig exposes one named textbox, spinbutton, slider or combobox (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
+      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea, ui-slider and ui-select on the demo and the jig exposes one named textbox, spinbutton, slider or combobox (${n}; ${copies} not on screen, read on a copy; a slider and a select are read from ${name === 'chromium' ? "the browser's accessibility tree" : 'the element, as this engine has no tree to read'})`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
       for (const [size, list] of Object.entries(jig.rules)) check(!list.length, `${name}: no jig rule fails at ${size}px text`, list.join(' | '));
@@ -371,7 +426,68 @@ if (!process.argv.includes('--static')) {
         && keys && keys.opened && keys.after.value !== mouse.after.value && keys.after.out !== mouse.after.out && !keys.after.open && keys.after.changes === before.changes && mouse.after.changes === before.changes;
       check(!!geo && geo.shown && geo.row === geo.control && geo.row === geo.box && geo.inside && Math.abs(geo.left) < 1, `${name}: the jig's Solve list opens inside the viewport at the select, with rows one panel control tall`, `measured ${JSON.stringify(geo)}: the list is a descendant of the panel and must read its tokens (row = a panel ui-number's height)`);
       check(solved, `${name}: the jig's Solve target is a ui-select, and picking one re-solves`, `before ${JSON.stringify(before)}; mouse ${JSON.stringify(mouse)}; keys ${JSON.stringify(keys)}${solveError ? '; ' + solveError : ''}. #s-target must be a ui-select with at least two ui-option, no native select in the jig, and a pick must run solve() without opening, stepping or undoing anything else`);
+
+      // Trusted drags and keys on the jig's own sliders. The undo above has left the change set empty; each line puts back what it moved.
+      const start = await page.evaluate(() => JSON.stringify(window.jig.changeSet()));
+      const view = () => page.evaluate(() => ({ f: document.getElementById('c-f')?.value ?? null, outF: document.getElementById('o-f')?.textContent ?? null, height: document.querySelector('#nest-card ui-button')?.getBoundingClientRect().height ?? null, zoom: document.getElementById('c-zoom')?.value ?? null, outZoom: document.getElementById('o-zoom')?.textContent ?? null, ctxZoom: window.jig.changeSet().context.zoom, ctxF: window.jig.changeSet().context.fontSize }));
+      const view0 = await view();
+      let viewError = '', viewDrag = null, zoomDrag = null, imported = null;
+      try { await dragAlong(page, '#c-f', 0.3, 0.8); await frames(page); viewDrag = await view(); } catch (e) { viewError = first(e); }
+      const F = Number(viewDrag?.f);
+      check(!viewError && view0.f === '14' && view0.height === 30 && F > 14 && viewDrag.outF === `${F}px` && viewDrag.height === 4 * F - 26 && viewDrag.ctxF === F, `${name}: dragging the jig's font-size slider resizes the canvas`, `before ${JSON.stringify(view0)}, after ${JSON.stringify(viewDrag)}${viewError ? ', ' + viewError : ''}. A real drag on #c-f must set the font size: its read-out, the context and a canvas control's height (4F - 26)`);
+      viewError = '';
+      try { await dragAlong(page, '#c-zoom', 0.1, 0.9); await frames(page); zoomDrag = await view(); } catch (e) { viewError = first(e); }
+      const Z = Number(zoomDrag?.zoom);
+      check(!viewError && view0.zoom === '5' && view0.ctxZoom === 5 && Z > 5 && zoomDrag.outZoom === `${Z}\u00d7` && zoomDrag.ctxZoom === Z, `${name}: dragging the jig's zoom slider sets the zoom`, `before ${JSON.stringify(view0)}, after ${JSON.stringify(zoomDrag)}${viewError ? ', ' + viewError : ''}`);
+      // The sliders follow the page's own state: a context set by an imported change set, and a row of the size table, write back to them.
+      viewError = '';
+      // The size table is not clickable by Playwright here, so its row is clicked from the page.
+      try {
+        await page.evaluate(() => { const set = window.jig.changeSet(); set.context.fontSize = 18; set.context.zoom = 7; window.jig.importSet(JSON.stringify(set)); });
+        await frames(page);
+        imported = await view();
+        await page.evaluate(() => document.querySelector('#matrix tr[data-n="12"] button.go').click());
+        await frames(page);
+        imported = { ...imported, row: await view() };
+      } catch (e) { viewError = first(e); }
+      check(!viewError && imported?.f === '18' && imported.outF === '18px' && imported.zoom === '7' && imported.outZoom === '7\u00d7' && imported.row.f === '12' && imported.row.outF === '12px', `${name}: the jig's view sliders follow an imported context and a click on a size row`, `after import ${JSON.stringify(imported)}${viewError ? ', ' + viewError : ''}. update() must write the font size and zoom back to #c-f and #c-zoom`);
+      await page.evaluate((json) => window.jig.importSet(json), start);
+      await frames(page);
+      // One constant's slider and its number box follow each other, and the change set records it.
+      const pick = await page.evaluate(() => {
+        const box = [...document.querySelectorAll('[data-jig-constant]')].find((n) => n.parentElement.querySelector('ui-slider')?.checkVisibility());
+        if (!box) return null;
+        box.setAttribute('data-t-number', ''); box.parentElement.querySelector('ui-slider').setAttribute('data-t-slider', '');
+        return box.getAttribute('data-jig-constant');
+      });
+      const rowState = () => page.evaluate(() => {
+        const n = document.querySelector('[data-t-number]'), r = document.querySelector('[data-t-slider]');
+        const t = r.querySelector('[data-part="thumb"]').getBoundingClientRect(), b = r.getBoundingClientRect(), min = Number(r.min), max = Number(r.max);
+        return { number: n.value, slider: r.value, pn: Number(r.style.getPropertyValue('--pn')), want: (Number(r.value) - min) / (max - min), thumb: (t.left + t.width / 2 - b.left - t.width / 2) / (b.width - t.width), changes: window.jig.changeSet().changes.map((c) => [c.home, c.to]) };
+      });
+      const agree = (r) => Number(r.number) === Number(r.slider) && Math.abs(r.pn - r.want) < 1e-9 && Math.abs(r.thumb - r.want) < 1e-3;
+      let rowError = '', r0 = null, r1 = null, r2 = null, r3 = null;
+      if (pick) {
+        try {
+          r0 = await rowState();
+          await dragAlong(page, '[data-t-slider]', 0.1, 0.75); await frames(page);
+          r1 = await rowState();
+          await page.evaluate(() => document.querySelector('[data-t-number]').focus());
+          await page.keyboard.press('ArrowUp'); await frames(page);
+          r2 = await rowState();
+          await page.evaluate(() => document.querySelector('[data-t-slider]').focus());
+          await page.keyboard.press('ArrowRight'); await frames(page);
+          r3 = await rowState();
+        } catch (e) { rowError = first(e); }
+      }
+      const moved = (a, b) => a && b && a.slider !== b.slider;
+      check(pick && !rowError && r0.changes.length === 0 && agree(r0) && moved(r0, r1) && agree(r1) && r1.changes.length === 1 && r1.changes[0][1] === Number(r1.slider), `${name}: a constant's slider and its number box follow each other, and the change set records it (drag)`, `${pick ?? 'no constant has a visible slider'}: before ${JSON.stringify(r0)}, after a drag ${JSON.stringify(r1)}${rowError ? ', ' + rowError : ''}`);
+      check(pick && !rowError && moved(r1, r2) && agree(r2) && r2.changes[0]?.[1] === Number(r2.number), `${name}: stepping a constant's number box with a key moves its slider and thumb`, `${pick}: before ${JSON.stringify(r1)}, after ArrowUp ${JSON.stringify(r2)}${rowError ? ', ' + rowError : ''}`);
+      check(pick && !rowError && moved(r2, r3) && agree(r3) && r3.changes[0]?.[1] === Number(r3.slider), `${name}: a key on a constant's slider changes the constant`, `${pick}: before ${JSON.stringify(r2)}, after ArrowRight ${JSON.stringify(r3)}${rowError ? ', ' + rowError : ''}`);
+      await page.evaluate((json) => { document.querySelectorAll('[data-t-number], [data-t-slider]').forEach((e) => { e.removeAttribute('data-t-number'); e.removeAttribute('data-t-slider'); }); window.jig.importSet(json); }, start);
+      await frames(page);
     }
+    if (cdp) await cdp.detach();
     await browser.close();
   }
   server.close();

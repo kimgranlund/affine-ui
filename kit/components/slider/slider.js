@@ -6,19 +6,22 @@
  * M + B thick and breaks one thumb-width around the thumb; the thumb is one slot tall and one text edge (2M) wide.
  *
  * `value` is a property only and is never written to the DOM: it is the written value, snapped to a step from
- * `min` and held inside min and max, or the `value` attribute (`defaultValue`) while nothing was written, or the
- * middle. A form reset returns to that. Writing it fires no event.
+ * `min` and held inside min and max (a tie rounds up), or the `value` attribute (`defaultValue`) while nothing was
+ * written, or the middle. Text that is not a plain decimal number (spaces, hex, words) reads as the middle. A form reset returns to that. Writing it fires no event.
  * The class keeps one custom property on the element, --pn: the value as a share of the range, which the track
  * and the thumb are drawn from.
  * Keys: Right and Up one step more, Left and Down one less, Page Up and Page Down ten steps, Home and End the ends.
  * A press anywhere jumps the thumb there and captures the pointer; input fires on each change while moving, and
- * change once on release (or at once for a key).
+ * change once on release, only if the value differs from the last one committed (or at once for a key). A press takes
+ * focus from the browser, not from a script call: a script focus() after a pointer press would draw the focus ring.
  */
 import { UIFormElement, define } from '../../core/index.js';
 import { commit, tabStop } from '../shared.js';
 
 /** @param {number} number */
 const clean = (number) => parseFloat(number.toPrecision(12));
+/** A value is a number only if it is a valid floating-point number as HTML defines it: no spaces, no sign but a minus, no hex. Anything else is "not a number". @param {string} text */
+const parse = (text) => (/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(text) ? Number(text) : NaN);
 
 export class UISlider extends UIFormElement {
   static role = 'slider';
@@ -47,7 +50,8 @@ export class UISlider extends UIFormElement {
   #snap(number) {
     const { min, max, step } = this.#range;
     if (!Number.isFinite(number)) number = min + (max - min) / 2;
-    let n = Math.round((Math.min(max, Math.max(min, number)) - min) / step);
+    // The quotient is cleaned first so that a value exactly between two steps (1.15 from 1 by 0.1) rounds up, as a native range does.
+    let n = Math.round(clean((Math.min(max, Math.max(min, number)) - min) / step));
     if (min + n * step > max + 1e-9) n--;
     return clean(Math.min(max, Math.max(min, min + n * step)));
   }
@@ -57,7 +61,7 @@ export class UISlider extends UIFormElement {
     const self = /** @type {any} */ (this);
     const written = self.prop('value').value, given = self.defaultValue;
     const text = written !== '' ? written : given;
-    return String(this.#snap(text === '' ? NaN : Number(text)));
+    return String(this.#snap(parse(String(text))));
   }
   set value(value) { this._write('value', value == null ? '' : value); }
 
@@ -83,6 +87,8 @@ export class UISlider extends UIFormElement {
   connected() {
     const track = this.ensurePart('track'), thumb = /** @type {HTMLElement} */ (this.ensurePart('thumb'));
     void track;
+    // `before` is the value last committed while a drag is held ('' when none is): the press, or a key during the drag.
+    let before = '';
     this.effect(() => tabStop(this, this.isDisabled));
     this.effect(() => {
       const { min, max } = this.#range, value = Number(this.value);
@@ -102,11 +108,10 @@ export class UISlider extends UIFormElement {
       }[/** @type {string} */ (event.key)];
       if (to === undefined) return;
       event.preventDefault();
-      this.#set(to, true);
+      if (this.#set(to, true) && before !== '') before = this.value;
     });
 
     // A press jumps the thumb under the pointer, and the pointer is held until release.
-    let before = '';
     /** @param {PointerEvent} event */
     const follow = (event) => {
       const box = this.getBoundingClientRect(), width = thumb.getBoundingClientRect().width;
@@ -116,7 +121,7 @@ export class UISlider extends UIFormElement {
     };
     const release = () => {
       if (before === '') return;
-      const moved = before !== this.value;
+      const moved = !this.isDisabled && before !== this.value;
       before = '';
       if (moved) this.dispatchEvent(new Event('change', { bubbles: true }));
     };
@@ -124,10 +129,15 @@ export class UISlider extends UIFormElement {
       if (this.isDisabled || event.button !== 0 || !event.isPrimary) return;
       before = this.value;
       try { this.setPointerCapture(event.pointerId); } catch { /* a pointer that has gone */ }
-      this.focus();
       follow(event);
     });
-    this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => { if (before !== '' && this.hasPointerCapture(event.pointerId)) follow(event); });
+    this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => {
+      if (before === '' || !this.hasPointerCapture(event.pointerId)) return;
+      if (this.isDisabled) { before = ''; return; }
+      // The drag is the primary button's: once it is up the drag is over, whatever other button is down (Firefox sends no pointerup then).
+      if (!(event.buttons & 1)) { release(); return; }
+      follow(event);
+    });
     this.listen(this, 'pointerup', release);
     this.listen(this, 'pointercancel', release);
   }
