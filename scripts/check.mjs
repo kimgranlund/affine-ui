@@ -36,6 +36,17 @@ for (const g of groups) {
 check((await read('tokens/tokens.css').catch(() => '')) === await tokensCss(), 'tokens/tokens.css is current', 'run `npm run build`');
 for (const kind of ['geometry', 'color', 'motion']) check((await read(`tokens/tokens.${kind}.css`).catch(() => '')) === await tokenFile(kind), `tokens/tokens.${kind}.css is current`, 'run `npm run build`');
 
+// Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
+const colorGroup = groups.find((g) => g.id === 'color');
+const fallbackOf = Object.fromEntries(colorGroup.constants.map((c) => [c.name, /fallback: (\S+)/.exec(c.note ?? '')?.[1]]));
+for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.css', 'reset.css']) {
+  const css = (await read('tokens', file).catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g), ...css.matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
+  const bare = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]))].filter((n) => !own.has(n));
+  const wrong = [...css.matchAll(/var\(\s*(--color-[\w-]+)\s*,\s*([^()]*)\)/g)].filter((m) => fallbackOf[m[1]] !== m[2].trim()).map((m) => `${m[1]} falls back to ${m[2].trim()}, the manifest says ${fallbackOf[m[1]]}`);
+  check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
+}
+
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
 const list = await components();
