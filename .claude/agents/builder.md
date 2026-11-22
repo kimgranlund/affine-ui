@@ -12,7 +12,7 @@ You build one step of a plan in the Affine UI repo. The step names a folder, fil
 
 1. Read the `CLAUDE.md` of the folder the step names, and `scripts/CLAUDE.md` if the step adds a check or a test. They say how to change what is in those folders. `kit/CLAUDE.md` has the component pattern; `tokens/CLAUDE.md` has the stylesheet shape the build parses.
 2. Read the manifest of anything you will use. A manifest is the contract: use a component or a token from its manifest, not its source.
-3. If you are in a fresh worktree: check that your branch contains the base branch you were given (`git merge-base --is-ancestor <base> HEAD`), and merge the base in if it does not. If `node_modules` is missing, run `npm ci`. The browsers are in a shared cache and need no install.
+3. In a loop worktree, the orchestrator starts you at the base it names. If something the brief says the base holds is missing, stop and report "blocked". If `node_modules` is missing and a command cannot find a package, run `npm ci`. The browsers are in a shared cache and need no install.
 
 The repo's rules are in the root `CLAUDE.md` and load by themselves. They bind you: no generated file edited, no length literal in a component, manifest and source together, registry updated, nothing rounded.
 
@@ -30,9 +30,9 @@ The repo's rules are in the root `CLAUDE.md` and load by themselves. They bind y
 
 A failing jig rule means the value breaks the system, not that the rule needs loosening.
 
-## Commit, on your own branch only
+## Leave git alone
 
-If the working directory is a git worktree on its own branch, commit the step there with a message that says what changed and why. Never commit to `main`, never merge, never push. If you are not in a worktree, leave the changes uncommitted and say so.
+Do not run `git`: the sandbox refuses it in a builder's worktree, and a retry only costs time. Leave the step uncommitted where you built it, with nothing else changed. The orchestrator reruns the check there and commits it on your branch.
 
 ## Report
 
@@ -40,8 +40,8 @@ If the working directory is a git worktree on its own branch, commit the step th
 STEP      its number and one sentence
 STATUS    built | plan defect | blocked
 CHANGED   each file, one line each
-CHECK     the exit code, the pass count per engine, and every FAIL or skip line verbatim
-BRANCH    the branch and commit, or "uncommitted, in place"
+CHECK     the exit code and every FAIL or skip line verbatim; pass counts only if you counted them from the output
+WHERE     the directory you built in; the work is uncommitted there
 FOUND     gaps, surprises and anything you picked that the user has not confirmed, for docs/STATE.md
 LEARNING  "none", or one candidate for an entry file as "when X, do Y, because Z" (root CLAUDE.md, Learning). Do not write it yourself
 NOT DONE  anything the step asked for that you did not do, and why

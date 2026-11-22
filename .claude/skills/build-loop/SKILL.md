@@ -22,7 +22,7 @@ plan ──▶ build/test ──▶ merge ──▶ review ──▶ next step, 
 | Node | Who | Passes when | On failure | Cap |
 |---|---|---|---|---|
 | plan | `planner` | Every step has a folder, files, a contract and a runnable proof, and QUESTIONS is "none" | Ask the user the planner's questions, then plan again | 2 plans per goal, then ask |
-| build/test | `builder`, one per step | Its report says built, and `npm run check` exits 0, no `skip`, equal passes per engine | Send the FAIL lines back to the same step's builder. A plan defect goes to plan | 2 fixes per step, then plan |
+| build/test | `builder`, one per step | Its report says built, and your own `npm run check` in its worktree exits 0, no `skip`, equal passes per engine | Send the FAIL lines back to the same step's builder. A plan defect goes to plan | 2 fixes per step, then plan |
 | merge | you | The step's branch merges into the integration branch with no conflict, and `npm run build` then `npm run check` pass there | A conflict or a red check goes back to build/test with the output | 1 retry, then ask |
 | review | `reviewer` | VERDICT is pass | "builder" findings go to build/test; a "plan defect" goes to plan | 2 reviews per step, then ask |
 | done | you | No step is left | — | — |
@@ -35,12 +35,18 @@ Every edge has a cap. When a cap is hit, stop and ask the user with the reports 
 
 - `git status --short` must print nothing, and `npm run check` must exit 0. If either fails, stop and tell the user: the loop needs a clean, green base.
 - Create the integration branch from `main`: `git switch -c loop/<slug>`, where the slug is two or three words from the goal.
-- Add an "In progress" section to `docs/STATE.md` with the goal, the branch, and "plan" as the current node. Update the node each time you move, and commit each update on the integration branch at once: the gates need a clean tree, and a worktree only sees commits. A new session resumes from this section.
+- Add an "In progress" section to `docs/STATE.md` with the goal, the branch, and "plan" as the current node. Update the node each time you move, and commit each update on the integration branch at once, adding `docs/STATE.md` by path so nothing else in the checkout is swept in: the gates need a clean tree, and a worktree only sees commits. A new session resumes from this section.
 - **You are the only writer of `docs/STATE.md` during a loop.** Builders report what they found; you write it down. Otherwise every step collides in that file at merge.
 
 **1. plan.** Dispatch `planner` with the goal in the user's words. If it returns questions, ask the user and stop until they answer. Show the user the steps in two or three lines before building; do not wait for approval unless the plan decides something the user did not ask for.
 
-**2. build/test.** For each step whose dependencies are merged, dispatch `builder` in its own worktree (`isolation: "worktree"`) with the step copied in full, the integration branch named as its base, and the instruction not to touch `docs/STATE.md`. Steps the plan marks PARALLEL go out in one message. Read each report's CHECK block: "built" with a red or skipped check is a failure.
+**2. build/test.** For each step whose dependencies are merged, dispatch `builder` in its own worktree (`isolation: "worktree"`) with the step copied in full, the integration branch named as its base, and the instruction not to touch `docs/STATE.md`. Steps the plan marks PARALLEL go out in one message.
+
+A builder cannot run `git`, and its counts are not evidence. When it reports built, go to its worktree and:
+
+- Confirm the changed files are the step's files and what the build generates, and nothing else.
+- Run `npm run build`, then `npm run check`, and read the counts yourself. A red or skipped check goes back to the builder.
+- Commit the step there, on the worktree's branch, adding files by path. Say in the message which step it is.
 
 **3. merge.** On the integration branch, note the tip (`git rev-parse HEAD`): this step's review starts there. Merge each built step's branch with `git merge --no-ff <branch>`, one at a time, then run `npm run build` (commit any change as "Rebuild after merge") and `npm run check`.
 

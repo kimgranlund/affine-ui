@@ -44,7 +44,7 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 - `ui-field-group` is a group by role, not a native fieldset: it does not disable the controls inside.
 - `ui-select` is not in `ui-join`: `join.css` does not let it grow, and its corners do not read `--radius-start` or `--radius-end`.
 - The `ui-input` test's focus assertion cannot fail: with `input.focus()` removed from the press handler in `input.js`, `check` still passes. The chevron test accepts any non-empty path, so a wrong glyph would pass.
-- Loop builders cannot run `git` in their sandbox, so the orchestrator commits each step for them; `builder.md` and the skill still say the builder commits. Builders also misreport or skip pass counts: the orchestrator reran every check.
+- Loop builders cannot run `git` in their sandbox. Since 2026-11-21 the loop is written for that: a builder leaves its step uncommitted, and the orchestrator reruns the check in the builder's worktree and commits it there. Not yet run in this form.
 - The loop switches the shared checkout to its branch. Another session editing there lands on the loop's branch: on 2026-11-21 this swept the forms session's rewrite and version bump into `loop/ui-select`.
 - A component's parts are placed when it connects. A page that streams markup into an element after its script has run may see a created part land before later children arrive.
 - Nothing is painted in a custom state before the script runs: `:state(checked)` needs the element defined, so a checked box shows unchecked until then.
