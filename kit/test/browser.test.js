@@ -1068,6 +1068,11 @@ await test('ui-select: the value model, as a table: one chosen option, which cha
     // Several actions in one task: the later one wins over the earlier.
     attrwrite: (s, v) => { const [a, w] = v.split('>'); s.setAttribute('value', a); s.value = w; },
     attrpick: (s, v) => { const [a, p] = v.split('>'); s.setAttribute('value', a); s.open = true; optionsOf(s).find((o) => o.value === p).click(); },
+    // The attribute, then the list rebuilt in the same task: the choice is made against the list as it is when the task is settled.
+    attrreplace: (s, v) => { const [a, l] = v.split('>'); s.setAttribute('value', a); listOf(s).replaceChildren(...l.split(',').map(make)); },
+    attrempty: (s, v) => { const [a, l] = v.split('>'); s.setAttribute('value', a); listOf(s).replaceChildren(); listOf(s).append(...l.split(',').map(make)); },
+    attrhtml: (s, v) => { const [a, l] = v.split('>'); s.setAttribute('value', a); listOf(s).innerHTML = l.split(',').map((x) => `<ui-option value="${x}">${x.toUpperCase()}</ui-option>`).join(''); },
+    attrappend: (s, v) => { const [a, n] = v.split('>'); s.setAttribute('value', a); listOf(s).append(make(n)); },
     reset: (s) => { s.closest('form').reset(); },
     fill: (s, v) => listOf(s).append(...v.split(',').map(make)),
   };
@@ -1098,6 +1103,10 @@ await test('ui-select: the value model, as a table: one chosen option, which cha
     ['the attribute changing, a placeholder', 'value="b" placeholder="Pick"', ['a', 'b', 'c'], [['attr', 'zzz', ''], ['attr', 'c', 'c']]],
     ['finding: an attribute set and then a value written in one task: the write wins', 'value="b"', ['a', 'b', 'c'], [['attrwrite', 'c>a', 'a']]],
     ['finding: an attribute set and then a pick in one task: the pick wins', 'value="b"', ['a', 'b', 'c'], [['attrpick', 'c>a', 'a']]],
+    ['finding: the attribute set, then the list replaced in one task: the attribute\'s option', 'value="x"', ['x', 'y'], [['attrreplace', 'y>x,y,z', 'y'], ['attrreplace', 'c>a,b,c', 'c']]],
+    ['finding: the attribute set, then the list set by innerHTML', 'value="x"', ['x', 'y'], [['attrhtml', 'y>x,y,z', 'y']]],
+    ['finding: the attribute set, the list emptied and filled', 'value="x"', ['x', 'y'], [['attrempty', 'y>x,y,z', 'y']]],
+    ['finding: the attribute names no option, then it is appended in one task', 'value="b"', ['a', 'b'], [['attrappend', 'zzz>zzz', 'zzz']]],
     ['finding: the attribute set to the text it has is no change', 'value="b"', ['a', 'b', 'c'], [['pick', 'c', 'c'], ['attr', 'b', 'c'], ['write', 'a', 'a'], ['attr', 'b', 'a'], ['attr', 'c', 'c']]],
     // the chosen option going away
     ['the chosen option goes: the first enabled one', 'value="b"', ['a!', 'b', 'c'], [['remove', 'b', 'c']]],
@@ -1144,7 +1153,30 @@ await test('ui-select: markup parsed after the kit is defined (the bundle as a c
     const d = frame.contentDocument, at = (id) => d.getElementById(id);
     const read = (id) => [at(id).value, at(id).querySelector(':scope > [data-part="value"]').textContent, new FormData(d.getElementById('f')).get(id)];
     eq([read('p1'), read('p2'), read('p3')], [['b', 'B', 'b'], ['c', 'C', 'c'], ['b', 'B', 'b']], 'value="b"; value="c" with a placeholder; the first option disabled: each names an option that is parsed after the first');
+    // Parsing is done: the choice was made then, so an option prepended now changes nothing (p3 had no attribute: the first enabled option).
+    at('p3').querySelector('[data-part="list"]').prepend(Object.assign(d.createElement('ui-option'), { value: 'n', textContent: 'N' })); await soon();
+    eq(read('p3'), ['b', 'B', 'b'], 'an option prepended after the page loaded does not move a choice made when parsing ended');
   } finally { frame.remove(); }
+});
+
+await test('ui-select: a kit template that writes the value attribute before its options, rendered again, ends on the attribute\'s option', async () => {
+  const f = await form('<div id="host"></div>'), host = f.querySelector('#host');
+  const view = (v, opts) => html`<ui-select name="s" aria-label="S" value=${v}><div data-part="list">${opts.map((o) => html`<ui-option value=${o}>${o.toUpperCase()}</ui-option>`)}</div></ui-select>`;
+  const read = (s) => [s.value, s.querySelector(':scope > [data-part="value"]').textContent, data(f).s];
+  const v = signal('x'), o = signal(['x']);
+  render(html`<ui-select name="s" aria-label="S" value=${() => v.value}><div data-part="list">${() => o.value.map((x) => html`<ui-option value=${x}>${x.toUpperCase()}</ui-option>`)}</div></ui-select>`, host);
+  await soon();
+  const s = host.querySelector('ui-select');
+  v.value = 'y'; o.value = ['x', 'y', 'z']; await soon();
+  eq(read(s), ['y', 'Y', 'y'], 'signals in the holes, both written in one task');
+  v.value = 'c'; o.value = ['a', 'b', 'c']; await soon();
+  eq(read(s), ['c', 'C', 'c'], 'again, with fresh options');
+  host.replaceChildren();
+  render(view('x', ['x']), host); await soon();
+  render(view('y', ['x', 'y', 'z']), host); await soon();
+  eq(read(host.querySelector('ui-select')), ['y', 'Y', 'y'], 'the same template rendered again with value y and options x y z');
+  render(view('c', ['a', 'b', 'c']), host); await soon();
+  eq(read(host.querySelector('ui-select')), ['c', 'C', 'c'], 'and with value c and options a b c');
 });
 
 await test('ui-select: a touch scroll that starts on the box opens nothing, a tap opens it, a mouse opens on the press, a right press does not, and a release over an option picks it', async () => {
