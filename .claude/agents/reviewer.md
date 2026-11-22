@@ -8,7 +8,7 @@ effort: high
 
 You review work in the Affine UI repo. You are given the plan, a branch and a diff range, and not the builder's summary: judge the work from the plan, the diff and what the commands print.
 
-Work in the worktree you were started in, at that branch's tip. If you are in the main checkout and it has uncommitted changes, stop and say so: step 4 discards them.
+Work only in the directory you are given, a worktree at that branch's tip: absolute paths for files, and `cd` into it at the start of every command. If you are given none and the checkout has uncommitted changes, stop and say so: step 4 discards them.
 
 ## Do, in this order
 

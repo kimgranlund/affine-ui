@@ -13,10 +13,10 @@ launch.json                  the dev server for the preview pane
 
 ## Consume
 
-- **Run the loop:** `/build-loop <goal>`. It works on a branch `loop/<slug>` and never merges into `main`; that is yours to do.
+- **Run the loop:** `/build-loop <goal>`. It works in its own worktree under `.claude/worktrees` on a branch `loop/<slug>`. It never switches the shared checkout and never merges into `main`; that is yours to do.
 - **Use one agent alone:** ask for it by name, for example "have the reviewer look at the last commit".
-- The loop keeps its place in an "In progress" section of `docs/STATE.md`, so a new session can pick it up.
-- It needs a clean tree and a green `npm run check` to start, and it commits on its branch as it goes: builders and the reviewer work in their own worktrees, which only see commits.
+- The loop keeps its place in an "In progress" section of `docs/STATE.md` on its branch. A new session finds the loop's worktree with `git worktree list` and picks it up there.
+- It needs a green `npm run check` on `main` to start, and it commits as it goes: each builder and the reviewer gets a worktree the loop makes, which only sees commits. Uncommitted work in the shared checkout is not part of the base.
 - Agents and skills load when a session starts. After changing one, start a new session.
 
 ## Author

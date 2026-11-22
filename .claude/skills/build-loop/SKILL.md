@@ -33,14 +33,17 @@ Every edge has a cap. When a cap is hit, stop and ask the user with the reports 
 
 **0. Before the first node**
 
-- `git status --short` must print nothing, and `npm run check` must exit 0. If either fails, stop and tell the user: the loop needs a clean, green base.
-- Create the integration branch from `main`: `git switch -c loop/<slug>`, where the slug is two or three words from the goal.
+- **Leave the shared checkout alone.** Other sessions work there: do not switch its branch, edit in it or commit in it. If it has uncommitted changes, tell the user they are not part of the base.
+- Make the loop's own worktree from `main`: `git worktree add .claude/worktrees/loop-<slug> -b loop/<slug> main`, where the slug is two or three words from the goal. Everything you do from here (state, merges, gates) happens in that directory.
+- There, `npm run check` must exit 0. If it does not, stop and tell the user: the loop needs a green base.
 - Add an "In progress" section to `docs/STATE.md` with the goal, the branch, and "plan" as the current node. Update the node each time you move, and commit each update on the integration branch at once, adding `docs/STATE.md` by path so nothing else in the checkout is swept in: the gates need a clean tree, and a worktree only sees commits. A new session resumes from this section.
 - **You are the only writer of `docs/STATE.md` during a loop.** Builders report what they found; you write it down. Otherwise every step collides in that file at merge.
 
 **1. plan.** Dispatch `planner` with the goal in the user's words. If it returns questions, ask the user and stop until they answer. Show the user the steps in two or three lines before building; do not wait for approval unless the plan decides something the user did not ask for.
 
-**2. build/test.** For each step whose dependencies are merged, dispatch `builder` in its own worktree (`isolation: "worktree"`) with the step copied in full, the integration branch named as its base, and the instruction not to touch `docs/STATE.md`. Steps the plan marks PARALLEL go out in one message.
+**2. build/test.** For each step whose dependencies are merged, make its worktree from the integration tip: `git worktree add .claude/worktrees/<slug>-step-<n> -b loop/<slug>-step-<n> loop/<slug>`. Dispatch `builder` without `isolation`: an isolated agent starts from the shared checkout's branch and misses the merged steps.
+
+Give the builder that directory as the only place it may write, the step copied in full, and the instruction not to touch `docs/STATE.md`. Steps the plan marks PARALLEL go out in one message.
 
 A builder cannot run `git`, and its counts are not evidence. When it reports built, go to its worktree and:
 
@@ -48,22 +51,24 @@ A builder cannot run `git`, and its counts are not evidence. When it reports bui
 - Run `npm run build`, then `npm run check`, and read the counts yourself. A red or skipped check goes back to the builder.
 - Commit the step there, on the worktree's branch, adding files by path. Say in the message which step it is.
 
-**3. merge.** On the integration branch, note the tip (`git rev-parse HEAD`): this step's review starts there. Merge each built step's branch with `git merge --no-ff <branch>`, one at a time, then run `npm run build` (commit any change as "Rebuild after merge") and `npm run check`.
+**3. merge.** In the loop's worktree, note the tip (`git rev-parse HEAD`): this step's review starts there. Merge each built step's branch with `git merge --no-ff <branch>`, one at a time, then run `npm run build` (commit any change as "Rebuild after merge") and `npm run check`. Once a step is merged, remove its worktree and delete its branch.
 
 - Generated files (`tokens/tokens.css`, `kit/kit.css`, `kit/dist/`, `jig/dist/`) are committed, so two steps can conflict there without disagreeing. When a conflict touches generated files only, take either side, rebuild, and commit.
 - Never resolve a conflict in a source file yourself: send it back to the builder.
 
-**4. review.** Dispatch `reviewer` in its own worktree (`isolation: "worktree"`) with the plan, the integration branch, and the range from the tip you noted before the merge to the branch's `HEAD`. It breaks things on purpose to test the checks, so it must not work in the main checkout. Do not pass it the builder's report. Act on the verdict as the table says.
+**4. review.** Make a review worktree at the tip: `git worktree add --detach .claude/worktrees/<slug>-review loop/<slug>`. Dispatch `reviewer` without `isolation`, with that directory, the plan, and the range from the tip you noted before the merge to that commit. Do not pass it the builder's report.
+
+The reviewer breaks things on purpose to test the checks, so it works nowhere else. Remove its worktree when it reports, then act on the verdict as the table says.
 
 **5. Next.** Mark the step done in "In progress", then take the next step, or finish.
 
 ## Finishing
 
-- Run `npm run build` and `npm run check` once more on the integration branch.
+- Run `npm run build` and `npm run check` once more in the loop's worktree.
 - In `docs/STATE.md`: remove "In progress", move what was finished into "Works, and is checked", and add what was found, including anything picked but not confirmed under "Open decisions".
 - Learning: weigh the LEARNING lines from the reports and any cap that was hit against the Learning section of the root `CLAUDE.md`. Usually none passes; write at most one line, in the file that section names.
 - Tell the user what was built, the check result per engine, each finding the reviewer marked as a note, and what is not verified.
-- **Do not merge into `main`, and do not push.** Offer it: the integration branch is the user's to merge. Do not republish the artifacts unasked.
+- **Do not merge into `main`, and do not push.** Remove the loop's worktree and offer the merge: the branch `loop/<slug>` is the user's to merge. Do not republish the artifacts unasked.
 
 ## What you must not do
 
