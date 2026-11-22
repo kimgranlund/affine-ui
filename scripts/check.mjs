@@ -323,6 +323,19 @@ if (!process.argv.includes('--static')) {
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
       for (const [size, list] of Object.entries(jig.rules)) check(!list.length, `${name}: no jig rule fails at ${size}px text`, list.join(' | '));
+      // Undo belongs to the text while typing in one of the jig's text controls, and to the jig otherwise. The dial change from ArrowUp above is still there.
+      const note = () => page.evaluate(() => document.getElementById('note').value);
+      const count = () => page.evaluate(() => window.jig.changeSet().changes.length);
+      await page.evaluate(() => document.getElementById('note').focus());
+      await page.keyboard.type('why');
+      const typed = [await note(), await count()];
+      await page.keyboard.press('ControlOrMeta+Z');
+      const text = [await note(), await count()];
+      check(typed[0] === 'why' && typed[1] === 1 && text[1] === 1 && text[0].length < 3, `${name}: undo while typing in the jig undoes the text, not a dial change`, `typed ${JSON.stringify(typed)}, after undo ${JSON.stringify(text)}: the jig's undo handler must leave a key in a ui-input or ui-textarea text part alone`);
+      await page.evaluate(() => document.querySelector('[data-jig-constant]').focus());
+      await page.keyboard.press('ControlOrMeta+Z');
+      const dial = await count();
+      check(dial === 0, `${name}: undo outside a text control undoes the dial change`, `${dial} changes remain after undo with a dial focused`);
     }
     await browser.close();
   }

@@ -35,9 +35,11 @@
  * the part's last child, or alone in an empty part or line, is not a line break, and a text node that ends the part
  * with "\n" holds one phantom "\n" the browser added to show the last line (Chromium and WebKit). A script write sets
  * one text node, plus a closing <br> when the value ends in "\n" (else the last empty line would not show). A pasted
- * CRLF becomes "\n" and line breaks are kept; maxlength counts a line break as one.
+ * CRLF becomes "\n" and line breaks are kept; maxlength counts a line break as one. A <div> is not expected (no browser
+ * made one from typing, paste or execCommand), but one that is there starts a line: <div>a</div><div><br></div><div>b</div> reads "a\n\nb".
  * Typing stops at maxlength. Between compositionstart and compositionend nothing is written to the part;
- * maxlength is applied after compositionend. A drop is left to the browser: line breaks it brings are dropped
+ * at compositionend the part is read as the value (Firefox fires the last `input` after compositionend), unless the page wrote the value
+ * meanwhile, and maxlength is applied then. A drop is left to the browser: line breaks it brings are dropped
  * from the value, and a value over maxlength shows as tooLong.
  * On blur a single-line part scrolls back to its start. A press anywhere on a disabled element focuses nothing.
  * Readonly: not editable, still focusable and submitted. Disabled: not editable, no tab stop, not submitted.
@@ -60,7 +62,7 @@ const setAttr = (el, name, value) => {
 };
 
 /** Puts the caret at the end of the text, before a `<br>` the browser may have left last. @param {HTMLElement} part */
-const caretToEnd = (part) => {
+export const caretToEnd = (part) => {
   const selection = getSelection();
   if (!selection) return;
   const range = document.createRange();
@@ -76,12 +78,17 @@ const caretToEnd = (part) => {
  */
 const readLines = (part) => {
   let out = '';
+  // True once a <div> line has begun: each further <div> starts a new line, even after an empty one.
+  let block = false;
   /** @param {Node} node */
   const walk = (node) => {
     if (node.nodeType === Node.TEXT_NODE) { out += (node.nodeValue ?? '').replace(/\r\n|\r/g, '\n'); return; }
     // A <br> with nothing after it in its parent is the browser's placeholder for an empty last line, not a line break.
     if (node.nodeName === 'BR') { if (node.nextSibling) out += '\n'; return; }
-    if (node !== part && node.nodeName === 'DIV' && out !== '' && !out.endsWith('\n')) out += '\n';
+    if (node !== part && node.nodeName === 'DIV') {
+      if (block || (out !== '' && !out.endsWith('\n'))) out += '\n';
+      block = true;
+    }
     node.childNodes.forEach(walk);
   };
   walk(part);
@@ -120,6 +127,8 @@ export class UITextElement extends UIFormElement {
   #atFocus = '';
   /** True while the user's own edit (typing, paste, a composition) is being written: any other write is the page's. */
   #byUser = false;
+  /** True when the page wrote the value while a composition was running: that write wins over what was composed. */
+  #scripted = false;
 
   /** The part that is typed into. @returns {HTMLElement} */
   get textPart() { return /** @type {HTMLElement} */ (this.ensurePart('text')); }
@@ -178,6 +187,7 @@ export class UITextElement extends UIFormElement {
       }
       if (!this.#syncing) this.#dirty = true;
       // A write that is not a user edit (script, reset, restore) is no change for the user to commit: the next blur fires none.
+      if (this.#composing && !this.#byUser) this.#scripted = true;
       if (!this.#byUser) { this.#atFocus = /** @type {string} */ (value); this.#edited = false; }
     } else if (name === 'defaultValue' && !this.#dirty) {
       this.#syncing = true;
@@ -199,7 +209,8 @@ export class UITextElement extends UIFormElement {
     const part = this.textPart;
     if (this.#composing) return;
     const value = /** @type {any} */ (this).value;
-    if (this.#read() === value) return;
+    // A single-line part is compared as it stands: a line break that reached it (a drop, execCommand) is not in the value, and goes.
+    if ((this.#multiline ? this.#read() : part.textContent) === value) return;
     part.textContent = value;
     // A value that ends in a line break needs a closing <br>, or the empty last line would not show.
     if (this.#multiline && value.endsWith('\n')) part.append(document.createElement('br'));
@@ -297,6 +308,7 @@ export class UITextElement extends UIFormElement {
     this.listen(part, 'input', (/** @type {InputEvent} */ event) => {
       event.stopPropagation();
       this.#edited = true;
+      this.#scripted = false;
       this.#byUser = true;
       try { self.value = this.#read(); } finally { this.#byUser = false; }
       this.#sync();
@@ -336,10 +348,17 @@ export class UITextElement extends UIFormElement {
       this.#insert(self.maxlength - (this.#read().length - selectedLength(part)), text);
     });
 
-    this.listen(part, 'compositionstart', () => { this.#composing = true; });
+    this.listen(part, 'compositionstart', () => { this.#composing = true; this.#scripted = false; });
+    // Chromium and WebKit fire the last `input` before compositionend, Firefox after it: so the part, not the value, is
+    // what the user composed, unless the page wrote the value meanwhile (then the page's write wins and goes to the part).
     this.listen(part, 'compositionend', () => {
       this.#composing = false;
-      // The value already holds what the user composed (each input event read it); a script write made meanwhile wins.
+      const scripted = this.#scripted;
+      this.#scripted = false;
+      if (!scripted) {
+        this.#byUser = true;
+        try { self.value = this.#read(); } finally { this.#byUser = false; }
+      }
       if (self.value.length > self.maxlength) {
         this.#byUser = true;
         try { self.value = self.value.slice(0, self.maxlength); } finally { this.#byUser = false; }

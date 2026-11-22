@@ -1223,7 +1223,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   $("show-base").addEventListener("click", function () { showBase = !showBase; update(); });
   document.addEventListener("keydown", function (e) {
     if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
-    var t = e.target, typing = t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && t.type === "text" && !t.classList.contains("num")));
+    var t = e.target, typing = t && t.closest && t.closest('ui-input > [data-part="text"], ui-textarea > [data-part="text"]');
     if (typing) return;
     e.preventDefault(); if (e.shiftKey) travel(future, past); else travel(past, future);
   });
