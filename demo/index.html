@@ -60,11 +60,11 @@
         <span class="ty t-label"><a href="#form">Textarea</a> · <a href="#layouts">Number</a> · <a href="#sizing">Join</a></span>
       </ui-card>
       <ui-card heading="Select">
-        <p data-part="description">A box around a native select, with a leading icon and a chevron. The open list is the browser's own.</p>
+        <p data-part="description">A select the kit draws itself: a box with a leading icon and a chevron, and a list written as ui-option elements that opens under it.</p>
         <span class="ty t-label how">21 Nov 2026 · 0.25.0</span>
         <ui-stack>
-          <ui-select><select data-part="input" aria-label="Environment"><option value="production" selected>Production</option><option value="staging">Staging</option><option value="development">Development</option></select></ui-select>
-          <ui-select><ui-icon name="globe"></ui-icon><select data-part="input" aria-label="Region" required><option value="" disabled selected>Choose a region</option><option value="eu">Europe</option><option value="us">United States</option></select></ui-select>
+          <ui-select aria-label="Environment" value="production"><div data-part="list"><ui-option value="production">Production</ui-option><ui-option value="staging">Staging</ui-option><ui-option value="development">Development</ui-option></div></ui-select>
+          <ui-select aria-label="Region" placeholder="Choose a region" required><ui-icon name="globe"></ui-icon><div data-part="list"><ui-option value="eu">Europe</ui-option><ui-option value="us">United States</ui-option></div></ui-select>
         </ui-stack>
         <span class="ty t-label"><a href="#layouts">In the form layouts</a></span>
       </ui-card>
@@ -108,7 +108,7 @@
 
   <section id="layouts">
     <h2 class="ty t-subheading">Form layouts</h2>
-    <p>A <code>&lt;ui-field-group&gt;</code> titles a set of fields and sets where their labels go: <code>layout="inline"</code> puts them beside the controls, <code>layout="hidden"</code> shows none and leaves the name to the placeholder, or to a leading icon as well. Three forms, each with the layout that suits it. Hidden labels suit short, familiar forms: once a value is typed, nothing on screen names the field, as the filled fields below show. The people, places and addresses are made up, and the choice fields are native selects inside a <code>&lt;ui-select&gt;</code>.</p>
+    <p>A <code>&lt;ui-field-group&gt;</code> titles a set of fields and sets where their labels go: <code>layout="inline"</code> puts them beside the controls, <code>layout="hidden"</code> shows none and leaves the name to the placeholder, or to a leading icon as well. Three forms, each with the layout that suits it. Hidden labels suit short, familiar forms: once a value is typed, nothing on screen names the field, as the filled fields below show. The people, places and addresses are made up, and the choice fields are <code>&lt;ui-select&gt;</code> elements.</p>
     <div class="three">
       <div class="col"><div><span class="ty t-title">New deployment</span><span class="ty t-label how">Inline labels: a settings form, read as label and value</span></div>
       <form onsubmit="event.preventDefault()">
@@ -118,8 +118,8 @@
             <ui-field label="Repository"><ui-input name="repo" value="northwind/shop"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Target" layout="inline">
-            <ui-field label="Environment"><ui-select><select data-part="input" name="environment"><option value="production" selected>Production</option><option value="staging">Staging</option><option value="development">Development</option></select></ui-select></ui-field>
-            <ui-field label="Region"><ui-select><select data-part="input" name="region"><option value="eu-north-1" selected>eu-north-1</option><option value="eu-west-1">eu-west-1</option><option value="us-east-1">us-east-1</option><option value="ap-southeast-1">ap-southeast-1</option></select></ui-select></ui-field>
+            <ui-field label="Environment"><ui-select name="environment" value="production"><div data-part="list"><ui-option value="production">Production</ui-option><ui-option value="staging">Staging</ui-option><ui-option value="development">Development</ui-option></div></ui-select></ui-field>
+            <ui-field label="Region"><ui-select name="region" value="eu-north-1"><div data-part="list"><ui-option value="eu-north-1">eu-north-1</ui-option><ui-option value="eu-west-1">eu-west-1</ui-option><ui-option value="us-east-1">us-east-1</ui-option><ui-option value="ap-southeast-1">ap-southeast-1</ui-option></div></ui-select></ui-field>
             <ui-field label="Replicas"><ui-number min="1" max="12" name="replicas" value="3"></ui-number></ui-field>
           </ui-field-group>
           <ui-field-group heading="Notify" layout="inline">
@@ -166,7 +166,7 @@
             <ui-field label="Send to"><ui-input name="to" placeholder="Send to" value="rana@northwind.example"><ui-icon name="envelope-simple"></ui-icon></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Save to" layout="hidden">
-            <ui-field label="List"><ui-select><ui-icon name="heart"></ui-icon><select data-part="input" name="list"><option value="" disabled>List</option><option value="spring-move" selected>Spring move</option><option value="weekend-viewings">Weekend viewings</option></select></ui-select></ui-field>
+            <ui-field label="List"><ui-select name="list" placeholder="List" value="spring-move"><ui-icon name="heart"></ui-icon><div data-part="list"><ui-option value="spring-move">Spring move</ui-option><ui-option value="weekend-viewings">Weekend viewings</ui-option></div></ui-select></ui-field>
           </ui-field-group>
           <ui-field-group layout="hidden">
             <ui-field><div class="bar"><ui-button variant="primary" type="submit">Save search</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>

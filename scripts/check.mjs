@@ -135,8 +135,8 @@ section('entry files');
 
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
 /** The role each text control exposes, on its text part. */
-const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox', 'ui-slider': 'slider' };
-/** What a page's ui-input, ui-number, ui-textarea and ui-slider elements hold: native controls inside them, and what each exposes as an accessible tree (a text control's role is on its text part; a slider is its own role, read from its internals).
+const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox', 'ui-slider': 'slider', 'ui-select': 'combobox' };
+/** What a page's ui-input, ui-number, ui-textarea, ui-slider and ui-select elements hold: native controls inside them, and what each exposes as an accessible tree (a text control's role is on its text part; a slider and a select are their own role, read from their internals).
  *  One not on screen (a hidden tab, a hidden box) is copied into view and read there: ariaSnapshot() is empty for what is not rendered. */
 async function inputsOf(page) {
   const tags = Object.keys(TEXT_ROLES);
@@ -160,10 +160,10 @@ async function inputsOf(page) {
   for (let i = 0; i < found.n; i++) {
     const locator = page.locator(`[data-probe="${i}"]`).first();
     const tag = await locator.evaluate((el) => el.localName), role = TEXT_ROLES[tag];
-    if (role === 'slider') {
-      // The slider is its own role, set through ElementInternals; Playwright's accessibility snapshot reads only attributes and tags, so it shows nothing for it. Read the role from the element and its name from its attributes or labels.
+    if (role === 'slider' || role === 'combobox') {
+      // The slider and the select are their own role, set through ElementInternals; Playwright's accessibility snapshot reads only attributes and tags, so it shows nothing for them. Read the role from the element and its name from its attributes or labels.
       const own = await locator.evaluate((el) => ({ role: el.internals?.role ?? null, named: !!(el.getAttribute('aria-label')?.trim() || el.getAttribute('aria-labelledby')?.trim() || el.labels?.length) }));
-      if (own.role !== 'slider' || !own.named) problems.push(`${tag} ${i}: role ${JSON.stringify(own.role)}, ${own.named ? 'named' : 'no aria-label, aria-labelledby or label'}`);
+      if (own.role !== role || !own.named) problems.push(`${tag} ${i}: role ${JSON.stringify(own.role)}, ${own.named ? 'named' : 'no aria-label, aria-labelledby or label'}`);
       continue;
     }
     const snapshot = (await locator.ariaSnapshot()).trim();
@@ -241,20 +241,19 @@ if (!process.argv.includes('--static')) {
       const settled = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       await settled();
       const selects = [...document.querySelectorAll('ui-select')].map((box) => {
-        const select = box.querySelector(':scope > select[data-part="input"]');
-        const named = !!select && (!![...select.labels].find((l) => l.textContent.trim()) || !!select.getAttribute('aria-label') || !!select.getAttribute('aria-labelledby'));
+        const named = !!([...(box.labels ?? [])].find((l) => l.textContent.trim()) || box.getAttribute('aria-label')?.trim() || box.getAttribute('aria-labelledby')?.trim());
         const probe = document.createElement('div');
         probe.style.height = 'var(--control-height)';
         box.parentElement.appendChild(probe);
         const want = probe.getBoundingClientRect().height;
         probe.remove();
-        return { name: box.id || box.querySelector('select')?.name || box.localName, hasSelect: !!select, named, height: box.getBoundingClientRect().height, want };
+        return { name: box.id || box.getAttribute('name') || box.getAttribute('aria-label') || box.localName, role: box.internals?.role ?? null, options: box.querySelectorAll(':scope > [data-part="list"] > ui-option').length, native: box.querySelectorAll('select').length, named, height: box.getBoundingClientRect().height, want };
       });
       return { defined: !!customElements.get('ui-field'), selects };
     });
     check(demo.defined && !errors.length, `${name}: the demo loads with no error`, demo.defined ? errors.join(' | ') : 'ui-field is not defined on /demo/. ' + errors.join(' | '));
-    const bad = demo.selects.flatMap((s) => [!s.hasSelect && `${s.name}: no > select[data-part="input"]`, s.hasSelect && !s.named && `${s.name}: no label text, aria-label or aria-labelledby`, s.height !== s.want && `${s.name}: ${s.height}px tall, a control is ${s.want}px`].filter(Boolean));
-    check(!bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, bad.join(' | '));
+    const bad = demo.selects.flatMap((x) => [x.role !== 'combobox' && `${x.name}: role ${JSON.stringify(x.role)}, not combobox`, !x.options && `${x.name}: no ui-option in its list part`, x.native && `${x.name}: a native select inside`, !x.named && `${x.name}: no label text, aria-label or aria-labelledby`, x.height !== x.want && `${x.name}: ${x.height}px tall, a control is ${x.want}px`].filter(Boolean));
+    check(demo.selects.length > 0 && !bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, demo.selects.length ? bad.join(' | ') : 'no ui-select found on the demo');
     await page.waitForFunction(() => [...document.querySelectorAll('ui-icon[name]')].every((i) => i.querySelector(':scope > svg[data-part="glyph"]')), null, { timeout: 5000 }).catch(() => {});
     const demoInputs = await inputsOf(page);
     const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));
@@ -301,8 +300,8 @@ if (!process.argv.includes('--static')) {
       check(refused, `${name}: the jig refuses a change set made against another base`);
       const jigInputs = await inputsOf(page);
       const n = demoInputs.n + jigInputs.n, native = demoInputs.native + jigInputs.native, copies = demoInputs.copies + jigInputs.copies;
-      check(n > 0 && native === 0, `${name}: no input, select or textarea inside ui-input, ui-number, ui-textarea or ui-slider on the demo or the jig (${n})`, n ? `${native} found: a ui-input, ui-number, ui-textarea and ui-slider are controls of their own and wrap no native one` : 'no ui-input, ui-number, ui-textarea or ui-slider found on either page');
-      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea and ui-slider on the demo and the jig exposes one named textbox, spinbutton or slider (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input, ui-number, ui-textarea or ui-slider found on either page');
+      check(n > 0 && native === 0, `${name}: no input, select or textarea inside ui-input, ui-number, ui-textarea, ui-slider or ui-select on the demo or the jig (${n})`, n ? `${native} found: a ui-input, ui-number, ui-textarea, ui-slider and ui-select are controls of their own and wrap no native one` : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
+      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea, ui-slider and ui-select on the demo and the jig exposes one named textbox, spinbutton, slider or combobox (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
       for (const [size, list] of Object.entries(jig.rules)) check(!list.length, `${name}: no jig rule fails at ${size}px text`, list.join(' | '));
