@@ -65,6 +65,15 @@
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="Headless kit">
+        <p data-part="description">Each component is a class, a define file and a stylesheet, and reads the system through properties on its own tag: <code>--button-bg</code> set on an element restyles that one button. Without the token files the kit still looks right at 16px.</p>
+        <span class="ty t-label how">22 Nov 2026 · 0.28.0</span>
+        <div class="bar">
+          <ui-button>Default</ui-button>
+          <ui-button style="--button-bg: var(--color-tint)">Restyled by --button-bg</ui-button>
+        </div>
+        <span class="ty t-label"><a href="#form">In the form</a> · <a href="#sizing">In buttons</a></span>
+      </ui-card>
       <ui-card heading="No native controls">
         <p data-part="description">No kit component wraps a native input, select or textarea now; <code>ui-button type="submit"</code> keeps one hidden native submit button. A text box is an editable part of the element, and the slider and the select are the element itself.</p>
         <span class="ty t-label how">21 Nov 2026 · 0.27.0</span>
@@ -80,16 +89,6 @@
         <span class="ty t-label how">21 Nov 2026 · 0.26.0</span>
         <div class="bar"><ui-icon name="bell"></ui-icon><ui-icon name="heart"></ui-icon><ui-icon name="globe"></ui-icon><ui-icon name="map-pin"></ui-icon><ui-icon name="envelope-simple"></ui-icon><ui-icon name="lock"></ui-icon><ui-icon name="gear"></ui-icon><ui-icon name="magnifying-glass"></ui-icon></div>
         <span class="ty t-label"><a href="#form">In the fields</a> · <a href="#sizing">In buttons</a></span>
-      </ui-card>
-      <ui-card heading="Number, textarea and join">
-        <p data-part="description">The three components this page was missing, so it now shows all 18.</p>
-        <span class="ty t-label how">21 Nov 2026 · 0.25.0</span>
-        <ui-stack>
-          <ui-number min="1" max="12" value="3" aria-label="Replicas"><ui-icon name="x"></ui-icon></ui-number>
-          <ui-textarea rows="2" placeholder="Add a note" aria-label="Note"></ui-textarea>
-          <ui-join><ui-input type="email" placeholder="Work email" aria-label="Work email"></ui-input><ui-button>Invite</ui-button></ui-join>
-        </ui-stack>
-        <span class="ty t-label"><a href="#form">Textarea</a> · <a href="#layouts">Number</a> · <a href="#sizing">Join</a></span>
       </ui-card>
     </div>
   </section>
