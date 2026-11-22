@@ -1,6 +1,6 @@
 # No lingering questions, no stale files
 
-Recorded 2026-11-22, to build after the headless restructure merges (it changes `scripts/check.mjs` and `docs/STATE.md`). Nothing here is built.
+Recorded 2026-11-22, to build right after the headless restructure merges, before the colour goal (it changes `scripts/check.mjs` and `docs/STATE.md`). Nothing here is built.
 
 ## What leaked on 2026-11-22
 

@@ -10,7 +10,7 @@ One folder per run of the build-loop, written by its orchestrator on the loop's 
 
 - **The log** is for tuning the loop: which steps needed rounds, where reviews failed, how long a node takes. Read it before changing a cap or an agent's effort.
 - **Probes** are scratch quality and `npm run check` does not run them. Their paths are stale. Read one for its scenarios; a step may turn a probe into a test.
-- The two runs before this folder existed kept nothing here. The probes of the second, "no native controls", are in `kit/test/probes/`.
+- The two runs before this folder existed kept nothing here.
 
 ## The run board
 
