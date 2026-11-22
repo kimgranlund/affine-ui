@@ -4,6 +4,11 @@ Status: maintained.
 
 Last updated 2026-11-22. Update this file at the end of a session: move finished items out, add what you found.
 
+## In progress
+
+- **Loop:** colour primitives from the Radix scales. Branch `loop/radix-colours`, worktree `.claude/worktrees/loop-radix-colours`, from `main` at 6ce84e7 (711 passes). Plan: `docs/loops/radix-colours/plan.md`, six steps, one batch, one gate.
+- **Node:** build.
+
 ## Works, and is checked
 
 - Tokens in eight groups, each with a manifest (motion is new). Version 0.29.0: a token block in every component stylesheet (decision D25). 0.28.0 was the headless kit (D23) and an optional fonts file (D24). 0.27.0 was no native controls (D22), 0.26.0 icons by name (D21), 0.25.0 the light-DOM kit (D20).
