@@ -24,7 +24,10 @@ Each `core/` file starts with a comment that documents its whole surface. Read t
 ## Consume
 
 ```html
-<link rel="stylesheet" href="tokens/tokens.css">
+<link rel="stylesheet" href="tokens/tokens.geometry.css">
+<link rel="stylesheet" href="tokens/tokens.color.css">
+<link rel="stylesheet" href="tokens/tokens.motion.css">
+<link rel="stylesheet" href="tokens/reset.css">
 <link rel="stylesheet" href="kit/components/<id>/<id>.css">
 <script type="module" src="kit/components/<id>/<id>.define.js"></script>
 ```

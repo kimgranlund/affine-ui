@@ -1,5 +1,5 @@
 /* Radius: The control corner as its own line in F, capped at a pill. Each level out adds one corner step.
-   Source of truth for this group. Manifest: radius.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+   Source of truth for this group. Manifest: radius.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   --radius-slope: 1;
   --radius-offset: -6px;  /* radius = slope * F + offset, capped at a pill */

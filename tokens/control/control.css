@@ -1,5 +1,5 @@
 /* Control: The control itself: slot, margin, inset, height, gutters and icons. Everything else is built on these.
-   Source of truth for this group. Manifest: control.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+   Source of truth for this group. Manifest: control.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 @property --F { syntax: "<length>"; inherits: true; initial-value: 14px; }
 
 :root {

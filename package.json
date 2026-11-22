@@ -10,7 +10,10 @@
   "exports": {
     "./core/*": "./kit/core/*",
     "./components/*": "./kit/components/*",
-    "./tokens.css": "./tokens/tokens.css",
+    "./reset.css": "./tokens/reset.css",
+    "./tokens.geometry.css": "./tokens/tokens.geometry.css",
+    "./tokens.color.css": "./tokens/tokens.color.css",
+    "./tokens.motion.css": "./tokens/tokens.motion.css",
     "./fonts.css": "./tokens/fonts.css"
   },
   "sideEffects": [
