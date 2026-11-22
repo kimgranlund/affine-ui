@@ -1741,12 +1741,19 @@ await test('ui-switch: the track and its thumb change state over the motion toke
   const box = async (tag, style, on) => {
     const root = await mount(`<div class="scope" style="font-size:14px"><${tag} ${on ? 'checked' : ''} style="${style}">x</${tag}></div>`);
     const el = root.firstElementChild, part = el.firstElementChild, r = (e) => e.getBoundingClientRect();
-    return { el, part, row: r(el).height, mark: r(part), margin: parseFloat(getComputedStyle(part).marginTop), inner: (pseudo) => getComputedStyle(part, pseudo) };
+    return { el, part, row: r(el).height, inside: r(part).top >= r(el).top && r(part).bottom <= r(el).bottom, mark: r(part), margin: parseFloat(getComputedStyle(part).marginTop), inner: (pseudo) => getComputedStyle(part, pseudo) };
   };
+  // The row is the larger of the slot and the mark: an oversized mark grows it, a smaller one leaves it at the slot with the margin that centres the mark.
   let b = await box('ui-checkbox', '--checkbox-mark-size:30px');
-  eq([b.margin, b.mark.width, b.row, parseFloat(getComputedStyle(b.part.querySelector('svg')).width)], [-5, 30, 20, 26], 'a checkbox mark of 30px: margin (min-height - 30) / 2, the row stays its min-height, the tick is the mark minus four borders');
+  eq([b.margin, b.mark.width, b.row, b.inside, parseFloat(getComputedStyle(b.part.querySelector('svg')).width)], [0, 30, 30, true, 26], 'a checkbox mark of 30px: the row grows to it, no margin, the tick is the mark minus four borders');
+  b = await box('ui-checkbox', '--checkbox-mark-size:12px');
+  eq([b.margin, b.row, b.inside, (await box('ui-checkbox', '')).row], [4, 20, true, 20], 'a checkbox mark of 12px leaves the row at the slot, 20, with a margin of 4; with nothing set the row is the slot');
   b = await box('ui-radio', '--radio-mark-size:30px', true);
-  eq([b.margin, b.mark.width, b.row, b.inner('::before').width], [-5, 30, 20, '14px'], 'a radio mark of 30px: margin (min-height - 30) / 2, the dot is half the mark minus a border');
+  eq([b.margin, b.mark.width, b.row, b.inside, b.inner('::before').width], [0, 30, 30, true, '14px'], 'a radio mark of 30px: the row grows to it, the dot is half the mark minus a border');
+  b = await box('ui-radio', '--radio-mark-size:12px', true);
+  eq([b.margin, b.row, b.inside, (await box('ui-radio', '', true)).row], [4, 20, true, 20], 'a radio mark of 12px: the row stays 20, margin 4; with nothing set the row is the slot');
+  b = await box('ui-switch', '--switch-track-height:24px', true);
+  eq([b.margin, b.mark.height, b.row, b.inside, (await box('ui-switch', '', true)).row], [0, 24, 24, true, 20], 'a switch track of 24px: the row grows to it; with nothing set the row is the slot');
   b = await box('ui-switch', '--switch-track-width:60px', true);
   eq([b.mark.width, b.inner('::before').translate], [60, '44px'], 'a track of 60px: the on thumb travels 60 - 12 - 2 x 2, so it ends one padding from the far end (58 of 60)');
   b = await box('ui-switch', '--switch-thumb-size:8px', true);
@@ -1993,6 +2000,9 @@ await test('ui-field inline: labels sit beside controls, which line up whatever 
   await soon(); await new Promise((r) => requestAnimationFrame(r));
   const help = box('#a', '[data-part="help"]'), now = box('#a', 'ui-input');
   eq([text.scrollWidth <= text.clientWidth, now.left === a.left, help.left === now.left, help.top - now.bottom], [true, true, true, 5], 'one long word breaks inside the column, and the help sits under the control');
+  // The column is --field-label-column, declared on the field: set on the field it wins; set on an ancestor, or as the old --field-label-width, it changes nothing.
+  const column = async (outer, own) => { const root = await mount(`<div class="scope" style="font-size:14px;width:400px;${outer}"><ui-field layout="inline" label="x" style="${own}"><ui-input></ui-input></ui-field></div>`); await soon(); const field = root.firstElementChild; return field.querySelector('ui-input').getBoundingClientRect().left - field.getBoundingClientRect().left; };
+  eq([await column('', ''), await column('', '--field-label-column:50px'), await column('--field-label-column:50px', ''), await column('--field-label-width:100px', '')], [120, 50, 120, 120], 'the column: 4H with nothing set; the field\'s own property sets it; an ancestor\'s and the old --field-label-width do not reach it');
 });
 
 await test('ui-field-group: a named group whose layout reaches its fields; a field\'s own layout wins', async () => {

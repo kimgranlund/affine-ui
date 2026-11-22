@@ -27,7 +27,7 @@ export default defineComponent({
   colors: ["--color-accent", "--color-ink", "--color-on-accent", "--color-paper"],
   properties: [
     { name: "--radio-gap", default: "var(--gutter, 0.4375em)" },
-    { name: "--radio-min-height", default: "var(--slot, 1.5em)" },
+    { name: "--radio-min-height", default: "max(var(--slot, 1.5em), var(--radio-mark-size))" },
     { name: "--radio-radius", default: "var(--nested-radius, 0.1875em)" },
     { name: "--radio-focus-ring", default: "var(--focus-ring, 2px solid teal)" },
     { name: "--radio-mark-size", default: "var(--mark, 1.125em)" },

@@ -4,7 +4,7 @@
 @layer kit {
   ui-radio {
     --radio-gap: var(--gutter, 0.4375em);
-    --radio-min-height: var(--slot, 1.5em);
+    --radio-min-height: max(var(--slot, 1.5em), var(--radio-mark-size));
     --radio-radius: var(--nested-radius, 0.1875em);
     --radio-focus-ring: var(--focus-ring, 2px solid teal);
     --radio-mark-size: var(--mark, 1.125em);
