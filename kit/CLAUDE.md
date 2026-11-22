@@ -3,7 +3,7 @@
 Light-DOM web components that read the tokens. The element is the control, its children are the page's own, and its look is one CSS file. No shadow root, no dependency, no build step for the modules.
 
 ```
-core/signals.js      signal, computed, effect, scope, untracked, settled
+core/signals.js      signal, computed, effect, scope, untracked, settled, scheduled
 core/html.js         html`…`, render, repeat, when, classes (for a page's own elements; kit components do not render)
 core/jsx.js          h, Fragment, For, mount: JSX bound to signals, for blocks and pages; a file that uses JSX needs a compile step
 core/context.js      createContext; provide and consume travel as a context-request event
@@ -63,7 +63,7 @@ Rules:
 - **Parts.** The component owns its parts' geometry: a property resolves its token on the component's tag and a part only inherits it. To change a part, set the component's own property or make the component itself the scope; a part with `class="scope"` inside a component does not rescale what the component sets on it.
 - **Geometry.** An icon box is `--slot` square, one `--margin` from the outer edge; text sits two. A nested control is `--nested-height` tall. No `px` literal above 2.
 - **Lifecycle.** Start everything in `connected()` with `this.effect`, `this.listen`, `this.use`, `this.provide`, `this.consume`. They stop on disconnect; do not write teardown.
-- **Timing.** A manifest states a moment as "settled when `settled` resolves"; tests `await el.settled`. It waits for effects and observers, never for the network or an undefined element; a disconnected element is settled at once. Deferred work is a promise: use `async` and `await`, except `field.js`'s weak-reference callback.
+- **Timing.** A manifest states a moment as "settled when `settled` resolves"; tests `await el.settled`. It waits for effects, holds and mutation observers, never for the network, an undefined element or other observers (IntersectionObserver); a disconnected element is settled at once. New deferred work is a promise, `async` and `await`; `hold()` it if `settled` must wait. Older code still uses a timer, `queueMicrotask` or a `.then` chain (`field.js`, `text.js`, `icon.js`).
 - **Forms.** A custom control overrides `formValue()`, `problem()` and `restore()`, and fires `commit(this)`. Its own handlers check `isDisabled`: the browser does not stop a custom element's input when disabled.
 - **Accessibility.** `static role` puts the role on the element; `tabStop()` and `press` give it a tab stop and keys. Never overwrite an `aria-label` or `tabindex` the author wrote.
 
