@@ -1028,6 +1028,28 @@ await test('ui-select: the value is a native select\'s: an option without a valu
   eq(p.value, 'c', 'a written value is not changed by an option added before it either');
   f.reset(); await soon();
   eq([p.value, data(f).p], ['x', 'x'], 'a reset goes back to the first enabled option as it is now');
+  // A value attribute that names a real option, then written "" and a value no option has: the write wins over the attribute.
+  f.insertAdjacentHTML('beforeend', `<ui-select id="w1" name="w1" aria-label="W1" value="b" placeholder="Pick" required><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select>
+    <ui-select id="w2" name="w2" aria-label="W2" value="zzz"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select>
+    <ui-select id="w3" name="w3" aria-label="W3" value="b"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select>`);
+  await soon();
+  const w1 = q('w1'), w2 = q('w2'), w3 = q('w3');
+  eq([w1.value, w1.validity.valueMissing], ['b', false], 'w1: the attribute names option b');
+  w1.value = ''; await soon();
+  eq([w1.value, text('w1'), data(f).w1, w1.validity.valueMissing, w1.matches(':state(placeholder)')], ['', 'Pick', '', true, true], 'an empty write over an attribute that names an option: empty, the placeholder, valueMissing, "" submitted');
+  w1.value = 'a'; await soon();
+  w1.value = 'nope'; await soon();
+  eq([w1.value, text('w1'), data(f).w1, w1.validity.valueMissing], ['', 'Pick', '', true], 'a write of a value no option has, over the attribute: empty, not the attribute\'s b');
+  // An attribute that names no option, then an option before the first: the value had settled on the first option.
+  eq([w2.value, text('w2'), data(f).w2], ['a', 'A', 'a'], 'w2: an attribute no option has reads as never given: the first option');
+  w2.querySelector('[data-part="list"]').prepend(Object.assign(document.createElement('ui-option'), { value: 'n', textContent: 'N' })); await soon();
+  eq([w2.value, text('w2'), data(f).w2], ['a', 'A', 'a'], 'an option added before it does not change a value that has settled on an option');
+  // The chosen option removed, then an option before the first.
+  eq(w3.value, 'b', 'w3: the attribute names option b');
+  optionsOf(w3)[1].remove(); await soon();
+  eq([w3.value, data(f).w3], ['a', 'a'], 'its option going away: the first enabled option');
+  w3.querySelector('[data-part="list"]').prepend(Object.assign(document.createElement('ui-option'), { value: 'n', textContent: 'N' })); await soon();
+  eq([w3.value, text('w3'), data(f).w3], ['a', 'A', 'a'], 'then an option added before it does not change that');
 });
 
 await test('ui-select: a touch scroll that starts on the box opens nothing, a tap opens it, a mouse opens on the press, a right press does not, and a release over an option picks it', async () => {
@@ -1115,20 +1137,28 @@ await test('ui-select: a touch scroll that starts on the box opens nothing, a ta
 
 await test('ui-select: a pointer resting on the list does not take the active option from the keys, and a list that scrolls under it is not a move', async () => {
   const many = Array.from({ length: 20 }, (_, i) => [`v${i}`, `Option ${i}`]);
-  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><div style="height:1500px">${selectKit('s', 'S', many)}</div></div>`);
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><div style="height:1500px">${selectKit('s', 'S', many)}${selectKit('p', 'P', many)}</div></div>`);
   const s = row.querySelector('#s'), [r0, , , r3] = optionsOf(s);
   s.scrollIntoView(); await settled();
   await drive([{ move: [3, 3] }]);
-  // A pointer parked where a row will appear, and the list opened by a key: the row that arrives under it is not a move.
+  // A pointer parked where a row will appear, on a select that has seen no pointer event over an option: opened by a key and
+  // scrolled by more keys, the row that arrives under the parked pointer is not a move, and Enter picks what the keys chose.
+  const p = row.querySelector('#p'), p3 = await (async () => { p.open = true; await soon(); const at = mid(optionsOf(p)[3]); p.open = false; await soon(); return at; })();
+  await drive([{ move: p3 }]);
+  p.focus();
+  await press('ArrowDown');
+  await frames2(); await wait(400);
+  eq([isOpen(p), activeOf(p)], [true, 'v0'], 'a pointer parked where row 3 appears: the list opens on the chosen option, not on the row under the pointer');
+  for (let i = 0; i < 12; i++) { await press('ArrowDown'); await frames2(); }
+  await wait(600);
+  eq(activeOf(p), 'v12', 'twelve Downs scroll the list under the parked pointer: the active option is still v12 after the list settled');
+  await press('Enter');
+  await settled();
+  eq([isOpen(p), p.value], [false, 'v12'], 'Enter picks what the keys chose, not the row under the parked pointer');
+  await drive([{ move: [3, 3] }]);
   await drive([{ click: mid(s) }]);
   await settled();
   const at = mid(r3);
-  await press('Escape');
-  await drive([{ move: at }]);
-  s.focus();
-  await press('ArrowDown');
-  await frames2(); await wait(400);
-  eq([isOpen(s), activeOf(s)], [true, 'v0'], 'a pointer parked where row 3 appears: the list opens on the chosen option, not on the row under the pointer');
   await press('Escape');
   await drive([{ move: [3, 3] }]);
   // The pointer really moves onto row 3.
@@ -1257,7 +1287,7 @@ await test('ui-select: the combobox has the chosen text as its value, is require
   eq(name('mine'), ['Mine', null], 'a name the author wrote on the list is kept');
 });
 
-await test('ui-select: the open list cannot scroll the page, is as wide as the viewport at most, is capped by the room, follows its options, and drops an active option that goes', async () => {
+await test('ui-select: the open list sets overscroll-behavior contain, is as wide as the viewport at most, is capped by the room, follows its options, and drops an active option that goes', async () => {
   const many = Array.from({ length: 20 }, (_, i) => [`v${i}`, `Option ${i}`]);
   const wideText = 'W'.repeat(400);
   const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><div style="height:1500px">${selectKit('s', 'S', many)}${selectKit('w', 'W', [['w1', wideText], ['w2', 'Short']])}${selectKit('d', 'D', [['a', 'Alpha'], ['b', 'Bravo'], ['c', 'Charlie', 1], ['e', 'Echo']], 'value="c"')}${selectKit('g', 'G', [['a', 'A'], ['b', 'B'], ['c', 'C']])}${selectKit('fresh', 'Fresh', many)}</div></div>`);
@@ -1266,7 +1296,7 @@ await test('ui-select: the open list cannot scroll the page, is as wide as the v
   s.scrollIntoView(); await settled();
   await drive([{ move: [3, 3] }]);
   s.open = true; await soon();
-  eq([getComputedStyle(listOf(s)).overscrollBehaviorY], ['contain'], 'a wheel at the end of the list does not scroll the page behind it');
+  eq([getComputedStyle(listOf(s)).overscrollBehaviorY], ['contain'], 'the list sets overscroll-behavior: contain (the browser then keeps a wheel at its end off the page; only the style is asserted)');
   s.open = false; await soon();
   // An option wider than the viewport.
   const w = q('w');
