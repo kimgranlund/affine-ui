@@ -71,7 +71,7 @@
 
   <section>
     <h2 class="ty t-subheading">Form layouts</h2>
-    <p>A <code>&lt;ui-field-group&gt;</code> titles a set of fields and sets where their labels go: <code>layout="inline"</code> puts them beside the controls, <code>layout="hidden"</code> shows none and leaves the name to the placeholder, or to a leading icon as well. Three forms, each with the layout that suits it. Hidden labels suit short, familiar forms: once a value is typed, nothing on screen names the field, as the filled fields below show. The people, places and addresses are made up, and the choice fields are text inputs standing in for a select, which the kit does not have yet.</p>
+    <p>A <code>&lt;ui-field-group&gt;</code> titles a set of fields and sets where their labels go: <code>layout="inline"</code> puts them beside the controls, <code>layout="hidden"</code> shows none and leaves the name to the placeholder, or to a leading icon as well. Three forms, each with the layout that suits it. Hidden labels suit short, familiar forms: once a value is typed, nothing on screen names the field, as the filled fields below show. The people, places and addresses are made up, and the choice fields are native selects inside a <code>&lt;ui-select&gt;</code>.</p>
     <div class="three">
       <div class="col"><div><span class="ty t-title">New deployment</span><span class="ty t-label how">Inline labels: a settings form, read as label and value</span></div>
       <form onsubmit="event.preventDefault()">
@@ -81,8 +81,8 @@
             <ui-field label="Repository"><ui-input><input data-part="input" name="repo" value="northwind/shop" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Target" layout="inline">
-            <ui-field label="Environment"><ui-input><input data-part="input" name="environment" value="Production" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="Region"><ui-input><input data-part="input" name="region" value="eu-north-1" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Environment"><ui-select><select data-part="input" name="environment"><option value="production" selected>Production</option><option value="staging">Staging</option><option value="development">Development</option></select></ui-select></ui-field>
+            <ui-field label="Region"><ui-select><select data-part="input" name="region"><option value="eu-north-1" selected>eu-north-1</option><option value="eu-west-1">eu-west-1</option><option value="us-east-1">us-east-1</option><option value="ap-southeast-1">ap-southeast-1</option></select></ui-select></ui-field>
             <ui-field label="Replicas"><ui-input><input data-part="input" name="replicas" value="3" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Notify" layout="inline">
@@ -130,7 +130,7 @@
             <ui-field label="Send to"><ui-input><ui-icon name="user"></ui-icon><input data-part="input" name="to" placeholder="Send to" value="rana@northwind.example" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Save to" layout="hidden">
-            <ui-field label="List"><ui-input><ui-icon name="heart"></ui-icon><input data-part="input" name="list" placeholder="List" value="Spring move" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="List"><ui-select><ui-icon name="heart"></ui-icon><select data-part="input" name="list"><option value="" disabled>List</option><option value="spring-move" selected>Spring move</option><option value="weekend-viewings">Weekend viewings</option></select></ui-select></ui-field>
           </ui-field-group>
           <ui-field-group layout="hidden">
             <ui-field><div class="bar"><ui-button variant="primary" type="submit">Save search</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>
