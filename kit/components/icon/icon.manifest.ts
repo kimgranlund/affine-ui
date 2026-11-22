@@ -25,7 +25,10 @@ export default defineComponent({
   consumes: [],
   tokens: ["--icon-lg", "--icon-md", "--icon-sm", "--slot"],
   colors: [],
-  properties: [],
+  properties: [
+    { name: "--icon-box-size", default: "var(--slot, 1.5em)", note: "The side of the box." },
+    { name: "--icon-glyph-size", default: "var(--icon-md, 1.25em)", note: "The side of the glyph; size sm and lg set it to the small and large glyph." },
+  ],
   a11y: { role: null, name: "None: the glyph is hidden from assistive technology. Name the control the icon sits in.", keys: [] },
   example: "<ui-icon name=\"user\"></ui-icon>",
   notes: [

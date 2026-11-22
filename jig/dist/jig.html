@@ -646,11 +646,12 @@ th .go { font-size: 0.84rem; color: var(--ink); }
    Source of this component's look. Contract: icon.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-icon { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--slot); height: var(--slot); }
+  ui-icon { --icon-box-size: var(--slot, 1.5em); --icon-glyph-size: var(--icon-md, 1.25em);
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--icon-box-size); height: var(--icon-box-size); }
   ui-icon[hidden] { display: none !important; }
-  ui-icon > svg { display: block; width: var(--icon-md); height: var(--icon-md); fill: currentColor; }
-  ui-icon[size="sm"] > svg { width: var(--icon-sm); height: var(--icon-sm); }
-  ui-icon[size="lg"] > svg { width: var(--icon-lg); height: var(--icon-lg); }
+  ui-icon > svg { display: block; width: var(--icon-glyph-size); height: var(--icon-glyph-size); fill: currentColor; }
+  ui-icon[size="sm"] { --icon-glyph-size: var(--icon-sm, 1em); }
+  ui-icon[size="lg"] { --icon-glyph-size: var(--icon-lg, 1.5em); }
 }
 
 /* <ui-button>: H tall; text two margins from an edge, an icon box one.
@@ -660,22 +661,28 @@ th .go { font-size: 0.84rem; color: var(--ink); }
    both sides, and every icon directly in it pulls in by one margin on each side of its box. The gap is the
    gutter plus that pull, so a label still sits one gutter from an icon's box, and an icon alone makes a square. */
 @layer kit {
-  ui-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
-    gap: calc(var(--gutter) + var(--margin)); height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
-    border: var(--border) solid var(--color-edge);
-    border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius));
-    background: var(--color-bench); color: var(--color-ink); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
+  ui-button { --button-height: var(--control-height, 2.375em); --button-padding-inline: calc(var(--text-edge, 0.875em) - var(--border, 1px));
+    --button-gap: calc(var(--gutter, 0.4375em) + var(--margin, 0.4375em)); --button-icon-margin: calc(-1 * var(--margin, 0.4375em));
+    --button-radius: var(--control-radius, 0.625em); --button-border-width: var(--border, 1px); --button-border-color: var(--color-edge, lightslategray);
+    --button-bg: var(--color-bench, white); --button-fg: var(--color-ink, black); --button-focus-ring: var(--focus-ring, 2px solid teal);
+    --button-sm-min-width: var(--nested-height, calc(24em / 14)); --button-sm-font-size: var(--text-label, 0.875em);
+    box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+    gap: var(--button-gap); height: var(--button-height); padding-inline: var(--button-padding-inline);
+    border: var(--button-border-width) solid var(--button-border-color);
+    border-radius: var(--radius-start, var(--button-radius)) var(--radius-end, var(--button-radius)) var(--radius-end, var(--button-radius)) var(--radius-start, var(--button-radius));
+    background: var(--button-bg); color: var(--button-fg); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
     -webkit-user-select: none; user-select: none; flex-shrink: 0; }
   ui-button[hidden], ui-button > [data-part="submit"] { display: none !important; }
-  ui-button > ui-icon { margin-inline: calc(-1 * var(--margin)); }
-  ui-button[variant="primary"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
-  ui-button[variant="quiet"] { background: transparent; border-color: transparent; }
-  ui-button[aria-pressed="true"] { background: var(--color-tint); border-color: var(--color-ink); }
-  ui-button[variant="quiet"][aria-pressed="true"] { background: transparent; color: var(--color-ink); }
-  ui-button[size="sm"] { height: var(--nested-height); min-width: var(--nested-height); padding-inline: var(--margin);
-    gap: calc(var(--gutter) / 2 + var(--margin)); font-size: var(--text-label); border-radius: var(--nested-radius); }
-  ui-button[size="sm"] > ui-icon { --slot: var(--nested-height); --icon-md: var(--text-label); --icon-sm: var(--text-label); --icon-lg: var(--text-label); }
-  ui-button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-button > ui-icon { margin-inline: var(--button-icon-margin); }
+  ui-button[variant="primary"] { --button-bg: var(--color-accent, teal); --button-border-color: var(--color-accent, teal); --button-fg: var(--color-on-accent, white); }
+  ui-button[variant="quiet"] { --button-bg: transparent; --button-border-color: transparent; }
+  ui-button[aria-pressed="true"] { --button-bg: var(--color-tint, gainsboro); --button-border-color: var(--color-ink, black); }
+  ui-button[variant="quiet"][aria-pressed="true"] { --button-bg: transparent; --button-fg: var(--color-ink, black); }
+  ui-button[size="sm"] { --button-height: var(--nested-height, calc(24em / 14)); --button-padding-inline: var(--margin, 0.5em);
+    --button-gap: calc(var(--gutter, 0.5em) / 2 + var(--margin, 0.5em)); --button-radius: var(--nested-radius, calc(3em / 14)); --button-icon-margin: calc(-1 * var(--margin, 0.5em));
+    min-width: var(--button-sm-min-width); font-size: var(--button-sm-font-size); border-radius: var(--button-radius); }
+  ui-button[size="sm"] > ui-icon { --slot: var(--nested-height, calc(24em / 14)); --icon-md: var(--text-label, 1em); --icon-sm: var(--text-label, 1em); --icon-lg: var(--text-label, 1em); }
+  ui-button:focus-visible { outline: var(--button-focus-ring); outline-offset: 2px; }
   ui-button:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
@@ -906,41 +913,45 @@ th .go { font-size: 0.84rem; color: var(--ink); }
    Source of this component's look. Contract: stack.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-stack { display: flex; flex-direction: column; gap: var(--group-gap); min-width: 0; }
+  ui-stack { --stack-gap: var(--group-gap, 1.1875em); display: flex; flex-direction: column; gap: var(--stack-gap); min-width: 0; }
   ui-stack[hidden] { display: none !important; }
-  ui-stack[row] { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
-  ui-stack[gap="field"] { gap: var(--field-gap); }
-  ui-stack[gap="row"] { gap: var(--row-gap); }
-  ui-stack[gap="surface"] { gap: var(--surface-padding); }
-  ui-stack[gap="section"] { gap: var(--section-gap); }
-  ui-stack[gap="page"] { gap: var(--page-margin); }
+  ui-stack[row] { --stack-gap: var(--row-gap, 0.875em); flex-direction: row; flex-wrap: wrap; align-items: center; }
+  ui-stack[gap="field"] { --stack-gap: var(--field-gap, 0.4375em); }
+  ui-stack[gap="row"] { --stack-gap: var(--row-gap, 0.875em); }
+  ui-stack[gap="surface"] { --stack-gap: var(--surface-padding, 1.5em); }
+  ui-stack[gap="section"] { --stack-gap: var(--section-gap, 1.5em); }
+  ui-stack[gap="page"] { --stack-gap: var(--page-margin, 2.375em); }
 }
 
 /* <ui-card>: a surface padded S, its children S apart; the description sits right under the heading.
    Source of this component's look. Contract: card.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0;
-    padding: calc(var(--surface-padding) - var(--border)); border: var(--border) solid var(--color-line);
-    border-radius: var(--surface-radius); background: var(--color-bench); }
+  ui-card { --card-gap: var(--surface-padding, 1.5em); --card-padding: calc(var(--surface-padding, 1.5em) - var(--border, 1px)); --card-border-width: var(--border, 1px);
+    --card-border-color: var(--color-line, gainsboro); --card-radius: var(--surface-radius, 1.0625em); --card-bg: var(--color-bench, white);
+    --card-heading-font-size: var(--text-title, 1.125em); --card-heading-line-height: var(--line-title, calc(26em / 18)); --card-description-fg: var(--color-muted, dimgray);
+    --card-actions-gap: var(--row-gap, 0.875em);
+    box-sizing: border-box; display: flex; flex-direction: column; gap: var(--card-gap); min-width: 0;
+    padding: var(--card-padding); border: var(--card-border-width) solid var(--card-border-color);
+    border-radius: var(--card-radius); background: var(--card-bg); }
   ui-card[hidden], ui-card > [hidden] { display: none !important; }
-  ui-card[level="dialog"] { padding: calc(var(--dialog-padding) - var(--border)); border-radius: var(--dialog-radius); border-color: var(--color-edge); }
-  ui-card > [data-part="heading"] { display: block; font-size: var(--text-title); line-height: var(--line-title); font-weight: 600; }
-  ui-card > [data-part="description"] { margin: 0; color: var(--color-muted); }
-  ui-card > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: calc(-1 * var(--surface-padding)); }
-  ui-card > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
+  ui-card[level="dialog"] { --card-padding: calc(var(--dialog-padding, 2.375em) - var(--border, 1px)); --card-radius: var(--dialog-radius, 1.5em); --card-border-color: var(--color-edge, lightslategray); }
+  ui-card > [data-part="heading"] { display: block; font-size: var(--card-heading-font-size); line-height: var(--card-heading-line-height); font-weight: 600; }
+  ui-card > [data-part="description"] { margin: 0; color: var(--card-description-fg); }
+  ui-card > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: calc(-1 * var(--card-gap)); }
+  ui-card > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--card-actions-gap); }
 }
 
 /* <ui-join>: controls in a row that overlap by the border; only the outer corners are round.
    Source of this component's look. Contract: join.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-join { display: flex; min-width: 0; }
+  ui-join { --join-radius: var(--control-radius, 0.625em); --join-overlap: calc(-1 * var(--border, 1px)); display: flex; min-width: 0; }
   ui-join[hidden] { display: none !important; }
   ui-join > * { --radius-start: 0px; --radius-end: 0px; }
-  ui-join > :first-child { --radius-start: var(--control-radius); }
-  ui-join > :last-child { --radius-end: var(--control-radius); }
-  ui-join > :not(:first-child) { margin-inline-start: calc(-1 * var(--border)); }
+  ui-join > :first-child { --radius-start: var(--join-radius); }
+  ui-join > :last-child { --radius-end: var(--join-radius); }
+  ui-join > :not(:first-child) { margin-inline-start: var(--join-overlap); }
   ui-join > :is(ui-input, ui-number) { flex: 1 1 auto; }
 }
 </style>
