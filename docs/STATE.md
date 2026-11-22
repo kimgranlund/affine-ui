@@ -5,7 +5,8 @@ Last updated 2026-11-22. Update this file at the end of a session: move finished
 ## In progress
 
 - **Loop:** a token block in every component stylesheet (`docs/component-tokens.md`). Branch `loop/token-blocks`, worktree `.claude/worktrees/loop-token-blocks`, from `main` at 187d255. Base check: 677 passes, exit 0. Run by the coordinating session on 2026-11-22 while the user is offline, under their goal of that day ("complete the roadmap work while I'm offline. Use your best judgement …"): no question goes to the user; a pick is recorded as "picked, not confirmed"; a step at its review cap is recorded under "Known gaps" and the loop moves on; nothing the record assigns to the user is decided.
-- **Node:** plan.
+- **Plan:** `docs/loops/token-blocks/plan.md`, eleven steps: S1 a rendering harness (`paint`), S2 the static token-block lines, S3 the reach lines, S4 the pilot on `ui-button`, S5 to S9 the other components in five groups, S10 every component has a block, S11 the record (D25, 0.29.0). Its "Picked, not confirmed" list of 13 items goes under "Open decisions" at the finish.
+- **Node:** build/test of S1 and S2.
 
 ## Works, and is checked
 
