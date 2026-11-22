@@ -5,6 +5,7 @@ Light-DOM web components that read the tokens. The element is the control, its c
 ```
 core/signals.js      signal, computed, effect, scope, untracked, settled
 core/html.js         html`…`, render, repeat, when, classes (for a page's own elements; kit components do not render)
+core/jsx.js          h, Fragment, For, mount: JSX bound to signals, for blocks and pages; a file that uses JSX needs a compile step
 core/context.js      createContext; provide and consume travel as a context-request event
 core/element.js      UIElement, define: props, parts, effects, listeners, behaviours
 core/form.js         UIFormElement
