@@ -34,7 +34,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `demo/` | A page that uses the kit as an app would | `demo/CLAUDE.md` |
 | `scripts/` | build, check, serve | `scripts/CLAUDE.md` |
 | `.claude/` | Three agents (planner, builder, reviewer) and the `build-loop` skill that runs them as a graph | `.claude/CLAUDE.md` |
-| `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each loop run's plan, log and probes), `manifest-review.md` and `agent-bridge.md` (two reviews to act on) | `docs/loops/README.md` |
+| `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each loop run's plan, log and probes), `manifest-review.md`, `agent-bridge.md` and `context-hygiene.md` (three records to act on) | `docs/loops/README.md` |
 
 To find what exists, read a registry, not the folders:
 
