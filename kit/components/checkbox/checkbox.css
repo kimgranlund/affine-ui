@@ -8,12 +8,12 @@
     --checkbox-radius: var(--nested-radius, 0.1875em);
     --checkbox-focus-ring: var(--focus-ring, 2px solid teal);
     --checkbox-mark-size: var(--mark, 1.125em);
-    --checkbox-mark-margin: calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2);
+    --checkbox-mark-margin: calc((var(--checkbox-min-height) - var(--checkbox-mark-size)) / 2);
     --checkbox-mark-border-width: var(--border, 1px);
     --checkbox-mark-border-color: var(--color-ink, black);
     --checkbox-mark-radius: var(--mark-radius, 0.28125em);
     --checkbox-mark-bg: var(--color-paper, whitesmoke);
-    --checkbox-glyph-size: calc(var(--mark, 1.125em) - 4 * var(--border, 1px));
+    --checkbox-glyph-size: calc(var(--checkbox-mark-size) - 4 * var(--checkbox-mark-border-width));
     --checkbox-checked-fg: var(--color-on-accent, white);
     gap: var(--checkbox-gap); min-height: var(--checkbox-min-height); border-radius: var(--checkbox-radius); }
   ui-checkbox:focus-visible { outline: var(--checkbox-focus-ring); }

@@ -1737,6 +1737,20 @@ await test('ui-switch: the track and its thumb change state over the motion toke
   const track = sw.querySelector('[data-part="track"]');
   const read = (style) => [style.transitionDuration, style.transitionTimingFunction];
   eq([read(getComputedStyle(track)), read(getComputedStyle(track, '::before'))], [['0.12s', 'ease'], ['0.12s', 'ease']], 'the track and its thumb');
+  // Derived from its own properties, at F = 14 (slot 20, mark 16, track 28, thumb 12, padding 2): one size set moves the rest.
+  const box = async (tag, style, on) => {
+    const root = await mount(`<div class="scope" style="font-size:14px"><${tag} ${on ? 'checked' : ''} style="${style}">x</${tag}></div>`);
+    const el = root.firstElementChild, part = el.firstElementChild, r = (e) => e.getBoundingClientRect();
+    return { el, part, row: r(el).height, mark: r(part), margin: parseFloat(getComputedStyle(part).marginTop), inner: (pseudo) => getComputedStyle(part, pseudo) };
+  };
+  let b = await box('ui-checkbox', '--checkbox-mark-size:30px');
+  eq([b.margin, b.mark.width, b.row, parseFloat(getComputedStyle(b.part.querySelector('svg')).width)], [-5, 30, 20, 26], 'a checkbox mark of 30px: margin (min-height - 30) / 2, the row stays its min-height, the tick is the mark minus four borders');
+  b = await box('ui-radio', '--radio-mark-size:30px', true);
+  eq([b.margin, b.mark.width, b.row, b.inner('::before').width], [-5, 30, 20, '14px'], 'a radio mark of 30px: margin (min-height - 30) / 2, the dot is half the mark minus a border');
+  b = await box('ui-switch', '--switch-track-width:60px', true);
+  eq([b.mark.width, b.inner('::before').translate], [60, '44px'], 'a track of 60px: the on thumb travels 60 - 12 - 2 x 2, so it ends one padding from the far end (58 of 60)');
+  b = await box('ui-switch', '--switch-thumb-size:8px', true);
+  eq([b.inner('::before').translate, b.inner('').paddingLeft], ['16px', '2px'], 'a thumb of 8px alone (28 - 8 - 2 x 2): the travel follows, the padding stays');
 });
 
 await test('tokens: each token file loads alone, at 16px: geometry, colour, motion and reset', async () => {
@@ -1759,9 +1773,9 @@ await test('tokens: each token file loads alone, at 16px: geometry, colour, moti
 
 await test('tokens/fonts.css: the roles take Inter Tight and IBM Plex Mono, the pinned URL is asked once, and a page without it keeps its own --font-mono', async () => {
   if (!window.fontsAsked) throw new Error('needs the check to answer Google Fonts: run it through npm run check');
-  const url = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap';
+  const url = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;800&family=IBM+Plex+Mono:wght@400;500&display=swap';
   const link = (f) => `<link rel="stylesheet" href="${new URL('../../' + f, import.meta.url).href}">`;
-  const parts = '<span id="d" class="ty t-display">D</span><h1 id="h" class="ty t-heading">H</h1><h2 id="s" class="ty t-subheading">S</h2><span id="k" class="ty t-kicker">K</span><ui-number><span data-part="text">1</span></ui-number><ui-textarea id="m" mono aria-label="m"></ui-textarea>';
+  const parts = '<span id="d" class="ty t-display">D</span><h1 id="h" class="ty t-heading">H</h1><h2 id="s" class="ty t-subheading">S</h2><span id="k" class="ty t-kicker">K</span><ui-tier tier="brand"><span id="bd" class="ty t-display">B</span></ui-tier><ui-number><span data-part="text">1</span></ui-number><ui-textarea id="m" mono aria-label="m"></ui-textarea>';
   const show = async (head, tail) => {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
@@ -1771,14 +1785,17 @@ await test('tokens/fonts.css: the roles take Inter Tight and IBM Plex Mono, the 
     try {
       const w = frame.contentWindow, d = frame.contentDocument;
       const family = (el) => w.getComputedStyle(el).fontFamily.replaceAll('"', ''); // engines differ on quoting a name with a space
-      return ['d', 'h', 's', 'k'].map((id) => family(d.getElementById(id))).concat(family(d.querySelector('ui-number > [data-part="text"]')), family(d.getElementById('m')));
+      const weight = (id) => w.getComputedStyle(d.getElementById(id)).fontWeight;
+      return Object.assign(['d', 'h', 's', 'k'].map((id) => family(d.getElementById(id))).concat(family(d.querySelector('ui-number > [data-part="text"]')), family(d.getElementById('m'))), { weights: ['d', 'bd', 'h'].map(weight) });
     } finally { frame.remove(); }
   };
   const loaded = await show('', link('tokens/fonts.css'));
   eq(loaded.map((f, i) => f.startsWith(i < 3 ? 'Inter Tight' : 'IBM Plex Mono')), [true, true, true, true, true, true], 'display, heading, subheading, kicker, number text, mono textarea');
+  eq(loaded.weights, ['800', '800', '600'], 'with fonts.css: Display 800 at the root and in a Brand tier, heading stays 600');
   eq((await window.fontsAsked()).filter((u) => u === url).length, 1, 'the pinned URL asked once');
   // No fonts.css: a page's own --font-mono, set on html before the token files, is not outranked by a token file.
   const own = await show('<style>html { --font-mono: Courier, monospace; }</style>', '');
+  eq(own.weights, ['600', '600', '600'], 'without fonts.css: Display stays 600');
   eq(own.slice(4), ['Courier, monospace', 'Courier, monospace'], 'the number text and a mono textarea read the page\'s own --font-mono');
 });
 
