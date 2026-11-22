@@ -4191,6 +4191,42 @@ await test('hold: not a promise is refused before anything is added, a hold befo
     await task(); await task();
     eq(heard, [reason], 'and the rejection is still reported to the page');
   } finally { window.removeEventListener('unhandledrejection', on); }
+
+  // A thenable is adopted once. A spin is bounded by counting reads of isConnected (every turn makes one); it would end as a rejected read, a FAIL line, not a hang.
+  const realGet = Object.getOwnPropertyDescriptor(Node.prototype, 'isConnected').get;
+  const bounded = (node) => { let reads = 0; Object.defineProperty(node, 'isConnected', { configurable: true, get() { if (++reads > 5000) throw new Error('spin: isConnected read 5000 times'); return realGet.call(this); } }); return node; };
+  const heard2 = [], on2 = (e) => { heard2.push(e.reason); e.preventDefault(); };
+  window.addEventListener('unhandledrejection', on2);
+  try {
+    const boom = new Error('thenable');
+    const bad = bounded(stage.appendChild(document.createElement('t-settled-bad')));
+    try { bad.hold({ then() { throw boom; } }); } catch { /* adopted as a rejection, or refused: either way nothing stays */ }
+    eq(await raceTimer(bad.settled, 100), 'settled', 'a thenable whose then throws is released: the next read resolves');
+    await task(); await task();
+    eq(heard2, [boom], 'and its error is reported to the page once');
+    const once = bounded(stage.appendChild(document.createElement('t-settled-bad')));
+    let calls = 0;
+    once.hold({ then(ok) { if (!calls++) setTimeout(ok, 20); } });
+    eq(await raceTimer(once.settled, 100), 'settled', 'a thenable that calls back on its first then only: settled resolves once it has');
+    eq(calls, 1, 'and then is called once');
+  } finally { window.removeEventListener('unhandledrejection', on2); }
+
+  // A cleanup that throws still ends the period.
+  define('t-settled-cleanup', class extends UIElement { connected() { this.effect(() => () => { throw new Error('cleanup'); }); } });
+  const errors = [], onError = (e) => { errors.push(e.message); e.preventDefault(); };
+  window.addEventListener('error', onError);
+  try {
+    const c = bounded(stage.appendChild(document.createElement('t-settled-cleanup')));
+    c.hold(new Promise(() => {}));
+    const first = c.settled;
+    c.remove();
+    eq(await raceTimer(first, 100), 'settled', 'after removal with a throwing cleanup, a period parked on a hold resolves');
+    stage.append(c);
+    eq(await raceTimer(c.settled, 100), 'settled', 'and after it is put back a new read resolves when nothing holds it');
+    c.remove();
+    await task();
+    eq(errors.some((m) => m.includes('cleanup')), true, 'the cleanup\'s error still reaches the page');
+  } finally { window.removeEventListener('error', onError); }
 });
 
 window.results = results;

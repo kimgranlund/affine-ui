@@ -253,12 +253,16 @@ export class UIElement extends HTMLElement {
     // A move inside one task (append elsewhere) arrives as disconnect then connect: wait a microtask before tearing down.
     queueMicrotask(() => {
       if (this.isConnected || !this.#scope) return;
-      this.#scope.dispose();
-      this.#abort?.abort();
-      this.#unrender?.();
-      this.#scope = this.#abort = this.#unrender = null;
-      this.#holds.clear();
-      this.#wake?.();
+      try {
+        this.#scope.dispose();
+        this.#abort?.abort();
+        this.#unrender?.();
+      } finally {
+        // An effect cleanup that throws still ends the period and clears the holds; its error surfaces as before.
+        this.#scope = this.#abort = this.#unrender = null;
+        this.#holds.clear();
+        this.#wake?.();
+      }
       this.disconnected();
     });
   }
@@ -370,7 +374,7 @@ export class UIElement extends HTMLElement {
 
   /**
    * For a component: `settled` also waits for this promise, whether it resolves or rejects. It needs a connected element and throws
-   * as effect() and listen() do, and it throws a TypeError for anything that is not a promise (nothing is added then). Holds clear on
+   * as effect() and listen() do, and it throws a TypeError for anything that is not a promise (nothing is added then). A thenable is adopted once, as Promise.resolve does: one that throws is a rejection, released and reported. Holds clear on
    * disconnect. The release holds the element weakly, so a promise that outlives a removed element does not keep it. A rejection is
    * released and then reported again as unhandled: hold cannot tell whether the author handled it, and does not hide it.
    * @param {Promise<unknown>} promise
@@ -378,10 +382,11 @@ export class UIElement extends HTMLElement {
   hold(promise) {
     this.#need('hold');
     if (typeof /** @type {any} */ (promise)?.then !== 'function') throw new TypeError(`${this.localName}: hold() needs a promise`);
-    this.#holds.add(promise);
+    const held = Promise.resolve(promise);
+    this.#holds.add(held);
     const ref = new WeakRef(this);
-    const release = () => { ref.deref()?.#holds.delete(promise); };
-    promise.then(release, (reason) => { release(); throw reason; });
+    const release = () => { ref.deref()?.#holds.delete(held); };
+    held.then(release, (reason) => { release(); throw reason; });
   }
 
   /** @param {string} what */
