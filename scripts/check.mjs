@@ -194,12 +194,12 @@ const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mj
 check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | '));
 
 {
-  // every file under a folder, relative to the root; only node_modules and the reviewers' kit/test/probes are left out
+  // every file under a folder, relative to the root; only node_modules is left out
   const walk = async (dir) => {
     const out = [];
     for (const e of await readdir(at(dir), { withFileTypes: true })) {
       const p = `${dir}/${e.name}`;
-      if (e.isDirectory()) { if (e.name !== 'node_modules' && p !== 'kit/test/probes') out.push(...await walk(p)); } else out.push(p);
+      if (e.isDirectory()) { if (e.name !== 'node_modules') out.push(...await walk(p)); } else out.push(p);
     }
     return out;
   };
@@ -213,7 +213,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
       if (barrel(m[1])) problems.push(`${f} imports ${m[1]}`);
     }
   }
-  check(!problems.length, 'kit/ has no barrel: no index.js (or .mjs) under kit/, and no file under kit, demo, jig, scripts or tokens imports one or a bare components/ or core/ folder; only node_modules and kit/test/probes/ are left out', problems.join('; '));
+  check(!problems.length, 'kit/ has no barrel: no index.js (or .mjs) under kit/, and no file under kit, demo, jig, scripts or tokens imports one or a bare components/ or core/ folder; only node_modules is left out', problems.join('; '));
 }
 {
   // Layers, lowest first. Found by esbuild (it parses, so a comment or a string is no import); a plugin records every specifier and resolves it here: ./ and ../, /kit/..., and a bare package name through `exports`.
