@@ -234,7 +234,22 @@ async function dragAlong(page, selector, from, to) {
 }
 /** The longest a browser's kit suite may take, in ms. See scripts/CLAUDE.md for how it was picked. */
 const SUITE_BOUND_MS = 60000;
+/** The longest the demo and the jig may take together on one engine, in ms. */
+const PAGES_BOUND_MS = 180000;
 const first = (e) => String(e?.message ?? e).split('\n')[0];
+const TIMED_OUT = Symbol('timed out');
+/** Races work against a timer on this side: a page that hangs never answers Playwright, so no call on it can be trusted to return. The work is left running and its late failure is ignored. */
+const bounded = async (work, ms) => {
+  let timer;
+  try { return await Promise.race([work, new Promise((r) => { timer = setTimeout(() => r(TIMED_OUT), ms); })]); }
+  finally { clearTimeout(timer); work.catch(() => {}); }
+};
+/** Closes a browser in at most 10s. A close that does not return is left behind: the check ends with process.exit, and Playwright ends the browsers it launched then. */
+const closeBrowser = async (browser) => {
+  let timer;
+  await Promise.race([browser.close().catch(() => {}), new Promise((r) => { timer = setTimeout(r, 10000); })]);
+  clearTimeout(timer);
+};
 
 if (!process.argv.includes('--static')) {
   section('browser');
@@ -245,7 +260,11 @@ if (!process.argv.includes('--static')) {
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}`;
   let ran = 0;
+  const report = check;
   for (const name of ['chromium', 'firefox', 'webkit']) {
+    // A part that timed out is left running on a closed browser: once it is abandoned its late lines are dropped, so they cannot read as failures of their own.
+    let abandoned = false;
+    const check = (...args) => { if (!abandoned) report(...args); };
     let browser;
     try { browser = await engines[name].launch(); } catch { console.log(`skip  ${name} (not installed)`); continue; }
     ran++;
@@ -275,15 +294,9 @@ if (!process.argv.includes('--static')) {
       }
     });
     // The suite has a hard bound (SUITE_BOUND_MS, scripts/CLAUDE.md). A page that hangs never answers Playwright, so the bound is a timer on this side: when it fires the engine fails, its browser is closed and the next engine runs.
-    const suite = (async () => { await page.goto(`${base}/kit/test/`); const h = await page.waitForFunction(() => window.results, null, { timeout: 0 }); return h.jsonValue(); })().catch(() => null);
-    let timer;
-    const results = await Promise.race([suite, new Promise((r) => { timer = setTimeout(() => r('timeout'), SUITE_BOUND_MS); })]);
-    clearTimeout(timer);
-    if (results === 'timeout') {
-      check(false, `${name}: kit suite timed out after ${SUITE_BOUND_MS / 1000}s`, `the suite page /kit/test/ did not finish in ${SUITE_BOUND_MS / 1000}s (a normal run takes a few seconds): a test or a component hangs, usually a loop that never ends or a wait that is never met. Run the page in a browser and look at the console and the last test that printed. The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
-      await Promise.race([browser.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
-      continue;
-    }
+    // Everything on the suite page (goto, the wait, every evaluate) is inside kitPart, which is raced against the bound below. goto has no timeout of its own: a page that hangs before load must be reported as a timeout, not as a finished suite.
+    const kitPart = (async () => {
+    const results = await (async () => { await page.goto(`${base}/kit/test/`, { timeout: 0 }); const h = await page.waitForFunction(() => window.results, null, { timeout: 0 }); return h.jsonValue(); })().catch(() => null);
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.error);
 
@@ -318,7 +331,16 @@ if (!process.argv.includes('--static')) {
       await cdp.detach();
     }
     await page.close();
+    })();
+    if (await bounded(kitPart, SUITE_BOUND_MS) === TIMED_OUT) {
+      abandoned = true;
+      report(false, `${name}: kit suite timed out after ${SUITE_BOUND_MS / 1000}s`, `the suite page /kit/test/ did not finish in ${SUITE_BOUND_MS / 1000}s (a normal run takes a few seconds): a test or a component hangs, usually a loop that never ends or a wait that is never met. Run the page in a browser and look at the console and the last test that printed. The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
+      await closeBrowser(browser);
+      continue;
+    }
 
+    // the demo and the jig, bounded together by PAGES_BOUND_MS: a call on a hung page never returns
+    const pagesPart = (async () => {
     // the demo: loads clean, and every ui-select on it is named and one control tall
     page = await context.newPage();
     errors = [];
@@ -420,7 +442,7 @@ if (!process.argv.includes('--static')) {
       const dial = await count();
       check(dialFocused && dial === 0, `${name}: undo outside a text control undoes the dial change`, dialFocused ? `${dial} changes remain after undo with a dial focused` : 'the jig has no [data-jig-constant] element to focus, so undo outside a text control was not tried. Each constant\'s ui-number needs the marker (jig/CLAUDE.md)');
       // A trusted press low in a text box, below its text, must leave focus in that box's text part (the box is a column its text part fills; a block box left the press on the element itself).
-      const areas = await page.evaluate(() => { const all = [...document.querySelectorAll('ui-textarea')]; const seen = all.find((a) => a.checkVisibility()); if (seen) seen.setAttribute('data-t-area', ''); return { all: all.length, shown: !!seen }; });
+      const areas = await page.evaluate(() => { const all = [...document.querySelectorAll('ui-textarea')]; const onScreen = (a) => { const r = a.getBoundingClientRect(); return a.checkVisibility() && r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth; }; const seen = all.find(onScreen); if (seen) seen.setAttribute('data-t-area', ''); return { all: all.length, shown: !!seen }; });
       let low = null, lowError = '';
       if (areas.shown) {
         try {
@@ -564,7 +586,9 @@ if (!process.argv.includes('--static')) {
       await frames(page);
     }
     if (cdp) await cdp.detach();
-    await browser.close();
+    })();
+    if (await bounded(pagesPart, PAGES_BOUND_MS) === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo and the jig timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/ or /jig/dist/jig.html did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
+    await closeBrowser(browser);
   }
   server.close();
   if (!ran) { console.log('cannot run the browser checks: no browser is installed (npx playwright install)'); process.exit(fails.length ? 1 : 2); }
