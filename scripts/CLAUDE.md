@@ -24,6 +24,7 @@ What `check` covers, in order:
 4. **agents**: `.claude/agents` holds planner, builder and reviewer; each has front matter, the right tools (planner and reviewer cannot edit) and a report block; the reviewer is pinned to a model other than the builder's; the build-loop skill names all three; every file and `npm run` script they name exists.
 5. **entry files**: every `CLAUDE.md`, agent and skill file is inside the budget the root `CLAUDE.md` states (non-blank lines per file, words per line).
 6. **browser** (each engine Playwright has): the kit suite; every manifest's props and defaults against the live class; the demo loads with no error, each `ui-select` on it is named and one control tall; the jig loads, makes one change on ArrowUp, refuses a foreign base, resolves its tokens on every scope, and has no failing rule at 10, 14 and 22px.
+   The kit suite page has `window.drive(steps)`: trusted `{type}`, `{press}` and `{down|move|up|click: [x, y]}`. Tests that type or drag use it.
 7. **icons** (same engines): the demo loads each icon once, by name, from the pinned Phosphor source, and the jig asks the network for none. The check answers those requests itself and never reaches the network.
 
 Read every line: `skip` means an engine was not installed, so that engine is unverified.

@@ -472,5 +472,27 @@ await test('ui-icon: an unregistered name is loaded once from the icon source, a
   } finally { window.fetch = real; setIconSource(null); }
 });
 
+// Trusted keys and pointer: check.mjs exposes window.drive; a synthetic event is not trusted and fires no beforeinput in some engines.
+const drive = (steps) => (window.drive ? window.drive(steps) : Promise.reject(new Error('needs trusted input: run it through npm run check')));
+
+await test('harness: trusted keys and pointer reach the page', async () => {
+  const el = await mount('<div><span id="t" contenteditable="plaintext-only" tabindex="0"></span><div id="p" style="position:relative;width:100px;height:100px"></div></div>');
+  const t = el.querySelector('#t'), p = el.querySelector('#p');
+  const typed = [], pointer = [];
+  t.addEventListener('beforeinput', (e) => typed.push([e.inputType, e.isTrusted]));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup']) p.addEventListener(type, (e) => pointer.push([e.type, e.isTrusted, e.clientX, e.clientY]));
+  eq([t.textContent, typed.length, pointer.length], ['', 0, 0], 'empty before any input');
+  t.focus();
+  await drive([{ type: 'ab' }]);
+  eq([t.textContent, typed], ['ab', [['insertText', true], ['insertText', true]]], 'typed text');
+  typed.length = 0;
+  await drive([{ press: 'Enter' }]);
+  eq(typed.map((x) => x[0]), ['insertLineBreak'], 'Enter');
+  const r = p.getBoundingClientRect(), x = Math.round(r.left) + 20, y = Math.round(r.top) + 30;
+  await drive([{ down: [x, y] }, { move: [x + 10, y + 5] }, { up: [x + 10, y + 5] }]);
+  eq(pointer.filter((q) => q[0] !== 'pointermove').map((q) => q.slice(0, 4)), [['pointerdown', true, x, y], ['pointerup', true, x + 10, y + 5]], 'press and release');
+  eq(pointer.some((q) => q[0] === 'pointermove' && q[1] && q[2] === x + 10 && q[3] === y + 5), true, 'a trusted move at the point');
+});
+
 window.results = results;
 document.body.append(Object.assign(document.createElement('pre'), { textContent: results.map((r) => `${r.ok ? 'pass' : 'FAIL'}  ${r.name}${r.ok ? '' : '\n      ' + r.error}`).join('\n') }));
