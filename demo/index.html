@@ -54,7 +54,7 @@
         <span class="ty t-label how">21 Nov 2026 · 0.25.0</span>
         <ui-stack>
           <ui-number min="1" max="12" value="3" aria-label="Replicas"><ui-icon name="x"></ui-icon></ui-number>
-          <ui-textarea><textarea data-part="input" rows="2" placeholder="Add a note" aria-label="Note"></textarea></ui-textarea>
+          <ui-textarea rows="2" placeholder="Add a note" aria-label="Note"></ui-textarea>
           <ui-join><ui-input type="email" placeholder="Work email" aria-label="Work email"></ui-input><ui-button>Invite</ui-button></ui-join>
         </ui-stack>
         <span class="ty t-label"><a href="#form">Textarea</a> · <a href="#layouts">Number</a> · <a href="#sizing">Join</a></span>
@@ -86,7 +86,7 @@
               <ui-input name="team" placeholder="Find a team" value="Design"><ui-icon name="magnifying-glass"></ui-icon></ui-input>
             </ui-field>
             <ui-field label="Note" layout="hidden" help="Optional. It goes at the top of the email.">
-              <ui-textarea><textarea data-part="input" name="note" rows="3" placeholder="Add a note"></textarea></ui-textarea>
+              <ui-textarea name="note" rows="3" placeholder="Add a note"></ui-textarea>
             </ui-field>
             <ui-radio-group name="role" value="member" aria-label="Role">
               <ui-radio value="member">Member</ui-radio>

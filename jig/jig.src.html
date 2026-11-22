@@ -385,7 +385,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
   <div class="group">
     <h2>Why</h2>
-    <ui-textarea><textarea data-part="input" id="note" rows="2" spellcheck="false" placeholder="The reason for this change. It travels with the change set." aria-label="Reason for the change"></textarea></ui-textarea>
+    <ui-textarea id="note" rows="2" spellcheck="false" placeholder="The reason for this change. It travels with the change set." aria-label="Reason for the change"></ui-textarea>
     <div class="summary" id="summary" aria-live="polite"></div>
     <div class="bar">
       <span class="menu-wrap">
@@ -400,7 +400,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     </div>
     <div class="status" id="status" role="status"></div>
     <div class="imp" id="imp" hidden>
-      <ui-textarea mono><textarea data-part="input" id="imp-text" rows="5" spellcheck="false" aria-label="Change set to import" placeholder="Paste a change set as JSON, or a prompt that contains one."></textarea></ui-textarea>
+      <ui-textarea mono id="imp-text" rows="5" spellcheck="false" aria-label="Change set to import" placeholder="Paste a change set as JSON, or a prompt that contains one."></ui-textarea>
       <ul id="imp-errs"></ul>
       <div class="bar"><ui-button id="imp-apply" variant="primary">Apply</ui-button><ui-button id="imp-cancel">Cancel</ui-button></div>
     </div>
@@ -692,7 +692,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       }).join("") + "</tbody></table></div></section>" +
     '<section><h3>Check a table</h3>' +
     '<p class="lede">Paste a table that has a font size column named F. Every other column is fitted to a line, and rows that fall off it are listed.</p>' +
-    '<div class="tool"><ui-textarea mono><textarea data-part="input" rows="9" id="lint-in" spellcheck="false" aria-label="Table to check"></textarea></ui-textarea></div>' +
+    '<div class="tool"><ui-textarea mono rows="9" id="lint-in" spellcheck="false" aria-label="Table to check"></ui-textarea></div>' +
     '<div class="bar tool" style="margin-top:15px"><ui-button id="lint-go">Fit lines</ui-button></div>' +
     '<ul class="checks tool" id="lint-out" style="margin-top:15px"></ul></section>' +
     "</div>" +
