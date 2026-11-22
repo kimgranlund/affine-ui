@@ -45,7 +45,7 @@ Their bridge cannot be plugged into. `snapshot()` lists only UI SDK components, 
 One loop goal, after the restructure (it needs `el.settled`) and with or after the manifest goal (it needs actions declared).
 
 1. A registry of live elements in `kit/core`.
-2. One change path in the base classes that carries `source` and `reason` and can be cancelled. Every control is touched, and it changes what the kit's `input` and `change` events mean: **the user's decision, not made**.
+2. One change path in the base classes that carries `source` and `reason` and can be cancelled. Every control is touched. **Decided by the user on 2026-11-22:** `input` and `change` stay exactly as they are; a new cancellable event fires first (the name `beforechange` was the example shown, not fixed), with `detail` carrying the source, the reason and the value, and `preventDefault()` refuses the change.
 3. Actions per component, declared in the manifest.
 4. `kit/core/agent.js`: `snapshot`, `act` and `query` matching their schemas and shapes, with the three marks and `allow`.
 5. WebMCP registration.
