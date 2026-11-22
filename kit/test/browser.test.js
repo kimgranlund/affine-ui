@@ -1866,6 +1866,48 @@ await test('ui-slider: a release after the slider was disabled mid-drag fires no
   eq(log, ['input:' + at(x(30))], 'no change');
 });
 
+await test('ui-slider: disabled mid-drag, a cancel, a move then a cancel, or a lost capture fires nothing and the dragged value stays', async () => {
+  const synth = (a, type, init = {}) => a.dispatchEvent(new PointerEvent(type, { pointerId: 77, isPrimary: true, bubbles: true, pointerType: 'touch', ...init }));
+  {
+    const { a, log, y, x, at } = await sliderRig();
+    synth(a, 'pointerdown', { button: 0, buttons: 1, clientX: x(30), clientY: y });
+    eq([log, a.value], [['input:' + at(x(30))], String(at(x(30)))], 'cancel: first, the press fired input');
+    a.disabled = true;
+    await settled();
+    synth(a, 'pointercancel');
+    eq([log, a.value], [['input:' + at(x(30))], String(at(x(30)))], 'disabled then cancel: nothing fires, the dragged value stays');
+  }
+  {
+    const { a, log, y, x, at } = await sliderRig();
+    await drive([{ down: [x(30), y] }]);
+    a.disabled = true;
+    await settled();
+    await drive([{ move: [x(60), y] }]);
+    synth(a, 'pointercancel');
+    eq([log, a.value], [['input:' + at(x(30))], String(at(x(30)))], 'disabled, a move, then a cancel: nothing fires, the same dragged value stays');
+  }
+  {
+    const { a, log, y, x, at } = await sliderRig();
+    synth(a, 'pointerdown', { button: 0, buttons: 1, clientX: x(30), clientY: y });
+    a.disabled = true;
+    await settled();
+    synth(a, 'pointerup');
+    synth(a, 'lostpointercapture');
+    synth(a, 'pointercancel');
+    eq([log, a.value], [['input:' + at(x(30))], String(at(x(30)))], 'disabled, then a release, a lost capture and a cancel: nothing fires');
+  }
+});
+
+await test('ui-slider: a cancel after a script wrote the value during a press that fired no input restores it and fires no input', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  a.value = String(at(x(30)));
+  a.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, isPrimary: true, bubbles: true, pointerType: 'touch', button: 0, buttons: 1, clientX: x(30), clientY: y }));
+  eq(log, [], 'first: the press fired no input');
+  a.value = '5';
+  a.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 77, isPrimary: true, bubbles: true, pointerType: 'touch' }));
+  eq([log, a.value], [[], String(at(x(30)))], 'the value is back and no input fired, since the press told no listener');
+});
+
 await test('ui-slider: a key during a drag fires one change for it, and the release fires none for the same value', async () => {
   const { a, log, box, y, x, at } = await sliderRig();
   await drive([{ down: [x(30), y] }]);
