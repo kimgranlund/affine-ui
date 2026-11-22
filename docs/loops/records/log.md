@@ -1,0 +1,3 @@
+# records: the run
+
+The question register, document statuses and page kinds, 2026-11-22. Built inline by the coordinating session on the rewritten build-loop: no plan file (the design was `docs/context-hygiene.md`, deleted when the goal was done and kept in git history at b0c4526), one gate (711 passes), one review after the merge, which passed in nine minutes with eight notes. Four notes were fixed the same hour (a head that holds a bracket, ids inside the register, more files scanned, pages named in `docs/STATE.md`); the rest are listed under "Next", item 4, of `docs/STATE.md`. `probe.sh` is the reviewer's.

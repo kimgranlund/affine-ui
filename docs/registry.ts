@@ -1,4 +1,4 @@
-// Every document under docs/, and every published page that tracks this repo. `npm run check` reads it (the "records" section).
+// Every document directly under docs/ (a run's folder under docs/loops/ is a record by `docs/loops/README.md`, with no row of its own), and every published page that tracks this repo. `npm run check` reads it (the "records" section).
 // A document's status is repeated on its own third line. A record is deleted when the goal it waits for is done.
 // A generated page stores the first 16 hex digits of the SHA-256 of its source file as published; `check` prints a `stale` line when the file has moved on.
 export default {

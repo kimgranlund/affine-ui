@@ -536,15 +536,15 @@ section('records');
   const state = await read('docs/STATE.md');
   const regText = state.slice(state.indexOf('\n## Open decisions'), state.indexOf('\n## ', state.indexOf('\n## Open decisions') + 4));
   const open = regText.split('\n### ')[0]; // a sub-section holds what is settled, not open
-  const entries = [...open.matchAll(/^- \*\*(Q\d+)\*\* \(([^)]*)\): /gm)].map((m) => ({ id: m[1], head: m[2] }));
+  const entries = [...open.matchAll(/^- \*\*(Q\d+)\*\* \((.*?)\): /gm)].map((m) => ({ id: m[1], head: m[2] })); // the head ends at the first `): `, so it may hold a bracket
   const qBad = [];
   if (!regText) qBad.push('docs/STATE.md has no "## Open decisions" section');
   for (const e of entries) if (!/^asked \d{4}-\d\d-\d\d; blocks [^;]+(; deferred until [^;]+)?$/.test(e.head)) qBad.push(`${e.id}: its head must read "asked YYYY-MM-DD; blocks …" and may end "; deferred until …", it reads "${e.head}"`);
   const ids = entries.map((e) => e.id);
   if (new Set(ids).size !== ids.length) qBad.push(`an id is used twice: ${ids.join(', ')}`);
-  for (const m of open.matchAll(/^- \*\*(?!Q\d+\*\* \()[^\n]{0,40}/gm)) qBad.push(`an entry without an id and a head: "${m[0]}"`);
-  const elsewhere = [['docs/STATE.md', state.replace(regText, '')]];
-  for (const f of ['CLAUDE.md', '.claude/CLAUDE.md', 'kit/CLAUDE.md', 'tokens/CLAUDE.md', 'scripts/CLAUDE.md', 'jig/CLAUDE.md', 'demo/CLAUDE.md', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
+  for (const m of open.matchAll(/^[-*] \*\*(?!Q\d+\*\* \(.*?\): )[^\n]{0,40}/gm)) qBad.push(`an entry without an id and a head: "${m[0]}"`);
+  const elsewhere = [['docs/STATE.md', state.replace(open, open.replace(/^- \*\*Q\d+\*\* /gm, '- '))]]; // the whole file but the entries' own ids: the settled part and an entry's text are scanned too
+  for (const f of ['CLAUDE.md', '.claude/CLAUDE.md', 'kit/CLAUDE.md', 'tokens/CLAUDE.md', 'scripts/CLAUDE.md', 'jig/CLAUDE.md', 'demo/CLAUDE.md', 'docs/registry.ts', '.claude/skills/build-loop/SKILL.md', '.claude/skills/build-loop/briefs.md', '.claude/agents/planner.md', '.claude/agents/builder.md', '.claude/agents/reviewer.md', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
   for (const [f, text] of elsewhere) for (const m of text.matchAll(/(?<![\w-])Q(\d+)(?![\w-])/g)) if (!ids.includes(`Q${m[1]}`)) qBad.push(`${f} refers to Q${m[1]}, which the register does not hold (answered, or never asked)`);
   check(!qBad.length, 'docs/STATE.md: every open question has an id, the date asked and what it blocks, and no file refers to one that is not open', [...new Set(qBad)].join('; '));
 
@@ -553,6 +553,7 @@ section('records');
 
   // Published pages. A generated page is stale when its source file is no longer the one that was published. A stale line does not fail: read it, as a skip line.
   const pageBad = [];
+  for (const m of state.matchAll(/https:\/\/claude\.ai\/artifact\/\w+/g)) if (!reg.pages.some((p) => p.url === m[0])) pageBad.push(`docs/STATE.md names ${m[0]}, which docs/registry.ts does not list`);
   for (const p of reg.pages) {
     if (!['live', 'generated', 'snapshot'].includes(p.kind) || !/^https:\/\//.test(p.url ?? '')) { pageBad.push(`${p.title}: needs a url and a kind of live, generated or snapshot`); continue; }
     if (p.kind === 'snapshot' && !/^\d{4}-\d\d-\d\d$/.test(p.asOf ?? '')) pageBad.push(`${p.title}: a snapshot needs the date it is as of`);
