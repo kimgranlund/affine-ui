@@ -3,7 +3,7 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, kitCss, cssFiles, kitBundle, jigHtml } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, tokenFile, kitCss, cssFiles, kitBundle, jigHtml } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const fails = [];
@@ -34,6 +34,7 @@ for (const g of groups) {
     !cOk ? 'constants: ' + diff(constants.map(([n]) => n), g.constants.map((c) => c.name)) : !dOk ? 'derived: ' + diff(derived.map(([n]) => n), g.derived.map((d) => d.name)) : !values ? 'a constant\'s default differs from the stylesheet' : 'a derived formula differs from the stylesheet');
 }
 check((await read('tokens/tokens.css').catch(() => '')) === await tokensCss(), 'tokens/tokens.css is current', 'run `npm run build`');
+for (const kind of ['geometry', 'color']) check((await read(`tokens/tokens.${kind}.css`).catch(() => '')) === await tokenFile(kind), `tokens/tokens.${kind}.css is current`, 'run `npm run build`');
 
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
