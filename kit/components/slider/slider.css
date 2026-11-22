@@ -3,16 +3,30 @@
 
 /* --pn is the value as a share of the range; slider.js keeps it on the element. The thumb's centre is at tw/2 + share × (100% − tw). */
 @layer kit {
-  ui-slider { --slider-width: 12em; --slider-height: var(--control-height, 2.375em); --slider-thumb-width: var(--text-edge, 0.875em); --slider-track-height: calc(var(--margin, 0.4375em) + var(--border, 1px));
-    --slider-fill: var(--color-ink, black); --slider-track-bg: var(--color-track, lightgray); --slider-thumb-height: var(--slot, 1.5em); --slider-thumb-radius: var(--margin, 0.4375em); --slider-thumb-bg: var(--color-ink, black);
-    --slider-focus-ring: var(--focus-ring, 2px solid teal); --slider-focus-radius: var(--control-radius, 0.625em);
-    position: relative; box-sizing: border-box; display: inline-block; width: var(--slider-width); min-width: 0; height: var(--slider-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
-    --tw: var(--slider-thumb-width); --th: var(--slider-track-height);
+  /* tokens */
+  ui-slider {
+    --_slider-width: var(--slider-width, 12em);
+    --_slider-height: var(--slider-height, var(--control-height, 2.375em));
+    --_slider-thumb-width: var(--slider-thumb-width, var(--text-edge, 0.875em));
+    --_slider-track-height: var(--slider-track-height, calc(var(--margin, 0.4375em) + var(--border, 1px)));
+    --_slider-fill: var(--slider-fill, var(--color-ink, black));
+    --_slider-track-bg: var(--slider-track-bg, var(--color-track, lightgray));
+    --_slider-thumb-height: var(--slider-thumb-height, var(--slot, 1.5em));
+    --_slider-thumb-radius: var(--slider-thumb-radius, var(--margin, 0.4375em));
+    --_slider-thumb-bg: var(--slider-thumb-bg, var(--color-ink, black));
+    --_slider-focus-ring: var(--slider-focus-ring, var(--focus-ring, 2px solid teal));
+    --_slider-focus-radius: var(--slider-focus-radius, var(--control-radius, 0.625em));
+    --_slider-focus-offset: var(--slider-focus-offset, 2px);
+    --_slider-disabled-opacity: var(--slider-disabled-opacity, 0.45);
+  }
+  ui-slider {
+    position: relative; box-sizing: border-box; display: inline-block; width: var(--_slider-width); min-width: 0; height: var(--_slider-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+    --tw: var(--_slider-thumb-width); --th: var(--_slider-track-height);
     --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw))); }
   ui-slider[hidden] { display: none !important; }
-  ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
-    background: linear-gradient(to right, var(--slider-fill) 0, var(--slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--slider-track-bg) calc(var(--at) + var(--tw)), var(--slider-track-bg) 100%); }
-  ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--slider-height) - var(--slider-thumb-height)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--slider-thumb-height); border-radius: var(--slider-thumb-radius); background: var(--slider-thumb-bg); pointer-events: none; }
-  ui-slider:focus-visible { outline: var(--slider-focus-ring); outline-offset: 2px; border-radius: var(--slider-focus-radius); }
-  ui-slider:state(disabled) { opacity: 0.45; cursor: default; }
+  ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--_slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
+    background: linear-gradient(to right, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
+  ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
+  ui-slider:focus-visible { outline: var(--_slider-focus-ring); outline-offset: var(--_slider-focus-offset); border-radius: var(--_slider-focus-radius); }
+  ui-slider:state(disabled) { opacity: var(--_slider-disabled-opacity); cursor: default; }
 }

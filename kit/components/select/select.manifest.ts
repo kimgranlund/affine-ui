@@ -36,7 +36,7 @@ export default defineComponent({
   properties: [
     { name: "--select-height", default: "var(--control-height, 2.375em)", note: "The box's height." },
     { name: "--select-border-width", default: "var(--border, 1px)", note: "The box's border, and the list's." },
-    { name: "--select-border-color", default: "var(--color-edge, lightslategray)", note: "Redefined as the bad colour while user-invalid." },
+    { name: "--select-border-color", default: "var(--color-edge, lightslategray)", note: "The default state; user-invalid has --select-user-invalid-border-color." },
     { name: "--select-radius", default: "var(--control-radius, 0.625em)" },
     { name: "--select-bg", default: "var(--color-paper, whitesmoke)" },
     { name: "--select-fg", default: "var(--color-ink, black)" },
@@ -57,6 +57,9 @@ export default defineComponent({
     { name: "--select-list-radius", default: "var(--control-radius, 0.625em)" },
     { name: "--select-list-bg", default: "var(--color-paper, whitesmoke)" },
     { name: "--select-list-fg", default: "var(--color-ink, black)" },
+    { name: "--select-user-invalid-border-color", default: "var(--color-bad, brown)", note: "The box's border while the value is user-invalid. --select-border-color restyles the default state only." },
+    { name: "--select-focus-offset", default: "2px" },
+    { name: "--select-disabled-opacity", default: "0.45", note: "While disabled." },
   ],
   a11y: { role: "combobox (on the element, with a tab stop, aria-haspopup, aria-expanded, aria-controls, aria-required and aria-activedescendant); the list is a listbox named from the select's own name", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: [
     "Closed: Down, Enter or Space opens on the selected option; Up and Home open on the first option, End on the last; a printable key opens on the first match",

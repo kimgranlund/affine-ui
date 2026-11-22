@@ -1,24 +1,40 @@
 /* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
    Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css.
-   Each token is read through a property declared on the bare tag, with its value at 16px as the fallback (docs/model.md). */
+   The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md).
+   The rules read the private names only. */
 
 @layer kit {
+  /* tokens */
   ui-number {
-    --number-height: var(--control-height, 2.375em); --number-gap: var(--gutter, 0.4375em); --number-padding-inline: calc(var(--text-edge, 0.875em) - var(--border, 1px));
-    --number-icon-padding-start: var(--inset, 0.375em); --number-border-width: var(--border, 1px); --number-border-color: var(--color-edge, lightslategray);
-    --number-radius: var(--control-radius, 0.625em); --number-bg: var(--color-paper, whitesmoke); --number-fg: var(--color-ink, black);
-    --number-focus-ring: var(--focus-ring, 2px solid teal); --number-unit-font-size: var(--text-label, 0.875em); --number-unit-fg: var(--color-muted, dimgray);
-    --number-text-font: var(--font-mono, ui-monospace, Menlo, monospace); --number-placeholder-fg: var(--color-muted, dimgray); --number-icon-fg: var(--color-muted, dimgray);
-    box-sizing: border-box; display: flex; align-items: center; gap: var(--number-gap); min-width: 0; height: var(--number-height); padding-inline: var(--number-padding-inline);
-    border: var(--number-border-width) solid var(--number-border-color); border-radius: var(--number-radius); background: var(--number-bg); color: var(--number-fg); cursor: text; }
+    --_number-height: var(--number-height, var(--control-height, 2.375em));
+    --_number-gap: var(--number-gap, var(--gutter, 0.4375em));
+    --_number-padding-inline: var(--number-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
+    --_number-icon-padding-start: var(--number-icon-padding-start, var(--inset, 0.375em));
+    --_number-border-width: var(--number-border-width, var(--border, 1px));
+    --_number-border-color: var(--number-border-color, var(--color-edge, lightslategray));
+    --_number-radius: var(--number-radius, var(--control-radius, 0.625em));
+    --_number-bg: var(--number-bg, var(--color-paper, whitesmoke));
+    --_number-fg: var(--number-fg, var(--color-ink, black));
+    --_number-focus-ring: var(--number-focus-ring, var(--focus-ring, 2px solid teal));
+    --_number-unit-font-size: var(--number-unit-font-size, var(--text-label, 0.875em));
+    --_number-unit-fg: var(--number-unit-fg, var(--color-muted, dimgray));
+    --_number-text-font: var(--number-text-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_number-placeholder-fg: var(--number-placeholder-fg, var(--color-muted, dimgray));
+    --_number-icon-fg: var(--number-icon-fg, var(--color-muted, dimgray));
+    --_number-user-invalid-border-color: var(--number-user-invalid-border-color, var(--color-bad, brown));
+    --_number-focus-offset: var(--number-focus-offset, 2px);
+    --_number-disabled-opacity: var(--number-disabled-opacity, 0.45);
+  }
+  ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--_number-gap); min-width: 0; height: var(--_number-height); padding-inline: var(--_number-padding-inline);
+    border: var(--_number-border-width) solid var(--_number-border-color); border-radius: var(--_number-radius); background: var(--_number-bg); color: var(--_number-fg); cursor: text; }
   ui-number[hidden], ui-number > [hidden] { display: none !important; }
-  ui-number:has(> ui-icon) { padding-inline-start: var(--number-icon-padding-start); }
-  ui-number > ui-icon { color: var(--number-icon-fg); }
-  ui-number > [data-part="unit"] { font-size: var(--number-unit-font-size); color: var(--number-unit-fg); white-space: nowrap; }
-  ui-number > [data-part="text"] { font-family: var(--number-text-font); font-variant-numeric: tabular-nums; text-align: right; }
-  ui-number:state(empty) > [data-part="text"]::before { color: var(--number-placeholder-fg); }
-  ui-number:focus-within { outline: var(--number-focus-ring); outline-offset: 2px; }
-  ui-number:state(user-invalid) { --number-border-color: var(--color-bad, brown); }
-  ui-number:state(disabled) { opacity: 0.45; cursor: default; }
+  ui-number:has(> ui-icon) { padding-inline-start: var(--_number-icon-padding-start); }
+  ui-number > ui-icon { color: var(--_number-icon-fg); }
+  ui-number > [data-part="unit"] { font-size: var(--_number-unit-font-size); color: var(--_number-unit-fg); white-space: nowrap; }
+  ui-number > [data-part="text"] { font-family: var(--_number-text-font); font-variant-numeric: tabular-nums; text-align: right; }
+  ui-number:state(empty) > [data-part="text"]::before { color: var(--_number-placeholder-fg); }
+  ui-number:focus-within { outline: var(--_number-focus-ring); outline-offset: var(--_number-focus-offset); }
+  ui-number:state(user-invalid) { border-color: var(--_number-user-invalid-border-color); }
+  ui-number:state(disabled) { opacity: var(--_number-disabled-opacity); cursor: default; }
 }

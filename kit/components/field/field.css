@@ -2,23 +2,34 @@
    Source of this component's look. Contract: field.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* A field's layout is its own attribute, or with none the layout of the ui-field-group around it.
-   Inline: every label takes one column, four control heights wide (--field-label-column, set on the field, overrides it), so
+   Inline: every label takes one column, four control heights wide (--field-label-column, set on the field or any ancestor, overrides it), so
    controls line up, and starts at the field's own edge, under the group's title; an absent label still keeps the column. Hidden: the label is clipped, not removed, so it
    still names the control. */
 @layer kit {
-  ui-field { --field-stack-gap: var(--field-gap, 0.4375em); --field-label-padding-inline: var(--text-edge, 1em); --field-label-font-size: var(--text-label, 0.875em); --field-label-line-height: var(--line-label, calc(22em / 14));
-    --field-help-fg: var(--color-muted, dimgray); --field-label-inline-min-height: var(--control-height, calc(38em / 14)); --field-label-inline-fg: var(--color-muted, dimgray);
-    --field-label-column: calc(4 * var(--control-height, 2.375em));
-    display: flex; flex-direction: column; gap: var(--field-stack-gap); min-width: 0; }
+  /* tokens */
+  ui-field {
+    --_field-stack-gap: var(--field-stack-gap, var(--field-gap, 0.4375em));
+    --_field-label-padding-inline: var(--field-label-padding-inline, var(--text-edge, 1em));
+    --_field-label-font-size: var(--field-label-font-size, var(--text-label, 0.875em));
+    --_field-label-line-height: var(--field-label-line-height, var(--line-label, calc(22em / 14)));
+    --_field-help-fg: var(--field-help-fg, var(--color-muted, dimgray));
+    --_field-label-inline-min-height: var(--field-label-inline-min-height, var(--control-height, calc(38em / 14)));
+    --_field-label-inline-fg: var(--field-label-inline-fg, var(--color-muted, dimgray));
+    --_field-label-column: var(--field-label-column, calc(4 * var(--control-height, 2.375em)));
+    --_field-invalid-help-fg: var(--field-invalid-help-fg, var(--color-bad, brown));
+    --_field-label-font-weight: var(--field-label-font-weight, 500);
+    --_field-inline-label-font-weight: var(--field-inline-label-font-weight, 400);
+  }
+  ui-field { display: flex; flex-direction: column; gap: var(--_field-stack-gap); min-width: 0; }
   ui-field[hidden], ui-field > [hidden] { display: none !important; }
-  ui-field > :is([data-part="label"], [data-part="help"]) { padding-inline: var(--field-label-padding-inline); font-size: var(--field-label-font-size); line-height: var(--field-label-line-height); }
-  ui-field > [data-part="label"] { font-weight: 500; }
-  ui-field > [data-part="help"] { color: var(--field-help-fg); }
-  ui-field:state(invalid) { --field-help-fg: var(--color-bad, brown); }
+  ui-field > :is([data-part="label"], [data-part="help"]) { padding-inline: var(--_field-label-padding-inline); font-size: var(--_field-label-font-size); line-height: var(--_field-label-line-height); }
+  ui-field > [data-part="label"] { font-weight: var(--_field-label-font-weight); }
+  ui-field > [data-part="help"] { color: var(--_field-help-fg); }
+  ui-field:state(invalid) > [data-part="help"] { color: var(--_field-invalid-help-fg); }
 
-  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) { display: grid; grid-template-columns: var(--field-label-column) minmax(0, 1fr); column-gap: 0; align-items: start; }
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) { display: grid; grid-template-columns: var(--_field-label-column) minmax(0, 1fr); column-gap: 0; align-items: start; }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > [data-part="label"] { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: flex; align-items: center;
-    min-height: var(--field-label-inline-min-height); padding-inline-start: 0; overflow-wrap: anywhere; font-weight: 400; color: var(--field-label-inline-fg); }
+    min-height: var(--_field-label-inline-min-height); padding-inline-start: 0; overflow-wrap: anywhere; font-weight: var(--_field-inline-label-font-weight); color: var(--_field-label-inline-fg); }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > [data-part="label"][hidden] { display: none !important; }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > :not([data-part="label"]) { grid-column: 2; }
 

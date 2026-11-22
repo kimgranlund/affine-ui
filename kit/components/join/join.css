@@ -2,11 +2,16 @@
    Source of this component's look. Contract: join.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-join { --join-radius: var(--control-radius, 0.625em); --join-overlap: calc(-1 * var(--border, 1px)); display: flex; min-width: 0; }
+  /* tokens */
+  ui-join {
+    --_join-radius: var(--join-radius, var(--control-radius, 0.625em));
+    --_join-overlap: var(--join-overlap, calc(-1 * var(--border, 1px)));
+  }
+  ui-join { display: flex; min-width: 0; }
   ui-join[hidden] { display: none !important; }
   ui-join > * { --radius-start: 0px; --radius-end: 0px; }
-  ui-join > :first-child { --radius-start: var(--join-radius); }
-  ui-join > :last-child { --radius-end: var(--join-radius); }
-  ui-join > :not(:first-child) { margin-inline-start: var(--join-overlap); }
+  ui-join > :first-child { --radius-start: var(--_join-radius); }
+  ui-join > :last-child { --radius-end: var(--_join-radius); }
+  ui-join > :not(:first-child) { margin-inline-start: var(--_join-overlap); }
   ui-join > :is(ui-input, ui-number) { flex: 1 1 auto; }
 }

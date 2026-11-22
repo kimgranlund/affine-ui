@@ -2000,9 +2000,9 @@ await test('ui-field inline: labels sit beside controls, which line up whatever 
   await soon(); await new Promise((r) => requestAnimationFrame(r));
   const help = box('#a', '[data-part="help"]'), now = box('#a', 'ui-input');
   eq([text.scrollWidth <= text.clientWidth, now.left === a.left, help.left === now.left, help.top - now.bottom], [true, true, true, 5], 'one long word breaks inside the column, and the help sits under the control');
-  // The column is --field-label-column, declared on the field: set on the field it wins; set on an ancestor, or as the old --field-label-width, it changes nothing.
+  // The column is --field-label-column, declared on the field: set on the field or on an ancestor it reaches the field; the old --field-label-width changes nothing.
   const column = async (outer, own) => { const root = await mount(`<div class="scope" style="font-size:14px;width:400px;${outer}"><ui-field layout="inline" label="x" style="${own}"><ui-input></ui-input></ui-field></div>`); await soon(); const field = root.firstElementChild; return field.querySelector('ui-input').getBoundingClientRect().left - field.getBoundingClientRect().left; };
-  eq([await column('', ''), await column('', '--field-label-column:50px'), await column('--field-label-column:50px', ''), await column('--field-label-width:100px', '')], [120, 50, 120, 120], 'the column: 4H with nothing set; the field\'s own property sets it; an ancestor\'s and the old --field-label-width do not reach it');
+  eq([await column('', ''), await column('', '--field-label-column:50px'), await column('--field-label-column:50px', ''), await column('--field-label-width:100px', '')], [120, 50, 50, 120], 'the column: 4H with nothing set; the field\'s own property sets it; an ancestor\'s value reaches the field; the old --field-label-width does not');
 });
 
 await test('ui-field-group: a named group whose layout reaches its fields; a field\'s own layout wins', async () => {
@@ -2046,6 +2046,21 @@ await test('ui-button: the element is the button; it submits and resets its form
   await settled();
   go.click(); key(go, 'Enter');
   eq([submits, heard, go.tabIndex, go.internals.ariaDisabled, part.disabled], [3, 0, -1, 'true', true], 'disabled');
+});
+
+await test('ui-button: a public button name set on an ancestor, on the tag or inline reaches its own state only', async () => {
+  const gold = color('gold'), accent = color('var(--color-accent)'), tint = color('var(--color-tint)');
+  const bg = (el) => getComputedStyle(el).backgroundColor;
+  const row = '<ui-button id="d">Plain</ui-button><ui-button id="p" variant="primary">Main</ui-button><ui-button id="q" aria-pressed="true">Held</ui-button>';
+  const read = (root) => ['d', 'p', 'q'].map((id) => bg(root.querySelector('#' + id)));
+  let root = await mount(`<style>.toolbar { --button-bg: gold }</style><div class="toolbar">${row}</div>`);
+  eq(read(stage.querySelector('.toolbar')), [gold, accent, tint], 'an ancestor sets the default button, and a primary or pressed one keeps its own colour');
+  root = await mount(`<style>.toolbar { --button-primary-bg: gold }</style><div class="toolbar">${row}</div>`);
+  eq(read(stage.querySelector('.toolbar')), [color('var(--color-bench)'), gold, tint], 'an ancestor sets the primary alone');
+  await mount(`<style>ui-button { --button-bg: gold }</style><div>${row}</div>`);
+  eq(read(stage.querySelector('div')), [gold, accent, tint], 'a rule on the tag sets the default and leaves the others');
+  await mount(`<div>${row.replace(/<ui-button /g, '<ui-button style="--button-bg: gold" ')}</div>`);
+  eq(read(stage.querySelector('div')), [gold, accent, tint], 'inline sets the default and leaves the others');
 });
 
 await test('ui-slider: the element is the slider; keys step, snap and clamp; the form submits, resets and is disabled by a fieldset', async () => {

@@ -2,6 +2,10 @@
    Source of this component's look. Contract: radio-group.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-radio-group { --radio-group-gap: var(--field-gap, 0.4375em); display: flex; flex-direction: column; gap: var(--radio-group-gap); }
+  /* tokens */
+  ui-radio-group {
+    --_radio-group-gap: var(--radio-group-gap, var(--field-gap, 0.4375em));
+  }
+  ui-radio-group { display: flex; flex-direction: column; gap: var(--_radio-group-gap); }
   ui-radio-group[hidden] { display: none !important; }
 }

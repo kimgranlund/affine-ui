@@ -1,30 +1,37 @@
-/* <ui-switch>: the track is one mark tall, in a slot-tall row; the thumb is the track's own.
+/* <ui-switch>: the track is one mark tall, in a slot-tall row; the thumb is the track's own. Row, cursor and hidden come from toggle.css.
    Source of this component's look. Contract: switch.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
+  /* tokens */
   ui-switch {
-    --switch-gap: var(--gutter, 0.4375em);
-    --switch-min-height: max(var(--slot, 1.5em), var(--switch-track-height));
-    --switch-radius: var(--nested-radius, 0.1875em);
-    --switch-focus-ring: var(--focus-ring, 2px solid teal);
-    --switch-track-width: var(--switch-width, 2em);
-    --switch-track-height: var(--mark, 1.125em);
-    --switch-track-margin: calc((var(--switch-min-height) - var(--switch-track-height)) / 2);
-    --switch-track-padding: calc(2 * var(--border, 1px));
-    --switch-track-radius: calc(var(--switch-track-height) / 2);
-    --switch-track-bg: var(--color-track, lightgray);
-    --switch-duration: var(--motion-duration, 0.12s);
-    --switch-easing: var(--motion-easing, ease);
-    --switch-thumb-size: var(--switch-thumb, 0.875em);
-    --switch-thumb-bg: var(--color-bench, white);
-    --switch-checked-shift: calc(var(--switch-track-width) - var(--switch-thumb-size) - 2 * var(--switch-track-padding));
-    gap: var(--switch-gap); min-height: var(--switch-min-height); border-radius: var(--switch-radius); }
-  ui-switch:focus-visible { outline: var(--switch-focus-ring); }
+    --_switch-gap: var(--switch-gap, var(--gutter, 0.4375em));
+    --_switch-min-height: var(--switch-min-height, max(var(--slot, 1.5em), var(--_switch-track-height)));
+    --_switch-radius: var(--switch-radius, var(--nested-radius, 0.1875em));
+    --_switch-focus-ring: var(--switch-focus-ring, var(--focus-ring, 2px solid teal));
+    --_switch-track-width: var(--switch-track-width, var(--switch-width, 2em));
+    --_switch-track-height: var(--switch-track-height, var(--mark, 1.125em));
+    --_switch-track-margin: var(--switch-track-margin, calc((var(--_switch-min-height) - var(--_switch-track-height)) / 2));
+    --_switch-track-padding: var(--switch-track-padding, calc(2 * var(--border, 1px)));
+    --_switch-track-radius: var(--switch-track-radius, calc(var(--_switch-track-height) / 2));
+    --_switch-track-bg: var(--switch-track-bg, var(--color-track, lightgray));
+    --_switch-duration: var(--switch-duration, var(--motion-duration, 0.12s));
+    --_switch-easing: var(--switch-easing, var(--motion-easing, ease));
+    --_switch-thumb-size: var(--switch-thumb-size, var(--switch-thumb, 0.875em));
+    --_switch-thumb-bg: var(--switch-thumb-bg, var(--color-bench, white));
+    --_switch-thumb-radius: var(--switch-thumb-radius, 50%);
+    --_switch-checked-shift: var(--switch-checked-shift, calc(var(--_switch-track-width) - var(--_switch-thumb-size) - 2 * var(--_switch-track-padding)));
+    --_switch-checked-track-bg: var(--switch-checked-track-bg, var(--color-accent, teal));
+    --_switch-focus-offset: var(--switch-focus-offset, 2px);
+    --_switch-disabled-opacity: var(--switch-disabled-opacity, 0.45);
+  }
+  ui-switch { gap: var(--_switch-gap); min-height: var(--_switch-min-height); border-radius: var(--_switch-radius); }
+  ui-switch:focus-visible { outline: var(--_switch-focus-ring); outline-offset: var(--_switch-focus-offset); }
+  ui-switch:state(disabled) { opacity: var(--_switch-disabled-opacity); }
   ui-switch > [data-part="track"] { box-sizing: border-box; display: flex; align-items: center; flex: none;
-    width: var(--switch-track-width); height: var(--switch-track-height); margin-block: var(--switch-track-margin); padding: var(--switch-track-padding);
-    border-radius: var(--switch-track-radius); background: var(--switch-track-bg); transition: background var(--switch-duration) var(--switch-easing); }
-  ui-switch > [data-part="track"]::before { content: ""; width: var(--switch-thumb-size); height: var(--switch-thumb-size); border-radius: 50%; background: var(--switch-thumb-bg); transition: translate var(--switch-duration) var(--switch-easing); }
-  ui-switch:state(checked) { --switch-track-bg: var(--color-accent, teal); }
-  ui-switch:state(checked) > [data-part="track"]::before { translate: var(--switch-checked-shift) 0; }
+    width: var(--_switch-track-width); height: var(--_switch-track-height); margin-block: var(--_switch-track-margin); padding: var(--_switch-track-padding);
+    border-radius: var(--_switch-track-radius); background: var(--_switch-track-bg); transition: background var(--_switch-duration) var(--_switch-easing); }
+  ui-switch > [data-part="track"]::before { content: ""; width: var(--_switch-thumb-size); height: var(--_switch-thumb-size); border-radius: var(--_switch-thumb-radius); background: var(--_switch-thumb-bg); transition: translate var(--_switch-duration) var(--_switch-easing); }
+  ui-switch:state(checked) > [data-part="track"] { background: var(--_switch-checked-track-bg); }
+  ui-switch:state(checked) > [data-part="track"]::before { translate: var(--_switch-checked-shift) 0; }
   @media (prefers-reduced-motion: reduce) { ui-switch > [data-part="track"], ui-switch > [data-part="track"]::before { transition: none; } }
 }

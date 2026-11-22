@@ -65,6 +65,15 @@
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="Token blocks">
+        <p data-part="description">Every component stylesheet opens with a block of all its tokens. A page sets a public name such as <code>--button-bg</code> on any ancestor and every button inside takes it; a variant keeps its own (<code>--button-primary-bg</code>).</p>
+        <span class="ty t-label how">22 Nov 2026 · 0.29.0</span>
+        <div class="bar" style="--button-bg: var(--color-tint)">
+          <ui-button>Default</ui-button>
+          <ui-button variant="primary">Primary</ui-button>
+        </div>
+        <span class="ty t-label"><a href="#form">In the form</a> · <a href="#sizing">In buttons</a></span>
+      </ui-card>
       <ui-card heading="Headless kit">
         <p data-part="description">Each component is a class, a define file and a stylesheet, and reads the system through properties on its own tag: <code>--button-bg</code> set on an element restyles that one button. Without the token files the kit still looks right at 16px.</p>
         <span class="ty t-label how">22 Nov 2026 · 0.28.0</span>
@@ -83,12 +92,6 @@
           <ui-slider min="10" max="22" value="14" aria-label="Text size"></ui-slider>
         </ui-stack>
         <span class="ty t-label"><a href="#form">In the form</a> · <a href="#layouts">In the form layouts</a> · <a href="#sizing">The slider</a></span>
-      </ui-card>
-      <ui-card heading="Icons by name">
-        <p data-part="description">Any Phosphor icon by its name. Each file is loaded once from a CDN at run time; the kit ships no icon set.</p>
-        <span class="ty t-label how">21 Nov 2026 · 0.26.0</span>
-        <div class="bar"><ui-icon name="bell"></ui-icon><ui-icon name="heart"></ui-icon><ui-icon name="globe"></ui-icon><ui-icon name="map-pin"></ui-icon><ui-icon name="envelope-simple"></ui-icon><ui-icon name="lock"></ui-icon><ui-icon name="gear"></ui-icon><ui-icon name="magnifying-glass"></ui-icon></div>
-        <span class="ty t-label"><a href="#form">In the fields</a> · <a href="#sizing">In buttons</a></span>
       </ui-card>
     </div>
   </section>

@@ -31,6 +31,7 @@ export default defineComponent({
     { name: "--option-fg", default: "var(--color-ink, black)" },
     { name: "--option-active-bg", default: "var(--color-tint, gainsboro)" },
     { name: "--option-disabled-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--option-selected-font-weight", default: "500" },
   ],
   a11y: { role: "option (on the element, with aria-selected and aria-disabled)", name: "Its text.", keys: ["None of its own: the select handles the keys"] },
   example: "<ui-option value=\"eu\">Europe</ui-option>",
