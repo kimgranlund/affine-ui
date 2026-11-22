@@ -843,13 +843,14 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   ui-slider:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
-/* What <ui-checkbox> and <ui-switch> share: a row of a mark and the label the author wrote, one slot tall.
+/* What <ui-checkbox> and <ui-switch> share: a row of a mark and the label the author wrote.
+   It reads no token: gap, height, radius and focus ring are each component's own properties.
    Not a component: a page links it once, before the two; see kit/CLAUDE.md. */
 @layer kit {
-  :is(ui-checkbox, ui-switch) { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--gutter); min-height: var(--slot);
-    cursor: pointer; border-radius: var(--nested-radius); -webkit-user-select: none; user-select: none; }
+  :is(ui-checkbox, ui-switch) { box-sizing: border-box; display: inline-flex; align-items: center;
+    cursor: pointer; -webkit-user-select: none; user-select: none; }
   :is(ui-checkbox, ui-switch)[hidden] { display: none !important; }
-  :is(ui-checkbox, ui-switch):focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  :is(ui-checkbox, ui-switch):focus-visible { outline-offset: 2px; }
   :is(ui-checkbox, ui-switch):state(disabled) { opacity: 0.45; cursor: default; pointer-events: none; }
 }
 
@@ -857,23 +858,57 @@ th .go { font-size: 0.84rem; color: var(--ink); }
    Source of this component's look. Contract: checkbox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
+  ui-checkbox {
+    --checkbox-gap: var(--gutter, 0.4375em);
+    --checkbox-min-height: var(--slot, 1.5em);
+    --checkbox-radius: var(--nested-radius, 0.1875em);
+    --checkbox-focus-ring: var(--focus-ring, 2px solid teal);
+    --checkbox-mark-size: var(--mark, 1.125em);
+    --checkbox-mark-margin: calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2);
+    --checkbox-mark-border-width: var(--border, 1px);
+    --checkbox-mark-border-color: var(--color-ink, black);
+    --checkbox-mark-radius: var(--mark-radius, 0.28125em);
+    --checkbox-mark-bg: var(--color-paper, whitesmoke);
+    --checkbox-glyph-size: calc(var(--mark, 1.125em) - 4 * var(--border, 1px));
+    --checkbox-checked-fg: var(--color-on-accent, white);
+    gap: var(--checkbox-gap); min-height: var(--checkbox-min-height); border-radius: var(--checkbox-radius); }
+  ui-checkbox:focus-visible { outline: var(--checkbox-focus-ring); }
   ui-checkbox > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;
-    width: var(--mark); height: var(--mark); margin: calc((var(--slot) - var(--mark)) / 2);
-    border: var(--border) solid var(--color-ink); border-radius: var(--mark-radius); background: var(--color-paper); color: transparent; }
-  ui-checkbox > [data-part="mark"] > svg { width: calc(var(--mark) - 4 * var(--border)); height: calc(var(--mark) - 4 * var(--border)); fill: currentColor; }
-  ui-checkbox:state(checked) > [data-part="mark"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+    width: var(--checkbox-mark-size); height: var(--checkbox-mark-size); margin: var(--checkbox-mark-margin);
+    border: var(--checkbox-mark-border-width) solid var(--checkbox-mark-border-color); border-radius: var(--checkbox-mark-radius); background: var(--checkbox-mark-bg); color: transparent; }
+  ui-checkbox > [data-part="mark"] > svg { width: var(--checkbox-glyph-size); height: var(--checkbox-glyph-size); fill: currentColor; }
+  ui-checkbox:state(checked) { --checkbox-mark-bg: var(--color-accent, teal); --checkbox-mark-border-color: var(--color-accent, teal); }
+  ui-checkbox:state(checked) > [data-part="mark"] { color: var(--checkbox-checked-fg); }
 }
 
 /* <ui-switch>: the track is one mark tall, in a slot-tall row; the thumb is the track's own.
    Source of this component's look. Contract: switch.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
+  ui-switch {
+    --switch-gap: var(--gutter, 0.4375em);
+    --switch-min-height: var(--slot, 1.5em);
+    --switch-radius: var(--nested-radius, 0.1875em);
+    --switch-focus-ring: var(--focus-ring, 2px solid teal);
+    --switch-track-width: var(--switch-width, 2em);
+    --switch-track-height: var(--mark, 1.125em);
+    --switch-track-margin: calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2);
+    --switch-track-padding: calc(2 * var(--border, 1px));
+    --switch-track-radius: calc(var(--mark, 1.125em) / 2);
+    --switch-track-bg: var(--color-track, lightgray);
+    --switch-duration: var(--motion-duration, 0.12s);
+    --switch-easing: var(--motion-easing, ease);
+    --switch-thumb-size: var(--switch-thumb, 0.875em);
+    --switch-thumb-bg: var(--color-bench, white);
+    --switch-checked-shift: calc(var(--switch-width, 2em) - var(--mark, 1.125em));
+    gap: var(--switch-gap); min-height: var(--switch-min-height); border-radius: var(--switch-radius); }
+  ui-switch:focus-visible { outline: var(--switch-focus-ring); }
   ui-switch > [data-part="track"] { box-sizing: border-box; display: flex; align-items: center; flex: none;
-    width: var(--switch-width); height: var(--mark); margin-block: calc((var(--slot) - var(--mark)) / 2); padding: calc(2 * var(--border));
-    border-radius: calc(var(--mark) / 2); background: var(--color-track); transition: background var(--motion-duration, 0.12s) var(--motion-easing, ease); }
-  ui-switch > [data-part="track"]::before { content: ""; width: var(--switch-thumb); height: var(--switch-thumb); border-radius: 50%; background: var(--color-bench); transition: translate var(--motion-duration, 0.12s) var(--motion-easing, ease); }
-  ui-switch:state(checked) > [data-part="track"] { background: var(--color-accent); }
-  ui-switch:state(checked) > [data-part="track"]::before { translate: calc(var(--switch-width) - var(--mark)) 0; }
+    width: var(--switch-track-width); height: var(--switch-track-height); margin-block: var(--switch-track-margin); padding: var(--switch-track-padding);
+    border-radius: var(--switch-track-radius); background: var(--switch-track-bg); transition: background var(--switch-duration) var(--switch-easing); }
+  ui-switch > [data-part="track"]::before { content: ""; width: var(--switch-thumb-size); height: var(--switch-thumb-size); border-radius: 50%; background: var(--switch-thumb-bg); transition: translate var(--switch-duration) var(--switch-easing); }
+  ui-switch:state(checked) { --switch-track-bg: var(--color-accent, teal); }
+  ui-switch:state(checked) > [data-part="track"]::before { translate: var(--switch-checked-shift) 0; }
   @media (prefers-reduced-motion: reduce) { ui-switch > [data-part="track"], ui-switch > [data-part="track"]::before { transition: none; } }
 }
 
@@ -889,16 +924,28 @@ th .go { font-size: 0.84rem; color: var(--ink); }
    Source of this component's look. Contract: radio.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
-  ui-radio { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--gutter); min-height: var(--slot);
-    cursor: pointer; border-radius: var(--nested-radius); -webkit-user-select: none; user-select: none; }
+  ui-radio {
+    --radio-gap: var(--gutter, 0.4375em);
+    --radio-min-height: var(--slot, 1.5em);
+    --radio-radius: var(--nested-radius, 0.1875em);
+    --radio-focus-ring: var(--focus-ring, 2px solid teal);
+    --radio-mark-size: var(--mark, 1.125em);
+    --radio-mark-margin: calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2);
+    --radio-mark-border-width: var(--border, 1px);
+    --radio-mark-border-color: var(--color-ink, black);
+    --radio-mark-bg: var(--color-paper, whitesmoke);
+    --radio-dot-size: calc(var(--mark, 1.125em) / 2 - var(--border, 1px));
+    --radio-checked-dot-bg: var(--color-on-accent, white);
+    box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--radio-gap); min-height: var(--radio-min-height);
+    cursor: pointer; border-radius: var(--radio-radius); -webkit-user-select: none; user-select: none; }
   ui-radio[hidden] { display: none !important; }
   ui-radio > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;
-    width: var(--mark); height: var(--mark); margin: calc((var(--slot) - var(--mark)) / 2);
-    border: var(--border) solid var(--color-ink); border-radius: 50%; background: var(--color-paper); }
-  ui-radio > [data-part="mark"]::before { content: ""; width: calc(var(--mark) / 2 - var(--border)); height: calc(var(--mark) / 2 - var(--border)); border-radius: 50%; background: transparent; }
-  ui-radio:state(checked) > [data-part="mark"] { background: var(--color-accent); border-color: var(--color-accent); }
-  ui-radio:state(checked) > [data-part="mark"]::before { background: var(--color-on-accent); }
-  ui-radio:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+    width: var(--radio-mark-size); height: var(--radio-mark-size); margin: var(--radio-mark-margin);
+    border: var(--radio-mark-border-width) solid var(--radio-mark-border-color); border-radius: 50%; background: var(--radio-mark-bg); }
+  ui-radio > [data-part="mark"]::before { content: ""; width: var(--radio-dot-size); height: var(--radio-dot-size); border-radius: 50%; background: transparent; }
+  ui-radio:state(checked) { --radio-mark-bg: var(--color-accent, teal); --radio-mark-border-color: var(--color-accent, teal); }
+  ui-radio:state(checked) > [data-part="mark"]::before { background: var(--radio-checked-dot-bg); }
+  ui-radio:focus-visible { outline: var(--radio-focus-ring); outline-offset: 2px; }
   ui-radio:is([disabled], :state(disabled)) { opacity: 0.45; cursor: default; pointer-events: none; }
 }
 

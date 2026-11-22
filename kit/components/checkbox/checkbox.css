@@ -2,9 +2,25 @@
    Source of this component's look. Contract: checkbox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
+  ui-checkbox {
+    --checkbox-gap: var(--gutter, 0.4375em);
+    --checkbox-min-height: var(--slot, 1.5em);
+    --checkbox-radius: var(--nested-radius, 0.1875em);
+    --checkbox-focus-ring: var(--focus-ring, 2px solid teal);
+    --checkbox-mark-size: var(--mark, 1.125em);
+    --checkbox-mark-margin: calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2);
+    --checkbox-mark-border-width: var(--border, 1px);
+    --checkbox-mark-border-color: var(--color-ink, black);
+    --checkbox-mark-radius: var(--mark-radius, 0.28125em);
+    --checkbox-mark-bg: var(--color-paper, whitesmoke);
+    --checkbox-glyph-size: calc(var(--mark, 1.125em) - 4 * var(--border, 1px));
+    --checkbox-checked-fg: var(--color-on-accent, white);
+    gap: var(--checkbox-gap); min-height: var(--checkbox-min-height); border-radius: var(--checkbox-radius); }
+  ui-checkbox:focus-visible { outline: var(--checkbox-focus-ring); }
   ui-checkbox > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;
-    width: var(--mark); height: var(--mark); margin: calc((var(--slot) - var(--mark)) / 2);
-    border: var(--border) solid var(--color-ink); border-radius: var(--mark-radius); background: var(--color-paper); color: transparent; }
-  ui-checkbox > [data-part="mark"] > svg { width: calc(var(--mark) - 4 * var(--border)); height: calc(var(--mark) - 4 * var(--border)); fill: currentColor; }
-  ui-checkbox:state(checked) > [data-part="mark"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+    width: var(--checkbox-mark-size); height: var(--checkbox-mark-size); margin: var(--checkbox-mark-margin);
+    border: var(--checkbox-mark-border-width) solid var(--checkbox-mark-border-color); border-radius: var(--checkbox-mark-radius); background: var(--checkbox-mark-bg); color: transparent; }
+  ui-checkbox > [data-part="mark"] > svg { width: var(--checkbox-glyph-size); height: var(--checkbox-glyph-size); fill: currentColor; }
+  ui-checkbox:state(checked) { --checkbox-mark-bg: var(--color-accent, teal); --checkbox-mark-border-color: var(--color-accent, teal); }
+  ui-checkbox:state(checked) > [data-part="mark"] { color: var(--checkbox-checked-fg); }
 }
