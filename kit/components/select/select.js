@@ -37,7 +37,9 @@
  * disconnect: the timer is stopped each time); the same character again steps through the options that start with it.
  * Focus leaving the select closes the list. The list scrolls itself, never the page, to show the active option.
  */
-import { UIFormElement, signal, untracked, createContext } from '../../core/index.js';
+import { UIFormElement } from '../../core/form.js';
+import { signal, untracked } from '../../core/signals.js';
+import { createContext } from '../../core/context.js';
 import { commit, tabStop, place, anchored } from '../shared.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
 

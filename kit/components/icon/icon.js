@@ -7,7 +7,8 @@
  * With no name, or a name that cannot be loaded, it draws nothing and leaves its children alone, so an author
  * can put their own svg inside.
  */
-import { UIElement, signal } from '../../core/index.js';
+import { UIElement } from '../../core/element.js';
+import { signal } from '../../core/signals.js';
 
 /** @type {import('../../core/signals.js').Signal<Record<string, string>>} */
 const registry = signal({});
