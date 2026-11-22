@@ -11,8 +11,9 @@
  *
  * `value` is a property only, never written to the DOM: what a pick or a script wrote, else the `value` attribute
  * (`defaultValue`), else '' when there is a placeholder, else the first enabled option's value. A form reset returns
- * to that. A value that no option has (once there are options) is not kept: it becomes '' with a placeholder, else the
- * first enabled option's value, as a native select would after its option left. The first-option default is settled
+ * to that. A value that no option has (once there are options), written or from its option leaving, is not kept: it becomes ''
+ * with a placeholder, else the first enabled option's value, even over a value attribute that names an option. A value attribute
+ * that no option has reads as never given. The first-option default is settled
  * (#kept) the first time it is read with options, so an option added before it later does not change it.
  * A pick fires input and change when it changed the value; a script write fires nothing.
  * Open: a mouse press on the box toggles the list (a touch or pen tap opens it on release: a scroll that starts on
@@ -38,7 +39,7 @@ import { CARET_UP_DOWN } from '../icon/marks.js';
 
 /**
  * What a ui-option reads from the select it sits in.
- * @typedef {{ selected: { readonly value: HTMLElement | null }, active: import('../../core/signals.js').Signal<HTMLElement | null>, disabled: { readonly value: boolean }, pick: (option: HTMLElement) => void, activate: (option: HTMLElement, x: number, y: number) => void }} SelectApi
+ * @typedef {{ selected: { readonly value: HTMLElement | null }, active: import('../../core/signals.js').Signal<HTMLElement | null>, disabled: { readonly value: boolean }, pick: (option: HTMLElement) => void, activate: (option: HTMLElement, x: number, y: number, still: boolean) => void }} SelectApi
  * @type {import('../../core/context.js').Context<SelectApi | null>}
  */
 export const SelectContext = createContext('select', null);
@@ -104,17 +105,21 @@ export class UISelect extends UIFormElement {
   /** @param {HTMLElement[]} options The first enabled option's value, or ''. */
   #first(options) { const first = options.find((o) => !this.#off(o)); return first ? this.#valueOf(first) : ''; }
 
+  /** The value when nothing names an option: '' with a placeholder, else the settled first-option default (#kept), else the first enabled option's. @param {HTMLElement[]} options */
+  #fallback(options) {
+    if (/** @type {any} */ (this).placeholder) return '';
+    const kept = this.#kept.value;
+    return kept !== null && this.#has(options, kept) ? kept : this.#first(options);
+  }
+
   /** The value as a string. Reactive. With options, it always names one of them. */
   get value() {
     const self = /** @type {any} */ (this);
     const written = this.#written.value, options = this.options;
-    let raw;
-    if (written !== null) raw = written;
-    else if (this.hasAttribute('value')) raw = self.defaultValue;
-    else if (self.placeholder) raw = '';
-    else raw = this.#kept.value ?? this.#first(options);
-    if (!options.length || this.#has(options, raw)) return raw;
-    return self.placeholder ? '' : this.#first(options);
+    if (written !== null) return !options.length || this.#has(options, written) ? written : this.#fallback(options);
+    // A value attribute that no option has reads as one that was never given.
+    if (this.hasAttribute('value') && (!options.length || this.#has(options, self.defaultValue))) return self.defaultValue;
+    return this.#fallback(options);
   }
   set value(value) {
     this.#written.value = value == null ? '' : String(value);
@@ -123,18 +128,19 @@ export class UISelect extends UIFormElement {
   }
 
   /**
-   * Brings what the select remembers in line with its options: a written value that no option has is dropped, and the
-   * first-option default is fixed on the option that is first and enabled now, so that an option added later changes nothing.
+   * Brings what the select remembers in line with its options: the first-option default is fixed on the option that is first
+   * and enabled now, so that an option added later changes nothing, and a written value that no option has is replaced by what
+   * the select shows instead ('' with a placeholder, else that default), so that it cannot fall back to the value attribute.
    * With no options it does nothing, so a value can be written before its options arrive.
    */
   #settle() {
     untracked(() => {
       const options = this.options;
       if (!options.length) return;
-      const written = this.#written.peek();
-      if (written !== null && !this.#has(options, written)) { this.#written.value = null; this.#kept.value = null; }
       const kept = this.#kept.peek();
       if (kept === null || !this.#has(options, kept)) { const first = options.find((o) => !this.#off(o)); this.#kept.value = first ? this.#valueOf(first) : null; }
+      const written = this.#written.peek();
+      if (written !== null && !this.#has(options, written)) { const now = this.#fallback(options); if (now !== written) this.#written.value = now; }
     });
   }
 
@@ -264,8 +270,10 @@ export class UISelect extends UIFormElement {
       disabled: this.computed(() => this.isDisabled),
       pick: (option) => this.#pick(option),
       // A pointer that has not moved is not a move: a list that scrolls under a still pointer sends one to the row that arrives under it.
-      activate: (option, x, y) => {
-        const moved = x !== this.#px || y !== this.#py;
+      // `still` is the pointer event's own word that nothing moved (a mouse with no movement): what the browser sends for a list that
+      // scrolled under a pointer parked where it was before the list opened, which no position seen over an option can tell.
+      activate: (option, x, y, still) => {
+        const moved = !still && (x !== this.#px || y !== this.#py);
         this.#px = x;
         this.#py = y;
         if (moved && !this.isDisabled && !this.#off(option) && this.#active.peek() !== option) this.#active.value = option;

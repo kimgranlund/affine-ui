@@ -9,7 +9,7 @@ export default defineComponent({
   file: "option.js",
   css: "option.css",
   level: "part",
-  summary: "One choice in the list of a ui-select. Selected is whether the select's value equals its own; active is whether the select names it as the active option.",
+  summary: "One choice in the list of a ui-select. Selected is whether it is the option the select's value names (the first of two options with the same value); active is whether the select names it as the active option.",
   props: [
     { name: "value", type: "string", default: "", note: "What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value=\"\" for an empty value." },
     { name: "disabled", type: "boolean", default: false, note: "Cannot be picked or made active, and is muted. The first-option rule of the select skips it." },
