@@ -1,6 +1,6 @@
 # Headless restructure: plan 2 (final)
 
-The planner's report of 2026-11-22, verbatim. The contract for the loop `loop/headless-kit`. Kept here as the run's record.
+The planner's report of 2026-11-22, verbatim but for the absolute path of the loop's worktree, replaced by "the loop's worktree". The contract for the loop `loop/headless-kit`. Kept here as the run's record.
 
 ```
 GOAL      Make the kit headless and tree-shakeable. A component's class and its define are separate files, and there is
@@ -22,7 +22,7 @@ QUESTIONS none
 - S20 no longer edits `kit/CLAUDE.md`, so it can run beside S19.
 - Choices you did not make are marked "picked, not confirmed" in each step and listed under RISKS.
 
-Paths are relative to `/Users/kimba/Projects/affine-ui/.claude/worktrees/loop-headless-kit`. Today's counts: 55 static checks; browser checks: Chromium 161, Firefox 160, WebKit 160.
+Paths are relative to the loop's worktree. Today's counts: 55 static checks; browser checks: Chromium 161, Firefox 160, WebKit 160.
 
 ```
 STEPS
