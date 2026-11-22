@@ -6,7 +6,7 @@
  * The element creates its title (data-part="heading") from the attribute.
  * The gap between two groups belongs to what holds them (ui-stack gap="surface", or a card).
  */
-import { UIElement, define } from '../../core/index.js';
+import { UIElement } from '../../core/index.js';
 
 export class UIFieldGroup extends UIElement {
   static role = 'group';
@@ -27,4 +27,3 @@ export class UIFieldGroup extends UIElement {
     });
   }
 }
-define('ui-field-group', UIFieldGroup);

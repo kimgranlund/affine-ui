@@ -19,7 +19,7 @@ lib.mjs     how the generated files are made; build and check share it, so they 
 What `check` covers, in order:
 
 1. **tokens**: the registry lists every group; each manifest's constants, defaults and formulas equal its stylesheet; `tokens.css` is current.
-2. **kit**: the registry lists every component; each manifest's tag equals its class and its tokens and colours equal its stylesheet; no shadow root, slot or token in a class; no `px` literal above 2; the signals tests.
+2. **kit**: the registry lists every component; each manifest's tag equals its class, its define file defines it, and its tokens and colours equal its stylesheet; no shadow root, slot or token in a class; no `px` literal above 2; the signals tests.
 3. **generated**: `kit/kit.css`, `kit/dist` and `jig/dist` equal a fresh build.
 4. **agents**: `.claude/agents` holds planner, builder and reviewer; each has front matter, the right tools (planner and reviewer cannot edit) and a report block; the reviewer is pinned to a model other than the builder's; the build-loop skill names all three; every file and `npm run` script they name exists.
 5. **entry files**: every `CLAUDE.md`, agent and skill file is inside the budget the root `CLAUDE.md` states (non-blank lines per file, words per line).

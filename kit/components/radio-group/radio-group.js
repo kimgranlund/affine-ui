@@ -4,7 +4,7 @@
  * The provider pattern between siblings: the group holds the value and provides it; each radio consumes it
  * and asks the group to select. Neither imports the other's class, and a radio can sit at any depth.
  */
-import { UIFormElement, define, signal, createContext } from '../../core/index.js';
+import { UIFormElement, signal, createContext } from '../../core/index.js';
 import { commit } from '../shared.js';
 
 /**
@@ -54,4 +54,3 @@ export class UIRadioGroup extends UIFormElement {
     });
   }
 }
-define('ui-radio-group', UIRadioGroup);

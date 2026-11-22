@@ -7,7 +7,7 @@
  * With no name, or a name that cannot be loaded, it draws nothing and leaves its children alone, so an author
  * can put their own svg inside.
  */
-import { UIElement, define, signal } from '../../core/index.js';
+import { UIElement, signal } from '../../core/index.js';
 
 /** @type {import('../../core/signals.js').Signal<Record<string, string>>} */
 const registry = signal({});
@@ -65,4 +65,3 @@ export class UIIcon extends UIElement {
     });
   }
 }
-define('ui-icon', UIIcon);

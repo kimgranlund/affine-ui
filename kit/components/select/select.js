@@ -37,7 +37,7 @@
  * disconnect: the timer is stopped each time); the same character again steps through the options that start with it.
  * Focus leaving the select closes the list. The list scrolls itself, never the page, to show the active option.
  */
-import { UIFormElement, define, signal, untracked, createContext } from '../../core/index.js';
+import { UIFormElement, signal, untracked, createContext } from '../../core/index.js';
 import { commit, tabStop, place, anchored } from '../shared.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
 
@@ -500,4 +500,3 @@ export class UISelect extends UIFormElement {
     this.effect(() => { if (this.isDisabled) untracked(() => this.#forget()); });
   }
 }
-define('ui-select', UISelect);

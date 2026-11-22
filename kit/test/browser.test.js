@@ -1557,8 +1557,8 @@ await test('ui-select: options defined after the select are read as they will be
   stage.append(frame);
   await new Promise((r) => frame.addEventListener('load', r, { once: true }));
   const win = frame.contentWindow, doc = frame.contentDocument;
-  const load = (name) => new Promise((resolve, reject) => { const sc = doc.createElement('script'); sc.type = 'module'; sc.src = url(`../components/${name}/${name}.js`); sc.onload = resolve; sc.onerror = reject; doc.head.append(sc); });
-  await load('select');
+  const load = (file) => new Promise((resolve, reject) => { const sc = doc.createElement('script'); sc.type = 'module'; sc.src = url(`../components/${file}`); sc.onload = resolve; sc.onerror = reject; doc.head.append(sc); });
+  await load('select/select.define.js');
   await win.customElements.whenDefined('ui-select');
   await wait(100);
   const a = doc.getElementById('a'), late = doc.getElementById('late'), shown = () => a.querySelector('[data-part="value"]').textContent;
@@ -1569,13 +1569,36 @@ await test('ui-select: options defined after the select are read as they will be
   eq([a.value, shown()], ['q', 'Three'], 'a value property written on an option that is not defined yet is read');
   a.value = 'Two'; await wait(50);
   eq([a.value, shown()], ['Two', 'Two'], 'and a text value is found');
-  await load('option');
+  await load('option/option.define.js');
   await win.customElements.whenDefined('ui-option');
   await wait(100);
   const options = [...a.querySelectorAll('ui-option')];
   eq([options.map((o) => o.value), options.map((o) => o.matches(':state(selected)')), options.map((o) => o.disabled), late.getAttribute('value'), a.value, shown(), Object.fromEntries(new win.FormData(f))], [['x', 'Two', 'q'], [false, true, false], [true, false, false], 'q', 'Two', 'Two', { a: 'Two' }], 'defined: the same values, the same choice, the property is now an attribute, the chosen option is selected');
   a.value = 'q'; await wait(50);
   eq([a.value, shown(), options.map((o) => o.matches(':state(selected)'))], ['q', 'Three', [false, false, true]], 'and it can be picked by value');
+  frame.remove();
+});
+
+await test('importing a class file registers nothing; a define file registers only its own tag', async () => {
+  // A fresh frame: one page defines a tag once. The ids are the registry's, in its order.
+  const ids = ['icon', 'button', 'field', 'field-group', 'input', 'select', 'option', 'number', 'textarea', 'slider', 'checkbox', 'switch', 'radio-group', 'radio', 'stack', 'card', 'join', 'tier'];
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
+  frame.srcdoc = '<!doctype html><body></body>';
+  stage.append(frame);
+  await new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  const win = frame.contentWindow;
+  const load = (file) => win.eval(`import(${JSON.stringify(new URL('../components/' + file, import.meta.url).href)})`);
+  const defined = () => ids.filter((id) => win.customElements.get('ui-' + id));
+  eq(ids.length, 18, 'first: all 18 components are listed');
+  for (const id of ids) await load(id + '/' + id + '.js');
+  eq(defined(), [], 'all 18 class files loaded: no tag is defined');
+  const loaded = [];
+  for (const id of ids) {
+    await load(id + '/' + id + '.define.js');
+    loaded.push(id);
+    eq(defined(), loaded, id + '.define.js defines ui-' + id + ' and no other tag');
+  }
   frame.remove();
 });
 

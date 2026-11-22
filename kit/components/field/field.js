@@ -12,7 +12,7 @@
  * layout puts the label above the control (stacked), beside it (inline) or out of sight (hidden: it still names
  * the control). Left at auto, a field takes the layout of the ui-field-group around it; field.css does that.
  */
-import { UIElement, define, signal } from '../../core/index.js';
+import { UIElement, signal } from '../../core/index.js';
 
 const CONTROL = 'input:not([type="hidden"]), select, textarea';
 const NATIVE = 'input, select, textarea';
@@ -149,4 +149,3 @@ export class UIField extends UIElement {
     });
   }
 }
-define('ui-field', UIField);

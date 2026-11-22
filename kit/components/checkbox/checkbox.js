@@ -4,7 +4,6 @@
  * The mark is F + 2 and sits in a slot-sized box, so its label lines up with text after an icon.
  * The element creates the mark (data-part="mark") before the label the author wrote.
  */
-import { define } from '../../core/index.js';
 import { UIToggleElement } from '../toggle/toggle.js';
 import { CHECK } from '../icon/marks.js';
 
@@ -18,4 +17,3 @@ export class UICheckbox extends UIToggleElement {
     if (!mark.firstChild) mark.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CHECK}"></path></svg>`;
   }
 }
-define('ui-checkbox', UICheckbox);

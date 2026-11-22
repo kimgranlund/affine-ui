@@ -18,7 +18,6 @@
  * The stylesheet reads the element's states (:state(disabled), :state(user-invalid), :state(empty)); this class
  * moves the focus to the text on a press elsewhere in the box.
  */
-import { define } from '../../core/index.js';
 import { UITextElement } from '../text/text.js';
 
 const round = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
@@ -109,4 +108,3 @@ export class UINumber extends UITextElement {
     });
   }
 }
-define('ui-number', UINumber);

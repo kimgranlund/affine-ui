@@ -10,7 +10,8 @@ core/element.js      UIElement, define: props, parts, effects, listeners, behavi
 core/form.js         UIFormElement
 components/registry.ts            every component
 components/index.js               every component, defined
-components/<id>/<id>.js           the class
+components/<id>/<id>.js           the class: importing it registers nothing
+components/<id>/<id>.define.js    registers it
 components/<id>/<id>.css          its look: plain CSS on the tag, in the cascade layer `kit`
 components/<id>/<id>.manifest.ts  its contract, typed by manifest.ts (kit/manifest.ts)
 components/toggle/                UIToggleElement and toggle.css, shared by checkbox and switch (not an element)
@@ -43,8 +44,8 @@ Each `core/` file starts with a comment that documents its whole surface. Read t
 
 1. Pick the base: `UITextElement` for typed text, `UIToggleElement` for a checked control, `UIFormElement` if the element itself holds a form value or is a button, else `UIElement`.
 2. Copy the nearest folder: `checkbox/` for a control with a created mark, `input/` for typed text (`text/text.css` selects by tag: add the new tag to it, or the text part gets no `white-space` and no placeholder), `slider/` for a control that draws its own parts, `select/` for a popup list, `card/` for a container, `radio-group/` with `radio/` for a provider and its consumers, `stack/` for CSS only.
-3. Write `<id>/<id>.js` (end with `define('ui-<id>', UIName)`), `<id>/<id>.css` and `<id>/<id>.manifest.ts`. List every prop, inherited ones included.
-4. Add it to `components/registry.ts` and `components/index.js`.
+3. Write `<id>/<id>.js` (the class, which registers nothing), `<id>/<id>.define.js`, `<id>/<id>.css` and `<id>/<id>.manifest.ts`. List every prop, inherited ones included.
+4. Add it to `components/registry.ts` and `components/index.js` (its define file and its exports).
 5. Add a test to `test/browser.test.js` that mounts it in a real `<form>` or scope and measures it. Type, press and drag through `drive(...)`: a synthetic event is untrusted. The suite cancels `invalid`.
 6. `npm run build && npm run check`.
 
