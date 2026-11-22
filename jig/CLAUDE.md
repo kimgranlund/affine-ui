@@ -3,16 +3,16 @@
 A live panel that tunes the system's constants against the real components, and hands back a change set.
 
 ```
-jig.src.html     SOURCE. Markup, styles and script, with four placeholders the build fills.
+jig.src.html     SOURCE. Markup, styles and script, with seven marks the build fills.
 dist/jig.html    GENERATED single file: this is what gets published. Never edit.
 ```
 
-The build (`scripts/build.mjs`) fills:
+The build (`scripts/build.mjs`) fills these, four rows for seven marks:
 
 | Placeholder | With |
 |---|---|
 | `/*TOKENS:host*/` | The geometry groups from `tokens/`, scoped to `.host`. The dials write inline styles on `.host`, which override these. |
-| `/*TOKENS:panel*/` | The same tokens scoped to `.jig`, so the panel is built from the system but the dials never move it. |
+| `/*TOKENS:panel*/` | The same tokens scoped to `.jig, .tool`, so the panel is built from the system but the dials never move it. |
 | `/*KIT*/`, `/*KITCSS*/` | `kit/dist/affine-ui.min.js` and `kit/kit.css` |
 | `__TOKENS_SHA__`, `__VERSION__`, `/*HOMES*/{}` | The hash of the host tokens, the package version, and which file declares each constant |
 
@@ -46,6 +46,6 @@ The contract the page must keep (a checker depends on it):
 - `data-jig="system"` on the panel, `data-jig-canvas` on the canvas, `data-jig-constant="<path>"` on each constant's control.
 - `window.jig.changeSet()` is valid at all times and has no changes at load.
 - `window.jig.importSet(text)` returns refusal reasons, and applies nothing when it refuses.
-- `data-jig-constant` sits on the native input inside each constant's `ui-number`: the input is the control, with the spinbutton role and its value range.
+- `data-jig-constant` sits on each constant's `ui-number` element: focusing it focuses its spinbutton, and its `value` is the number.
 
-Still plain markup in the canvas: the sidebar's nav rows, the tabs and the type specimens. The kit has no component for them yet.
+Still native or plain markup: the sidebar's nav rows and type specimens; the menu, tab, "View N pixel text" and Solve Apply buttons; the `<output>` read-outs; `<label for>`; and two `<details>` ("Current change set", "Fine tuning"). The kit has no component for them yet.

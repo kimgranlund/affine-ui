@@ -178,11 +178,13 @@ body.jig-off .jig-top { justify-content: center; }
 .ctx > label, .ctx > .cl { font-weight: 500; }
 .ctx output { font-family: var(--mono); font-size: var(--text-label); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ctx .wide { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: var(--gutter); min-width: 0; }
-/* The panel's controls are the kit's components, sized by the panel's own frozen tokens. Only the native select is styled here. */
-.jig ui-slider, .jig ui-textarea, .tool ui-textarea { display: block; width: 100%; }
+/* The panel's controls are the kit's components, sized by the panel's own frozen tokens. */
+.jig ui-slider { display: block; width: 100%; }
+/* ui-textarea keeps the kit's display (a column its text part fills): only its width is the panel's. */
+.jig ui-textarea, .tool ui-textarea { width: 100%; }
 .jig ui-number, .jig ui-input { width: 100%; }
 .jig ui-button { flex: none; }
-.jig select { width: 100%; height: var(--control-height); padding: 0 var(--text-pad); border: var(--border) solid var(--edge); border-radius: var(--control-radius); background: var(--paper); color: var(--ink); font: inherit; min-width: 0; }
+.jig ui-select { width: 100%; min-width: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* One field per constant: name, slider, value box, with its hint one field gap below. Fields sit one group gap apart. */
@@ -325,7 +327,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   <div class="group">
     <h2>View <span class="mono" style="text-transform:none;letter-spacing:0">(changes nothing)</span></h2>
     <div class="ctx">
-      <label for="c-f">Font size</label><ui-slider><input data-part="input" type="range" id="c-f" min="10" max="24" step="1" value="14" aria-label="Font size"></ui-slider><output id="o-f" for="c-f"></output>
+      <label for="c-f">Font size</label><ui-slider id="c-f" min="10" max="24" step="1" value="14" aria-label="Font size"></ui-slider><output id="o-f" for="c-f"></output>
       <span class="cl" id="cl-lead">Leading</span>
       <span class="wide" role="group" aria-labelledby="cl-lead" id="c-lead">
         <ui-button data-v="sm">icon-sm</ui-button><ui-button data-v="md">icon-md</ui-button><ui-button data-v="lg">icon-lg</ui-button>
@@ -336,8 +338,8 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       </span>
       <span class="cl" id="cl-bands">Bands</span>
       <span class="wide"><ui-button id="c-bands" aria-pressed="false">Show margins &amp; gutters</ui-button></span>
-      <label for="c-label">Label</label><span class="wide"><ui-input><input data-part="input" id="c-label" value="Alerts" aria-label="Label" autocomplete="off"></ui-input></span>
-      <label for="c-zoom">Zoom</label><ui-slider><input data-part="input" type="range" id="c-zoom" min="2" max="8" step="0.5" value="5" aria-label="Zoom"></ui-slider><output id="o-zoom" for="c-zoom"></output>
+      <label for="c-label">Label</label><span class="wide"><ui-input id="c-label" value="Alerts" aria-label="Label"></ui-input></span>
+      <label for="c-zoom">Zoom</label><ui-slider id="c-zoom" min="2" max="8" step="0.5" value="5" aria-label="Zoom"></ui-slider><output id="o-zoom" for="c-zoom"></output>
     </div>
   </div>
 
@@ -362,8 +364,8 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     <h2>Solve</h2>
     <p>Pick a value. The list shows which constants drive it. Type what it should be at this view to get the one change that hits it.</p>
     <div class="solve">
-      <select id="s-target" aria-label="Value to solve for"></select>
-      <ui-number unit="px"><input data-part="input" id="s-value" aria-label="Target" placeholder="target"></ui-number>
+      <ui-select id="s-target" aria-label="Value to solve for"><div data-part="list"></div></ui-select>
+      <ui-number unit="px" id="s-value" aria-label="Target" placeholder="target"></ui-number>
     </div>
     <ul class="solve-out" id="s-out"></ul>
   </div>
@@ -385,7 +387,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
   <div class="group">
     <h2>Why</h2>
-    <ui-textarea><textarea data-part="input" id="note" rows="2" spellcheck="false" placeholder="The reason for this change. It travels with the change set." aria-label="Reason for the change"></textarea></ui-textarea>
+    <ui-textarea id="note" rows="2" spellcheck="false" placeholder="The reason for this change. It travels with the change set." aria-label="Reason for the change"></ui-textarea>
     <div class="summary" id="summary" aria-live="polite"></div>
     <div class="bar">
       <span class="menu-wrap">
@@ -400,7 +402,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     </div>
     <div class="status" id="status" role="status"></div>
     <div class="imp" id="imp" hidden>
-      <ui-textarea mono><textarea data-part="input" id="imp-text" rows="5" spellcheck="false" aria-label="Change set to import" placeholder="Paste a change set as JSON, or a prompt that contains one."></textarea></ui-textarea>
+      <ui-textarea mono id="imp-text" rows="5" spellcheck="false" aria-label="Change set to import" placeholder="Paste a change set as JSON, or a prompt that contains one."></ui-textarea>
       <ul id="imp-errs"></ul>
       <div class="bar"><ui-button id="imp-apply" variant="primary">Apply</ui-button><ui-button id="imp-cancel">Cancel</ui-button></div>
     </div>
@@ -538,9 +540,9 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     var name = Object.keys(ICONS).filter(function (k) { return ICONS[k] === path; })[0];
     return '<ui-icon name="' + name + '" size="' + size + '"></ui-icon>';
   }
-  /* A ui-input: what comes before the native input, the input the page writes, and what comes after it. */
+  /* A ui-input: what comes before the text, the text part (written here only when something follows it, else the element makes it), and what comes after. */
   function field(id, type, label, attrs, start, end) {
-    return '<ui-input id="' + id + '">' + (start || "") + '<input data-part="input" type="' + type + '" aria-label="' + label + '" autocomplete="off"' + (attrs ? " " + attrs : "") + ">" + (end || "") + "</ui-input>";
+    return '<ui-input id="' + id + '" type="' + type + '" aria-label="' + label + '"' + (attrs ? " " + attrs : "") + ">" + (start || "") + (end ? '<span data-part="text"></span>' + end : "") + "</ui-input>";
   }
 
   /* ---- the canvas: the host's own markup, built once ---- */
@@ -692,7 +694,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       }).join("") + "</tbody></table></div></section>" +
     '<section><h3>Check a table</h3>' +
     '<p class="lede">Paste a table that has a font size column named F. Every other column is fitted to a line, and rows that fall off it are listed.</p>' +
-    '<div class="tool"><ui-textarea mono><textarea data-part="input" rows="9" id="lint-in" spellcheck="false" aria-label="Table to check"></textarea></ui-textarea></div>' +
+    '<div class="tool"><ui-textarea mono rows="9" id="lint-in" spellcheck="false" aria-label="Table to check"></ui-textarea></div>' +
     '<div class="bar tool" style="margin-top:15px"><ui-button id="lint-go">Fit lines</ui-button></div>' +
     '<ul class="checks tool" id="lint-out" style="margin-top:15px"></ul></section>' +
     "</div>" +
@@ -986,18 +988,16 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     var el = document.createElement("div"); el.className = "k" + (withRange ? "" : " norange");
     var name = k.name || k.label;
     el.innerHTML = '<label for="' + id + '" title="Drag to scrub">' + k.label + "</label>" +
-      (withRange ? '<ui-slider><input data-part="input" type="range" id="' + id + '-range" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" aria-label="' + name + ' slider"></ui-slider>' : "") +
-      /* The number is the page's own native input: ui-number gives it the spinbutton role and its value range. */
-      '<ui-number class="num" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" unit="' + (k.unitLabel || "") + '"><input data-part="input" id="' + id + '" aria-label="' + name + '"></ui-number>' +
+      (withRange ? '<ui-slider id="' + id + '-range" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" aria-label="' + name + ' slider"></ui-slider>' : "") +
+      /* The number is the element itself: its id is what the label points at, and its text part is the spinbutton. */
+      '<ui-number class="num" id="' + id + '" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" unit="' + (k.unitLabel || "") + '" aria-label="' + name + '"></ui-number>' +
       (k.hint ? '<div class="hint">' + k.hint + "</div>" : "") +
       '<div class="was" hidden><span></span><ui-button aria-label="Reset ' + name + '">Reset</ui-button></div>';
     parent.appendChild(el);
     return { el: el, label: el.querySelector("label"), input: el.querySelector(".num"), range: el.querySelector("ui-slider"), was: el.querySelector(".was"), text: el.querySelector(".was span"), reset: el.querySelector(".was ui-button") };
   }
-  /* A script write to a range input fires no event: tell its ui-slider, which draws the track. */
-  function fill(el) { var slider = el.update ? el : el.closest("ui-slider"); if (slider) slider.update(); }
-  /* input is a ui-number: its value property writes the native input inside and keeps aria-valuenow in step. */
-  function show(input, v) { var s = String(v); if (input.value !== s && document.activeElement !== input.input) input.value = s; else if (input.value !== s && parseFloat(input.value) !== v) input.value = s; }
+  /* input is a ui-number: its value property is the text it shows. While the user types in it, a value that already means v is left as typed. */
+  function show(input, v) { var s = String(v); if (input.value !== s && !input.contains(document.activeElement)) input.value = s; else if (input.value !== s && parseFloat(input.value) !== v) input.value = s; }
 
   var rows = {}, reads = {}, lineEls = {}, orow, reason, groupEl = {};
   GROUPS.forEach(function (g) {
@@ -1010,7 +1010,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   });
   CONSTANTS.forEach(function (k) {
     var r = rows[k.path] = row(groupEl[k.group], "k" + k.path.replace(/\//g, "-"), k, true);
-    r.input.input.setAttribute("data-jig-constant", k.path);
+    r.input.setAttribute("data-jig-constant", k.path);
     spin(r, k, function () { return values[k.path]; }, function (v, dir) { setConstant(k.path, v, dir); });
     r.reset.addEventListener("click", function () { setConstant(k.path, base[k.path]); r.input.focus(); });
   });
@@ -1025,12 +1025,12 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     var k = { label: d.label, hint: d.formula + " · pin to override", min: d.min, max: d.max, step: 1 };
     orow = row($("derived"), "o" + d.target.replace(/^--/, "-"), k, false);
     reason = document.createElement("ui-input"); reason.className = "reason"; reason.hidden = true;
-    reason.innerHTML = '<input data-part="input" placeholder="Why this one differs" aria-label="Reason for the ' + d.label + ' override">';
+    reason.setAttribute("placeholder", "Why this one differs"); reason.setAttribute("aria-label", "Reason for the " + d.label + " override");
     orow.el.appendChild(reason);
     spin(orow, k, function () { return overrides[d.target] ? overrides[d.target].to : deriveWith(values)[d.target]; },
       function (v) { remember(); overrides[d.target] = { to: v, at: at(), reason: overrides[d.target] ? overrides[d.target].reason : "" }; update(); });
     orow.reset.addEventListener("click", function () { remember(); delete overrides[d.target]; update(); orow.input.focus(); });
-    reason.addEventListener("input", function () { if (overrides[d.target]) { overrides[d.target].reason = reason.input.value; refreshJson(); } });
+    reason.addEventListener("input", function () { if (overrides[d.target]) { overrides[d.target].reason = reason.value; refreshJson(); } });
     orow.target = d.target;
   });
 
@@ -1128,7 +1128,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     var snap = snapshot(), set = changeSet(snap), pinned = {}, shown = showBase ? snap.baseDv : snap.dv;
     set.overrides.forEach(function (o) { pinned[o.target] = o; });
 
-    $("c-f").value = ctx.baseSize; $("o-f").textContent = ctx.baseSize + "px"; fill($("c-f"));
+    $("c-f").value = ctx.baseSize; $("o-f").textContent = ctx.baseSize + "px";
     var tierText = ctx.baseSize + ({ product: 0, content: values["/tier/content-text"], brand: values["/tier/brand-text"] })[ctx.tier];
     Array.prototype.forEach.call(document.querySelectorAll("[data-tierpick]"), function (g) {
       Array.prototype.forEach.call(g.querySelectorAll("ui-button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === ctx.tier)); });
@@ -1136,8 +1136,8 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     });
     $("type-tier").className = "tierwrap scope tier-" + ctx.tier;
     ["product", "content", "brand"].forEach(function (id) { $("tier-fig-" + id).hidden = id !== ctx.tier; });
-    $("c-zoom").value = ctx.zoom; $("o-zoom").textContent = ctx.zoom + "×"; fill($("c-zoom"));
-    if ($("c-label").value !== ctx.label && document.activeElement !== $("c-label")) $("c-label").value = ctx.label;
+    $("c-zoom").value = ctx.zoom; $("o-zoom").textContent = ctx.zoom + "×";
+    if ($("c-label").value !== ctx.label && !$("c-label").contains(document.activeElement)) $("c-label").value = ctx.label;
     pressed("c-lead", ctx.leading); pressed("c-trail", ctx.trailing);
     var LL = lines(showBase ? base : values);
     $("show-base").setAttribute("aria-pressed", String(showBase));
@@ -1147,7 +1147,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
     CONSTANTS.forEach(function (k) {
       var r = rows[k.path], changed = values[k.path] !== base[k.path];
-      show(r.input, values[k.path]); r.range.value = values[k.path]; fill(r.range);
+      show(r.input, values[k.path]); r.range.value = values[k.path];
       r.was.hidden = !changed; r.text.textContent = "was " + base[k.path] + ", now " + values[k.path];
     });
     DERIVED.forEach(function (d) {
@@ -1157,7 +1157,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       var o = pinned[d.target];
       show(orow.input, o ? o.to : snap.dv[d.target]); orow.was.hidden = !o; reason.hidden = !o;
       orow.text.textContent = o ? "formula " + o.from + ", pinned " + o.to : "";
-      var why = o ? overrides[d.target].reason : ""; if (reason.input.value !== why) reason.input.value = why;
+      var why = o ? overrides[d.target].reason : ""; if (reason.value !== why) reason.value = why;
     });
 
     /* canvas */
@@ -1225,7 +1225,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   $("show-base").addEventListener("click", function () { showBase = !showBase; update(); });
   document.addEventListener("keydown", function (e) {
     if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
-    var t = e.target, typing = t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && t.type === "text" && !t.classList.contains("num")));
+    var t = e.target, typing = t && t.closest && t.closest('ui-input > [data-part="text"], ui-textarea > [data-part="text"]');
     if (typing) return;
     e.preventDefault(); if (e.shiftKey) travel(future, past); else travel(past, future);
   });
@@ -1294,7 +1294,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
   /* ---- solve: each value is linear in each constant, so one step of measurement gives the exact answer ---- */
   var solveTargets = DERIVED.filter(function (d) { return !d.expr; });
-  $("s-target").innerHTML = solveTargets.map(function (d) { return '<option value="' + d.target + '">' + d.label + "</option>"; }).join("");
+  $("s-target").querySelector('[data-part="list"]').innerHTML = solveTargets.map(function (d) { return '<ui-option value="' + d.target + '">' + esc(d.label) + "</ui-option>"; }).join("");
   $("s-target").value = "--control-height";
   function solve() {
     var target = $("s-target").value, raw = $("s-value").value.trim(), goal = parseFloat(raw), wants = raw !== "" && isFinite(goal);

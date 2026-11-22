@@ -23,8 +23,25 @@ What `check` covers, in order:
 3. **generated**: `kit/kit.css`, `kit/dist` and `jig/dist` equal a fresh build.
 4. **agents**: `.claude/agents` holds planner, builder and reviewer; each has front matter, the right tools (planner and reviewer cannot edit) and a report block; the reviewer is pinned to a model other than the builder's; the build-loop skill names all three; every file and `npm run` script they name exists.
 5. **entry files**: every `CLAUDE.md`, agent and skill file is inside the budget the root `CLAUDE.md` states (non-blank lines per file, words per line).
-6. **browser** (each engine Playwright has): the kit suite; every manifest's props and defaults against the live class; the demo loads with no error, each `ui-select` on it is named and one control tall; the jig loads, makes one change on ArrowUp, refuses a foreign base, resolves its tokens on every scope, and has no failing rule at 10, 14 and 22px.
-7. **icons** (same engines): the demo loads each icon once, by name, from the pinned Phosphor source, and the jig asks the network for none. The check answers those requests itself and never reaches the network.
+6. **browser** (each engine Playwright has; the icon lines print here too, under no header of their own): the kit suite, every manifest's props and defaults against the live class, then the demo and the jig.
+   The demo loads with no error, each of its `ui-select` is named and one control tall, and it loads each icon once, by name, from the pinned Phosphor source. The check answers icon requests itself and never reaches the network.
+   The jig loads with no error, asks the network for no icon, has its markers, and keeps `data-jig-constant` on `ui-number`.
+   It starts with an empty change set and a stamped base hash, makes one change on ArrowUp, and refuses a foreign base.
+   It resolves its tokens on every scope, has a canvas button 30px tall at 14px text, and has no failing rule at 10, 14 and 22px.
+   It undoes typed text before a dial. The Solve target is a `ui-select`: its list opens in the viewport at the select, one panel `--margin` below or above it (read from a probe, not a literal), with rows one control tall.
+   A pick re-solves and leaves the change count and the history as they were: Redo still brings back the change undone before it. Tab from the open list ends with focus in the `ui-number` beside it.
+   Real mouse drags move the jig's font-size, zoom and constant sliders and the demo's size slider, and the scope, read-outs and context follow. A constant's slider and number box follow each other and the change set records it, by drag and by key; an imported context and a size row write back to the sliders.
+   On the demo and the jig, from the registry: no `input`, `select` or `textarea` sits inside a kit control at any depth; a page's own may sit only in layout-only elements (`ui-field`, `ui-stack`, `ui-card`…).
+   The only native element a kit component makes is `ui-button`'s hidden submit; a part a component made (`data-created`) may be no other native control, wherever it sits; any other is the page's, in a layout-only element. A line that inspects no `ui-*` fails.
+   Every `ui-input`, `ui-number`, `ui-textarea`, `ui-slider` and `ui-select` exposes one named textbox, spinbutton, slider or combobox. A name that comes only from `title` fails. Chromium reads a slider's and a select's role from the browser's accessibility tree; Firefox and WebKit give a page driver none, so the element is read there.
+   A mouse press 4px above the bottom edge of the first jig `ui-textarea` that is visible and not in an off-screen panel (it may need scrolling to) has focus in its text part while the button is held and after; it fails, with a message, when the jig has none, or none on screen.
+   Undo with a dial focused fails with a message, not a crash, if no `data-jig-constant` exists. Each slider line's failure says what it expected and what to look at.
+   The size table line clicks the Sizes tab, then a row's button, with real clicks.
+   The kit suite has a hard bound of 60s per engine (a normal run takes 7 to 9s, measured on a busy machine). It covers goto, the wait and every call on the suite page: hung before load, in a test or after, past it is `FAIL <engine>: kit suite timed out`, the browser is closed (the close is bounded too), the other engines run, exit 1.
+   The demo and the jig share a bound of 180s per engine: `FAIL <engine>: the demo and the jig timed out`.
+   A call that throws in either part (a demo that never loads fails `goto` at 30s) is one `FAIL <engine>: kit suite failed: ...` or `the demo and the jig failed: ...`, with the error's first line; `bounded` catches every call not caught where it is made, the browser is closed and the other engines run.
+   The kit part's own `goto`, wait and `jsonValue` are caught where they are made: a throw there is not one `kit suite failed` line: it prints a `kit suite finished` FAIL and then others, and the error's text can be lost.
+   The kit suite page has `window.drive(steps)`: trusted `{type}`, `{press}`, `{down|move|up|click: [x, y]}` and `{release: true}`, which lets up a button still held; the suite sends it before each test. Only Chromium has one extra line (a removed `ui-field` is collected): only it lets `check` force a garbage collection.
 
 Read every line: `skip` means an engine was not installed, so that engine is unverified.
 

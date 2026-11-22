@@ -8,7 +8,7 @@
  * form.checkValidity() see it. A subclass overrides up to three small methods:
  *
  *   formValue()   what the form submits: a string, a File, FormData, or null for nothing. Default: this.value.
- *   validity()    why the value is not valid, or null. Default: required and empty.
+ *   problem()     why the value is not valid, or null. Default: required and empty.
  *   restore(v)    put back a value the browser kept across a navigation. Default: this.value = v.
  *
  * States for styling: :state(disabled), :state(invalid), :state(user-invalid) (invalid, and the user has been told).

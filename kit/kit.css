@@ -74,60 +74,94 @@
   ui-field-group > [data-part="heading"] { display: block; font-size: var(--text-label); line-height: var(--line-label); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-muted); }
 }
 
-/* <ui-input>: the box around a native input: a button's anatomy, icon boxes one margin from the edge, text two.
+/* The text part of a single-line text control (UITextElement): what every such element shares. Colours and
+   geometry belong to each element's own stylesheet, so this file reads no token.
+   Source of this look. Reaches the page through kit/kit.css, which is generated. */
+
+/* ui-textarea: the part is a block of wrapped lines (pre-wrap keeps spaces and each "\n"), and the element scrolls, not the part.
+   The element is a column and the part grows to fill it, so a press anywhere below the last line lands on the text, which the browser handles. */
+/* white-space keeps spaces as typed (the browser would insert a no-break space otherwise). The part scrolls
+   inside its box to keep the caret in view; hidden overflow draws no scrollbar and still scrolls. */
+@layer kit {
+  ui-input > [data-part="text"], ui-number > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0; overflow: hidden; white-space: pre;
+    background: transparent; color: inherit; font: inherit; cursor: text; }
+  ui-textarea > [data-part="text"] { box-sizing: border-box; display: block; flex: 1 0 auto; margin: 0; border: 0; outline: 0; white-space: pre-wrap; overflow-wrap: break-word;
+    background: transparent; color: inherit; font: inherit; cursor: text; }
+  ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before { content: attr(data-placeholder) / ""; pointer-events: none; }
+}
+
+/* <ui-input>: a text control and its box: a button's anatomy, icon boxes one margin from the edge, text two.
    Source of this component's look. Contract: input.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
 
-/* What is written before the input is at the start, what is written after it at the end. The box pads one
-   margin; the input adds a second where it meets an edge, and a text affix does the same on its outer side. */
+/* What is written before the text part is at the start, what is written after it at the end. The box pads one
+   margin; the text part adds a second where it meets an edge, and a text affix does the same on its outer side.
+   The part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css. */
 @layer kit {
   ui-input { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); min-width: 0; height: var(--control-height); padding-inline: var(--inset);
     border: var(--border) solid var(--color-edge); background: var(--color-paper); color: var(--color-ink); cursor: text;
     border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius)); }
   ui-input[hidden] { display: none !important; }
-  ui-input > [data-part="input"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0;
-    background: transparent; color: inherit; font: inherit; }
-  ui-input > [data-part="input"]:first-child { padding-inline-start: var(--margin); }
-  ui-input > [data-part="input"]:last-child { padding-inline-end: var(--margin); }
-  ui-input > [data-part="input"]::placeholder { color: var(--color-muted); opacity: 1; }
+  ui-input > [data-part="text"]:first-child { padding-inline-start: var(--margin); }
+  ui-input > [data-part="text"]:last-child { padding-inline-end: var(--margin); }
+  ui-input:state(empty) > [data-part="text"]::before { color: var(--color-muted); }
   ui-input > ui-icon { color: var(--color-muted); }
-  ui-input > :is(span, kbd) { white-space: nowrap; font-weight: 500; }
-  ui-input > span:has(~ [data-part="input"]) { padding-inline-start: var(--margin); }
-  ui-input > [data-part="input"] ~ span { padding-inline-end: var(--margin); }
+  ui-input > :is(span, kbd):not([data-part]) { white-space: nowrap; font-weight: 500; }
+  ui-input > span:not([data-part]):has(~ [data-part="text"]) { padding-inline-start: var(--margin); }
+  ui-input > [data-part="text"] ~ span:not([data-part]) { padding-inline-end: var(--margin); }
   ui-input > kbd { box-sizing: border-box; display: inline-flex; align-items: center; height: var(--nested-height); padding-inline: var(--margin); border: var(--border) solid var(--color-line);
     border-radius: var(--nested-radius); background: var(--color-bench); color: var(--color-muted); font: inherit; font-size: var(--text-label); }
-  ui-input > [data-part="input"] ~ ui-switch { margin-inline-end: calc((var(--slot) - var(--mark)) / 2); min-height: 0; }
+  ui-input > [data-part="text"] ~ ui-switch { margin-inline-end: calc((var(--slot) - var(--mark)) / 2); min-height: 0; }
   ui-input:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-input:has(> [data-part="input"]:user-invalid) { border-color: var(--color-bad); }
-  ui-input:has(> [data-part="input"]:disabled) { opacity: 0.45; cursor: default; }
+  ui-input:state(user-invalid) { border-color: var(--color-bad); }
+  ui-input:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
-/* <ui-select>: the box around a native select: the select covers the box, an icon sits under it, a chevron over it.
+/* <ui-select>: the element is the select. A box with an optional icon, the chosen text and a chevron, and a list the author wrote that opens under it.
    Source of this component's look. Contract: select.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
 
-/* Three columns on one row: icon, nothing, chevron. The select spans all three inside the border and pads its text
-   clear of the icon and the chevron; the icon comes first in the markup so the select paints over it. */
+/* Three columns on one row: icon, nothing, chevron. The value part spans all three inside the border and pads its text
+   clear of the icon and the chevron; the icon comes first in the markup so the value paints over it. */
 @layer kit {
   ui-select { box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-width: 0; height: var(--control-height);
-    border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); color: var(--color-ink); }
+    border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); color: var(--color-ink); cursor: pointer; -webkit-user-select: none; user-select: none; }
   ui-select[hidden], ui-select > [hidden] { display: none !important; }
-  ui-select > [data-part="input"] { box-sizing: border-box; grid-column: 1 / -1; grid-row: 1; align-self: stretch; min-width: 0; width: 100%; height: 100%; margin: 0;
-    padding-block: 0; padding-inline: calc(var(--text-edge) - var(--border)) calc(var(--margin) + var(--slot) + var(--gutter) - var(--border));
-    border: 0; outline: 0; border-radius: inherit; appearance: none; background: transparent; color: inherit; font: inherit; cursor: pointer; text-overflow: ellipsis; }
-  ui-select > ui-icon ~ [data-part="input"] { padding-inline-start: calc(var(--margin) + var(--slot) + var(--gutter) - var(--border)); }
+  ui-select > [data-part="value"] { box-sizing: border-box; grid-column: 1 / -1; grid-row: 1; align-self: center; display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    padding-inline: calc(var(--text-edge) - var(--border)) calc(var(--margin) + var(--slot) + var(--gutter) - var(--border)); }
+  ui-select > ui-icon ~ [data-part="value"] { padding-inline-start: calc(var(--margin) + var(--slot) + var(--gutter) - var(--border)); }
   ui-select > ui-icon { grid-column: 1; grid-row: 1; margin-inline-start: var(--inset); color: var(--color-muted); }
   ui-select > [data-part="chevron"] { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: var(--slot); height: var(--slot); margin-inline-end: var(--inset);
     color: var(--color-muted); pointer-events: none; }
   ui-select > [data-part="chevron"] > svg { width: var(--icon-md); height: var(--icon-md); fill: currentColor; }
-  ui-select > [data-part="input"]:has(> option[value=""]:first-child:checked) { color: var(--color-muted); }
-  ui-select > [data-part="input"] > :is(option, optgroup) { color: var(--color-ink); }
-  ui-select:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-select:has(> [data-part="input"]:user-invalid) { border-color: var(--color-bad); }
-  ui-select:has(> [data-part="input"]:disabled) { opacity: 0.45; cursor: default; }
-  ui-select:has(> [data-part="input"]:disabled) > [data-part="input"] { cursor: default; }
+  ui-select:state(placeholder) > [data-part="value"] { color: var(--color-muted); }
+  ui-select:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-select:state(user-invalid) { border-color: var(--color-bad); }
+  ui-select:state(disabled) { opacity: 0.45; cursor: default; }
+
+  /* The list: a popover placed by script (see place() in shared.js). Rows are one control tall; the padding is one margin
+     inside the border, so a row's text, one margin in, lines up with the box's text. It holds at most 8 rows, and less where there is less room. */
+  ui-select > [data-part="list"]:not(:popover-open) { display: none; }
+  ui-select > [data-part="list"] { position: fixed; inset: auto; inset-inline-start: var(--popup-x); top: var(--popup-y); box-sizing: border-box; margin: 0; margin-block-start: var(--margin);
+    padding: var(--inset); width: max-content; min-width: var(--popup-width); max-width: 100vw; max-height: min(calc(8 * var(--control-height) + 2 * var(--margin)), var(--popup-space));
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--inset); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
+    background: var(--color-paper); color: var(--color-ink); cursor: default; }
+}
+
+/* <ui-option>: one row of a ui-select's list, one control tall, its text one margin in.
+   Source of this component's look. Contract: option.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-option { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); height: var(--control-height); padding-inline: var(--margin);
+    border-radius: var(--nested-radius); color: var(--color-ink); white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
+  ui-option[hidden] { display: none !important; }
+  ui-option > ui-icon { flex: none; }
+  ui-option:state(active) { background: var(--color-tint); }
+  ui-option:state(selected) { font-weight: 500; }
+  ui-option:state(disabled) { color: var(--color-muted); cursor: default; }
 }
 
 /* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
-   Source of this component's look. Contract: number.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: number.manifest.ts. Reaches the page through kit/kit.css, which is generated.
+   The text part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css. */
 
 @layer kit {
   ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); min-width: 0; height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
@@ -136,47 +170,48 @@
   ui-number:has(> ui-icon) { padding-inline-start: var(--inset); }
   ui-number > ui-icon { color: var(--color-muted); }
   ui-number > [data-part="unit"] { font-size: var(--text-label); color: var(--color-muted); white-space: nowrap; }
-  ui-number > [data-part="input"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; color: inherit;
-    font: inherit; font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; text-align: right; }
-  ui-number > [data-part="input"]::placeholder { color: var(--color-muted); opacity: 1; }
+  ui-number > [data-part="text"] { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; text-align: right; }
+  ui-number:state(empty) > [data-part="text"]::before { color: var(--color-muted); }
   ui-number:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-number:has(> [data-part="input"]:user-invalid) { border-color: var(--color-bad); }
-  ui-number:has(> [data-part="input"]:disabled) { opacity: 0.45; cursor: default; }
+  ui-number:state(user-invalid) { border-color: var(--color-bad); }
+  ui-number:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
 /* <ui-textarea>: a multi-line control with a one-line control's border, radius and text edge.
-   Source of this component's look. Contract: textarea.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: textarea.manifest.ts. Reaches the page through kit/kit.css, which is generated.
+   The text part's own rules (pre-wrap, the placeholder, no outline) are in ../text/text.css. */
 
+/* --line is one line of text (the body line, or one and a half label sizes for mono); --rows is written by the script.
+   The box is at least two controls tall, and at least rows lines plus padding and border: two and five lines at text size 14, 60 and 110 tall.
+   The text part fills the box (see ../text/text.css), so the height comes from this formula alone. The padding sits on the text part and the border on the element, and so do the focus ring and the vertical resize. */
 @layer kit {
-  ui-textarea { display: block; min-width: 0; }
+  ui-textarea { --line: var(--line-body); box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; overflow: auto; resize: vertical;
+    min-height: max(calc(2 * var(--control-height)), calc(var(--rows, 2) * var(--line) + 2 * var(--inset) + 2 * var(--border)));
+    border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
+    background: var(--color-paper); color: var(--color-ink); line-height: var(--line); cursor: text; }
+  ui-textarea > [data-part="text"] { padding: var(--inset) calc(var(--text-edge) - var(--border)); }
   ui-textarea[hidden] { display: none !important; }
-  ui-textarea > [data-part="input"] { box-sizing: border-box; display: block; width: 100%; min-height: calc(2 * var(--control-height)); margin: 0; resize: vertical;
-    padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
-    background: var(--color-paper); color: var(--color-ink); font: inherit; line-height: var(--line-body); }
-  ui-textarea[mono] > [data-part="input"] { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: var(--text-label); line-height: 1.5; }
-  ui-textarea > [data-part="input"]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-textarea > [data-part="input"]::placeholder { color: var(--color-muted); opacity: 1; }
-  ui-textarea > [data-part="input"]:user-invalid { border-color: var(--color-bad); }
-  ui-textarea > [data-part="input"]:disabled { opacity: 0.45; }
+  ui-textarea[mono] { --line: calc(1.5 * var(--text-label)); font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: var(--text-label); }
+  ui-textarea:state(empty) > [data-part="text"]::before { color: var(--color-muted); }
+  ui-textarea:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-textarea:state(user-invalid) { border-color: var(--color-bad); }
+  ui-textarea:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
-/* <ui-slider>: a native range input drawn as a thick track that breaks around a tall pill thumb.
+/* <ui-slider>: a thick track that breaks around a tall pill thumb, both drawn by the element.
    Source of this component's look. Contract: slider.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
 
-/* --pn is the value as a share of the range; slider.js keeps it on the input. */
+/* --pn is the value as a share of the range; slider.js keeps it on the element. The thumb's centre is at tw/2 + share × (100% − tw). */
 @layer kit {
-  ui-slider { display: inline-block; width: 12em; min-width: 0; vertical-align: middle; }
-  ui-slider[hidden] { display: none !important; }
-  ui-slider > [data-part="input"] { -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; width: 100%; min-width: 0; height: var(--control-height); margin: 0; background: transparent; cursor: pointer;
+  ui-slider { position: relative; box-sizing: border-box; display: inline-block; width: 12em; min-width: 0; height: var(--control-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
     --tw: var(--text-edge); --th: calc(var(--margin) + var(--border));
-    --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw)));
-    --rail: linear-gradient(to right, var(--color-ink) 0, var(--color-ink) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--color-track) calc(var(--at) + var(--tw)), var(--color-track) 100%); }
-  ui-slider > [data-part="input"]::-webkit-slider-runnable-track { height: var(--th); border-radius: calc(var(--th) / 2); background: var(--rail); }
-  ui-slider > [data-part="input"]::-moz-range-track { height: var(--th); border-radius: calc(var(--th) / 2); background: var(--rail); }
-  ui-slider > [data-part="input"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--tw); height: var(--slot); margin-top: calc((var(--th) - var(--slot)) / 2); border: 0; border-radius: var(--margin); background: var(--color-ink); }
-  ui-slider > [data-part="input"]::-moz-range-thumb { width: var(--tw); height: var(--slot); border: 0; border-radius: var(--margin); background: var(--color-ink); }
-  ui-slider > [data-part="input"]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--control-radius); }
-  ui-slider > [data-part="input"]:disabled { opacity: 0.45; cursor: default; }
+    --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw))); }
+  ui-slider[hidden] { display: none !important; }
+  ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--control-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
+    background: linear-gradient(to right, var(--color-ink) 0, var(--color-ink) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--color-track) calc(var(--at) + var(--tw)), var(--color-track) 100%); }
+  ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--control-height) - var(--slot)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--slot); border-radius: var(--margin); background: var(--color-ink); pointer-events: none; }
+  ui-slider:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--control-radius); }
+  ui-slider:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
 /* What <ui-checkbox> and <ui-switch> share: a row of a mark and the label the author wrote, one slot tall.

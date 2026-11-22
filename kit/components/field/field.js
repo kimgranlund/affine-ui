@@ -1,22 +1,44 @@
 // @ts-check
 /**
  * <ui-field label="Work email" help="We only use it to sign you in.">
- *   <ui-input><input data-part="input" name="email" type="email" required></ui-input>
+ *   <ui-input name="email" type="email" required></ui-input>
  * </ui-field>
  * A label, a control and its help text. The element creates the label (data-part="label") and the help
  * (data-part="help") from its attributes, before and after what the author wrote; an author may write either
  * part instead. It wires them to the control inside: the label names it, the help describes it, and while the
  * control is invalid and the user is due to be told, the help shows the control's own message.
- * The control is found by what it is: the first native input, select or textarea inside, or the first
- * ui-checkbox, ui-switch or ui-radio-group.
+ * The control is found by what it is: the first native input (not hidden), select or textarea inside, or the first
+ * form-associated element that is not a ui-button (ui-checkbox, ui-switch, ui-radio-group, a kit text control).
  * layout puts the label above the control (stacked), beside it (inline) or out of sight (hidden: it still names
  * the control). Left at auto, a field takes the layout of the ui-field-group around it; field.css does that.
  */
 import { UIElement, define, signal } from '../../core/index.js';
 
-const CONTROL = 'input:not([type="hidden"]), select, textarea, ui-checkbox, ui-switch, ui-radio-group';
+const CONTROL = 'input:not([type="hidden"]), select, textarea';
 const NATIVE = 'input, select, textarea';
 let serial = 0;
+
+/**
+ * One wait per tag name that is not defined yet, shared by every field that has such a child. A promise from whenDefined cannot be cancelled, so its
+ * reaction closes over the tag name and this map only; the fields are held by WeakRef and a removed field can be collected while the wait is pending.
+ * @type {Map<string, Set<WeakRef<UIField>>>}
+ */
+const pending = new Map();
+
+/** @param {string} tag @param {WeakRef<UIField>} ref */
+function watch(tag, ref) {
+  let fields = pending.get(tag);
+  if (fields) { for (const r of fields) if (!r.deref()) fields.delete(r); fields.add(ref); return; }
+  pending.set(tag, new Set([ref]));
+  customElements.whenDefined(tag).then(() => settle(tag), () => { pending.delete(tag); });
+}
+
+/** The tag is defined: tell each field that is still in a document to look again. @param {string} tag */
+function settle(tag) {
+  const fields = pending.get(tag);
+  pending.delete(tag);
+  for (const ref of fields ?? []) { const field = ref.deref(); if (field?.isConnected) field.recheck(); }
+}
 
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
@@ -30,11 +52,26 @@ export class UIField extends UIElement {
 
   /** Bumped by anything that may have changed the control or its validity. */
   #tick = signal(0);
+  #ref = new WeakRef(this);
   /** @type {WeakMap<Element, string>} What an author's help part said before an error replaced it. */
   #said = new WeakMap();
+  /** @type {WeakMap<Element, string>} The `for` this field last wrote on a label: only a `for` holding that value is the field's to change. */
+  #wrote = new WeakMap();
+  /** @type {{ el: Element, value: string } | null} The control this field gave an aria-labelledby, and what it gave. */
+  #given = null;
 
   /** The control this field belongs to, and not one in a field nested inside it. @returns {any} */
-  get control() { return [...this.querySelectorAll(CONTROL)].find((el) => el.closest(this.localName) === this) ?? null; }
+  get control() {
+    const own = (/** @type {Element} */ el) => el.closest(this.localName) === this;
+    for (const el of this.querySelectorAll('*')) {
+      const face = el.localName.includes('-') && /** @type {any} */ (el.constructor).formAssociated === true && el.localName !== 'ui-button';
+      if ((face || el.matches(CONTROL)) && own(el)) return el;
+    }
+    return null;
+  }
+
+  /** Look for the control again: a tag that was not defined has been. Called by the shared wait, only on a connected field. */
+  recheck() { this.#tick.value++; }
 
   /** @param {Element} el */
   #id(el) { if (!el.id) el.id = `ui-field-${++serial}`; return el.id; }
@@ -56,8 +93,15 @@ export class UIField extends UIElement {
     observer.observe(this, { childList: true, subtree: true });
     this.effect(() => () => observer.disconnect());
 
+    // The undefined elements this connection has waited for, once each. A defined tag can still hold one for a moment (the field connects before its children upgrade)
+    // or for good (the upgrade threw): waiting again and again for the same one would never end.
+    const waited = new WeakSet();
+    // A control is known by its class, so a custom element still waiting for its definition is not found yet: when it is defined and upgraded, look again.
     this.effect(() => {
       this.#tick.value;
+      for (const el of this.querySelectorAll(':not(:defined)')) {
+        if (el.localName.includes('-') && !waited.has(el)) { waited.add(el); watch(el.localName, this.#ref); }
+      }
       const control = this.control;
       const text = self.label;
       const label = text ? this.ensurePart('label') : this.querySelector(':scope > [data-part="label"]');
@@ -76,11 +120,29 @@ export class UIField extends UIElement {
       }
       this.state('invalid', !!error);
 
+      // A control the field named earlier, and no longer finds, loses the aria-labelledby the field gave it.
+      const given = this.#given;
+      if (given && given.el !== control) {
+        if (given.el.getAttribute('aria-labelledby') === given.value) given.el.removeAttribute('aria-labelledby');
+        this.#given = null;
+      }
       if (!control) return;
       if (label && !label.hidden) {
-        if (label instanceof HTMLLabelElement && !label.htmlFor) label.htmlFor = this.#id(control);
+        // The label's for follows the current control, but only a for the field wrote itself: an author's is never touched, wherever it points.
+        if (label instanceof HTMLLabelElement) {
+          const had = label.getAttribute('for');
+          if (had === null || had === this.#wrote.get(label)) {
+            const id = this.#id(control);
+            if (had !== id) label.htmlFor = id;
+            this.#wrote.set(label, id);
+          }
+        }
         // A label element names a native control by itself; a custom one is told who names it.
-        if (!control.matches(NATIVE) && !control.hasAttribute('aria-label') && !control.hasAttribute('aria-labelledby')) put(control, 'aria-labelledby', this.#id(label));
+        if (!control.matches(NATIVE) && !control.hasAttribute('aria-label') && !control.hasAttribute('aria-labelledby')) {
+          const value = this.#id(label);
+          put(control, 'aria-labelledby', value);
+          this.#given = { el: control, value };
+        }
       }
       if (help && !help.hidden) { if (!control.hasAttribute('aria-describedby')) put(control, 'aria-describedby', this.#id(help)); }
       else if (help && control.getAttribute('aria-describedby') === help.id) control.removeAttribute('aria-describedby');
