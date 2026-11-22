@@ -24,6 +24,6 @@
   ui-select > [data-part="list"]:not(:popover-open) { display: none; }
   ui-select > [data-part="list"] { position: fixed; inset: auto; inset-inline-start: var(--popup-x); top: var(--popup-y); box-sizing: border-box; margin: 0; margin-block-start: var(--margin);
     padding: var(--inset); width: max-content; min-width: var(--popup-width); max-width: 100vw; max-height: min(calc(8 * var(--control-height) + 2 * var(--margin)), var(--popup-space));
-    overflow-x: hidden; overflow-y: auto; scroll-padding-block: var(--inset); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--inset); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
     background: var(--color-paper); color: var(--color-ink); cursor: default; }
 }

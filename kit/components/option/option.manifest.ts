@@ -11,7 +11,7 @@ export default defineComponent({
   level: "part",
   summary: "One choice in the list of a ui-select. Selected is whether the select's value equals its own; active is whether the select names it as the active option.",
   props: [
-    { name: "value", type: "string", default: "", note: "What the select's value becomes when this option is picked." },
+    { name: "value", type: "string", default: "", note: "What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value=\"\" for an empty value." },
     { name: "disabled", type: "boolean", default: false, note: "Cannot be picked or made active, and is muted. The first-option rule of the select skips it." },
   ],
   children: [
@@ -28,5 +28,7 @@ export default defineComponent({
   notes: [
     "Write it inside the select's list part, at any depth. It has an id if you gave none: the select's aria-activedescendant names it.",
     "The row is one control tall with its text one margin in, so the list's text lines up with the box's text. The corner is the nested radius. The active row is tinted and the selected row is weight 500.",
+    "With a leading ui-icon the row's text sits after the icon and a gutter (35 at 14px), where a box with an icon has its text at 30: the two do not line up.",
+    "The pointer makes a row active only when it moves: a list that scrolls under a still pointer does not. Exactly one option is selected, the one the select's value names; two options with the same value select the first.",
   ],
 });
