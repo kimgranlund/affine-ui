@@ -34,7 +34,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `demo/` | A page that uses the kit as an app would | `demo/CLAUDE.md` |
 | `scripts/` | build, check, serve | `scripts/CLAUDE.md` |
 | `.claude/` | Three agents (planner, builder, reviewer) and the `build-loop` skill that runs them as a graph | `.claude/CLAUDE.md` |
-| `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each loop run's plan, log and probes) | `docs/loops/README.md` |
+| `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each loop run's plan, log and probes), `manifest-review.md`, `agent-bridge.md` and `context-hygiene.md` (three records to act on) | `docs/loops/README.md` |
 
 To find what exists, read a registry, not the folders:
 
@@ -53,6 +53,7 @@ A manifest is the contract. To use a component or a token, read its manifest, no
 - **Add to the registry** when you add a component or a token group.
 - **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. A fallback is an exact ratio, never truncated digits. See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.
+- **Record a decision of the user's by committing it.** A change that only records it in `docs/` may be committed without asking: add files by path and say so in the report.
 
 ## Learning
 
