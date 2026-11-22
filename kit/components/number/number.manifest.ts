@@ -33,7 +33,7 @@ export default defineComponent({
   events: [
     { name: "step", when: "Before an arrow key or stepBy() changes the value. detail: { direction, value }. Cancel it to take the step over." },
     { name: "input", when: "On each user edit and each applied step, from the element, so event.target.value is the new value." },
-    { name: "change", when: "When the user commits: on blur or Enter, if the value differs from when the box took focus; and after each applied step, as a native number input does (a typed edit made before the step is committed with it, so blur then fires none)." },
+    { name: "change", when: "When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. It also fires after each applied step, as a native number input does (a typed edit made before the step is committed with it, so blur then fires none)." },
     { name: "beforeinput", when: "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit." },
   ],
   states: ["disabled", "invalid", "user-invalid", "empty"],
@@ -47,6 +47,8 @@ export default defineComponent({
     "The element is the form control and has no role of its own; the text part is the spinbutton. aria-label, aria-labelledby, aria-describedby, inputmode, enterkeyhint, autocapitalize, autocorrect and spellcheck written on the element are copied to the part.",
     "A value that is only white space is empty (required fails) and is submitted trimmed; what the user is typing is not rewritten. Something that is not a number is badInput (\"Please enter a number.\"); one outside min and max is rangeUnderflow or rangeOverflow. The form will not submit it.",
     "A step fires the cancelable step event, then input and change, as a native number input does; a typed edit alone commits when the user leaves the box or presses Enter. A press anywhere in the box that is not on a control of its own moves the focus to the text.",
+    "A label element for the element's id, or wrapping it, names the text part (aria-labelledby on the part; a label with no id is given one); an aria-label or aria-labelledby on the element wins. Labels added, removed, re-pointed or renamed later are followed, also after the element moves to another root (a shadow root, say).",
+    "While the control is disabled, by its own disabled or a fieldset's, every element child except the text part is made inert, as a disabled fieldset does its controls: a nested ui-button or ui-switch takes no press, key or Tab and fires nothing, and leaves the accessibility tree. The kit writes inert only on a child that has none, follows children added meanwhile, and removes only its own when the control is enabled again.",
     "A script reads and writes the number through the element's value property: it is text, and the text part and aria-valuenow follow it. There is no update() and no input inside.",
   ],
 });
