@@ -219,6 +219,9 @@ await test('ui-input: long text scrolls to keep the caret in the box', async () 
   box.focus();
   await drive([{ type: 'abcdefghij'.repeat(8) }]);
   eq([box.value.length, part.scrollLeft > 0, box.getBoundingClientRect().width, part.scrollWidth > part.clientWidth], [80, true, 200, true], 'the text scrolls inside the box; the box does not grow');
+  box.querySelector(':scope > [data-part="text"]').blur();
+  await settled();
+  eq([part.scrollLeft, document.activeElement === part], [0, false], 'on blur the text returns to its start, as a native input does');
 });
 
 await test('ui-input: a trailing kbd and a nested button sit after an author-written text part', async () => {
@@ -230,10 +233,128 @@ await test('ui-input: a trailing kbd and a nested button sit after an author-wri
   eq([[...a.children].map((el) => el.localName), [...b.children].map((el) => el.localName), [...c.children].map((el) => el.localName), a.querySelectorAll('[data-created]').length, b.querySelectorAll('[data-created]').length], [['ui-icon', 'span', 'kbd'], ['span', 'ui-button'], ['span', 'span'], 0, 0], 'the author\'s part stays where it was written; a missing one is created at the end');
   eq([rect(part(a)).right <= rect(q('#k')).left, rect(q('#k')).height, r2(rect(a).right - rect(q('#k')).right), part(a).getAttribute('role'), a.querySelectorAll('[data-part="text"]').length], [true, 20, 5, 'textbox', 1], 'a key hint after the text: nested height, one margin from the end');
   const shown = (box) => getComputedStyle(part(box), '::before');
-  eq([shown(a).content, shown(a).color === color('var(--color-muted)'), shown(b).content], ['"Search"', true, 'none'], 'the placeholder is drawn, muted, while empty, and not once there is a value');
+  eq([shown(a).content.startsWith('"Search"'), shown(a).content.endsWith('/ ""'), shown(a).color === color('var(--color-muted)'), shown(b).content], [true, true, true, 'none'], 'the placeholder is drawn, muted, while empty, and not once there is a value');
   const n = q('#n');
   eq([rect(n).height, r2(rect(n).top - rect(b).top), r2(rect(b).bottom - rect(n).bottom), r2(rect(b).right - rect(n).right), r2(rect(part(b)).left - rect(b).left + px(part(b), 'paddingLeft'))], [20, 5, 5, 5, 10], 'a nested button is one margin from top, bottom and end; the text keeps two margins at the start');
-  eq([r2(rect(part(c)).left - rect(b).left) > 0, r2(rect(q('#aff')).left - rect(c).left + px(q('#aff'), 'paddingLeft')), part(c).getAttribute('role')], [true, 10, 'textbox'], 'a leading affix sits two margins in, and the created part follows it');
+  eq([rect(part(c)).left >= rect(q('#aff')).right && rect(q('#aff')).left > rect(c).left, r2(rect(q('#aff')).left - rect(c).left + px(q('#aff'), 'paddingLeft')), part(c).getAttribute('role')], [true, 10, 'textbox'], 'a leading affix sits two margins in, and the created part follows it');
+});
+
+// The three text controls, each with the role its part carries.
+const textOf = (el) => el.querySelector(':scope > [data-part="text"]');
+const TEXTS = [['ui-input', 'textbox', ''], ['ui-number', 'spinbutton', ''], ['ui-textarea', 'textbox', '']];
+
+await test('ui-input, ui-number, ui-textarea: a label element names the text part, and follows the label coming, going and being replaced by an aria-label', async () => {
+  for (const [tag, role] of TEXTS) {
+    const root = await mount(`<div><${tag} id="x"></${tag}></div>`);
+    const box = root.querySelector('#x'), part = textOf(box);
+    eq([part.getAttribute('role'), box.labels.length, part.hasAttribute('aria-labelledby')], [role, 0, false], `${tag}: first: no label, no name`);
+    root.insertAdjacentHTML('afterbegin', '<label for="x">Name</label>');
+    await soon();
+    const label = root.querySelector('label');
+    eq([label.id.length > 0, part.getAttribute('aria-labelledby') === label.id, label.textContent, label.getAttribute('for')], [true, true, 'Name', 'x'], `${tag}: a label for the control names the part, and is given an id`);
+    label.remove();
+    await soon();
+    eq(part.hasAttribute('aria-labelledby'), false, `${tag}: the label goes, the name goes`);
+    root.insertAdjacentHTML('afterbegin', '<label id="mine">Mine</label>');
+    root.firstElementChild.setAttribute('for', 'x');
+    await soon();
+    eq([part.getAttribute('aria-labelledby'), root.firstElementChild.id], ['mine', 'mine'], `${tag}: a label that has an id keeps it`);
+    box.setAttribute('aria-label', 'Own');
+    await soon();
+    eq([part.getAttribute('aria-label'), part.hasAttribute('aria-labelledby')], ['Own', false], `${tag}: an aria-label on the element wins over a label`);
+    box.removeAttribute('aria-label');
+    await soon();
+    eq([part.hasAttribute('aria-label'), part.getAttribute('aria-labelledby')], [false, 'mine'], `${tag}: and the label names it again when the aria-label goes`);
+    const wrapped = await mount(`<label>Wrapped <${tag}></${tag}></label>`);
+    const inner = wrapped.querySelector(tag), innerPart = textOf(inner);
+    eq([inner.labels.length, innerPart.getAttribute('aria-labelledby') === wrapped.id && wrapped.id.length > 0], [1, true], `${tag}: a wrapping label names the part`);
+  }
+  const f = await mount('<ui-field label="Email"><ui-input name="e"></ui-input></ui-field>');
+  await soon();
+  const input = f.querySelector('ui-input'), lab = f.querySelector(':scope > [data-part="label"]');
+  eq([input.getAttribute('aria-labelledby') === lab.id, textOf(input).getAttribute('aria-labelledby')], [true, lab.id], 'a ui-field names it once: the part carries the same single id');
+});
+
+await test('ui-input, ui-number, ui-textarea: the part says whether it is multi-line, as a native control does; a spinbutton says nothing', async () => {
+  const root = await mount('<div><ui-input></ui-input><ui-number></ui-number><ui-textarea></ui-textarea></div>');
+  eq([...root.children].map((el) => [textOf(el).getAttribute('role'), textOf(el).getAttribute('aria-multiline')]), [['textbox', 'false'], ['spinbutton', null], ['textbox', 'true']], 'aria-multiline on each');
+});
+
+await test('ui-input, ui-number, ui-textarea: a press on a disabled control (text, padding, icon), its own or a fieldset\'s, focuses nothing and draws no ring', async () => {
+  const inside = (box) => box.contains(document.activeElement);
+  for (const [tag] of TEXTS) {
+    const icon = tag === 'ui-textarea' ? '' : '<ui-icon name="user"></ui-icon>';
+    const root = await mount(`<div class="scope" style="font-size:14px;width:300px"><fieldset id="fs"><${tag} id="x" value="${tag === 'ui-number' ? '12' : 'dis'}">${icon}</${tag}></fieldset></div>`);
+    await settled(); await new Promise((r) => requestAnimationFrame(r));
+    const box = root.querySelector('#x'), part = textOf(box), fs = root.querySelector('#fs');
+    const spots = () => {
+      const r = box.getBoundingClientRect(), t = part.getBoundingClientRect(), i = box.querySelector('ui-icon')?.getBoundingClientRect();
+      return { text: [t.left + 4, t.top + t.height / 2], padding: [r.left + 2, r.top + r.height / 2], ...(i ? { icon: [i.left + i.width / 2, i.top + i.height / 2] } : {}) };
+    };
+    for (const [where, at] of Object.entries(spots())) {
+      document.activeElement?.blur();
+      await drive([{ click: at }]);
+      eq([inside(box), box.matches(':focus-within')], [true, true], `${tag}: first: an enabled control takes the press on its ${where}`);
+    }
+    document.activeElement?.blur();
+    for (const how of ['own', 'fieldset']) {
+      box.disabled = how === 'own'; fs.disabled = how === 'fieldset';
+      await soon();
+      eq(box.isDisabled, true, `${tag}: disabled by ${how}`);
+      for (const [where, at] of Object.entries(spots())) {
+        await drive([{ click: at }]);
+        eq([inside(box), box.matches(':focus-within'), document.activeElement === document.body || !box.contains(document.activeElement)], [false, false, true], `${tag}: ${how}: a press on the ${where} focuses nothing in it`);
+      }
+      box.disabled = false; fs.disabled = false;
+      await soon();
+    }
+  }
+});
+
+await test('ui-input: an email or a URL is submitted without the spaces around it; text keeps them, and the value stays as typed', async () => {
+  const f = await form('<ui-input name="e" type="email" value="  a@b.co  "></ui-input><ui-input name="u" type="url" value="  https://a.co/  "></ui-input><ui-input name="t" value="  keep  "></ui-input>');
+  await soon();
+  const [e, u, t] = f.querySelectorAll('ui-input');
+  eq([data(f), f.checkValidity(), e.value, textOf(e).textContent], [{ e: 'a@b.co', u: 'https://a.co/', t: '  keep  ' }, true, '  a@b.co  ', '  a@b.co  '], 'trimmed for email and url only; the value and the text are as written');
+  e.type = 'text'; u.type = 'text';
+  await soon();
+  eq(data(f), { e: '  a@b.co  ', u: '  https://a.co/  ', t: '  keep  ' }, 'as text, the spaces are submitted');
+  t.type = 'email';
+  await soon();
+  eq(data(f).t, 'keep', 'and trimmed once it is an email');
+});
+
+await test('ui-input: an author-written text part keeps its own inputmode and spellcheck, and the element\'s still win', async () => {
+  const f = await form('<ui-input id="a" type="email"><span data-part="text" inputmode="numeric" spellcheck="true"></span></ui-input><ui-input id="b" type="email"></ui-input>');
+  await soon();
+  const a = f.querySelector('#a'), b = f.querySelector('#b');
+  eq([textOf(b).getAttribute('inputmode'), textOf(b).getAttribute('spellcheck'), textOf(a).getAttribute('inputmode'), textOf(a).getAttribute('spellcheck')], ['email', 'false', 'numeric', 'true'], 'a created part gets the type\'s; the author\'s part keeps its own');
+  a.type = 'url';
+  await soon();
+  eq([textOf(a).getAttribute('inputmode'), textOf(a).getAttribute('spellcheck')], ['numeric', 'true'], 'a later type change leaves them');
+  a.setAttribute('inputmode', 'tel');
+  await soon();
+  eq(textOf(a).getAttribute('inputmode'), 'tel', 'the element\'s own wins');
+  a.removeAttribute('inputmode');
+  await soon();
+  eq(textOf(a).getAttribute('inputmode'), 'url', 'and when it goes the type\'s returns');
+});
+
+await test('ui-input, ui-number, ui-textarea: a failed reportValidity moves the focus to the text part', async () => {
+  const holder = document.body.appendChild(document.createElement('div'));
+  try {
+    for (const [tag] of TEXTS) {
+      holder.innerHTML = `<form><${tag} name="n" required aria-label="n"></${tag}></form>`;
+      await soon();
+      const box = holder.querySelector(tag), part = textOf(box);
+      document.activeElement?.blur();
+      eq([document.activeElement === part, box.validity.valueMissing], [false, true], `${tag}: first: invalid, focus elsewhere`);
+      const ok = box.reportValidity();
+      await soon();
+      eq([ok, document.activeElement === part], [false, true], `${tag}: reporting the problem focuses the text part`);
+      part.blur();
+    }
+  } finally { holder.remove(); }
 });
 
 await test('ui-select: the author\'s native select is the control; the box follows its state, and the placeholder is muted', async () => {

@@ -10,6 +10,10 @@
  *   - aria-label, aria-labelledby, aria-describedby, inputmode, enterkeyhint, autocapitalize, autocorrect and
  *     spellcheck written on the element are copied to the part, now and whenever they change. An attribute
  *     the element does not have is left alone on the part, so a subclass may write a default there first;
+ *   - when the element has labels (<label for>, or a wrapping <label>) and no aria-label or aria-labelledby of its own,
+ *     the part is named by them (aria-labelledby on the part, giving a label without an id one); labels added, removed
+ *     or changed later are followed. The author's label is never moved or rewritten;
+ *   - a textbox part carries aria-multiline ("false", or "true" in a subclass with several lines); a spinbutton does not;
  *   - aria-disabled, aria-readonly, aria-required, aria-invalid and (for a textbox) aria-placeholder follow
  *     the element's state; `data-placeholder` holds the placeholder text for a stylesheet's ::before.
  * A subclass starts its own work in connected(): the part exists by then. It must not override setup().
@@ -35,6 +39,7 @@
  * Typing stops at maxlength. Between compositionstart and compositionend nothing is written to the part;
  * maxlength is applied after compositionend. A drop is left to the browser: line breaks it brings are dropped
  * from the value, and a value over maxlength shows as tooLong.
+ * On blur a single-line part scrolls back to its start. A press anywhere on a disabled element focuses nothing.
  * Readonly: not editable, still focusable and submitted. Disabled: not editable, no tab stop, not submitted.
  * Methods: focus() (caret at the end), select(), and everything UIFormElement has.
  * A click on the element itself (its padding, or a <label for>) focuses the part.
@@ -44,6 +49,7 @@ import { tabStop } from '../shared.js';
 
 /** Attributes copied from the element to the part. */
 const MIRRORED = ['aria-label', 'aria-labelledby', 'aria-describedby', 'inputmode', 'enterkeyhint', 'autocapitalize', 'autocorrect', 'spellcheck'];
+let labelCount = 0;
 /** Input types that stop Enter from submitting a form with no submit button, when there is more than one. */
 const BLOCKING = ['text', 'search', 'url', 'tel', 'email', 'password', 'date', 'month', 'week', 'time', 'datetime-local', 'number'];
 
@@ -234,6 +240,7 @@ export class UITextElement extends UIFormElement {
     const part = this.textPart;
     const roleOf = /** @type {typeof UITextElement} */ (this.constructor).parts.text?.attrs?.role;
     if (!part.hasAttribute('role') && roleOf) part.setAttribute('role', roleOf);
+    if (part.getAttribute('role') === 'textbox' && !part.hasAttribute('aria-multiline')) part.setAttribute('aria-multiline', this.#multiline ? 'true' : 'false');
     this.publish();
 
     // The part, from the element's state: one effect, one thing each.
@@ -252,20 +259,39 @@ export class UITextElement extends UIFormElement {
     this.use((root) => {
       /** @type {Set<string>} */
       const copied = new Set();
+      let named = false;
+      // The labels name the part, unless the element or the author's part carries a name of its own.
+      const label = () => {
+        const own = root.hasAttribute('aria-label') || root.hasAttribute('aria-labelledby');
+        if (named && own) {
+          // The element's own name won: its aria-labelledby, if it has one, is already on the part.
+          named = false;
+          if (!copied.has('aria-labelledby')) setAttr(part, 'aria-labelledby', null);
+        }
+        if (own || (!named && (part.hasAttribute('aria-labelledby') || part.hasAttribute('aria-label')))) return;
+        const labels = [...(this.internals.labels ?? [])];
+        for (const l of labels) if (!l.id) l.id = `ui-label-${++labelCount}`;
+        setAttr(part, 'aria-labelledby', labels.length ? labels.map((l) => l.id).join(' ') : null);
+        named = labels.length > 0;
+      };
       const copy = () => {
         for (const name of MIRRORED) {
           const value = root.getAttribute(name);
           if (value !== null) { setAttr(part, name, value); copied.add(name); } else if (copied.delete(name)) setAttr(part, name, null);
         }
+        label();
       };
       const observer = new MutationObserver(copy);
       observer.observe(root, { attributes: true, attributeFilter: MIRRORED });
+      // Labels come and go in the page, not in the element: watch the tree the element is in.
+      const tree = new MutationObserver(label);
+      tree.observe(root.getRootNode(), { childList: true, subtree: true, attributes: true, attributeFilter: ['for', 'id'] });
       copy();
-      return () => observer.disconnect();
+      return () => { observer.disconnect(); tree.disconnect(); };
     });
 
     this.listen(part, 'focusin', () => { this.#atFocus = self.value; });
-    this.listen(part, 'focusout', () => this.#commit());
+    this.listen(part, 'focusout', () => { this.#commit(); if (!this.#multiline) part.scrollLeft = 0; });
     this.listen(this, 'click', (/** @type {Event} */ event) => { if (event.target === this) this.focus(); });
 
     this.listen(part, 'input', (/** @type {InputEvent} */ event) => {
@@ -291,6 +317,7 @@ export class UITextElement extends UIFormElement {
     });
 
     // A press that would focus a disabled part (tabindex -1 allows it) is refused, as a native disabled input takes none.
+    // It is on the part: a browser sends a disabled form control's mouse events to the target alone, not up through the element.
     this.listen(part, 'mousedown', (/** @type {MouseEvent} */ event) => { if (this.isDisabled) event.preventDefault(); });
 
     // Enter in an editable part is left to the browser: it sends a line break to beforeinput (above), and only if no page

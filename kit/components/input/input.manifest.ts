@@ -42,6 +42,8 @@ export default defineComponent({
   notes: [
     "The element is the form control and has no role of its own; the text part is the textbox. aria-label, aria-labelledby, aria-describedby, inputmode, enterkeyhint, autocapitalize, autocorrect and spellcheck written on the element are copied to the part.",
     "email and url add typeMismatch (HTML's valid-email rule; URL.canParse). Each type sets a default inputmode and turns spellcheck off where a native input does; an author's own attribute wins. autocomplete does nothing.",
+    "A label element for the element's id, or wrapping it, names the text part (aria-labelledby on the part; a label with no id is given one); an aria-label or aria-labelledby on the element wins. The part carries aria-multiline=\"false\".",
+    "email and url are submitted without the spaces around them; the value property and the text keep what was typed.",
     "A press anywhere in the box that is not on a control of its own moves the focus to the text, caret at the end. A <label for> does the same.",
     "There is no password type: use a native input for a password, so the browser and password managers protect it.",
   ],

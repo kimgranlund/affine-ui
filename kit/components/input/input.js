@@ -40,12 +40,26 @@ export class UIInput extends UITextElement {
   };
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox' } } };
 
-  /** Writes the keyboard hint and spell checking the type asks for, where the author wrote none on the element. */
-  #defaults() {
-    const part = this.textPart, type = /** @type {any} */ (this).type;
-    /** @type {Record<string, string | null>} */
-    const want = { inputmode: /** @type {Record<string, string>} */ (MODES)[type] ?? null, spellcheck: type === 'text' || type === 'search' ? null : 'false' };
-    for (const [name, value] of Object.entries(want)) if (!this.hasAttribute(name)) put(part, name, value);
+  /** The attributes this element wrote on the text part (not the author's own there). @type {Set<string>} */
+  #wrote = new Set();
+
+  /**
+   * Writes the default the type asks for on the part, where the author wrote none: not on the element (the base
+   * copies that) and not on a part the author wrote with its own.
+   * @param {string} name @param {string | null} want
+   */
+  #default(name, want) {
+    const part = this.textPart;
+    if (this.hasAttribute(name)) { this.#wrote.delete(name); return; }
+    if (part.hasAttribute(name) && !this.#wrote.has(name)) return;
+    put(part, name, want);
+    if (want === null) this.#wrote.delete(name); else this.#wrote.add(name);
+  }
+
+  /** The value the form submits: an email or a URL without the spaces around it, as a native input does. */
+  formValue() {
+    const value = /** @type {any} */ (this).value, type = /** @type {any} */ (this).type;
+    return type === 'email' || type === 'url' ? value.trim() : value;
   }
 
   problem() {
@@ -65,16 +79,22 @@ export class UIInput extends UITextElement {
   }
 
   connected() {
-    this.effect(() => { void /** @type {any} */ (this).type; this.#defaults(); });
+    const self = /** @type {any} */ (this);
+    this.effect(() => this.#default('inputmode', /** @type {Record<string, string>} */ (MODES)[self.type] ?? null));
+    this.effect(() => this.#default('spellcheck', self.type === 'text' || self.type === 'search' ? null : 'false'));
     // An author's inputmode or spellcheck on the element wins (the base copies it); when it goes, the type's default returns.
     this.use((root) => {
-      const observer = new MutationObserver(() => this.#defaults());
+      const observer = new MutationObserver(() => {
+        this.#default('inputmode', /** @type {Record<string, string>} */ (MODES)[self.type] ?? null);
+        this.#default('spellcheck', self.type === 'text' || self.type === 'search' ? null : 'false');
+      });
       observer.observe(root, { attributes: true, attributeFilter: ['inputmode', 'spellcheck'] });
       return () => observer.disconnect();
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
+      if (this.isDisabled) { event.preventDefault(); return; }
       const own = /** @type {Element} */ (event.target).closest(INTERACTIVE);
-      if (this.isDisabled || (own && own !== this && this.contains(own))) return;
+      if (own && own !== this && this.contains(own)) return;
       event.preventDefault();
       this.focus();
     });
