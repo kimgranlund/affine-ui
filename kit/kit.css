@@ -203,7 +203,7 @@
 
 /* --pn is the value as a share of the range; slider.js keeps it on the element. The thumb's centre is at tw/2 + share × (100% − tw). */
 @layer kit {
-  ui-slider { position: relative; box-sizing: border-box; display: inline-block; width: 12em; min-width: 0; height: var(--control-height); vertical-align: middle; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+  ui-slider { position: relative; box-sizing: border-box; display: inline-block; width: 12em; min-width: 0; height: var(--control-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
     --tw: var(--text-edge); --th: calc(var(--margin) + var(--border));
     --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw))); }
   ui-slider[hidden] { display: none !important; }

@@ -1268,6 +1268,12 @@ await test('ui-slider: text that is not a plain decimal number reads as the midd
   eq(a.value, '50', 'a hex value attribute is the middle');
   a.setAttribute('value', '30');
   eq(a.value, '30', 'a plain value attribute is read');
+  eq(write('7'), '7', 'first: a written number wins over the attribute');
+  eq([write('abc'), write(' 7 '), write('0x10')], ['50', '50', '50'], 'written text that is not a number is the middle, not the attribute (30)');
+  eq(write(''), '30', 'and writing nothing returns to the attribute');
+  a.removeAttribute('value');
+  eq([a.value, write('abc')], ['50', '50'], 'no attribute: the middle');
+  a.setAttribute('value', '30');
   a.min = 1; a.max = 2; a.step = 0.1;
   eq([write('1.15'), write('1.14'), write('1.25')], ['1.2', '1.1', '1.3'], 'a value exactly between two steps rounds up, as a native range does');
   a.min = 0; a.max = 10; a.step = 1;
@@ -1331,6 +1337,74 @@ await test('ui-slider: the drag ends when the primary button is released, whatev
   eq([a.value, log.length], [String(at(x(60))), 3], 'the real button is still down for those moves, and no further input or change fires');
 });
 
+await test('ui-slider: a cancelled pointer (a touch taken for a scroll) puts the value back and fires nothing, for every pointer type', async () => {
+  const { a, log, y, x } = await sliderRig();
+  const send = (type, init) => a.dispatchEvent(new PointerEvent(type, { pointerId: 77, isPrimary: true, bubbles: true, clientY: y, ...init }));
+  send('pointerdown', { pointerType: 'touch', button: 0, buttons: 1, clientX: x(30) });
+  send('pointerup', { pointerType: 'touch', button: 0, clientX: x(30) });
+  const moved = a.value, changes = log.filter((l) => l.startsWith('change')).length;
+  eq([moved !== '50', changes], [true, 1], 'first: a normal press moves the value and a release fires change');
+  for (const pointerType of ['touch', 'mouse', 'pen']) {
+    log.length = 0;
+    a.value = '50';
+    send('pointerdown', { pointerType, button: 0, buttons: 1, clientX: x(30) });
+    eq([a.value !== '50', log.some((l) => l.startsWith('change'))], [true, false], pointerType + ': the press moved it and change waits');
+    send('pointercancel', { pointerType });
+    eq([a.value, log.some((l) => l.startsWith('change'))], ['50', false], pointerType + ': cancelled, the value is back and no change fired');
+    send('pointerup', { pointerType });
+    eq(log.some((l) => l.startsWith('change')), false, pointerType + ': nothing more fires');
+  }
+});
+
+await test('ui-slider: a drag whose capture is released by script commits change once; a release after it adds none', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  let id = null;
+  a.addEventListener('pointerdown', (e) => { id = e.pointerId; });
+  await drive([{ down: [x(30), y] }]);
+  await drive([{ move: [x(60), y] }]);
+  await soon();
+  eq(log, ['input:' + at(x(30)), 'input:' + at(x(60))], 'first: mid-drag, no change yet');
+  a.releasePointerCapture(id);
+  // The browser delivers a lost capture with the next pointer event, so a move follows.
+  await drive([{ move: [x(100), y] }]);
+  await soon();
+  eq(log, ['input:' + at(x(30)), 'input:' + at(x(60)), 'change:' + at(x(60))], 'the lost capture ends the drag and commits');
+  await drive([{ move: [x(120), y] }, { up: [x(120), y] }]);
+  eq([a.value, log.length], [String(at(x(60))), 3], 'later moves and the release do nothing');
+  // A lost capture with nothing changed since the press commits nothing.
+  log.length = 0;
+  await drive([{ down: [x(60), y] }]);
+  a.releasePointerCapture(id);
+  await drive([{ move: [x(60), y] }]);
+  await soon();
+  await drive([{ up: [x(60), y] }]);
+  eq(log, [], 'a press where the thumb is, then a lost capture: no event');
+});
+
+await test('ui-slider: a slider hidden mid-drag keeps its value on the next move', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  let id = null;
+  a.addEventListener('pointerdown', (e) => { id = e.pointerId; });
+  await drive([{ down: [x(60), y] }]);
+  eq([a.value, a.getBoundingClientRect().width > 0], [String(at(x(60))), true], 'first: pressed, with a box');
+  a.hidden = true;
+  await settled();
+  a.dispatchEvent(new PointerEvent('pointermove', { pointerId: id, isPrimary: true, pointerType: 'mouse', buttons: 1, clientX: x(5), clientY: y, bubbles: true }));
+  eq(a.value, String(at(x(60))), 'hidden: a move does not send it to the min');
+  a.hidden = false;
+});
+
+await test('ui-slider: the value keeps every digit min and step carry: a big min with a small step, and a range to 1e13', async () => {
+  const { a } = await sliderRig('min="1000000" max="2000000" step="0.000001" value="1234567.123456"');
+  eq(a.value, '1234567.123456', 'a native range keeps six places here');
+  a.value = '1234567.5';
+  eq(a.value, '1234567.5', 'and a plain one');
+  const big = await sliderRig('min="0" max="10000000000000" step="1" value="1234567890123"');
+  eq(big.a.value, '1234567890123', '13 digits');
+  const small = await sliderRig('min="0" max="1" step="0.1" value="0.3"');
+  eq(small.a.value, '0.3', 'and no float noise by a tenth');
+});
+
 await test('ui-slider: aria-valuemin and aria-valuemax follow a later change of min and max; min above max holds at min', async () => {
   const { a } = await sliderRig('min="0" max="10" value="5"');
   const aria = () => [a.internals.ariaValueNow, a.internals.ariaValueMin, a.internals.ariaValueMax, a.style.getPropertyValue('--pn')];
@@ -1388,7 +1462,7 @@ await test('geometry: ui-slider radii at 14px and 22px, and touch-action', async
   const a = stage.querySelector('#a'), b = stage.querySelector('#b');
   eq([px(part(a, 'thumb'), 'borderTopLeftRadius'), px(part(b, 'thumb'), 'borderTopLeftRadius')], [5, 13], 'the thumb corner is one margin');
   eq([px(part(a, 'track'), 'borderTopLeftRadius'), px(part(b, 'track'), 'borderTopLeftRadius')], [3, 7], 'the track corner is half its thickness');
-  eq([getComputedStyle(a).touchAction, getComputedStyle(b).touchAction], ['none', 'none'], 'a drag is not taken for a scroll');
+  eq([getComputedStyle(a).touchAction, getComputedStyle(b).touchAction], ['pan-y', 'pan-y'], 'a vertical swipe scrolls, a horizontal drag is the slider\'s');
 });
 
 await test('ui-number: the element is the form control and the text part its spinbutton; arrows step and clamp, a host can take a step over, and it validates', async () => {

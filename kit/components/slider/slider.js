@@ -7,19 +7,28 @@
  *
  * `value` is a property only and is never written to the DOM: it is the written value, snapped to a step from
  * `min` and held inside min and max (a tie rounds up), or the `value` attribute (`defaultValue`) while nothing was
- * written, or the middle. Text that is not a plain decimal number (spaces, hex, words) reads as the middle. A form reset returns to that. Writing it fires no event.
+ * written, or the middle. Written text that is not a plain decimal number (spaces, hex, words) reads as the middle, not as the
+ * attribute; written '' is "nothing written" and reads as the attribute. An attribute that is absent or not a plain decimal
+ * number reads as the middle. A form reset returns to the attribute. Writing it fires no event.
  * The class keeps one custom property on the element, --pn: the value as a share of the range, which the track
  * and the thumb are drawn from.
  * Keys: Right and Up one step more, Left and Down one less, Page Up and Page Down ten steps, Home and End the ends.
  * A press anywhere jumps the thumb there and captures the pointer; input fires on each change while moving, and
- * change once on release, only if the value differs from the last one committed (or at once for a key). A press takes
+ * change once on release, only if the value differs from the last one committed (or at once for a key). A cancelled pointer
+ * (pointercancel: the browser took the touch for a scroll) puts the value back to the last one committed and fires nothing; a
+ * lost pointer capture ends the drag like a release. The element sets touch-action: pan-y. A press takes
  * focus from the browser, not from a script call: a script focus() after a pointer press would draw the focus ring.
  */
 import { UIFormElement, define } from '../../core/index.js';
 import { commit, tabStop } from '../shared.js';
 
 /** @param {number} number */
-const clean = (number) => parseFloat(number.toPrecision(12));
+const clean = (number) => parseFloat(number.toPrecision(15));
+/** The decimal places a number is written with: 0.05 has 2, 1e-7 has 7, 1200 has 0. @param {number} number */
+const places = (number) => {
+  const found = /^-?\d+(?:\.(\d+))?(?:e([-+]?\d+))?$/.exec(String(number));
+  return found ? Math.min(100, Math.max(0, (found[1] || '').length - Number(found[2] || 0))) : 0;
+};
 /** A value is a number only if it is a valid floating-point number as HTML defines it: no spaces, no sign but a minus, no hex. Anything else is "not a number". @param {string} text */
 const parse = (text) => (/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(text) ? Number(text) : NaN);
 
@@ -53,7 +62,9 @@ export class UISlider extends UIFormElement {
     // The quotient is cleaned first so that a value exactly between two steps (1.15 from 1 by 0.1) rounds up, as a native range does.
     let n = Math.round(clean((Math.min(max, Math.max(min, number)) - min) / step));
     if (min + n * step > max + 1e-9) n--;
-    return clean(Math.min(max, Math.max(min, min + n * step)));
+    // The result is rounded to the places min and step are written with, which removes float noise and keeps every other digit.
+    const snapped = Number((min + n * step).toFixed(Math.max(places(min), places(step))));
+    return Math.min(max, Math.max(min, snapped));
   }
 
   /** The value as a string: what was written, else the value attribute, else the middle; snapped. */
@@ -115,6 +126,7 @@ export class UISlider extends UIFormElement {
     /** @param {PointerEvent} event */
     const follow = (event) => {
       const box = this.getBoundingClientRect(), width = thumb.getBoundingClientRect().width;
+      if (box.width === 0) return; // hidden, or not laid out: there is no track to read a position from
       const share = box.width > width ? (event.clientX - box.left - width / 2) / (box.width - width) : 0;
       const { min, max } = this.#range;
       this.#set(min + Math.min(1, Math.max(0, share)) * (max - min));
@@ -124,6 +136,13 @@ export class UISlider extends UIFormElement {
       const moved = !this.isDisabled && before !== this.value;
       before = '';
       if (moved) this.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    // A cancelled pointer (the browser took a touch for a scroll) changed nothing: back to the last committed value, no event.
+    const cancel = () => {
+      if (before === '') return;
+      const was = before;
+      before = '';
+      if (this.value !== was) this.value = was;
     };
     this.listen(this, 'pointerdown', (/** @type {PointerEvent} */ event) => {
       if (this.isDisabled || event.button !== 0 || !event.isPrimary) return;
@@ -139,7 +158,9 @@ export class UISlider extends UIFormElement {
       follow(event);
     });
     this.listen(this, 'pointerup', release);
-    this.listen(this, 'pointercancel', release);
+    this.listen(this, 'pointercancel', cancel);
+    // A capture taken away by script or by the browser ends the drag; release is a no-op after a pointerup or a cancel.
+    this.listen(this, 'lostpointercapture', release);
   }
 }
 define('ui-slider', UISlider);
