@@ -28,7 +28,7 @@ export default defineComponent({
   tokens: ["--control-height", "--field-gap", "--line-label", "--text-edge", "--text-label"],
   colors: ["--color-bad", "--color-muted"],
   a11y: { role: null, name: "The label names the control: by for on a native control; by for and aria-labelledby on a form-associated one. The help describes it (aria-describedby).", keys: [] },
-  example: "<ui-field label=\"Work email\" help=\"We only use it to send the invite.\"><ui-input><input data-part=\"input\" name=\"email\" type=\"email\" required></ui-input></ui-field>",
+  example: "<ui-field label=\"Work email\" help=\"We only use it to send the invite.\"><ui-input name=\"email\" type=\"email\" required></ui-input></ui-field>",
   notes: [
     "The control is the first native input (not hidden), select or textarea inside, or the first form-associated element that is not a ui-button, outside any field nested in it.",
     "Inline: the label is regular weight and muted, so the values lead, and starts at the field's edge, under the group's title. The label column is four control heights wide for every field, so controls line up. Set --field-label-width on the group or form to change it. A longer label wraps.",

@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * <ui-field label="Work email" help="We only use it to sign you in.">
- *   <ui-input><input data-part="input" name="email" type="email" required></ui-input>
+ *   <ui-input name="email" type="email" required></ui-input>
  * </ui-field>
  * A label, a control and its help text. The element creates the label (data-part="label") and the help
  * (data-part="help") from its attributes, before and after what the author wrote; an author may write either
