@@ -107,9 +107,9 @@ export async function componentCss(ids) {
 /** kit/kit.css: every component's stylesheet. */
 export async function kitCss() { return componentCss((await components()).map((c) => c.id)); }
 
-/** The component ids whose define file jig/kit.js imports. */
+/** The component ids whose define file jig/kit.js imports, one whole `import '../kit/components/<id>/<id>.define.js';` line each (a comment does not count). */
 export async function jigComponentIds() {
-  return [...(await read('jig/kit.js')).matchAll(/components\/([a-z-]+)\/\1\.define\.js/g)].map((m) => m[1]);
+  return [...(await read('jig/kit.js')).matchAll(/^import\s+['"]\.\.\/kit\/components\/([a-z-]+)\/\1\.define\.js['"];?[ \t]*$/gm)].map((m) => m[1]);
 }
 
 /** The jig's kit: jig/kit.js bundled in memory as one minified script that sets window.AffineUI. */
