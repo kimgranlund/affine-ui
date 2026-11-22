@@ -5,7 +5,10 @@ Last updated 2026-11-22. Update this file at the end of a session: move finished
 ## In progress
 
 - **Loop:** the headless restructure (see "Decided on 2026-11-22, not built"). Branch `loop/headless-kit`, worktree `.claude/worktrees/loop-headless-kit`, from `main` at fc186a8. Base check: 536 passes, exit 0.
-- **Node:** plan (plan 2 of 2). The user answered plan 1's 15 questions on 2026-11-22: the answers are in `docs/headless-plan-questions.md`. `settled` and the dependency check are in this goal. Nothing is built. `main` was merged in at 0984b88 and the check is green (536).
+- **Plan:** `docs/headless-plan.md` (plan 2 of 2, QUESTIONS none). The user's answers of 2026-11-22 are in `docs/headless-plan-questions.md`. `settled` and the dependency check are in this goal. The plan's "picked, not confirmed" list (a named colour per token, property names that avoid a token, font weights, helper names) goes under "Open decisions" when the loop finishes.
+- **Order:** S1 · S2 with S3 · S4 · S5 · S6 · S7 · S8 · S9 · S10 · S11 · S22 · S12 · S13 to S16 together · S17 · S19 with S20 · S21.
+- **Done:** none.
+- **Node:** build/test, S1.
 
 ## Works, and is checked
 
