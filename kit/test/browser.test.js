@@ -1,7 +1,7 @@
 // Browser tests. Open test/index.html through a server, or run `npm test`. Results land on window.results.
 import { signal, computed, settled, html, render, repeat, createContext, UIElement, UIFormElement, define } from '../core/index.js';
 import '../components/index.js';
-import { registerIcons, setIconSource, TierContext } from '../components/index.js';
+import { registerIcons, setIconSource, TierContext, UITextElement } from '../components/index.js';
 import { icons } from './icons.js';
 
 // The tests are offline: every icon they use is registered here, and loading is off except in the test of the loader.
@@ -538,6 +538,226 @@ await test('harness: trusted keys and pointer reach the page', async () => {
   const refused = await drive([{ wiggle: 1 }]).then(() => 'resolved', (e) => String(e.message ?? e));
   eq(refused.includes('drive: unknown step'), true, 'an unknown step is refused: ' + refused);
 });
+
+// ---- UITextElement: the single-line text base. No component uses it yet, so a test element grows from it. ----
+class TText extends UITextElement { static parts = { text: { tag: 'span', at: 'end', attrs: { role: 'textbox' } } }; }
+define('t-text', TText);
+document.head.append(Object.assign(document.createElement('style'), { textContent: 't-text { display: inline-block; min-width: 100px; } t-text > [data-part="text"] { display: inline-block; min-width: 80px; white-space: pre; } t-text:state(empty) > [data-part="text"]::before { content: attr(data-placeholder); }' }));
+const textPart = (el) => el.querySelector(':scope > [data-part="text"]');
+const submitsOf = (form) => { const log = []; form.addEventListener('submit', (e) => { e.preventDefault(); log.push([e.submitter?.localName ?? null, new FormData(form).get('n')]); }); return log; };
+
+await test('UITextElement: typing edits the value the form submits; input and change come from the element, and the value attribute does not follow', async () => {
+  const form = await mount('<form><t-text id="a" name="n" value="x"></t-text></form>');
+  const el = form.querySelector('#a'), part = textPart(el);
+  const seen = [];
+  for (const type of ['input', 'change', 'beforeinput']) stage.addEventListener(type, (e) => seen.push([e.type, e.target.localName, e.target.value ?? null, e.isTrusted]));
+  eq([part.getAttribute('role'), part.getAttribute('contenteditable'), part.textContent, el.value, el.defaultValue, new FormData(form).get('n'), el.matches(':state(empty)')], ['textbox', 'plaintext-only', 'x', 'x', 'x', 'x', false], 'the attribute is the first value');
+  eq(document.activeElement === part, false, 'not focused yet');
+  el.focus();
+  eq(document.activeElement === part, true, 'focus() focuses the part');
+  await drive([{ type: 'yz' }]);
+  await settled();
+  eq([el.value, part.textContent, new FormData(form).get('n'), el.getAttribute('value'), el.defaultValue], ['xyz', 'xyz', 'xyz', 'x', 'x'], 'the caret was at the end; the form submits the typed value; the attribute stayed');
+  eq(seen.filter((e) => e[0] === 'input'), [['input', 't-text', 'xy', false], ['input', 't-text', 'xyz', false]], 'input comes from the element (a new event, not the part\'s), with the value already in it; none comes from the part');
+  eq(seen.filter((e) => e[0] === 'beforeinput').map((e) => [e[1], e[3]]), [['span', true], ['span', true]], 'beforeinput bubbles from the part');
+  eq(seen.filter((e) => e[0] === 'change').length, 0, 'no change while typing');
+  part.blur();
+  eq(seen.filter((e) => e[0] === 'change'), [['change', 't-text', 'xyz', false]], 'change comes from the element on blur');
+  part.focus(); part.blur();
+  eq(seen.filter((e) => e[0] === 'change').length, 1, 'no second change: the value is the same');
+  const before = seen.length;
+  el.value = 'q';
+  await settled();
+  eq([part.textContent, new FormData(form).get('n'), seen.length, el.getAttribute('value')], ['q', 'q', before, 'x'], 'a script write shows in the part and the form, fires no event, and leaves the attribute');
+  el.defaultValue = 'w';
+  eq([el.getAttribute('value'), el.value], ['w', 'q'], 'the default is the attribute; a written value no longer follows it');
+  el.select();
+  await drive([{ type: 'k' }]);
+  eq([el.value, part.textContent], ['k', 'k'], 'select() selects all, and typing replaces it');
+});
+
+await test('UITextElement: one line: Enter submits through the default button, a line break never enters, paste is plain text on one line, maxlength holds', async () => {
+  // Two fields and no button: Enter must not submit. Put this state first, so a later submit is the button's.
+  const none = await mount('<form><t-text id="a" name="n"></t-text><t-text id="b" name="m"></t-text></form>');
+  const noneLog = submitsOf(none);
+  none.querySelector('#a').focus();
+  await drive([{ type: 'ab' }, { press: 'Enter' }]);
+  await settled();
+  eq([noneLog.length, none.querySelector('#a').value, textPart(none.querySelector('#a')).querySelector('br')], [0, 'ab', null], 'two text fields and no button: Enter does not submit, and no line break enters');
+  const one = await mount('<form><t-text id="a" name="n"></t-text></form>');
+  const oneLog = submitsOf(one);
+  one.querySelector('#a').focus();
+  await drive([{ type: 'ab' }, { press: 'Enter' }]);
+  eq([oneLog, one.querySelector('#a').value], [[[null, 'ab']], 'ab'], 'one text field and no button: Enter submits the form');
+
+  const form = await mount('<form><t-text id="a" name="n" maxlength="5"></t-text><t-text id="b" name="m"></t-text><ui-button type="submit">Go</ui-button></form>');
+  const log = submitsOf(form);
+  const a = form.querySelector('#a'), b = form.querySelector('#b');
+  const events = [];
+  for (const type of ['input', 'change', 'click']) form.addEventListener(type, (e) => events.push(e.type + ':' + e.target.localName), true);
+  a.focus();
+  await drive([{ type: 'abc' }, { press: 'Enter' }]);
+  await settled();
+  events.splice(0, events.length, ...events.filter((e) => !e.endsWith(':span')));
+  eq(events, ['input:t-text', 'input:t-text', 'input:t-text', 'change:t-text', 'click:button'], 'the change comes first, then the click on the default button');
+  eq([log, a.value, textPart(a).querySelector('br'), textPart(a).childNodes.length], [[['button', 'abc']], 'abc', null, 1], 'the default button submitted; the value holds no line break');
+  events.length = 0;
+  await drive([{ press: 'Enter' }]);
+  eq([events, log.length], [['click:button'], 2], 'Enter with no new change fires no change, and still submits');
+
+  await drive([{ type: 'zzzz' }]);
+  eq([a.value, textPart(a).textContent], ['abczz', 'abczz'], 'typing stops at maxlength');
+  const paste = (el, text) => { const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'clipboardData', { value: { getData: (type) => (type === 'text/plain' ? text : '') } }); const taken = el.dispatchEvent(e); return !taken; };
+  await drive([{ press: 'ControlOrMeta+A' }, { press: 'Backspace' }, { type: 'ab' }]);
+  eq([paste(textPart(a), 'xyz123'), a.value], [true, 'abxyz'], 'paste is handled, and cut to what maxlength leaves');
+  b.focus();
+  eq([paste(textPart(b), 'one\r\ntwo\nthree'), b.value, textPart(b).querySelector('br'), textPart(b).textContent], [true, 'one two three', null, 'one two three'], 'paste is plain text on one line');
+  await drive([{ press: 'ControlOrMeta+Z' }]);
+  await settled();
+  eq(b.value, '', 'one undo takes the paste back');
+  // A keyboard that sends a line break without a Enter key (some phones): the same as Enter, and the break is refused.
+  const logged = log.length, lineBreak = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertLineBreak' });
+  textPart(b).dispatchEvent(lineBreak);
+  await settled();
+  eq([lineBreak.defaultPrevented, log.length - logged], [true, 1], 'a bare line-break input is refused and submits');
+});
+
+await test('UITextElement: validity, reset to the value attribute, restore, fieldset disabled and readonly', async () => {
+  const form = await mount('<form><t-text id="a" name="n" required minlength="3" maxlength="5" value="init"></t-text></form>');
+  const el = form.querySelector('#a'), part = textPart(el);
+  // Valid and untouched first, so each later state is one this test made.
+  eq([el.validity.valid, el.matches(':state(invalid)'), el.matches(':state(user-invalid)'), part.hasAttribute('aria-invalid')], [true, false, false, false], 'valid at the start');
+  el.value = '';
+  await settled();
+  eq([el.validity.valueMissing, el.matches(':state(invalid)'), el.matches(':state(user-invalid)'), form.checkValidity()], [true, true, false, false], 'valueMissing, but the user has not been told');
+  form.requestSubmit();
+  await settled();
+  eq([el.matches(':state(user-invalid)'), part.getAttribute('aria-invalid')], [true, 'true'], 'a failed submit tells the user');
+  el.value = 'a';
+  eq([el.validity.tooShort, el.validity.valid], [false, true], 'a script write is not "too short": that waits for the user');
+  el.focus();
+  await drive([{ type: 'b' }]);
+  await settled();
+  eq([el.value, el.validity.tooShort, el.validationMessage.includes('3 characters or more')], ['ab', true, true], 'after a user edit, tooShort');
+  await drive([{ type: 'c' }]);
+  await settled();
+  eq([el.validity.valid, el.matches(':state(invalid)')], [true, false], 'three characters is valid');
+  el.value = 'abcdefg';
+  eq([el.validity.tooLong, el.validationMessage.includes('5 characters or less')], [true, true], 'tooLong');
+  el.value = 'fine';
+  eq(el.validity.valid, true, 'valid again');
+  el.setCustomValidity('Not that name.');
+  eq([el.validity.customError, el.validationMessage, form.checkValidity()], [true, 'Not that name.', false], 'a custom message');
+  el.setCustomValidity('');
+  eq([el.validity.customError, form.checkValidity()], [false, true], 'a cleared custom message');
+
+  part.blur();
+  form.reset();
+  await settled();
+  eq([el.value, part.textContent, new FormData(form).get('n'), el.matches(':state(user-invalid)'), el.validity.valid], ['init', 'init', 'init', false, true], 'reset returns to the value attribute and forgets what the user was told');
+  el.setAttribute('value', 'later');
+  eq(el.value, 'later', 'after a reset the value follows the attribute again');
+  el.formStateRestoreCallback('kept');
+  await settled();
+  eq([el.value, part.textContent, new FormData(form).get('n')], ['kept', 'kept', 'kept'], 'restore puts a kept value back');
+  el.setAttribute('value', 'ignored');
+  eq(el.value, 'kept', 'a written value stays put when the attribute changes');
+
+  // Disabled by a fieldset, and readonly: each from the opposite state.
+  const box = await mount('<form><fieldset id="fs"><t-text id="d" name="n" value="v"></t-text></fieldset><t-text id="r" name="m" value="w"></t-text></form>');
+  const d = box.querySelector('#d'), r = box.querySelector('#r'), dp = textPart(d), rp = textPart(r);
+  eq([dp.getAttribute('contenteditable'), dp.tabIndex, dp.hasAttribute('aria-disabled'), d.matches(':state(disabled)'), new FormData(box).get('n'), rp.getAttribute('contenteditable'), rp.hasAttribute('aria-readonly')], ['plaintext-only', 0, false, false, 'v', 'plaintext-only', false], 'enabled and editable first');
+  box.querySelector('#fs').disabled = true;
+  r.readonly = true;
+  await settled();
+  eq([dp.getAttribute('contenteditable'), dp.tabIndex, dp.getAttribute('aria-disabled'), d.matches(':state(disabled)'), new FormData(box).get('n')], ['false', -1, 'true', true, null], 'disabled by a fieldset: not editable, no tab stop, not submitted');
+  d.focus();
+  eq(document.activeElement === dp, false, 'a disabled field takes no focus');
+  eq([rp.getAttribute('contenteditable'), rp.tabIndex, rp.getAttribute('aria-readonly'), new FormData(box).get('m'), r.hasAttribute('readonly')], ['false', 0, 'true', 'w', true], 'readonly: not editable, still a tab stop, still submitted');
+  r.focus();
+  eq(document.activeElement === rp, true, 'a readonly field takes focus');
+  await drive([{ type: 'zz' }]);
+  await settled();
+  eq([r.value, rp.textContent], ['w', 'w'], 'typing changes nothing');
+  r.readonly = false;
+  box.querySelector('#fs').disabled = false;
+  await settled();
+  eq([rp.getAttribute('contenteditable'), dp.getAttribute('contenteditable'), dp.tabIndex, new FormData(box).get('n')], ['plaintext-only', 'plaintext-only', 0, 'v'], 'both come back');
+});
+
+await test('UITextElement: names and descriptions on the element reach the text part, and follow later changes; placeholder and :state(empty)', async () => {
+  const el = await mount('<div><label id="l" for="e">Email</label><t-text id="e" aria-labelledby="l" aria-describedby="h" inputmode="email" enterkeyhint="send" spellcheck="false" placeholder="you@x" value="v"></t-text><span id="h">help</span></div>');
+  const box = el.querySelector('#e'), part = textPart(box);
+  const names = () => ['aria-label', 'aria-labelledby', 'aria-describedby', 'inputmode', 'enterkeyhint', 'spellcheck'].map((n) => part.getAttribute(n));
+  eq([names(), part.getAttribute('role')], [[null, 'l', 'h', 'email', 'send', 'false'], 'textbox'], 'copied at the start');
+  box.removeAttribute('aria-describedby');
+  box.setAttribute('aria-label', 'Mail');
+  box.setAttribute('aria-labelledby', 'l h');
+  box.setAttribute('inputmode', 'url');
+  await soon();
+  eq(names(), ['Mail', 'l h', null, 'url', 'send', 'false'], 'later changes and removals follow');
+  // The label sends a click to the control, which focuses the part: leave focus elsewhere first.
+  document.activeElement?.blur();
+  eq(document.activeElement === part, false, 'not focused before the label is clicked');
+  el.querySelector('#l').click();
+  eq(document.activeElement === part, true, 'a click on the label focuses the part');
+  part.blur();
+
+  // Not empty first: the value is "v", so the placeholder is not drawn.
+  const drawn = () => getComputedStyle(part, '::before').content;
+  eq([box.matches(':state(empty)'), drawn() === '"you@x"', part.getAttribute('data-placeholder'), part.getAttribute('aria-placeholder')], [false, false, 'you@x', 'you@x'], 'a value: not empty, no placeholder drawn');
+  box.value = '';
+  await settled();
+  eq([box.matches(':state(empty)'), drawn()], [true, '"you@x"'], 'a script write of "" is empty and shows the placeholder');
+  box.focus();
+  await drive([{ type: 'a' }]);
+  await settled();
+  eq([box.matches(':state(empty)'), drawn() === '"you@x"'], [false, false], 'typing ends it');
+  await drive([{ press: 'Backspace' }]);
+  await settled();
+  eq([box.value, box.matches(':state(empty)'), drawn()], ['', true, '"you@x"'], 'deleting it all is empty again, whatever <br> the browser leaves in the part');
+  box.placeholder = 'new';
+  await settled();
+  eq([part.getAttribute('data-placeholder'), part.getAttribute('aria-placeholder'), drawn()], ['new', 'new', '"new"'], 'the placeholder follows');
+  box.placeholder = '';
+  await settled();
+  eq([part.hasAttribute('data-placeholder'), part.hasAttribute('aria-placeholder')], [false, false], 'and goes');
+});
+
+await test('UITextElement: nothing is written to the part while composing', async () => {
+  const form = await mount('<form><t-text id="a" name="n" maxlength="3"></t-text></form>');
+  const el = form.querySelector('#a'), part = textPart(el);
+  const events = [];
+  form.addEventListener('change', () => events.push('change'));
+  // Not composing: a script write reaches the part at once.
+  el.value = 'ab';
+  await settled();
+  eq(part.textContent, 'ab', 'outside a composition the part follows the value');
+  el.focus();
+  part.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+  // The IME edits the text itself and tells the page.
+  part.textContent = 'abcde';
+  const written = [];
+  const mutations = new MutationObserver((records) => written.push(...records));
+  mutations.observe(part, { childList: true, characterData: true, subtree: true });
+  const before = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertCompositionText', data: 'cde', isComposing: true });
+  part.dispatchEvent(before);
+  part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: 'cde', isComposing: true }));
+  eq([before.defaultPrevented, el.value, (written.push(...mutations.takeRecords()), written.length)], [false, 'abcde', 0], 'the composition is not cancelled, the value reads it, and nothing is written back');
+  el.value = 'q';
+  await settled();
+  eq([part.textContent, (written.push(...mutations.takeRecords()), written.length), el.value], ['abcde', 0, 'q'], 'a script write during the composition waits');
+  el.value = 'abcde';
+  await settled();
+  part.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+  await settled();
+  eq([el.value, part.textContent, el.validity.tooLong, events], ['abc', 'abc', false, []], 'after compositionend maxlength is applied, to the value and the part, and no change fires');
+  el.value = 'xy';
+  await settled();
+  eq(part.textContent, 'xy', 'writes resume');
+  mutations.disconnect();
+});
+
 
 window.results = results;
 document.body.append(Object.assign(document.createElement('pre'), { textContent: results.map((r) => `${r.ok ? 'pass' : 'FAIL'}  ${r.name}${r.ok ? '' : '\n      ' + r.error}`).join('\n') }));
