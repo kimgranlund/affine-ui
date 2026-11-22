@@ -22,11 +22,18 @@
  * defaultValue (the `value` attribute: what a reset returns to, and what value shows until it is written);
  * readonly, placeholder, maxlength (Infinity), minlength (0).
  * Events, all on the element: `input` on each user edit (an InputEvent, so event.target.value works),
- * `change` when the user commits (blur, or Enter) and the value differs from when the part took focus or was last written by the page;
+ * `change` when the user commits (blur, or Enter), the user edited since the part took focus (or since the last commit or reset), and
+ * the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value during an edit, or a script write
+ * after the user typed, still commits as a change. A page write with no user edit since focus is no change and marks nothing: it becomes the
+ * value to compare with (so "write q, type a, delete it" fires none, as in Chromium; Firefox fires one). A form reset forgets the user's edits.
+ * A commit after a user edit also marks the field (:state(user-invalid) when it is invalid), changed or not, as a native input does;
  * `beforeinput` bubbles from the part. The part's own `input` does not leave the element.
  * States: disabled, invalid, user-invalid, empty (the value is "", whatever a `<br>` the browser left in the part).
+ * Disabled, by its own `disabled` or a fieldset's: every element child other than the text part is made inert (as a disabled fieldset does
+ * for its controls), so a nested button or switch takes no press, key or Tab and does nothing; the kit writes `inert` only on a child that has none,
+ * follows children added meanwhile, and removes only its own when the box is enabled again.
  * Validity: valueMissing, tooShort (only after a user edit), tooLong, and setCustomValidity.
- * Enter (unless the page cancelled its keydown, and never in a disabled field): `change` if the value changed; then the form's default button is clicked, or requestSubmit() runs when
+ * Enter (unless the page cancelled its keydown, or Ctrl, Alt or Meta is held, and never in a disabled field): `change` if the value changed; then the form's default button is clicked, or requestSubmit() runs when
  * the form has one single-line text field and no submit button. It never inserts a line break.
  * Paste: plain text on one line (each line break becomes a space), cut to maxlength, inserted so undo works.
  * Several lines (`static multiline = true`, ui-textarea): Enter inserts a line break and never submits, and the element
@@ -45,6 +52,8 @@
  * Readonly: not editable, still focusable and submitted. Disabled: not editable, no tab stop, not submitted.
  * Methods: focus() (caret at the end), select(), and everything UIFormElement has.
  * A click on the element itself (its padding, or a <label for>) focuses the part.
+ * One MutationObserver per root node (the document, or a shadow root) follows the labels for every text control in it; a control that moves
+ * to another root, in one task or with moveBefore, joins that root's and names itself again from the labels there.
  */
 import { UIFormElement } from '../../core/index.js';
 import { tabStop } from '../shared.js';
@@ -54,6 +63,44 @@ const MIRRORED = ['aria-label', 'aria-labelledby', 'aria-describedby', 'inputmod
 let labelCount = 0;
 /** Input types that stop Enter from submitting a form with no submit button, when there is more than one. */
 const BLOCKING = ['text', 'search', 'url', 'tel', 'email', 'password', 'date', 'month', 'week', 'time', 'datetime-local', 'number'];
+
+/**
+ * One observer per root node for all the text controls in it: labels are added, removed, re-pointed and renamed in the tree, not in the element.
+ * A control joins when it connects and leaves when it disconnects or moves to another root, so the registry never keeps one alive.
+ * @type {WeakMap<Node, { observer: MutationObserver, members: Map<UITextElement, () => void> }>}
+ */
+const watchers = new WeakMap();
+
+/** True if a batch of records could change which labels a control has. @param {MutationRecord[]} records */
+const concerns = (records) => records.some((r) => {
+  if (r.type === 'attributes') return r.attributeName === 'id' || (/** @type {Element} */ (r.target)).localName === 'label';
+  if ((/** @type {Element} */ (r.target)).localName === 'label') return true;
+  for (const list of [r.addedNodes, r.removedNodes]) {
+    for (const n of list) if (n.nodeType === Node.ELEMENT_NODE && ((/** @type {Element} */ (n)).localName === 'label' || (/** @type {Element} */ (n)).querySelector('label'))) return true;
+  }
+  return false;
+});
+
+/** @param {Node} root @param {UITextElement} control @param {() => void} rename */
+const watch = (root, control, rename) => {
+  let w = watchers.get(root);
+  if (!w) {
+    /** @type {Map<UITextElement, () => void>} */
+    const members = new Map();
+    const observer = new MutationObserver((records) => { if (concerns(records)) for (const run of [...members.values()]) run(); });
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['for', 'id'] });
+    watchers.set(root, w = { observer, members });
+  }
+  w.members.set(control, rename);
+};
+
+/** @param {Node} root @param {UITextElement} control */
+const unwatch = (root, control) => {
+  const w = watchers.get(root);
+  if (!w) return;
+  w.members.delete(control);
+  if (!w.members.size) { w.observer.disconnect(); watchers.delete(root); }
+};
 
 /** @param {Element} el @param {string} name @param {string | null} value */
 const setAttr = (el, name, value) => {
@@ -123,8 +170,16 @@ export class UITextElement extends UIFormElement {
   #syncing = false;
   /** True once the user edited the value: tooShort waits for that, as it does natively. */
   #edited = false;
-  /** The value as of the last focus, commit or write that was not the user's: `change` fires when it differs. */
+  /** The value to compare at the next commit: as of the last focus or commit, or as of a page write with no user edit since. */
   #atFocus = '';
+  /** True once the user edited since the part took focus, or since the last commit or reset: only then does a blur or Enter commit. */
+  #userEdited = false;
+  /** The root node whose labels this control follows. @type {Node | null} */
+  #root = null;
+  /** True while the part is named by labels. */
+  #named = false;
+  /** The attributes copied to the part from the element. @type {Set<string>} */
+  #copied = new Set();
   /** True while the user's own edit (typing, paste, a composition) is being written: any other write is the page's. */
   #byUser = false;
   /** True when the page wrote the value while a composition was running: that write wins over what was composed. */
@@ -186,9 +241,13 @@ export class UITextElement extends UIFormElement {
         if (fixed !== value) { /** @type {any} */ (this).value = fixed; return; }
       }
       if (!this.#syncing) this.#dirty = true;
-      // A write that is not a user edit (script, reset, restore) is no change for the user to commit: the next blur fires none.
       if (this.#composing && !this.#byUser) this.#scripted = true;
-      if (!this.#byUser) { this.#atFocus = /** @type {string} */ (value); this.#edited = false; }
+      if (this.#byUser) this.#userEdited = true;
+      else {
+        // A page write is no edit of the user's: tooShort waits for the next one, and with no user edit yet it is what the next commit compares with.
+        this.#edited = false;
+        if (!this.#userEdited) this.#atFocus = /** @type {string} */ (value);
+      }
     } else if (name === 'defaultValue' && !this.#dirty) {
       this.#syncing = true;
       try { /** @type {any} */ (this).value = value; } finally { this.#syncing = false; }
@@ -201,6 +260,8 @@ export class UITextElement extends UIFormElement {
     try { /** @type {any} */ (this).value = /** @type {any} */ (this).defaultValue; } finally { this.#syncing = false; }
     this.#dirty = false;
     this.#edited = false;
+    this.#userEdited = false;
+    this.#atFocus = /** @type {any} */ (this).value;
     super.formResetCallback();
   }
 
@@ -217,8 +278,11 @@ export class UITextElement extends UIFormElement {
     if (document.activeElement === part) caretToEnd(part);
   }
 
-  /** Fires `change` if the value differs from when the part took focus. */
+  /** After a user edit: marks the field, and fires `change` unless the value is what it was. A page write alone commits nothing. */
   #commit() {
+    if (!this.#userEdited) return;
+    this.#userEdited = false;
+    this.touch();
     const value = /** @type {any} */ (this).value;
     if (value === this.#atFocus) return;
     this.#atFocus = value;
@@ -245,6 +309,59 @@ export class UITextElement extends UIFormElement {
     if (cut) document.execCommand('insertText', false, cut);
   }
 
+  /** Copies the names and hints written on the element to the part, then names the part from the labels. */
+  #copy() {
+    const part = this.textPart;
+    for (const name of MIRRORED) {
+      const value = this.getAttribute(name);
+      if (value !== null) { setAttr(part, name, value); this.#copied.add(name); } else if (this.#copied.delete(name)) setAttr(part, name, null);
+    }
+    this.#name();
+  }
+
+  /** The labels name the part, unless the element or the author's part carries a name of its own. */
+  #name() {
+    const part = this.textPart;
+    const own = this.hasAttribute('aria-label') || this.hasAttribute('aria-labelledby');
+    if (this.#named && own) {
+      // The element's own name won: its aria-labelledby, if it has one, is already on the part.
+      this.#named = false;
+      if (!this.#copied.has('aria-labelledby')) setAttr(part, 'aria-labelledby', null);
+    }
+    if (own || (!this.#named && (part.hasAttribute('aria-labelledby') || part.hasAttribute('aria-label')))) return;
+    // Not internals.labels: WebKit keeps the list it had when the control's id is renamed. A label's own `control` is right in all three.
+    const labels = [...this.getRootNode().querySelectorAll('label')].filter((l) => /** @type {HTMLLabelElement} */ (l).control === this);
+    for (const l of labels) if (!l.id) l.id = `ui-label-${++labelCount}`;
+    setAttr(part, 'aria-labelledby', labels.length ? labels.map((l) => l.id).join(' ') : null);
+    this.#named = labels.length > 0;
+  }
+
+  /** Joins the registry of the root the element is in now (the document or a shadow root), leaving the one it was in. */
+  #follow() {
+    const root = this.getRootNode();
+    if (root === this.#root) return;
+    this.#unfollow();
+    this.#root = root;
+    watch(root, this, () => this.#name());
+    this.#name();
+  }
+
+  #unfollow() {
+    if (this.#root) unwatch(this.#root, this);
+    this.#root = null;
+  }
+
+  /** A move inside one task is a disconnect and a connect with no teardown between: follow the labels of the root it landed in. */
+  connectedCallback() {
+    const set = this.#root !== null;
+    super.connectedCallback();
+    if (set) { this.#follow(); this.#name(); }
+  }
+
+  connectedMoveCallback() {
+    if (this.#root !== null) { this.#follow(); this.#name(); }
+  }
+
   setup() {
     super.setup();
     const self = /** @type {any} */ (this);
@@ -268,40 +385,33 @@ export class UITextElement extends UIFormElement {
 
     // The names and hints written on the element reach the part, and follow later changes.
     this.use((root) => {
-      /** @type {Set<string>} */
-      const copied = new Set();
-      let named = false;
-      // The labels name the part, unless the element or the author's part carries a name of its own.
-      const label = () => {
-        const own = root.hasAttribute('aria-label') || root.hasAttribute('aria-labelledby');
-        if (named && own) {
-          // The element's own name won: its aria-labelledby, if it has one, is already on the part.
-          named = false;
-          if (!copied.has('aria-labelledby')) setAttr(part, 'aria-labelledby', null);
-        }
-        if (own || (!named && (part.hasAttribute('aria-labelledby') || part.hasAttribute('aria-label')))) return;
-        const labels = [...(this.internals.labels ?? [])];
-        for (const l of labels) if (!l.id) l.id = `ui-label-${++labelCount}`;
-        setAttr(part, 'aria-labelledby', labels.length ? labels.map((l) => l.id).join(' ') : null);
-        named = labels.length > 0;
-      };
-      const copy = () => {
-        for (const name of MIRRORED) {
-          const value = root.getAttribute(name);
-          if (value !== null) { setAttr(part, name, value); copied.add(name); } else if (copied.delete(name)) setAttr(part, name, null);
-        }
-        label();
-      };
-      const observer = new MutationObserver(copy);
+      const observer = new MutationObserver(() => this.#copy());
       observer.observe(root, { attributes: true, attributeFilter: MIRRORED });
-      // Labels come and go in the page, not in the element: watch the tree the element is in.
-      const tree = new MutationObserver(label);
-      tree.observe(root.getRootNode(), { childList: true, subtree: true, attributes: true, attributeFilter: ['for', 'id'] });
-      copy();
-      return () => { observer.disconnect(); tree.disconnect(); };
+      this.#copy();
+      this.#follow();
+      return () => { observer.disconnect(); this.#unfollow(); };
     });
 
-    this.listen(part, 'focusin', () => { this.#atFocus = self.value; });
+    // Disabled: what is nested in the box is inert, as under a disabled fieldset. Only `inert` the kit wrote is taken off again.
+    this.effect(() => {
+      if (!this.isDisabled) return;
+      /** @type {Set<Element>} */
+      const mine = new Set();
+      const apply = () => {
+        for (const child of this.children) {
+          if (child !== part && !child.hasAttribute('inert')) { child.setAttribute('inert', ''); mine.add(child); }
+        }
+        for (const child of mine) if (child.parentElement !== this) { child.removeAttribute('inert'); mine.delete(child); }
+      };
+      apply();
+      const observer = new MutationObserver(apply);
+      observer.observe(this, { childList: true, attributes: true, attributeFilter: ['inert'], subtree: true });
+      return () => { observer.disconnect(); for (const child of mine) child.removeAttribute('inert'); };
+    });
+
+    this.listen(part, 'focusin', () => { this.#atFocus = self.value; this.#userEdited = false; });
+    // A change from the element itself is a commit, whoever fired it (a step in ui-number): blur adds none. A nested control's bubbles past.
+    this.listen(this, 'change', (/** @type {Event} */ event) => { if (event.target === this) { this.#atFocus = self.value; this.#userEdited = false; } });
     this.listen(part, 'focusout', () => { this.#commit(); if (!this.#multiline) part.scrollLeft = 0; });
     this.listen(this, 'click', (/** @type {Event} */ event) => { if (event.target === this) this.focus(); });
 
@@ -337,6 +447,7 @@ export class UITextElement extends UIFormElement {
     // through every listener, and only if it was not cancelled.
     this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229 || this.#multiline || this.isDisabled || this.editable) return;
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
       setTimeout(() => { if (!event.defaultPrevented) this.#enter(); });
     });
 

@@ -2089,16 +2089,44 @@ await test('UITextElement: the page\'s writes are no user edit, Enter can be can
     await soon();
     eq([log.length, el.value], [listen ? 0 : 1, 'ab'], `${where}: Enter ${listen ? 'does not submit' : 'submits'}, and no line break enters`);
   }
-  // A readonly field answers after the listeners too.
-  for (const cancel of [false, true]) {
+  // A readonly field answers after the listeners too: a bubble listener on the element runs after the part's own keydown listener, so only a deferred answer sees it cancelled.
+  for (const [where, listen] of [['left alone', null], ['cancelled by a capture listener on the form', (f) => f.addEventListener('keydown', (e) => e.preventDefault(), true)],
+    ['cancelled by a bubble listener on the element', (f, el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); })]]) {
     const f = await mount('<form><t-text id="a" name="n" value="v" readonly></t-text></form>');
     const log = submitsOf(f), el = f.querySelector('#a');
-    if (cancel) f.addEventListener('keydown', (e) => e.preventDefault(), true);
+    listen?.(f, el);
     el.focus();
     await drive([{ press: 'Enter' }]);
     await soon();
-    eq(log.length, cancel ? 0 : 1, `readonly, Enter ${cancel ? 'cancelled' : 'left alone'}: ${cancel ? 'no submit' : 'submits'}`);
+    eq(log.length, listen ? 0 : 1, `readonly, Enter ${where}: ${listen ? 'no submit' : 'submits'}`);
   }
+  // Ctrl, Alt and Meta with Enter are no Enter, in a readonly field as in an editable one (plain Enter first, so the field does submit).
+  for (const readonly of [false, true]) {
+    const f = await mount(`<form><t-text id="a" name="n" value="v" ${readonly ? 'readonly' : ''}></t-text></form>`);
+    const log = submitsOf(f), el = f.querySelector('#a');
+    el.focus();
+    await drive([{ press: 'Enter' }]);
+    await soon();
+    eq(log.length, 1, `${readonly ? 'readonly' : 'editable'}: plain Enter submits`);
+    for (const chord of ['Control+Enter', 'Alt+Enter', 'Meta+Enter']) {
+      await drive([{ press: chord }]);
+      await soon();
+      eq(log.length, 1, `${readonly ? 'readonly' : 'editable'}: ${chord} does not submit`);
+    }
+  }
+
+  // A line break from a composing keyboard (isComposing) is the composition's, not an Enter: no submit.
+  const composing = await mount('<form><t-text id="a" name="n" value="v"></t-text></form>');
+  const composingLog = submitsOf(composing), c = composing.querySelector('#a');
+  c.focus();
+  const lb = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertLineBreak', isComposing: true });
+  textPart(c).dispatchEvent(lb);
+  await soon();
+  eq([composingLog.length, lb.defaultPrevented], [0, false], 'a composing line break does not submit and is left to the composition');
+  const lb2 = new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertLineBreak' });
+  textPart(c).dispatchEvent(lb2);
+  await soon();
+  eq([composingLog.length, lb2.defaultPrevented], [1, true], 'the same event, not composing, submits');
 
   // Implicit submission counts a native text input: two text fields, no button, no submit.
   const mixed = await mount('<form><t-text id="a" name="n"></t-text><input name="m" type="text"></form>');
@@ -2118,6 +2146,8 @@ await test('UITextElement: the page\'s writes are no user edit, Enter can be can
   await drive([{ type: 'xy' }]);
   eq(l.value, 'xy', 'typing over a selected text at maxlength replaces it');
   l.value = 'abcde';
+  await settled();
+  eq(textPart(l).textContent, 'abcde', 'the part holds the written text before the paste arrives');
   l.select();
   const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
   Object.defineProperty(e, 'clipboardData', { value: { getData: () => 'pqr' } });
@@ -2367,6 +2397,298 @@ await test('ui-textarea: typed lines, hand-built divs, reset, restore, required,
   r.formStateRestoreCallback('k\n\nl\n');
   await settled();
   eq([r.value, data(f).r, lineBreaksOf(r)], ['k\n\nl\n', 'k\n\nl\n', ['k\n\nl\n', '<br>']], 'restore puts a multi-line value back, with its closing br');
+});
+
+// ---- the text controls, third review: what commits, what a disabled box does to what is nested in it, and who follows the labels ----
+const typed = async (el, text) => { el.focus(); await drive([{ type: text }]); await settled(); };
+const changesOn = (el) => { const log = []; el.addEventListener('change', (e) => { if (e.target === el) log.push(el.value); }); return log; };
+const userInvalid = (el) => el.matches(':state(user-invalid)');
+
+await test('ui-input: change at a commit depends on whether the user edited, not on who wrote last: a formatter, a script write after typing, a reset, a deleted character', async () => {
+  // A page listener rewrites the value during the user's edit: one change, marked invalid, the value as the page wrote it.
+  for (const [attrs, format] of [['pattern="[A-Z]{3}"', (v) => v.toUpperCase()], ['type="email"', (v) => v.toUpperCase()]]) {
+    const f = await form(`<ui-input id="a" name="n" ${attrs}></ui-input>`);
+    const el = f.querySelector('#a'), log = changesOn(el);
+    eq([log.length, userInvalid(el), el.value], [0, false, ''], `${attrs}: first: quiet`);
+    el.addEventListener('input', () => { el.value = format(el.value); });
+    await typed(el, 'ab');
+    eq([log.length, userInvalid(el), el.value], [0, false, 'AB'], `${attrs}: typed and reformatted, still quiet before the commit`);
+    textPart(el).blur();
+    await settled();
+    eq([log, userInvalid(el), el.value, textPart(el).textContent, textPart(el).getAttribute('aria-invalid')], [['AB'], true, 'AB', 'AB', 'true'], `${attrs}: blur: one change, marked invalid, the value as the page wrote it`);
+  }
+  // Type, then a script write, then blur: the user did edit.
+  const w = await form('<ui-input id="a" name="n" required></ui-input>');
+  const el = w.querySelector('#a'), log = changesOn(el);
+  await typed(el, 'x');
+  eq(log.length, 0, 'typed: no change yet');
+  el.value = 'other';
+  await settled();
+  eq(log.length, 0, 'a script write after typing: still none before the commit');
+  textPart(el).blur();
+  eq([log, el.value], [['other'], 'other'], 'blur: one change, with the page\'s value');
+  // A script write alone: no change, nothing marked (the earlier finding; it stays fixed).
+  const alone = await form('<ui-input id="a" name="n" pattern="[A-Z]{3}"></ui-input>');
+  const a = alone.querySelector('#a'), aLog = changesOn(a);
+  eq([aLog.length, userInvalid(a)], [0, false], 'a script write alone: first: quiet');
+  a.focus();
+  a.value = 'q';
+  await settled();
+  textPart(a).blur();
+  await settled();
+  eq([aLog.length, userInvalid(a), a.validity.patternMismatch], [0, false, true], 'a script write alone then blur: no change, not marked');
+  // A reset forgets the user's edits.
+  const reset = await form('<ui-input id="a" name="n" required></ui-input>');
+  const r = reset.querySelector('#a'), rLog = changesOn(r);
+  await typed(r, 'x');
+  reset.reset();
+  await settled();
+  eq([r.value, rLog.length, userInvalid(r)], ['', 0, false], 'a reset after typing: quiet');
+  textPart(r).blur();
+  await settled();
+  eq([rLog.length, userInvalid(r)], [0, false], 'blur after the reset: no change, not marked');
+  // Type a character and delete it: no change (the value is what it was), and the field is marked (it is required and empty), as natively.
+  const del = await form('<ui-input id="a" name="n" required></ui-input>');
+  const d = del.querySelector('#a'), dLog = changesOn(d);
+  await typed(d, 'a');
+  await drive([{ press: 'Backspace' }]);
+  await settled();
+  eq([d.value, userInvalid(d)], ['', false], 'typed and deleted: quiet before the commit');
+  textPart(d).blur();
+  await settled();
+  eq([dLog.length, userInvalid(d)], [0, true], 'blur: no change, marked');
+  // A page write back to the value at focus, after typing: the value is what it was, so no change (Chromium and Firefox).
+  const back = await form('<ui-input id="a" name="n" value="v"></ui-input>');
+  const b = back.querySelector('#a'), bLog = changesOn(b);
+  await typed(b, 'a');
+  b.value = 'v';
+  await settled();
+  textPart(b).blur();
+  eq([bLog.length, b.value], [0, 'v'], 'typed, then written back to the value it had: no change');
+  // A write before the first edit is the new baseline: write q, type a, delete it: none (Chromium; Firefox fires one).
+  const base = await form('<ui-input id="a" name="n"></ui-input>');
+  const q = base.querySelector('#a'), qLog = changesOn(q);
+  q.focus();
+  q.value = 'q';
+  await settled();
+  await drive([{ type: 'a' }, { press: 'Backspace' }]);
+  await settled();
+  textPart(q).blur();
+  eq([qLog.length, q.value], [0, 'q'], 'write, type, delete: no change');
+  // A second commit with no edit between fires nothing.
+  const twice = await form('<ui-input id="a" name="n"></ui-input>');
+  const t2 = twice.querySelector('#a'), t2Log = changesOn(t2);
+  await typed(t2, 'x');
+  textPart(t2).blur();
+  t2.focus(); textPart(t2).blur();
+  eq(t2Log.length, 1, 'a second blur with no edit fires no second change');
+  // ui-number: a step is its own commit, and blur adds none.
+  const n = await form('<ui-number id="a" name="n" step="1"></ui-number>');
+  const num = n.querySelector('#a'), nLog = changesOn(num);
+  await typed(num, '5');
+  await drive([{ press: 'ArrowUp' }]);
+  await settled();
+  eq([num.value, nLog.length], ['6', 1], 'a step fires its own change');
+  textPart(num).blur();
+  eq(nLog.length, 1, 'blur adds none');
+});
+
+await test('UITextElement: a field whose formatter empties the value is marked at the commit; a composition cut at maxlength is still the user\'s edit', async () => {
+  const f = await form('<ui-input id="a" name="n" required></ui-input>');
+  const el = f.querySelector('#a'), log = changesOn(el);
+  el.addEventListener('input', () => { el.value = el.value.replace(/[a-z]/g, ''); });
+  eq([userInvalid(el), el.validity.valueMissing], [false, true], 'first: invalid, not shown');
+  await typed(el, 'ab');
+  eq([el.value, userInvalid(el)], ['', false], 'typed, emptied by the page: not shown before the commit');
+  textPart(el).blur();
+  await settled();
+  eq([log.length, userInvalid(el), textPart(el).getAttribute('aria-invalid')], [0, true, 'true'], 'blur: marked, though the value is what it was');
+  // The cut after a composition is part of the user's edit: tooShort (which waits for a user edit) still holds, and blur commits.
+  const g = await mount('<form><t-text id="a" name="n" maxlength="2" minlength="3"></t-text></form>');
+  const t = g.querySelector('#a'), part = textPart(t), tLog = changesOn(t);
+  eq([t.validity.tooShort, tLog.length], [false, 0], 'composition: first: empty, quiet');
+  t.focus();
+  part.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+  part.textContent = 'abcde';
+  part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: 'abcde', isComposing: true }));
+  part.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+  await settled();
+  eq([t.value, part.textContent, t.validity.tooShort, tLog.length], ['ab', 'ab', true, 0], 'cut at compositionend: the user\'s edit, so too short');
+  part.blur();
+  eq([tLog, t.validity.tooShort], [['ab'], true], 'blur commits it');
+});
+
+await test('ui-input, ui-number, ui-textarea: a disabled box, its own or a fieldset\'s, makes what is nested in it inert; enabled again, it works as before', async () => {
+  const spot = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const kinds = ['ui-input', 'ui-number'];
+  for (const tag of kinds) for (const how of ['own', 'fieldset']) {
+    const root = await mount(`<div class="scope" style="font-size:14px;width:420px"><input id="before" aria-label="before"><fieldset id="fs"><${tag} id="x" aria-label="x"><span data-part="text"></span><ui-button id="b" size="sm">Go</ui-button><ui-switch id="s" aria-label="s"></ui-switch></${tag}></fieldset><input id="after" aria-label="after"></div>`);
+    await settled(); await new Promise((r) => requestAnimationFrame(r));
+    const at = (sel) => root.querySelector(sel), box = at('#x'), button = at('#b'), sw = at('#s'), fs = at('#fs');
+    const seen = { clicks: 0, changes: 0 };
+    button.addEventListener('click', () => seen.clicks++);
+    sw.addEventListener('change', () => seen.changes++);
+    const label = `${tag}, ${how}`;
+    const press = async () => { for (const el of [button, sw]) { document.activeElement?.blur(); await drive([{ click: spot(el) }]); await soon(); } };
+    // Enabled first.
+    eq([box.isDisabled, button.hasAttribute('inert'), sw.hasAttribute('inert'), textOf(box).hasAttribute('inert')], [false, false, false, false], `${label}: first: enabled, nothing inert`);
+    await press();
+    eq([seen.clicks, seen.changes, sw.checked, box.contains(document.activeElement)], [1, 1, true, true], `${label}: enabled: the button clicks, the switch toggles and fires change, focus goes in`);
+    // Disabled.
+    if (how === 'own') box.disabled = true; else fs.disabled = true;
+    await soon();
+    eq([box.isDisabled, button.hasAttribute('inert'), sw.hasAttribute('inert'), textOf(box).hasAttribute('inert')], [true, true, true, false], `${label}: disabled: the nested controls are inert, the text part is not`);
+    seen.clicks = 0; seen.changes = 0;
+    const checked = sw.checked;
+    await press();
+    eq([seen.clicks, seen.changes, sw.checked === checked, box.contains(document.activeElement), box.matches(':focus-within')], [0, 0, true, false, false], `${label}: a press on each nested control does nothing, focuses nothing, draws no ring`);
+    at('#before').focus();
+    await drive([{ press: 'Tab' }]);
+    eq([document.activeElement === at('#after'), box.matches(':focus-within')], [true, false], `${label}: Tab from before the box lands after it`);
+    await drive([{ press: 'Shift+Tab' }]);
+    eq([document.activeElement === at('#before'), box.matches(':focus-within')], [true, false], `${label}: and Shift+Tab lands before it`);
+    // Enabled again.
+    if (how === 'own') box.disabled = false; else fs.disabled = false;
+    await soon();
+    eq([button.hasAttribute('inert'), sw.hasAttribute('inert')], [false, false], `${label}: enabled again: the kit's inert is gone`);
+    await press();
+    eq([seen.clicks, seen.changes, sw.checked === checked, box.contains(document.activeElement)], [1, 1, false, true], `${label}: and the same presses work`);
+  }
+  // Tab and the attribute, for each of the three (a textarea has no geometry to press here).
+  for (const [tag] of TEXTS) {
+    const root = await mount(`<div><input id="before" aria-label="before"><${tag} id="x" aria-label="x" disabled><span data-part="text"></span><ui-button id="b" size="sm">Go</ui-button></${tag}><input id="after" aria-label="after"></div>`);
+    const box = root.querySelector('#x'), button = root.querySelector('#b');
+    root.querySelector('#before').focus();
+    box.disabled = false;
+    await soon();
+    eq([button.hasAttribute('inert'), box.isDisabled], [false, false], `${tag}: first: enabled, nothing inert`);
+    box.disabled = true;
+    await soon();
+    eq([button.hasAttribute('inert')], [true], `${tag}: disabled: inert`);
+    root.querySelector('#before').focus();
+    await drive([{ press: 'Tab' }]);
+    eq(document.activeElement === root.querySelector('#after'), true, `${tag}: Tab skips the box`);
+  }
+  // An author's own inert survives a disable and enable cycle; a child added while disabled is inert, and works after enabling.
+  const root = await mount('<div class="scope" style="font-size:14px;width:420px"><ui-input id="x" aria-label="x"><span data-part="text"></span><ui-button id="own" inert size="sm">A</ui-button><ui-button id="plain" size="sm">B</ui-button></ui-input></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const box = root.querySelector('#x'), own = root.querySelector('#own'), plain = root.querySelector('#plain');
+  eq([own.hasAttribute('inert'), plain.hasAttribute('inert')], [true, false], 'first: the author\'s inert, and a child without');
+  box.disabled = true;
+  await soon();
+  eq([own.hasAttribute('inert'), plain.hasAttribute('inert')], [true, true], 'disabled: both inert');
+  const late = document.createElement('ui-button');
+  late.id = 'late'; late.textContent = 'C'; late.size = 'sm';
+  box.append(late);
+  await soon();
+  eq(late.hasAttribute('inert'), true, 'a child added while disabled is inert');
+  box.disabled = false;
+  await soon();
+  eq([own.hasAttribute('inert'), plain.hasAttribute('inert'), late.hasAttribute('inert')], [true, false, false], 'enabled: only the kit\'s own inert goes; the author\'s stays');
+  let clicks = 0;
+  late.addEventListener('click', () => clicks++);
+  await drive([{ click: spot(late) }]);
+  eq(clicks, 1, 'the child added while disabled works after enabling');
+  // A child that leaves the box while it is disabled is not left inert.
+  box.disabled = true;
+  await soon();
+  eq(plain.hasAttribute('inert'), true, 'disabled again: inert');
+  root.append(plain);
+  await soon();
+  eq(plain.hasAttribute('inert'), false, 'a child that left the box loses the kit\'s inert');
+});
+
+await test('ui-input, ui-number, ui-textarea: labels follow a for that is changed, an id that is renamed, and an aria-labelledby on the element wins', async () => {
+  for (const [tag, role] of TEXTS) {
+    const root = await mount(`<div><label id="l">Late</label><span id="other">Other</span><${tag} id="x"></${tag}></div>`);
+    const box = root.querySelector('#x'), part = textOf(box), l = root.querySelector('#l');
+    eq([part.getAttribute('role'), part.hasAttribute('aria-labelledby')], [role, false], `${tag}: first: a label that points nowhere names nothing`);
+    l.setAttribute('for', 'x');
+    await soon();
+    eq(part.getAttribute('aria-labelledby'), 'l', `${tag}: its for is pointed at the control, later: named`);
+    l.setAttribute('for', 'elsewhere');
+    await soon();
+    eq(part.hasAttribute('aria-labelledby'), false, `${tag}: pointed away: unnamed`);
+    l.setAttribute('for', 'x');
+    await soon();
+    eq(part.getAttribute('aria-labelledby'), 'l', `${tag}: pointed back: named`);
+    box.id = 'y';
+    await soon();
+    eq(part.hasAttribute('aria-labelledby'), false, `${tag}: the control is renamed: unnamed`);
+    box.id = 'x';
+    await soon();
+    eq(part.getAttribute('aria-labelledby'), 'l', `${tag}: and renamed back: named`);
+    box.setAttribute('aria-labelledby', 'other');
+    await soon();
+    eq(part.getAttribute('aria-labelledby'), 'other', `${tag}: an aria-labelledby on the element wins over a label`);
+    box.removeAttribute('aria-labelledby');
+    await soon();
+    eq(part.getAttribute('aria-labelledby'), 'l', `${tag}: and the label names it again when that goes`);
+  }
+});
+
+await test('ui-input, ui-number, ui-textarea: a control moved to a shadow root in one task follows the labels there, and the ones it left no more', async () => {
+  for (const [tag] of TEXTS) {
+    const root = await mount(`<div><label id="dl" for="x">Doc</label><${tag} id="x"></${tag}></div>`);
+    const box = root.querySelector('#x'), part = textOf(box);
+    await soon();
+    eq(part.getAttribute('aria-labelledby'), 'dl', `${tag}: first: named by the label in the document`);
+    const host = root.appendChild(document.createElement('div'));
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<label id="sl" for="x">Shadow</label>';
+    shadow.append(box);
+    await soon();
+    eq([box.getRootNode() === shadow, part.getAttribute('aria-labelledby')], [true, 'sl'], `${tag}: moved: named by the label in the shadow root`);
+    shadow.getElementById('sl').remove();
+    await soon();
+    eq(part.hasAttribute('aria-labelledby'), false, `${tag}: that label goes: unnamed, not left with a stale name`);
+    root.querySelector('#dl').remove();
+    shadow.prepend(Object.assign(document.createElement('label'), { id: 'sl2', textContent: 'Again' }));
+    shadow.getElementById('sl2').setAttribute('for', 'x');
+    await soon();
+    eq(part.getAttribute('aria-labelledby'), 'sl2', `${tag}: a label added there names it`);
+  }
+});
+
+await test('ui-input: a label for the text control, and a press on its label, put the focus in the part and not on the element, and Tab stops there once', async () => {
+  const root = await mount('<div class="scope" style="font-size:14px;width:300px"><input id="before" aria-label="before"><label id="l" for="x">Name</label><ui-input id="x"></ui-input><input id="after" aria-label="after"></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const box = root.querySelector('#x'), part = textOf(box), lab = root.querySelector('#l').getBoundingClientRect();
+  eq([document.activeElement === part, box.matches(':focus-within')], [false, false], 'first: nothing focused');
+  await drive([{ click: [lab.left + lab.width / 2, lab.top + lab.height / 2] }]);
+  eq([document.activeElement === part, document.activeElement === box, box.matches(':focus'), box.matches(':focus-within')], [true, false, false, true], 'a click on the label focuses the part, not the element, and the ring is on the box');
+  part.blur();
+  root.querySelector('#before').focus();
+  const stops = [];
+  for (let i = 0; i < 2; i++) { await drive([{ press: 'Tab' }]); stops.push(document.activeElement === part ? 'part' : document.activeElement === box ? 'box' : document.activeElement.id); }
+  eq(stops, ['part', 'after'], 'Tab lands on the part once, then leaves');
+});
+
+await test('ui-input: one observer on the document serves every text control in it, and goes with the last', async () => {
+  await soon();   // the previous test's controls are torn down a microtask after they leave
+  const Real = window.MutationObserver, live = new Set(), made = [];
+  window.MutationObserver = class extends Real {
+    observe(target, options) { if (target === document && options?.subtree) { made.push(this); live.add(this); } return super.observe(target, options); }
+    disconnect() { live.delete(this); return super.disconnect(); }
+  };
+  try {
+    eq([made.length, live.size], [0, 0], 'first: none');
+    const root = await mount(`<div>${Array.from({ length: 100 }, (_, i) => `<label for="c${i}" id="l${i}" hidden>L${i}</label><ui-input id="c${i}"></ui-input>`).join('')}</div>`);
+    await soon();
+    eq([root.querySelectorAll('ui-input').length, made.length, live.size], [100, 1, 1], '100 controls, one observer on the document');
+    const noise = document.body.appendChild(document.createElement('div'));
+    for (let i = 0; i < 200; i++) { noise.append(document.createElement('p')); await Promise.resolve(); if (i % 2) noise.firstChild.remove(); }
+    noise.remove();
+    await soon();
+    eq([made.length, live.size], [1, 1], 'after 200 unrelated mutations, still one');
+    eq([textOf(root.querySelector('#c7')).getAttribute('aria-labelledby'), textOf(root.querySelector('#c99')).getAttribute('aria-labelledby')], ['l7', 'l99'], 'each control is still named by its own label');
+    root.querySelector('#l7').remove();
+    await soon();
+    eq([textOf(root.querySelector('#c7')).hasAttribute('aria-labelledby'), textOf(root.querySelector('#c8')).getAttribute('aria-labelledby')], [false, 'l8'], 'a label that goes unnames only its control');
+    root.remove();
+    await soon();
+    eq(live.size, 0, 'with the last control gone the observer is dropped');
+  } finally { window.MutationObserver = Real; }
 });
 
 window.results = results;

@@ -28,7 +28,7 @@ export default defineComponent({
   ],
   events: [
     { name: "input", when: "On each user edit, from the element, so event.target.value is the new value." },
-    { name: "change", when: "When the user commits (on blur), if the value differs from when the box took focus." },
+    { name: "change", when: "When the user commits (blur) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not." },
     { name: "beforeinput", when: "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit." },
   ],
   states: ["disabled", "invalid", "user-invalid", "empty"],
@@ -40,6 +40,8 @@ export default defineComponent({
   example: "<ui-textarea name=\"note\" rows=\"3\" placeholder=\"Why\" aria-label=\"Note\"></ui-textarea>",
   notes: [
     "The element is the form control and has no role of its own; the text part is the textbox. aria-label, aria-labelledby, aria-describedby, inputmode, enterkeyhint, autocapitalize, autocorrect and spellcheck written on the element are copied to the part.",
+    "A label element for the element's id, or wrapping it, names the text part (aria-labelledby on the part; a label with no id is given one); an aria-label or aria-labelledby on the element wins. Labels added, removed, re-pointed or renamed later are followed, also after the element moves to another root (a shadow root, say). The part carries aria-multiline=\"true\".",
+    "While the control is disabled, by its own disabled or a fieldset's, every element child except the text part is made inert, as a disabled fieldset does its controls: a nested ui-button or ui-switch takes no press, key or Tab and fires nothing, and leaves the accessibility tree. The kit writes inert only on a child that has none, follows children added meanwhile, and removes only its own when the control is enabled again.",
     "Each line break in the value is exactly one \"\\n\", whatever the browser built (a \"\\n\" in text, a br or a div). A br that is the last child, or alone in an empty part, is not a line break. A script write sets one text node, plus a closing br when the value ends in \"\\n\".",
     "A pasted CRLF becomes \"\\n\" and its line breaks are kept. The border, radius, focus ring and vertical resize are the element's. Geometry at 14px: 60 tall at rows 2, 110 at rows 5, the control's corner.",
   ],

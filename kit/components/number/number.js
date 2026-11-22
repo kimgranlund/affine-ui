@@ -99,7 +99,6 @@ export class UINumber extends UITextElement {
       this.stepBy(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey ? 10 : e.altKey ? 0.2 : 1);
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
-      if (this.isDisabled) { event.preventDefault(); return; }
       const own = /** @type {Element} */ (event.target).closest(INTERACTIVE);
       if (own && own !== this && this.contains(own)) return;
       event.preventDefault();

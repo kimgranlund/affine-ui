@@ -92,7 +92,6 @@ export class UIInput extends UITextElement {
       return () => observer.disconnect();
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
-      if (this.isDisabled) { event.preventDefault(); return; }
       const own = /** @type {Element} */ (event.target).closest(INTERACTIVE);
       if (own && own !== this && this.contains(own)) return;
       event.preventDefault();
