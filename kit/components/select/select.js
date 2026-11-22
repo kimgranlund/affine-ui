@@ -16,7 +16,14 @@
  * outside closes it, a click on an enabled option picks it. `open` is a property too. The list is placed by place()
  * and kept placed by anchored() (shared.js) only while it is open: both stop when it closes or the element leaves.
  * The active option (the one aria-activedescendant names, shown as :state(active)) is held in a signal that the
- * SelectContext hands to every option: the pointer sets it, and it starts on the chosen option when the list opens.
+ * SelectContext hands to every option: the pointer and the keys set it, and it starts on the chosen option when the list opens.
+ * Keys (the select-only combobox of the WAI-ARIA practices). Closed: Down, Enter, Space and Alt+Down open on the chosen
+ * option, Up and Home on the first, End on the last, a printable key on the first match. Open: Up and Down move one option,
+ * Page Up and Page Down ten, Home and End to the ends, none wrap and all skip disabled options; Enter, Space and Alt+Up
+ * pick and close; Tab picks, closes and lets focus go on; Escape closes. Moving changes no value, only a pick does.
+ * Typeahead: typed characters build a string that is cleared 500 ms after the last key (or on blur, disable and
+ * disconnect: the timer is stopped each time); the same character again steps through the options that start with it.
+ * Focus leaving the select closes the list. The list scrolls itself, never the page, to show the active option.
  */
 import { UIFormElement, define, signal, untracked, createContext } from '../../core/index.js';
 import { commit, tabStop, place, anchored } from '../shared.js';
@@ -30,6 +37,10 @@ import { CARET_UP_DOWN } from '../icon/marks.js';
 export const SelectContext = createContext('select', null);
 
 let serial = 0;
+/** How long a typeahead string lives after its last key, in ms. */
+const TYPEAHEAD = 500;
+/** How many options Page Up and Page Down move. */
+const PAGE = 10;
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
@@ -53,6 +64,8 @@ export class UISelect extends UIFormElement {
   #active = signal(/** @type {HTMLElement | null} */ (null));
   /** Bumped when an option is added, removed, relabelled, disabled or given a value. */
   #tick = signal(0);
+  #typed = '';
+  #timer = 0;
 
   /** The author's list part. @returns {HTMLElement | null} */
   get list() { return /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="list"]')); }
@@ -105,8 +118,63 @@ export class UISelect extends UIFormElement {
     if (this.value !== before) commit(this);
   }
 
-  /** A select that leaves the document is closed when it comes back. */
-  disconnected() { this.#open.value = false; }
+  /** A select that leaves the document is closed when it comes back, and its typeahead timer is stopped. */
+  disconnected() { this.#open.value = false; this.#forget(); }
+
+  /** Clears the typeahead string and stops its timer. */
+  #forget() { if (this.#timer) clearTimeout(this.#timer); this.#timer = 0; this.#typed = ''; }
+
+  /** The options a key may land on. @returns {HTMLElement[]} */
+  #enabled() { return this.options.filter((o) => !this.#off(o)); }
+
+  /** Opens the list with `option` active (undefined: the chosen one, null: none). @param {HTMLElement | null | undefined} option */
+  #openAt(option) {
+    const start = option === undefined ? this.selected : option;
+    this.#active.value = start && !this.#off(start) ? start : null;
+    this.open = true;
+    if (!this.#open.peek()) this.#active.value = null;
+  }
+
+  /** Picks the active option, or just closes when there is none. */
+  #finish() {
+    const active = this.#active.peek();
+    if (active) this.#pick(active); else this.#open.value = false;
+  }
+
+  /** Scrolls the list, and only the list, so that `option` lies inside it with the padding kept clear. @param {HTMLElement} option */
+  #reveal(option) {
+    const list = this.list;
+    if (!list) return;
+    const pad = parseFloat(getComputedStyle(list).paddingTop) || 0, box = list.getBoundingClientRect(), row = option.getBoundingClientRect();
+    const top = box.top + list.clientTop + pad, bottom = box.top + list.clientTop + list.clientHeight - pad;
+    if (row.top < top) list.scrollTop += row.top - top;
+    else if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
+  }
+
+  /** Makes `option` the active one and shows it. @param {HTMLElement | undefined} option */
+  #moveTo(option) {
+    if (!option) return;
+    this.#active.value = option;
+    this.#reveal(option);
+  }
+
+  /** One printable key: the string grows, and the first enabled option that starts with it is the target. @param {string} char */
+  #type(char) {
+    if (this.#timer) clearTimeout(this.#timer);
+    this.#typed += char.toLowerCase();
+    this.#timer = setTimeout(() => this.#forget(), TYPEAHEAD);
+    const typed = this.#typed, enabled = this.#enabled();
+    const starts = (/** @type {HTMLElement} */ o, /** @type {string} */ text) => this.#labelOf(o).toLowerCase().startsWith(text);
+    let target = enabled.find((o) => starts(o, typed));
+    if (!target && typed.length > 1 && [...typed].every((c) => c === typed[0])) {
+      // The same character again: the next option that starts with it, after the one the list is on, round to the first.
+      const same = enabled.filter((o) => starts(o, typed[0]));
+      const here = enabled.indexOf(/** @type {HTMLElement} */ (this.#open.peek() ? this.#active.peek() : this.selected));
+      target = same.find((o) => enabled.indexOf(o) > here) ?? same[0];
+    }
+    if (!target) return;
+    if (this.#open.peek()) this.#moveTo(target); else this.#openAt(target);
+  }
 
   connected() {
     const self = /** @type {any} */ (this);
@@ -174,11 +242,12 @@ export class UISelect extends UIFormElement {
       return untracked(() => {
         const list = this.list;
         if (!list) { this.#open.value = false; return; }
-        const chosen = this.selected;
-        this.#active.value = chosen && !this.#off(chosen) ? chosen : null;
+        // A key that opened the list has already named its active option; any other way in starts on the chosen one.
+        let chosen = this.#active.peek();
+        if (!chosen) { const picked = this.selected; chosen = picked && !this.#off(picked) ? picked : null; this.#active.value = chosen; }
         list.showPopover();
         place(list, this);
-        chosen?.scrollIntoView({ block: 'nearest' });
+        if (chosen) this.#reveal(chosen);
         const stop = anchored(list, { anchor: this, close: () => { this.#open.value = false; } });
         return () => {
           stop();
@@ -204,20 +273,51 @@ export class UISelect extends UIFormElement {
       this.open = !this.#open.peek();
     });
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
-      if (event.target !== this || this.isDisabled || event.altKey || event.ctrlKey || event.metaKey) return;
-      const open = this.#open.peek();
-      if (event.key === 'Escape') {
+      if (event.target !== this || this.isDisabled || event.ctrlKey || event.metaKey) return;
+      const open = this.#open.peek(), key = event.key;
+      if (event.altKey) {
+        // Only Alt+Down (open, without moving) and Alt+Up (pick and close) are the pattern's; other Alt keys are the browser's.
+        if (key === 'ArrowDown') { event.preventDefault(); if (!open) this.#openAt(undefined); }
+        else if (key === 'ArrowUp' && open) { event.preventDefault(); this.#finish(); }
+        return;
+      }
+      if (key === 'Tab') { if (open) this.#finish(); return; }
+      if (key === 'Escape') {
         if (!open) return;
         event.preventDefault();
         event.stopPropagation();
         this.#open.value = false;
-      } else if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        if (!open) this.open = true;
-        else if (this.#active.peek()) this.#pick(/** @type {HTMLElement} */ (this.#active.peek()));
-        else this.#open.value = false;
+        return;
       }
+      if (key === 'Enter' || (key === ' ' && !this.#typed)) {
+        event.preventDefault();
+        if (open) this.#finish(); else this.#openAt(undefined);
+        return;
+      }
+      if (key.length === 1) { event.preventDefault(); this.#type(key); return; }
+      const enabled = this.#enabled(), last = enabled.length - 1, active = this.#active.peek();
+      const at = active ? enabled.indexOf(active) : -1;
+      /** @type {HTMLElement | undefined} */
+      let to;
+      if (key === 'ArrowDown') to = open ? enabled[Math.min(at + 1, last)] : undefined;
+      else if (key === 'ArrowUp') to = open ? enabled[Math.max(at - 1, 0)] : enabled[0];
+      else if (key === 'Home') to = enabled[0];
+      else if (key === 'End') to = enabled[last];
+      else if (open && key === 'PageDown') to = enabled[Math.min(Math.max(at, 0) + PAGE, last)];
+      else if (open && key === 'PageUp') to = enabled[Math.max(Math.max(at, 0) - PAGE, 0)];
+      else return;
+      event.preventDefault();
+      if (open) this.#moveTo(to);
+      else this.#openAt(key === 'ArrowDown' ? undefined : to ?? null);
     });
+    // Focus leaving by any route closes the list and drops the typeahead string; a press elsewhere is anchored()'s.
+    this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => {
+      if (event.relatedTarget instanceof Node && this.contains(event.relatedTarget)) return;
+      this.#open.value = false;
+      this.#forget();
+    });
+    // A select that becomes disabled stops its typeahead timer.
+    this.effect(() => { if (this.isDisabled) untracked(() => this.#forget()); });
   }
 }
 define('ui-select', UISelect);

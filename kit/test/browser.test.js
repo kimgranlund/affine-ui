@@ -599,6 +599,269 @@ await test('ui-select: the open list stays with the box in a scrolled container,
   eq([isOpen(s), s.getAttribute('aria-expanded')], [false, 'false'], 'reconnected closed');
 });
 
+// ---- ui-select keys (trusted input) ----
+const selectKit = (id, label, opts, attrs = '') => `<ui-select id="${id}" name="${id}" aria-label="${label}" ${attrs}><div data-part="list">${opts.map(([v, t, off]) => `<ui-option value="${v}"${off ? ' disabled' : ''}>${t}</ui-option>`).join('')}</div></ui-select>`;
+const activeOf = (box) => optionsOf(box).find((o) => o.id === box.getAttribute('aria-activedescendant'))?.value ?? null;
+
+await test('ui-select keys: open, move, skip a disabled option, pick, cancel', async () => {
+  const errors = []; const onError = (e) => errors.push(e.message); window.addEventListener('error', onError);
+  try {
+    const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f"><fieldset id="fs">${selectKit('s', 'S', [['a', 'Alpha'], ['b', 'Bravo'], ['c', 'Charlie', 1], ['d', 'Delta'], ['e', 'Echo'], ['f', 'Foxtrot', 1]], 'value="b"')}${selectKit('edge', 'Edge', [['x', 'X', 1], ['y', 'Y'], ['z', 'Z'], ['w', 'W', 1]], 'value="z"')}${selectKit('none', 'None', [['p', 'P', 1], ['q', 'Q', 1]], 'placeholder="Nothing"')}${selectKit('off', 'Off', [['a', 'A'], ['b', 'B']], 'disabled')}</fieldset></form></div>`);
+    const f = row.querySelector('#f'), s = row.querySelector('#s'), edge = row.querySelector('#edge'), none = row.querySelector('#none'), off = row.querySelector('#off'), fs = row.querySelector('#fs');
+    const submits = []; f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(1); });
+    const keys = []; stage.addEventListener('keydown', (e) => keys.push([e.key, e.defaultPrevented]));
+    const log = []; for (const type of ['input', 'change']) f.addEventListener(type, (e) => log.push(`${type}:${e.target.id}:${e.target.value}`));
+    s.scrollIntoView(); await settled();
+    await drive([{ move: [3, 3] }]);
+    const state = (box = s) => [isOpen(box), activeOf(box), box.value];
+    // press from the closed state, read, and close with Escape (and see it closed: the opposite state for the next key)
+    const closedKey = async (k, want, box = s) => {
+      const was = keys.length;
+      await press(k);
+      eq([state(box), keys.slice(was).filter((x) => x[0] !== 'Alt')], [want, [[k.split('+').at(-1), true]]], `closed, ${k}`);
+      await press('Escape');
+      eq(isOpen(box), false, `closed again after ${k}`);
+    };
+    s.focus();
+    eq([document.activeElement === s, state()], [true, [false, null, 'b']], 'first: focused, closed, no active option, the value b');
+    await closedKey('ArrowDown', [true, 'b', 'b']);
+    await closedKey('Enter', [true, 'b', 'b']);
+    await closedKey(' ', [true, 'b', 'b']);
+    await closedKey('ArrowUp', [true, 'a', 'b']);
+    await closedKey('Home', [true, 'a', 'b']);
+    await closedKey('End', [true, 'e', 'b']);
+    await closedKey('Alt+ArrowDown', [true, 'b', 'b']);
+    eq([submits.length, log], [0, []], 'opening submits nothing and changes nothing');
+    // Page keys and Alt+Up are not the closed box's.
+    keys.length = 0;
+    await press('PageDown', 'PageUp', 'Alt+ArrowUp');
+    eq([state(), keys.filter((k) => ['PageDown', 'PageUp', 'ArrowUp'].includes(k[0])).map((k) => k[1])], [[false, null, 'b'], [false, false, false]], 'a closed box leaves Page Up, Page Down and Alt+Up alone');
+    // Moving: skips disabled, no wrap, no value change.
+    await press('ArrowDown');
+    eq(state(), [true, 'b', 'b'], 'open on b');
+    const walk = async (k, want, what) => { const was = keys.length; await press(k); eq([activeOf(s), s.value, isOpen(s), keys.slice(was).map((x) => x[1]), optionsOf(s).filter((o) => o.matches(':state(active)')).map((o) => o.value)], [want, 'b', true, [true], [want]], what); };
+    await walk('ArrowDown', 'd', 'Down skips the disabled c');
+    await walk('ArrowDown', 'e', 'Down to e');
+    await walk('ArrowDown', 'e', 'Down at the last enabled option stays put (f is disabled, no wrap)');
+    await walk('ArrowUp', 'd', 'Up skips c');
+    await walk('ArrowUp', 'b', 'Up to b');
+    await walk('ArrowUp', 'a', 'Up to a');
+    await walk('ArrowUp', 'a', 'Up at the first stays put');
+    await walk('End', 'e', 'End goes to the last enabled option, not the disabled f');
+    await walk('Home', 'a', 'Home');
+    await walk('PageDown', 'e', 'Page Down clamps at the last enabled option');
+    await walk('PageUp', 'a', 'Page Up clamps at the first');
+    eq(log, [], 'moving changed no value');
+    // Escape after moving restores nothing: nothing changed.
+    await press('ArrowDown', 'ArrowDown');
+    eq(state(), [true, 'd', 'b'], 'moved to d, the value still b');
+    await press('Escape');
+    eq([state(), log], [[false, null, 'b'], []], 'Escape closes without a pick');
+    // Picks. Each starts closed, on b.
+    await press('ArrowDown', 'ArrowDown', 'Enter');
+    eq([state(), log], [[false, null, 'd'], ['input:s:d', 'change:s:d']], 'Enter picks the active option, closes, and fires input and change');
+    log.length = 0;
+    await press('Enter');
+    eq(state(), [true, 'd', 'd'], 'open on the picked option');
+    await press('Enter');
+    eq([state(), log], [[false, null, 'd'], []], 'picking the value it already has fires nothing');
+    await press('Enter', 'ArrowUp', ' ');
+    eq([state(), log], [[false, null, 'b'], ['input:s:b', 'change:s:b']], 'Space picks');
+    log.length = 0;
+    await press('Enter', 'ArrowDown', 'Alt+ArrowUp');
+    eq([state(), log], [[false, null, 'd'], ['input:s:d', 'change:s:d']], 'Alt+Up picks and closes');
+    await press('Alt+ArrowDown');
+    eq(state(), [true, 'd', 'd'], 'Alt+Down opens on the selected option');
+    await press('ArrowUp', 'Alt+ArrowDown');
+    eq(state(), [true, 'b', 'd'], 'Alt+Down on the open list moves nothing');
+    await press('Escape');
+    eq([submits.length, log.length], [0, 2], 'no key submitted the form');
+    // Disabled options at the ends: Home and End and the closed keys skip them too.
+    log.length = 0;
+    edge.focus();
+    await closedKey('Home', [true, 'y', 'z'], edge);
+    await closedKey('End', [true, 'z', 'z'], edge);
+    await closedKey('ArrowUp', [true, 'y', 'z'], edge);
+    await press('Enter', 'Home');
+    eq(activeOf(edge), 'y', 'Home on the open list skips the disabled first option');
+    await press('End');
+    eq(activeOf(edge), 'z', 'End skips the disabled last option');
+    await press('PageUp');
+    eq(activeOf(edge), 'y', 'Page Up skips the disabled first option');
+    await press('PageDown');
+    eq(activeOf(edge), 'z', 'Page Down skips the disabled last option');
+    await press('Escape');
+    // Nothing to land on: no active option, no throw.
+    none.focus();
+    eq(state(none), [false, null, ''], 'all disabled: empty value');
+    for (const k of ['ArrowDown', 'Enter', 'Escape', 'ArrowUp', 'Home', 'End', 'Enter', 'PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'a', 'Alt+ArrowUp', 'Escape']) {
+      await press(k);
+      eq([activeOf(none), none.value, none.getAttribute('aria-activedescendant')], [null, '', null], `all disabled: ${k} leaves no active option`);
+    }
+    await press('Enter');
+    eq(isOpen(none), true, 'all disabled: the list still opens');
+    await press('Enter');
+    eq([isOpen(none), none.value, log], [false, '', []], 'all disabled: Enter closes, picks nothing');
+    eq(errors, [], 'no key threw');
+    // A disabled select handles no key: its own attribute, and a fieldset's.
+    const ev = (box, k, o = {}) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }); box.dispatchEvent(e); return e.defaultPrevented; };
+    const tried = (box) => ['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Home', 'End', 'a', 'Tab'].map((k) => ev(box, k));
+    eq([tried(off), isOpen(off)], [[false, false, false, false, false, false, false, false], false], 'a disabled select handles no key');
+    fs.disabled = true;
+    await soon();
+    eq([tried(s), isOpen(s), s.matches(':state(disabled)')], [[false, false, false, false, false, false, false, false], false, true], 'a select in a disabled fieldset handles no key');
+    fs.disabled = false;
+    await soon();
+    // Modifiers: Control and Meta keys are the browser's.
+    eq([ev(s, 'ArrowDown', { ctrlKey: true }), ev(s, 'ArrowDown', { metaKey: true }), isOpen(s)], [false, false, false], 'Ctrl and Meta with a key are left alone');
+  } finally { window.removeEventListener('error', onError); }
+});
+
+await test('ui-select typeahead and Tab', async () => {
+  const fruit = [['apple', 'Apple'], ['apricot', 'Apricot'], ['banana', 'Banana'], ['black', 'Blackberry', 1], ['blue', 'Blueberry'], ['cherry', 'Cherry'], ['ny', 'New York'], ['nw', 'Newark']];
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f">${selectKit('s', 'S', fruit, 'value="banana"')}<div id="after" tabindex="0">after</div></form></div>`);
+  const f = row.querySelector('#f'), s = row.querySelector('#s'), after = row.querySelector('#after');
+  const keys = []; stage.addEventListener('keydown', (e) => keys.push([e.key, e.defaultPrevented]));
+  const log = []; for (const type of ['input', 'change']) f.addEventListener(type, (e) => log.push(`${type}:${e.target.value}`));
+  s.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  const state = () => [isOpen(s), activeOf(s), s.value];
+  const fresh = async () => { s.blur(); await settled(); s.focus(); await settled(); eq([state(), document.activeElement === s], [[false, null, 'banana'], true], 'a fresh, closed select'); };
+  await fresh();
+  // A key from the closed box opens on the first match; the value stays.
+  keys.length = 0;
+  await drive([{ type: 'c' }]);
+  await settled();
+  eq([state(), keys, log], [[true, 'cherry', 'banana'], [['c', true]], []], 'c opens on Cherry; the key is kept from the page; the value is untouched');
+  await drive([{ type: 'a' }]);
+  eq(state(), [true, 'cherry', 'banana'], 'no option starts with "ca": the active option stays');
+  // Focus leaving by a script closes the list and picks nothing.
+  after.focus(); await settled();
+  eq([state(), log], [[false, null, 'banana'], []], 'a script moving focus away closes the list without a pick');
+  await fresh();
+  await drive([{ type: 'ap' }]);
+  eq(state(), [true, 'apple', 'banana'], 'ap: the first option that starts with it');
+  await drive([{ type: 'r' }]);
+  eq(state(), [true, 'apricot', 'banana'], 'apr: the string grows');
+  await press('Escape');
+  await fresh();
+  await drive([{ type: 'B' }]);
+  eq(state(), [true, 'banana', 'banana'], 'B matches banana: case does not matter');
+  await drive([{ type: 'b' }]);
+  eq(activeOf(s), 'blue', 'the same letter again goes to the next option that starts with it, skipping the disabled Blackberry');
+  await drive([{ type: 'b' }]);
+  eq(activeOf(s), 'banana', 'and round to the first');
+  await drive([{ type: 'b' }]);
+  eq(activeOf(s), 'blue', 'and on');
+  eq(s.value, 'banana', 'typing changed no value');
+  await press('Escape');
+  await fresh();
+  // Space belongs to the string while one is in progress.
+  await drive([{ type: 'new y' }]);
+  eq([state(), log], [[true, 'ny', 'banana'], []], '"new y": a space inside the string neither picks nor closes');
+  await press('Escape');
+  await fresh();
+  await drive([{ type: 'newa' }]);
+  eq(activeOf(s), 'nw', 'newa: Newark');
+  await press('Escape');
+  await fresh();
+  // The string starts again after 500 ms.
+  await drive([{ type: 'b' }]);
+  eq(activeOf(s), 'banana', 'b: Banana');
+  await new Promise((r) => setTimeout(r, 560));
+  await drive([{ type: 'b' }]);
+  eq(activeOf(s), 'banana', 'a second b after the reset starts a new string: Banana again, not the cycle');
+  await press('Escape');
+  // Control, Meta and Alt with a character are not typeahead.
+  await fresh();
+  const ev = (k, o) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }); s.dispatchEvent(e); return e.defaultPrevented; };
+  eq([ev('c', { ctrlKey: true }), ev('c', { metaKey: true }), ev('c', { altKey: true }), state()], [false, false, false, [false, null, 'banana']], 'a shortcut is not a typed letter');
+  // Tab picks, closes and moves on.
+  await fresh();
+  keys.length = 0;
+  await press('ArrowDown', 'ArrowDown');
+  eq(state(), [true, 'blue', 'banana'], 'open on blue');
+  await press('Tab');
+  eq([state(), log, keys.at(-1), document.activeElement === after], [[false, null, 'blue'], ['input:blue', 'change:blue'], ['Tab', false], true], 'Tab picks, closes, is not cancelled, and focus moved on');
+  log.length = 0;
+  s.focus(); await settled();
+  await press('ArrowDown', 'Tab');
+  eq([state(), log, document.activeElement === after], [[false, null, 'blue'], [], true], 'Tab on the chosen option fires nothing');
+  s.focus(); await settled();
+  keys.length = 0;
+  await press('Tab');
+  eq([state(), log, keys, document.activeElement === after], [[false, null, 'blue'], [], [['Tab', false]], true], 'Tab on the closed box does nothing special');
+  // The timer: one is pending after a key, and none after the select is disabled or removed.
+  const real = { set: window.setTimeout, clear: window.clearTimeout }, live = new Set();
+  window.setTimeout = (fn, ms, ...rest) => { const id = real.set.call(window, (...a) => { live.delete(id); fn(...a); }, ms, ...rest); if (ms === 500) live.add(id); return id; };
+  window.clearTimeout = (id) => { live.delete(id); real.clear.call(window, id); };
+  try {
+    const type = (k) => s.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    eq(live.size, 0, 'no timer before a key');
+    type('b');
+    eq(live.size, 1, 'a key starts one 500 ms timer');
+    type('b');
+    eq(live.size, 1, 'the next key replaces it');
+    s.disabled = true;
+    await soon();
+    eq(live.size, 0, 'disabling stops the timer');
+    s.disabled = false;
+    await soon();
+    s.open = false;
+    type('b');
+    eq(live.size, 1, 'a timer again');
+    s.remove();
+    await soon();
+    eq(live.size, 0, 'removing the select stops the timer');
+  } finally { window.setTimeout = real.set; window.clearTimeout = real.clear; }
+});
+
+await test('ui-select: the active option stays in view in a long list', async () => {
+  const many = Array.from({ length: 20 }, (_, i) => [`v${i}`, `Option ${i}`]);
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><div style="height:1500px"><ui-select id="s" name="s" aria-label="S"><div data-part="list">${many.map(([v, t]) => `<ui-option value="${v}">${t}</ui-option>`).join('')}</div></ui-select></div></div>`);
+  const s = row.querySelector('#s'), list = listOf(s);
+  s.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  s.focus();
+  const scrolls = () => [window.scrollX, window.scrollY, document.scrollingElement.scrollTop, stage.scrollTop];
+  const before = scrolls();
+  await press('ArrowDown');
+  const at = list.getBoundingClientRect(), place0 = [at.top, at.left, at.height];
+  eq([isOpen(s), activeOf(s), list.scrollTop, list.scrollHeight > list.clientHeight], [true, 'v0', 0, true], 'open on the first option, list not scrolled; the list is longer than its box');
+  const inside = (what) => {
+    const o = optionsOf(s).find((x) => x.matches(':state(active)')), r = o.getBoundingClientRect(), l = list.getBoundingClientRect();
+    const top = l.top + list.clientTop, bottom = top + list.clientHeight;
+    eq([r.top >= top, r.bottom <= bottom, scrolls(), [l.top, l.left, l.height], isOpen(s), s.getAttribute('aria-activedescendant') === o.id], [true, true, before, place0, true, true], `${what}: the active option (${o.value}) is inside the list, the page did not scroll, the list did not move`);
+    return o.value;
+  };
+  await press(...Array(7).fill('ArrowDown'));
+  eq([inside('Down to the 8th row'), list.scrollTop], ['v7', 0], 'the 8th row fits without scrolling');
+  await press('ArrowDown');
+  eq([inside('Down past the fold'), list.scrollTop > 0], ['v8', true], 'the 9th row scrolls the list');
+  await press('End');
+  eq([inside('End'), list.scrollTop], ['v19', list.scrollHeight - list.clientHeight], 'End: the last option, the list scrolled to its end');
+  await press(...Array(8).fill('ArrowUp'));
+  eq(inside('Up past the top fold'), 'v11', 'Up past the fold scrolls back');
+  await press('Home');
+  eq([inside('Home'), list.scrollTop], ['v0', 0], 'Home: the first option, the list at its top');
+  await press('PageDown');
+  eq(inside('Page Down'), 'v10', 'Page Down moves ten');
+  await press('PageDown');
+  eq(inside('Page Down again'), 'v19', 'Page Down clamps at the end');
+  await press('PageUp');
+  eq(inside('Page Up'), 'v9', 'Page Up moves ten');
+  await press('PageUp');
+  eq(inside('Page Up again'), 'v0', 'Page Up clamps at the start');
+  eq(s.value, 'v0', 'no value changed');
+  // A typed string also brings its option into view, and a list opened on the chosen option shows it.
+  await press('Escape');
+  await drive([{ type: 'option 15' }]);
+  eq([inside('typeahead'), list.scrollTop > 0], ['v15', true], 'a typed string scrolls to its match');
+  await press('Enter');
+  await press('ArrowDown');
+  eq([inside('reopened'), s.value], ['v15', 'v15'], 'the list opens on the chosen option, in view');
+});
+
 await test('ui-checkbox and ui-switch: one base, click and keyboard, value only when on', async () => {
   const f = await form('<ui-checkbox name="updates" required>Email me</ui-checkbox><ui-switch name="public" value="yes" checked>Public</ui-switch>');
   const box = f.querySelector('ui-checkbox'), sw = f.querySelector('ui-switch');
