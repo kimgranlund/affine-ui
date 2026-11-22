@@ -3,13 +3,15 @@
 // (it imports nothing), so the same file serves both; a page passes in what the tree provides.
 //
 //   cases(manifest)                      the cases of one component: its example, each boolean on and each enum value, each crossed
-//                                        with the states that apply to it (STATES below). No cross product of two props.
+//                                        with the states that apply to it (STATES below). No cross product of two props. Then its fixed
+//                                        extra cases (EXTRA below): markup the example lacks, a part or a chosen, focused radio. The
+//                                        reach lines of scripts/check.mjs and `paint` both read them, so each is drawn by both.
 //   apply(case, root, { drive, host })   puts the root in the case's state with trusted keys (never the mouse: WebKit's screen-lock gap),
 //                                        then checks the state is there, and throws when a driver did not produce it. `drive` is the
 //                                        suite page's `window.drive(steps)`.
 //   snapshot(host)                       every element under the host: its box relative to the host and every computed longhand
 //                                        (custom properties left out), and the same for each ::before and ::after that generates a box.
-//   standIns(manifests)                  extra, beside the three: { name: pathData } for every icon name in a manifest example, to hand
+//   standIns(manifests)                  extra, beside the three (it scans the extras' markup too): { name: pathData } for every icon name in a manifest example, to hand
 //                                        to the tree's own registerIcons, so glyphs exist with setIconSource(null).
 
 const kebab = (n) => n.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
@@ -32,6 +34,14 @@ const STATES = {
 /** Components that are only seen in a state: an option is not drawn until its list is open. */
 const ALWAYS_IN_A_STATE = new Set(['option']);
 const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'active', 'selected']);
+
+/** Fixed markup the crossed cases do not reach, by component id: a part the example lacks, an unchecked box, a radio chosen and focused (which only its group makes). `state` as in STATES. */
+const EXTRA = {
+  input: [{ name: 'extra · affix, kbd and switch', html: '<ui-input name="k" aria-label="Site"><span>https://</span><span data-part="text"></span><kbd>K</kbd><ui-switch aria-label="Exact"></ui-switch></ui-input>' }],
+  number: [{ name: 'extra · icon', html: '<ui-number name="n" value="1" aria-label="Slope"><ui-icon name="plus"></ui-icon></ui-number>' }],
+  radio: [{ name: 'extra · chosen, focus-visible', state: 'focus-visible', html: '<ui-radio-group value="team" aria-label="Plan"><ui-radio value="team">Team</ui-radio></ui-radio-group>' }],
+  checkbox: [{ name: 'extra · unchecked', html: '<ui-checkbox name="updates">Email me updates</ui-checkbox>' }],
+};
 
 const optionList = (example, first) => (first
   ? `${example}<ui-option value="us">United States</ui-option>`
@@ -65,6 +75,7 @@ export function cases(manifest) {
       out.push(c);
     }
   }
+  for (const e of EXTRA[manifest.id] ?? []) out.push({ id: manifest.id, tag: manifest.tag, attrs: {}, state: null, root: manifest.tag, ...e });
   return out;
 }
 
@@ -157,6 +168,6 @@ export function snapshot(host) {
 /** A stand-in path for every icon name a manifest example uses (a plain square), so a glyph exists and has the same box in both trees. */
 export function standIns(manifests) {
   const out = {};
-  for (const m of manifests) for (const [, name] of (m.example ?? '').matchAll(/<ui-icon\b[^>]*\bname="([^"]+)"/g)) out[name] = 'M32,32H224V224H32Z';
+  for (const m of manifests) for (const [, name] of [m.example ?? '', ...(EXTRA[m.id] ?? []).map((e) => e.html)].join('\n').matchAll(/<ui-icon\b[^>]*\bname="([^"]+)"/g)) out[name] = 'M32,32H224V224H32Z';
   return out;
 }
