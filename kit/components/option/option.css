@@ -1,0 +1,12 @@
+/* <ui-option>: one row of a ui-select's list, one control tall, its text one margin in.
+   Source of this component's look. Contract: option.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-option { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); height: var(--control-height); padding-inline: var(--margin);
+    border-radius: var(--nested-radius); color: var(--color-ink); white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
+  ui-option[hidden] { display: none !important; }
+  ui-option > ui-icon { flex: none; }
+  ui-option:state(active) { background: var(--color-tint); }
+  ui-option:state(selected) { font-weight: 500; }
+  ui-option:state(disabled) { color: var(--color-muted); cursor: default; }
+}

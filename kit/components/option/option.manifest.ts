@@ -1,0 +1,32 @@
+import { defineComponent } from '../../manifest.ts';
+
+/** <ui-option>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "option",
+  tag: "ui-option",
+  class: "UIOption",
+  base: "UIElement",
+  file: "option.js",
+  css: "option.css",
+  level: "part",
+  summary: "One choice in the list of a ui-select. Selected is whether the select's value equals its own; active is whether the select names it as the active option.",
+  props: [
+    { name: "value", type: "string", default: "", note: "What the select's value becomes when this option is picked." },
+    { name: "disabled", type: "boolean", default: false, note: "Cannot be picked or made active, and is muted. The first-option rule of the select skips it." },
+  ],
+  children: [
+    { part: "", by: "author", what: "The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen." },
+  ],
+  events: [],
+  states: ["selected", "active", "disabled"],
+  provides: [],
+  consumes: ["SelectContext"],
+  tokens: ["--control-height", "--gutter", "--margin", "--nested-radius"],
+  colors: ["--color-ink", "--color-muted", "--color-tint"],
+  a11y: { role: "option (on the element, with aria-selected and aria-disabled)", name: "Its text.", keys: ["None of its own: the select handles the keys"] },
+  example: "<ui-option value=\"eu\">Europe</ui-option>",
+  notes: [
+    "Write it inside the select's list part, at any depth. It has an id if you gave none: the select's aria-activedescendant names it.",
+    "The row is one control tall with its text one margin in, so the list's text lines up with the box's text. The corner is the nested radius. The active row is tinted and the selected row is weight 500.",
+  ],
+});
