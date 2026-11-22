@@ -3,7 +3,7 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, tokenFile, kitCss, cssFiles, kitBundle, jigHtml, jigComponentIds } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, tokenFile, kitCss, cssFiles, jigHtml, jigComponentIds } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const fails = [];
@@ -41,7 +41,6 @@ section('kit');
 const list = await components();
 const folders = await manifestFolders('kit/components');
 check(same(list.map((c) => c.id), folders), 'kit/components/registry.ts lists every component folder', diff(list.map((c) => c.id), folders));
-const index = await read('kit/components/index.js');
 for (const c of list) {
   let source = await read('kit/components', c.id, c.file);
   if (c.base === 'UIToggleElement') source += await read('kit/components/toggle/toggle.js');
@@ -56,7 +55,6 @@ for (const c of list) {
   if (/(?<![\w.])define\(|customElements\.define/.test(source)) problems.push(`${c.file} or its base registers a tag: that belongs in ${c.id}.define.js`);
   const defineFile = `// @ts-check\n/** Registers <${c.tag}>. */\nimport { define } from '../../core/element.js';\nimport { ${c.class} } from './${c.file}';\ndefine('${c.tag}', ${c.class});\n`;
   if ((await read('kit/components', c.id, `${c.id}.define.js`).catch(() => null)) !== defineFile) problems.push(`${c.id}.define.js is missing or is not exactly: import define from core/element.js, import ${c.class} from ./${c.file}, define('${c.tag}', ${c.class})`);
-  if (!index.includes(`./${c.id}/${c.file}`)) problems.push('not exported from kit/components/index.js');
   if (!styles) problems.push(`no stylesheet ${c.css}`);
   if (/attachShadow|shadowRoot|adoptedStyleSheets|<slot[\s>]/.test(source)) problems.push('uses a shadow root or a slot: components are light DOM');
   if (/var\(--/.test(source)) problems.push('reads a token in script: the look belongs in ' + c.css);
@@ -68,12 +66,51 @@ for (const c of list) {
 const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mjs')], { encoding: 'utf8' });
 check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | '));
 
+{
+  // every file under a folder, relative to the root, without node_modules, dist and the reviewers' probes
+  const walk = async (dir) => {
+    const out = [];
+    for (const e of await readdir(at(dir), { withFileTypes: true })) {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) { if (!['node_modules', 'dist', 'probes'].includes(e.name)) out.push(...await walk(p)); } else out.push(p);
+    }
+    return out;
+  };
+  const files = await walk('kit');
+  const problems = files.filter((f) => /(^|\/)index\.js$/.test(f)).map((f) => `${f} exists`);
+  for (const f of [...files, ...await walk('demo'), ...await walk('jig'), ...await walk('scripts')].filter((f) => /\.(m?js|html)$/.test(f))) {
+    const text = await read(f);
+    for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\bsrc=)["'](\.{1,2}\/[^"']*)["']/g)) {
+      if (/(^|\/)index\.js$/.test(m[1]) || /\/(core|components)\/?$/.test(m[1])) problems.push(`${f} imports ${m[1]}`);
+    }
+  }
+  check(!problems.length, 'kit/ has no barrel: no index.js under kit/ (kit/test/probes/ is left out), and no file imports one', problems.join('; '));
+}
+{
+  const pkg = JSON.parse(await read('package.json'));
+  const walk = async (dir) => (await readdir(at(dir), { withFileTypes: true })).flatMap((e) => e.isDirectory() ? [] : [`${dir}/${e.name}`]);
+  const defines = [];
+  for (const d of await readdir(at('kit/components'), { withFileTypes: true })) if (d.isDirectory()) defines.push(...(await walk(`kit/components/${d.name}`)).filter((f) => f.endsWith('.define.js')));
+  const glob = (g) => new RegExp('^' + g.replace(/^\.\//, '').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '(?:.*/)?').replace(/\*/g, '[^/]*') + '$');
+  const exists = async (p) => { try { await readFile(at(p)); return true; } catch { try { await readdir(at(p)); return true; } catch { return false; } } };
+  const problems = [];
+  for (const [key, target] of Object.entries(pkg.exports ?? {})) {
+    const t = String(target).replace(/^\.\//, '');
+    if (!await exists(t.replace(/\/?\*.*$/, '') || '.')) problems.push(`exports "${key}" names ${target}, which does not exist`);
+  }
+  const effects = pkg.sideEffects || [];
+  if (!Array.isArray(effects)) problems.push('sideEffects is not a list');
+  else {
+    for (const g of effects) if (!g.includes('*') && !await exists(g.replace(/^\.\//, ''))) problems.push(`sideEffects names ${g}, which does not exist`);
+    for (const f of defines) if (!effects.some((g) => glob(g).test(f))) problems.push(`sideEffects does not reach ${f}`);
+    for (const g of effects.filter((g) => !g.startsWith('**') && g.includes('*'))) if (!defines.some((f) => glob(g).test(f))) problems.push(`sideEffects ${g} matches no file`);
+  }
+  check(!problems.length, 'package.json exports and sideEffects name only files that exist, and sideEffects matches every define file', problems.join('; '));
+}
+
 // ---- generated files are current ----
 section('generated');
-let kit = '';
-try { kit = await kitBundle(); } catch (error) { check(false, 'kit bundle builds', error.message); }
 check((await read('kit/kit.css').catch(() => '')) === await kitCss(), 'kit/kit.css is current', 'run `npm run build`');
-if (kit) check((await read('kit/dist/affine-ui.min.js').catch(() => '')).trim() === kit, 'kit/dist/affine-ui.min.js is current', 'run `npm run build`');
 try { check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(), 'jig/dist/jig.html is current', 'run `npm run build`'); } catch (error) { check(false, 'jig/dist/jig.html builds', error.message); }
 {
   const have = new Set(await jigComponentIds());

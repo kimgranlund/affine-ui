@@ -8,14 +8,13 @@
     "node": ">=22.18"
   },
   "exports": {
-    ".": "./kit/core/index.js",
-    "./components": "./kit/components/index.js",
+    "./core/*": "./kit/core/*",
     "./components/*": "./kit/components/*",
     "./tokens.css": "./tokens/tokens.css",
     "./kit.css": "./kit/kit.css"
   },
   "sideEffects": [
-    "./kit/components/**/*.js",
+    "./kit/components/*/*.define.js",
     "**/*.css"
   ],
   "scripts": {

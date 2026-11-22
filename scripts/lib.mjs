@@ -85,14 +85,6 @@ export async function esbuild() {
   return null;
 }
 
-/** The kit as one minified script that sets window.AffineUI. */
-export async function kitBundle() {
-  const es = await esbuild();
-  if (!es) throw new Error('esbuild is not installed: run `npm install`');
-  const result = await es.build({ entryPoints: [at('kit/bundle-entry.js')], bundle: true, format: 'iife', globalName: 'AffineUI', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
-  return result.outputFiles[0].text.trim();
-}
-
 /** The stylesheets one component brings, in order: what its base shares, then its own. */
 export const cssFiles = (c) => [...(c.base === 'UIToggleElement' ? ['toggle/toggle.css'] : c.base === 'UITextElement' ? ['text/text.css'] : []), `${c.id}/${c.css}`];
 
