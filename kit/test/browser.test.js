@@ -3872,5 +3872,119 @@ await test('ui-input: one observer on the document serves every text control in 
   } finally { window.MutationObserver = Real; }
 });
 
+// ---- el.settled: one promise per pending period; effects, observers and holds; never the network or an undefined element ----
+const raceTimer = async (promise, ms = 200) => Promise.race([promise.then(() => 'settled'), new Promise((r) => setTimeout(() => r('timer'), ms))]);
+
+await test('el.settled: on every component, the same promise within a period, undefined when it resolves, a new one after', async () => {
+  const tags = ['icon', 'button', 'field', 'field-group', 'input', 'select', 'option', 'number', 'textarea', 'slider', 'checkbox', 'switch', 'radio-group', 'radio', 'stack', 'card', 'join', 'tier'].map((id) => 'ui-' + id);
+  eq(tags.length, 18, 'first: all 18 components are listed');
+  const bad = [];
+  for (const tag of tags) {
+    const el = stage.appendChild(document.createElement(tag));
+    const first = el.settled, again = el.settled;
+    if (first !== again) bad.push(`${tag}: two reads in one period gave two promises`);
+    if (!(first instanceof Promise)) bad.push(`${tag}: settled is not a promise`);
+    const value = await first;
+    if (value !== undefined) bad.push(`${tag}: resolved to ${String(value)}`);
+    const next = el.settled;
+    if (next === first) bad.push(`${tag}: the read after the period gave the old promise`);
+    await next;
+    el.remove();
+  }
+  eq(bad, [], 'every component');
+  class TPlain extends UIElement {}
+  define('t-settled-plain', TPlain);
+  const own = stage.appendChild(document.createElement('t-settled-plain'));
+  eq([own.settled === own.settled, await own.settled], [true, undefined], 'a page\'s own element has it too');
+});
+
+await test('el.settled: with a flush pending a disconnected element resolves before it and a connected one after, and a disconnected element is settled at once', async () => {
+  const count = signal(0), seen = [];
+  const connected = await mount('<t-counter></t-counter>');
+  connected.effect(() => { seen.push(count.value); });
+  const loose = document.createElement('t-counter');
+  const order = [];
+  count.value = 1;   // a flush is queued
+  settled().then(() => order.push('flush'));
+  const done = Promise.all([loose.settled.then(() => order.push('disconnected')), connected.settled.then(() => order.push('connected'))]);
+  await done;
+  eq([order, seen], [['disconnected', 'flush', 'connected'], [0, 1]], 'order of resolution');
+  count.value = 2;
+  const pending = connected.settled;
+  connected.remove();
+  eq(await raceTimer(connected.settled, 50), 'settled', 'removed: a read resolves at once');
+  eq(await raceTimer(pending, 200), 'settled', 'and a period that was pending when it left ends');
+  const held = await mount('<t-counter></t-counter>');
+  held.hold(new Promise(() => {}));
+  const open = held.settled;
+  eq(await raceTimer(open, 50), 'timer', 'a hold that never resolves keeps the period open');
+  held.remove();
+  eq(await raceTimer(open, 200), 'settled', 'and removing the element ends it');
+});
+
+await test('ui-select: the value attribute and a list rebuild in one task, then the chosen option leaving: the shown text is old before the await and new after, whether settled was read before the mutations or after', async () => {
+  for (const readFirst of [true, false]) {
+    const f = await form(selectKit('s', 'S', [['a', 'A'], ['b', 'B']], 'value="b"'));
+    const s = f.querySelector('ui-select'), shown = () => s.querySelector(':scope > [data-part="value"]').textContent;
+    eq([s.value, shown()], ['b', 'B'], `first (${readFirst})`);
+    const early = readFirst ? s.settled : null;
+    s.setAttribute('value', 'y');
+    const list = s.querySelector('[data-part="list"]');
+    list.replaceChildren(...['x', 'y', 'z'].map((v) => Object.assign(document.createElement('ui-option'), { value: v, textContent: v.toUpperCase() })));
+    const late = s.settled;
+    if (early) eq(early === late, true, 'one period: the read before and the read after are the same promise');
+    eq(shown(), 'B', `before the await the part still shows the old text (${readFirst})`);
+    eq(await late, undefined, 'resolves to undefined');
+    eq([s.value, shown(), data(f).s], ['y', 'Y', 'y'], `after the await: the new option is chosen, shown and submitted (${readFirst})`);
+    // The chosen option leaves: the select's observer makes the new choice, and an effect shows it.
+    const leaving = readFirst ? s.settled : null;
+    s.querySelector('ui-option[value="y"]').remove();
+    const after = s.settled;
+    eq(shown(), 'Y', `before the await the part still shows the option that left (${readFirst})`);
+    await after;
+    eq([s.value, shown(), data(f).s, leaving ? leaving === after : true], ['x', 'X', 'x', true], `after the await the first enabled option is chosen, shown and submitted (${readFirst})`);
+  }
+});
+
+await test('ui-select: markup parsed after the kit is defined: settled resolves only once parsing has ended', async () => {
+  const frame = document.createElement('iframe');
+  frame.src = new URL('./parse.html', import.meta.url).href;
+  const loaded = new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  document.body.append(frame);
+  try {
+    await loaded; await soon();
+    const [state, value] = frame.contentWindow.settledAt ?? [null, null];
+    eq([state === 'loading', state === null, value], [false, false, undefined], 'p1.settled, read by a script at the end of the body, resolved after parsing and to undefined (the readyState then is ' + state + ')');
+  } finally { frame.remove(); }
+});
+
+await test('ui-input: a label added is followed by the time settled resolves, not before', async () => {
+  const box = await mount('<div><ui-input id="named"></ui-input></div>');
+  const part = box.querySelector('#named > [data-part="text"]');
+  eq(part.hasAttribute('aria-labelledby'), false, 'first: no label');
+  const early = box.querySelector('#named').settled;
+  const label = document.createElement('label'); label.htmlFor = 'named'; label.textContent = 'Name';
+  box.prepend(label);
+  eq(part.hasAttribute('aria-labelledby'), false, 'before the await the part is not named');
+  await early;
+  eq(part.getAttribute('aria-labelledby') === label.id && label.id !== '', true, 'after the await it is named by the label');
+});
+
+await test('ui-field: settled does not wait for an element that is never defined', async () => {
+  const f = await mount('<ui-field label="L"><x-settled-never></x-settled-never></ui-field>');
+  eq(customElements.get('x-settled-never'), undefined, 'first: the element is not defined');
+  eq(await raceTimer(f.settled), 'settled', 'settled beats a 200 ms timer');
+});
+
+await test('ui-icon: settled does not wait for an icon file that never arrives', async () => {
+  const real = window.fetch;
+  window.fetch = () => new Promise(() => {});
+  try {
+    setIconSource('https://icons.invalid/');
+    const icon = await mount('<ui-icon name="settled-never-arrives"></ui-icon>');
+    eq(await raceTimer(icon.settled), 'settled', 'settled beats a 200 ms timer while the fetch is open');
+  } finally { window.fetch = real; setIconSource(null); }
+});
+
 window.results = results;
 document.body.append(Object.assign(document.createElement('pre'), { textContent: results.map((r) => `${r.ok ? 'pass' : 'FAIL'}  ${r.name}${r.ok ? '' : '\n      ' + r.error}`).join('\n') }));

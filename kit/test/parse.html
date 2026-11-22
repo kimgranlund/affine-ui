@@ -15,3 +15,8 @@
 <ui-select id="p2" name="p2" aria-label="P2" value="c" placeholder="Pick"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option><ui-option value="c">C</ui-option></div></ui-select>
 <ui-select id="p3" name="p3" aria-label="P3"><div data-part="list"><ui-option value="a" disabled>A</ui-option><ui-option value="b">B</ui-option></div></ui-select>
 </form>
+<script>
+// Read by browser.test.js: the document's state at the moment p1.settled resolves. It must not be "loading": the select holds it for the end of parsing.
+window.settledAt = null;
+document.getElementById('p1').settled.then((value) => { window.settledAt = [document.readyState, value]; });
+</script>
