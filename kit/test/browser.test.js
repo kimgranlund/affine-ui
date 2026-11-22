@@ -807,19 +807,55 @@ await test('UITextElement: validity, reset to the value attribute, restore, fiel
   box.querySelector('#fs').disabled = false;
   await settled();
   eq([rp.getAttribute('contenteditable'), dp.getAttribute('contenteditable'), dp.tabIndex, new FormData(box).get('n')], ['plaintext-only', 'plaintext-only', 0, 'v'], 'both come back');
+
+  // A disabled field takes no focus from a press and submits nothing on Enter (a native disabled input does neither). Trusted input.
+  const press = (part) => { const r = part.getBoundingClientRect(); return drive([{ click: [r.x + r.width / 2, r.y + r.height / 2] }]); };
+  const enter = async (part) => { await press(part); const focused = document.activeElement === part; await drive([{ press: 'Enter' }]); await soon(); return focused; };
+  const own = await mount('<form><t-text id="a" name="n" value="v"></t-text></form>');
+  const ownLog = submitsOf(own), ownPart = textPart(own.querySelector('#a'));
+  eq([await enter(ownPart), ownLog.length], [true, 1], 'enabled: a press focuses the part and Enter submits');
+  ownPart.blur();
+  own.querySelector('#a').disabled = true;
+  await settled();
+  eq([await enter(ownPart), document.activeElement === ownPart, ownLog.length], [false, false, 1], 'disabled: a press does not focus the part, and Enter does not submit');
+  const fs = await mount('<form><fieldset id="fs"><t-text id="a" name="n" value="v"></t-text></fieldset><ui-button type="submit">Go</ui-button></form>');
+  const fsLog = submitsOf(fs), fsPart = textPart(fs.querySelector('#a'));
+  eq([await enter(fsPart), fsLog.length], [true, 1], 'in a fieldset, enabled: a press focuses the part and Enter submits through the button');
+  fsPart.blur();
+  fs.querySelector('#fs').disabled = true;
+  await settled();
+  eq([await enter(fsPart), fsLog.length], [false, 1], 'in a disabled fieldset: no focus, and Enter does not submit');
+  fs.querySelector('#fs').disabled = false;
+  await settled();
+  await press(fsPart);
+  await drive([{ type: 'z' }]);
+  fs.querySelector('#fs').disabled = true;
+  await settled();
+  const changes = [];
+  fs.addEventListener('change', () => changes.push('change'));
+  await drive([{ press: 'Enter' }]);
+  await soon();
+  eq([fsLog.length, changes.length, fs.querySelector('#a').value], [1, 0, 'vz'], 'typed, then the fieldset disabled: Enter submits nothing and fires no change');
 });
 
 await test('UITextElement: names and descriptions on the element reach the text part, and follow later changes; placeholder and :state(empty)', async () => {
-  const el = await mount('<div><label id="l" for="e">Email</label><t-text id="e" aria-labelledby="l" aria-describedby="h" inputmode="email" enterkeyhint="send" spellcheck="false" placeholder="you@x" value="v"></t-text><span id="h">help</span></div>');
+  const el = await mount('<div><label id="l" for="e">Email</label><t-text id="e" aria-labelledby="l" aria-describedby="h" inputmode="email" enterkeyhint="send" spellcheck="false" autocapitalize="words" autocorrect="off" placeholder="you@x" value="v" required></t-text><span id="h">help</span></div>');
   const box = el.querySelector('#e'), part = textPart(box);
-  const names = () => ['aria-label', 'aria-labelledby', 'aria-describedby', 'inputmode', 'enterkeyhint', 'spellcheck'].map((n) => part.getAttribute(n));
-  eq([names(), part.getAttribute('role')], [[null, 'l', 'h', 'email', 'send', 'false'], 'textbox'], 'copied at the start');
+  const names = () => ['aria-label', 'aria-labelledby', 'aria-describedby', 'inputmode', 'enterkeyhint', 'spellcheck', 'autocapitalize', 'autocorrect'].map((n) => part.getAttribute(n));
+  eq([names(), part.getAttribute('role')], [[null, 'l', 'h', 'email', 'send', 'false', 'words', 'off'], 'textbox'], 'copied at the start');
+  eq(part.getAttribute('aria-required'), 'true', 'required reaches the part as aria-required');
+  box.required = false;
+  await settled();
+  eq(part.hasAttribute('aria-required'), false, 'and goes when it is off');
+  box.required = true;
   box.removeAttribute('aria-describedby');
   box.setAttribute('aria-label', 'Mail');
   box.setAttribute('aria-labelledby', 'l h');
   box.setAttribute('inputmode', 'url');
+  box.setAttribute('autocapitalize', 'none');
+  box.removeAttribute('autocorrect');
   await soon();
-  eq(names(), ['Mail', 'l h', null, 'url', 'send', 'false'], 'later changes and removals follow');
+  eq(names(), ['Mail', 'l h', null, 'url', 'send', 'false', 'none', null], 'later changes and removals follow');
   // The label sends a click to the control, which focuses the part: leave focus elsewhere first.
   document.activeElement?.blur();
   eq(document.activeElement === part, false, 'not focused before the label is clicked');
@@ -858,6 +894,11 @@ await test('UITextElement: nothing is written to the part while composing', asyn
   await settled();
   eq(part.textContent, 'ab', 'outside a composition the part follows the value');
   el.focus();
+  const composing = [];
+  form.addEventListener('input', (e) => { if (e.target === el) composing.push(e.isComposing); });
+  part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'x', isComposing: false }));
+  eq(composing, [false], 'an input that is not composing arrives as not composing');
+  composing.length = 0;
   part.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
   // The IME edits the text itself and tells the page.
   part.textContent = 'abcde';
@@ -868,6 +909,7 @@ await test('UITextElement: nothing is written to the part while composing', asyn
   part.dispatchEvent(before);
   part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertCompositionText', data: 'cde', isComposing: true }));
   eq([before.defaultPrevented, el.value, (written.push(...mutations.takeRecords()), written.length)], [false, 'abcde', 0], 'the composition is not cancelled, the value reads it, and nothing is written back');
+  eq(composing, [true], 'the input the element dispatches carries isComposing');
   el.value = 'q';
   await settled();
   eq([part.textContent, (written.push(...mutations.takeRecords()), written.length), el.value], ['abcde', 0, 'q'], 'a script write during the composition waits');
@@ -880,6 +922,90 @@ await test('UITextElement: nothing is written to the part while composing', asyn
   await settled();
   eq(part.textContent, 'xy', 'writes resume');
   mutations.disconnect();
+});
+
+
+await test('UITextElement: the page\'s writes are no user edit, Enter can be cancelled, a selection at maxlength is replaced, a native input counts for implicit submission', async () => {
+  const changesOf = (root) => { const log = []; root.addEventListener('change', (e) => { if (e.target.localName === 't-text') log.push('change'); }); return log; };
+  // A real edit then blur fires one change (the opposite case first).
+  const edit = await mount('<form><t-text id="a" name="n"></t-text></form>');
+  const editLog = changesOf(edit), a = edit.querySelector('#a');
+  a.focus();
+  await drive([{ type: 'ab' }]);
+  textPart(a).blur();
+  eq(editLog.length, 1, 'a user edit then blur fires one change');
+  // Probe A: a form that resets on submit.
+  const reset = await mount('<form><t-text id="a" name="n" required></t-text></form>');
+  const resetLog = changesOf(reset), r = reset.querySelector('#a');
+  reset.addEventListener('submit', (e) => { e.preventDefault(); reset.reset(); });
+  r.focus();
+  await drive([{ type: 'ab' }, { press: 'Enter' }]);
+  await settled();
+  eq([resetLog.length, r.value], [1, ''], 'Enter commits once and the form resets');
+  textPart(r).blur();
+  await settled();
+  eq([resetLog.length, r.matches(':state(user-invalid)')], [1, false], 'the blur after the reset fires no second change and does not mark the field');
+  // Probe B: a script write while focused.
+  const write = await mount('<form><t-text id="a" name="n"></t-text></form>');
+  const writeLog = changesOf(write), w = write.querySelector('#a');
+  w.focus();
+  w.value = 'q';
+  textPart(w).blur();
+  eq(writeLog.length, 0, 'a script write then blur fires no change');
+  // A write clears "edited", so tooShort waits for the next user edit.
+  const short = await mount('<form><t-text id="a" name="n" minlength="3"></t-text></form>');
+  const s = short.querySelector('#a');
+  s.focus();
+  await drive([{ type: 'ab' }]);
+  eq(s.validity.tooShort, true, 'after a user edit: tooShort');
+  s.value = 'a';
+  eq(s.validity.tooShort, false, 'a script write clears it');
+
+  // Enter can be cancelled by the page, on the element or above it, in bubble or capture.
+  for (const [where, listen] of [['uncancelled', null], ['a bubble listener on the element', (f, el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); })],
+    ['a capture listener on the form', (f) => f.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); }, true)]]) {
+    const f = await mount('<form><t-text id="a" name="n"></t-text></form>');
+    const log = submitsOf(f), el = f.querySelector('#a');
+    listen?.(f, el);
+    el.focus();
+    await drive([{ type: 'ab' }, { press: 'Enter' }]);
+    await soon();
+    eq([log.length, el.value], [listen ? 0 : 1, 'ab'], `${where}: Enter ${listen ? 'does not submit' : 'submits'}, and no line break enters`);
+  }
+  // A readonly field answers after the listeners too.
+  for (const cancel of [false, true]) {
+    const f = await mount('<form><t-text id="a" name="n" value="v" readonly></t-text></form>');
+    const log = submitsOf(f), el = f.querySelector('#a');
+    if (cancel) f.addEventListener('keydown', (e) => e.preventDefault(), true);
+    el.focus();
+    await drive([{ press: 'Enter' }]);
+    await soon();
+    eq(log.length, cancel ? 0 : 1, `readonly, Enter ${cancel ? 'cancelled' : 'left alone'}: ${cancel ? 'no submit' : 'submits'}`);
+  }
+
+  // Implicit submission counts a native text input: two text fields, no button, no submit.
+  const mixed = await mount('<form><t-text id="a" name="n"></t-text><input name="m" type="text"></form>');
+  const mixedLog = submitsOf(mixed);
+  mixed.querySelector('#a').focus();
+  await drive([{ type: 'ab' }, { press: 'Enter' }]);
+  await soon();
+  eq(mixedLog.length, 0, 'a text element and a native text input, no button: Enter does not submit');
+
+  // At maxlength, a selection is given back: typing or pasting over it works.
+  const limit = await mount('<form><t-text id="a" name="n" maxlength="5" value="abcde"></t-text></form>');
+  const l = limit.querySelector('#a');
+  l.focus();
+  await drive([{ type: 'z' }]);
+  eq(l.value, 'abcde', 'at maxlength, typing without a selection adds nothing');
+  l.select();
+  await drive([{ type: 'xy' }]);
+  eq(l.value, 'xy', 'typing over a selected text at maxlength replaces it');
+  l.value = 'abcde';
+  l.select();
+  const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+  Object.defineProperty(e, 'clipboardData', { value: { getData: () => 'pqr' } });
+  textPart(l).dispatchEvent(e);
+  eq(l.value, 'pqr', 'pasting over a selected text at maxlength replaces it');
 });
 
 
