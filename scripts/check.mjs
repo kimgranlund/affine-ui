@@ -124,6 +124,14 @@ function varCalls(value) {
 const constantDefault = new Map(groups.flatMap((g) => g.constants.map((c) => [c.name, c.default])));
 // A token read is a var() of a name a token group declares, or of --font-mono (no group declares it: tokens/fonts.css does, so it needs a fallback and no more).
 const isTokenRead = (name) => allTokens.has(name) || name === '--font-mono';
+/** What is wrong with the fallback of one token read, or null: a colour's is its note in the colour manifest, the focus ring's its default with named colours, a constant's its manifest default. */
+function fallbackProblem(v) {
+  if (v.fallback === null) return `${v.text} has no fallback`;
+  if (v.name.startsWith('--color-')) return v.fallback !== fallbackOf[v.name] ? `${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
+  if (v.name === '--focus-ring') { const want = squash(constantDefault.get(v.name).replace(/var\((--color-[\w-]+)\)/g, (_, n) => fallbackOf[n])); return v.fallback !== want ? `--focus-ring falls back to ${v.fallback}, expected ${want} (its default with each colour as its named fallback)` : null; }
+  if (constantDefault.has(v.name) && !v.name.startsWith('--font-') && v.fallback !== squash(constantDefault.get(v.name))) return `${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`;
+  return null;
+}
 /** The problems of one component's stylesheets (its base's file too; `files` are the texts, comments stripped) against its manifest's `properties`, which may be empty. */
 function propertyProblems(c, files) {
   const problems = [];
@@ -146,10 +154,8 @@ function propertyProblems(c, files) {
   }
   for (const v of reads) {
     if (!v.decl.startsWith('--')) problems.push(`${v.text} sits in \`${v.decl}\`: read a token only in a custom-property declaration, and read the property in the rule`);
-    if (v.fallback === null) { problems.push(`${v.text} has no fallback`); continue; }
-    if (v.name.startsWith('--color-')) { if (v.fallback !== fallbackOf[v.name]) problems.push(`${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}`); }
-    else if (v.name === '--focus-ring') { const want = squash(constantDefault.get(v.name).replace(/var\((--color-[\w-]+)\)/g, (_, n) => fallbackOf[n])); if (v.fallback !== want) problems.push(`--focus-ring falls back to ${v.fallback}, expected ${want} (its default with each colour as its named fallback)`); }
-    else if (constantDefault.has(v.name) && !v.name.startsWith('--font-') && v.fallback !== squash(constantDefault.get(v.name))) problems.push(`${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`);
+    const bad = fallbackProblem(v);
+    if (bad) problems.push(bad);
   }
   for (const r of rules) for (const [name, value] of r.decls) {
     let rest = value;
@@ -158,6 +164,79 @@ function propertyProblems(c, files) {
     if (!(name.startsWith('--') && c.properties.some((p) => p.name === name && squash(p.default) === value))) problems.push(`\`${name}: ${value}\` holds an em outside a token's fallback: a length reads a token, with its fallback`);
   }
   return problems;
+}
+
+// ---- the token block (docs/component-tokens.md): a stylesheet holding `/* tokens */` keeps these rules, in place of propertyProblems ----
+const channels = new Set(['--pn', '--rows', '--popup-x', '--popup-y', '--popup-width', '--popup-space', '--radius-start', '--radius-end', '--tw', '--th', '--at']);
+const lookProps = new Set(['color', 'background', 'background-color', 'border-color', 'outline', 'outline-offset', 'opacity', 'font-weight', 'font-size', 'font-family', 'line-height', 'letter-spacing', 'text-transform', 'border-radius']);
+const emIn = (value) => /(?<![\w-])\d*\.?\d+em\b/.test(value);
+/**
+ * The problems of one component whose own stylesheet holds the marker. `own` and `base` are `{ file, raw }` (raw: comments kept); `all` is every component stylesheet in the same shape; `ids` every component id.
+ * Rule letters are the plan's (docs/loops/token-blocks/plan.md, S2): first (a), one per line (b), public names (c), private names (d), what rules read (e) and declare (f), defaults (g), look literals (h), base files (i), manifest (j).
+ */
+function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
+  const problems = [];
+  const isTok = (n) => tokenNames.has(n) || n === '--font-mono';
+  const priv = `--_${c.id}-`;
+  const longer = ids.filter((o) => o.startsWith(c.id + '-')).map((o) => `--_${o}-`);
+  const isMine = (n) => n.startsWith(priv) && !longer.some((p) => n.startsWith(p));
+  const { file, raw } = own[0];
+  const head = /^(?:\s*\/\*(?:(?!\*\/)[\s\S])*\*\/)*\s*@layer\s+kit\s*\{\s*\/\* tokens \*\/\s*([^{}]*?)\s*\{/.exec(raw);
+  if (!head || squash(head[1]) !== c.tag) return [`${file}: the token block is not first: only comments and white space come before \`@layer kit {\`, then exactly \`/* tokens */\` and one rule whose selector is ${c.tag}`];
+  const body = raw.slice(head.index + head[0].length, raw.indexOf('}', head.index + head[0].length));
+  if (body.includes('/*')) problems.push(`${file}: a comment inside the token block: the block holds only tokens, put the note above @layer`);
+  const pub = [], privNames = new Set(), nested = [];
+  for (const line of stripComments(body).split('\n').map((l) => l.trim()).filter(Boolean)) {
+    const m = /^(--_[\w-]+):\s*(.*);$/.exec(line);
+    if (!m) { problems.push(`${file}: \`${line}\` is not one \`${priv}<role>: var(--${c.id}-<role>, <default>);\` line (a block line holds one token, whole, on one line)`); continue; }
+    const [, name, value] = m, role = name.slice(priv.length);
+    const calls = varCalls(value), outer = calls[0];
+    if (!isMine(name)) { problems.push(`${file}: ${name} is not a private name of ${c.id}: it starts \`${priv}\` and no longer id's`); continue; }
+    if (!outer || outer.text !== value || outer.fallback === null || outer.name !== `--${c.id}-${role}`) { problems.push(`${file}: ${name} must be exactly var(--${c.id}-${role}, <default>), nothing before, after or beside it`); continue; }
+    if (isTok(outer.name)) problems.push(`${file}: ${outer.name} is a token's name: a public name may not be one`);
+    if (privNames.has(name)) problems.push(`${file}: ${name} is declared twice`);
+    privNames.add(name);
+    pub.push({ name: outer.name, fallback: outer.fallback });
+    for (const v of calls.slice(1)) nested.push({ ...v, line: name });
+  }
+  for (const v of nested) {
+    if (isTok(v.name)) { const bad = fallbackProblem(v); if (bad) problems.push(`${file}: ${v.line}: ${bad}`); }
+    else if (isMine(v.name)) { if (!privNames.has(v.name)) problems.push(`${file}: ${v.line} reads ${v.name}, which the block does not declare`); }
+    else if (!channels.has(v.name)) problems.push(`${file}: ${v.line}: ${v.text} names no token, no private name of the block and no channel`);
+  }
+  const ok = (name) => privNames.has(name) || channels.has(name);
+  const join = /(^|\/)join\.css$/.test(file);
+  const rules = cssRules(stripComments(raw)).slice(1);
+  const publics = new Set([...pub.map((p) => p.name), ...(c.properties ?? []).map((p) => p.name)]);
+  for (const r of rules) for (const [name, value] of r.decls) {
+    const at = `${file}: \`${r.selector} { ${name}: ${value} }\``;
+    if (name.startsWith('--')) {
+      const channel = (join && ['--radius-start', '--radius-end'].includes(name)) || (c.id === 'slider' && r.selector === c.tag && ['--tw', '--th', '--at'].includes(name));
+      if (publics.has(name)) problems.push(`${at} declares the public name ${name}: the kit never declares one, only the block reads it`);
+      else if (name.startsWith(priv)) problems.push(`${at} declares ${name} outside the block`);
+      else if (!channel) problems.push(`${at} declares a custom property: only the block does, and the channels ${[...channels].join(', ')} keep theirs`);
+    }
+    for (const v of varCalls(value)) if (!ok(v.name)) problems.push(`${at} reads ${isTok(v.name) ? 'the token ' : publics.has(v.name) ? 'the public name ' : ''}${v.name}${v.name.startsWith('--_') ? ', which the block does not declare' : ''}: a rule reads only the block's private names and the channels`);
+    if (lookProps.has(name.toLowerCase()) && !/^(inherit|currentcolor|none|0)$/i.test(value) && !varCalls(value).some((v) => ok(v.name))) problems.push(`${at} is a look literal: give it a token in the block`);
+    if (emIn(value)) problems.push(`${at} holds an em outside a block line: a length reads a token, with its fallback`);
+  }
+  for (const f of base) for (const r of cssRules(stripComments(f.raw))) for (const [name, value] of r.decls) {
+    if (name.startsWith('--')) problems.push(`${f.file}: a base file declares ${name}: its components' blocks do`);
+    if (varCalls(value).length) problems.push(`${f.file}: a base file reads var() in \`${name}: ${value}\`: its components' blocks do`);
+    if (emIn(value)) problems.push(`${f.file}: \`${name}: ${value}\` holds an em outside a block line`);
+  }
+  for (const f of all) {
+    if (f.file === file || base.some((b) => b.file === f.file)) continue;
+    for (const r of cssRules(stripComments(f.raw))) for (const [name] of r.decls) {
+      if (publics.has(name)) problems.push(`${f.file} declares the public name ${name} of ${c.tag}: the kit never declares one`);
+      else if (isMine(name)) problems.push(`${f.file} declares ${name}, a private name of ${c.tag}: only its block does`);
+    }
+  }
+  const names = pub.map((p) => p.name), listed = (c.properties ?? []).map((p) => p.name);
+  if (!same(names, listed)) problems.push(`properties: ${diff(names, listed)} (first: the block; second: the manifest)`);
+  else if (names.join() !== listed.join()) problems.push(`properties are in a different order from the block: ${names.join(', ')} (the block's order is the manifest's)`);
+  for (const p of c.properties ?? []) { const line = pub.find((q) => q.name === p.name); if (line && line.fallback !== squash(p.default)) problems.push(`${p.name} falls back to ${line.fallback} in the block, the manifest default is ${p.default}`); }
+  return [...new Set(problems)];
 }
 
 // ---- kit: each manifest matches its source, the registry is complete ----
@@ -171,7 +250,8 @@ for (const c of list) {
   if (c.base === 'UITextElement') source += await read('kit/components/text/text.js');
   let styles = '';
   const files = [];
-  for (const file of cssFiles(c)) { const text = stripComments(await read('kit/components', file).catch(() => '')); files.push({ file, text }); styles += text; }
+  for (const file of cssFiles(c)) { const raw = await read('kit/components', file).catch(() => ''), text = stripComments(raw); files.push({ file, text, raw }); styles += text; }
+  const marked = files.at(-1)?.raw.includes('/* tokens */'); // the component's own stylesheet is the last
   const used = [...new Set(varCalls(styles).map((v) => v.name).filter((n) => n.startsWith('--')))];
   const geometry = used.filter((n) => allTokens.has(n) && !n.startsWith('--color-') && !n.startsWith('--font-') && n !== '--focus-ring');
   const colors = used.filter((n) => n.startsWith('--color-'));
@@ -188,8 +268,91 @@ for (const c of list) {
   for (const m of (source + styles).matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
   if (!Array.isArray(c.properties)) problems.push('the manifest has no `properties` field: list the component\'s own properties, an empty list if its stylesheet reads no token');
   else if (!c.properties.length) for (const f of files) { const reads = [...new Set(varCalls(f.text).map((v) => v.name).filter(isTokenRead))]; if (reads.length) problems.push(`${f.file.split('/').pop()} reads tokens (${reads.join(', ')}) and the manifest lists no properties: list them`); }
-  if (Array.isArray(c.properties)) problems.push(...propertyProblems(c, files.map((f) => f.text)));
+  if (Array.isArray(c.properties) && !marked) problems.push(...propertyProblems(c, files.map((f) => f.text)));
   check(!problems.length, `kit/${c.id}: the manifest matches ${c.file} and ${c.css}`, problems.join('; '));
+  if (marked && Array.isArray(c.properties)) {
+    const raws = files.map((f) => ({ file: f.file, raw: f.raw }));
+    const every = [];
+    for (const o of list) for (const file of cssFiles(o).slice(-1)) every.push({ file, raw: await read('kit/components', file).catch(() => '') });
+    const blockBad = blockProblems({ c, ids: list.map((o) => o.id), own: raws.slice(-1), base: raws.slice(0, -1), all: every });
+    check(!blockBad.length, `kit/${c.id}: the token block is first, holds only tokens, and matches the manifest`, blockBad.join('; '));
+  }
+}
+{
+  // Each rule of blockProblems proved on a fixture: it passes as written, and each mutation prints its own problem (and changes the text, so a mutation that missed fails the line).
+  const css = `/* <ui-box>: a fixture. */
+/* Source of this component's look. */
+
+@layer kit {
+  /* tokens */
+  ui-box {
+    --_box-gap: var(--box-gap, var(--gutter, 0.4375em));
+    --_box-pad: var(--box-pad, calc(var(--margin, 0.4375em) + var(--_box-gap)));
+    --_box-radius: var(--box-radius, var(--control-radius, 0.625em));
+    --_box-bg: var(--box-bg, var(--color-bench, white));
+    --_box-ring: var(--box-ring, var(--focus-ring, 2px solid teal));
+    --_box-weight: var(--box-weight, 500);
+    --_box-dot-bg: var(--box-dot-bg, transparent);
+    --_box-dot-radius: var(--box-dot-radius, 50%);
+    --_box-rows: var(--box-rows, calc(var(--rows, 2) * 1.5em));
+    --_box-opacity: var(--box-opacity, 0.45);
+  }
+  ui-box { display: flex; gap: var(--_box-gap); padding: var(--_box-pad); min-height: var(--_box-rows); font-weight: var(--_box-weight); background: var(--_box-bg);
+    border-radius: var(--radius-start, var(--_box-radius)) var(--radius-end, var(--_box-radius)); color: inherit; }
+  ui-box[hidden] { display: none !important; }
+  ui-box::before { content: ""; border-radius: var(--_box-dot-radius); background: var(--_box-dot-bg); }
+  ui-box:focus-visible { outline: var(--_box-ring); }
+  ui-box:state(disabled) { opacity: var(--_box-opacity); }
+}
+`;
+  const props = [['--box-gap', 'var(--gutter, 0.4375em)'], ['--box-pad', 'calc(var(--margin, 0.4375em) + var(--_box-gap))'], ['--box-radius', 'var(--control-radius, 0.625em)'], ['--box-bg', 'var(--color-bench, white)'], ['--box-ring', 'var(--focus-ring, 2px solid teal)'],
+    ['--box-weight', '500'], ['--box-dot-bg', 'transparent'], ['--box-dot-radius', '50%'], ['--box-rows', 'calc(var(--rows, 2) * 1.5em)'], ['--box-opacity', '0.45']].map(([name, def]) => ({ name, default: def }));
+  const baseCss = '@layer kit { :is(ui-box, ui-crate) { box-sizing: border-box; display: inline-flex; cursor: pointer; } }';
+  const sibling = { file: 'box-lid/box-lid.css', raw: '@layer kit {\n  /* tokens */\n  ui-box-lid {\n    --_box-lid-gap: var(--box-lid-gap, 1em);\n  }\n  ui-box-lid { gap: var(--_box-lid-gap); }\n}\n' };
+  const make = (m = {}) => ({ c: { id: 'box', tag: 'ui-box', properties: m.properties ?? props }, ids: ['box', 'box-lid'], own: [{ file: 'box/box.css', raw: (m.edit ?? ((t) => t))(css) }], base: m.base ?? [{ file: 'text/text.css', raw: baseCss }], all: m.all ?? [sibling], ...(m.tokenNames ? { tokenNames: m.tokenNames } : {}) });
+  const swap = (from, to) => (t) => t.replace(from, to);
+  const reads = (value) => swap('gap: var(--_box-gap); padding', `gap: ${value}; padding`);
+  const mutations = [
+    ['something before the marker', { edit: swap('@layer kit {', 'ui-box { color: red; }\n@layer kit {') }, 'token block is not first'],
+    ['`/* Tokens */` as the marker', { edit: swap('/* tokens */', '/* Tokens */') }, 'token block is not first'],
+    ['the block not on the bare tag', { edit: swap('ui-box {\n    --_box-gap', 'ui-box:hover {\n    --_box-gap') }, 'token block is not first'],
+    ['display:flex in the block', { edit: swap('--_box-weight:', 'display:flex;\n    --_box-weight:') }, '`display:flex;` is not one'],
+    ['two declarations on one line', { edit: swap('--_box-weight: var(--box-weight, 500);', '--_box-weight: var(--box-weight, 500); --_box-extra: var(--box-extra, 1);') }, '--_box-weight must be exactly var(--box-weight'],
+    ['a line break in a default', { edit: swap('var(--box-weight, 500);', 'var(--box-weight,\n      500);') }, 'is not one'],
+    ['a comment in the block', { edit: swap('--_box-weight:', '/* weight */\n    --_box-weight:') }, 'a comment inside the token block'],
+    ['a mismatched suffix', { edit: swap('var(--box-weight, 500)', 'var(--box-font-weight, 500)') }, '--_box-weight must be exactly var(--box-weight'],
+    ["a longer id's private name in the block", { edit: swap('--_box-weight:', '--_box-lid-weight:') }, 'is not a private name of box'],
+    ["a block line with a token's name", { tokenNames: new Set([...allTokens, '--box-gap']) }, "--box-gap is a token's name"],
+    ...['var(--margin, 0.4375em)', 'VAR(--margin, 0.4375em)', 'var( --margin, 0.4375em)', 'var(\n--margin, 0.4375em)'].map((v) => [`a styling rule reads a token as ${JSON.stringify(v)}`, { edit: reads(v) }, 'reads the token --margin']),
+    ['a styling rule reads a public name', { edit: reads('var(--box-gap)') }, 'reads the public name --box-gap'],
+    ['a styling rule reads an undeclared private name', { edit: reads('var(--_box-nope)') }, '--_box-nope, which the block does not declare'],
+    ['a block default reads an undeclared private name', { edit: swap('+ var(--_box-gap))', '+ var(--_box-nope))') }, 'reads --_box-nope, which the block does not declare'],
+    ['a public name declared in a styling rule', { edit: swap('ui-box[hidden]', 'ui-box:hover { --box-gap: 1px; }\n  ui-box[hidden]') }, 'declares the public name --box-gap'],
+    ['a private name declared outside the block', { edit: swap('ui-box[hidden]', 'ui-box:hover { --_box-gap: 1px; }\n  ui-box[hidden]') }, 'declares --_box-gap outside the block'],
+    ['another stylesheet declares its private name', { all: [sibling, { file: 'x/x.css', raw: '@layer kit { ui-x { --_box-extra: 1px; } }' }] }, 'a private name of ui-box'],
+    ['another stylesheet declares its public name', { all: [sibling, { file: 'x/x.css', raw: '@layer kit { ui-x { --box-gap: 1px; } }' }] }, 'declares the public name --box-gap of ui-box'],
+    ['a channel declared in a styling rule', { edit: swap('ui-box[hidden]', 'ui-box:hover { --tw: 1px; }\n  ui-box[hidden]') }, 'declares a custom property'],
+    ['the manifest out of order', { properties: [props[1], props[0], ...props.slice(2)] }, 'in a different order'],
+    ['the manifest with a wrong default', { properties: props.map((p) => (p.name === '--box-weight' ? { ...p, default: '600' } : p)) }, '--box-weight falls back to 500'],
+    ['the manifest with an extra name', { properties: [...props, { name: '--box-extra', default: '1' }] }, 'only in the second: --box-extra'],
+    ['the manifest missing a name', { properties: props.slice(1) }, 'only in the first: --box-gap'],
+    ['opacity: 0.45 in a styling rule', { edit: swap('opacity: var(--_box-opacity)', 'opacity: 0.45') }, 'opacity: 0.45 }` is a look literal'],
+    ['border-radius: 50% in a styling rule', { edit: swap('border-radius: var(--_box-dot-radius)', 'border-radius: 50%') }, 'border-radius: 50% }` is a look literal'],
+    ['a var() in a base file', { base: [{ file: 'text/text.css', raw: baseCss.replace('cursor: pointer', 'gap: var(--_box-gap)') }] }, 'a base file reads var()'],
+    ['a custom property in a base file', { base: [{ file: 'text/text.css', raw: baseCss.replace('cursor: pointer', '--x: 1px') }] }, 'a base file declares --x'],
+    ['a wrong colour fallback', { edit: swap('var(--color-bench, white)', 'var(--color-bench, black)') }, '--color-bench falls back to black'],
+    ['an em outside a block line', { edit: swap('padding: var(--_box-pad)', 'padding: 0.5em') }, 'holds an em outside a block line'],
+    ['a commented-out block line', { edit: swap('--_box-weight: var(--box-weight, 500);', '/* --_box-weight: var(--box-weight, 500); */') }, 'only in the second: --box-weight'],
+  ];
+  const faults = [];
+  const clean = blockProblems(make());
+  if (clean.length) faults.push(`the fixture itself fails: ${clean.join('; ')}`);
+  for (const [what, m, want] of mutations) {
+    if (m.edit && m.edit(css) === css) { faults.push(`${what}: the edit changed nothing`); continue; }
+    const got = blockProblems(make(m));
+    if (!got.some((p) => p.includes(want))) faults.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
+  }
+  check(!faults.length, 'kit: the token-block rules catch each fault in their fixtures', faults.join('; '));
 }
 const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mjs')], { encoding: 'utf8' });
 check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | '));
