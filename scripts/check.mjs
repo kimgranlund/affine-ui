@@ -227,6 +227,24 @@ if (!process.argv.includes('--static')) {
       return { id: c.id, problem: off.length ? 'defaults differ: ' + off.map((p) => `${p.name} is ${el[p.name]}, manifest says ${p.default}`).join('; ') : '' };
     }), list.map((c) => ({ ...c, props: c.props.map((p) => ({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default })) })));
     for (const r of live) check(!r.problem, `${name}: ui-${r.id} props and defaults match its manifest`, r.problem);
+    // Only Chromium lets the check force a garbage collection, so only it prints this line. 20 plain fields are the control group: if they survive, the GC call did not work.
+    if (name === 'chromium') {
+      const cdp = await context.newCDPSession(page);
+      await page.evaluate(() => {
+        // Each group has its own host: a leaked field keeps its parent alive, and a shared host would keep the control group alive with it.
+        const hosts = [document.createElement('div'), document.createElement('div')];
+        document.body.append(...hosts);
+        const make = (host, inner) => { const f = document.createElement('ui-field'); f.label = 'L'; f.innerHTML = inner; host.append(f); return new WeakRef(f); };
+        window.leakRefs = { never: [], plain: [] };
+        for (let i = 0; i < 20; i++) { window.leakRefs.never.push(make(hosts[0], '<x-never-defined></x-never-defined><ui-input name="n"></ui-input>')); window.leakRefs.plain.push(make(hosts[1], '<ui-input name="n"></ui-input>')); }
+        return new Promise((r) => setTimeout(() => { for (const f of document.querySelectorAll('body > div > ui-field')) f.remove(); for (const h of hosts) h.remove(); r(); }, 50));
+      });
+      for (let i = 0; i < 5; i++) { await page.waitForTimeout(100); await cdp.send('HeapProfiler.collectGarbage'); }
+      const left = await page.evaluate(() => ({ never: window.leakRefs.never.filter((r) => r.deref()).length, plain: window.leakRefs.plain.filter((r) => r.deref()).length }));
+      check(left.never === 0 && left.plain === 0, `chromium: a removed ui-field waiting on an element that is never defined is collected (${left.never} of 20 left)`,
+        left.plain ? `the control group of plain fields was not collected (${left.plain} of 20 left): the forced GC did not work, so this line proves nothing` : 'a pending customElements.whenDefined keeps the field alive: look at watch() in kit/components/field/field.js; its callback must hold only weak references');
+      await cdp.detach();
+    }
     await page.close();
 
     // the demo: loads clean, and every ui-select on it is named and one control tall

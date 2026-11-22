@@ -693,6 +693,39 @@ await test('ui-field: names a control that is defined or upgraded after the fiel
   eq(named(f.querySelector('#l3')), [true, true], 'an author-written label names a ui-switch whose track the author wrote');
 });
 
+await test('ui-field: waits once per undefined tag however often it reconnects, does nothing while detached, and its label follows the current control', async () => {
+  const original = customElements.whenDefined;
+  const asked = [];
+  customElements.whenDefined = function (name) { asked.push(name); return original.call(this, name); };
+  try {
+    const f = await form('<ui-field label="Wait" id="w1"><t-zz-never-wait name="x"></t-zz-never-wait></ui-field>');
+    const field = f.querySelector('#w1');
+    const count = () => asked.filter((n) => n === 't-zz-never-wait').length;
+    eq(count(), 1, 'one wait after the first connect');
+    for (let i = 0; i < 5; i++) { field.remove(); await new Promise((r) => setTimeout(r)); f.append(field); await soon(); }
+    eq(count(), 1, 'five removals and appends in separate tasks start no second wait');
+    field.remove(); await soon();
+    const label = field.querySelector('[data-part="label"]');
+    class TNever extends UIFormElement {}
+    define('t-zz-never-wait', TNever);
+    await new Promise((r) => setTimeout(r)); await soon();
+    eq([field.querySelector('[aria-labelledby]'), label.htmlFor, field.isConnected], [null, '', false], 'a detached field ignores the definition');
+    f.append(field); await soon();
+    const control = field.querySelector('t-zz-never-wait');
+    eq([field.control === control, control.getAttribute('aria-labelledby') === label.id && label.id.length > 0], [true, true], 're-appended, the control is found and named');
+  } finally { customElements.whenDefined = original; }
+  // The label's for follows the current control; an author's for that still points inside the field stays.
+  const g = await form('<ui-field label="One" id="g1"><ui-input name="a"></ui-input></ui-field><ui-field id="g2"><label data-part="label" for="g2-keep">Own</label><ui-input name="b"></ui-input><ui-input name="c"><input data-part="input" id="g2-keep" name="c"></ui-input></ui-field>');
+  await soon();
+  const one = g.querySelector('#g1'), first = one.control, lab = one.querySelector('[data-part="label"]');
+  eq([lab.htmlFor === first.id, first.id.length > 0], [true, true], 'the label names the first control');
+  first.remove();
+  const next = document.createElement('ui-input'); next.innerHTML = '<input data-part="input" name="z">';
+  one.append(next); await soon(); await soon();
+  eq([one.control === next, lab.htmlFor === one.control.id, lab.htmlFor !== first.id], [true, true, true], 'a new control: the label follows it');
+  eq(g.querySelector('#g2 label').htmlFor, 'g2-keep', 'an author-written for that points inside the field stays');
+});
+
 await test('ui-field inline: labels sit beside controls, which line up whatever the label, and actions line up with them', async () => {
   const f = await form('<div class="scope" style="font-size:14px;width:400px"><ui-field-group layout="inline"><ui-field label="Env" id="a"><ui-input name="a"></ui-input></ui-field><ui-field label="A much longer environment label that has to wrap" id="b"><ui-input name="b"></ui-input></ui-field><ui-field id="c"><div id="acts"><ui-button>Go</ui-button></div></ui-field></ui-field-group></div>');
   await soon(); await new Promise((r) => requestAnimationFrame(r));

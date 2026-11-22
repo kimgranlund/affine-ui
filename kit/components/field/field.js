@@ -18,6 +18,28 @@ const CONTROL = 'input:not([type="hidden"]), select, textarea';
 const NATIVE = 'input, select, textarea';
 let serial = 0;
 
+/**
+ * One wait per tag name that is not defined yet, shared by every field that has such a child. A promise from whenDefined cannot be cancelled, so its
+ * reaction closes over the tag name and this map only; the fields are held by WeakRef and a removed field can be collected while the wait is pending.
+ * @type {Map<string, Set<WeakRef<UIField>>>}
+ */
+const pending = new Map();
+
+/** @param {string} tag @param {WeakRef<UIField>} ref */
+function watch(tag, ref) {
+  let fields = pending.get(tag);
+  if (fields) { for (const r of fields) if (!r.deref()) fields.delete(r); fields.add(ref); return; }
+  pending.set(tag, new Set([ref]));
+  customElements.whenDefined(tag).then(() => settle(tag), () => { pending.delete(tag); });
+}
+
+/** The tag is defined: tell each field that is still in a document to look again. @param {string} tag */
+function settle(tag) {
+  const fields = pending.get(tag);
+  pending.delete(tag);
+  for (const ref of fields ?? []) { const field = ref.deref(); if (field?.isConnected) field.recheck(); }
+}
+
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
@@ -30,6 +52,7 @@ export class UIField extends UIElement {
 
   /** Bumped by anything that may have changed the control or its validity. */
   #tick = signal(0);
+  #ref = new WeakRef(this);
   /** @type {WeakMap<Element, string>} What an author's help part said before an error replaced it. */
   #said = new WeakMap();
 
@@ -42,6 +65,9 @@ export class UIField extends UIElement {
     }
     return null;
   }
+
+  /** Look for the control again: a tag that was not defined has been. Called by the shared wait, only on a connected field. */
+  recheck() { this.#tick.value++; }
 
   /** @param {Element} el */
   #id(el) { if (!el.id) el.id = `ui-field-${++serial}`; return el.id; }
@@ -64,13 +90,10 @@ export class UIField extends UIElement {
     this.effect(() => () => observer.disconnect());
 
     // A control is known by its class, so a custom element still waiting for its definition is not found yet: when it is defined and upgraded, look again.
-    const waiting = new WeakSet();
     this.effect(() => {
       this.#tick.value;
       for (const el of this.querySelectorAll(':not(:defined)')) {
-        if (!el.localName.includes('-') || waiting.has(el)) continue;
-        waiting.add(el);
-        customElements.whenDefined(el.localName).then(later);
+        if (el.localName.includes('-')) watch(el.localName, this.#ref);
       }
       const control = this.control;
       const text = self.label;
@@ -92,7 +115,11 @@ export class UIField extends UIElement {
 
       if (!control) return;
       if (label && !label.hidden) {
-        if (label instanceof HTMLLabelElement && !label.htmlFor) label.htmlFor = this.#id(control);
+        // The label's for follows the current control; one the author wrote that still points at an element inside the field stays.
+        if (label instanceof HTMLLabelElement) {
+          const target = label.htmlFor ? this.ownerDocument.getElementById(label.htmlFor) : null;
+          if (!target || !this.contains(target)) label.htmlFor = this.#id(control);
+        }
         // A label element names a native control by itself; a custom one is told who names it.
         if (!control.matches(NATIVE) && !control.hasAttribute('aria-label') && !control.hasAttribute('aria-labelledby')) put(control, 'aria-labelledby', this.#id(label));
       }
