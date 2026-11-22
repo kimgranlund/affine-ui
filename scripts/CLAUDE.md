@@ -3,7 +3,7 @@
 ```
 build.mjs   writes every generated file
 check.mjs   says whether the repo is sound
-serve.mjs   a static server for the demo, the tests and the jig
+serve.mjs   a static server for the demo, the tests and the jig; it also builds `/kit/test/kit.iife.js` (every define file, in memory) for `kit/test/parse.html`
 lib.mjs     how the generated files are made; build and check share it, so they cannot disagree
 ```
 

@@ -127,6 +127,15 @@ export async function jigKit() {
   return result.outputFiles[0].text.trim();
 }
 
+/** The kit for kit/test/parse.html: every registry define file, bundled in memory as one script. Served at /kit/test/kit.iife.js. */
+export async function testKit() {
+  const es = await esbuild();
+  if (!es) throw new Error('esbuild is not installed: run `npm install`');
+  const contents = (await components()).map((c) => `import './components/${c.id}/${c.id}.define.js';`).join('\n');
+  const result = await es.build({ stdin: { contents, resolveDir: at('kit'), sourcefile: 'kit-test.js' }, bundle: true, format: 'iife', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
+  return result.outputFiles[0].text.trim();
+}
+
 /** jig/dist/jig.html: the source with the tokens, the kit, its stylesheet and the base stamped in. */
 export async function jigHtml() {
   const kit = await jigKit();
