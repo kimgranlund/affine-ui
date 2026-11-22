@@ -6,6 +6,8 @@ Loop `loop/headless-kit`, plan 1 of 2, 2026-11-22. The planner returned 15 quest
 
 **Changed by the user on 2026-11-22, after the review of S9:** Q11 stays (B), except that `--font-mono` is declared only in `fonts.css`, not in the token files, so a page that set its own `--font-mono` keeps it. `--font-display` stays a constant.
 
+**Answered by the user on 2026-11-22, relayed from the session "Roadmap open questions":** S9, at the two-review cap: "Fix it, no review". `ui-field`'s `--field-label-width`: "New property instead", a declared property with the 4H default, and no exception in the check.
+
 ## Scope of two things already decided
 
 **Q1. Is `await el.settled` built in this goal?** Recommended: **in, as the last step, and only naming today's moment.**
