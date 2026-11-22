@@ -22,8 +22,8 @@ Last updated 2026-11-22. Update this file at the end of a session: move finished
 - Form layouts: `ui-field-group` titles a set of fields and sets the label layout (stacked, inline, hidden) of each `ui-field` inside (decision D19).
 - Icons: `ui-icon` loads any Phosphor icon by name at run time from jsDelivr, pinned to `@phosphor-icons/core` 2.1.1 (decision D21). The demo opens with "Recent builds", newest first; its first card is "No native controls".
 - Git: a repository since 2026-11-21, no remote. `main` holds everything: `loop/no-native` (D22, 0.27.0) was merged into it on 2026-11-22.
-- Agents: `planner`, `builder` and `reviewer` in `.claude/agents/`, and the `build-loop` skill (see `.claude/CLAUDE.md`). Models and effort are pinned: planner opus high, builder sonnet medium, reviewer fable high.
-- Learning: the root `CLAUDE.md` says what counts as a learning, where it goes, and the budget (60 non-blank lines per entry file, 70 words per line). `check` enforces the budget. Tightest now: the root and the build-loop skill at 54 lines, `kit/CLAUDE.md` at 53.
+- Agents: `planner`, `builder` and `reviewer` in `.claude/agents/`, and the `build-loop` skill (see `.claude/CLAUDE.md`). Models and effort are pinned: planner opus high, builder sonnet medium, reviewer fable high. Since 2026-11-22 the graph is plan > build/test > merge > review > look: a finding blocks only for a broken contract, a false sentence or a regression; a step's third failed review sends it to the planner; the orchestrator looks at the demo and the jig in the browser pane at the end; briefs follow `.claude/skills/build-loop/briefs.md`; a run keeps its plan, log and probes in `docs/loops/`.
+- Learning: the root `CLAUDE.md` says what counts as a learning, where it goes, and the budget (60 non-blank lines per entry file, 70 words per line). `check` enforces the budget. Tightest now: the build-loop skill at 56 lines, the root at 54, `kit/CLAUDE.md` at 53.
 - `npm run check`: 536 checks pass: 55 static, Chromium 161, Firefox 160 and WebKit 160 (Playwright 1.65.1). Chromium has one more line than the others by design: whether a removed `ui-field` is collected needs a forced GC. The browser suite drives trusted keys and pointers (`drive`). Each engine's kit suite is bounded at 60 s and its demo and jig part at 180 s; a demo or jig that never loads is one FAIL for that engine and the others run. The check fails on a native control inside a kit control at any depth, and on any native element a component creates other than `ui-button`'s submit.
 - The build-loop ran in its worktree form for the first time, on this goal: twelve steps, all merged. Ten steps passed review (S1 to S5, S7, S8, S10 to S12). S6 and S9 did not: each fix sent back was confirmed fixed and each review found something new, six fixes deep on the select; on 2026-11-22 the user chose to finish and record what was left under "Known gaps". The orchestrator committed each builder's work after rerunning the check; the shared checkout was never touched.
 
@@ -39,6 +39,7 @@ Last updated 2026-11-22. Update this file at the end of a session: move finished
 - **The check's failure paths.** A page that never loads because a subresource never answers, and a real renderer crash, were not tried; the 10 s cap on closing a browser never fired.
 - **WebKit's test mouse while the screen is locked.** One reviewer saw every WebKit line that uses a mouse fail twice with clicks delivered far off their coordinates while the macOS session was locked, and pass once it was not. The cause is not proven.
 - **The demo beyond loading.** `check` loads it and tests its controls' names and heights; that it keeps showing all 18 components is not asserted.
+- **The build-loop as changed on 2026-11-22.** The replan at a third failed review, the look node, the brief templates and the run's folder under `docs/loops/` have never run: the restructure loop started before them and uses the older skill. "Look" is the orchestrator's eye in one Chromium engine.
 - **The build-loop's caps.** The review cap was hit many times in this run and each stop went to the user; the "2 plans per goal" and merge-retry edges were not reached.
 - **Icons from the CDN.** `check` answers icon requests itself. Whether a published artifact's page may fetch from jsDelivr is not known.
 - **Colour contrast.** Not machine-checked.
@@ -112,6 +113,7 @@ Confirmed by the user on 2026-11-22 and no longer open: control radius is F − 
 
 1. Look at the D22 controls on screen in the three engines, the failed submit in Firefox first, and answer open decision 5.
 2. The headless restructure, as its own loop goal (see "Decided on 2026-11-22").
-3. Blocks, recipes and shells, proved with the jig as a block, the dialog as a recipe and an App Shell.
+3. Blocks, recipes and shells, proved with the jig as a block, the dialog as a recipe and an App Shell. Write a `CLAUDE.md` with Consume and Author for each new layer, and the dependency check, before the first one is built.
 4. Parity with Aria UI's component list, shared behaviour in `kit/core` first.
-5. A contrast check for the colour group in `scripts/check.mjs`.
+5. For the loop itself, once the restructure is merged (it changes the same files): split `kit/test/browser.test.js` by component, stop committing generated files, and test what the guides say `check` prints. Also bring `.claude/skills/build-loop/briefs.md` and `docs/loops/README.md` under the line budget and the path check: today `check` reads neither.
+6. A contrast check for the colour group in `scripts/check.mjs`.

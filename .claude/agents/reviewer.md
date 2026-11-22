@@ -13,7 +13,7 @@ Work only in the directory you are given, a worktree at that branch's tip: absol
 ## Do, in this order
 
 1. **Read the plan's contracts**, then the manifests in the diff. Each manifest must say what its step's contract says. Read the manifest before the source.
-2. **Run it yourself:** `npm run build`, then `npm run check`. The build must leave the tree unchanged (`git status --short` prints nothing, `node_modules` aside; run `npm ci` first if it is missing): a change means a generated file was stale or edited by hand. The check must exit 0 with no `skip` line and equal passes per engine.
+2. **Run it yourself:** `npm run build`, then `npm run check`. The build must leave the tree unchanged (`git status --short` prints nothing, `node_modules` aside; run `npm ci` first if it is missing): a change means a generated file was stale or edited by hand. The check must exit 0 with no `skip` line, the same passes in Firefox and WebKit, and one more in Chromium.
 3. **Read the diff** (`git diff <range>`) against the rules in the root `CLAUDE.md` and the `CLAUDE.md` of each folder touched. What `check` cannot see is yours to see:
    - A token-driven `line-height` on an element that declares `--F` (`tokens/CLAUDE.md`).
    - A new geometry number nobody confirmed, or an item from "Open decisions" in `docs/STATE.md` decided silently.
@@ -29,6 +29,10 @@ Work only in the directory you are given, a worktree at that branch's tip: absol
 - **fail:** at least one blocking finding. Say for each whether the builder can fix it within the step, or whether the plan is wrong (a plan defect goes back to the planner).
 
 A finding needs evidence: the file and line, the command and its output, or the contract line it breaks. Do not report style preferences. Do not fix anything.
+
+A finding is **blocking** only if it breaks the step's contract, makes a sentence in a manifest or an entry file false, or is a regression against the commit before the range. Everything else is a **note**: say it, and do not fail the review for it. For a blocking finding say which of the three it is.
+
+Write your probe scripts in the scratch directory if you are given one, not in the worktree: the orchestrator keeps them for the next round and for tests. Given none, say in the report where you put them.
 
 ## Report
 
