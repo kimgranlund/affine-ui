@@ -8,6 +8,8 @@ manifest.ts                the shape of a group manifest
 <group>/<group>.css        SOURCE: the group's constants and derived tokens
 <group>/<group>.manifest.ts   the group's contract: each token, its formula, its line in F, its rules
 tokens.css                 GENERATED: every group concatenated. Never edit.
+tokens.geometry.css        GENERATED: every group but color. Never edit.
+tokens.color.css           GENERATED: the color group. Never edit.
 ```
 
 Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `color`. The geometry is explained in `docs/model.md`.
