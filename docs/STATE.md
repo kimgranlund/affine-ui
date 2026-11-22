@@ -4,22 +4,25 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 
 ## Works, and is checked
 
-- Tokens in seven groups, each with a manifest. Version 0.24.0.
-- Kit: signals, templates, context, `UIElement`, `UIFormElement`, and 16 components.
+- Tokens in seven groups, each with a manifest. Version 0.25.0 (the light-DOM kit, decision D20).
+- Kit: signals, templates, context, `UIElement`, `UIFormElement`, and 17 light-DOM components, each a class, a manifest and a CSS file (decision D20). No shadow roots; `kit/kit.css` is generated.
 - Jig: canvas and panel built from the kit; tokens and kit inlined by the build.
-- Form layouts: `ui-field-group` titles a set of fields and hands its label layout (stacked, inline, hidden) to each `ui-field` (decision D19). No token was added.
-- Git: the folder is a repository since 2026-11-21, on `main`, with one baseline commit. No remote.
+- Form layouts: `ui-field-group` titles a set of fields and sets the label layout (stacked, inline, hidden) of each `ui-field` inside (decision D19). No token was added.
+- `ui-select`: a box around the author's native `<select data-part="input">`, with an optional leading icon and a chevron; the open list is the browser's. Named and described by `ui-field` like any native control. The demo's Environment, Region and List fields use it.
+- Git: a repository since 2026-11-21, no remote. `main` holds the baseline and the agents (bb16eaa). `loop/ui-select` holds the light-DOM rewrite, 0.25.0 and `ui-select`, reviewed and not merged into `main`: that merge is the user's.
 - Agents: `planner`, `builder` and `reviewer` in `.claude/agents/`, and the `build-loop` skill that runs them as plan > build/test > merge > review (see `.claude/CLAUDE.md`). Models and effort are pinned: planner opus high, builder sonnet medium, reviewer fable high. `check` verifies their front matter, tools and every file and script they name.
 - Learning: the root `CLAUDE.md` says what counts as a learning, where it goes, and the budget (60 non-blank lines per entry file, 70 words per line). `check` enforces the budget on every `CLAUDE.md`, agent and skill file. Tightest now: `kit/CLAUDE.md` at 57 lines, the root at 53.
-- `npm run check`: 193 checks pass: 52 static, and 47 in each of Chromium 159, Firefox 159 and WebKit 27.2 (Playwright 1.65.1), first run in all three on 2026-11-21.
+- `npm run check`: 216 checks pass: 54 static, and 54 in each of Chromium 159, Firefox 159 and WebKit 27.2 (Playwright 1.65.1). It now loads `demo/` in each engine: no page or console error, and every `ui-select` there is named and one control tall.
 - Firefox needed two fixes (decision D18): the page line height moved from the root to `body`, and the jig's tier previews set theirs on their children. `check` now fails if a scope in the jig loses its tokens.
 
 ## Not verified
 
-- **Firefox and WebKit by eye, and on older versions.** `check` passes in both and control heights in the demo and jig equal Chromium's, but nobody has looked at the pages there. Only the current engines ran; the floor (Chrome 125, Safari 17.4, Firefox 128, for `:state()`, `@property` and constructable stylesheets) is untested.
-- **The demo in `check`.** `check` never loads `demo/`; it was compared across engines by hand once.
-- **The build-loop, end to end.** The agents and the skill are written and their references are checked, but the loop has not been run on a real goal: worktree builders, merges into `loop/<slug>` and the caps are untested.
+- **Firefox and WebKit by eye, and on older versions.** `check` passes in both and control heights in the demo and jig equal Chromium's, but nobody has looked at the pages there. Only the current engines ran; the floor (Chrome 125, Safari 17.4, Firefox 128, for `:state()`, `@property`, `@layer`, `:has()` and `:user-invalid`) is untested.
+- **The demo beyond loading.** `check` loads `demo/` and tests its selects; nothing else on the page is asserted. The select line passes at any count, so removing the selects would not fail it.
+- **The build-loop's caps.** The loop ran once, on `ui-select` (two plans, three steps, one failed review, one fix, a passing review). No cap was hit, so the stop-and-ask edges are untested.
 - **Screen readers.** Roles and names are asserted in tests; nothing was listened to.
+- **`ui-select` by eye.** Text position is measured as offset plus padding, not rendered text, so an engine's own indent inside a select would not show. The demo was looked at in Chromium only; the open list and focus ring in no engine.
+- **The light-DOM rewrite by eye.** Every component in the jig sits where it did before (compared box by box in Chromium), and the demo was looked at in Chromium. The jig's panel interactions beyond what `check` drives were not exercised by hand.
 - **Colour contrast.** Not machine-checked.
 - **Tier multipliers** (Content ×1.5, Brand ×2) were judged on three small examples, not on real pages.
 
@@ -31,15 +34,21 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 4. Control radius is F − 6. It was F − 3 until the last review; the user has not confirmed the change.
 5. A cap on tier spacing at large text (Brand page margin is 124px at 22px text).
 6. The inline label column is 4H wide (120px at 14px text), picked so an 11-letter label fits on one line; `--field-label-width` overrides it. Not confirmed. Should it be a token with a dial?
-7. A field group's rule is `--color-ink`, one border thick, with the field gap (M) between rule and title and the group gap (H/2) between title and first field. Picked from the forms sketch, not confirmed. Inline labels keep the stacked label's weight and colour; the sketch draws them lighter.
+7. A field group's rule is `--color-ink`, one border thick, with the field gap (M) between rule and title and the group gap (H/2) between title and first field. Picked from the forms sketch, not confirmed. The title is a kicker (label size, capitals, muted), as the user asked on 2026-11-21; its letter spacing and weight are literals copied from `.t-kicker`, not shared with it. Inline labels are regular weight and muted, as the user asked on 2026-11-21; stacked labels are still medium weight and ink.
 
 ## Known gaps
 
-- No component yet for: select, menu, dialog behaviour (focus trap, backdrop), tabs, tooltip, sidebar nav rows. The jig still uses native elements or plain markup for these.
-- `ui-number` in the jig carries `role="spinbutton"` on the element as well as on the input inside, so it may be announced twice. The jig checker needs the outer one.
+- No component yet for: menu, dialog behaviour (focus trap, backdrop), tabs, tooltip, sidebar nav rows. The jig still uses a native select and plain markup for these.
+- The jig contract checker in the design plugin's ui-kit-inspector skill has not been run since `data-jig-constant` moved from `ui-number` to the native input inside it.
 - The inline field layout does not fall back to stacked in a narrow container.
 - `ui-field-group` is a group by role, not a native fieldset: it does not disable the controls inside.
-- Only `ui-input` takes its name from a `ui-field`. `ui-number`, `ui-slider` and `ui-textarea` need their own label, which matters in a hidden-label field.
+- `ui-select` is not in `ui-join`: `join.css` does not let it grow, and its corners do not read `--radius-start` or `--radius-end`.
+- The `ui-input` test's focus assertion cannot fail: with `input.focus()` removed from the press handler in `input.js`, `check` still passes. The chevron test accepts any non-empty path, so a wrong glyph would pass.
+- Loop builders cannot run `git` in their sandbox, so the orchestrator commits each step for them; `builder.md` and the skill still say the builder commits. Builders also misreport or skip pass counts: the orchestrator reran every check.
+- The loop switches the shared checkout to its branch. Another session editing there lands on the loop's branch: on 2026-11-21 this swept the forms session's rewrite and version bump into `loop/ui-select`.
+- A component's parts are placed when it connects. A page that streams markup into an element after its script has run may see a created part land before later children arrive.
+- Nothing is painted in a custom state before the script runs: `:state(checked)` needs the element defined, so a checked box shows unchecked until then.
+- A disabled `ui-input` box reads `:disabled` on its input; there is no `disabled` attribute on the box.
 - Below 12px text, Label and Body meet at the 9px floor, and the heading roles bunch.
 - The jig's panel CSS still holds a few layout literals (column widths as multiples of H are fine; the 8px check dots are not tokens).
 
@@ -51,6 +60,6 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 
 ## Next, in the order I would do them
 
-1. `ui-select` and `ui-menu`, then replace the native select and menu in the jig.
+1. `ui-menu`, then replace the native select and menu in the jig.
 2. Sidebar components (`ui-nav`, `ui-nav-item`), then convert the jig's sidebar.
 3. A contrast check for the colour group in `scripts/check.mjs`.

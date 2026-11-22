@@ -1,0 +1,25 @@
+/* <ui-button>: H tall; text two margins from an edge, an icon box one.
+   Source of this component's look. Contract: button.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+/* CSS cannot see a text node, so the button never learns which child is at an edge: it pads the text edge on
+   both sides, and every icon directly in it pulls in by one margin on each side of its box. The gap is the
+   gutter plus that pull, so a label still sits one gutter from an icon's box, and an icon alone makes a square. */
+@layer kit {
+  ui-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+    gap: calc(var(--gutter) + var(--margin)); height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
+    border: var(--border) solid var(--color-edge);
+    border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius));
+    background: var(--color-bench); color: var(--color-ink); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
+    -webkit-user-select: none; user-select: none; flex-shrink: 0; }
+  ui-button[hidden], ui-button > [data-part="submit"] { display: none !important; }
+  ui-button > ui-icon { margin-inline: calc(-1 * var(--margin)); }
+  ui-button[variant="primary"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+  ui-button[variant="quiet"] { background: transparent; border-color: transparent; }
+  ui-button[aria-pressed="true"] { background: var(--color-tint); border-color: var(--color-ink); }
+  ui-button[variant="quiet"][aria-pressed="true"] { background: transparent; color: var(--color-ink); }
+  ui-button[size="sm"] { height: var(--nested-height); min-width: var(--nested-height); padding-inline: var(--margin);
+    gap: calc(var(--gutter) / 2 + var(--margin)); font-size: var(--text-label); border-radius: var(--nested-radius); }
+  ui-button[size="sm"] > ui-icon { --slot: var(--nested-height); --icon-md: var(--text-label); --icon-sm: var(--text-label); --icon-lg: var(--text-label); }
+  ui-button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-button:state(disabled) { opacity: 0.45; cursor: default; }
+}

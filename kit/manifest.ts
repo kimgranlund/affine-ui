@@ -1,7 +1,9 @@
 /**
  * The shape of a component's manifest. One manifest per element: kit/components/<id>/<id>.manifest.ts.
  * A manifest is the component's contract with its users: read it instead of the source to use a component.
- * `npm run check` fails if a manifest and its class disagree on props, defaults, tokens or the tag.
+ * A component is a light-DOM custom element: the element is the control, its children are the author's, and its
+ * look is the CSS file beside it.
+ * `npm run check` fails if a manifest disagrees with its class or its stylesheet on props, defaults, tokens or the tag.
  */
 export type Prop = {
   /** The property name. The attribute is the same name in kebab case. */
@@ -22,22 +24,25 @@ export type ComponentManifest = {
   /** What it grows from. UIToggleElement is kit/components/toggle. */
   base: 'UIElement' | 'UIFormElement' | 'UIToggleElement';
   file: string;
+  /** Its stylesheet, beside the class. kit/kit.css is generated from these. */
+  css: string;
   /** Where it sits in the system's levels. A part lives inside a control. */
   level: 'part' | 'control' | 'field' | 'group' | 'surface' | 'page';
   summary: string;
   /** Every prop an author can set, inherited ones included. */
   props: Prop[];
-  /** name "" is the default slot. */
-  slots: { name: string; accepts: string }[];
+  /**
+   * What is inside the element. A part is a child marked data-part="<part>"; part "" is the unmarked children.
+   * by "author": the page writes it. by "element": the component creates it when the author wrote none.
+   */
+  children: { part: string; by: 'author' | 'element'; what: string }[];
   events: { name: string; when: string }[];
   /** Custom states: style with ui-<id>:state(name). */
   states: string[];
-  /** Shadow parts: style with ui-<id>::part(name). */
-  parts: string[];
   /** Contexts it provides to what is below it, and consumes from what is above. */
   provides: string[];
   consumes: string[];
-  /** The geometry tokens its stylesheet reads. Checked against the source. */
+  /** The geometry tokens its stylesheet reads. Checked against the stylesheet. */
   tokens: string[];
   colors: string[];
   a11y: { role: string | null; name: string; keys: string[] };

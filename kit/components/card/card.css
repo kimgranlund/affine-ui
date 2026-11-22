@@ -1,0 +1,14 @@
+/* <ui-card>: a surface padded S, its children S apart; the description sits right under the heading.
+   Source of this component's look. Contract: card.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0;
+    padding: calc(var(--surface-padding) - var(--border)); border: var(--border) solid var(--color-line);
+    border-radius: var(--surface-radius); background: var(--color-bench); }
+  ui-card[hidden], ui-card > [hidden] { display: none !important; }
+  ui-card[level="dialog"] { padding: calc(var(--dialog-padding) - var(--border)); border-radius: var(--dialog-radius); border-color: var(--color-edge); }
+  ui-card > [data-part="heading"] { display: block; font-size: var(--text-title); line-height: var(--line-title); font-weight: 600; }
+  ui-card > [data-part="description"] { margin: 0; color: var(--color-muted); }
+  ui-card > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: calc(-1 * var(--surface-padding)); }
+  ui-card > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
+}

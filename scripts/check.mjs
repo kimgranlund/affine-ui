@@ -3,7 +3,7 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, kitBundle, jigHtml } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, kitCss, cssFiles, kitBundle, jigHtml } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const fails = [];
@@ -44,17 +44,22 @@ const index = await read('kit/components/index.js');
 for (const c of list) {
   let source = await read('kit/components', c.id, c.file);
   if (c.base === 'UIToggleElement') source += await read('kit/components/toggle/toggle.js');
-  const used = [...new Set([...source.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];
+  let styles = '';
+  for (const file of cssFiles(c)) styles += await read('kit/components', file).catch(() => '');
+  const used = [...new Set([...styles.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];
   const geometry = used.filter((n) => allTokens.has(n) && !n.startsWith('--color-') && !n.startsWith('--font-') && n !== '--focus-ring');
   const colors = used.filter((n) => n.startsWith('--color-'));
   const problems = [];
   if (c.tag !== `ui-${c.id}`) problems.push(`tag is ${c.tag}, expected ui-${c.id}`);
   if (!source.includes(`define('${c.tag}', ${c.class})`)) problems.push(`${c.file} does not define('${c.tag}', ${c.class})`);
   if (!index.includes(`./${c.id}/${c.file}`)) problems.push('not exported from kit/components/index.js');
+  if (!styles) problems.push(`no stylesheet ${c.css}`);
+  if (/attachShadow|shadowRoot|adoptedStyleSheets|<slot[\s>]/.test(source)) problems.push('uses a shadow root or a slot: components are light DOM');
+  if (/var\(--/.test(source)) problems.push('reads a token in script: the look belongs in ' + c.css);
   if (!same(geometry, c.tokens)) problems.push('tokens: ' + diff(geometry, c.tokens));
   if (!same(colors, c.colors)) problems.push('colors: ' + diff(colors, c.colors));
-  for (const m of source.matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
-  check(!problems.length, `kit/${c.id}: the manifest matches ${c.file}`, problems.join('; '));
+  for (const m of (source + styles).matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
+  check(!problems.length, `kit/${c.id}: the manifest matches ${c.file} and ${c.css}`, problems.join('; '));
 }
 const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mjs')], { encoding: 'utf8' });
 check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | '));
@@ -63,6 +68,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
 section('generated');
 let kit = '';
 try { kit = await kitBundle(); } catch (error) { check(false, 'kit bundle builds', error.message); }
+check((await read('kit/kit.css').catch(() => '')) === await kitCss(), 'kit/kit.css is current', 'run `npm run build`');
 if (kit) {
   check((await read('kit/dist/affine-ui.min.js').catch(() => '')).trim() === kit, 'kit/dist/affine-ui.min.js is current', 'run `npm run build`');
   check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(kit), 'jig/dist/jig.html is current', 'run `npm run build`');
@@ -164,6 +170,33 @@ if (!process.argv.includes('--static')) {
       return { id: c.id, problem: off.length ? 'defaults differ: ' + off.map((p) => `${p.name} is ${el[p.name]}, manifest says ${p.default}`).join('; ') : '' };
     }), list.map((c) => ({ ...c, props: c.props.map((p) => ({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default })) })));
     for (const r of live) check(!r.problem, `${name}: ui-${r.id} props and defaults match its manifest`, r.problem);
+    await page.close();
+
+    // the demo: loads clean, and every ui-select on it is named and one control tall
+    page = await context.newPage();
+    errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) errors.push(m.text()); });
+    await page.goto(`${base}/demo/`);
+    await page.waitForFunction(() => customElements.get('ui-field'), null, { timeout: 15000 }).catch(() => {});
+    const demo = await page.evaluate(async () => {
+      const settled = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await settled();
+      const selects = [...document.querySelectorAll('ui-select')].map((box) => {
+        const select = box.querySelector(':scope > select[data-part="input"]');
+        const named = !!select && (!![...select.labels].find((l) => l.textContent.trim()) || !!select.getAttribute('aria-label') || !!select.getAttribute('aria-labelledby'));
+        const probe = document.createElement('div');
+        probe.style.height = 'var(--control-height)';
+        box.parentElement.appendChild(probe);
+        const want = probe.getBoundingClientRect().height;
+        probe.remove();
+        return { name: box.id || box.querySelector('select')?.name || box.localName, hasSelect: !!select, named, height: box.getBoundingClientRect().height, want };
+      });
+      return { defined: !!customElements.get('ui-field'), selects };
+    });
+    check(demo.defined && !errors.length, `${name}: the demo loads with no error`, demo.defined ? errors.join(' | ') : 'ui-field is not defined on /demo/. ' + errors.join(' | '));
+    const bad = demo.selects.flatMap((s) => [!s.hasSelect && `${s.name}: no > select[data-part="input"]`, s.hasSelect && !s.named && `${s.name}: no label text, aria-label or aria-labelledby`, s.height !== s.want && `${s.name}: ${s.height}px tall, a control is ${s.want}px`].filter(Boolean));
+    check(!bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, bad.join(' | '));
     await page.close();
 
     // the jig: loads clean, holds the contract's shape, an arrow key makes one change, and no rule fails across the range

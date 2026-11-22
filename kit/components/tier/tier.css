@@ -1,0 +1,7 @@
+/* <ui-tier>: a block; its text size and space come from tokens/tiers.
+   Source of this component's look. Contract: tier.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-tier { display: block; }
+  ui-tier[hidden] { display: none !important; }
+}

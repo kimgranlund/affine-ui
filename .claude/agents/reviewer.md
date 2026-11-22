@@ -18,7 +18,7 @@ Work in the worktree you were started in, at that branch's tip. If you are in th
    - A token-driven `line-height` on an element that declares `--F` (`tokens/CLAUDE.md`).
    - A new geometry number nobody confirmed, or an item from "Open decisions" in `docs/STATE.md` decided silently.
    - A test that cannot fail: one that asserts what it just set, or measures nothing.
-   - A component reaching into another's shadow root, or a demo using anything but public surface.
+   - A component with a shadow root, or one that moves, wraps or removes a child the author wrote, or a demo using anything but public surface.
    - A step widened beyond its files, or part of a step missing.
 4. **Prove new checks bite.** For each new test or check, break the thing it guards in the working tree, run it, see it fail, then `git checkout -- .` to restore. A check you could not make fail is a finding. Leave the tree clean.
 5. **Read `docs/STATE.md`**: it must record what was finished, what was found, and anything picked but not confirmed.

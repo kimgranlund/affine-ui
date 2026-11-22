@@ -1,0 +1,16 @@
+/* <ui-radio>: a round mark, F + 2, centred in a slot-sized box, before the label.
+   Source of this component's look. Contract: radio.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-radio { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--gutter); min-height: var(--slot);
+    cursor: pointer; border-radius: var(--nested-radius); -webkit-user-select: none; user-select: none; }
+  ui-radio[hidden] { display: none !important; }
+  ui-radio > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;
+    width: var(--mark); height: var(--mark); margin: calc((var(--slot) - var(--mark)) / 2);
+    border: var(--border) solid var(--color-ink); border-radius: 50%; background: var(--color-paper); }
+  ui-radio > [data-part="mark"]::before { content: ""; width: calc(var(--mark) / 2 - var(--border)); height: calc(var(--mark) / 2 - var(--border)); border-radius: 50%; background: transparent; }
+  ui-radio:state(checked) > [data-part="mark"] { background: var(--color-accent); border-color: var(--color-accent); }
+  ui-radio:state(checked) > [data-part="mark"]::before { background: var(--color-on-accent); }
+  ui-radio:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-radio:is([disabled], :state(disabled)) { opacity: 0.45; cursor: default; pointer-events: none; }
+}

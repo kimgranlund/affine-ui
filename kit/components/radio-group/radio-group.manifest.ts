@@ -7,6 +7,7 @@ export default defineComponent({
   class: "UIRadioGroup",
   base: "UIFormElement",
   file: "radio-group.js",
+  css: "radio-group.css",
   level: "group",
   summary: "Holds one value for the radios inside it, at any depth, and is one tab stop.",
   props: [
@@ -15,20 +16,19 @@ export default defineComponent({
     { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled." },
     { name: "required", type: "boolean", default: false },
   ],
-  slots: [
-    { name: "", accepts: "ui-radio elements, at any depth." },
+  children: [
+    { part: "", by: "author", what: "ui-radio elements, at any depth." },
   ],
   events: [
     { name: "input", when: "When the value changes." },
     { name: "change", when: "When the value changes." },
   ],
   states: ["disabled", "invalid", "user-invalid"],
-  parts: [],
   provides: ["RadioContext"],
   consumes: [],
   tokens: ["--field-gap"],
   colors: [],
-  a11y: { role: "radiogroup (on the element)", name: "aria-label on the element.", keys: ["Arrow keys move and select"] },
+  a11y: { role: "radiogroup (on the element)", name: "aria-label on the element, or a ui-field around it.", keys: ["Arrow keys move and select"] },
   example: "<ui-radio-group name=\"plan\" value=\"team\" aria-label=\"Plan\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio></ui-radio-group>",
   notes: [],
 });

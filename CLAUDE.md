@@ -1,12 +1,12 @@
 # Affine UI
 
 A UI system in which every length is a line of the font size F of its scope: `S = 2F − 8`, `H = 4F − 26`. Nothing is rounded.
-Three parts, one source of truth each: **tokens** (the system), **kit** (web components that read the tokens), **jig** (a live panel that tunes the tokens against the kit).
+Three parts, one source of truth each: **tokens** (the system), **kit** (light-DOM web components that read the tokens, one CSS file each), **jig** (a live panel that tunes the tokens against the kit).
 
 ## Commands
 
 ```bash
-npm run build          # regenerate tokens/tokens.css, kit/dist/, jig/dist/
+npm run build          # regenerate tokens/tokens.css, kit/kit.css, kit/dist/, jig/dist/
 npm run check          # everything: manifests, generated files, Node tests, browser tests, the jig
 npm run check:static   # the same without a browser
 npm run serve          # http://127.0.0.1:8080/demo/ and /jig/dist/jig.html (modules need a server)
@@ -29,7 +29,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | Folder | Holds | Entry |
 |---|---|---|
 | `tokens/` | The system: constants and derived tokens, one folder per group | `tokens/CLAUDE.md` |
-| `kit/` | `core/` (signals, templates, context, base classes) and `components/` | `kit/CLAUDE.md` |
+| `kit/` | `core/` (signals, templates, context, base classes) and `components/` (a class, a CSS file and a manifest each) | `kit/CLAUDE.md` |
 | `jig/` | The tuning panel, as a source file and a build | `jig/CLAUDE.md` |
 | `demo/` | A page that uses the kit as an app would | `demo/CLAUDE.md` |
 | `scripts/` | build, check, serve | `scripts/CLAUDE.md` |
@@ -45,10 +45,11 @@ A manifest is the contract. To use a component or a token, read its manifest, no
 
 ## Rules that always apply
 
-- **Never edit a generated file**: `tokens/tokens.css`, `kit/dist/**`, `jig/dist/**`. Edit the source and run `npm run build`.
+- **Never edit a generated file**: `tokens/tokens.css`, `kit/kit.css`, `kit/dist/**`, `jig/dist/**`. Edit the source and run `npm run build`.
+- **No shadow roots.** A component is a light-DOM element styled by the CSS file beside it; see `kit/CLAUDE.md`.
 - **No length literals in a component.** Read derived tokens (`--control-height`, `--slot`, `--margin`, …). `check` fails on any `px` value above 2.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.
-- **Manifest and source change together.** `check` compares them: props, defaults, tokens, tag.
+- **Manifest, class and stylesheet change together.** `check` compares them: props, defaults, tokens, tag.
 - **Add to the registry** when you add a component or a token group.
 - **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.

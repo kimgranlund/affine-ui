@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * context.js: the provider pattern. A component provides a value under a context; any element below it,
- * through any number of shadow roots, consumes it. It imports signals.js only.
+ * at any depth, consumes it. It imports signals.js only.
  *
  * The request travels as a `context-request` event (the Web Components community protocol), so a provider
  * needs no knowledge of its consumers and a consumer none of its provider. What is handed over is a signal:

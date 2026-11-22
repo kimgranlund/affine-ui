@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Affine UI components</title>
 <link rel="stylesheet" href="../tokens/tokens.css">
+<link rel="stylesheet" href="../kit/kit.css">
 <style>
   body { margin: 0; }
   main { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--page-margin); max-width: 60em; margin: 0 auto; }
@@ -13,11 +14,19 @@
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: var(--surface-padding); align-items: start; }
   pre { margin: 0; padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-line); border-radius: var(--control-radius);
         background: var(--color-bench); font: var(--text-label)/1.5 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre; }
-  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(16em, 1fr)); gap: var(--surface-padding); align-items: start; }
+  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: var(--surface-padding); align-items: start; }
   .col { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
+  .how { color: var(--color-muted); }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
   .frame { border: var(--border) dashed var(--color-line); border-radius: var(--surface-radius); padding: var(--page-margin); display: flex; flex-direction: column; gap: var(--page-margin); }
   ui-tier.frame { display: flex; }
+  /* The two components the demo grows itself (demo.js). A light-DOM component's look is plain CSS on its tag. */
+  demo-tier-note { display: block; color: var(--color-muted); font-size: var(--text-label); line-height: var(--line-label); }
+  demo-rating { display: inline-flex; gap: var(--gutter); height: var(--control-height); align-items: center; border-radius: var(--control-radius); }
+  demo-rating:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  demo-rating > button { all: unset; box-sizing: border-box; width: var(--slot); height: var(--slot); border-radius: 50%; border: var(--border) solid var(--color-edge); cursor: pointer; }
+  demo-rating > button.on { background: var(--color-accent); border-color: var(--color-accent); }
+  demo-rating:state(user-invalid) > button { border-color: var(--color-bad); }
 </style>
 </head>
 <body>
@@ -25,22 +34,22 @@
   <header>
     <span class="ty t-label t-kicker">Affine UI</span>
     <h1 class="ty t-heading">Web components for the affine geometry system</h1>
-    <p>Every element on this page is a custom element grown from <code>UIElement</code> or <code>UIFormElement</code>. Sizes come from the font size of the scope they sit in. There is no build step and no dependency.</p>
+    <p>Every component on this page is a light-DOM custom element grown from <code>UIElement</code> or <code>UIFormElement</code>: the element is the control, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency.</p>
   </header>
 
   <section>
     <h2 class="ty t-subheading">A real form</h2>
-    <p>These controls are form-associated: the browser submits, validates and resets them. Submit it empty to see the field show its control's message. Tab through it: the radio group is one stop, and arrows move inside it.</p>
+    <p>The text inputs are native inputs inside a <code>&lt;ui-input&gt;</code> box, and the kit's own controls are form-associated, so the browser submits, validates and resets all of them. Submit it empty to see the field show its control's message. Tab through it: the radio group is one stop, and arrows move inside it.</p>
     <div class="two">
       <form id="signup">
         <ui-card heading="Invite a teammate">
-          <p slot="description">They get an email with a link that lasts seven days.</p>
+          <p data-part="description">They get an email with a link that lasts seven days.</p>
           <ui-stack>
-            <ui-field label="Work email" help="We only use it to send the invite.">
-              <ui-input name="email" type="email" placeholder="name@company.com" required autocomplete="off"><ui-icon slot="start" name="user"></ui-icon></ui-input>
+            <ui-field label="Work email" layout="hidden" help="We only use it to send the invite.">
+              <ui-input><ui-icon name="user"></ui-icon><input data-part="input" name="email" type="email" placeholder="name@company.com" required autocomplete="off"></ui-input>
             </ui-field>
-            <ui-field label="Team">
-              <ui-input name="team" placeholder="Find a team" value="Design"><ui-icon slot="start" name="search"></ui-icon></ui-input>
+            <ui-field label="Team" layout="hidden">
+              <ui-input><ui-icon name="search"></ui-icon><input data-part="input" name="team" placeholder="Find a team" value="Design"></ui-input>
             </ui-field>
             <ui-radio-group name="role" value="member" aria-label="Role">
               <ui-radio value="member">Member</ui-radio>
@@ -50,8 +59,10 @@
             <ui-checkbox name="updates" checked>Email me when they join</ui-checkbox>
             <ui-switch name="public">Show them in the public directory</ui-switch>
           </ui-stack>
-          <ui-button slot="actions" variant="primary" type="submit"><ui-icon slot="start" name="plus"></ui-icon>Send invite</ui-button>
-          <ui-button slot="actions" type="reset">Reset</ui-button>
+<div data-part="actions">
+          <ui-button variant="primary" type="submit"><ui-icon name="plus"></ui-icon>Send invite</ui-button>
+          <ui-button type="reset">Reset</ui-button>
+          </div>
         </ui-card>
       </form>
       <pre id="out" aria-live="polite"></pre>
@@ -60,67 +71,69 @@
 
   <section>
     <h2 class="ty t-subheading">Form layouts</h2>
-    <p>A <code>&lt;ui-field-group&gt;</code> titles a set of fields and sets where their labels go: <code>layout="inline"</code> puts them beside the controls, <code>layout="hidden"</code> shows none and leaves the name to the placeholder, or to a leading icon as well. Hidden labels suit short, familiar forms: once a value is typed, nothing on screen names the field. The choice fields here are text inputs standing in for a select, which the kit does not have yet.</p>
+    <p>A <code>&lt;ui-field-group&gt;</code> titles a set of fields and sets where their labels go: <code>layout="inline"</code> puts them beside the controls, <code>layout="hidden"</code> shows none and leaves the name to the placeholder, or to a leading icon as well. Three forms, each with the layout that suits it. Hidden labels suit short, familiar forms: once a value is typed, nothing on screen names the field, as the filled fields below show. The people, places and addresses are made up, and the choice fields are native selects inside a <code>&lt;ui-select&gt;</code>.</p>
     <div class="three">
-      <div class="col"><span class="ty t-label t-kicker">Inline labels</span>
+      <div class="col"><div><span class="ty t-title">New deployment</span><span class="ty t-label how">Inline labels: a settings form, read as label and value</span></div>
       <form onsubmit="event.preventDefault()">
         <ui-stack gap="surface">
-          <ui-field-group heading="Deployment" layout="inline">
-            <ui-field label="Environment"><ui-input name="environment" placeholder="Choose"></ui-input></ui-field>
-            <ui-field label="Region"><ui-input name="region" placeholder="Choose"></ui-input></ui-field>
+          <ui-field-group heading="Service" layout="inline">
+            <ui-field label="Name"><ui-input><input data-part="input" name="service" value="checkout-api" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Repository"><ui-input><input data-part="input" name="repo" value="northwind/shop" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
-          <ui-field-group heading="Alerts" layout="inline">
-            <ui-field label="Channel"><ui-input name="channel" placeholder="Choose"></ui-input></ui-field>
-            <ui-field label="Owner"><ui-input name="owner" placeholder="Choose"></ui-input></ui-field>
+          <ui-field-group heading="Target" layout="inline">
+            <ui-field label="Environment"><ui-select><select data-part="input" name="environment"><option value="production" selected>Production</option><option value="staging">Staging</option><option value="development">Development</option></select></ui-select></ui-field>
+            <ui-field label="Region"><ui-select><select data-part="input" name="region"><option value="eu-north-1" selected>eu-north-1</option><option value="eu-west-1">eu-west-1</option><option value="us-east-1">us-east-1</option><option value="ap-southeast-1">ap-southeast-1</option></select></ui-select></ui-field>
+            <ui-field label="Replicas"><ui-input><input data-part="input" name="replicas" value="3" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
-          <ui-field-group heading="Sign in" layout="inline">
-            <ui-field label="Username"><ui-input name="username" placeholder="Username"></ui-input></ui-field>
-            <ui-field label="Password"><ui-input name="password" type="password" placeholder="Password"></ui-input></ui-field>
+          <ui-field-group heading="Notify" layout="inline">
+            <ui-field label="Channel"><ui-input><input data-part="input" name="channel" value="#deploys" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="On call"><ui-input><input data-part="input" name="oncall" placeholder="Nobody yet" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group layout="inline">
-            <ui-field><div class="bar"><ui-button variant="primary" type="submit">Submit</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>
+            <ui-field><div class="bar"><ui-button variant="primary" type="submit">Deploy</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>
           </ui-field-group>
         </ui-stack>
       </form>
       </div>
-      <div class="col"><span class="ty t-label t-kicker">No visible labels</span>
+      <div class="col"><div><span class="ty t-title">Checkout</span><span class="ty t-label how">No visible labels: short, familiar fields named by their placeholder</span></div>
       <form onsubmit="event.preventDefault()">
         <ui-stack gap="surface">
-          <ui-field-group heading="Deployment" layout="hidden">
-            <ui-field label="Environment"><ui-input name="environment" placeholder="Environment"></ui-input></ui-field>
-            <ui-field label="Region"><ui-input name="region" placeholder="Region"></ui-input></ui-field>
+          <ui-field-group heading="Contact" layout="hidden">
+            <ui-field label="Email"><ui-input><input data-part="input" name="email" type="email" placeholder="Email" value="rana@northwind.example" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Phone"><ui-input><input data-part="input" name="phone" type="tel" placeholder="Phone" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
-          <ui-field-group heading="Alerts" layout="hidden">
-            <ui-field label="Channel"><ui-input name="channel" placeholder="Channel"></ui-input></ui-field>
-            <ui-field label="Owner"><ui-input name="owner" placeholder="Owner"></ui-input></ui-field>
+          <ui-field-group heading="Deliver to" layout="hidden">
+            <ui-field label="Full name"><ui-input><input data-part="input" name="fullname" placeholder="Full name" value="Rana Haddad" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Street address"><ui-input><input data-part="input" name="street" placeholder="Street address" value="Hornsgatan 24" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Postcode"><ui-input><input data-part="input" name="postcode" placeholder="Postcode" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="City"><ui-input><input data-part="input" name="city" placeholder="City" value="Stockholm" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Sign in" layout="hidden">
-            <ui-field label="Username"><ui-input name="username" placeholder="Username"></ui-input></ui-field>
-            <ui-field label="Password"><ui-input name="password" type="password" placeholder="Password"></ui-input></ui-field>
+            <ui-field label="Username"><ui-input><input data-part="input" name="username" placeholder="Username" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Password"><ui-input><input data-part="input" name="password" type="password" placeholder="Password" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group layout="hidden">
-            <ui-field><div class="bar"><ui-button variant="primary" type="submit">Submit</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>
+            <ui-field><div class="bar"><ui-button variant="primary" type="submit">Continue</ui-button><ui-button type="reset">Back</ui-button></div></ui-field>
           </ui-field-group>
         </ui-stack>
       </form>
       </div>
-      <div class="col"><span class="ty t-label t-kicker">Icon, no visible label</span>
+      <div class="col"><div><span class="ty t-title">Saved search</span><span class="ty t-label how">Icon and no visible label: the icon says what kind of value it is</span></div>
       <form onsubmit="event.preventDefault()">
         <ui-stack gap="surface">
-          <ui-field-group heading="Deployment" layout="hidden">
-            <ui-field label="Environment"><ui-input name="environment" placeholder="Choose"><ui-icon slot="start" name="house"></ui-icon></ui-input></ui-field>
-            <ui-field label="Region"><ui-input name="region" placeholder="Choose"><ui-icon slot="start" name="search"></ui-icon></ui-input></ui-field>
+          <ui-field-group heading="Search" layout="hidden">
+            <ui-field label="Keywords"><ui-input><ui-icon name="search"></ui-icon><input data-part="input" name="q" placeholder="Keywords" value="two-bed flat, balcony" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Neighbourhood"><ui-input><ui-icon name="house"></ui-icon><input data-part="input" name="area" placeholder="Neighbourhood" value="Södermalm" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
-          <ui-field-group heading="Alerts" layout="hidden">
-            <ui-field label="Channel"><ui-input name="channel" placeholder="Choose"><ui-icon slot="start" name="bell"></ui-icon></ui-input></ui-field>
-            <ui-field label="Owner"><ui-input name="owner" placeholder="Choose"><ui-icon slot="start" name="user"></ui-icon></ui-input></ui-field>
+          <ui-field-group heading="Alert me" layout="hidden">
+            <ui-field label="Alert name"><ui-input><ui-icon name="bell"></ui-icon><input data-part="input" name="alert" placeholder="Name this alert" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Send to"><ui-input><ui-icon name="user"></ui-icon><input data-part="input" name="to" placeholder="Send to" value="rana@northwind.example" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
-          <ui-field-group heading="Sign in" layout="hidden">
-            <ui-field label="Username"><ui-input name="username" placeholder="Username"><ui-icon slot="start" name="user"></ui-icon></ui-input></ui-field>
-            <ui-field label="Password"><ui-input name="password" type="password" placeholder="Password"><ui-icon slot="start" name="check"></ui-icon></ui-input></ui-field>
+          <ui-field-group heading="Save to" layout="hidden">
+            <ui-field label="List"><ui-select><ui-icon name="heart"></ui-icon><select data-part="input" name="list"><option value="" disabled>List</option><option value="spring-move" selected>Spring move</option><option value="weekend-viewings">Weekend viewings</option></select></ui-select></ui-field>
           </ui-field-group>
           <ui-field-group layout="hidden">
-            <ui-field><div class="bar"><ui-button variant="primary" type="submit">Submit</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>
+            <ui-field><div class="bar"><ui-button variant="primary" type="submit">Save search</ui-button><ui-button type="reset">Cancel</ui-button></div></ui-field>
           </ui-field-group>
         </ui-stack>
       </form>
@@ -131,12 +144,12 @@
   <section>
     <h2 class="ty t-subheading">One number sets the size</h2>
     <p>The box below has the class <code>scope</code> and a font size. Nothing else is set: height is 4F − 26, the slot 2F − 8, the corner F − 6.</p>
-    <div class="bar"><span id="size-label">Font size</span><ui-slider id="size" min="10" max="22" value="14" label="Font size"></ui-slider><span id="size-out"></span></div>
+    <div class="bar"><span id="size-label">Font size</span><ui-slider><input data-part="input" type="range" id="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider><span id="size-out"></span></div>
     <div class="scope bar" id="scope" style="font-size:14px">
-      <ui-button variant="primary"><ui-icon slot="start" name="plus"></ui-icon>New member</ui-button>
+      <ui-button variant="primary"><ui-icon name="plus"></ui-icon>New member</ui-button>
       <ui-button>Cancel</ui-button>
-      <ui-button aria-label="Download"><ui-icon slot="start" name="download"></ui-icon></ui-button>
-      <ui-input placeholder="Search" style="width:14em"><ui-icon slot="start" name="search"></ui-icon></ui-input>
+      <ui-button aria-label="Download"><ui-icon name="download"></ui-icon></ui-button>
+      <ui-input><ui-icon name="search"></ui-icon><input data-part="input" placeholder="Search" style="width:14em"></ui-input>
       <ui-checkbox checked>Remember</ui-checkbox>
       <ui-switch checked>Alerts</ui-switch>
     </div>
@@ -151,10 +164,12 @@
     <ui-tier id="tier" class="frame">
       <div><span class="ty t-label t-kicker">Workspace</span><span class="ty t-heading">Team settings</span><span class="ty t-body t-subtitle">Manage who is on the team.</span></div>
       <ui-card heading="Invite by link">
-        <p slot="description">Share one link with the whole team.</p>
-        <ui-input placeholder="Work email"><ui-icon slot="start" name="user"></ui-icon></ui-input>
+        <p data-part="description">Share one link with the whole team.</p>
+        <ui-input><ui-icon name="user"></ui-icon><input data-part="input" placeholder="Work email"></ui-input>
         <demo-tier-note></demo-tier-note>
-        <ui-button slot="actions" variant="primary">Create link</ui-button>
+<div data-part="actions">
+        <ui-button variant="primary">Create link</ui-button>
+          </div>
       </ui-card>
     </ui-tier>
   </section>
@@ -170,7 +185,6 @@
       </form>
 <pre>class DemoRating extends UIFormElement {
   static props = { max: { type: Number, default: 5 } };
-  static styles = css`button.on { background: var(--color-accent) }`;
 
   pick(n) { this.value = String(n); }
   problem() {
@@ -185,7 +199,10 @@
               @click=${() =&gt; this.pick(n)}&gt;&lt;/button&gt;`)}`;
   }
 }
-define('demo-rating', DemoRating);</pre>
+define('demo-rating', DemoRating);
+
+/* and in the page's CSS */
+demo-rating &gt; button.on { background: var(--color-accent); }</pre>
     </div>
   </section>
 </main>

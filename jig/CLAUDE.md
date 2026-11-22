@@ -13,7 +13,7 @@ The build (`scripts/build.mjs`) fills:
 |---|---|
 | `/*TOKENS:host*/` | The geometry groups from `tokens/`, scoped to `.host`. The dials write inline styles on `.host`, which override these. |
 | `/*TOKENS:panel*/` | The same tokens scoped to `.jig`, so the panel is built from the system but the dials never move it. |
-| `/*KIT*/` | `kit/dist/affine-ui.min.js` |
+| `/*KIT*/`, `/*KITCSS*/` | `kit/dist/affine-ui.min.js` and `kit/kit.css` |
 | `__TOKENS_SHA__`, `__VERSION__`, `/*HOMES*/{}` | The hash of the host tokens, the package version, and which file declares each constant |
 
 So the jig has no token values and no component code of its own. If it looks wrong, the fix is almost always in `tokens/` or `kit/`.
@@ -46,6 +46,6 @@ The contract the page must keep (a checker depends on it):
 - `data-jig="system"` on the panel, `data-jig-canvas` on the canvas, `data-jig-constant="<path>"` on each constant's control.
 - `window.jig.changeSet()` is valid at all times and has no changes at load.
 - `window.jig.importSet(text)` returns refusal reasons, and applies nothing when it refuses.
-- Each constant's `ui-number` carries `role="spinbutton"` on the element, because the checker cannot see into a shadow root.
+- `data-jig-constant` sits on the native input inside each constant's `ui-number`: the input is the control, with the spinbutton role and its value range.
 
 Still plain markup in the canvas: the sidebar's nav rows, the tabs and the type specimens. The kit has no component for them yet.

@@ -401,7 +401,8 @@ body.jig-off .jig-top { justify-content: center; }
 .ctx output { font-family: var(--mono); font-size: var(--text-label); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ctx .wide { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: var(--gutter); min-width: 0; }
 /* The panel's controls are the kit's components, sized by the panel's own frozen tokens. Only the native select is styled here. */
-.jig ui-slider, .jig ui-number, .jig ui-input, .jig ui-textarea, .tool ui-textarea { display: block; width: 100%; }
+.jig ui-slider, .jig ui-textarea, .tool ui-textarea { display: block; width: 100%; }
+.jig ui-number, .jig ui-input { width: 100%; }
 .jig ui-button { flex: none; }
 .jig select { width: 100%; height: var(--control-height); padding: 0 var(--text-pad); border: var(--border) solid var(--edge); border-radius: var(--control-radius); background: var(--paper); color: var(--ink); font: inherit; min-width: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -546,7 +547,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   <div class="group">
     <h2>View <span class="mono" style="text-transform:none;letter-spacing:0">(changes nothing)</span></h2>
     <div class="ctx">
-      <label for="c-f">Font size</label><ui-slider id="c-f" min="10" max="24" step="1" value="14" label="Font size"></ui-slider><output id="o-f" for="c-f"></output>
+      <label for="c-f">Font size</label><ui-slider><input data-part="input" type="range" id="c-f" min="10" max="24" step="1" value="14" aria-label="Font size"></ui-slider><output id="o-f" for="c-f"></output>
       <span class="cl" id="cl-lead">Leading</span>
       <span class="wide" role="group" aria-labelledby="cl-lead" id="c-lead">
         <ui-button data-v="sm">icon-sm</ui-button><ui-button data-v="md">icon-md</ui-button><ui-button data-v="lg">icon-lg</ui-button>
@@ -557,8 +558,8 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       </span>
       <span class="cl" id="cl-bands">Bands</span>
       <span class="wide"><ui-button id="c-bands" aria-pressed="false">Show margins &amp; gutters</ui-button></span>
-      <label for="c-label">Label</label><span class="wide"><ui-input id="c-label" value="Alerts" label="Label" autocomplete="off"></ui-input></span>
-      <label for="c-zoom">Zoom</label><ui-slider id="c-zoom" min="2" max="8" step="0.5" value="5" label="Zoom"></ui-slider><output id="o-zoom" for="c-zoom"></output>
+      <label for="c-label">Label</label><span class="wide"><ui-input><input data-part="input" id="c-label" value="Alerts" aria-label="Label" autocomplete="off"></ui-input></span>
+      <label for="c-zoom">Zoom</label><ui-slider><input data-part="input" type="range" id="c-zoom" min="2" max="8" step="0.5" value="5" aria-label="Zoom"></ui-slider><output id="o-zoom" for="c-zoom"></output>
     </div>
   </div>
 
@@ -584,7 +585,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     <p>Pick a value. The list shows which constants drive it. Type what it should be at this view to get the one change that hits it.</p>
     <div class="solve">
       <select id="s-target" aria-label="Value to solve for"></select>
-      <ui-number id="s-value" unit="px" label="Target" placeholder="target"></ui-number>
+      <ui-number unit="px"><input data-part="input" id="s-value" aria-label="Target" placeholder="target"></ui-number>
     </div>
     <ul class="solve-out" id="s-out"></ul>
   </div>
@@ -606,7 +607,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
   <div class="group">
     <h2>Why</h2>
-    <ui-textarea id="note" placeholder="The reason for this change. It travels with the change set." label="Reason for the change"></ui-textarea>
+    <ui-textarea><textarea data-part="input" id="note" rows="2" spellcheck="false" placeholder="The reason for this change. It travels with the change set." aria-label="Reason for the change"></textarea></ui-textarea>
     <div class="summary" id="summary" aria-live="polite"></div>
     <div class="bar">
       <span class="menu-wrap">
@@ -621,7 +622,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     </div>
     <div class="status" id="status" role="status"></div>
     <div class="imp" id="imp" hidden>
-      <ui-textarea id="imp-text" mono rows="5" label="Change set to import" placeholder="Paste a change set as JSON, or a prompt that contains one."></ui-textarea>
+      <ui-textarea mono><textarea data-part="input" id="imp-text" rows="5" spellcheck="false" aria-label="Change set to import" placeholder="Paste a change set as JSON, or a prompt that contains one."></textarea></ui-textarea>
       <ul id="imp-errs"></ul>
       <div class="bar"><ui-button id="imp-apply" variant="primary">Apply</ui-button><ui-button id="imp-cancel">Cancel</ui-button></div>
     </div>
@@ -636,208 +637,301 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   </div>
 </main>
 
-<script id="kit">var AffineUI=(()=>{var pe=Object.defineProperty;var _e=Object.getOwnPropertyDescriptor;var qe=Object.getOwnPropertyNames;var Re=Object.prototype.hasOwnProperty;var ze=(t,e)=>{for(var r in e)pe(t,r,{get:e[r],enumerable:!0})},Be=(t,e,r,s)=>{if(e&&typeof e=="object"||typeof e=="function")for(let i of qe(e))!Re.call(t,i)&&i!==r&&pe(t,i,{get:()=>e[i],enumerable:!(s=_e(e,i))||s.enumerable});return t};var We=t=>Be(pe({},"__esModule",{value:!0}),t);var ot={};ze(ot,{ContextRequestEvent:()=>L,FieldContext:()=>Z,FieldGroupContext:()=>H,RadioContext:()=>P,TierContext:()=>ye,UIButton:()=>T,UICard:()=>J,UICheckbox:()=>B,UIElement:()=>f,UIField:()=>U,UIFieldGroup:()=>F,UIFormElement:()=>m,UIIcon:()=>D,UIInput:()=>_,UIJoin:()=>Q,UINumber:()=>q,UIRadio:()=>Y,UIRadioGroup:()=>K,UISlider:()=>z,UIStack:()=>G,UISwitch:()=>W,UITextarea:()=>R,UITier:()=>X,UIToggleElement:()=>E,classes:()=>I,computed:()=>A,createContext:()=>y,css:()=>a,define:()=>d,effect:()=>S,html:()=>c,isSignal:()=>C,phosphor:()=>ae,registerIcons:()=>He,render:()=>oe,repeat:()=>Oe,scope:()=>$,settled:()=>se,signal:()=>h,untracked:()=>x,when:()=>Ae});var v=null,O=null,j=new Set,te=null,fe=null,ge=(t,e,r)=>{let s={f:t,v:e,e:r,s:t?2:0,o:new Set,d:null,t:null,c:void 0,w:O,x:!1};return t&&O&&O._n.push(s),s},we=t=>{typeof reportError=="function"?reportError(t):setTimeout(()=>{throw t})};function me(t){if(t.t)throw new Error("signals: a computed read itself");return v&&v.t&&v.t.add(t),t.f&&re(t),t.v}function re(t){if(t.s===1){for(let e of t.d)if(e.f&&re(e),t.s===2)break}if(t.s===2){if(t.e){t.s=0,ke(t);return}ke(t)}t.s=0}function ke(t){let e=v,r=t.d,s=t.t=new Set,i=t.c;t.c=void 0;try{i&&(v=null,i()),v=t;let o=t.f();if(t.e)t.c=typeof o=="function"?o:void 0;else if(!Object.is(o,t.v)){t.v=o;for(let l of t.o)l.s===1&&(l.s=2)}}finally{if(v=e,t.t=null,r)for(let o of r)s.has(o)||o.o.delete(t);for(let o of s)o.o.add(t);t.d=s}}function $e(t,e){if(t.s>=e)return;let r=t.s;if(t.s=e,r===0)if(t.e)Ke(t);else for(let s of t.o)$e(s,1)}function Ke(t){j.add(t),te||(te=new Promise(e=>{fe=e}),queueMicrotask(Pe))}function Pe(){let t=0;try{for(;j.size;){let e=[...j];if(j.clear(),++t>100){for(let r of e)r.s=0;we(new Error(`signals: effects were still writing after 100 rounds (owner: ${e[0].w?.label??"none"})`));break}for(let r of e)if(!r.x)try{re(r)}catch(s){we(s)}}}finally{let e=fe;te=fe=null,e?.()}}function Ee(t){if(t.x=!0,j.delete(t),t.d)for(let r of t.d)r.o.delete(t);t.d=null;let e=t.c;t.c=void 0,e&&x(e)}function h(t){let e=ge(null,t,!1);return{get value(){return me(e)},set value(r){if(!Object.is(e.v,r)){e.v=r;for(let s of e.o)$e(s,2)}},peek:()=>e.v,_n:e}}function A(t){let e=ge(t,void 0,!1);return{get value(){return me(e)},peek:()=>x(()=>me(e)),_n:e}}function S(t){let e=ge(t,void 0,!0);return re(e),()=>Ee(e)}function $(t){let e={label:t,_n:[],run(r){let s=O;O=e;try{return r()}finally{O=s}},dispose(){for(let r of e._n.splice(0))Ee(r)}};return e}function x(t){let e=v;v=null;try{return t()}finally{v=e}}var se=()=>te??Promise.resolve(),C=t=>typeof t=="object"&&t!==null&&"_n"in t&&"peek"in t;var k=`ui-${Math.random().toString(36).slice(2,8)}-`,Ye=new RegExp(`${k}(\\d+)-`,"g"),Ge=/([.?@]?[^\s"'<>=/]+)\s*=\s*(?:"[^"]*|'[^']*|[^\s"'<>]*)$/,c=(t,...e)=>({strings:t,values:e,_t:!0}),Se=t=>typeof t=="object"&&t!==null&&t._t===!0,Oe=(t,e,r)=>({_r:!0,items:[...t],key:e,template:r}),Ae=(t,e,r)=>t?e():r?r():null,I=t=>Object.keys(t).filter(e=>t[e]).join(" "),Ce=new WeakMap;function Je(t,e){let r="";for(let s=0;s<t.length;s++){let i=t[s];if(e)r?i===r&&(r=""):i==='"'||i==="'"?r=i:i===">"&&(e=!1);else if(i==="<"&&/[a-zA-Z]/.test(t[s+1]??""))e=!0,r="";else if(t.startsWith("<!--",s)){let o=t.indexOf("-->",s+4);if(o<0)return!1;s=o+2}}return e}function Qe(t){let e="",r=!1,s="";for(let n=0;n<t.length;n++){let p=t[n],g=r;if(r=Je(p,r),s=r?g&&!p.includes("<")?s+p:p.slice(p.lastIndexOf("<")):"",e+=p,n===t.length-1)break;r?Ge.test(s)?(e+=`${k}${n}-`,s+="x"):(e+=` ${k}${n}-="" `,s+=" "):e+=`<!--${k}${n}-->`}let i=document.createElement("template");i.innerHTML=e;let o=[],l=document.createTreeWalker(i.content,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_COMMENT),u=-1;for(let n=l.nextNode();n;n=l.nextNode()){if(u++,n.nodeType===Node.COMMENT_NODE){let g=n.data;g.startsWith(k)&&(o.push({index:u,kind:"child",hole:parseInt(g.slice(k.length),10)}),n.data="");continue}let p=n;for(let g of[...p.attributes]){if(g.name.startsWith(k)){o.push({index:u,kind:"element",hole:parseInt(g.name.slice(k.length),10)}),p.removeAttribute(g.name);continue}if(!g.value.includes(k))continue;let ce=[],Ue=g.value.split(Ye).filter((ee,Ze)=>Ze%2?(ce.push(+ee),!1):!0),de=g.name[0],ue=de==="."?"prop":de==="?"?"bool":de==="@"?"event":"attr",he=ue==="attr"?g.name:g.name.slice(1);if(ue==="prop"){let ee=new RegExp(`\\.(${he})\\s*=\\s*["']?$`,"i").exec(t[ce[0]]);ee&&(he=ee[1])}o.push({index:u,kind:ue,name:he,strings:Ue,holes:ce}),p.removeAttribute(g.name)}}return{el:i,bindings:o}}var Ie=(t,e)=>C(t)||e&&typeof t=="function",je=t=>C(t)?t.value:typeof t=="function"?t():t,ie=class{constructor(e,r,s){this.el=e,this.b=r,this.owner=s,this.raw=null,this.stop=null,this.handler=null,r.kind==="event"&&e.addEventListener(r.name,i=>{let o=this.handler;typeof o=="function"?o.call(e,i):o?.handleEvent?.(i)})}set(e){let r=this.b.holes.map(i=>e[i]);if(this.raw&&r.every((i,o)=>Object.is(i,this.raw[o])))return;this.raw=r,this.stop?.(),this.stop=null;let s=this.b.kind;if(s==="event"){this.handler=r[0];return}r.some(i=>Ie(i,s!=="prop"))?this.stop=this.owner.run(()=>S(()=>this.commit(r.map(je)))):this.commit(r)}commit(e){let{el:r,b:s}=this,o=s.strings.length===2&&s.strings[0]===""&&s.strings[1]===""?e[0]:s.strings.reduce((l,u,n)=>l+u+(n<e.length?e[n]??"":""),"");s.kind==="prop"?r[s.name]=o:s.kind==="bool"?r.toggleAttribute(s.name,!!o):o==null||o===!1?r.removeAttribute(s.name):r.setAttribute(s.name,o===!0?"":String(o))}dispose(){this.stop?.()}},M=class t{constructor(e,r){this.start=e,this.end=r,this.raw=t,this.stop=null,this.instance=null,this.text=null,this.items=null,this.keyed=null}set(e,r){if(!(Object.is(e,this.raw)&&!Se(e))){if(Ie(e,!0)){if(Object.is(e,this.raw))return;this.stop?.(),this.raw=e,this.stop=r.run(()=>S(()=>{let s=je(e);x(()=>this.commit(s))}));return}this.stop?.(),this.stop=null,this.raw=e,this.commit(e)}}commit(e){if(e==null||e===!1||e===!0)return this.clear();if(Se(e)){if(this.instance?.compiled===Le(e.strings))return this.instance.update(e.values);this.clear(),this.instance=new ve(e),this.end.before(this.instance.fragment);return}if(e._r)return this.commitKeyed(e);if(e instanceof Node){this.clear(),this.end.before(e);return}if(typeof e=="object"&&Symbol.iterator in e)return this.commitList([...e]);let r=String(e);if(this.text){this.text.data!==r&&(this.text.data=r);return}this.clear(),this.text=document.createTextNode(r),this.end.before(this.text)}commitList(e){this.items||(this.clear(),this.items=[]);let r=Me(this);for(;this.items.length>e.length;)this.items.pop().remove();e.forEach((s,i)=>{let o=this.items;o[i]||(o[i]=Ne(this.end)),o[i].set(s,r)})}commitKeyed(e){this.keyed||(this.clear(),this.keyed=new Map);let r=Me(this),s=this.keyed,i=new Map,o=this.start;e.items.forEach((l,u)=>{let n=e.key(l,u),p=s.get(n);p&&!i.has(n)?s.delete(n):p=Ne(this.end),o.nextSibling!==p.start&&p.move(o.nextSibling),p.set(e.template(l,u),r),i.set(n,p),o=p.end});for(let l of s.values())l.remove();this.keyed=i}move(e){let r=document.createRange();r.setStartBefore(this.start),r.setEndAfter(this.end),e.before(r.extractContents())}clear(){for(this.instance?.dispose(),this.instance=null,this.items?.forEach(e=>e.dispose()),this.items=null,this.keyed?.forEach(e=>e.dispose()),this.keyed=null,this.listOwner?.dispose(),this.listOwner=null,this.text=null;this.start.nextSibling&&this.start.nextSibling!==this.end;)this.start.nextSibling.remove()}dispose(){this.stop?.(),this.stop=null,this.clear()}remove(){this.dispose(),this.start.remove(),this.end.remove()}};M.prototype.listOwner=null;var Me=t=>t.listOwner??=$("list");function Ne(t){let e=document.createComment(""),r=document.createComment("");return t.before(e,r),new M(e,r)}function Le(t){let e=Ce.get(t);return e||Ce.set(t,e=Qe(t)),e}var ve=class{constructor(e){this.compiled=Le(e.strings),this.scope=$("template"),this.fragment=this.compiled.el.content.cloneNode(!0),this.parts=[],this.cleanups=[];let r=document.createTreeWalker(this.fragment,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_COMMENT),s=[];for(let i=r.nextNode();i;i=r.nextNode())s.push(i);for(let i of this.compiled.bindings){let o=s[i.index];if(i.kind==="child"){let l=document.createComment("");o.after(l),this.parts.push(new M(o,l))}else i.kind==="element"?this.parts.push(o):this.parts.push(new ie(o,i,this.scope))}this.first=!0,this.update(e.values)}update(e){this.compiled.bindings.forEach((r,s)=>{let i=this.parts[s];if(i instanceof M)i.set(e[r.hole],this.scope);else if(i instanceof ie)i.set(e);else if(this.first&&r.kind==="element"&&typeof e[r.hole]=="function"){let o=x(()=>e[r.hole](i));typeof o=="function"&&this.cleanups.push(o)}}),this.first=!1}dispose(){for(let e of this.parts)"dispose"in e&&e.dispose();for(let e of this.cleanups.splice(0))e();this.scope.dispose()}},be=new WeakMap;function oe(t,e){let r=be.get(e);if(r&&r.part.start.parentNode!==e&&(r.part.dispose(),r.owner.dispose(),r=void 0),!r){let o=document.createComment(""),l=document.createComment("");e.append(o,l),r={part:new M(o,l),owner:$("render")},be.set(e,r)}let{part:s,owner:i}=r;return s.set(t,i),()=>{s.remove(),i.dispose(),be.delete(e)}}var y=(t,e)=>({name:t,fallback:e}),L=class extends Event{constructor(e,r){super("context-request",{bubbles:!0,composed:!0}),this.context=e,this.callback=r}},ne=new Set,Xe=(t,e)=>{for(let r=e;r;r=r.parentNode??r.host??null)if(r===t)return!0;return!1};function Ve(t,e,r,s){let i=C(r)?r:h(r);t.addEventListener("context-request",o=>{let l=o;l.context!==e||l.composedPath()[0]===t||(l.stopImmediatePropagation(),l.callback(i))},{signal:s});for(let o of[...ne])o.context===e&&o.el!==t&&Xe(t,o.el)&&o.resolve(i);return i}function De(t,e,r){let s=h(null),i={el:t,context:e,resolve:o=>{s.value=o,ne.delete(i)}};return t.dispatchEvent(new L(e,i.resolve)),s.peek()||(ne.add(i),r.addEventListener("abort",()=>ne.delete(i),{once:!0})),A(()=>s.value?s.value.value:e.fallback)}var et=t=>t.replace(/[A-Z]/g,e=>"-"+e.toLowerCase()),V=t=>"default"in t?t.default:t.type===Boolean?!1:t.type===Number?0:t.type===String?"":void 0,Fe=(t,e)=>t.type===Boolean?e!==null:e===null?V(t):t.type===Number?e.trim()===""||Number.isNaN(+e)?V(t):+e:t.values?t.values.includes(e)?e:V(t):e,tt=(t,e)=>t.type===Object||t.type===Array?e:t.type===Boolean?!!e:Fe(t,e==null?null:String(e)),a=(t,...e)=>{let r=new CSSStyleSheet;return r.replaceSync(String.raw({raw:t},...e)),r},rt=a`
-  :host { box-sizing: border-box; }
-  :host([hidden]) { display: none !important; }
-  *, ::before, ::after { box-sizing: border-box; }
-`,d=(t,e)=>customElements.get(t)?!1:(customElements.define(t,e),!0),Te=new WeakMap;function N(t){let e=Te.get(t);if(e)return e;let r=Object.getPrototypeOf(t),s=r&&r!==HTMLElement&&r.prototype instanceof HTMLElement||r===f?N(r):null,i={...s?.props??{}};if(Object.hasOwn(t,"props"))for(let[u,n]of Object.entries(t.props))i[u]=typeof n=="function"?{type:n}:n;let o=[...s?.styles??[]];Object.hasOwn(t,"styles")&&o.push(...[t.styles].flat());let l=new Map;for(let[u,n]of Object.entries(i))n.attribute!==!1&&n.type!==Object&&n.type!==Array&&l.set(n.attribute||et(u),u);e={props:i,attributes:l,styles:o},Te.set(t,e);for(let u of Object.keys(i))Object.getOwnPropertyDescriptor(t.prototype,u)||Object.defineProperty(t.prototype,u,{configurable:!0,enumerable:!0,get(){return this.prop(u).value},set(n){this._write(u,n)}});return e}var f=class t extends HTMLElement{static props={};static styles=[];static shadow={mode:"open"};static role=null;static get observedAttributes(){return[...N(this).attributes.keys()]}#e={};#t={};#s=null;#r=null;#i=null;#n=null;#a=!1;constructor(){super();let e=N(this.constructor),r=this;for(let s of Object.keys(e.props))Object.hasOwn(this,s)&&(this.#t[s]=r[s],delete r[s])}get internals(){if(!this.#i){this.#i=this.attachInternals();let e=this.constructor.role;e&&(this.#i.role=e)}return this.#i}get root(){return this.shadowRoot??this}prop(e){let r=N(this.constructor).props[e];if(!r)throw new Error(`${this.localName}: no prop named "${e}"`);return this.#e[e]??=h(V(r))}_write(e,r){let s=N(this.constructor),i=s.props[e],o=this.prop(e),l=o.peek(),u=tt(i,r);if(Object.is(l,u))return;o.value=u;let n=[...s.attributes].find(([,p])=>p===e)?.[0];if(n){let p=Object.is(u,V(i))?null:u===!0?"":String(u);if(this.getAttribute(n)!==p){this.#a=!0;try{p===null?this.removeAttribute(n):this.setAttribute(n,p)}finally{this.#a=!1}}}this.changed(e,u,l)}attributeChangedCallback(e,r,s){if(this.#a)return;let i=N(this.constructor),o=i.attributes.get(e);if(!o)return;let l=this.prop(o),u=l.peek(),n=Fe(i.props[o],s);Object.is(u,n)||(l.value=n,this.changed(o,n,u))}connectedCallback(){if(this.#s)return;let e=this.constructor,r=N(e),s=this;e.shadow&&!this.shadowRoot&&(this.attachShadow(e.shadow).adoptedStyleSheets=[rt,...r.styles]),this.internals;let i=this.#s=$(this.localName);this.#r=new AbortController;for(let o of Object.keys(this.#t))s[o]=this.#t[o];if(this.#t={},i.run(()=>x(()=>{this.setup(),this.connected()})),this.render!==t.prototype.render){let o=!0;this.effect(()=>{this.#n=oe(this.render(),this.root),x(()=>this.rendered(o)),o=!1})}}disconnectedCallback(){queueMicrotask(()=>{this.isConnected||!this.#s||(this.#s.dispose(),this.#r?.abort(),this.#n?.(),this.#s=this.#r=this.#n=null,this.disconnected())})}connectedMoveCallback(){}setup(){}connected(){}disconnected(){}render(){}rendered(e){}changed(e,r,s){}effect(e){return this.#o("effect").scope.run(()=>S(e))}computed(e){return this.#o("computed").scope.run(()=>A(e))}listen(e,r,s,i){e.addEventListener(r,s,{...i,signal:this.#o("listen").abort.signal})}provide(e,r){return Ve(this,e,r,this.#o("provide").abort.signal)}consume(e){return De(this,e,this.#o("consume").abort.signal)}emit(e,r){return this.dispatchEvent(new CustomEvent(e,{detail:r,bubbles:!0,composed:!0,cancelable:!0}))}state(e,r){let s=this.internals.states;r?s.add(e):s.delete(e)}get updated(){return se()}#o(e){if(!this.#s||!this.#r)throw new Error(`${this.localName}: ${e}() needs a connected element; call it from connected() or later`);return{scope:this.#s,abort:this.#r}}};var m=class extends f{static formAssociated=!0;static props={name:String,value:String,disabled:Boolean,required:Boolean};static resets=["value"];#e=h(!1);#t=h(!1);#s=h(!1);#r=h("");#i=null;get isDisabled(){return this.disabled||this.#e.value}get showsInvalid(){return this.#s.value&&this.#t.value}get form(){return this.internals.form}get labels(){return this.internals.labels}get validity(){return this.internals.validity}get validationMessage(){return this.internals.validationMessage}get willValidate(){return this.internals.willValidate}checkValidity(){return this.internals.checkValidity()}reportValidity(){return this.internals.reportValidity()}setCustomValidity(e){this.#r.value=e,this.publish()}formValue(){return this.value}problem(){return this.required&&!this.formValue()?{flags:{valueMissing:!0},message:"Please fill in this field."}:null}restore(e){typeof e=="string"&&(this.value=e)}publish(){let e=this.#r.peek()?{flags:{customError:!0},message:this.#r.peek()}:this.problem();this.internals.setFormValue(this.formValue()),e?this.internals.setValidity(e.flags,e.message,e.anchor):this.internals.setValidity({}),this.#t.value=!!e}submit(e="submit"){e==="reset"?this.form?.reset():this.form?.requestSubmit()}touch(){this.#s.value=!0}changed(e,r,s){super.changed(e,r,s),this.publish()}setup(){let e=this,r=this.constructor.resets;this.#i??=Object.fromEntries(r.map(s=>[s,e[s]])),this.listen(this,"change",()=>this.touch()),this.listen(this,"invalid",()=>this.touch()),this.effect(()=>{let s=this.isDisabled;this.internals.ariaDisabled=s?"true":null,this.state("disabled",s)}),this.effect(()=>{this.state("invalid",this.#t.value),this.state("user-invalid",this.showsInvalid),this.internals.ariaInvalid=this.showsInvalid?"true":null}),this.publish()}formDisabledCallback(e){this.#e.value=e}formResetCallback(){let e=this;for(let[r,s]of Object.entries(this.#i??{}))e[r]=s;this.#s.value=!1,this.publish()}formStateRestoreCallback(e){this.restore(e)}};var xe=h({}),He=t=>{xe.value={...xe.peek(),...t}},D=class extends f{static props={name:String,size:{type:String,values:["sm","md","lg"],default:"md"}};static styles=a`
-    :host { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--slot); height: var(--slot); }
-    svg { display: block; width: var(--icon-md); height: var(--icon-md); fill: currentColor; }
-    :host([size="sm"]) svg { width: var(--icon-sm); height: var(--icon-sm); }
-    :host([size="lg"]) svg { width: var(--icon-lg); height: var(--icon-lg); }
-  `;render(){let e=xe.value[this.name];return e?c`<svg viewBox="0 0 256 256" aria-hidden="true"><path d=${e}></path></svg>`:null}};d("ui-icon",D);var ae={bell:"M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z",plus:"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z",download:"M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z",search:"M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z",user:"M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z",house:"M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z",heart:"M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z","caret-right":"M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z","caret-down":"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z",sidebar:"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z",check:"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z",x:"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"};var w=t=>e=>{let r=e.target;t.value=r.assignedNodes({flatten:!0}).some(s=>s.nodeType===Node.ELEMENT_NODE||!!s.textContent?.trim())},b=t=>t.dispatchEvent(new Event("change",{bubbles:!0,composed:!0})),le=a`
-  :host(:focus-visible) { outline: var(--focus-ring); outline-offset: 2px; }
-  :host(:state(disabled)) { opacity: 0.45; cursor: default; pointer-events: none; }
-`;var T=class extends m{static props={variant:{type:String,values:["default","primary","quiet"],default:"default"},type:{type:String,values:["button","submit","reset"],default:"button"},size:{type:String,values:["md","sm"],default:"md"}};static shadow={mode:"open",delegatesFocus:!0};static resets=[];static styles=a`
-    :host { display: inline-flex; vertical-align: middle; }
-    button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: var(--gutter);
-      width: 100%; height: var(--control-height); padding-inline: var(--inset);
-      border: var(--border) solid var(--color-edge);
-      border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius));
-      background: var(--color-bench); color: var(--color-ink); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; }
-    :host([variant="primary"]) button { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
-    :host([variant="quiet"]) button { background: transparent; border-color: transparent; }
-    button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-    button:disabled { opacity: 0.45; cursor: default; }
-    .label { padding-inline: var(--margin); }
-    .label.after { padding-inline-start: 0; }
-    .label.before { padding-inline-end: 0; }
-    .label.empty { display: none; }
-    :host([aria-pressed="true"]) button { background: var(--color-tint); border-color: var(--color-ink); }
-    :host([variant="quiet"][aria-pressed="true"]) button { background: transparent; color: var(--color-ink); }
-    :host([size="sm"]) button { height: var(--nested-height); padding-inline: 0; gap: calc(var(--gutter) / 2); font-size: var(--text-label);
-      border-radius: var(--nested-radius); min-width: var(--nested-height); }
-    :host([size="sm"]) ::slotted(ui-icon) { --slot: var(--nested-height); --icon-md: var(--text-label); --icon-sm: var(--text-label); --icon-lg: var(--text-label); }
-  `;static forwarded=["aria-label","aria-pressed","aria-expanded","aria-haspopup"];#e=h(!1);#t=h(!1);#s=h(!1);#r=h({});connected(){let e=this.constructor.forwarded,r=()=>{this.#r.value=Object.fromEntries(e.map(i=>[i,this.getAttribute(i)]))},s=new MutationObserver(r);s.observe(this,{attributes:!0,attributeFilter:e}),r(),this.effect(()=>()=>s.disconnect())}formValue(){return null}problem(){return null}render(){return c`
-      <button part="control" type="button" ?disabled=${()=>this.isDisabled} @click=${()=>{let r=this.type;r!=="button"&&this.submit(r)}}
-        aria-label=${()=>this.#r.value["aria-label"]} aria-pressed=${()=>this.#r.value["aria-pressed"]}
-        aria-expanded=${()=>this.#r.value["aria-expanded"]} aria-haspopup=${()=>this.#r.value["aria-haspopup"]}>
-        <slot name="start" @slotchange=${w(this.#e)}></slot>
-        <span class=${()=>I({label:!0,after:this.#e.value,before:this.#t.value,empty:!this.#s.value})}><slot @slotchange=${w(this.#s)}></slot></span>
-        <slot name="end" @slotchange=${w(this.#t)}></slot>
-      </button>`}};d("ui-button",T);var H=y("field-group",null),F=class extends f{static role="group";static props={heading:String,layout:{type:String,values:["stacked","inline","hidden"],default:"stacked"}};static styles=a`
-    :host { display: flex; flex-direction: column; gap: var(--group-gap); min-width: 0; }
-    :host([heading]) { padding-top: var(--field-gap); border-top: var(--border) solid var(--color-ink); }
-    strong { display: block; font-size: var(--text-title); line-height: var(--line-title); font-weight: 600; }
-    [hidden] { display: none; }
-  `;connected(){let e=this;this.provide(H,{layout:this.prop("layout")}),this.effect(()=>{this.internals.ariaLabel=e.heading||null})}render(){let e=this;return c`<strong part="heading" ?hidden=${()=>!e.heading}>${this.prop("heading")}</strong><slot></slot>`}};d("ui-field-group",F);var Z=y("field",null),U=class extends f{static props={label:String,help:String,layout:{type:String,values:["auto","stacked","inline","hidden"],default:"auto"}};static styles=a`
-    :host { display: block; min-width: 0; }
-    .field { display: flex; flex-direction: column; gap: var(--field-gap); min-width: 0; }
-    label, .help { padding-inline: var(--text-edge); font-size: var(--text-label); line-height: var(--line-label); }
-    label { font-weight: 500; }
-    .hidden label { display: none; }
-    .inline { display: grid; grid-template-columns: var(--field-label-width, calc(4 * var(--control-height))) minmax(0, 1fr); column-gap: 0; align-items: start; }
-    .inline label { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: flex; align-items: center; min-height: var(--control-height); overflow-wrap: anywhere; }
-    .inline ::slotted(*), .inline .help { grid-column: 2; }
-    .help { color: var(--color-muted); }
-    .help.error { color: var(--color-bad); }
-    [hidden] { display: none; }
-  `;#e=h(null);#t=null;get resolvedLayout(){let e=this.layout;return e!=="auto"?e:this.#t?.value?.layout.value??"stacked"}connected(){this.#t=this.consume(H),this.provide(Z,{label:this.prop("label"),register:e=>(this.#e.value=e,()=>{this.#e.peek()===e&&(this.#e.value=null)})})}render(){let e=()=>this.#e.value?.showsInvalid?this.#e.value.validationMessage:"",r=this;return c`
-      <div class=${()=>`field ${this.resolvedLayout}`}>
-        <label part="label" ?hidden=${()=>!r.label} @click=${()=>this.#e.peek()?.focus()}>${this.prop("label")}</label>
-        <slot></slot>
-        <div part="help" class=${()=>e()?"help error":"help"} ?hidden=${()=>!e()&&!r.help} aria-live="polite">${()=>e()||r.help}</div>
-      </div>`}};d("ui-field",U);var st=["valueMissing","typeMismatch","patternMismatch","tooLong","tooShort","rangeUnderflow","rangeOverflow","stepMismatch","badInput"],_=class extends m{static props={type:{type:String,default:"text"},placeholder:String,label:String,pattern:String,autocomplete:String,readonly:Boolean};static shadow={mode:"open",delegatesFocus:!0};static styles=a`
-    :host { display: block; min-width: 0; }
-    .box { display: flex; align-items: center; gap: var(--gutter); height: var(--control-height); padding-inline: var(--inset);
-      border: var(--border) solid var(--color-edge); background: var(--color-paper); color: var(--color-ink);
-      border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius)); }
-    .box:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-    :host(:state(user-invalid)) .box { border-color: var(--color-bad); }
-    :host(:state(disabled)) .box { opacity: 0.45; }
-    input { flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
-    input.first { padding-inline-start: var(--margin); }
-    input.last { padding-inline-end: var(--margin); }
-    input::placeholder { color: var(--color-muted); opacity: 1; }
-    ::slotted(ui-icon) { color: var(--color-muted); }
-    ::slotted(span), ::slotted(kbd) { white-space: nowrap; font-weight: 500; }
-    ::slotted(span[slot="start"]) { padding-inline-start: var(--margin); }
-    ::slotted(span[slot="end"]) { padding-inline-end: var(--margin); }
-    ::slotted(kbd) { display: inline-flex; align-items: center; height: var(--nested-height); padding-inline: var(--margin); border: var(--border) solid var(--color-line);
-      border-radius: var(--nested-radius); background: var(--color-bench); color: var(--color-muted); font: inherit; font-size: var(--text-label); }
-    ::slotted(ui-switch[slot="end"]) { margin-inline-end: calc((var(--slot) - var(--mark)) / 2); min-height: 0; }
-  `;#e=h(!1);#t=h(!1);#s=null;#r=null;connected(){this.#r=this.consume(Z),this.effect(()=>this.#r?.value?.register(this))}problem(){let e=this.#s,r=this;return e?(e.value!==r.value&&(e.value=r.value),e.required=r.required,e.type=r.type,r.pattern?e.pattern=r.pattern:e.removeAttribute("pattern"),e.validity.valid?null:{flags:Object.fromEntries(st.map(s=>[s,e.validity[s]])),message:e.validationMessage,anchor:e}):super.problem()}rendered(){this.publish()}render(){let e=this,r=()=>e.label||this.#r?.value?.label.value||e.placeholder||null;return c`
-      <div class="box" part="box">
-        <slot name="start" @slotchange=${w(this.#e)}></slot>
-        <input part="input" ${s=>{this.#s=s}}
-          class=${()=>I({first:!this.#e.value,last:!this.#t.value})}
-          .value=${this.prop("value")} type=${this.prop("type")} placeholder=${()=>e.placeholder||null}
-          autocomplete=${()=>e.autocomplete||null} aria-label=${r}
-          ?disabled=${()=>this.isDisabled} ?readonly=${this.prop("readonly")} ?required=${this.prop("required")}
-          @input=${s=>{e.value=s.target.value}}
-          @change=${()=>b(this)}
-          @keydown=${s=>{s.key==="Enter"&&this.submit()}}>
-        <slot name="end" @slotchange=${w(this.#t)}></slot>
-      </div>`}};d("ui-input",_);var it=t=>Math.round(t*1e3)/1e3,q=class extends m{static props={min:{type:Number,default:-1/0},max:{type:Number,default:1/0},step:{type:Number,default:1},unit:String,label:String,placeholder:String};static shadow={mode:"open",delegatesFocus:!0};static styles=a`
-    :host { display: block; min-width: 0; }
-    .box { display: flex; align-items: center; gap: var(--gutter); height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
-      border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); color: var(--color-ink); }
-    .box:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-    :host(:state(disabled)) .box { opacity: 0.45; }
-    .unit { font-size: var(--text-label); color: var(--color-muted); white-space: nowrap; }
-    .unit:empty { display: none; }
-    input { flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: inherit;
-      font: inherit; font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; text-align: right; }
-    input::placeholder { color: var(--color-muted); opacity: 1; }
-  `;clamp(e){let r=this;return Math.min(r.max,Math.max(r.min,it(e)))}problem(){let e=this;if(e.value==="")return super.problem();let r=Number(e.value);return Number.isNaN(r)?{flags:{badInput:!0},message:"Please enter a number."}:r<e.min?{flags:{rangeUnderflow:!0},message:`Please enter ${e.min} or more.`}:r>e.max?{flags:{rangeOverflow:!0},message:`Please enter ${e.max} or less.`}:null}stepBy(e,r=1){let s=this,i=Number(s.value),o=this.clamp((Number.isNaN(i)?0:i)+e*s.step*r);this.emit("step",{direction:e,value:o})&&(s.value=String(o),this.dispatchEvent(new Event("input",{bubbles:!0,composed:!0})),b(this))}render(){let e=this,r=s=>Number.isFinite(s)?String(s):null;return c`
-      <div class="box" part="box">
-        <span class="unit" part="unit" aria-hidden="true">${this.prop("unit")}</span>
-        <input part="input" type="text" inputmode="decimal" autocomplete="off" role="spinbutton"
-          .value=${this.prop("value")} placeholder=${()=>e.placeholder||null}
-          aria-label=${()=>e.label?e.label+(e.unit?` (${e.unit})`:""):null}
-          aria-valuenow=${()=>e.value===""||Number.isNaN(Number(e.value))?null:e.value}
-          aria-valuemin=${()=>r(e.min)} aria-valuemax=${()=>r(e.max)}
-          ?disabled=${()=>this.isDisabled}
-          @input=${s=>{e.value=s.target.value}}
-          @change=${()=>b(this)}
-          @keydown=${s=>{s.key!=="ArrowUp"&&s.key!=="ArrowDown"||(s.preventDefault(),this.stepBy(s.key==="ArrowUp"?1:-1,s.shiftKey?10:s.altKey?.2:1))}}>
-      </div>`}};d("ui-number",q);var R=class extends m{static props={placeholder:String,label:String,rows:{type:Number,default:2},mono:Boolean,readonly:Boolean};static shadow={mode:"open",delegatesFocus:!0};static styles=a`
-    :host { display: block; min-width: 0; }
-    textarea { display: block; width: 100%; min-height: calc(2 * var(--control-height)); margin: 0; resize: vertical;
-      padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
-      background: var(--color-paper); color: var(--color-ink); font: inherit; line-height: var(--line-body); }
-    :host([mono]) textarea { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: var(--text-label); line-height: 1.5; }
-    textarea:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-    textarea::placeholder { color: var(--color-muted); opacity: 1; }
-    :host(:state(disabled)) textarea { opacity: 0.45; }
-  `;render(){let e=this;return c`<textarea part="input" rows=${this.prop("rows")} .value=${this.prop("value")} placeholder=${()=>e.placeholder||null}
-      aria-label=${()=>e.label||e.placeholder||null} spellcheck="false"
-      ?disabled=${()=>this.isDisabled} ?readonly=${this.prop("readonly")} ?required=${this.prop("required")}
-      @input=${r=>{e.value=r.target.value}}
-      @change=${()=>b(this)}></textarea>`}};d("ui-textarea",R);var z=class extends m{static props={min:{type:Number,default:0},max:{type:Number,default:100},step:{type:Number,default:1},label:String};static shadow={mode:"open",delegatesFocus:!0};static styles=a`
-    :host { display: inline-block; width: 12em; min-width: 0; vertical-align: middle; }
-    input { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; height: var(--control-height); margin: 0; background: transparent; cursor: pointer;
-      --tw: var(--text-edge); --th: calc(var(--margin) + var(--border));
-      --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw)));
-      --rail: linear-gradient(to right, var(--color-ink) 0, var(--color-ink) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--color-track) calc(var(--at) + var(--tw)), var(--color-track) 100%); }
-    input::-webkit-slider-runnable-track { height: var(--th); border-radius: calc(var(--th) / 2); background: var(--rail); }
-    input::-moz-range-track { height: var(--th); border-radius: calc(var(--th) / 2); background: var(--rail); }
-    input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--tw); height: var(--slot); margin-top: calc((var(--th) - var(--slot)) / 2); border: 0; border-radius: var(--margin); background: var(--color-ink); }
-    input::-moz-range-thumb { width: var(--tw); height: var(--slot); border: 0; border-radius: var(--margin); background: var(--color-ink); }
-    input:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--control-radius); }
-    input:disabled { opacity: 0.45; cursor: default; }
-  `;get number(){let e=this,r=e.value===""?(e.min+e.max)/2:Number(e.value);return Math.min(e.max,Math.max(e.min,Number.isNaN(r)?e.min:r))}#e=null;connected(){this.#e=this.computed(()=>String(this.number))}formValue(){return String(this.number)}problem(){return null}render(){let e=this,r=()=>e.max>e.min?(this.number-e.min)/(e.max-e.min):0;return c`<input part="input" type="range" min=${this.prop("min")} max=${this.prop("max")} step=${this.prop("step")}
-      .value=${this.#e} style=${()=>`--pn:${r()}`} aria-label=${()=>e.label||this.getAttribute("aria-label")||null}
-      ?disabled=${()=>this.isDisabled}
-      @input=${s=>{e.value=s.target.value}}
-      @change=${()=>b(this)}>`}};d("ui-slider",z);var E=class extends m{static props={checked:Boolean,value:{type:String,default:"on"}};static resets=["checked"];static styles=[le,a`
-    :host { display: inline-flex; align-items: center; gap: var(--gutter); min-height: var(--slot); cursor: pointer; border-radius: var(--nested-radius); -webkit-user-select: none; user-select: none; }
-    .box { display: flex; align-items: center; justify-content: center; flex: none; height: var(--slot); }
-  `];formValue(){let e=this;return e.checked?e.value:null}problem(){let e=this;return e.required&&!e.checked?{flags:{valueMissing:!0},message:"Please turn this on to continue."}:null}restore(e){this.checked=e!=null}toggle(){if(this.isDisabled)return;let e=this;e.checked=!e.checked,this.dispatchEvent(new Event("input",{bubbles:!0,composed:!0})),b(this)}connected(){let e=this;this.effect(()=>{this.tabIndex=this.isDisabled?-1:0}),this.effect(()=>{this.internals.ariaChecked=String(e.checked),this.state("checked",e.checked)}),this.listen(this,"click",()=>this.toggle()),this.listen(this,"keydown",r=>{(r.key===" "||r.key==="Enter"&&this.internals.role==="switch")&&(r.preventDefault(),this.toggle())})}};var B=class extends E{static role="checkbox";static styles=a`
-    .box { width: var(--slot); }
-    .mark { display: flex; align-items: center; justify-content: center; width: var(--mark); height: var(--mark);
-      border: var(--border) solid var(--color-ink); border-radius: var(--mark-radius); background: var(--color-paper); color: transparent; }
-    :host(:state(checked)) .mark { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
-    svg { width: calc(var(--mark) - 4 * var(--border)); height: calc(var(--mark) - 4 * var(--border)); fill: currentColor; }
-  `;render(){return c`<span class="box"><span class="mark" part="mark"><svg viewBox="0 0 256 256" aria-hidden="true"><path d=${ae.check}></path></svg></span></span><slot></slot>`}};d("ui-checkbox",B);var W=class extends E{static role="switch";static styles=a`
-    .track { display: flex; align-items: center; width: var(--switch-width); height: var(--mark); padding: calc(2 * var(--border));
-      border-radius: calc(var(--mark) / 2); background: var(--color-track); transition: background 0.12s; }
-    .thumb { width: var(--switch-thumb); height: var(--switch-thumb); border-radius: 50%; background: var(--color-bench); transition: translate 0.12s; }
-    :host(:state(checked)) .track { background: var(--color-accent); }
-    :host(:state(checked)) .thumb { translate: calc(var(--switch-width) - var(--mark)) 0; }
-    @media (prefers-reduced-motion: reduce) { .track, .thumb { transition: none; } }
-  `;render(){return c`<span class="box"><span class="track" part="track"><span class="thumb"></span></span></span><slot></slot>`}};d("ui-switch",W);var P=y("radio-group",null),K=class extends m{static role="radiogroup";static styles=a`:host { display: flex; flex-direction: column; gap: var(--field-gap); }`;#e=h(0);#t(){return[...this.querySelectorAll("ui-radio")].filter(e=>!e.disabled)}connected(){let e=this;this.provide(P,{value:this.prop("value"),disabled:this.computed(()=>this.isDisabled),select:r=>{this.isDisabled||e.value===r||(e.value=r,this.dispatchEvent(new Event("input",{bubbles:!0,composed:!0})),b(this))}}),this.effect(()=>{this.#e.value;let r=e.value,s=this.#t(),i=s.find(o=>o.value===r)??s[0];for(let o of this.querySelectorAll("ui-radio"))o.tabIndex=o===i&&!this.isDisabled?0:-1}),this.listen(this,"keydown",r=>{let s={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[r.key];if(!s)return;let i=this.#t(),o=i.indexOf(r.target);if(o<0)return;r.preventDefault();let l=i[(o+s+i.length)%i.length];l.focus(),l.click()})}render(){return c`<slot @slotchange=${()=>{this.#e.value++}}></slot>`}};d("ui-radio-group",K);var Y=class extends f{static role="radio";static props={value:String,disabled:Boolean};static styles=[le,a`
-    :host { display: inline-flex; align-items: center; gap: var(--gutter); min-height: var(--slot); cursor: pointer; border-radius: var(--nested-radius); -webkit-user-select: none; user-select: none; }
-    :host([disabled]) { opacity: 0.45; pointer-events: none; }
-    .box { display: flex; align-items: center; justify-content: center; flex: none; width: var(--slot); height: var(--slot); }
-    .mark { display: flex; align-items: center; justify-content: center; width: var(--mark); height: var(--mark); border: var(--border) solid var(--color-ink); border-radius: 50%; background: var(--color-paper); }
-    .dot { width: calc(var(--mark) / 2 - var(--border)); height: calc(var(--mark) / 2 - var(--border)); border-radius: 50%; background: transparent; }
-    :host(:state(checked)) .mark { background: var(--color-accent); border-color: var(--color-accent); }
-    :host(:state(checked)) .dot { background: var(--color-on-accent); }
-  `];connected(){let e=this,r=this.consume(P);this.effect(()=>{let s=!!r.value&&r.value.value.value===e.value;this.internals.ariaChecked=String(s),this.state("checked",s),this.state("disabled",!!r.value?.disabled.value)}),this.listen(this,"click",()=>{e.disabled||r.value?.select(e.value)}),this.listen(this,"keydown",s=>{s.key===" "&&(s.preventDefault(),this.click())})}render(){return c`<span class="box"><span class="mark" part="mark"><span class="dot"></span></span></span><slot></slot>`}};d("ui-radio",Y);var G=class extends f{static props={gap:{type:String,values:["field","group","row","surface","section","page"],default:"group"},row:Boolean};static styles=a`
-    :host { display: flex; flex-direction: column; gap: var(--group-gap); min-width: 0; }
-    :host([row]) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
-    :host([gap="field"]) { gap: var(--field-gap); }
-    :host([gap="row"]) { gap: var(--row-gap); }
-    :host([gap="surface"]) { gap: var(--surface-padding); }
-    :host([gap="section"]) { gap: var(--section-gap); }
-    :host([gap="page"]) { gap: var(--page-margin); }
-  `;render(){return c`<slot></slot>`}};d("ui-stack",G);var J=class extends f{static props={heading:String,level:{type:String,values:["card","dialog"],default:"card"}};static styles=a`
-    :host { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0;
-      padding: calc(var(--surface-padding) - var(--border)); border: var(--border) solid var(--color-line);
-      border-radius: var(--surface-radius); background: var(--color-bench); }
-    :host([level="dialog"]) { padding: calc(var(--dialog-padding) - var(--border)); border-radius: var(--dialog-radius); border-color: var(--color-edge); }
-    header strong { display: block; font-size: var(--text-title); line-height: var(--line-title); font-weight: 600; }
-    header ::slotted(*) { margin: 0; color: var(--color-muted); }
-    footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
-    [hidden] { display: none; }
-  `;#e=h(!1);#t=h(!1);render(){let e=this;return c`
-      <header ?hidden=${()=>!e.heading&&!this.#e.value}><strong>${this.prop("heading")}</strong><slot name="description" @slotchange=${w(this.#e)}></slot></header>
-      <slot></slot>
-      <footer ?hidden=${()=>!this.#t.value}><slot name="actions" @slotchange=${w(this.#t)}></slot></footer>`}};d("ui-card",J);var Q=class extends f{static styles=a`
-    :host { display: flex; min-width: 0; }
-    ::slotted(*) { --radius-start: 0px; --radius-end: 0px; }
-    ::slotted(:first-child) { --radius-start: var(--control-radius); }
-    ::slotted(:last-child) { --radius-end: var(--control-radius); }
-    ::slotted(:not(:first-child)) { margin-inline-start: calc(-1 * var(--border)); }
-    ::slotted(ui-input), ::slotted(ui-number) { flex: 1 1 auto; }
-  `;render(){return c`<slot></slot>`}};d("ui-join",Q);var ye=y("tier","product"),X=class extends f{static props={tier:{type:String,values:["product","content","brand"],default:"product"}};static styles=a`:host { display: block; }`;connected(){this.provide(ye,this.prop("tier"))}render(){return c`<slot></slot>`}};d("ui-tier",X);return We(ot);})();</script>
+<style id="kit-css">/* GENERATED by scripts/build.mjs from kit/components/<id>/<id>.css. Do not edit: change the component stylesheet and run `npm run build`.
+   Everything is in the cascade layer `kit`, so any rule a page writes outside a layer wins over it. */
+
+/* <ui-icon>: an S-square box with the glyph centred in it.
+   Source of this component's look. Contract: icon.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-icon { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--slot); height: var(--slot); }
+  ui-icon[hidden] { display: none !important; }
+  ui-icon > svg { display: block; width: var(--icon-md); height: var(--icon-md); fill: currentColor; }
+  ui-icon[size="sm"] > svg { width: var(--icon-sm); height: var(--icon-sm); }
+  ui-icon[size="lg"] > svg { width: var(--icon-lg); height: var(--icon-lg); }
+}
+
+/* <ui-button>: H tall; text two margins from an edge, an icon box one.
+   Source of this component's look. Contract: button.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+/* CSS cannot see a text node, so the button never learns which child is at an edge: it pads the text edge on
+   both sides, and every icon directly in it pulls in by one margin on each side of its box. The gap is the
+   gutter plus that pull, so a label still sits one gutter from an icon's box, and an icon alone makes a square. */
+@layer kit {
+  ui-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+    gap: calc(var(--gutter) + var(--margin)); height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
+    border: var(--border) solid var(--color-edge);
+    border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius));
+    background: var(--color-bench); color: var(--color-ink); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
+    -webkit-user-select: none; user-select: none; flex-shrink: 0; }
+  ui-button[hidden], ui-button > [data-part="submit"] { display: none !important; }
+  ui-button > ui-icon { margin-inline: calc(-1 * var(--margin)); }
+  ui-button[variant="primary"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+  ui-button[variant="quiet"] { background: transparent; border-color: transparent; }
+  ui-button[aria-pressed="true"] { background: var(--color-tint); border-color: var(--color-ink); }
+  ui-button[variant="quiet"][aria-pressed="true"] { background: transparent; color: var(--color-ink); }
+  ui-button[size="sm"] { height: var(--nested-height); min-width: var(--nested-height); padding-inline: var(--margin);
+    gap: calc(var(--gutter) / 2 + var(--margin)); font-size: var(--text-label); border-radius: var(--nested-radius); }
+  ui-button[size="sm"] > ui-icon { --slot: var(--nested-height); --icon-md: var(--text-label); --icon-sm: var(--text-label); --icon-lg: var(--text-label); }
+  ui-button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-button:state(disabled) { opacity: 0.45; cursor: default; }
+}
+
+/* <ui-field>: a label, a control and its help, one field gap apart.
+   Source of this component's look. Contract: field.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+/* A field's layout is its own attribute, or with none the layout of the ui-field-group around it.
+   Inline: every label takes one column, four control heights wide (--field-label-width overrides it), so
+   controls line up; an absent label still keeps the column. Hidden: the label is clipped, not removed, so it
+   still names the control. */
+@layer kit {
+  ui-field { display: flex; flex-direction: column; gap: var(--field-gap); min-width: 0; }
+  ui-field[hidden], ui-field > [hidden] { display: none !important; }
+  ui-field > :is([data-part="label"], [data-part="help"]) { padding-inline: var(--text-edge); font-size: var(--text-label); line-height: var(--line-label); }
+  ui-field > [data-part="label"] { font-weight: 500; }
+  ui-field > [data-part="help"] { color: var(--color-muted); }
+  ui-field:state(invalid) > [data-part="help"] { color: var(--color-bad); }
+
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) { display: grid; grid-template-columns: var(--field-label-width, calc(4 * var(--control-height))) minmax(0, 1fr); column-gap: 0; align-items: start; }
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > [data-part="label"] { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: flex; align-items: center;
+    min-height: var(--control-height); overflow-wrap: anywhere; font-weight: 400; color: var(--color-muted); }
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > [data-part="label"][hidden] { display: none !important; }
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > :not([data-part="label"]) { grid-column: 2; }
+
+  :is(ui-field[layout="hidden"], ui-field-group[layout="hidden"] ui-field:not([layout])) > [data-part="label"] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* <ui-field-group>: a rule, a kicker title, and its fields one group gap apart.
+   Source of this component's look. Contract: field-group.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+/* The label layout a group hands to its fields is in field/field.css. */
+@layer kit {
+  ui-field-group { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--group-gap); min-width: 0; }
+  ui-field-group[hidden], ui-field-group > [hidden] { display: none !important; }
+  ui-field-group[heading] { padding-top: var(--field-gap); border-top: var(--border) solid var(--color-ink); }
+  /* The title is set as a kicker: the label size, in capitals, spaced and muted, so it reads as a caption of the rule and not as a heading. */
+  ui-field-group > [data-part="heading"] { display: block; font-size: var(--text-label); line-height: var(--line-label); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-muted); }
+}
+
+/* <ui-input>: the box around a native input: a button's anatomy, icon boxes one margin from the edge, text two.
+   Source of this component's look. Contract: input.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+/* What is written before the input is at the start, what is written after it at the end. The box pads one
+   margin; the input adds a second where it meets an edge, and a text affix does the same on its outer side. */
+@layer kit {
+  ui-input { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); min-width: 0; height: var(--control-height); padding-inline: var(--inset);
+    border: var(--border) solid var(--color-edge); background: var(--color-paper); color: var(--color-ink); cursor: text;
+    border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius)); }
+  ui-input[hidden] { display: none !important; }
+  ui-input > [data-part="input"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0;
+    background: transparent; color: inherit; font: inherit; }
+  ui-input > [data-part="input"]:first-child { padding-inline-start: var(--margin); }
+  ui-input > [data-part="input"]:last-child { padding-inline-end: var(--margin); }
+  ui-input > [data-part="input"]::placeholder { color: var(--color-muted); opacity: 1; }
+  ui-input > ui-icon { color: var(--color-muted); }
+  ui-input > :is(span, kbd) { white-space: nowrap; font-weight: 500; }
+  ui-input > span:has(~ [data-part="input"]) { padding-inline-start: var(--margin); }
+  ui-input > [data-part="input"] ~ span { padding-inline-end: var(--margin); }
+  ui-input > kbd { box-sizing: border-box; display: inline-flex; align-items: center; height: var(--nested-height); padding-inline: var(--margin); border: var(--border) solid var(--color-line);
+    border-radius: var(--nested-radius); background: var(--color-bench); color: var(--color-muted); font: inherit; font-size: var(--text-label); }
+  ui-input > [data-part="input"] ~ ui-switch { margin-inline-end: calc((var(--slot) - var(--mark)) / 2); min-height: 0; }
+  ui-input:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-input:has(> [data-part="input"]:user-invalid) { border-color: var(--color-bad); }
+  ui-input:has(> [data-part="input"]:disabled) { opacity: 0.45; cursor: default; }
+}
+
+/* <ui-select>: the box around a native select: the select covers the box, an icon sits under it, a chevron over it.
+   Source of this component's look. Contract: select.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+/* Three columns on one row: icon, nothing, chevron. The select spans all three inside the border and pads its text
+   clear of the icon and the chevron; the icon comes first in the markup so the select paints over it. */
+@layer kit {
+  ui-select { box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-width: 0; height: var(--control-height);
+    border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); color: var(--color-ink); }
+  ui-select[hidden], ui-select > [hidden] { display: none !important; }
+  ui-select > [data-part="input"] { box-sizing: border-box; grid-column: 1 / -1; grid-row: 1; align-self: stretch; min-width: 0; width: 100%; height: 100%; margin: 0;
+    padding-block: 0; padding-inline: calc(var(--text-edge) - var(--border)) calc(var(--margin) + var(--slot) + var(--gutter) - var(--border));
+    border: 0; outline: 0; border-radius: inherit; appearance: none; background: transparent; color: inherit; font: inherit; cursor: pointer; text-overflow: ellipsis; }
+  ui-select > ui-icon ~ [data-part="input"] { padding-inline-start: calc(var(--margin) + var(--slot) + var(--gutter) - var(--border)); }
+  ui-select > ui-icon { grid-column: 1; grid-row: 1; margin-inline-start: var(--inset); color: var(--color-muted); }
+  ui-select > [data-part="chevron"] { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: var(--slot); height: var(--slot); margin-inline-end: var(--inset);
+    color: var(--color-muted); pointer-events: none; }
+  ui-select > [data-part="chevron"] > svg { width: var(--icon-md); height: var(--icon-md); fill: currentColor; }
+  ui-select > [data-part="input"]:has(> option[value=""]:first-child:checked) { color: var(--color-muted); }
+  ui-select > [data-part="input"] > :is(option, optgroup) { color: var(--color-ink); }
+  ui-select:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-select:has(> [data-part="input"]:user-invalid) { border-color: var(--color-bad); }
+  ui-select:has(> [data-part="input"]:disabled) { opacity: 0.45; cursor: default; }
+  ui-select:has(> [data-part="input"]:disabled) > [data-part="input"] { cursor: default; }
+}
+
+/* <ui-number>: a value box: a unit two margins from the edge, and a number set right.
+   Source of this component's look. Contract: number.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); min-width: 0; height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
+    border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); color: var(--color-ink); cursor: text; }
+  ui-number[hidden], ui-number > [hidden] { display: none !important; }
+  ui-number > [data-part="unit"] { font-size: var(--text-label); color: var(--color-muted); white-space: nowrap; }
+  ui-number > [data-part="input"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; color: inherit;
+    font: inherit; font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; text-align: right; }
+  ui-number > [data-part="input"]::placeholder { color: var(--color-muted); opacity: 1; }
+  ui-number:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-number:has(> [data-part="input"]:user-invalid) { border-color: var(--color-bad); }
+  ui-number:has(> [data-part="input"]:disabled) { opacity: 0.45; cursor: default; }
+}
+
+/* <ui-textarea>: a multi-line control with a one-line control's border, radius and text edge.
+   Source of this component's look. Contract: textarea.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-textarea { display: block; min-width: 0; }
+  ui-textarea[hidden] { display: none !important; }
+  ui-textarea > [data-part="input"] { box-sizing: border-box; display: block; width: 100%; min-height: calc(2 * var(--control-height)); margin: 0; resize: vertical;
+    padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
+    background: var(--color-paper); color: var(--color-ink); font: inherit; line-height: var(--line-body); }
+  ui-textarea[mono] > [data-part="input"] { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: var(--text-label); line-height: 1.5; }
+  ui-textarea > [data-part="input"]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-textarea > [data-part="input"]::placeholder { color: var(--color-muted); opacity: 1; }
+  ui-textarea > [data-part="input"]:user-invalid { border-color: var(--color-bad); }
+  ui-textarea > [data-part="input"]:disabled { opacity: 0.45; }
+}
+
+/* <ui-slider>: a native range input drawn as a thick track that breaks around a tall pill thumb.
+   Source of this component's look. Contract: slider.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+/* --pn is the value as a share of the range; slider.js keeps it on the input. */
+@layer kit {
+  ui-slider { display: inline-block; width: 12em; min-width: 0; vertical-align: middle; }
+  ui-slider[hidden] { display: none !important; }
+  ui-slider > [data-part="input"] { -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; width: 100%; min-width: 0; height: var(--control-height); margin: 0; background: transparent; cursor: pointer;
+    --tw: var(--text-edge); --th: calc(var(--margin) + var(--border));
+    --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw)));
+    --rail: linear-gradient(to right, var(--color-ink) 0, var(--color-ink) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--color-track) calc(var(--at) + var(--tw)), var(--color-track) 100%); }
+  ui-slider > [data-part="input"]::-webkit-slider-runnable-track { height: var(--th); border-radius: calc(var(--th) / 2); background: var(--rail); }
+  ui-slider > [data-part="input"]::-moz-range-track { height: var(--th); border-radius: calc(var(--th) / 2); background: var(--rail); }
+  ui-slider > [data-part="input"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--tw); height: var(--slot); margin-top: calc((var(--th) - var(--slot)) / 2); border: 0; border-radius: var(--margin); background: var(--color-ink); }
+  ui-slider > [data-part="input"]::-moz-range-thumb { width: var(--tw); height: var(--slot); border: 0; border-radius: var(--margin); background: var(--color-ink); }
+  ui-slider > [data-part="input"]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--control-radius); }
+  ui-slider > [data-part="input"]:disabled { opacity: 0.45; cursor: default; }
+}
+
+/* What <ui-checkbox> and <ui-switch> share: a row of a mark and the label the author wrote, one slot tall.
+   Not a component: kit/kit.css takes it once, before the two. */
+@layer kit {
+  :is(ui-checkbox, ui-switch) { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--gutter); min-height: var(--slot);
+    cursor: pointer; border-radius: var(--nested-radius); -webkit-user-select: none; user-select: none; }
+  :is(ui-checkbox, ui-switch)[hidden] { display: none !important; }
+  :is(ui-checkbox, ui-switch):focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  :is(ui-checkbox, ui-switch):state(disabled) { opacity: 0.45; cursor: default; pointer-events: none; }
+}
+
+/* <ui-checkbox>: the mark is F + 2, centred in a slot-sized box.
+   Source of this component's look. Contract: checkbox.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-checkbox > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;
+    width: var(--mark); height: var(--mark); margin: calc((var(--slot) - var(--mark)) / 2);
+    border: var(--border) solid var(--color-ink); border-radius: var(--mark-radius); background: var(--color-paper); color: transparent; }
+  ui-checkbox > [data-part="mark"] > svg { width: calc(var(--mark) - 4 * var(--border)); height: calc(var(--mark) - 4 * var(--border)); fill: currentColor; }
+  ui-checkbox:state(checked) > [data-part="mark"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+}
+
+/* <ui-switch>: the track is one mark tall, in a slot-tall row; the thumb is the track's own.
+   Source of this component's look. Contract: switch.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-switch > [data-part="track"] { box-sizing: border-box; display: flex; align-items: center; flex: none;
+    width: var(--switch-width); height: var(--mark); margin-block: calc((var(--slot) - var(--mark)) / 2); padding: calc(2 * var(--border));
+    border-radius: calc(var(--mark) / 2); background: var(--color-track); transition: background 0.12s; }
+  ui-switch > [data-part="track"]::before { content: ""; width: var(--switch-thumb); height: var(--switch-thumb); border-radius: 50%; background: var(--color-bench); transition: translate 0.12s; }
+  ui-switch:state(checked) > [data-part="track"] { background: var(--color-accent); }
+  ui-switch:state(checked) > [data-part="track"]::before { translate: calc(var(--switch-width) - var(--mark)) 0; }
+  @media (prefers-reduced-motion: reduce) { ui-switch > [data-part="track"], ui-switch > [data-part="track"]::before { transition: none; } }
+}
+
+/* <ui-radio-group>: its radios in a column, one field gap apart.
+   Source of this component's look. Contract: radio-group.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-radio-group { display: flex; flex-direction: column; gap: var(--field-gap); }
+  ui-radio-group[hidden] { display: none !important; }
+}
+
+/* <ui-radio>: a round mark, F + 2, centred in a slot-sized box, before the label.
+   Source of this component's look. Contract: radio.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-radio { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--gutter); min-height: var(--slot);
+    cursor: pointer; border-radius: var(--nested-radius); -webkit-user-select: none; user-select: none; }
+  ui-radio[hidden] { display: none !important; }
+  ui-radio > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;
+    width: var(--mark); height: var(--mark); margin: calc((var(--slot) - var(--mark)) / 2);
+    border: var(--border) solid var(--color-ink); border-radius: 50%; background: var(--color-paper); }
+  ui-radio > [data-part="mark"]::before { content: ""; width: calc(var(--mark) / 2 - var(--border)); height: calc(var(--mark) / 2 - var(--border)); border-radius: 50%; background: transparent; }
+  ui-radio:state(checked) > [data-part="mark"] { background: var(--color-accent); border-color: var(--color-accent); }
+  ui-radio:state(checked) > [data-part="mark"]::before { background: var(--color-on-accent); }
+  ui-radio:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-radio:is([disabled], :state(disabled)) { opacity: 0.45; cursor: default; pointer-events: none; }
+}
+
+/* <ui-stack>: a column or a row with one of the system's gaps.
+   Source of this component's look. Contract: stack.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-stack { display: flex; flex-direction: column; gap: var(--group-gap); min-width: 0; }
+  ui-stack[hidden] { display: none !important; }
+  ui-stack[row] { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
+  ui-stack[gap="field"] { gap: var(--field-gap); }
+  ui-stack[gap="row"] { gap: var(--row-gap); }
+  ui-stack[gap="surface"] { gap: var(--surface-padding); }
+  ui-stack[gap="section"] { gap: var(--section-gap); }
+  ui-stack[gap="page"] { gap: var(--page-margin); }
+}
+
+/* <ui-card>: a surface padded S, its children S apart; the description sits right under the heading.
+   Source of this component's look. Contract: card.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0;
+    padding: calc(var(--surface-padding) - var(--border)); border: var(--border) solid var(--color-line);
+    border-radius: var(--surface-radius); background: var(--color-bench); }
+  ui-card[hidden], ui-card > [hidden] { display: none !important; }
+  ui-card[level="dialog"] { padding: calc(var(--dialog-padding) - var(--border)); border-radius: var(--dialog-radius); border-color: var(--color-edge); }
+  ui-card > [data-part="heading"] { display: block; font-size: var(--text-title); line-height: var(--line-title); font-weight: 600; }
+  ui-card > [data-part="description"] { margin: 0; color: var(--color-muted); }
+  ui-card > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: calc(-1 * var(--surface-padding)); }
+  ui-card > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
+}
+
+/* <ui-join>: controls in a row that overlap by the border; only the outer corners are round.
+   Source of this component's look. Contract: join.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-join { display: flex; min-width: 0; }
+  ui-join[hidden] { display: none !important; }
+  ui-join > * { --radius-start: 0px; --radius-end: 0px; }
+  ui-join > :first-child { --radius-start: var(--control-radius); }
+  ui-join > :last-child { --radius-end: var(--control-radius); }
+  ui-join > :not(:first-child) { margin-inline-start: calc(-1 * var(--border)); }
+  ui-join > :is(ui-input, ui-number) { flex: 1 1 auto; }
+}
+
+/* <ui-tier>: a block; its text size and space come from tokens/tiers.
+   Source of this component's look. Contract: tier.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-tier { display: block; }
+  ui-tier[hidden] { display: none !important; }
+}
+</style>
+<script id="kit">var AffineUI=(()=>{var ut=Object.defineProperty;var Ft=Object.getOwnPropertyDescriptor;var Wt=Object.getOwnPropertyNames;var Kt=Object.prototype.hasOwnProperty;var Yt=(s,t)=>{for(var e in t)ut(s,e,{get:t[e],enumerable:!0})},zt=(s,t,e,i)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of Wt(t))!Kt.call(s,r)&&r!==e&&ut(s,r,{get:()=>t[r],enumerable:!(i=Ft(t,r))||i.enumerable});return s};var Gt=s=>zt(ut({},"__esModule",{value:!0}),s);var ue={};Yt(ue,{ContextRequestEvent:()=>V,RadioContext:()=>Y,TierContext:()=>xt,UIButton:()=>q,UICard:()=>J,UICheckbox:()=>F,UIElement:()=>u,UIField:()=>$,UIFieldGroup:()=>P,UIFormElement:()=>g,UIIcon:()=>j,UIInput:()=>Z,UIJoin:()=>Q,UINumber:()=>U,UIRadio:()=>z,UIRadioGroup:()=>K,UISelect:()=>R,UISlider:()=>B,UIStack:()=>G,UISwitch:()=>W,UITextarea:()=>_,UITier:()=>X,UIToggleElement:()=>k,classes:()=>It,commit:()=>y,computed:()=>O,createContext:()=>I,define:()=>c,effect:()=>A,html:()=>Mt,inputOf:()=>p,isSignal:()=>S,phosphor:()=>L,press:()=>w,registerIcons:()=>Pt,render:()=>nt,repeat:()=>Nt,scope:()=>v,settled:()=>it,signal:()=>d,tabStop:()=>T,untracked:()=>b,when:()=>Ot});var m=null,N=null,D=new Set,et=null,ht=null,ft=(s,t,e)=>{let i={f:s,v:t,e,s:s?2:0,o:new Set,d:null,t:null,c:void 0,w:N,x:!1};return s&&N&&N._n.push(i),i},vt=s=>{typeof reportError=="function"?reportError(s):setTimeout(()=>{throw s})};function dt(s){if(s.t)throw new Error("signals: a computed read itself");return m&&m.t&&m.t.add(s),s.f&&st(s),s.v}function st(s){if(s.s===1){for(let t of s.d)if(t.f&&st(t),s.s===2)break}if(s.s===2){if(s.e){s.s=0,yt(s);return}yt(s)}s.s=0}function yt(s){let t=m,e=s.d,i=s.t=new Set,r=s.c;s.c=void 0;try{r&&(m=null,r()),m=s;let n=s.f();if(s.e)s.c=typeof n=="function"?n:void 0;else if(!Object.is(n,s.v)){s.v=n;for(let o of s.o)o.s===1&&(o.s=2)}}finally{if(m=t,s.t=null,e)for(let n of e)i.has(n)||n.o.delete(s);for(let n of i)n.o.add(s);s.d=i}}function wt(s,t){if(s.s>=t)return;let e=s.s;if(s.s=t,e===0)if(s.e)Jt(s);else for(let i of s.o)wt(i,1)}function Jt(s){D.add(s),et||(et=new Promise(t=>{ht=t}),queueMicrotask(Qt))}function Qt(){let s=0;try{for(;D.size;){let t=[...D];if(D.clear(),++s>100){for(let e of t)e.s=0;vt(new Error(`signals: effects were still writing after 100 rounds (owner: ${t[0].w?.label??"none"})`));break}for(let e of t)if(!e.x)try{st(e)}catch(i){vt(i)}}}finally{let t=ht;et=ht=null,t?.()}}function kt(s){if(s.x=!0,D.delete(s),s.d)for(let e of s.d)e.o.delete(s);s.d=null;let t=s.c;s.c=void 0,t&&b(t)}function d(s){let t=ft(null,s,!1);return{get value(){return dt(t)},set value(e){if(!Object.is(t.v,e)){t.v=e;for(let i of t.o)wt(i,2)}},peek:()=>t.v,_n:t}}function O(s){let t=ft(s,void 0,!1);return{get value(){return dt(t)},peek:()=>b(()=>dt(t)),_n:t}}function A(s){let t=ft(s,void 0,!0);return st(t),()=>kt(t)}function v(s){let t={label:s,_n:[],run(e){let i=N;N=t;try{return e()}finally{N=i}},dispose(){for(let e of t._n.splice(0))kt(e)}};return t}function b(s){let t=m;m=null;try{return s()}finally{m=t}}var it=()=>et??Promise.resolve(),S=s=>typeof s=="object"&&s!==null&&"_n"in s&&"peek"in s;var x=`ui-${Math.random().toString(36).slice(2,8)}-`,Xt=new RegExp(`${x}(\\d+)-`,"g"),te=/([.?@]?[^\s"'<>=/]+)\s*=\s*(?:"[^"]*|'[^']*|[^\s"'<>]*)$/,Mt=(s,...t)=>({strings:s,values:t,_t:!0}),Et=s=>typeof s=="object"&&s!==null&&s._t===!0,Nt=(s,t,e)=>({_r:!0,items:[...s],key:t,template:e}),Ot=(s,t,e)=>s?t():e?e():null,It=s=>Object.keys(s).filter(t=>s[t]).join(" "),At=new WeakMap;function ee(s,t){let e="";for(let i=0;i<s.length;i++){let r=s[i];if(t)e?r===e&&(e=""):r==='"'||r==="'"?e=r:r===">"&&(t=!1);else if(r==="<"&&/[a-zA-Z]/.test(s[i+1]??""))t=!0,e="";else if(s.startsWith("<!--",i)){let n=s.indexOf("-->",i+4);if(n<0)return!1;i=n+2}}return t}function se(s){let t="",e=!1,i="";for(let h=0;h<s.length;h++){let a=s[h],f=e;if(e=ee(a,e),i=e?f&&!a.includes("<")?i+a:a.slice(a.lastIndexOf("<")):"",t+=a,h===s.length-1)break;e?te.test(i)?(t+=`${x}${h}-`,i+="x"):(t+=` ${x}${h}-="" `,i+=" "):t+=`<!--${x}${h}-->`}let r=document.createElement("template");r.innerHTML=t;let n=[],o=document.createTreeWalker(r.content,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_COMMENT),l=-1;for(let h=o.nextNode();h;h=o.nextNode()){if(l++,h.nodeType===Node.COMMENT_NODE){let f=h.data;f.startsWith(x)&&(n.push({index:l,kind:"child",hole:parseInt(f.slice(x.length),10)}),h.data="");continue}let a=h;for(let f of[...a.attributes]){if(f.name.startsWith(x)){n.push({index:l,kind:"element",hole:parseInt(f.name.slice(x.length),10)}),a.removeAttribute(f.name);continue}if(!f.value.includes(x))continue;let E=[],_t=f.value.split(Xt).filter((tt,Bt)=>Bt%2?(E.push(+tt),!1):!0),at=f.name[0],lt=at==="."?"prop":at==="?"?"bool":at==="@"?"event":"attr",ct=lt==="attr"?f.name:f.name.slice(1);if(lt==="prop"){let tt=new RegExp(`\\.(${ct})\\s*=\\s*["']?$`,"i").exec(s[E[0]]);tt&&(ct=tt[1])}n.push({index:l,kind:lt,name:ct,strings:_t,holes:E}),a.removeAttribute(f.name)}}return{el:r,bindings:n}}var Lt=(s,t)=>S(s)||t&&typeof s=="function",Tt=s=>S(s)?s.value:typeof s=="function"?s():s,rt=class{constructor(t,e,i){this.el=t,this.b=e,this.owner=i,this.raw=null,this.stop=null,this.handler=null,e.kind==="event"&&t.addEventListener(e.name,r=>{let n=this.handler;typeof n=="function"?n.call(t,r):n?.handleEvent?.(r)})}set(t){let e=this.b.holes.map(r=>t[r]);if(this.raw&&e.every((r,n)=>Object.is(r,this.raw[n])))return;this.raw=e,this.stop?.(),this.stop=null;let i=this.b.kind;if(i==="event"){this.handler=e[0];return}e.some(r=>Lt(r,i!=="prop"))?this.stop=this.owner.run(()=>A(()=>this.commit(e.map(Tt)))):this.commit(e)}commit(t){let{el:e,b:i}=this,n=i.strings.length===2&&i.strings[0]===""&&i.strings[1]===""?t[0]:i.strings.reduce((o,l,h)=>o+l+(h<t.length?t[h]??"":""),"");i.kind==="prop"?e[i.name]=n:i.kind==="bool"?e.toggleAttribute(i.name,!!n):n==null||n===!1?e.removeAttribute(i.name):e.setAttribute(i.name,n===!0?"":String(n))}dispose(){this.stop?.()}},C=class s{constructor(t,e){this.start=t,this.end=e,this.raw=s,this.stop=null,this.instance=null,this.text=null,this.items=null,this.keyed=null}set(t,e){if(!(Object.is(t,this.raw)&&!Et(t))){if(Lt(t,!0)){if(Object.is(t,this.raw))return;this.stop?.(),this.raw=t,this.stop=e.run(()=>A(()=>{let i=Tt(t);b(()=>this.commit(i))}));return}this.stop?.(),this.stop=null,this.raw=t,this.commit(t)}}commit(t){if(t==null||t===!1||t===!0)return this.clear();if(Et(t)){if(this.instance?.compiled===Dt(t.strings))return this.instance.update(t.values);this.clear(),this.instance=new mt(t),this.end.before(this.instance.fragment);return}if(t._r)return this.commitKeyed(t);if(t instanceof Node){this.clear(),this.end.before(t);return}if(typeof t=="object"&&Symbol.iterator in t)return this.commitList([...t]);let e=String(t);if(this.text){this.text.data!==e&&(this.text.data=e);return}this.clear(),this.text=document.createTextNode(e),this.end.before(this.text)}commitList(t){this.items||(this.clear(),this.items=[]);let e=St(this);for(;this.items.length>t.length;)this.items.pop().remove();t.forEach((i,r)=>{let n=this.items;n[r]||(n[r]=Ct(this.end)),n[r].set(i,e)})}commitKeyed(t){this.keyed||(this.clear(),this.keyed=new Map);let e=St(this),i=this.keyed,r=new Map,n=this.start;t.items.forEach((o,l)=>{let h=t.key(o,l),a=i.get(h);a&&!r.has(h)?i.delete(h):a=Ct(this.end),n.nextSibling!==a.start&&a.move(n.nextSibling),a.set(t.template(o,l),e),r.set(h,a),n=a.end});for(let o of i.values())o.remove();this.keyed=r}move(t){let e=document.createRange();e.setStartBefore(this.start),e.setEndAfter(this.end),t.before(e.extractContents())}clear(){for(this.instance?.dispose(),this.instance=null,this.items?.forEach(t=>t.dispose()),this.items=null,this.keyed?.forEach(t=>t.dispose()),this.keyed=null,this.listOwner?.dispose(),this.listOwner=null,this.text=null;this.start.nextSibling&&this.start.nextSibling!==this.end;)this.start.nextSibling.remove()}dispose(){this.stop?.(),this.stop=null,this.clear()}remove(){this.dispose(),this.start.remove(),this.end.remove()}};C.prototype.listOwner=null;var St=s=>s.listOwner??=v("list");function Ct(s){let t=document.createComment(""),e=document.createComment("");return s.before(t,e),new C(t,e)}function Dt(s){let t=At.get(s);return t||At.set(s,t=se(s)),t}var mt=class{constructor(t){this.compiled=Dt(t.strings),this.scope=v("template"),this.fragment=this.compiled.el.content.cloneNode(!0),this.parts=[],this.cleanups=[];let e=document.createTreeWalker(this.fragment,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_COMMENT),i=[];for(let r=e.nextNode();r;r=e.nextNode())i.push(r);for(let r of this.compiled.bindings){let n=i[r.index];if(r.kind==="child"){let o=document.createComment("");n.after(o),this.parts.push(new C(n,o))}else r.kind==="element"?this.parts.push(n):this.parts.push(new rt(n,r,this.scope))}this.first=!0,this.update(t.values)}update(t){this.compiled.bindings.forEach((e,i)=>{let r=this.parts[i];if(r instanceof C)r.set(t[e.hole],this.scope);else if(r instanceof rt)r.set(t);else if(this.first&&e.kind==="element"&&typeof t[e.hole]=="function"){let n=b(()=>t[e.hole](r));typeof n=="function"&&this.cleanups.push(n)}}),this.first=!1}dispose(){for(let t of this.parts)"dispose"in t&&t.dispose();for(let t of this.cleanups.splice(0))t();this.scope.dispose()}},pt=new WeakMap;function nt(s,t){let e=pt.get(t);if(e&&e.part.start.parentNode!==t&&(e.part.dispose(),e.owner.dispose(),e=void 0),!e){let n=document.createComment(""),o=document.createComment("");t.append(n,o),e={part:new C(n,o),owner:v("render")},pt.set(t,e)}let{part:i,owner:r}=e;return i.set(s,r),()=>{i.remove(),r.dispose(),pt.delete(t)}}var I=(s,t)=>({name:s,fallback:t}),V=class extends Event{constructor(t,e){super("context-request",{bubbles:!0,composed:!0}),this.context=t,this.callback=e}},ot=new Set,ie=(s,t)=>{for(let e=t;e;e=e.parentNode??e.host??null)if(e===s)return!0;return!1};function Vt(s,t,e,i){let r=S(e)?e:d(e);s.addEventListener("context-request",n=>{let o=n;o.context!==t||o.composedPath()[0]===s||(o.stopImmediatePropagation(),o.callback(r))},{signal:i});for(let n of[...ot])n.context===t&&n.el!==s&&ie(s,n.el)&&n.resolve(r);return r}function Ht(s,t,e){let i=d(null),r={el:s,context:t,resolve:n=>{i.value=n,ot.delete(r)}};return s.dispatchEvent(new V(t,r.resolve)),i.peek()||(ot.add(r),e.addEventListener("abort",()=>ot.delete(r),{once:!0})),O(()=>i.value?i.value.value:t.fallback)}var re=s=>s.replace(/[A-Z]/g,t=>"-"+t.toLowerCase()),H=s=>"default"in s?s.default:s.type===Boolean?!1:s.type===Number?0:s.type===String?"":void 0,qt=(s,t)=>s.type===Boolean?t!==null:t===null?H(s):s.type===Number?t.trim()===""||Number.isNaN(+t)?H(s):+t:s.values?s.values.includes(t)?t:H(s):t,ne=(s,t)=>s.type===Object||s.type===Array?t:s.type===Boolean?!!t:qt(s,t==null?null:String(t)),c=(s,t)=>customElements.get(s)?!1:(customElements.define(s,t),!0),jt=new WeakMap;function M(s){let t=jt.get(s);if(t)return t;let e=Object.getPrototypeOf(s),r={...(e&&e!==HTMLElement&&e.prototype instanceof HTMLElement||e===u?M(e):null)?.props??{}};if(Object.hasOwn(s,"props"))for(let[o,l]of Object.entries(s.props))r[o]=typeof l=="function"?{type:l}:l;let n=new Map;for(let[o,l]of Object.entries(r))l.attribute!==!1&&l.type!==Object&&l.type!==Array&&n.set(l.attribute||re(o),o);t={props:r,attributes:n},jt.set(s,t);for(let o of Object.keys(r))Object.getOwnPropertyDescriptor(s.prototype,o)||Object.defineProperty(s.prototype,o,{configurable:!0,enumerable:!0,get(){return this.prop(o).value},set(l){this._write(o,l)}});return t}var u=class s extends HTMLElement{static props={};static parts={};static role=null;static get observedAttributes(){return[...M(this).attributes.keys()]}#t={};#e={};#s=null;#i=null;#r=null;#o=null;#a=!1;constructor(){super();let t=M(this.constructor),e=this;for(let i of Object.keys(t.props))Object.hasOwn(this,i)&&(this.#e[i]=e[i],delete e[i])}get internals(){if(!this.#r){this.#r=this.attachInternals();let t=this.constructor.role;t&&(this.#r.role=t)}return this.#r}ensurePart(t){for(let n of this.children)if(n.getAttribute("data-part")===t)return n;let e=this.constructor.parts[t];if(!e)return null;let i=e.tag??"span";if(i.includes("-"))throw new Error(`${this.localName}: the part "${t}" must be a plain element, not <${i}>`);let r=document.createElement(i);r.setAttribute("data-part",t),r.setAttribute("data-created","");for(let[n,o]of Object.entries(e.attrs??{}))r.setAttribute(n,o);return e.at==="start"?this.prepend(r):this.append(r),r}prop(t){let e=M(this.constructor).props[t];if(!e)throw new Error(`${this.localName}: no prop named "${t}"`);return this.#t[t]??=d(H(e))}_write(t,e){let i=M(this.constructor),r=i.props[t],n=this.prop(t),o=n.peek(),l=ne(r,e);if(Object.is(o,l))return;n.value=l;let h=[...i.attributes].find(([,a])=>a===t)?.[0];if(h){let a=Object.is(l,H(r))?null:l===!0?"":String(l);if(this.getAttribute(h)!==a){this.#a=!0;try{a===null?this.removeAttribute(h):this.setAttribute(h,a)}finally{this.#a=!1}}}this.changed(t,l,o)}attributeChangedCallback(t,e,i){if(this.#a)return;let r=M(this.constructor),n=r.attributes.get(t);if(!n)return;let o=this.prop(n),l=o.peek(),h=qt(r.props[n],i);Object.is(l,h)||(o.value=h,this.changed(n,h,l))}connectedCallback(){if(this.#s)return;let t=this.constructor,e=M(t),i=this;this.internals;let r=this.#s=v(this.localName);this.#i=new AbortController;for(let n of Object.keys(this.#e))i[n]=this.#e[n];if(this.#e={},r.run(()=>b(()=>{this.setup(),this.connected()})),this.render!==s.prototype.render){let n=!0;this.effect(()=>{this.#o=nt(this.render(),this),b(()=>this.rendered(n)),n=!1})}}disconnectedCallback(){queueMicrotask(()=>{this.isConnected||!this.#s||(this.#s.dispose(),this.#i?.abort(),this.#o?.(),this.#s=this.#i=this.#o=null,this.disconnected())})}connectedMoveCallback(){}setup(){}connected(){}disconnected(){}render(){}rendered(t){}changed(t,e,i){}effect(t){return this.#n("effect").scope.run(()=>A(t))}computed(t){return this.#n("computed").scope.run(()=>O(t))}listen(t,e,i,r){t.addEventListener(e,i,{...r,signal:this.#n("listen").abort.signal})}use(t,e){this.#n("use").abort.signal.addEventListener("abort",t(this,e),{once:!0})}provide(t,e){return Vt(this,t,e,this.#n("provide").abort.signal)}consume(t){return Ht(this,t,this.#n("consume").abort.signal)}emit(t,e){return this.dispatchEvent(new CustomEvent(t,{detail:e,bubbles:!0,composed:!0,cancelable:!0}))}state(t,e){let i=this.internals.states;e?i.add(t):i.delete(t)}get updated(){return it()}#n(t){if(!this.#s||!this.#i)throw new Error(`${this.localName}: ${t}() needs a connected element; call it from connected() or later`);return{scope:this.#s,abort:this.#i}}};var g=class extends u{static formAssociated=!0;static props={name:String,value:String,disabled:Boolean,required:Boolean};static resets=["value"];#t=d(!1);#e=d(!1);#s=d(!1);#i=d("");#r=null;get isDisabled(){return this.disabled||this.#t.value}get showsInvalid(){return this.#s.value&&this.#e.value}get form(){return this.internals.form}get labels(){return this.internals.labels}get validity(){return this.internals.validity}get validationMessage(){return this.internals.validationMessage}get willValidate(){return this.internals.willValidate}checkValidity(){return this.internals.checkValidity()}reportValidity(){return this.internals.reportValidity()}setCustomValidity(t){this.#i.value=t,this.publish()}formValue(){return this.value}problem(){return this.required&&!this.formValue()?{flags:{valueMissing:!0},message:"Please fill in this field."}:null}restore(t){typeof t=="string"&&(this.value=t)}publish(){let t=this.#i.peek()?{flags:{customError:!0},message:this.#i.peek()}:this.problem();this.internals.setFormValue(this.formValue()),t?this.internals.setValidity(t.flags,t.message,t.anchor):this.internals.setValidity({}),this.#e.value=!!t}submit(t="submit"){t==="reset"?this.form?.reset():this.form?.requestSubmit()}touch(){this.#s.value=!0}changed(t,e,i){super.changed(t,e,i),this.publish()}setup(){let t=this,e=this.constructor.resets;this.#r??=Object.fromEntries(e.map(i=>[i,t[i]])),this.listen(this,"change",()=>this.touch()),this.listen(this,"invalid",()=>this.touch()),this.effect(()=>{let i=this.isDisabled;this.internals.ariaDisabled=i?"true":null,this.state("disabled",i)}),this.effect(()=>{this.state("invalid",this.#e.value),this.state("user-invalid",this.showsInvalid),this.internals.ariaInvalid=this.showsInvalid?"true":null}),this.publish()}formDisabledCallback(t){this.#t.value=t}formResetCallback(){let t=this;for(let[e,i]of Object.entries(this.#r??{}))t[e]=i;this.#s.value=!1,this.publish()}formStateRestoreCallback(t){this.restore(t)}};var bt=d({}),$t="http://www.w3.org/2000/svg",Pt=s=>{bt.value={...bt.peek(),...s}},j=class extends u{static props={name:String,size:{type:String,values:["sm","md","lg"],default:"md"}};connected(){this.effect(()=>{let t=bt.value[this.name],e=this.querySelector(':scope > svg[data-part="glyph"]');if(!t){e?.remove();return}e||(e=document.createElementNS($t,"svg"),e.setAttribute("data-part","glyph"),e.setAttribute("viewBox","0 0 256 256"),e.setAttribute("aria-hidden","true"),e.append(document.createElementNS($t,"path")),this.prepend(e)),e.firstElementChild?.setAttribute("d",t)})}};c("ui-icon",j);var L={bell:"M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z",plus:"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z",download:"M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z",search:"M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z",user:"M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z",house:"M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z",heart:"M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z","caret-right":"M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z","caret-down":"M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z",sidebar:"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z",check:"M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z",x:"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"};var y=s=>{s.dispatchEvent(new Event("input",{bubbles:!0})),s.dispatchEvent(new Event("change",{bubbles:!0}))};function w(s,t={}){let e=new AbortController,i=()=>t.disabled?.()??!1,r="",n=()=>{r="",s.removeAttribute("data-active")};return s.addEventListener("keydown",o=>{o.target!==s||o.key!==" "&&!(o.key==="Enter"&&t.enter!==!1)||(o.preventDefault(),!(o.repeat||i())&&(r=o.key,s.setAttribute("data-active",""),r==="Enter"&&s.click()))},e),s.addEventListener("keyup",o=>{if(!r||o.key!==r)return;let l=r===" ";n(),l&&!i()&&s.click()},e),s.addEventListener("blur",n,e),()=>{e.abort(),n()}}var T=(s,t)=>{s.dataset.tabindex===void 0&&(s.dataset.tabindex=s.hasAttribute("tabindex")?"author":"kit"),s.dataset.tabindex==="kit"&&(s.tabIndex=t?-1:0)},p=s=>s.querySelector(':scope > [data-part="input"]');var q=class extends g{static role="button";static props={variant:{type:String,values:["default","primary","quiet"],default:"default"},type:{type:String,values:["button","submit","reset"],default:"button"},size:{type:String,values:["md","sm"],default:"md"}};static resets=[];static parts={submit:{tag:"button",at:"end",attrs:{type:"submit",hidden:"",tabindex:"-1","aria-hidden":"true"}}};formValue(){return null}problem(){return null}get#t(){return this.querySelector(':scope > [data-part="submit"]')}connected(){let t=this;this.use(w,{disabled:()=>this.isDisabled}),this.effect(()=>T(this,this.isDisabled)),this.effect(()=>{let e=t.type==="submit",i=e?this.ensurePart("submit"):this.#t;i&&(i.type=e?"submit":"button",i.name=t.name,i.value=t.value,i.disabled=this.isDisabled)}),this.listen(this,"click",e=>{this.isDisabled&&e.target!==this.#t&&(e.stopImmediatePropagation(),e.preventDefault())},{capture:!0}),this.listen(this,"click",e=>{e.target===this.#t||this.isDisabled||!this.form||(t.type==="submit"?HTMLFormElement.prototype.requestSubmit.call(this.form,this.#t):t.type==="reset"&&HTMLFormElement.prototype.reset.call(this.form))})}};c("ui-button",q);var oe='input:not([type="hidden"]), select, textarea, ui-checkbox, ui-switch, ui-radio-group',Zt="input, select, textarea",ae=0,Rt=(s,t,e)=>{s.getAttribute(t)!==e&&(e===null?s.removeAttribute(t):s.setAttribute(t,e))},$=class extends u{static props={label:String,help:String,layout:{type:String,values:["auto","stacked","inline","hidden"],default:"auto"}};static parts={label:{tag:"label",at:"start"},help:{tag:"div",at:"end",attrs:{"aria-live":"polite"}}};#t=d(0);#e=new WeakMap;get control(){return[...this.querySelectorAll(oe)].find(t=>t.closest(this.localName)===this)??null}#s(t){return t.id||(t.id=`ui-field-${++ae}`),t.id}#i(t){return t&&(t.matches(Zt)?t.matches(":user-invalid"):!!t.showsInvalid)&&t.validationMessage||""}connected(){let t=this,e=()=>queueMicrotask(()=>{this.#t.value++});for(let r of["input","change","focusout"])this.listen(this,r,e);this.listen(this,"invalid",e,{capture:!0}),this.listen(this.ownerDocument,"reset",e,{capture:!0});let i=new MutationObserver(e);i.observe(this,{childList:!0,subtree:!0}),this.effect(()=>()=>i.disconnect()),this.effect(()=>{this.#t.value;let r=this.control,n=t.label,o=n?this.ensurePart("label"):this.querySelector(':scope > [data-part="label"]');n&&o?(o.textContent!==n&&(o.textContent=n),o.hidden=!1):o?.hasAttribute("data-created")&&(o.hidden=!0);let l=this.#i(r),a=l||t.help?this.ensurePart("help"):this.querySelector(':scope > [data-part="help"]');if(a){!a.hasAttribute("data-created")&&!this.#e.has(a)&&this.#e.set(a,a.textContent??"");let f=a.hasAttribute("data-created")?t.help:this.#e.get(a)??"",E=l||f;a.textContent!==E&&(a.textContent=E),a.hidden=!E}this.state("invalid",!!l),r&&(o&&!o.hidden&&(o instanceof HTMLLabelElement&&!o.htmlFor&&(o.htmlFor=this.#s(r)),!r.matches(Zt)&&!r.hasAttribute("aria-label")&&!r.hasAttribute("aria-labelledby")&&Rt(r,"aria-labelledby",this.#s(o))),a&&!a.hidden?r.hasAttribute("aria-describedby")||Rt(r,"aria-describedby",this.#s(a)):a&&r.getAttribute("aria-describedby")===a.id&&r.removeAttribute("aria-describedby"))})}};c("ui-field",$);var P=class extends u{static role="group";static props={heading:String,layout:{type:String,values:["stacked","inline","hidden"],default:"stacked"}};static parts={heading:{tag:"strong",at:"start"}};connected(){let t=this;this.effect(()=>{let e=t.heading;this.internals.ariaLabel=e||null;let i=e?this.ensurePart("heading"):this.querySelector(':scope > [data-part="heading"]');e&&i?(i.textContent=e,i.hidden=!1):i?.hasAttribute("data-created")&&(i.hidden=!0)})}};c("ui-field-group",P);var le="a[href], button, input, select, textarea, [tabindex], [contenteditable], ui-button, ui-switch, ui-checkbox",Z=class extends u{get input(){return p(this)}focus(t){this.input?.focus(t)}connected(){this.listen(this,"mousedown",t=>{let e=this.input,i=t.target;!e||e.disabled||i.closest(le)||(t.preventDefault(),e.focus())})}};c("ui-input",Z);var R=class extends u{static parts={chevron:{tag:"span",at:"end",attrs:{"aria-hidden":"true"}}};get input(){return p(this)}focus(t){this.input?.focus(t)}connected(){let t=this.ensurePart("chevron");t.firstChild||(t.innerHTML=`<svg viewBox="0 0 256 256"><path d="${L["caret-down"]}"></path></svg>`)}};c("ui-select",R);var ce=s=>Math.round(s*1e3)/1e3,Ut=s=>Number.isFinite(s)?String(s):null,gt=(s,t,e)=>{s.getAttribute(t)!==e&&(e===null?s.removeAttribute(t):s.setAttribute(t,e))},U=class extends u{static props={min:{type:Number,default:-1/0},max:{type:Number,default:1/0},step:{type:Number,default:1},unit:String};static parts={unit:{tag:"span",at:"start",attrs:{"aria-hidden":"true"}}};get input(){return p(this)}focus(t){this.input?.focus(t)}get value(){return this.input?.value??""}set value(t){let e=this.input;e&&(e.value=String(t),this.update())}clamp(t){let e=this;return Math.min(e.max,Math.max(e.min,ce(t)))}problem(){let t=this,e=this.value;if(e==="")return"";let i=Number(e);return Number.isNaN(i)?"Please enter a number.":i<t.min?`Please enter ${t.min} or more.`:i>t.max?`Please enter ${t.max} or less.`:""}update(){let t=this,e=this.input;if(!e)return;e.hasAttribute("role")||e.setAttribute("role","spinbutton"),e.hasAttribute("inputmode")||e.setAttribute("inputmode","decimal"),e.hasAttribute("autocomplete")||e.setAttribute("autocomplete","off");let i=e.value;gt(e,"aria-valuenow",i===""||Number.isNaN(Number(i))?null:i),gt(e,"aria-valuemin",Ut(t.min)),gt(e,"aria-valuemax",Ut(t.max)),e.setCustomValidity(this.problem())}stepBy(t,e=1){let i=this,r=this.input;if(!r||r.disabled||r.readOnly)return;let n=Number(r.value),o=this.clamp((Number.isNaN(n)?0:n)+t*i.step*e);this.emit("step",{direction:t,value:o})&&(r.value=String(o),this.update(),y(r))}connected(){let t=this;this.effect(()=>{let e=t.unit,i=e?this.ensurePart("unit"):this.querySelector(':scope > [data-part="unit"]');e&&i?(i.textContent=e,i.hidden=!1):i?.hasAttribute("data-created")&&(i.hidden=!0)}),this.effect(()=>{t.min,t.max,this.update()}),this.listen(this,"input",()=>this.update()),this.listen(this.ownerDocument,"reset",()=>queueMicrotask(()=>this.update()),{capture:!0}),this.listen(this,"keydown",e=>{e.target!==this.input||e.key!=="ArrowUp"&&e.key!=="ArrowDown"||(e.preventDefault(),this.stepBy(e.key==="ArrowUp"?1:-1,e.shiftKey?10:e.altKey?.2:1))}),this.listen(this,"mousedown",e=>{let i=this.input;!i||i.disabled||e.target===i||(e.preventDefault(),i.focus())})}};c("ui-number",U);var _=class extends u{static props={mono:Boolean};get input(){return p(this)}focus(t){this.input?.focus(t)}};c("ui-textarea",_);var B=class extends u{get input(){return p(this)}focus(t){this.input?.focus(t)}get value(){return this.input?.value??""}set value(t){let e=this.input;e&&(e.value=String(t),this.update())}update(){let t=this.input;if(!t)return;let e=Number(t.min||0),i=Number(t.max||100),r=Number(t.value);t.style.setProperty("--pn",String(i>e?(r-e)/(i-e):0))}connected(){this.listen(this,"input",()=>this.update()),this.listen(this.ownerDocument,"reset",()=>queueMicrotask(()=>this.update()),{capture:!0});let t=new MutationObserver(()=>this.update());t.observe(this,{subtree:!0,childList:!0,attributes:!0,attributeFilter:["min","max","value","step"]}),this.effect(()=>()=>t.disconnect()),this.update()}};c("ui-slider",B);var k=class extends g{static props={checked:Boolean,value:{type:String,default:"on"}};static resets=["checked"];formValue(){let t=this;return t.checked?t.value:null}problem(){let t=this;return t.required&&!t.checked?{flags:{valueMissing:!0},message:"Please turn this on to continue."}:null}restore(t){this.checked=t!=null}toggle(){if(this.isDisabled)return;let t=this;t.checked=!t.checked,y(this)}connected(){let t=this;this.use(w,{disabled:()=>this.isDisabled,enter:this.internals.role==="switch"}),this.effect(()=>T(this,this.isDisabled)),this.effect(()=>{this.internals.ariaChecked=String(t.checked),this.state("checked",t.checked)}),this.listen(this,"click",()=>this.toggle())}};var F=class extends k{static role="checkbox";static parts={mark:{tag:"span",at:"start",attrs:{"aria-hidden":"true"}}};connected(){super.connected();let t=this.ensurePart("mark");t.firstChild||(t.innerHTML=`<svg viewBox="0 0 256 256"><path d="${L.check}"></path></svg>`)}};c("ui-checkbox",F);var W=class extends k{static role="switch";static parts={track:{tag:"span",at:"start",attrs:{"aria-hidden":"true"}}};connected(){super.connected(),this.ensurePart("track")}};c("ui-switch",W);var Y=I("radio-group",null),K=class extends g{static role="radiogroup";#t=d(0);#e(){return[...this.querySelectorAll("ui-radio")].filter(t=>!t.disabled)}connected(){let t=this;this.provide(Y,{value:this.prop("value"),disabled:this.computed(()=>this.isDisabled),select:i=>{this.isDisabled||t.value===i||(t.value=i,y(this))}});let e=new MutationObserver(()=>{this.#t.value++});e.observe(this,{childList:!0,subtree:!0}),this.effect(()=>()=>e.disconnect()),this.effect(()=>{this.#t.value;let i=t.value,r=this.#e(),n=r.find(o=>o.value===i)??r[0];for(let o of this.querySelectorAll("ui-radio"))o.tabIndex=o===n&&!this.isDisabled?0:-1}),this.listen(this,"keydown",i=>{let r={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[i.key];if(!r)return;let n=this.#e(),o=n.indexOf(i.target);if(o<0)return;i.preventDefault();let l=n[(o+r+n.length)%n.length];l.focus(),l.click()})}};c("ui-radio-group",K);var z=class extends u{static role="radio";static props={value:String,disabled:Boolean};static parts={mark:{tag:"span",at:"start",attrs:{"aria-hidden":"true"}}};connected(){let t=this,e=this.consume(Y);this.ensurePart("mark"),this.use(w,{disabled:()=>t.disabled||!!e.value?.disabled.value,enter:!1}),this.effect(()=>{let i=!!e.value&&e.value.value.value===t.value;this.internals.ariaChecked=String(i),this.state("checked",i),this.state("disabled",t.disabled||!!e.value?.disabled.value)}),this.listen(this,"click",()=>{t.disabled||e.value?.select(t.value)})}};c("ui-radio",z);var G=class extends u{static props={gap:{type:String,values:["field","group","row","surface","section","page"],default:"group"},row:Boolean}};c("ui-stack",G);var J=class extends u{static props={heading:String,level:{type:String,values:["card","dialog"],default:"card"}};static parts={heading:{tag:"strong",at:"start"}};connected(){let t=this;this.effect(()=>{let e=t.heading,i=e?this.ensurePart("heading"):this.querySelector(':scope > [data-part="heading"]');e&&i?(i.textContent=e,i.hidden=!1):i?.hasAttribute("data-created")&&(i.hidden=!0)})}};c("ui-card",J);var Q=class extends u{};c("ui-join",Q);var xt=I("tier","product"),X=class extends u{static props={tier:{type:String,values:["product","content","brand"],default:"product"}};connected(){this.provide(xt,this.prop("tier"))}};c("ui-tier",X);return Gt(ue);})();</script>
 <script>
 (function () {
   "use strict";
 
   /* ---- what this jig is bound to ---- */
-  var BASE = { system: "affine-ui", source: "affine-ui tokens/ (the group stylesheets; each change names its file in home)", sha256: "537903440bccbe9a3cbbed45fe4d9599569a6110fe6f03b4f73a49a053deec52", version: "0.24.0" };
+  var BASE = { system: "affine-ui", source: "affine-ui tokens/ (the group stylesheets; each change names its file in home)", sha256: "537903440bccbe9a3cbbed45fe4d9599569a6110fe6f03b4f73a49a053deec52", version: "0.25.0" };
   var TOKEN_HOME = {"--slot-slope":"tokens/control/control.css","--slot-offset":"tokens/control/control.css","--border":"tokens/control/control.css","--mg":"tokens/control/control.css","--margin-offset":"tokens/control/control.css","--gutter-factor":"tokens/control/control.css","--row-gap-factor":"tokens/control/control.css","--row-gap-floor":"tokens/control/control.css","--icon-md-blend":"tokens/control/control.css","--radius-slope":"tokens/radius/radius.css","--radius-offset":"tokens/radius/radius.css","--corner-factor":"tokens/radius/radius.css","--title-step":"tokens/type/type.css","--label-step":"tokens/type/type.css","--subheading-offset":"tokens/type/type.css","--heading-offset":"tokens/type/type.css","--display-offset":"tokens/type/type.css","--type-step":"tokens/type/type.css","--role-gap":"tokens/type/type.css","--text-floor":"tokens/type/type.css","--mark-step":"tokens/small/small.css","--mark-corner":"tokens/small/small.css","--field-gap-factor":"tokens/levels/levels.css","--group-gap-factor":"tokens/levels/levels.css","--surface-factor":"tokens/levels/levels.css","--dialog-factor":"tokens/levels/levels.css","--region-factor":"tokens/levels/levels.css","--page-factor":"tokens/levels/levels.css","--tier-content":"tokens/tiers/tiers.css","--tier-brand":"tokens/tiers/tiers.css","--tier-content-text":"tokens/tiers/tiers.css","--tier-brand-text":"tokens/tiers/tiers.css","--tier":"tokens/tiers/tiers.css","--color-paper":"tokens/color/color.css","--color-bench":"tokens/color/color.css","--color-ink":"tokens/color/color.css","--color-muted":"tokens/color/color.css","--color-line":"tokens/color/color.css","--color-edge":"tokens/color/color.css","--color-accent":"tokens/color/color.css","--color-on-accent":"tokens/color/color.css","--color-tint":"tokens/color/color.css","--color-bad":"tokens/color/color.css","--color-track":"tokens/color/color.css","--font-body":"tokens/color/color.css","--focus-ring":"tokens/color/color.css"};
   var GROUPS = [
     { id: "slot", title: "Slot", note: "Moves every size of every component." },
@@ -949,12 +1043,13 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   /* The canvas is built from the kit's own components (window.AffineUI, inlined above). Icons are registered from the paths the schematic also draws. */
   var ICONS = { bell: BELL, plus: PLUS, download: DOWN, search: SEARCH, user: USER, house: HOUSE, heart: HEART, "caret-right": CARET_R, "caret-down": CARET_D, sidebar: PANEL, check: CHECK, x: CLOSE };
   AffineUI.registerIcons(ICONS);
-  function ico(path, size, slot) {
+  function ico(path, size) {
     var name = Object.keys(ICONS).filter(function (k) { return ICONS[k] === path; })[0];
-    return '<ui-icon name="' + name + '" size="' + size + '"' + (slot ? ' slot="' + slot + '"' : "") + "></ui-icon>";
+    return '<ui-icon name="' + name + '" size="' + size + '"></ui-icon>';
   }
+  /* A ui-input: what comes before the native input, the input the page writes, and what comes after it. */
   function field(id, type, label, attrs, start, end) {
-    return '<ui-input id="' + id + '" type="' + type + '" label="' + label + '" autocomplete="off"' + (attrs ? " " + attrs : "") + ">" + (start || "") + (end || "") + "</ui-input>";
+    return '<ui-input id="' + id + '">' + (start || "") + '<input data-part="input" type="' + type + '" aria-label="' + label + '" autocomplete="off"' + (attrs ? " " + attrs : "") + ">" + (end || "") + "</ui-input>";
   }
 
   /* ---- the canvas: the host's own markup, built once ---- */
@@ -974,18 +1069,18 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   }
   var TIER_PRODUCT =
     '<div class="textblock"><span class="ty t-label t-kicker">Workspace</span><span class="ty t-heading">Team settings</span><span class="ty t-body t-subtitle">Manage who is on the team and how you are billed.</span></div>' +
-    '<ui-card heading="Invite by link"><p slot="description">Share one link with the whole team. It expires after seven days.</p>' +
-      '<ui-stack class="grp">' + field("tier-product-email", "email", "Work email, Product tier", 'placeholder="Work email"', ico(USER, "md", "start")) +
-      field("tier-product-team", "search", "Team, Product tier", 'placeholder="Find a team"', ico(SEARCH, "md", "start")) + "</ui-stack>" +
-      '<ui-button slot="actions" variant="primary">Create link</ui-button><ui-button slot="actions">Cancel</ui-button></ui-card>' +
-    '<ui-card heading="Billing"><p slot="description">Invoices list each seat on its own line.</p><ui-button slot="actions">View invoices</ui-button></ui-card>';
+    '<ui-card heading="Invite by link"><p data-part="description">Share one link with the whole team. It expires after seven days.</p>' +
+      '<ui-stack class="grp">' + field("tier-product-email", "email", "Work email, Product tier", 'placeholder="Work email"', ico(USER, "md")) +
+      field("tier-product-team", "search", "Team, Product tier", 'placeholder="Find a team"', ico(SEARCH, "md")) + "</ui-stack>" +
+      '<div data-part="actions"><ui-button variant="primary">Create link</ui-button><ui-button>Cancel</ui-button></div></ui-card>' +
+    '<ui-card heading="Billing"><p data-part="description">Invoices list each seat on its own line.</p><div data-part="actions"><ui-button>View invoices</ui-button></div></ui-card>';
   var TIER_CONTENT =
     '<div class="prose">' +
       '<div class="textblock"><span class="ty t-label t-kicker">Guide</span><span class="ty t-heading">Invite your team</span><span class="ty t-body t-subtitle">Two ways to bring people in, and who is allowed to use each.</span></div>' +
       '<span class="ty t-subheading">Invite by link</span>' +
       '<span class="ty t-body">Share one link with the whole team instead of adding people one by one. Anyone who opens it joins as a member. A link expires after seven days, and you can turn it off at any time.</span>' +
-      '<ui-card heading="Try it"><p slot="description">Send yourself an invite to see what a teammate gets.</p>' +
-        "<ui-join>" + field("tier-content-email", "email", "Work email, Content tier", 'placeholder="Work email"', ico(USER, "md", "start")) + '<ui-button variant="primary">Create link</ui-button></ui-join></ui-card>' +
+      '<ui-card heading="Try it"><p data-part="description">Send yourself an invite to see what a teammate gets.</p>' +
+        "<ui-join>" + field("tier-content-email", "email", "Work email, Content tier", 'placeholder="Work email"', ico(USER, "md")) + '<ui-button variant="primary">Create link</ui-button></ui-join></ui-card>' +
       '<span class="ty t-subheading">Who can create links</span>' +
       '<span class="ty t-body">Owners and admins. Members can ask for one from the team page, and an owner approves it.</span>' +
       '<span class="ty t-body">Up to 50 people can join from one link. After that, create a new one.</span>' +
@@ -993,7 +1088,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   var TIER_BRAND =
     '<div class="hero"><div class="textblock" style="align-items:center"><span class="ty t-label t-kicker">New this month</span><span class="ty t-display">One link. The whole team.</span>' +
       '<span class="ty t-title t-subtitle" style="font-weight:400;max-inline-size:28em">Stop adding people one by one. Share a link and everyone is in before the meeting starts.</span></div>' +
-      "<ui-join>" + field("tier-brand-email", "email", "Work email, Brand tier", 'placeholder="Work email"', ico(USER, "md", "start")) + '<ui-button variant="primary">Get started</ui-button></ui-join></div>' +
+      "<ui-join>" + field("tier-brand-email", "email", "Work email, Brand tier", 'placeholder="Work email"', ico(USER, "md")) + '<ui-button variant="primary">Get started</ui-button></ui-join></div>' +
     '<div class="feats">' + [[BELL, "Know who joined", "A note the moment someone accepts."], [USER, "Roles built in", "Everyone starts as a member."], [HEART, "Off in one click", "Links expire after seven days."]].map(function (f) {
       return '<ui-card><div class="feat">' + ico(f[0], "lg") + "<strong>" + f[1] + "</strong><p>" + f[2] + "</p></div></ui-card>"; }).join("") + "</div>";
 
@@ -1026,21 +1121,21 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     '<div class="panel" role="tabpanel" id="tab-controls" aria-labelledby="tabbtn-controls">' +
     '<section><h3>Buttons</h3><p class="lede">The first button follows the Leading and Trailing choices in the View.</p><div class="showrow" style="line-height:var(--line-body)">' +
       '<ui-button id="hero"></ui-button><ui-button variant="primary">Save changes</ui-button><ui-button>Cancel</ui-button><ui-button variant="quiet">Skip</ui-button>' +
-      '<ui-button aria-label="Download, large icon">' + ico(DOWN, "lg", "start") + '</ui-button><ui-button aria-label="Download, medium icon">' + ico(DOWN, "md", "start") + '</ui-button><ui-button aria-label="Download, small icon">' + ico(DOWN, "sm", "start") + "</ui-button>" +
-      '<ui-button variant="primary">' + ico(PLUS, "md", "start") + "New member</ui-button>" +
+      '<ui-button aria-label="Download, large icon">' + ico(DOWN, "lg") + '</ui-button><ui-button aria-label="Download, medium icon">' + ico(DOWN, "md") + '</ui-button><ui-button aria-label="Download, small icon">' + ico(DOWN, "sm") + "</ui-button>" +
+      '<ui-button variant="primary">' + ico(PLUS, "md") + "New member</ui-button>" +
     "</div></section>" +
     '<section><h3>Small, nested and joined</h3><div class="pgx" style="padding:0;background:none">' +
-        '<ui-card id="small-card" heading="Small, nested and joined controls"><p slot="description">Marks sit in a slot box. A nested control is the slot.</p>' +
+        '<ui-card id="small-card" heading="Small, nested and joined controls"><p data-part="description">Marks sit in a slot box. A nested control is the slot.</p>' +
           "<ui-stack>" +
             '<div class="row" style="column-gap:var(--surface-padding)">' +
               "<ui-checkbox checked>Email me updates</ui-checkbox><ui-checkbox>Weekly digest</ui-checkbox>" +
               '<ui-radio-group value="monthly" aria-label="Billing period" style="flex-direction:row;gap:var(--surface-padding)"><ui-radio value="monthly">Monthly</ui-radio><ui-radio value="yearly">Yearly</ui-radio></ui-radio-group>' +
               "<ui-switch checked>Public profile</ui-switch><ui-switch>Beta features</ui-switch>" +
             "</div>" +
-            field("n-invite", "text", "Invite link", 'value="northwind.example/join/rana" readonly', ico(USER, "md", "start"), '<ui-button slot="end" size="sm" id="nested-btn">Copy</ui-button>') +
-            field("n-filter", "search", "Filter members", 'value="design"', ico(SEARCH, "md", "start"), '<ui-button slot="end" size="sm" variant="quiet" aria-label="Clear the filter">' + ico(CLOSE, "sm", "start") + "</ui-button>") +
-            field("n-notify", "text", "Notifications", 'value="Notify me about replies" readonly', ico(BELL, "md", "start"), '<ui-switch slot="end" checked aria-label="Notify me about replies"></ui-switch>') +
-            "<ui-join>" + field("n-email", "email", "Email to invite", 'placeholder="name@company.com"', ico(USER, "md", "start")) + '<ui-button variant="primary">Invite</ui-button></ui-join>' +
+            field("n-invite", "text", "Invite link", 'value="northwind.example/join/rana" readonly', ico(USER, "md"), '<ui-button size="sm" id="nested-btn">Copy</ui-button>') +
+            field("n-filter", "search", "Filter members", 'value="design"', ico(SEARCH, "md"), '<ui-button size="sm" variant="quiet" aria-label="Clear the filter">' + ico(CLOSE, "sm") + "</ui-button>") +
+            field("n-notify", "text", "Notifications", 'value="Notify me about replies" readonly', ico(BELL, "md"), '<ui-switch checked aria-label="Notify me about replies"></ui-switch>') +
+            "<ui-join>" + field("n-email", "email", "Email to invite", 'placeholder="name@company.com"', ico(USER, "md")) + '<ui-button variant="primary">Invite</ui-button></ui-join>' +
             '<ui-join style="align-self:flex-start"><ui-button aria-pressed="true">Day</ui-button><ui-button aria-pressed="false">Week</ui-button><ui-button aria-pressed="false">Month</ui-button></ui-join>' +
           "</ui-stack>" +
         "</ui-card>" +
@@ -1055,8 +1150,8 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       '<nav class="side" aria-label="Sample sidebar">' +
         '<div class="side-head"><span class="side-title">Massimo</span><span class="row">' + ico(SEARCH, "md") + ico(PANEL, "md") + '</span></div>' +
         '<div class="rail">' +
-          '<ui-button variant="quiet" aria-pressed="true" aria-label="Home">' + ico(HOUSE, "lg", "start") + '</ui-button><ui-button variant="quiet" aria-pressed="false" aria-label="Alerts">' + ico(BELL, "lg", "start") + "</ui-button>" +
-          '<ui-button variant="quiet" aria-pressed="false" aria-label="People">' + ico(USER, "lg", "start") + '</ui-button><ui-button variant="quiet" aria-pressed="false" aria-label="Favourites">' + ico(HEART, "lg", "start") + "</ui-button>" +
+          '<ui-button variant="quiet" aria-pressed="true" aria-label="Home">' + ico(HOUSE, "lg") + '</ui-button><ui-button variant="quiet" aria-pressed="false" aria-label="Alerts">' + ico(BELL, "lg") + "</ui-button>" +
+          '<ui-button variant="quiet" aria-pressed="false" aria-label="People">' + ico(USER, "lg") + '</ui-button><ui-button variant="quiet" aria-pressed="false" aria-label="Favourites">' + ico(HEART, "lg") + "</ui-button>" +
         '</div>' +
         '<div class="navcol">' +
           '<span class="nav">' + ico(HOUSE, "md") + '<span class="lbl">Nav group</span>' + ico(CARET_R, "sm") + '</span>' +
@@ -1069,19 +1164,19 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       '</nav>' +
       '<div class="rg main">' +
         '<div class="textblock"><span class="ty t-label t-kicker">Workspace</span><span class="ty t-heading">Team settings</span><span class="ty t-body t-subtitle">Manage who is on the team and how you are billed.</span></div>' +
-        '<div class="row" id="nest-bar"><ui-button variant="primary">' + ico(PLUS, "md", "start") + 'New member</ui-button><ui-button aria-label="Download">' + ico(DOWN, "lg", "start") + "</ui-button></div>" +
-        '<ui-card id="nest-card" heading="Account details"><p slot="description">How people find you and pay you.</p>' +
+        '<div class="row" id="nest-bar"><ui-button variant="primary">' + ico(PLUS, "md") + 'New member</ui-button><ui-button aria-label="Download">' + ico(DOWN, "lg") + "</ui-button></div>" +
+        '<ui-card id="nest-card" heading="Account details"><p data-part="description">How people find you and pay you.</p>' +
           '<ui-stack id="nest-grp">' +
-            field("f-user", "text", "Username", 'placeholder="Username"', ico(USER, "md", "start")) +
-            '<ui-field id="nest-field" help="We check that the site is reachable.">' + field("f-url-box", "text", "Website", 'placeholder="yoursite.com"', '<span slot="start" class="affix">http://</span>') + "</ui-field>" +
-            field("f-search", "search", "Search", 'placeholder="Search…"', ico(SEARCH, "md", "start"), '<kbd slot="end" aria-hidden="true">⌘S</kbd>') +
-            field("f-amount", "text", "Amount", 'placeholder="0.00"', '<span slot="start" class="affix">$</span>', '<span slot="end" class="pick" style="padding-inline-end:0">USD' + ico(CARET_D, "sm") + "</span>") +
-            field("f-phone", "tel", "Phone number", 'placeholder="Phone number"', '<span slot="start" class="pick">US +1' + ico(CARET_D, "sm") + "</span>") +
+            field("f-user", "text", "Username", 'placeholder="Username"', ico(USER, "md")) +
+            '<ui-field id="nest-field" help="We check that the site is reachable.">' + field("f-url-box", "text", "Website", 'placeholder="yoursite.com"', '<span class="affix">http://</span>') + "</ui-field>" +
+            field("f-search", "search", "Search", 'placeholder="Search…"', ico(SEARCH, "md"), '<kbd aria-hidden="true">⌘S</kbd>') +
+            field("f-amount", "text", "Amount", 'placeholder="0.00"', '<span class="affix">$</span>', '<span class="pick" style="padding-inline-end:0">USD' + ico(CARET_D, "sm") + "</span>") +
+            field("f-phone", "tel", "Phone number", 'placeholder="Phone number"', '<span class="pick">US +1' + ico(CARET_D, "sm") + "</span>") +
           "</ui-stack>" +
-          '<ui-button slot="actions" variant="primary">Save</ui-button><ui-button slot="actions">Cancel</ui-button>' +
+          '<div data-part="actions"><ui-button variant="primary">Save</ui-button><ui-button>Cancel</ui-button></div>' +
         "</ui-card>" +
-        '<ui-card level="dialog" id="nest-dialog" heading="Remove Rana from the team?"><p slot="description">She loses access to every project straight away.</p>' +
-          '<ui-button slot="actions" variant="primary">Remove</ui-button><ui-button slot="actions">Keep</ui-button></ui-card>' +
+        '<ui-card level="dialog" id="nest-dialog" heading="Remove Rana from the team?"><p data-part="description">She loses access to every project straight away.</p>' +
+          '<div data-part="actions"><ui-button variant="primary">Remove</ui-button><ui-button>Keep</ui-button></div></ui-card>' +
       '</div>' +
     '</div>' +
     '<div class="scroll" style="margin-top:12px"><table class="lv"><thead><tr><th>Level</th><th>Margin (edge to content)</th><th>Gutter (between children)</th><th>Radius</th><th>Grows per px of text</th></tr></thead><tbody id="levels"></tbody></table></div>' +
@@ -1101,12 +1196,12 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     '<div class="scroll"><table><thead><tr><th>F</th><th>Rendering</th><th>H</th><th>S</th><th>I</th><th>B</th></tr></thead><tbody id="matrix">' +
       SIZES.map(function (n) {
         return '<tr data-n="' + n + '"><th scope="row"><button class="go" type="button" aria-label="View ' + n + ' pixel text">' + n + "</button></th>" +
-               '<td><div class="scope" style="font-size:' + n + 'px"><ui-button>' + ico(BELL, "md", "start") + "Alerts" + ico(PLUS, "sm", "end") + "</ui-button></div></td>" +
+               '<td><div class="scope" style="font-size:' + n + 'px"><ui-button>' + ico(BELL, "md") + "Alerts" + ico(PLUS, "sm") + "</ui-button></div></td>" +
                '<td class="num" data-k="H"></td><td class="num" data-k="S"></td><td class="num" data-k="I"></td><td class="num" data-k="B"></td></tr>';
       }).join("") + "</tbody></table></div></section>" +
     '<section><h3>Check a table</h3>' +
     '<p class="lede">Paste a table that has a font size column named F. Every other column is fitted to a line, and rows that fall off it are listed.</p>' +
-    '<div class="tool"><ui-textarea mono rows="9" id="lint-in" label="Table to check"></ui-textarea></div>' +
+    '<div class="tool"><ui-textarea mono><textarea data-part="input" rows="9" id="lint-in" spellcheck="false" aria-label="Table to check"></textarea></ui-textarea></div>' +
     '<div class="bar tool" style="margin-top:15px"><ui-button id="lint-go">Fit lines</ui-button></div>' +
     '<ul class="checks tool" id="lint-out" style="margin-top:15px"></ul></section>' +
     "</div>" +
@@ -1243,7 +1338,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
         return bad.length && "at " + bad[0] + "px the group gap is " + round(val(L.groupGap, bad[0])) + " inside a card padded " + round(val(L.card, bad[0])); } },
     { id: "P5", text: "Leading text in an input sits at the text edge, and help text lines up under it", fails: function (v, d) {
         var box = $("f-url-box"), field = $("nest-field"); if (!box || !field) return "";
-        var affix = box.querySelector(".affix"), help = field.shadowRoot && field.shadowRoot.querySelector(".help"); if (!help) return "";
+        var affix = box.querySelector(".affix"), help = field.querySelector(':scope > [data-part="help"]'); if (!help) return "";
         var a = affix.getBoundingClientRect().left + parseFloat(getComputedStyle(affix).paddingLeft) - box.getBoundingClientRect().left;
         var h = help.getBoundingClientRect().left + parseFloat(getComputedStyle(help).paddingLeft) - box.getBoundingClientRect().left;
         if (Math.abs(a - d["--text-edge"]) > 0.05) return "the prefix starts " + round(a) + "px in, and the text edge is " + d["--text-edge"];
@@ -1400,16 +1495,18 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     var el = document.createElement("div"); el.className = "k" + (withRange ? "" : " norange");
     var name = k.name || k.label;
     el.innerHTML = '<label for="' + id + '" title="Drag to scrub">' + k.label + "</label>" +
-      (withRange ? '<ui-slider id="' + id + '-range" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" label="' + name + ' slider"></ui-slider>' : "") +
-      /* role and the value range are on the element as well as on the input inside it: the jig contract finds a number constant by its role. */
-      '<ui-number class="num" id="' + id + '" role="spinbutton" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" unit="' + (k.unitLabel || "") + '" label="' + name + '" aria-label="' + name + '" aria-valuemin="' + k.min + '" aria-valuemax="' + k.max + '"></ui-number>' +
+      (withRange ? '<ui-slider><input data-part="input" type="range" id="' + id + '-range" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" aria-label="' + name + ' slider"></ui-slider>' : "") +
+      /* The number is the page's own native input: ui-number gives it the spinbutton role and its value range. */
+      '<ui-number class="num" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" unit="' + (k.unitLabel || "") + '"><input data-part="input" id="' + id + '" aria-label="' + name + '"></ui-number>' +
       (k.hint ? '<div class="hint">' + k.hint + "</div>" : "") +
       '<div class="was" hidden><span></span><ui-button aria-label="Reset ' + name + '">Reset</ui-button></div>';
     parent.appendChild(el);
     return { el: el, label: el.querySelector("label"), input: el.querySelector(".num"), range: el.querySelector("ui-slider"), was: el.querySelector(".was"), text: el.querySelector(".was span"), reset: el.querySelector(".was ui-button") };
   }
-  function fill() {}  /* the slider component draws its own track */
-  function show(input, v) { var s = String(v); if (input.value !== s && document.activeElement !== input) input.value = s; else if (input.value !== s && parseFloat(input.value) !== v) input.value = s; input.setAttribute("aria-valuenow", s); }
+  /* A script write to a range input fires no event: tell its ui-slider, which draws the track. */
+  function fill(el) { var slider = el.update ? el : el.closest("ui-slider"); if (slider) slider.update(); }
+  /* input is a ui-number: its value property writes the native input inside and keeps aria-valuenow in step. */
+  function show(input, v) { var s = String(v); if (input.value !== s && document.activeElement !== input.input) input.value = s; else if (input.value !== s && parseFloat(input.value) !== v) input.value = s; }
 
   var rows = {}, reads = {}, lineEls = {}, orow, reason, groupEl = {};
   GROUPS.forEach(function (g) {
@@ -1422,7 +1519,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   });
   CONSTANTS.forEach(function (k) {
     var r = rows[k.path] = row(groupEl[k.group], "k" + k.path.replace(/\//g, "-"), k, true);
-    r.input.setAttribute("data-jig-constant", k.path);
+    r.input.input.setAttribute("data-jig-constant", k.path);
     spin(r, k, function () { return values[k.path]; }, function (v, dir) { setConstant(k.path, v, dir); });
     r.reset.addEventListener("click", function () { setConstant(k.path, base[k.path]); r.input.focus(); });
   });
@@ -1436,13 +1533,13 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     /* The override row edits one derived value: no data-jig-constant, and it never exports under changes. */
     var k = { label: d.label, hint: d.formula + " · pin to override", min: d.min, max: d.max, step: 1 };
     orow = row($("derived"), "o" + d.target.replace(/^--/, "-"), k, false);
-    reason = document.createElement("ui-input"); reason.className = "reason"; reason.placeholder = "Why this one differs"; reason.hidden = true;
-    reason.label = "Reason for the " + d.label + " override";
+    reason = document.createElement("ui-input"); reason.className = "reason"; reason.hidden = true;
+    reason.innerHTML = '<input data-part="input" placeholder="Why this one differs" aria-label="Reason for the ' + d.label + ' override">';
     orow.el.appendChild(reason);
     spin(orow, k, function () { return overrides[d.target] ? overrides[d.target].to : deriveWith(values)[d.target]; },
       function (v) { remember(); overrides[d.target] = { to: v, at: at(), reason: overrides[d.target] ? overrides[d.target].reason : "" }; update(); });
     orow.reset.addEventListener("click", function () { remember(); delete overrides[d.target]; update(); orow.input.focus(); });
-    reason.addEventListener("input", function () { if (overrides[d.target]) { overrides[d.target].reason = reason.value; refreshJson(); } });
+    reason.addEventListener("input", function () { if (overrides[d.target]) { overrides[d.target].reason = reason.input.value; refreshJson(); } });
     orow.target = d.target;
   });
 
@@ -1569,12 +1666,12 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       var o = pinned[d.target];
       show(orow.input, o ? o.to : snap.dv[d.target]); orow.was.hidden = !o; reason.hidden = !o;
       orow.text.textContent = o ? "formula " + o.from + ", pinned " + o.to : "";
-      var why = o ? overrides[d.target].reason : ""; if (reason.value !== why) reason.value = why;
+      var why = o ? overrides[d.target].reason : ""; if (reason.input.value !== why) reason.input.value = why;
     });
 
     /* canvas */
     $("viewing").textContent = "Viewing " + at() + (showBase ? " · showing the base, not your edits" : "");
-    $("hero").innerHTML = ico(BELL, ctx.leading, "start") + esc(ctx.label) + ico(PLUS, ctx.trailing, "end");
+    $("hero").innerHTML = ico(BELL, ctx.leading) + esc(ctx.label) + ico(PLUS, ctx.trailing);
     var live = {}; DERIVED.forEach(function (d) { live[d.target] = measure(d); });
     draw(live);
     var px = function (t) { return live[t] + " px"; };
