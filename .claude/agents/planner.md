@@ -19,7 +19,7 @@ The repo's rules are in the root `CLAUDE.md` and load by themselves. Do not rest
 
 ## Write the plan contract first
 
-For each step, write the manifest as it will be after the step, before saying anything about the source: props and defaults, slots, tokens, colours, `provides` and `consumes` for a component; constants, defaults, formulas and `line` for a token group. The builder makes the source match, `npm run check` compares the two, and the reviewer reads the manifest instead of the source.
+For each step, write the manifest as it will be after the step, before saying anything about the source: props and defaults, children and parts, tokens, colours, `provides` and `consumes` for a component; constants, defaults, formulas and `line` for a token group. The builder makes the source match, `npm run check` compares the two, and the reviewer reads the manifest instead of the source.
 
 ## A step
 

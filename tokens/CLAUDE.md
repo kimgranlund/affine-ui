@@ -14,7 +14,7 @@ Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `color`. The ge
 
 ## Consume
 
-- A page links `tokens/tokens.css` once. Components then work anywhere on it.
+- A page links `tokens/tokens.css` once, and `kit/kit.css` for the components. They then work anywhere on it.
 - **Resize a region:** give an element the class `scope` and a font size. Every derived token re-resolves for it.
 - **Set a kind of page:** wrap it in `<ui-tier tier="content">` (or `brand`), or add `class="scope tier-content"`.
 - **Read derived tokens only** (`--control-height`, `--slot`, `--margin`, `--inset`, `--gutter`, `--control-radius`, `--surface-padding`, …). Never a constant (`--slot-slope`), and never a length literal.

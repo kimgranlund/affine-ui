@@ -44,7 +44,7 @@ Every edge has a cap. When a cap is hit, stop and ask the user with the reports 
 
 **3. merge.** On the integration branch, note the tip (`git rev-parse HEAD`): this step's review starts there. Merge each built step's branch with `git merge --no-ff <branch>`, one at a time, then run `npm run build` (commit any change as "Rebuild after merge") and `npm run check`.
 
-- Generated files (`tokens/tokens.css`, `kit/dist/`, `jig/dist/`) are committed, so two steps can conflict there without disagreeing. When a conflict touches generated files only, take either side, rebuild, and commit.
+- Generated files (`tokens/tokens.css`, `kit/kit.css`, `kit/dist/`, `jig/dist/`) are committed, so two steps can conflict there without disagreeing. When a conflict touches generated files only, take either side, rebuild, and commit.
 - Never resolve a conflict in a source file yourself: send it back to the builder.
 
 **4. review.** Dispatch `reviewer` in its own worktree (`isolation: "worktree"`) with the plan, the integration branch, and the range from the tip you noted before the merge to the branch's `HEAD`. It breaks things on purpose to test the checks, so it must not work in the main checkout. Do not pass it the builder's report. Act on the verdict as the table says.

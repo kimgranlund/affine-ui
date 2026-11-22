@@ -1,74 +1,57 @@
 // @ts-check
 /**
- * <ui-button variant="primary" type="submit">Save</ui-button>
- * Slots: start and end take a <ui-icon>; the default slot is the label. With no label it is an icon button.
+ * <ui-button variant="primary" type="submit"><ui-icon name="plus"></ui-icon>Save</ui-button>
+ * The element is the button: it has the button role, a tab stop, and Enter and Space activate it.
+ * Its children are the label and any <ui-icon>, in the order written. With an icon and no text it is an icon
+ * button: give it aria-label. A toggle button: set aria-pressed on it.
  * Geometry: H tall. An icon box sits one margin from the outer edge, label text two margins.
  * size="sm" is a nested control: one slot tall, to sit inside an input.
- * A toggle button: set aria-pressed on the element. aria-label, aria-pressed, aria-expanded and aria-haspopup
- * are forwarded to the real button inside, so assistive technology hears them where the focus is.
+ * type="submit" keeps a hidden native submit button as a part, so the form has a default button for Enter in a
+ * text field and a real submitter.
  */
-import { UIFormElement, css, define, html, signal, classes } from '../../core/index.js';
-import { filled } from '../shared.js';
+import { UIFormElement, define } from '../../core/index.js';
+import { press, tabStop } from '../shared.js';
 
 export class UIButton extends UIFormElement {
+  static role = 'button';
   static props = {
     variant: { type: String, values: ['default', 'primary', 'quiet'], default: 'default' },
     type: { type: String, values: ['button', 'submit', 'reset'], default: 'button' },
     size: { type: String, values: ['md', 'sm'], default: 'md' },
   };
-  static shadow = /** @type {ShadowRootInit} */ ({ mode: 'open', delegatesFocus: true });
   static resets = [];
-  static styles = css`
-    :host { display: inline-flex; vertical-align: middle; }
-    button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: var(--gutter);
-      width: 100%; height: var(--control-height); padding-inline: var(--inset);
-      border: var(--border) solid var(--color-edge);
-      border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius));
-      background: var(--color-bench); color: var(--color-ink); font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; }
-    :host([variant="primary"]) button { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
-    :host([variant="quiet"]) button { background: transparent; border-color: transparent; }
-    button:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-    button:disabled { opacity: 0.45; cursor: default; }
-    .label { padding-inline: var(--margin); }
-    .label.after { padding-inline-start: 0; }
-    .label.before { padding-inline-end: 0; }
-    .label.empty { display: none; }
-    :host([aria-pressed="true"]) button { background: var(--color-tint); border-color: var(--color-ink); }
-    :host([variant="quiet"][aria-pressed="true"]) button { background: transparent; color: var(--color-ink); }
-    :host([size="sm"]) button { height: var(--nested-height); padding-inline: 0; gap: calc(var(--gutter) / 2); font-size: var(--text-label);
-      border-radius: var(--nested-radius); min-width: var(--nested-height); }
-    :host([size="sm"]) ::slotted(ui-icon) { --slot: var(--nested-height); --icon-md: var(--text-label); --icon-sm: var(--text-label); --icon-lg: var(--text-label); }
-  `;
-  static forwarded = ['aria-label', 'aria-pressed', 'aria-expanded', 'aria-haspopup'];
-
-  #start = signal(false);
-  #end = signal(false);
-  #label = signal(false);
-  /** @type {import('../../core/signals.js').Signal<Record<string, string | null>>} */
-  #aria = signal({});
-
-  connected() {
-    const names = /** @type {typeof UIButton} */ (this.constructor).forwarded;
-    const read = () => { this.#aria.value = Object.fromEntries(names.map((n) => [n, this.getAttribute(n)])); };
-    const observer = new MutationObserver(read);
-    observer.observe(this, { attributes: true, attributeFilter: names });
-    read();
-    this.effect(() => () => observer.disconnect());
-  }
+  static parts = { submit: { tag: 'button', at: /** @type {const} */ ('end'), attrs: { type: 'submit', hidden: '', tabindex: '-1', 'aria-hidden': 'true' } } };
 
   formValue() { return null; }
   problem() { return null; }
 
-  render() {
-    const onClick = () => { const t = /** @type {any} */ (this).type; if (t !== 'button') this.submit(t); };
-    return html`
-      <button part="control" type="button" ?disabled=${() => this.isDisabled} @click=${onClick}
-        aria-label=${() => this.#aria.value['aria-label']} aria-pressed=${() => this.#aria.value['aria-pressed']}
-        aria-expanded=${() => this.#aria.value['aria-expanded']} aria-haspopup=${() => this.#aria.value['aria-haspopup']}>
-        <slot name="start" @slotchange=${filled(this.#start)}></slot>
-        <span class=${() => classes({ label: true, after: this.#start.value, before: this.#end.value, empty: !this.#label.value })}><slot @slotchange=${filled(this.#label)}></slot></span>
-        <slot name="end" @slotchange=${filled(this.#end)}></slot>
-      </button>`;
+  /** The native submit button inside, if there is one. @returns {HTMLButtonElement | null} */
+  get #submit() { return this.querySelector(':scope > [data-part="submit"]'); }
+
+  connected() {
+    const self = /** @type {any} */ (this);
+    this.use(press, { disabled: () => this.isDisabled });
+    this.effect(() => tabStop(this, this.isDisabled));
+    // The part exists while the type is submit. When the type changes it stops being a submit button.
+    this.effect(() => {
+      const submits = self.type === 'submit';
+      const part = submits ? /** @type {HTMLButtonElement} */ (this.ensurePart('submit')) : this.#submit;
+      if (!part) return;
+      part.type = submits ? 'submit' : 'button';
+      part.name = self.name;
+      part.value = self.value;
+      part.disabled = this.isDisabled;
+    });
+    // A disabled button is silent: nobody else hears its click.
+    this.listen(this, 'click', (/** @type {Event} */ event) => {
+      if (this.isDisabled && event.target !== this.#submit) { event.stopImmediatePropagation(); event.preventDefault(); }
+    }, { capture: true });
+    this.listen(this, 'click', (/** @type {Event} */ event) => {
+      // A click on the part is the platform submitting already: Enter in a text field clicks the default button.
+      if (event.target === this.#submit || this.isDisabled || !this.form) return;
+      if (self.type === 'submit') HTMLFormElement.prototype.requestSubmit.call(this.form, this.#submit);
+      else if (self.type === 'reset') HTMLFormElement.prototype.reset.call(this.form);
+    });
   }
 }
 define('ui-button', UIButton);

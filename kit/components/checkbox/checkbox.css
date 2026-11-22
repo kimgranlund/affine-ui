@@ -1,0 +1,10 @@
+/* <ui-checkbox>: the mark is F + 2, centred in a slot-sized box.
+   Source of this component's look. Contract: checkbox.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-checkbox > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;
+    width: var(--mark); height: var(--mark); margin: calc((var(--slot) - var(--mark)) / 2);
+    border: var(--border) solid var(--color-ink); border-radius: var(--mark-radius); background: var(--color-paper); color: transparent; }
+  ui-checkbox > [data-part="mark"] > svg { width: calc(var(--mark) - 4 * var(--border)); height: calc(var(--mark) - 4 * var(--border)); fill: currentColor; }
+  ui-checkbox:state(checked) > [data-part="mark"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+}

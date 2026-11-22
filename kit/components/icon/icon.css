@@ -1,0 +1,10 @@
+/* <ui-icon>: an S-square box with the glyph centred in it.
+   Source of this component's look. Contract: icon.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-icon { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--slot); height: var(--slot); }
+  ui-icon[hidden] { display: none !important; }
+  ui-icon > svg { display: block; width: var(--icon-md); height: var(--icon-md); fill: currentColor; }
+  ui-icon[size="sm"] > svg { width: var(--icon-sm); height: var(--icon-sm); }
+  ui-icon[size="lg"] > svg { width: var(--icon-lg); height: var(--icon-lg); }
+}

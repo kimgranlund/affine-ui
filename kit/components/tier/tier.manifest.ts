@@ -7,23 +7,23 @@ export default defineComponent({
   class: "UITier",
   base: "UIElement",
   file: "tier.js",
+  css: "tier.css",
   level: "page",
-  summary: "A scope for one kind of page: product, content or brand. Sets the text size and the space, and provides its tier.",
+  summary: "A scope for one kind of page: sets the text size and the space, and provides its tier as context.",
   props: [
     { name: "tier", type: "enum", default: "product", values: ["product", "content", "brand"] },
   ],
-  slots: [
-    { name: "", accepts: "A page, or a region of one." },
+  children: [
+    { part: "", by: "author", what: "The page, or a part of it." },
   ],
   events: [
   ],
   states: [],
-  parts: [],
   provides: ["TierContext"],
   consumes: [],
   tokens: [],
   colors: [],
   a11y: { role: null, name: "None.", keys: [] },
-  example: "<ui-tier tier=\"content\"> … </ui-tier>",
-  notes: ["The sizes come from tokens/tiers, which selects ui-tier[tier=\"…\"]."],
+  example: "<ui-tier tier=\"content\"><ui-card heading=\"Invite by link\"></ui-card></ui-tier>",
+  notes: [],
 });

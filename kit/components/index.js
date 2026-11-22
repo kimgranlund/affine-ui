@@ -3,8 +3,8 @@
 export { UIIcon, registerIcons } from './icon/icon.js';
 export { phosphor } from './icon/icons-phosphor.js';
 export { UIButton } from './button/button.js';
-export { UIField, FieldContext } from './field/field.js';
-export { UIFieldGroup, FieldGroupContext } from './field-group/field-group.js';
+export { UIField } from './field/field.js';
+export { UIFieldGroup } from './field-group/field-group.js';
 export { UIInput } from './input/input.js';
 export { UINumber } from './number/number.js';
 export { UITextarea } from './textarea/textarea.js';
@@ -18,3 +18,4 @@ export { UIStack } from './stack/stack.js';
 export { UICard } from './card/card.js';
 export { UIJoin } from './join/join.js';
 export { UITier, TierContext } from './tier/tier.js';
+export { press, commit, tabStop, inputOf } from './shared.js';

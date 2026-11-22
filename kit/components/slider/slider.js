@@ -1,56 +1,41 @@
 // @ts-check
 /**
- * <ui-slider name="size" min="10" max="22" step="1" value="14" aria-label="Font size"></ui-slider>
- * A native range input in the look of the jig: a thick track that breaks around a tall pill thumb.
- * Geometry: H tall. The track is M + B thick; the thumb is one slot tall and one text edge (2M) wide.
+ * <ui-slider><input data-part="input" type="range" name="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider>
+ * A native range input the author writes, in the look of the jig: a thick track that breaks around a tall pill thumb.
+ * The input carries the name, the value, min, max and step. Geometry: H tall. The track is M + B thick; the
+ * thumb is one slot tall and one text edge (2M) wide.
+ * The class keeps one custom property on the input, --pn: the value as a share of the range, which the track
+ * is painted from. It follows the user. A script that writes the input's value sets it through `value` here,
+ * or calls update() afterwards, because a script write fires no event.
  */
-import { UIFormElement, css, define, html } from '../../core/index.js';
-import { change } from '../shared.js';
+import { UIElement, define } from '../../core/index.js';
+import { inputOf } from '../shared.js';
 
-export class UISlider extends UIFormElement {
-  static props = {
-    min: { type: Number, default: 0 },
-    max: { type: Number, default: 100 },
-    step: { type: Number, default: 1 },
-    label: String,
-  };
-  static shadow = /** @type {ShadowRootInit} */ ({ mode: 'open', delegatesFocus: true });
-  static styles = css`
-    :host { display: inline-block; width: 12em; min-width: 0; vertical-align: middle; }
-    input { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; height: var(--control-height); margin: 0; background: transparent; cursor: pointer;
-      --tw: var(--text-edge); --th: calc(var(--margin) + var(--border));
-      --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw)));
-      --rail: linear-gradient(to right, var(--color-ink) 0, var(--color-ink) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--color-track) calc(var(--at) + var(--tw)), var(--color-track) 100%); }
-    input::-webkit-slider-runnable-track { height: var(--th); border-radius: calc(var(--th) / 2); background: var(--rail); }
-    input::-moz-range-track { height: var(--th); border-radius: calc(var(--th) / 2); background: var(--rail); }
-    input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--tw); height: var(--slot); margin-top: calc((var(--th) - var(--slot)) / 2); border: 0; border-radius: var(--margin); background: var(--color-ink); }
-    input::-moz-range-thumb { width: var(--tw); height: var(--slot); border: 0; border-radius: var(--margin); background: var(--color-ink); }
-    input:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--control-radius); }
-    input:disabled { opacity: 0.45; cursor: default; }
-  `;
+export class UISlider extends UIElement {
+  /** The author's range input. @returns {HTMLInputElement | null} */
+  get input() { return inputOf(this); }
+  /** Focus goes to the native control: the box itself is not focusable. @param {FocusOptions} [options] */
+  focus(options) { this.input?.focus(options); }
 
-  /** The value as a number, held inside min and max. An empty value reads as the middle, as a native range does. */
-  get number() {
-    const self = /** @type {any} */ (this);
-    const n = self.value === '' ? (self.min + self.max) / 2 : Number(self.value);
-    return Math.min(self.max, Math.max(self.min, Number.isNaN(n) ? self.min : n));
+  /** The input's value. Writing it here also moves the track. */
+  get value() { return this.input?.value ?? ''; }
+  set value(value) { const input = this.input; if (input) { input.value = String(value); this.update(); } }
+
+  /** Brings the track in step with the input. */
+  update() {
+    const input = this.input;
+    if (!input) return;
+    const min = Number(input.min || 0), max = Number(input.max || 100), value = Number(input.value);
+    input.style.setProperty('--pn', String(max > min ? (value - min) / (max - min) : 0));
   }
 
-  /** @type {import('../../core/signals.js').Computed<string> | null} A property hole takes a signal, so the text is a computed. */
-  #text = null;
-  connected() { this.#text = this.computed(() => String(this.number)); }
-
-  formValue() { return String(this.number); }
-  problem() { return null; }
-
-  render() {
-    const self = /** @type {any} */ (this);
-    const share = () => (self.max > self.min ? (this.number - self.min) / (self.max - self.min) : 0);
-    return html`<input part="input" type="range" min=${this.prop('min')} max=${this.prop('max')} step=${this.prop('step')}
-      .value=${this.#text} style=${() => `--pn:${share()}`} aria-label=${() => self.label || this.getAttribute('aria-label') || null}
-      ?disabled=${() => this.isDisabled}
-      @input=${(/** @type {Event} */ e) => { self.value = /** @type {HTMLInputElement} */ (e.target).value; }}
-      @change=${() => change(this)}>`;
+  connected() {
+    this.listen(this, 'input', () => this.update());
+    this.listen(this.ownerDocument, 'reset', () => queueMicrotask(() => this.update()), { capture: true });
+    const observer = new MutationObserver(() => this.update());
+    observer.observe(this, { subtree: true, childList: true, attributes: true, attributeFilter: ['min', 'max', 'value', 'step'] });
+    this.effect(() => () => observer.disconnect());
+    this.update();
   }
 }
 define('ui-slider', UISlider);

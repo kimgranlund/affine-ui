@@ -1,6 +1,6 @@
 # Affine UI
 
-A UI system where every length is a line of the font size: tokens, a web components kit, and a jig that tunes them.
+A UI system where every length is a line of the font size: tokens, a kit of light-DOM web components with one CSS file each, and a jig that tunes them.
 
 ```bash
 npm install

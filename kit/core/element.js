@@ -2,15 +2,23 @@
 /**
  * element.js: UIElement, the base every component grows from. It imports signals, html and context.
  *
- * A component is a class with four optional statics and a handful of hooks:
+ * A component is a light-DOM custom element: the element itself is the control, and its children are the
+ * author's. There is no shadow root and no stylesheet in script: a component's CSS is the file beside it.
  *
  *   class Counter extends UIElement {
- *     static props = { count: { type: Number, default: 0 } };   // property + attribute, backed by a signal
- *     static styles = css`:host { display: inline-flex }`;       // adopted into the shadow root
- *     connected() { this.listen(this, 'click', () => this.count++); }
- *     render() { return html`<slot></slot> ${this.count}`; }     // re-runs when a signal it read changes
+ *     static props = { count: { type: Number, default: 0 } };       // property + attribute, backed by a signal
+ *     static parts = { total: { tag: 'output', at: 'end' } };        // a child it creates when the author wrote none
+ *     connected() {
+ *       this.listen(this, 'click', () => this.count++);
+ *       this.effect(() => { this.ensurePart('total').textContent = this.count; });   // a binding: one effect, one write
+ *     }
  *   }
  *   define('ui-counter', Counter);
+ *
+ * Parts: a child marked data-part="name". The author may write it; ensurePart(name) returns theirs, or creates
+ * the one declared in `static parts` at the start or the end of the element, marked data-created. A component never moves, wraps or
+ * removes a child the author wrote.
+ * render() is optional, for an element whose content is all its own: it writes after any children already there.
  *
  * Lifecycle, in order:
  *   connected()                 each time the element enters a document. Start effects, listeners, providers here.
@@ -56,20 +64,10 @@ const coerce = (p, value) => {
 };
 
 /**
- * A stylesheet from a literal, shared by every instance of the component.
- * @param {TemplateStringsArray} strings @param {...(string | number)} values
+ * @typedef {{ tag?: string, at?: 'start' | 'end', attrs?: Record<string, string> }} PartDefinition
+ *   A child the element creates when the author wrote none: a plain element, never another component.
+ * @typedef {(root: HTMLElement, options?: any) => () => void} Behaviour A plain function that returns its cleanup.
  */
-export const css = (strings, ...values) => {
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(String.raw({ raw: strings }, ...values));
-  return sheet;
-};
-
-const base = css`
-  :host { box-sizing: border-box; }
-  :host([hidden]) { display: none !important; }
-  *, ::before, ::after { box-sizing: border-box; }
-`;
 
 /**
  * Defines an element, unless the tag is already taken.
@@ -81,10 +79,10 @@ export const define = (tag, ctor) => {
   return true;
 };
 
-/** @type {WeakMap<Function, { props: Record<string, PropOptions>, attributes: Map<string, string>, styles: CSSStyleSheet[] }>} */
+/** @type {WeakMap<Function, { props: Record<string, PropOptions>, attributes: Map<string, string> }>} */
 const metas = new WeakMap();
 
-/** Collects props and styles down the class chain, so a subclass adds to its base and never has to repeat it. @param {any} ctor */
+/** Collects props down the class chain, so a subclass adds to its base and never has to repeat it. @param {any} ctor */
 function metaOf(ctor) {
   let meta = metas.get(ctor);
   if (meta) return meta;
@@ -97,13 +95,11 @@ function metaOf(ctor) {
       props[name] = typeof declared === 'function' ? { type: declared } : declared;
     }
   }
-  const styles = [...(inherited?.styles ?? [])];
-  if (Object.hasOwn(ctor, 'styles')) styles.push(.../** @type {CSSStyleSheet[]} */ ([ctor.styles].flat()));
   const attributes = new Map();
   for (const [name, p] of Object.entries(props)) {
     if (p.attribute !== false && p.type !== Object && p.type !== Array) attributes.set(p.attribute || kebab(name), name);
   }
-  meta = { props, attributes, styles };
+  meta = { props, attributes };
   metas.set(ctor, meta);
   for (const name of Object.keys(props)) {
     if (Object.getOwnPropertyDescriptor(ctor.prototype, name)) continue;
@@ -120,10 +116,8 @@ function metaOf(ctor) {
 export class UIElement extends HTMLElement {
   /** @type {Record<string, PropDeclaration>} Merged with the props of every base class. */
   static props = {};
-  /** @type {CSSStyleSheet | CSSStyleSheet[]} Added after the styles of every base class. */
-  static styles = [];
-  /** @type {ShadowRootInit | false} False renders into the element itself (light DOM). */
-  static shadow = { mode: 'open' };
+  /** @type {Record<string, PartDefinition>} The parts ensurePart() may create. */
+  static parts = {};
   /** @type {string | null} The default ARIA role, set through ElementInternals so an author's role attribute still wins. */
   static role = null;
 
@@ -162,8 +156,24 @@ export class UIElement extends HTMLElement {
     return this.#internals;
   }
 
-  /** Where render() writes: the shadow root, or the element itself in light DOM. @returns {ShadowRoot | this} */
-  get root() { return this.shadowRoot ?? this; }
+  /**
+   * The part of that name: a child the author marked data-part, or one created from `static parts` when there is
+   * none. Look it up each time; do not keep the result. (The name `part` is the browser's own, for shadow parts.)
+   * @param {string} name @returns {HTMLElement | null}
+   */
+  ensurePart(name) {
+    for (const child of this.children) if (child.getAttribute('data-part') === name) return /** @type {HTMLElement} */ (child);
+    const definition = /** @type {typeof UIElement} */ (this.constructor).parts[name];
+    if (!definition) return null;
+    const tag = definition.tag ?? 'span';
+    if (tag.includes('-')) throw new Error(`${this.localName}: the part "${name}" must be a plain element, not <${tag}>`);
+    const created = document.createElement(tag);
+    created.setAttribute('data-part', name);
+    created.setAttribute('data-created', '');
+    for (const [attribute, value] of Object.entries(definition.attrs ?? {})) created.setAttribute(attribute, value);
+    if (definition.at === 'start') this.prepend(created); else this.append(created);
+    return created;
+  }
 
   /** The signal behind a prop, for passing straight into a template hole or a computed. @param {string} name @returns {import('./signals.js').Signal<any>} */
   prop(name) {
@@ -212,9 +222,6 @@ export class UIElement extends HTMLElement {
     const ctor = /** @type {typeof UIElement} */ (this.constructor);
     const meta = metaOf(ctor);
     const self = /** @type {any} */ (this);
-    if (ctor.shadow && !this.shadowRoot) {
-      this.attachShadow(ctor.shadow).adoptedStyleSheets = [base, ...meta.styles];
-    }
     void this.internals;
     const owner = (this.#scope = scope(this.localName));
     this.#abort = new AbortController();
@@ -224,7 +231,7 @@ export class UIElement extends HTMLElement {
     if (this.render !== UIElement.prototype.render) {
       let first = true;
       this.effect(() => {
-        this.#unrender = render(this.render(), this.root);
+        this.#unrender = render(this.render(), this);
         untracked(() => this.rendered(first));
         first = false;
       });
@@ -278,6 +285,11 @@ export class UIElement extends HTMLElement {
     target.addEventListener(type, handler, { ...options, signal: this.#need('listen').abort.signal });
   }
 
+  /** Mounts a behaviour on this element; it is removed on disconnect. @param {Behaviour} behaviour @param {unknown} [options] */
+  use(behaviour, options) {
+    this.#need('use').abort.signal.addEventListener('abort', behaviour(this, options), { once: true });
+  }
+
   /** Provides a context to everything below this element. @template T @param {import('./context.js').Context<T>} context @param {T | import('./signals.js').Signal<T>} value */
   provide(context, value) {
     return provide(this, context, value, this.#need('provide').abort.signal);
@@ -296,7 +308,7 @@ export class UIElement extends HTMLElement {
     return this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true, cancelable: true }));
   }
 
-  /** Turns a custom state on or off: style it with :host(:state(name)) inside, ui-x:state(name) outside. @param {string} name @param {unknown} on */
+  /** Turns a custom state on or off: style it with ui-x:state(name). @param {string} name @param {unknown} on */
   state(name, on) {
     const states = this.internals.states;
     if (on) states.add(name); else states.delete(name);

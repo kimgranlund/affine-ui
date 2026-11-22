@@ -1,0 +1,12 @@
+/* <ui-join>: controls in a row that overlap by the border; only the outer corners are round.
+   Source of this component's look. Contract: join.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-join { display: flex; min-width: 0; }
+  ui-join[hidden] { display: none !important; }
+  ui-join > * { --radius-start: 0px; --radius-end: 0px; }
+  ui-join > :first-child { --radius-start: var(--control-radius); }
+  ui-join > :last-child { --radius-end: var(--control-radius); }
+  ui-join > :not(:first-child) { margin-inline-start: calc(-1 * var(--border)); }
+  ui-join > :is(ui-input, ui-number) { flex: 1 1 auto; }
+}

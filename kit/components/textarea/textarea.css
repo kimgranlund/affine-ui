@@ -1,0 +1,15 @@
+/* <ui-textarea>: a multi-line control with a one-line control's border, radius and text edge.
+   Source of this component's look. Contract: textarea.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+@layer kit {
+  ui-textarea { display: block; min-width: 0; }
+  ui-textarea[hidden] { display: none !important; }
+  ui-textarea > [data-part="input"] { box-sizing: border-box; display: block; width: 100%; min-height: calc(2 * var(--control-height)); margin: 0; resize: vertical;
+    padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
+    background: var(--color-paper); color: var(--color-ink); font: inherit; line-height: var(--line-body); }
+  ui-textarea[mono] > [data-part="input"] { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: var(--text-label); line-height: 1.5; }
+  ui-textarea > [data-part="input"]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-textarea > [data-part="input"]::placeholder { color: var(--color-muted); opacity: 1; }
+  ui-textarea > [data-part="input"]:user-invalid { border-color: var(--color-bad); }
+  ui-textarea > [data-part="input"]:disabled { opacity: 0.45; }
+}

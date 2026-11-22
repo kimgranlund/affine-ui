@@ -7,23 +7,25 @@ export default defineComponent({
   class: "UIIcon",
   base: "UIElement",
   file: "icon.js",
+  css: "icon.css",
   level: "part",
-  summary: "One icon in a slot-sized box. The box is always S square; the glyph is sm (F), md or lg (S).",
+  summary: "One icon in a slot-sized box. Icons are registered once with registerIcons().",
   props: [
-    { name: "name", type: "string", default: "", note: "A name registered with registerIcons()." },
-    { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"] },
+    { name: "name", type: "string", default: "", note: "A registered icon. With none, the element draws nothing and leaves its children alone." },
+    { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The glyph: F, between F and S, or S. The box is always S." },
   ],
-  slots: [
+  children: [
+    { part: "glyph", by: "element", what: "The svg it draws a registered icon in." },
+    { part: "", by: "author", what: "With no name: an svg of the author's own." },
   ],
   events: [
   ],
   states: [],
-  parts: [],
   provides: [],
   consumes: [],
   tokens: ["--icon-lg", "--icon-md", "--icon-sm", "--slot"],
   colors: [],
-  a11y: { role: null, name: "Decorative: the svg is aria-hidden. Name the control that holds it.", keys: [] },
-  example: "<ui-icon name=\"user\" size=\"md\"></ui-icon>",
-  notes: ["Register icons once: registerIcons(phosphor), or your own { name: pathData } on a 256 grid."],
+  a11y: { role: null, name: "None: the glyph is hidden from assistive technology. Name the control the icon sits in.", keys: [] },
+  example: "<ui-icon name=\"user\"></ui-icon>",
+  notes: [],
 });

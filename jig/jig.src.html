@@ -179,7 +179,8 @@ body.jig-off .jig-top { justify-content: center; }
 .ctx output { font-family: var(--mono); font-size: var(--text-label); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ctx .wide { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: var(--gutter); min-width: 0; }
 /* The panel's controls are the kit's components, sized by the panel's own frozen tokens. Only the native select is styled here. */
-.jig ui-slider, .jig ui-number, .jig ui-input, .jig ui-textarea, .tool ui-textarea { display: block; width: 100%; }
+.jig ui-slider, .jig ui-textarea, .tool ui-textarea { display: block; width: 100%; }
+.jig ui-number, .jig ui-input { width: 100%; }
 .jig ui-button { flex: none; }
 .jig select { width: 100%; height: var(--control-height); padding: 0 var(--text-pad); border: var(--border) solid var(--edge); border-radius: var(--control-radius); background: var(--paper); color: var(--ink); font: inherit; min-width: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -324,7 +325,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   <div class="group">
     <h2>View <span class="mono" style="text-transform:none;letter-spacing:0">(changes nothing)</span></h2>
     <div class="ctx">
-      <label for="c-f">Font size</label><ui-slider id="c-f" min="10" max="24" step="1" value="14" label="Font size"></ui-slider><output id="o-f" for="c-f"></output>
+      <label for="c-f">Font size</label><ui-slider><input data-part="input" type="range" id="c-f" min="10" max="24" step="1" value="14" aria-label="Font size"></ui-slider><output id="o-f" for="c-f"></output>
       <span class="cl" id="cl-lead">Leading</span>
       <span class="wide" role="group" aria-labelledby="cl-lead" id="c-lead">
         <ui-button data-v="sm">icon-sm</ui-button><ui-button data-v="md">icon-md</ui-button><ui-button data-v="lg">icon-lg</ui-button>
@@ -335,8 +336,8 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       </span>
       <span class="cl" id="cl-bands">Bands</span>
       <span class="wide"><ui-button id="c-bands" aria-pressed="false">Show margins &amp; gutters</ui-button></span>
-      <label for="c-label">Label</label><span class="wide"><ui-input id="c-label" value="Alerts" label="Label" autocomplete="off"></ui-input></span>
-      <label for="c-zoom">Zoom</label><ui-slider id="c-zoom" min="2" max="8" step="0.5" value="5" label="Zoom"></ui-slider><output id="o-zoom" for="c-zoom"></output>
+      <label for="c-label">Label</label><span class="wide"><ui-input><input data-part="input" id="c-label" value="Alerts" aria-label="Label" autocomplete="off"></ui-input></span>
+      <label for="c-zoom">Zoom</label><ui-slider><input data-part="input" type="range" id="c-zoom" min="2" max="8" step="0.5" value="5" aria-label="Zoom"></ui-slider><output id="o-zoom" for="c-zoom"></output>
     </div>
   </div>
 
@@ -362,7 +363,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     <p>Pick a value. The list shows which constants drive it. Type what it should be at this view to get the one change that hits it.</p>
     <div class="solve">
       <select id="s-target" aria-label="Value to solve for"></select>
-      <ui-number id="s-value" unit="px" label="Target" placeholder="target"></ui-number>
+      <ui-number unit="px"><input data-part="input" id="s-value" aria-label="Target" placeholder="target"></ui-number>
     </div>
     <ul class="solve-out" id="s-out"></ul>
   </div>
@@ -384,7 +385,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
   <div class="group">
     <h2>Why</h2>
-    <ui-textarea id="note" placeholder="The reason for this change. It travels with the change set." label="Reason for the change"></ui-textarea>
+    <ui-textarea><textarea data-part="input" id="note" rows="2" spellcheck="false" placeholder="The reason for this change. It travels with the change set." aria-label="Reason for the change"></textarea></ui-textarea>
     <div class="summary" id="summary" aria-live="polite"></div>
     <div class="bar">
       <span class="menu-wrap">
@@ -399,7 +400,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     </div>
     <div class="status" id="status" role="status"></div>
     <div class="imp" id="imp" hidden>
-      <ui-textarea id="imp-text" mono rows="5" label="Change set to import" placeholder="Paste a change set as JSON, or a prompt that contains one."></ui-textarea>
+      <ui-textarea mono><textarea data-part="input" id="imp-text" rows="5" spellcheck="false" aria-label="Change set to import" placeholder="Paste a change set as JSON, or a prompt that contains one."></textarea></ui-textarea>
       <ul id="imp-errs"></ul>
       <div class="bar"><ui-button id="imp-apply" variant="primary">Apply</ui-button><ui-button id="imp-cancel">Cancel</ui-button></div>
     </div>
@@ -414,6 +415,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   </div>
 </main>
 
+<style id="kit-css">/*KITCSS*/</style>
 <script id="kit">/*KIT*/</script>
 <script>
 (function () {
@@ -532,12 +534,13 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   /* The canvas is built from the kit's own components (window.AffineUI, inlined above). Icons are registered from the paths the schematic also draws. */
   var ICONS = { bell: BELL, plus: PLUS, download: DOWN, search: SEARCH, user: USER, house: HOUSE, heart: HEART, "caret-right": CARET_R, "caret-down": CARET_D, sidebar: PANEL, check: CHECK, x: CLOSE };
   AffineUI.registerIcons(ICONS);
-  function ico(path, size, slot) {
+  function ico(path, size) {
     var name = Object.keys(ICONS).filter(function (k) { return ICONS[k] === path; })[0];
-    return '<ui-icon name="' + name + '" size="' + size + '"' + (slot ? ' slot="' + slot + '"' : "") + "></ui-icon>";
+    return '<ui-icon name="' + name + '" size="' + size + '"></ui-icon>';
   }
+  /* A ui-input: what comes before the native input, the input the page writes, and what comes after it. */
   function field(id, type, label, attrs, start, end) {
-    return '<ui-input id="' + id + '" type="' + type + '" label="' + label + '" autocomplete="off"' + (attrs ? " " + attrs : "") + ">" + (start || "") + (end || "") + "</ui-input>";
+    return '<ui-input id="' + id + '">' + (start || "") + '<input data-part="input" type="' + type + '" aria-label="' + label + '" autocomplete="off"' + (attrs ? " " + attrs : "") + ">" + (end || "") + "</ui-input>";
   }
 
   /* ---- the canvas: the host's own markup, built once ---- */
@@ -557,18 +560,18 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   }
   var TIER_PRODUCT =
     '<div class="textblock"><span class="ty t-label t-kicker">Workspace</span><span class="ty t-heading">Team settings</span><span class="ty t-body t-subtitle">Manage who is on the team and how you are billed.</span></div>' +
-    '<ui-card heading="Invite by link"><p slot="description">Share one link with the whole team. It expires after seven days.</p>' +
-      '<ui-stack class="grp">' + field("tier-product-email", "email", "Work email, Product tier", 'placeholder="Work email"', ico(USER, "md", "start")) +
-      field("tier-product-team", "search", "Team, Product tier", 'placeholder="Find a team"', ico(SEARCH, "md", "start")) + "</ui-stack>" +
-      '<ui-button slot="actions" variant="primary">Create link</ui-button><ui-button slot="actions">Cancel</ui-button></ui-card>' +
-    '<ui-card heading="Billing"><p slot="description">Invoices list each seat on its own line.</p><ui-button slot="actions">View invoices</ui-button></ui-card>';
+    '<ui-card heading="Invite by link"><p data-part="description">Share one link with the whole team. It expires after seven days.</p>' +
+      '<ui-stack class="grp">' + field("tier-product-email", "email", "Work email, Product tier", 'placeholder="Work email"', ico(USER, "md")) +
+      field("tier-product-team", "search", "Team, Product tier", 'placeholder="Find a team"', ico(SEARCH, "md")) + "</ui-stack>" +
+      '<div data-part="actions"><ui-button variant="primary">Create link</ui-button><ui-button>Cancel</ui-button></div></ui-card>' +
+    '<ui-card heading="Billing"><p data-part="description">Invoices list each seat on its own line.</p><div data-part="actions"><ui-button>View invoices</ui-button></div></ui-card>';
   var TIER_CONTENT =
     '<div class="prose">' +
       '<div class="textblock"><span class="ty t-label t-kicker">Guide</span><span class="ty t-heading">Invite your team</span><span class="ty t-body t-subtitle">Two ways to bring people in, and who is allowed to use each.</span></div>' +
       '<span class="ty t-subheading">Invite by link</span>' +
       '<span class="ty t-body">Share one link with the whole team instead of adding people one by one. Anyone who opens it joins as a member. A link expires after seven days, and you can turn it off at any time.</span>' +
-      '<ui-card heading="Try it"><p slot="description">Send yourself an invite to see what a teammate gets.</p>' +
-        "<ui-join>" + field("tier-content-email", "email", "Work email, Content tier", 'placeholder="Work email"', ico(USER, "md", "start")) + '<ui-button variant="primary">Create link</ui-button></ui-join></ui-card>' +
+      '<ui-card heading="Try it"><p data-part="description">Send yourself an invite to see what a teammate gets.</p>' +
+        "<ui-join>" + field("tier-content-email", "email", "Work email, Content tier", 'placeholder="Work email"', ico(USER, "md")) + '<ui-button variant="primary">Create link</ui-button></ui-join></ui-card>' +
       '<span class="ty t-subheading">Who can create links</span>' +
       '<span class="ty t-body">Owners and admins. Members can ask for one from the team page, and an owner approves it.</span>' +
       '<span class="ty t-body">Up to 50 people can join from one link. After that, create a new one.</span>' +
@@ -576,7 +579,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   var TIER_BRAND =
     '<div class="hero"><div class="textblock" style="align-items:center"><span class="ty t-label t-kicker">New this month</span><span class="ty t-display">One link. The whole team.</span>' +
       '<span class="ty t-title t-subtitle" style="font-weight:400;max-inline-size:28em">Stop adding people one by one. Share a link and everyone is in before the meeting starts.</span></div>' +
-      "<ui-join>" + field("tier-brand-email", "email", "Work email, Brand tier", 'placeholder="Work email"', ico(USER, "md", "start")) + '<ui-button variant="primary">Get started</ui-button></ui-join></div>' +
+      "<ui-join>" + field("tier-brand-email", "email", "Work email, Brand tier", 'placeholder="Work email"', ico(USER, "md")) + '<ui-button variant="primary">Get started</ui-button></ui-join></div>' +
     '<div class="feats">' + [[BELL, "Know who joined", "A note the moment someone accepts."], [USER, "Roles built in", "Everyone starts as a member."], [HEART, "Off in one click", "Links expire after seven days."]].map(function (f) {
       return '<ui-card><div class="feat">' + ico(f[0], "lg") + "<strong>" + f[1] + "</strong><p>" + f[2] + "</p></div></ui-card>"; }).join("") + "</div>";
 
@@ -609,21 +612,21 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     '<div class="panel" role="tabpanel" id="tab-controls" aria-labelledby="tabbtn-controls">' +
     '<section><h3>Buttons</h3><p class="lede">The first button follows the Leading and Trailing choices in the View.</p><div class="showrow" style="line-height:var(--line-body)">' +
       '<ui-button id="hero"></ui-button><ui-button variant="primary">Save changes</ui-button><ui-button>Cancel</ui-button><ui-button variant="quiet">Skip</ui-button>' +
-      '<ui-button aria-label="Download, large icon">' + ico(DOWN, "lg", "start") + '</ui-button><ui-button aria-label="Download, medium icon">' + ico(DOWN, "md", "start") + '</ui-button><ui-button aria-label="Download, small icon">' + ico(DOWN, "sm", "start") + "</ui-button>" +
-      '<ui-button variant="primary">' + ico(PLUS, "md", "start") + "New member</ui-button>" +
+      '<ui-button aria-label="Download, large icon">' + ico(DOWN, "lg") + '</ui-button><ui-button aria-label="Download, medium icon">' + ico(DOWN, "md") + '</ui-button><ui-button aria-label="Download, small icon">' + ico(DOWN, "sm") + "</ui-button>" +
+      '<ui-button variant="primary">' + ico(PLUS, "md") + "New member</ui-button>" +
     "</div></section>" +
     '<section><h3>Small, nested and joined</h3><div class="pgx" style="padding:0;background:none">' +
-        '<ui-card id="small-card" heading="Small, nested and joined controls"><p slot="description">Marks sit in a slot box. A nested control is the slot.</p>' +
+        '<ui-card id="small-card" heading="Small, nested and joined controls"><p data-part="description">Marks sit in a slot box. A nested control is the slot.</p>' +
           "<ui-stack>" +
             '<div class="row" style="column-gap:var(--surface-padding)">' +
               "<ui-checkbox checked>Email me updates</ui-checkbox><ui-checkbox>Weekly digest</ui-checkbox>" +
               '<ui-radio-group value="monthly" aria-label="Billing period" style="flex-direction:row;gap:var(--surface-padding)"><ui-radio value="monthly">Monthly</ui-radio><ui-radio value="yearly">Yearly</ui-radio></ui-radio-group>' +
               "<ui-switch checked>Public profile</ui-switch><ui-switch>Beta features</ui-switch>" +
             "</div>" +
-            field("n-invite", "text", "Invite link", 'value="northwind.example/join/rana" readonly', ico(USER, "md", "start"), '<ui-button slot="end" size="sm" id="nested-btn">Copy</ui-button>') +
-            field("n-filter", "search", "Filter members", 'value="design"', ico(SEARCH, "md", "start"), '<ui-button slot="end" size="sm" variant="quiet" aria-label="Clear the filter">' + ico(CLOSE, "sm", "start") + "</ui-button>") +
-            field("n-notify", "text", "Notifications", 'value="Notify me about replies" readonly', ico(BELL, "md", "start"), '<ui-switch slot="end" checked aria-label="Notify me about replies"></ui-switch>') +
-            "<ui-join>" + field("n-email", "email", "Email to invite", 'placeholder="name@company.com"', ico(USER, "md", "start")) + '<ui-button variant="primary">Invite</ui-button></ui-join>' +
+            field("n-invite", "text", "Invite link", 'value="northwind.example/join/rana" readonly', ico(USER, "md"), '<ui-button size="sm" id="nested-btn">Copy</ui-button>') +
+            field("n-filter", "search", "Filter members", 'value="design"', ico(SEARCH, "md"), '<ui-button size="sm" variant="quiet" aria-label="Clear the filter">' + ico(CLOSE, "sm") + "</ui-button>") +
+            field("n-notify", "text", "Notifications", 'value="Notify me about replies" readonly', ico(BELL, "md"), '<ui-switch checked aria-label="Notify me about replies"></ui-switch>') +
+            "<ui-join>" + field("n-email", "email", "Email to invite", 'placeholder="name@company.com"', ico(USER, "md")) + '<ui-button variant="primary">Invite</ui-button></ui-join>' +
             '<ui-join style="align-self:flex-start"><ui-button aria-pressed="true">Day</ui-button><ui-button aria-pressed="false">Week</ui-button><ui-button aria-pressed="false">Month</ui-button></ui-join>' +
           "</ui-stack>" +
         "</ui-card>" +
@@ -638,8 +641,8 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       '<nav class="side" aria-label="Sample sidebar">' +
         '<div class="side-head"><span class="side-title">Massimo</span><span class="row">' + ico(SEARCH, "md") + ico(PANEL, "md") + '</span></div>' +
         '<div class="rail">' +
-          '<ui-button variant="quiet" aria-pressed="true" aria-label="Home">' + ico(HOUSE, "lg", "start") + '</ui-button><ui-button variant="quiet" aria-pressed="false" aria-label="Alerts">' + ico(BELL, "lg", "start") + "</ui-button>" +
-          '<ui-button variant="quiet" aria-pressed="false" aria-label="People">' + ico(USER, "lg", "start") + '</ui-button><ui-button variant="quiet" aria-pressed="false" aria-label="Favourites">' + ico(HEART, "lg", "start") + "</ui-button>" +
+          '<ui-button variant="quiet" aria-pressed="true" aria-label="Home">' + ico(HOUSE, "lg") + '</ui-button><ui-button variant="quiet" aria-pressed="false" aria-label="Alerts">' + ico(BELL, "lg") + "</ui-button>" +
+          '<ui-button variant="quiet" aria-pressed="false" aria-label="People">' + ico(USER, "lg") + '</ui-button><ui-button variant="quiet" aria-pressed="false" aria-label="Favourites">' + ico(HEART, "lg") + "</ui-button>" +
         '</div>' +
         '<div class="navcol">' +
           '<span class="nav">' + ico(HOUSE, "md") + '<span class="lbl">Nav group</span>' + ico(CARET_R, "sm") + '</span>' +
@@ -652,19 +655,19 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       '</nav>' +
       '<div class="rg main">' +
         '<div class="textblock"><span class="ty t-label t-kicker">Workspace</span><span class="ty t-heading">Team settings</span><span class="ty t-body t-subtitle">Manage who is on the team and how you are billed.</span></div>' +
-        '<div class="row" id="nest-bar"><ui-button variant="primary">' + ico(PLUS, "md", "start") + 'New member</ui-button><ui-button aria-label="Download">' + ico(DOWN, "lg", "start") + "</ui-button></div>" +
-        '<ui-card id="nest-card" heading="Account details"><p slot="description">How people find you and pay you.</p>' +
+        '<div class="row" id="nest-bar"><ui-button variant="primary">' + ico(PLUS, "md") + 'New member</ui-button><ui-button aria-label="Download">' + ico(DOWN, "lg") + "</ui-button></div>" +
+        '<ui-card id="nest-card" heading="Account details"><p data-part="description">How people find you and pay you.</p>' +
           '<ui-stack id="nest-grp">' +
-            field("f-user", "text", "Username", 'placeholder="Username"', ico(USER, "md", "start")) +
-            '<ui-field id="nest-field" help="We check that the site is reachable.">' + field("f-url-box", "text", "Website", 'placeholder="yoursite.com"', '<span slot="start" class="affix">http://</span>') + "</ui-field>" +
-            field("f-search", "search", "Search", 'placeholder="Search…"', ico(SEARCH, "md", "start"), '<kbd slot="end" aria-hidden="true">⌘S</kbd>') +
-            field("f-amount", "text", "Amount", 'placeholder="0.00"', '<span slot="start" class="affix">$</span>', '<span slot="end" class="pick" style="padding-inline-end:0">USD' + ico(CARET_D, "sm") + "</span>") +
-            field("f-phone", "tel", "Phone number", 'placeholder="Phone number"', '<span slot="start" class="pick">US +1' + ico(CARET_D, "sm") + "</span>") +
+            field("f-user", "text", "Username", 'placeholder="Username"', ico(USER, "md")) +
+            '<ui-field id="nest-field" help="We check that the site is reachable.">' + field("f-url-box", "text", "Website", 'placeholder="yoursite.com"', '<span class="affix">http://</span>') + "</ui-field>" +
+            field("f-search", "search", "Search", 'placeholder="Search…"', ico(SEARCH, "md"), '<kbd aria-hidden="true">⌘S</kbd>') +
+            field("f-amount", "text", "Amount", 'placeholder="0.00"', '<span class="affix">$</span>', '<span class="pick" style="padding-inline-end:0">USD' + ico(CARET_D, "sm") + "</span>") +
+            field("f-phone", "tel", "Phone number", 'placeholder="Phone number"', '<span class="pick">US +1' + ico(CARET_D, "sm") + "</span>") +
           "</ui-stack>" +
-          '<ui-button slot="actions" variant="primary">Save</ui-button><ui-button slot="actions">Cancel</ui-button>' +
+          '<div data-part="actions"><ui-button variant="primary">Save</ui-button><ui-button>Cancel</ui-button></div>' +
         "</ui-card>" +
-        '<ui-card level="dialog" id="nest-dialog" heading="Remove Rana from the team?"><p slot="description">She loses access to every project straight away.</p>' +
-          '<ui-button slot="actions" variant="primary">Remove</ui-button><ui-button slot="actions">Keep</ui-button></ui-card>' +
+        '<ui-card level="dialog" id="nest-dialog" heading="Remove Rana from the team?"><p data-part="description">She loses access to every project straight away.</p>' +
+          '<div data-part="actions"><ui-button variant="primary">Remove</ui-button><ui-button>Keep</ui-button></div></ui-card>' +
       '</div>' +
     '</div>' +
     '<div class="scroll" style="margin-top:12px"><table class="lv"><thead><tr><th>Level</th><th>Margin (edge to content)</th><th>Gutter (between children)</th><th>Radius</th><th>Grows per px of text</th></tr></thead><tbody id="levels"></tbody></table></div>' +
@@ -684,12 +687,12 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     '<div class="scroll"><table><thead><tr><th>F</th><th>Rendering</th><th>H</th><th>S</th><th>I</th><th>B</th></tr></thead><tbody id="matrix">' +
       SIZES.map(function (n) {
         return '<tr data-n="' + n + '"><th scope="row"><button class="go" type="button" aria-label="View ' + n + ' pixel text">' + n + "</button></th>" +
-               '<td><div class="scope" style="font-size:' + n + 'px"><ui-button>' + ico(BELL, "md", "start") + "Alerts" + ico(PLUS, "sm", "end") + "</ui-button></div></td>" +
+               '<td><div class="scope" style="font-size:' + n + 'px"><ui-button>' + ico(BELL, "md") + "Alerts" + ico(PLUS, "sm") + "</ui-button></div></td>" +
                '<td class="num" data-k="H"></td><td class="num" data-k="S"></td><td class="num" data-k="I"></td><td class="num" data-k="B"></td></tr>';
       }).join("") + "</tbody></table></div></section>" +
     '<section><h3>Check a table</h3>' +
     '<p class="lede">Paste a table that has a font size column named F. Every other column is fitted to a line, and rows that fall off it are listed.</p>' +
-    '<div class="tool"><ui-textarea mono rows="9" id="lint-in" label="Table to check"></ui-textarea></div>' +
+    '<div class="tool"><ui-textarea mono><textarea data-part="input" rows="9" id="lint-in" spellcheck="false" aria-label="Table to check"></textarea></ui-textarea></div>' +
     '<div class="bar tool" style="margin-top:15px"><ui-button id="lint-go">Fit lines</ui-button></div>' +
     '<ul class="checks tool" id="lint-out" style="margin-top:15px"></ul></section>' +
     "</div>" +
@@ -826,7 +829,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
         return bad.length && "at " + bad[0] + "px the group gap is " + round(val(L.groupGap, bad[0])) + " inside a card padded " + round(val(L.card, bad[0])); } },
     { id: "P5", text: "Leading text in an input sits at the text edge, and help text lines up under it", fails: function (v, d) {
         var box = $("f-url-box"), field = $("nest-field"); if (!box || !field) return "";
-        var affix = box.querySelector(".affix"), help = field.shadowRoot && field.shadowRoot.querySelector(".help"); if (!help) return "";
+        var affix = box.querySelector(".affix"), help = field.querySelector(':scope > [data-part="help"]'); if (!help) return "";
         var a = affix.getBoundingClientRect().left + parseFloat(getComputedStyle(affix).paddingLeft) - box.getBoundingClientRect().left;
         var h = help.getBoundingClientRect().left + parseFloat(getComputedStyle(help).paddingLeft) - box.getBoundingClientRect().left;
         if (Math.abs(a - d["--text-edge"]) > 0.05) return "the prefix starts " + round(a) + "px in, and the text edge is " + d["--text-edge"];
@@ -983,16 +986,18 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     var el = document.createElement("div"); el.className = "k" + (withRange ? "" : " norange");
     var name = k.name || k.label;
     el.innerHTML = '<label for="' + id + '" title="Drag to scrub">' + k.label + "</label>" +
-      (withRange ? '<ui-slider id="' + id + '-range" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" label="' + name + ' slider"></ui-slider>' : "") +
-      /* role and the value range are on the element as well as on the input inside it: the jig contract finds a number constant by its role. */
-      '<ui-number class="num" id="' + id + '" role="spinbutton" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" unit="' + (k.unitLabel || "") + '" label="' + name + '" aria-label="' + name + '" aria-valuemin="' + k.min + '" aria-valuemax="' + k.max + '"></ui-number>' +
+      (withRange ? '<ui-slider><input data-part="input" type="range" id="' + id + '-range" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" aria-label="' + name + ' slider"></ui-slider>' : "") +
+      /* The number is the page's own native input: ui-number gives it the spinbutton role and its value range. */
+      '<ui-number class="num" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" unit="' + (k.unitLabel || "") + '"><input data-part="input" id="' + id + '" aria-label="' + name + '"></ui-number>' +
       (k.hint ? '<div class="hint">' + k.hint + "</div>" : "") +
       '<div class="was" hidden><span></span><ui-button aria-label="Reset ' + name + '">Reset</ui-button></div>';
     parent.appendChild(el);
     return { el: el, label: el.querySelector("label"), input: el.querySelector(".num"), range: el.querySelector("ui-slider"), was: el.querySelector(".was"), text: el.querySelector(".was span"), reset: el.querySelector(".was ui-button") };
   }
-  function fill() {}  /* the slider component draws its own track */
-  function show(input, v) { var s = String(v); if (input.value !== s && document.activeElement !== input) input.value = s; else if (input.value !== s && parseFloat(input.value) !== v) input.value = s; input.setAttribute("aria-valuenow", s); }
+  /* A script write to a range input fires no event: tell its ui-slider, which draws the track. */
+  function fill(el) { var slider = el.update ? el : el.closest("ui-slider"); if (slider) slider.update(); }
+  /* input is a ui-number: its value property writes the native input inside and keeps aria-valuenow in step. */
+  function show(input, v) { var s = String(v); if (input.value !== s && document.activeElement !== input.input) input.value = s; else if (input.value !== s && parseFloat(input.value) !== v) input.value = s; }
 
   var rows = {}, reads = {}, lineEls = {}, orow, reason, groupEl = {};
   GROUPS.forEach(function (g) {
@@ -1005,7 +1010,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   });
   CONSTANTS.forEach(function (k) {
     var r = rows[k.path] = row(groupEl[k.group], "k" + k.path.replace(/\//g, "-"), k, true);
-    r.input.setAttribute("data-jig-constant", k.path);
+    r.input.input.setAttribute("data-jig-constant", k.path);
     spin(r, k, function () { return values[k.path]; }, function (v, dir) { setConstant(k.path, v, dir); });
     r.reset.addEventListener("click", function () { setConstant(k.path, base[k.path]); r.input.focus(); });
   });
@@ -1019,13 +1024,13 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     /* The override row edits one derived value: no data-jig-constant, and it never exports under changes. */
     var k = { label: d.label, hint: d.formula + " · pin to override", min: d.min, max: d.max, step: 1 };
     orow = row($("derived"), "o" + d.target.replace(/^--/, "-"), k, false);
-    reason = document.createElement("ui-input"); reason.className = "reason"; reason.placeholder = "Why this one differs"; reason.hidden = true;
-    reason.label = "Reason for the " + d.label + " override";
+    reason = document.createElement("ui-input"); reason.className = "reason"; reason.hidden = true;
+    reason.innerHTML = '<input data-part="input" placeholder="Why this one differs" aria-label="Reason for the ' + d.label + ' override">';
     orow.el.appendChild(reason);
     spin(orow, k, function () { return overrides[d.target] ? overrides[d.target].to : deriveWith(values)[d.target]; },
       function (v) { remember(); overrides[d.target] = { to: v, at: at(), reason: overrides[d.target] ? overrides[d.target].reason : "" }; update(); });
     orow.reset.addEventListener("click", function () { remember(); delete overrides[d.target]; update(); orow.input.focus(); });
-    reason.addEventListener("input", function () { if (overrides[d.target]) { overrides[d.target].reason = reason.value; refreshJson(); } });
+    reason.addEventListener("input", function () { if (overrides[d.target]) { overrides[d.target].reason = reason.input.value; refreshJson(); } });
     orow.target = d.target;
   });
 
@@ -1152,12 +1157,12 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       var o = pinned[d.target];
       show(orow.input, o ? o.to : snap.dv[d.target]); orow.was.hidden = !o; reason.hidden = !o;
       orow.text.textContent = o ? "formula " + o.from + ", pinned " + o.to : "";
-      var why = o ? overrides[d.target].reason : ""; if (reason.value !== why) reason.value = why;
+      var why = o ? overrides[d.target].reason : ""; if (reason.input.value !== why) reason.input.value = why;
     });
 
     /* canvas */
     $("viewing").textContent = "Viewing " + at() + (showBase ? " · showing the base, not your edits" : "");
-    $("hero").innerHTML = ico(BELL, ctx.leading, "start") + esc(ctx.label) + ico(PLUS, ctx.trailing, "end");
+    $("hero").innerHTML = ico(BELL, ctx.leading) + esc(ctx.label) + ico(PLUS, ctx.trailing);
     var live = {}; DERIVED.forEach(function (d) { live[d.target] = measure(d); });
     draw(live);
     var px = function (t) { return live[t] + " px"; };

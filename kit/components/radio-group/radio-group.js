@@ -4,8 +4,8 @@
  * The provider pattern between siblings: the group holds the value and provides it; each radio consumes it
  * and asks the group to select. Neither imports the other's class, and a radio can sit at any depth.
  */
-import { UIFormElement, css, define, html, signal, createContext } from '../../core/index.js';
-import { change } from '../shared.js';
+import { UIFormElement, define, signal, createContext } from '../../core/index.js';
+import { commit } from '../shared.js';
 
 /**
  * @typedef {{ value: import('../../core/signals.js').Signal<string>, disabled: { readonly value: boolean }, select: (value: string) => void }} RadioGroup
@@ -15,8 +15,6 @@ export const RadioContext = createContext('radio-group', null);
 
 export class UIRadioGroup extends UIFormElement {
   static role = 'radiogroup';
-  static styles = css`:host { display: flex; flex-direction: column; gap: var(--field-gap); }`;
-
   #children = signal(0);
 
   /** @returns {HTMLElement[]} */
@@ -30,10 +28,13 @@ export class UIRadioGroup extends UIFormElement {
       select: (value) => {
         if (this.isDisabled || self.value === value) return;
         self.value = value;
-        this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-        change(this);
+        commit(this);
       },
     });
+    // Radios may arrive or leave later: the tab stop follows.
+    const observer = new MutationObserver(() => { this.#children.value++; });
+    observer.observe(this, { childList: true, subtree: true });
+    this.effect(() => () => observer.disconnect());
     // One tab stop for the group: the checked radio, or the first when none is checked.
     this.effect(() => {
       this.#children.value;
@@ -52,7 +53,5 @@ export class UIRadioGroup extends UIFormElement {
       next.click();
     });
   }
-
-  render() { return html`<slot @slotchange=${() => { this.#children.value++; }}></slot>`; }
 }
 define('ui-radio-group', UIRadioGroup);

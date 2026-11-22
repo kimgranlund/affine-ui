@@ -9,7 +9,8 @@
     ".": "./kit/core/index.js",
     "./components": "./kit/components/index.js",
     "./components/*": "./kit/components/*",
-    "./tokens.css": "./tokens/tokens.css"
+    "./tokens.css": "./tokens/tokens.css",
+    "./kit.css": "./kit/kit.css"
   },
   "sideEffects": ["./kit/components/**/*.js", "**/*.css"],
   "scripts": {

@@ -1,12 +1,11 @@
 // The demo's own code: two components grown from the foundation, and the page wiring.
-import { UIElement, UIFormElement, css, define, html, signal, repeat } from '../kit/core/index.js';
+import { UIElement, UIFormElement, define, html, repeat } from '../kit/core/index.js';
 import { registerIcons, phosphor, TierContext } from '../kit/components/index.js';
 
 registerIcons(phosphor);
 
-/* A component from UIElement: props, a template, a consumed context. */
+/* A component from UIElement: a template and a consumed context. Its look is in index.html: plain CSS on the tag. */
 class DemoTierNote extends UIElement {
-  static styles = css`:host { display: block; color: var(--color-muted); font-size: var(--text-label); line-height: var(--line-label); }`;
   connected() { this.tier = this.consume(TierContext); }
   render() { return html`This block sits in the <strong>${this.tier}</strong> tier. It found that out from the nearest &lt;ui-tier&gt;, through context.`; }
 }
@@ -16,13 +15,6 @@ define('demo-tier-note', DemoTierNote);
 class DemoRating extends UIFormElement {
   static role = 'slider';
   static props = { max: { type: Number, default: 5 } };
-  static styles = css`
-    :host { display: inline-flex; gap: var(--gutter); height: var(--control-height); align-items: center; border-radius: var(--control-radius); }
-    :host(:focus-visible) { outline: var(--focus-ring); outline-offset: 2px; }
-    button { all: unset; box-sizing: border-box; width: var(--slot); height: var(--slot); border-radius: 50%; border: var(--border) solid var(--color-edge); cursor: pointer; }
-    button.on { background: var(--color-accent); border-color: var(--color-accent); }
-    :host(:state(user-invalid)) button { border-color: var(--color-bad); }
-  `;
   connected() {
     this.tabIndex = 0;
     this.effect(() => { this.internals.ariaValueNow = this.value || '0'; this.internals.ariaValueMax = String(this.max); this.internals.ariaValueMin = '0'; });
@@ -33,7 +25,7 @@ class DemoRating extends UIFormElement {
   }
   pick(n) {
     this.value = n ? String(n) : '';
-    this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+    this.dispatchEvent(new Event('change', { bubbles: true }));
   }
   problem() { return this.required && !this.value ? { flags: { valueMissing: true }, message: 'Please pick a rating.' } : null; }
   render() {

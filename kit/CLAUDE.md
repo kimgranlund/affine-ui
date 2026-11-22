@@ -1,23 +1,23 @@
 # kit/
 
-Web components that read the tokens. No dependency and no build step: plain ES modules.
+Light-DOM web components that read the tokens. The element is the control, its children are the page's own, and its look is one CSS file. No shadow root, no dependency, no build step for the modules.
 
 ```
 core/signals.js      signal, computed, effect, scope, untracked, settled
-core/html.js         html`…`, render, repeat, when, classes
+core/html.js         html`…`, render, repeat, when, classes (for a page's own elements; kit components do not render)
 core/context.js      createContext; provide and consume travel as a context-request event
-core/element.js      UIElement, css, define
+core/element.js      UIElement, define: props, parts, effects, listeners, behaviours
 core/form.js         UIFormElement
-core/index.js        all of the above from one import
 components/registry.ts            every component
 components/index.js               every component, defined
-components/<id>/<id>.js           the element
+components/<id>/<id>.js           the class
+components/<id>/<id>.css          its look: plain CSS on the tag, in the cascade layer `kit`
 components/<id>/<id>.manifest.ts  its contract
-components/toggle/toggle.js       UIToggleElement, a shared base (not an element)
-components/shared.js              small helpers several components use
-manifest.ts          the shape of a component manifest
-test/                signals tests (Node) and the browser suite
+components/toggle/                UIToggleElement and toggle.css, shared by checkbox and switch (not an element)
+components/shared.js              press, commit, tabStop, inputOf
+kit.css              GENERATED: every component stylesheet, in registry order. Never edit.
 dist/                GENERATED: the kit as one script, window.AffineUI. Never edit.
+test/                signals tests (Node) and the browser suite
 ```
 
 Each `core/` file starts with a comment that documents its whole surface. Read that header, not the body.
@@ -26,44 +26,37 @@ Each `core/` file starts with a comment that documents its whole surface. Read t
 
 ```html
 <link rel="stylesheet" href="tokens/tokens.css">
+<link rel="stylesheet" href="kit/kit.css">
 <script type="module" src="kit/components/index.js"></script>
 ```
 
-- To use a component, read `components/<id>/<id>.manifest.ts`: `props`, `slots`, `events`, `states`, `parts`, `a11y`, `example`.
-- A prop is a property and a kebab-case attribute. State is styled from outside with `ui-x:state(checked)`, parts with `ui-x::part(input)`.
-- Form controls are form-associated: put them in a `<form>` and the browser submits, validates and resets them.
+- To use a component, read `components/<id>/<id>.manifest.ts`: `props`, `children`, `events`, `states`, `a11y`, `example`.
+- **Markup is the API.** `children` says what goes inside: a part is a child marked `data-part="<name>"`, written by the author (`by: "author"`) or created by the element (`by: "element"`).
+- **Text entry is the author's native control.** `ui-input`, `ui-number`, `ui-slider` and `ui-textarea` are boxes around an `<input data-part="input">` or `<textarea data-part="input">` that carries the name, value and constraints.
+- **Restyle with plain CSS.** Kit rules sit in `@layer kit`, so any unlayered rule on the tag or a part wins. That cuts both ways: a page reset or a bare `input {}` or `label {}` rule also beats the kit; put such rules in a layer declared before `kit`. Examples: `ui-button { … }`, `ui-field > [data-part="label"] { … }`, `ui-checkbox:state(checked) { … }`.
+- A prop is a property and a kebab-case attribute. Custom states (`:state(checked)`, `:state(disabled)`) are listed in the manifest.
 - Icons are registered once: `registerIcons(phosphor)`, or your own `{ name: pathData }` on a 256 grid.
-- A page that cannot load modules uses `kit/dist/affine-ui.min.js`, which sets `window.AffineUI`.
+- A page that cannot load modules uses `kit/dist/affine-ui.min.js` (`window.AffineUI`) with `kit/kit.css`.
 
 ## Author a component
 
-1. Pick the base: `UIFormElement` if it has a value a form would submit or can be disabled as a control, else `UIElement`. For a family, share a base as `toggle/` does.
-2. Copy the nearest existing folder: `checkbox/` for a toggle, `input/` for a control that wraps a native element, `card/` for a container, `radio-group/` with `radio/` for a provider and its consumers.
-3. Write `<id>/<id>.js`. End it with `define('ui-<id>', UIName)`.
-4. Write `<id>/<id>.manifest.ts`. List every prop, inherited ones included.
-5. Add it to `components/registry.ts` and `components/index.js`.
-6. Add a test to `test/browser.test.js` that mounts it in a real `<form>` or scope and measures it.
-7. `npm run build && npm run check`.
-
-The pattern:
-
-```js
-class UIThing extends UIElement {
-  static props = { open: Boolean, tone: { type: String, values: ['plain', 'loud'], default: 'plain' } };
-  static styles = css`:host { display: inline-flex; height: var(--control-height); }`;
-  connected() { this.listen(this, 'click', () => { this.open = !this.open; }); }   // effects, listeners, providers start here
-  render() { return html`<slot></slot><span ?hidden=${() => !this.open}>…</span>`; }
-}
-define('ui-thing', UIThing);
-```
+1. Pick the base: `UIFormElement` if the element itself holds a form value or is a button, else `UIElement`. A box around a native control is a `UIElement`.
+2. Copy the nearest folder: `checkbox/` for a control with a created mark, `input/` for a box around a native control, `card/` for a container, `radio-group/` with `radio/` for a provider and its consumers, `stack/` for CSS only.
+3. Write `<id>/<id>.js` (end with `define('ui-<id>', UIName)`), `<id>/<id>.css` and `<id>/<id>.manifest.ts`. List every prop, inherited ones included.
+4. Add it to `components/registry.ts` and `components/index.js`.
+5. Add a test to `test/browser.test.js` that mounts it in a real `<form>` or scope and measures it.
+6. `npm run build && npm run check`.
 
 Rules:
-- **Geometry.** An icon box is `--slot` square and sits one `--margin` from the outer edge; text sits two. A nested control is `--nested-height` tall and sits one margin from the top, side and bottom. No `px` literal above 2.
-- **Reactivity.** Pass a signal or a function into a template hole to update only that hole: `class=${() => …}`, `${this.prop('label')}`. A property hole (`.value=`) takes a signal, not a function: use `this.computed()`.
-- **Lifecycle.** Start everything in `connected()` with `this.effect`, `this.listen`, `this.provide`, `this.consume`. They stop by themselves on disconnect; do not write teardown.
-- **Slots.** Whether a slot is filled is only known after `slotchange`: track it with `filled()` from `shared.js`.
-- **Forms.** Override `formValue()`, `problem()` and `restore()`; list reset props in `static resets`. A native `change` event does not leave a shadow root: re-dispatch it with `change(this)`.
-- **Accessibility.** Give a role through `static role` when the element itself is the control, or wrap a native control when one exists. ARIA set on the element does not reach a control in the shadow root: forward it as `button/` does.
-- **Context.** A provider hands down a signal. Export the context from the provider's file and name it in both manifests (`provides`, `consumes`).
+- **No shadow root, no slot, no stylesheet in script.** `check` fails on `attachShadow`, `<slot>` or `var(--` in a component's `.js`.
+- **Never move, wrap or remove a child the author wrote.** A part the element needs comes from `static parts` through `this.ensurePart(name)`: the author's if there is one, else created at the start or end, marked `data-created`.
+- **A binding is one effect that writes one thing**, and writes only when the value differs: an observer that sees its own write loops forever.
+- **CSS.** One file, every rule inside `@layer kit`, every selector starting at the tag. Children by `>` and `data-part`. Keep `[hidden] { display: none }` for the root and its parts.
+- **CSS cannot see a text node.** Where an edge depends on what is there, pad for text and pull an icon in, as `button.css` does.
+- **Geometry.** An icon box is `--slot` square, one `--margin` from the outer edge; text sits two. A nested control is `--nested-height` tall. No `px` literal above 2.
+- **Lifecycle.** Start everything in `connected()` with `this.effect`, `this.listen`, `this.use`, `this.provide`, `this.consume`. They stop on disconnect; do not write teardown.
+- **Forms.** A custom control overrides `formValue()`, `problem()` and `restore()`, and fires `commit(this)`. A box leaves the form to its native control.
+- **Accessibility.** `static role` puts the role on the element; `tabStop()` and `press` give it a tab stop and keys. Never overwrite an `aria-label` or `tabindex` the author wrote.
+- **A script write to a native input fires no event.** A box that mirrors the value (`ui-slider`, `ui-number`) offers `value` and `update()`.
 
 Known gaps are in `docs/STATE.md`.

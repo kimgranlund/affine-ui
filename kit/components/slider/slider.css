@@ -1,0 +1,18 @@
+/* <ui-slider>: a native range input drawn as a thick track that breaks around a tall pill thumb.
+   Source of this component's look. Contract: slider.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+/* --pn is the value as a share of the range; slider.js keeps it on the input. */
+@layer kit {
+  ui-slider { display: inline-block; width: 12em; min-width: 0; vertical-align: middle; }
+  ui-slider[hidden] { display: none !important; }
+  ui-slider > [data-part="input"] { -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; width: 100%; min-width: 0; height: var(--control-height); margin: 0; background: transparent; cursor: pointer;
+    --tw: var(--text-edge); --th: calc(var(--margin) + var(--border));
+    --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw)));
+    --rail: linear-gradient(to right, var(--color-ink) 0, var(--color-ink) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--color-track) calc(var(--at) + var(--tw)), var(--color-track) 100%); }
+  ui-slider > [data-part="input"]::-webkit-slider-runnable-track { height: var(--th); border-radius: calc(var(--th) / 2); background: var(--rail); }
+  ui-slider > [data-part="input"]::-moz-range-track { height: var(--th); border-radius: calc(var(--th) / 2); background: var(--rail); }
+  ui-slider > [data-part="input"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--tw); height: var(--slot); margin-top: calc((var(--th) - var(--slot)) / 2); border: 0; border-radius: var(--margin); background: var(--color-ink); }
+  ui-slider > [data-part="input"]::-moz-range-thumb { width: var(--tw); height: var(--slot); border: 0; border-radius: var(--margin); background: var(--color-ink); }
+  ui-slider > [data-part="input"]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: var(--control-radius); }
+  ui-slider > [data-part="input"]:disabled { opacity: 0.45; cursor: default; }
+}

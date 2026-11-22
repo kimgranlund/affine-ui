@@ -7,22 +7,22 @@ export default defineComponent({
   class: "UIJoin",
   base: "UIElement",
   file: "join.js",
+  css: "join.css",
   level: "group",
-  summary: "Joins controls edge to edge: they overlap by the border and keep only the outer corners.",
+  summary: "Joins controls in a row: they overlap by the border and keep only the outer corners.",
   props: [
   ],
-  slots: [
-    { name: "", accepts: "ui-input, ui-number and ui-button elements." },
+  children: [
+    { part: "", by: "author", what: "ui-input, ui-number and ui-button elements." },
   ],
   events: [
   ],
   states: [],
-  parts: [],
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-radius"],
   colors: [],
-  a11y: { role: null, name: "None: layout only.", keys: [] },
-  example: "<ui-join><ui-input placeholder=\"Work email\"></ui-input><ui-button variant=\"primary\">Invite</ui-button></ui-join>",
-  notes: ["It sets --radius-start and --radius-end on its children, which ui-button and ui-input read."],
+  a11y: { role: null, name: "None.", keys: [] },
+  example: "<ui-join><ui-input><input data-part=\"input\" placeholder=\"Work email\"></ui-input><ui-button variant=\"primary\">Invite</ui-button></ui-join>",
+  notes: [],
 });

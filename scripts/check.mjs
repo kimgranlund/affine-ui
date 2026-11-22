@@ -3,7 +3,7 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, kitBundle, jigHtml } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, kitCss, cssFiles, kitBundle, jigHtml } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const fails = [];
@@ -44,17 +44,22 @@ const index = await read('kit/components/index.js');
 for (const c of list) {
   let source = await read('kit/components', c.id, c.file);
   if (c.base === 'UIToggleElement') source += await read('kit/components/toggle/toggle.js');
-  const used = [...new Set([...source.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];
+  let styles = '';
+  for (const file of cssFiles(c)) styles += await read('kit/components', file).catch(() => '');
+  const used = [...new Set([...styles.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];
   const geometry = used.filter((n) => allTokens.has(n) && !n.startsWith('--color-') && !n.startsWith('--font-') && n !== '--focus-ring');
   const colors = used.filter((n) => n.startsWith('--color-'));
   const problems = [];
   if (c.tag !== `ui-${c.id}`) problems.push(`tag is ${c.tag}, expected ui-${c.id}`);
   if (!source.includes(`define('${c.tag}', ${c.class})`)) problems.push(`${c.file} does not define('${c.tag}', ${c.class})`);
   if (!index.includes(`./${c.id}/${c.file}`)) problems.push('not exported from kit/components/index.js');
+  if (!styles) problems.push(`no stylesheet ${c.css}`);
+  if (/attachShadow|shadowRoot|adoptedStyleSheets|<slot[\s>]/.test(source)) problems.push('uses a shadow root or a slot: components are light DOM');
+  if (/var\(--/.test(source)) problems.push('reads a token in script: the look belongs in ' + c.css);
   if (!same(geometry, c.tokens)) problems.push('tokens: ' + diff(geometry, c.tokens));
   if (!same(colors, c.colors)) problems.push('colors: ' + diff(colors, c.colors));
-  for (const m of source.matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
-  check(!problems.length, `kit/${c.id}: the manifest matches ${c.file}`, problems.join('; '));
+  for (const m of (source + styles).matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
+  check(!problems.length, `kit/${c.id}: the manifest matches ${c.file} and ${c.css}`, problems.join('; '));
 }
 const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mjs')], { encoding: 'utf8' });
 check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | '));
@@ -63,6 +68,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
 section('generated');
 let kit = '';
 try { kit = await kitBundle(); } catch (error) { check(false, 'kit bundle builds', error.message); }
+check((await read('kit/kit.css').catch(() => '')) === await kitCss(), 'kit/kit.css is current', 'run `npm run build`');
 if (kit) {
   check((await read('kit/dist/affine-ui.min.js').catch(() => '')).trim() === kit, 'kit/dist/affine-ui.min.js is current', 'run `npm run build`');
   check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(kit), 'jig/dist/jig.html is current', 'run `npm run build`');
