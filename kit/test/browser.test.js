@@ -15,6 +15,8 @@ const results = [];
 stage.addEventListener('invalid', (e) => e.preventDefault(), true);
 const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
 const test = async (name, fn) => {
+  // A test that failed between a down and its up leaves the mouse button pressed: let it up before the next test (a no-op when no button is held, or without window.drive).
+  await window.drive?.([{ release: true }]);
   stage.replaceChildren();
   try { await fn(); results.push({ name, ok: true }); } catch (error) { results.push({ name, ok: false, error: String(error.message ?? error) }); }
 };
@@ -1175,6 +1177,168 @@ await test('geometry: ui-slider at 14px and 22px: the element, thumb and track s
   a.value = '25'; b.min = 10; b.max = 22; b.value = '16';
   await settled();
   eq([centreOf(a), centreOf(b)], [r2(5 + 0.25 * (wa - 10)), r2(13 + 0.5 * (wb - 26))], 'the centre follows the value as a share of the range');
+});
+
+// A slider in a scope, with a log of its input and change events and the pixel for each share of its range.
+const sliderRig = async (attrs = '') => {
+  const row = await mount(`<div class="scope" style="font-size:14px;margin:20px"><ui-slider id="a" aria-label="Rig" ${attrs}></ui-slider></div>`);
+  const a = row.querySelector('#a'), thumb = a.querySelector('[data-part="thumb"]');
+  a.scrollIntoView();
+  await settled();
+  const log = [];
+  for (const type of ['input', 'change']) a.addEventListener(type, () => log.push(type + ':' + a.value));
+  const box = a.getBoundingClientRect(), tw = thumb.getBoundingClientRect().width, y = Math.round(box.top + box.height / 2);
+  const at = (x) => Math.round(Math.min(1, Math.max(0, (x - box.left - tw / 2) / (box.width - tw))) * 100);
+  return { a, log, box, y, at, x: (n) => Math.round(box.left + n) };
+};
+
+await test('ui-slider: a mouse press focuses the slider and draws no focus ring; a Tab onto it draws the ring', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;margin:20px"><button id="b">before</button><ui-slider id="a" aria-label="Ring"></ui-slider></div>');
+  const a = row.querySelector('#a'), b = row.querySelector('#b');
+  a.scrollIntoView();
+  await settled();
+  const r = a.getBoundingClientRect();
+  eq([document.activeElement === a, a.matches(':focus-visible'), getComputedStyle(a).outlineStyle], [false, false, 'none'], 'first: not focused, no ring');
+  await drive([{ click: [Math.round(r.left + 40), Math.round(r.top + r.height / 2)] }]);
+  eq([document.activeElement === a, a.matches(':focus-visible'), getComputedStyle(a).outlineStyle], [true, false, 'none'], 'a mouse press focuses it and draws no ring (a script focus() in the press handler would draw one)');
+  b.focus();
+  await drive([{ press: 'Tab' }]);
+  eq([document.activeElement === a, a.matches(':focus-visible'), getComputedStyle(a).outlineStyle], [true, true, 'solid'], 'a Tab onto it draws the ring');
+});
+
+await test('ui-slider: text that is not a plain decimal number reads as the middle; a value between two steps rounds up, without float noise', async () => {
+  const { a } = await sliderRig();
+  const write = (v) => { a.value = v; return a.value; };
+  eq([write('12'), write('.5'), write('-5')], ['12', '1', '0'], 'first: plain decimal numbers are read');
+  eq([write(' '), write('   '), write('0x10'), write('abc'), write(' 5'), write('5 '), write('1e999')], ['50', '50', '50', '50', '50', '50', '50'], 'spaces, hex, words and padded numbers are not numbers: the middle');
+  a.value = '';
+  a.setAttribute('value', ' ');
+  eq(a.value, '50', 'a value attribute of spaces is the middle');
+  a.setAttribute('value', '0x10');
+  eq(a.value, '50', 'a hex value attribute is the middle');
+  a.setAttribute('value', '30');
+  eq(a.value, '30', 'a plain value attribute is read');
+  a.min = 1; a.max = 2; a.step = 0.1;
+  eq([write('1.15'), write('1.14'), write('1.25')], ['1.2', '1.1', '1.3'], 'a value exactly between two steps rounds up, as a native range does');
+  a.min = 0; a.max = 10; a.step = 1;
+  eq([write('2.5'), write('2.4')], ['3', '2'], 'and a plain one');
+});
+
+await test('ui-slider: stepping 0 to 1 by a tenth with keys reads 0.1 to 1, with no float noise', async () => {
+  const { a } = await sliderRig('min="0" max="1" step="0.1" value="0"');
+  const seen = [];
+  for (let i = 0; i < 10; i++) { key(a, 'ArrowRight'); seen.push(a.value); }
+  eq(seen, ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1'], 'each step');
+});
+
+await test('ui-slider: a slider disabled during a drag stops following and fires nothing more', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  await drive([{ down: [x(30), y] }]);
+  eq(log, ['input:' + at(x(30))], 'first: enabled, the press fired input');
+  await drive([{ move: [x(60), y] }]);
+  eq(log, ['input:' + at(x(30)), 'input:' + at(x(60))], 'enabled, a move follows');
+  a.disabled = true;
+  await settled();
+  await drive([{ move: [x(100), y] }, { move: [x(120), y] }]);
+  eq([a.value, log.length], [String(at(x(60))), 2], 'disabled mid-drag: moves are not followed');
+  await drive([{ up: [x(120), y] }]);
+  eq([a.value, log.length], [String(at(x(60))), 2], 'and the release fires no change');
+});
+
+await test('ui-slider: a release after the slider was disabled mid-drag fires no change, even with no move between', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  await drive([{ down: [x(30), y] }]);
+  eq(log, ['input:' + at(x(30))], 'first: the press fired input');
+  a.disabled = true;
+  await settled();
+  // A synthetic pointerup, so that no pointermove comes first (a real release always moves to its point first).
+  a.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true }));
+  eq(log, ['input:' + at(x(30))], 'no change');
+});
+
+await test('ui-slider: a key during a drag fires one change for it, and the release fires none for the same value', async () => {
+  const { a, log, box, y, x, at } = await sliderRig();
+  await drive([{ down: [x(30), y] }]);
+  eq([log, document.activeElement === a], [['input:' + at(x(30))], true], 'first: pressed and focused');
+  await drive([{ press: 'End' }]);
+  eq(log, ['input:' + at(x(30)), 'input:100', 'change:100'], 'the key: input and change');
+  await drive([{ up: [Math.round(box.right + 40), y] }]);
+  eq([a.value, log], ['100', ['input:' + at(x(30)), 'input:100', 'change:100']], 'the release is at the end too: the value is the one committed, so no second change');
+});
+
+await test('ui-slider: the drag ends when the primary button is released, whatever other button is down', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  let id = null;
+  a.addEventListener('pointerdown', (e) => { id = e.pointerId; });
+  await drive([{ down: [x(30), y] }]);
+  // A real right button cannot be driven: these moves are synthetic, with the pointer id of the real press, which holds the capture.
+  const fake = (at_, buttons) => a.dispatchEvent(new PointerEvent('pointermove', { pointerId: id, isPrimary: true, pointerType: 'mouse', buttons, clientX: at_, clientY: y, bubbles: true }));
+  fake(x(60), 1);
+  eq([a.value, log], [String(at(x(60))), ['input:' + at(x(30)), 'input:' + at(x(60))]], 'first: a move with the primary button down follows');
+  fake(x(100), 2);
+  eq([a.value, log], [String(at(x(60))), ['input:' + at(x(30)), 'input:' + at(x(60)), 'change:' + at(x(60))]], 'a move with only the right button down ends the drag: change, and no following');
+  await drive([{ move: [x(120), y] }, { up: [x(120), y] }]);
+  eq([a.value, log.length], [String(at(x(60))), 3], 'the real button is still down for those moves, and no further input or change fires');
+});
+
+await test('ui-slider: aria-valuemin and aria-valuemax follow a later change of min and max; min above max holds at min', async () => {
+  const { a } = await sliderRig('min="0" max="10" value="5"');
+  const aria = () => [a.internals.ariaValueNow, a.internals.ariaValueMin, a.internals.ariaValueMax, a.style.getPropertyValue('--pn')];
+  eq(aria(), ['5', '0', '10', '0.5'], 'first');
+  a.min = 2; a.max = 20;
+  await settled();
+  eq(aria(), ['5', '2', '20', String(3 / 18)], 'min and max written later');
+  a.min = 8; a.max = 3;
+  await settled();
+  eq([a.value, aria()], ['8', ['8', '8', '8', '0']], 'min above max: the max is held at the min');
+  a.value = '1';
+  eq(a.value, '8', 'a write is held at the min');
+});
+
+await test('ui-slider: snapping counts from a non-zero min, a step of 0 or less reads as 1, and a max off a step is not reached', async () => {
+  const { a } = await sliderRig('min="1" max="10" step="3"');
+  const write = (v) => { a.value = v; return a.value; };
+  eq([write('4'), write('5'), write('6'), write('0'), write('2.5')], ['4', '4', '7', '1', '4'], 'steps from min 1 by 3 are 1, 4, 7, 10');
+  a.min = 0; a.max = 100;
+  a.step = 0;
+  eq([write('5.4'), write('5.6')], ['5', '6'], 'a step of 0 reads as 1');
+  a.step = -3;
+  eq([write('5.4'), write('5.6')], ['5', '6'], 'a negative step reads as 1');
+  a.step = NaN;
+  eq([write('5.4'), write('5.6')], ['5', '6'], 'a step that is not a number reads as 1');
+  a.step = 3; a.max = 10; a.value = '6';
+  eq([write('10'), a.internals.ariaValueMax], ['9', '10'], 'a max off a step: the last step below it; aria says the max');
+  a.max = 11;
+  eq([write('11'), write('10.6')], ['9', '9'], 'a value that rounds up past the max goes back one step (11 is nearer 12 than 9)');
+  a.max = 10;
+  a.value = '6';
+  key(a, 'End');
+  eq(a.value, '9', 'End goes to the last step');
+  const heard = [];
+  a.addEventListener('change', () => heard.push(a.value));
+  key(a, 'End'); key(a, 'ArrowRight');
+  eq(heard, [], 'there is no further step above it');
+});
+
+await test('ui-slider: restore() takes the written value back, snapped; a null state does nothing', async () => {
+  const { a } = await sliderRig('min="10" max="22" value="14"');
+  eq(a.value, '14', 'first: the value attribute');
+  a.restore('18');
+  eq([a.value, a.formValue()], ['18', '18'], 'restored');
+  a.restore(null);
+  eq(a.value, '18', 'a null state does nothing');
+  a.restore('99');
+  eq(a.value, '22', 'a restored value is held in the range');
+});
+
+await test('geometry: ui-slider radii at 14px and 22px, and touch-action', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px"><ui-slider id="a" aria-label="a"></ui-slider></div><div class="scope" style="font-size:22px"><ui-slider id="b" aria-label="b"></ui-slider></div>');
+  await settled();
+  const part = (s, n) => s.querySelector(`:scope > [data-part="${n}"]`);
+  const a = stage.querySelector('#a'), b = stage.querySelector('#b');
+  eq([px(part(a, 'thumb'), 'borderTopLeftRadius'), px(part(b, 'thumb'), 'borderTopLeftRadius')], [5, 13], 'the thumb corner is one margin');
+  eq([px(part(a, 'track'), 'borderTopLeftRadius'), px(part(b, 'track'), 'borderTopLeftRadius')], [3, 7], 'the track corner is half its thickness');
+  eq([getComputedStyle(a).touchAction, getComputedStyle(b).touchAction], ['none', 'none'], 'a drag is not taken for a scroll');
 });
 
 await test('ui-number: the element is the form control and the text part its spinbutton; arrows step and clamp, a host can take a step over, and it validates', async () => {
