@@ -34,10 +34,11 @@ What `check` covers, in order:
    On the demo and the jig, from the registry: no `input`, `select` or `textarea` sits inside a kit control at any depth; a page's own may sit only in layout-only elements (`ui-field`, `ui-stack`, `ui-card`…).
    The only native element a kit component makes is `ui-button`'s hidden submit; a part a component made (`data-created`) may be no other native control, wherever it sits; any other is the page's, in a layout-only element. A line that inspects no `ui-*` fails.
    Every `ui-input`, `ui-number`, `ui-textarea`, `ui-slider` and `ui-select` exposes one named textbox, spinbutton, slider or combobox. A name that comes only from `title` fails. Chromium reads a slider's and a select's role from the browser's accessibility tree; Firefox and WebKit give a page driver none, so the element is read there.
-   A mouse press 4px above the bottom edge of the first visible jig `ui-textarea` has focus in its text part while the button is held and after; it fails, with a message, when the jig has none, or none on screen.
+   A mouse press 4px above the bottom edge of the first jig `ui-textarea` that is visible and not in an off-screen panel (it may need scrolling to) has focus in its text part while the button is held and after; it fails, with a message, when the jig has none, or none on screen.
    Undo with a dial focused fails with a message, not a crash, if no `data-jig-constant` exists. Each slider line's failure says what it expected and what to look at.
    The size table line clicks the Sizes tab, then a row's button, with real clicks.
-   The kit suite has a hard bound of 60s per engine (a normal run takes 7 to 9s, measured on a busy machine): past it, `FAIL <engine>: kit suite timed out`, the browser is closed, the other engines run, exit 1.
+   The kit suite has a hard bound of 60s per engine (a normal run takes 7 to 9s, measured on a busy machine). It covers goto, the wait and every call on the suite page: hung before load, in a test or after, past it is `FAIL <engine>: kit suite timed out`, the browser is closed (the close is bounded too), the other engines run, exit 1.
+   The demo and the jig share a bound of 180s per engine: `FAIL <engine>: the demo and the jig timed out`.
    The kit suite page has `window.drive(steps)`: trusted `{type}`, `{press}`, `{down|move|up|click: [x, y]}` and `{release: true}`, which lets up a button still held; the suite sends it before each test. Only Chromium has one extra line (a removed `ui-field` is collected): only it lets `check` force a garbage collection.
 
 Read every line: `skip` means an engine was not installed, so that engine is unverified.
