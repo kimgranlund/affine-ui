@@ -1,5 +1,5 @@
 /* <ui-textarea>: a multi-line control with a one-line control's border, radius and text edge.
-   Source of this component's look. Contract: textarea.manifest.ts. Reaches the page through kit/kit.css, which is generated.
+   Source of this component's look. Contract: textarea.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules (pre-wrap, the placeholder, no outline) are in ../text/text.css. */
 
 /* --line is one line of text (the body line, or one and a half label sizes for mono); --rows is written by the script.

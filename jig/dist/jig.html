@@ -643,7 +643,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
    Everything is in the cascade layer `kit`, so any rule a page writes outside a layer wins over it. */
 
 /* <ui-icon>: an S-square box with the glyph centred in it.
-   Source of this component's look. Contract: icon.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: icon.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-icon { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--slot); height: var(--slot); }
@@ -654,7 +654,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-button>: H tall; text two margins from an edge, an icon box one.
-   Source of this component's look. Contract: button.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: button.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* CSS cannot see a text node, so the button never learns which child is at an edge: it pads the text edge on
    both sides, and every icon directly in it pulls in by one margin on each side of its box. The gap is the
@@ -680,7 +680,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-field>: a label, a control and its help, one field gap apart.
-   Source of this component's look. Contract: field.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: field.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* A field's layout is its own attribute, or with none the layout of the ui-field-group around it.
    Inline: every label takes one column, four control heights wide (--field-label-width overrides it), so
@@ -705,7 +705,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
 /* The text part of a single-line text control (UITextElement): what every such element shares. Colours and
    geometry belong to each element's own stylesheet, so this file reads no token.
-   Source of this look. Reaches the page through kit/kit.css, which is generated. */
+   Source of this look. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* ui-textarea: the part is a block of wrapped lines (pre-wrap keeps spaces and each "\n"), and the element scrolls, not the part.
    The element is a column and the part grows to fill it, so a press anywhere below the last line lands on the text, which the browser handles. */
@@ -720,7 +720,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-input>: a text control and its box: a button's anatomy, icon boxes one margin from the edge, text two.
-   Source of this component's look. Contract: input.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: input.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* What is written before the text part is at the start, what is written after it at the end. The box pads one
    margin; the text part adds a second where it meets an edge, and a text affix does the same on its outer side.
@@ -746,7 +746,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-select>: the element is the select. A box with an optional icon, the chosen text and a chevron, and a list the author wrote that opens under it.
-   Source of this component's look. Contract: select.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: select.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* Three columns on one row: icon, nothing, chevron. The value part spans all three inside the border and pads its text
    clear of the icon and the chevron; the icon comes first in the markup so the value paints over it. */
@@ -776,7 +776,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-option>: one row of a ui-select's list, one control tall, its text one margin in.
-   Source of this component's look. Contract: option.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: option.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-option { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); height: var(--control-height); padding-inline: var(--margin);
@@ -789,7 +789,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
-   Source of this component's look. Contract: number.manifest.ts. Reaches the page through kit/kit.css, which is generated.
+   Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css. */
 
 @layer kit {
@@ -807,7 +807,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-textarea>: a multi-line control with a one-line control's border, radius and text edge.
-   Source of this component's look. Contract: textarea.manifest.ts. Reaches the page through kit/kit.css, which is generated.
+   Source of this component's look. Contract: textarea.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules (pre-wrap, the placeholder, no outline) are in ../text/text.css. */
 
 /* --line is one line of text (the body line, or one and a half label sizes for mono); --rows is written by the script.
@@ -828,7 +828,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-slider>: a thick track that breaks around a tall pill thumb, both drawn by the element.
-   Source of this component's look. Contract: slider.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: slider.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* --pn is the value as a share of the range; slider.js keeps it on the element. The thumb's centre is at tw/2 + share × (100% − tw). */
 @layer kit {
@@ -844,7 +844,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* What <ui-checkbox> and <ui-switch> share: a row of a mark and the label the author wrote, one slot tall.
-   Not a component: kit/kit.css takes it once, before the two. */
+   Not a component: a page links it once, before the two; see kit/CLAUDE.md. */
 @layer kit {
   :is(ui-checkbox, ui-switch) { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--gutter); min-height: var(--slot);
     cursor: pointer; border-radius: var(--nested-radius); -webkit-user-select: none; user-select: none; }
@@ -854,7 +854,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-checkbox>: the mark is F + 2, centred in a slot-sized box.
-   Source of this component's look. Contract: checkbox.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: checkbox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-checkbox > [data-part="mark"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none;
@@ -865,7 +865,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-switch>: the track is one mark tall, in a slot-tall row; the thumb is the track's own.
-   Source of this component's look. Contract: switch.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: switch.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-switch > [data-part="track"] { box-sizing: border-box; display: flex; align-items: center; flex: none;
@@ -878,7 +878,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-radio-group>: its radios in a column, one field gap apart.
-   Source of this component's look. Contract: radio-group.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: radio-group.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-radio-group { display: flex; flex-direction: column; gap: var(--field-gap); }
@@ -886,7 +886,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-radio>: a round mark, F + 2, centred in a slot-sized box, before the label.
-   Source of this component's look. Contract: radio.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: radio.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-radio { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--gutter); min-height: var(--slot);
@@ -903,7 +903,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-stack>: a column or a row with one of the system's gaps.
-   Source of this component's look. Contract: stack.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: stack.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-stack { display: flex; flex-direction: column; gap: var(--group-gap); min-width: 0; }
@@ -917,7 +917,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-card>: a surface padded S, its children S apart; the description sits right under the heading.
-   Source of this component's look. Contract: card.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: card.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0;
@@ -932,7 +932,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 }
 
 /* <ui-join>: controls in a row that overlap by the border; only the outer corners are round.
-   Source of this component's look. Contract: join.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: join.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-join { display: flex; min-width: 0; }

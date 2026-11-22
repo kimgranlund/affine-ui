@@ -1,5 +1,5 @@
 /* <ui-select>: the element is the select. A box with an optional icon, the chosen text and a chevron, and a list the author wrote that opens under it.
-   Source of this component's look. Contract: select.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: select.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* Three columns on one row: icon, nothing, chevron. The value part spans all three inside the border and pads its text
    clear of the icon and the chevron; the icon comes first in the markup so the value paints over it. */

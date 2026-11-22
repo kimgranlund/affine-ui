@@ -1,5 +1,5 @@
 /* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
-   Source of this component's look. Contract: number.manifest.ts. Reaches the page through kit/kit.css, which is generated.
+   Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css. */
 
 @layer kit {

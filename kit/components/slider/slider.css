@@ -1,5 +1,5 @@
 /* <ui-slider>: a thick track that breaks around a tall pill thumb, both drawn by the element.
-   Source of this component's look. Contract: slider.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: slider.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* --pn is the value as a share of the range; slider.js keeps it on the element. The thumb's centre is at tw/2 + share × (100% − tw). */
 @layer kit {

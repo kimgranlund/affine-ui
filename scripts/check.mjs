@@ -3,7 +3,7 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, tokenFile, kitCss, cssFiles, jigHtml, jigComponentIds } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, tokenFile, cssFiles, jigHtml, jigComponentIds } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const fails = [];
@@ -154,9 +154,28 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
   check(!problems.length, 'package.json exports and sideEffects name only files that exist, exports has ./core/* and ./components/*, and sideEffects matches every define file and no class file', problems.join('; '));
 }
 
+// Each page links the CSS of every ui-* tag it uses, once, each base's file before its component's own: the cascade is the link order.
+{
+  const pages = [['kit/test/index.html', null], ['kit/test/parse.html', ['kit/test/parse.html']], ['demo/index.html', ['demo/index.html', 'demo/demo.js']]];
+  const problems = [];
+  for (const [page, sources] of pages) {
+    const html = await read(page);
+    const dir = page.slice(0, page.lastIndexOf('/'));
+    const linked = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map((m) => new URL(m[1], `http://x/${dir}/`).pathname.slice(1)).filter((p) => p.startsWith('kit/components/')).map((p) => p.slice('kit/components/'.length));
+    const text = sources ? (await Promise.all(sources.map((s) => read(s)))).join('\n') : null;
+    const used = list.filter((c) => !text || new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(text));
+    for (const c of used) {
+      const files = cssFiles(c);
+      for (const f of files) if (!linked.includes(f)) problems.push(`${page} uses ${c.tag} and does not link ${f}`);
+      for (const f of files.slice(0, -1)) if (linked.includes(f) && linked.indexOf(f) > linked.indexOf(files.at(-1))) problems.push(`${page} links ${f} after ${files.at(-1)}`);
+    }
+    for (const f of new Set(linked)) if (linked.indexOf(f) !== linked.lastIndexOf(f)) problems.push(`${page} links ${f} twice`);
+  }
+  check(!problems.length, 'each page links the CSS of every ui-* tag it uses, base first', problems.join('; '));
+}
+
 // ---- generated files are current ----
 section('generated');
-check((await read('kit/kit.css').catch(() => '')) === await kitCss(), 'kit/kit.css is current', 'run `npm run build`');
 try { check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(), 'jig/dist/jig.html is current', 'run `npm run build`'); } catch (error) { check(false, 'jig/dist/jig.html builds', error.message); }
 {
   const have = new Set(await jigComponentIds());

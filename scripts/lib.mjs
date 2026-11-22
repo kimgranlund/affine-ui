@@ -104,8 +104,6 @@ export async function componentCss(ids) {
   return out;
 }
 
-/** kit/kit.css: every component's stylesheet. */
-export async function kitCss() { return componentCss((await components()).map((c) => c.id)); }
 
 /** The component ids whose define file jig/kit.js imports, one whole `import '../kit/components/<id>/<id>.define.js';` line each (a comment does not count). */
 export async function jigComponentIds() {

@@ -1,5 +1,5 @@
 /* <ui-button>: H tall; text two margins from an edge, an icon box one.
-   Source of this component's look. Contract: button.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: button.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* CSS cannot see a text node, so the button never learns which child is at an edge: it pads the text edge on
    both sides, and every icon directly in it pulls in by one margin on each side of its box. The gap is the

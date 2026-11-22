@@ -1,5 +1,5 @@
 /* What <ui-checkbox> and <ui-switch> share: a row of a mark and the label the author wrote, one slot tall.
-   Not a component: kit/kit.css takes it once, before the two. */
+   Not a component: a page links it once, before the two; see kit/CLAUDE.md. */
 @layer kit {
   :is(ui-checkbox, ui-switch) { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--gutter); min-height: var(--slot);
     cursor: pointer; border-radius: var(--nested-radius); -webkit-user-select: none; user-select: none; }

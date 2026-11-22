@@ -1,5 +1,5 @@
 /* <ui-input>: a text control and its box: a button's anatomy, icon boxes one margin from the edge, text two.
-   Source of this component's look. Contract: input.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: input.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* What is written before the text part is at the start, what is written after it at the end. The box pads one
    margin; the text part adds a second where it meets an edge, and a text affix does the same on its outer side.

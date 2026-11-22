@@ -1,5 +1,5 @@
 /* <ui-stack>: a column or a row with one of the system's gaps.
-   Source of this component's look. Contract: stack.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: stack.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   ui-stack { display: flex; flex-direction: column; gap: var(--group-gap); min-width: 0; }

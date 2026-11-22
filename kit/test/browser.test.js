@@ -32,6 +32,8 @@ import { icons } from './icons.js';
 registerIcons(icons);
 setIconSource(null);
 const stage = document.getElementById('stage');
+/** The parent page's stylesheet links (tokens, then each component file), for a frame that should look like the page. */
+const pageSheets = () => [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
 const results = [];
 // A failed submit makes Firefox run its reporting step, and after it every real mouse press is lost (keys still arrive) until the control is blurred or typed into.
 // It is the browser's reporting step, not the event and not the focus. Cancelling `invalid` skips the step; the event still reaches every listener, so the kit's own handling of it is unchanged.
@@ -1533,7 +1535,7 @@ await test('ui-select: a list is capped by the room in a short viewport, and a b
   const css = (path) => new URL(path, import.meta.url).href;
   frame.style.cssText = 'width:600px;height:300px;border:0;display:block';
   const many = Array.from({ length: 12 }, (_, i) => `<ui-option value="v${i}">Option ${i}</ui-option>`).join('');
-  frame.srcdoc = `<!doctype html><link rel="stylesheet" href="${css('../../tokens/tokens.css')}"><link rel="stylesheet" href="${css('../kit.css')}"><body style="margin:0;font-size:14px"><div style="height:120px"></div><div style="width:300px"><ui-select id="s" aria-label="S"><div data-part="list">${many}</div></ui-select></div><div style="height:90px"></div><div style="width:300px"><ui-select id="t" aria-label="T"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option><ui-option value="c">C</ui-option></div></ui-select></div>`;
+  frame.srcdoc = `<!doctype html>${pageSheets()}<body style="margin:0;font-size:14px"><div style="height:120px"></div><div style="width:300px"><ui-select id="s" aria-label="S"><div data-part="list">${many}</div></ui-select></div><div style="height:90px"></div><div style="width:300px"><ui-select id="t" aria-label="T"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option><ui-option value="c">C</ui-option></div></ui-select></div>`;
   stage.append(frame);
   await new Promise((r) => frame.addEventListener('load', r, { once: true }));
   const win = frame.contentWindow, doc = frame.contentDocument;
@@ -1577,7 +1579,7 @@ await test('ui-select: options defined after the select are read as they will be
   const frame = document.createElement('iframe');
   const url = (path) => new URL(path, import.meta.url).href;
   frame.style.cssText = 'width:600px;height:300px;border:0;display:block';
-  frame.srcdoc = `<!doctype html><link rel="stylesheet" href="${url('../../tokens/tokens.css')}"><link rel="stylesheet" href="${url('../kit.css')}"><body style="font-size:14px"><form id="f"><ui-select id="a" name="a" aria-label="A"><div data-part="list"><ui-option value="x" disabled>X</ui-option><ui-option>Two</ui-option><ui-option id="late">Three</ui-option></div></ui-select></form>`;
+  frame.srcdoc = `<!doctype html>${pageSheets()}<body style="font-size:14px"><form id="f"><ui-select id="a" name="a" aria-label="A"><div data-part="list"><ui-option value="x" disabled>X</ui-option><ui-option>Two</ui-option><ui-option id="late">Three</ui-option></div></ui-select></form>`;
   stage.append(frame);
   await new Promise((r) => frame.addEventListener('load', r, { once: true }));
   const win = frame.contentWindow, doc = frame.contentDocument;
@@ -1657,7 +1659,7 @@ await test('tokens/fonts.css: the roles take Inter Tight and IBM Plex Mono, and 
   const link = (f) => `<link rel="stylesheet" href="${new URL('../../' + f, import.meta.url).href}">`;
   const frame = document.createElement('iframe');
   frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
-  frame.srcdoc = `<!doctype html>${link('tokens/tokens.css')}${link('kit/kit.css')}${link('tokens/fonts.css')}<body><h1 id="h" class="ty t-heading">H</h1><span id="k" class="ty t-kicker">K</span><ui-number><span data-part="text">1</span></ui-number>`;
+  frame.srcdoc = `<!doctype html>${pageSheets()}${link('tokens/fonts.css')}<body><h1 id="h" class="ty t-heading">H</h1><span id="k" class="ty t-kicker">K</span><ui-number><span data-part="text">1</span></ui-number>`;
   stage.append(frame);
   await new Promise((r) => frame.addEventListener('load', r, { once: true }));
   try {

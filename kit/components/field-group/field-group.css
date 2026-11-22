@@ -1,5 +1,5 @@
 /* <ui-field-group>: a rule, a kicker title, and its fields one group gap apart.
-   Source of this component's look. Contract: field-group.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+   Source of this component's look. Contract: field-group.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* The label layout a group hands to its fields is in field/field.css. */
 @layer kit {
