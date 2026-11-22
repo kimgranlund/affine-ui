@@ -15,7 +15,7 @@
  * Keys: Right and Up one step more, Left and Down one less, Page Up and Page Down ten steps, Home and End the ends.
  * A press anywhere jumps the thumb there and captures the pointer; input fires on each change while moving, and
  * change once on release, only if the value differs from the last one committed (or at once for a key). A cancelled pointer
- * (pointercancel: the browser took the touch for a scroll) puts the value back to the last one committed and fires nothing; a
+ * (pointercancel: the browser took the touch for a scroll) puts the value back to the last one committed, fires one input for it if the press fired any, and no change; a
  * lost pointer capture ends the drag like a release. The element sets touch-action: pan-y. A press takes
  * focus from the browser, not from a script call: a script focus() after a pointer press would draw the focus ring.
  */
@@ -100,6 +100,8 @@ export class UISlider extends UIFormElement {
     void track;
     // `before` is the value last committed while a drag is held ('' when none is): the press, or a key during the drag.
     let before = '';
+    // `heard` is true when a pointer move or press fired input since the press: a cancel then owes the listeners the restored value.
+    let heard = false;
     this.effect(() => tabStop(this, this.isDisabled));
     this.effect(() => {
       const { min, max } = this.#range, value = Number(this.value);
@@ -129,7 +131,7 @@ export class UISlider extends UIFormElement {
       if (box.width === 0) return; // hidden, or not laid out: there is no track to read a position from
       const share = box.width > width ? (event.clientX - box.left - width / 2) / (box.width - width) : 0;
       const { min, max } = this.#range;
-      this.#set(min + Math.min(1, Math.max(0, share)) * (max - min));
+      if (this.#set(min + Math.min(1, Math.max(0, share)) * (max - min))) heard = true;
     };
     const release = () => {
       if (before === '') return;
@@ -137,16 +139,21 @@ export class UISlider extends UIFormElement {
       before = '';
       if (moved) this.dispatchEvent(new Event('change', { bubbles: true }));
     };
-    // A cancelled pointer (the browser took a touch for a scroll) changed nothing: back to the last committed value, no event.
+    // A cancelled pointer (the browser took a touch for a scroll) changed nothing: back to the last committed value, with one
+    // input for the restored value if the press fired any (so the last input heard is the value), and no change.
     const cancel = () => {
       if (before === '') return;
-      const was = before;
+      const was = before, told = heard;
       before = '';
-      if (this.value !== was) this.value = was;
+      heard = false;
+      if (this.value === was) return;
+      this.value = was;
+      if (told) this.dispatchEvent(new Event('input', { bubbles: true }));
     };
     this.listen(this, 'pointerdown', (/** @type {PointerEvent} */ event) => {
       if (this.isDisabled || event.button !== 0 || !event.isPrimary) return;
       before = this.value;
+      heard = false;
       try { this.setPointerCapture(event.pointerId); } catch { /* a pointer that has gone */ }
       follow(event);
     });

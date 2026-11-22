@@ -1861,8 +1861,8 @@ await test('ui-slider: the drag ends when the primary button is released, whatev
   eq([a.value, log.length], [String(at(x(60))), 3], 'the real button is still down for those moves, and no further input or change fires');
 });
 
-await test('ui-slider: a cancelled pointer (a touch taken for a scroll) puts the value back and fires nothing, for every pointer type', async () => {
-  const { a, log, y, x } = await sliderRig();
+await test('ui-slider: a cancelled pointer (a touch taken for a scroll) puts the value back, tells input listeners, and fires no change, for every pointer type', async () => {
+  const { a, log, y, x, at } = await sliderRig();
   const send = (type, init) => a.dispatchEvent(new PointerEvent(type, { pointerId: 77, isPrimary: true, bubbles: true, clientY: y, ...init }));
   send('pointerdown', { pointerType: 'touch', button: 0, buttons: 1, clientX: x(30) });
   send('pointerup', { pointerType: 'touch', button: 0, clientX: x(30) });
@@ -1874,10 +1874,18 @@ await test('ui-slider: a cancelled pointer (a touch taken for a scroll) puts the
     send('pointerdown', { pointerType, button: 0, buttons: 1, clientX: x(30) });
     eq([a.value !== '50', log.some((l) => l.startsWith('change'))], [true, false], pointerType + ': the press moved it and change waits');
     send('pointercancel', { pointerType });
-    eq([a.value, log.some((l) => l.startsWith('change'))], ['50', false], pointerType + ': cancelled, the value is back and no change fired');
+    const lastInput = () => log.filter((l) => l.startsWith('input')).pop();
+    eq([a.value, log.some((l) => l.startsWith('change')), lastInput()], ['50', false, 'input:50'], pointerType + ': cancelled, the value is back, the last input heard carries it, and no change fired');
+    const seen = log.length;
     send('pointerup', { pointerType });
-    eq(log.some((l) => l.startsWith('change')), false, pointerType + ': nothing more fires');
+    eq([log.length, log.some((l) => l.startsWith('change'))], [seen, false], pointerType + ': nothing more fires');
   }
+  // A press that fired no input (the value was already there) and is cancelled fires nothing.
+  log.length = 0;
+  a.value = String(at(x(30)));
+  send('pointerdown', { pointerType: 'touch', button: 0, buttons: 1, clientX: x(30) });
+  send('pointercancel', { pointerType: 'touch' });
+  eq([log, a.value], [[], String(at(x(30)))], 'a press that moved nothing, cancelled: no event');
 });
 
 await test('ui-slider: a drag whose capture is released by script commits change once; a release after it adds none', async () => {
@@ -1903,6 +1911,16 @@ await test('ui-slider: a drag whose capture is released by script commits change
   await soon();
   await drive([{ up: [x(60), y] }]);
   eq(log, [], 'a press where the thumb is, then a lost capture: no event');
+});
+
+await test('ui-slider: a press, a hide and a release commit one change for the value that moved before', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  await drive([{ down: [x(60), y] }]);
+  a.hidden = true;
+  await settled();
+  await drive([{ up: [x(60), y] }]);
+  a.hidden = false;
+  eq([a.value, log], [String(at(x(60))), ['input:' + at(x(60)), 'change:' + at(x(60))]], 'hidden before the release: the release still commits the change');
 });
 
 await test('ui-slider: a slider hidden mid-drag keeps its value on the next move', async () => {
