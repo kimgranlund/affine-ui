@@ -1,0 +1,162 @@
+// The rendering cases for one component, as a page module: what to mount, how to put it in a state, and how to measure it.
+// Used by docs/loops/token-blocks/paint.mjs, which renders two trees with it and compares them. The module reads nothing from a tree
+// (it imports nothing), so the same file serves both; a page passes in what the tree provides.
+//
+//   cases(manifest)                      the cases of one component: its example, each boolean on and each enum value, each crossed
+//                                        with the states that apply to it (STATES below). No cross product of two props.
+//   apply(case, root, { drive, host })   puts the root in the case's state with trusted keys (never the mouse: WebKit's screen-lock gap),
+//                                        then checks the state is there, and throws when a driver did not produce it. `drive` is the
+//                                        suite page's `window.drive(steps)`.
+//   snapshot(host)                       every element under the host: its box relative to the host and every computed longhand
+//                                        (custom properties left out), and the same for each ::before and ::after that generates a box.
+//   standIns(manifests)                  extra, beside the three: { name: pathData } for every icon name in a manifest example, to hand
+//                                        to the tree's own registerIcons, so glyphs exist with setIconSource(null).
+
+const kebab = (n) => n.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+const attrOf = (p) => (typeof p.attribute === 'string' ? p.attribute : kebab(p.name));
+
+/** States a driver can produce, by component id. A disabled root is crossed only with the states that need no interaction (see allowed). */
+const STATES = {
+  button: ['pressed', 'focus-visible'],
+  field: ['invalid'],
+  input: ['user-invalid', 'focus-visible'],
+  number: ['user-invalid', 'focus-visible'],
+  textarea: ['user-invalid', 'focus-visible'],
+  select: ['open', 'user-invalid', 'focus-visible'],
+  option: ['open', 'active', 'selected'],
+  slider: ['focus-visible'],
+  checkbox: ['focus-visible'],
+  switch: ['focus-visible'],
+  'radio-group': ['focus-visible'],
+};
+/** Components that are only seen in a state: an option is not drawn until its list is open. */
+const ALWAYS_IN_A_STATE = new Set(['option']);
+const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'active', 'selected']);
+
+const optionList = (example, first) => (first
+  ? `${example}<ui-option value="us">United States</ui-option>`
+  : `<ui-option value="us">United States</ui-option>${example}`);
+
+export function cases(manifest) {
+  const flag = (p) => ({ [attrOf(p)]: '' });
+  const variants = [
+    { label: 'default', attrs: {} },
+    ...manifest.props.filter((p) => p.type === 'boolean' && p.attribute !== false).map((p) => ({ label: attrOf(p), attrs: flag(p) })),
+    ...manifest.props.filter((p) => p.type === 'enum' && p.attribute !== false).flatMap((p) => (p.values || []).map((v) => ({ label: `${attrOf(p)}=${v}`, attrs: { [attrOf(p)]: v } }))),
+  ];
+  const own = STATES[manifest.id] ?? [];
+  const out = [];
+  for (const v of variants) {
+    const disabled = 'disabled' in v.attrs;
+    const readonly = 'readonly' in v.attrs;
+    const states = ALWAYS_IN_A_STATE.has(manifest.id) ? [] : [null];
+    for (const s of own) {
+      if (disabled && (manifest.id === 'option' ? s !== 'open' : NEEDS_INTERACTION.has(s))) continue;
+      if (readonly && s === 'user-invalid') continue; // a read-only control is never invalid
+      states.push(s);
+    }
+    for (const s of states) {
+      const c = { id: manifest.id, tag: manifest.tag, name: s ? `${v.label} · ${s}` : v.label, attrs: v.attrs, state: s, html: manifest.example, root: manifest.tag };
+      if (manifest.id === 'option') {
+        // The option sits in an opened select. The first option is the chosen one; the root is the second, except for `selected`.
+        c.html = `<ui-select aria-label="Region"><div data-part="list">${optionList(manifest.example, s === 'selected')}</div></ui-select>`;
+        c.root = 'ui-option[value="eu"]';
+      }
+      out.push(c);
+    }
+  }
+  return out;
+}
+
+const later = async (host) => {
+  await Promise.all([...host.querySelectorAll('*')].map((e) => e.settled));
+  for (let n = 0; n < 3; n++) await new Promise((r) => setTimeout(r, 0)); // not rAF: WebKit runs none in a frame that is off screen
+};
+
+/** Moves focus to the host's first tab stop with the Tab key, from a span before it, so the browser calls it :focus-visible. */
+async function tab(host, drive) {
+  const before = host.ownerDocument.createElement('span');
+  before.tabIndex = 0;
+  before.dataset.paint = '';
+  host.before(before);
+  before.focus();
+  await drive([{ press: 'Tab' }]);
+  await later(host);
+}
+
+/** The root in a form that has run a failed submit, `invalid` cancelled (the suite's way: no bubble, no focus move). */
+async function failSubmit(host, root, clear) {
+  const doc = host.ownerDocument;
+  const form = doc.createElement('form');
+  form.addEventListener('invalid', (e) => e.preventDefault(), true);
+  root.before(form);
+  form.append(root);
+  await later(host);
+  if (clear) { root.required = true; root.value = ''; }
+  await later(host);
+  form.requestSubmit();
+  await later(host);
+}
+
+const drivers = {
+  pressed: async (c, root) => { root.setAttribute('aria-pressed', 'true'); },
+  'user-invalid': (c, root, host) => failSubmit(host, root, true),
+  invalid: (c, root, host) => failSubmit(host, root, false),
+  open: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }]); },
+  active: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }, { press: 'ArrowDown' }]); },
+  selected: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }]); },
+  'focus-visible': async (c, root, host, drive) => { await tab(host, drive); },
+};
+
+/** What each state says about itself. Independent of the drivers: a driver that does nothing fails here. */
+const claims = {
+  pressed: (root) => root.matches('[aria-pressed="true"]'),
+  'user-invalid': (root) => root.matches(':state(user-invalid)'),
+  invalid: (root) => root.matches(':state(invalid)'),
+  open: (root) => root.matches(':state(open)') && !!root.querySelector('[data-part="list"]:popover-open'),
+  active: (root) => root.matches(':state(active)'),
+  selected: (root) => root.matches(':state(selected)'),
+  'focus-visible': (root) => { const f = root.ownerDocument.querySelector(':focus-visible'); return !!f && f !== root.ownerDocument.body && !f.hasAttribute('data-paint'); },
+};
+
+export async function apply(c, root, { drive, host = root.parentElement }) {
+  if (c.state === 'open' && c.id === 'option') root = root.closest('ui-select');
+  if (c.state) {
+    await drivers[c.state]?.(c, root, host, drive);
+    await later(host);
+  }
+  if (c.state) {
+    if (!claims[c.state]?.(root)) throw new Error(`the ${c.state} driver did not produce the state on ${c.name} (${c.tag})`);
+  }
+}
+
+/** Every longhand of a computed style, values only, in the order of `names`. */
+const valuesOf = (st, names) => names.map((n) => st.getPropertyValue(n));
+
+export function snapshot(host) {
+  const doc = host.ownerDocument, win = doc.defaultView;
+  const o = host.getBoundingClientRect();
+  // Transitions and animations are finished first, so a value is the one the element rests at, not one a frame along the way.
+  host.getBoundingClientRect();
+  for (const a of doc.getAnimations()) { try { a.finish(); } catch { /* an infinite animation has no end */ } }
+  const names = [];
+  const probe = win.getComputedStyle(host);
+  for (let i = 0; i < probe.length; i++) if (!probe[i].startsWith('--')) names.push(probe[i]);
+  const items = [...host.querySelectorAll('*')].map((el, i) => {
+    const r = el.getBoundingClientRect();
+    const item = { at: `<${el.localName}>#${i}`, box: [r.left - o.left, r.top - o.top, r.width, r.height], values: valuesOf(win.getComputedStyle(el), names) };
+    for (const pseudo of ['::before', '::after']) {
+      const st = win.getComputedStyle(el, pseudo);
+      if (st.content !== 'none' && st.content !== 'normal') (item.pseudo ??= {})[pseudo] = valuesOf(st, names);
+    }
+    return item;
+  });
+  return { names, items };
+}
+
+/** A stand-in path for every icon name a manifest example uses (a plain square), so a glyph exists and has the same box in both trees. */
+export function standIns(manifests) {
+  const out = {};
+  for (const m of manifests) for (const [, name] of (m.example ?? '').matchAll(/<ui-icon\b[^>]*\bname="([^"]+)"/g)) out[name] = 'M32,32H224V224H32Z';
+  return out;
+}
