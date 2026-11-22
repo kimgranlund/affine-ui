@@ -186,8 +186,9 @@ for (const c of list) {
   if (!same(geometry, c.tokens)) problems.push('tokens: ' + diff(geometry, c.tokens));
   if (!same(colors, c.colors)) problems.push('colors: ' + diff(colors, c.colors));
   for (const m of (source + styles).matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
-  if (!c.properties?.length) for (const f of files) { const reads = [...new Set(varCalls(f.text).map((v) => v.name).filter(isTokenRead))]; if (reads.length) problems.push(`${f.file.split('/').pop()} reads tokens (${reads.join(', ')}) and the manifest lists no properties: list them`); }
-  problems.push(...propertyProblems(c, files.map((f) => f.text)));
+  if (!Array.isArray(c.properties)) problems.push('the manifest has no `properties` field: list the component\'s own properties, an empty list if its stylesheet reads no token');
+  else if (!c.properties.length) for (const f of files) { const reads = [...new Set(varCalls(f.text).map((v) => v.name).filter(isTokenRead))]; if (reads.length) problems.push(`${f.file.split('/').pop()} reads tokens (${reads.join(', ')}) and the manifest lists no properties: list them`); }
+  if (Array.isArray(c.properties)) problems.push(...propertyProblems(c, files.map((f) => f.text)));
   check(!problems.length, `kit/${c.id}: the manifest matches ${c.file} and ${c.css}`, problems.join('; '));
 }
 const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mjs')], { encoding: 'utf8' });
@@ -231,7 +232,8 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
   for (const dir of ['tokens', 'kit/core', 'kit/components', 'kit/recipes', 'kit/blocks', 'kit/shells']) files.push(...await walk(dir));
   files.push(...listed);
   const exportsMap = JSON.parse(await read('package.json')).exports ?? {};
-  const norm = (spec, base) => decodeURIComponent(new URL(spec, base).pathname).slice(1); // the real path: dots and doubled slashes settled
+  const decode = (path) => { try { return decodeURIComponent(path); } catch { return null; } }; // a bare % is not an escape: the path is not one file
+  const norm = (spec, base) => decode(new URL(spec, base).pathname)?.slice(1) ?? false; // the real path: dots and doubled slashes settled; false when it is malformed
   const resolve = (importer, spec) => {
     if (spec.startsWith('./') || spec.startsWith('../')) return norm(spec, `file:///${importer}`);
     if (spec.startsWith('/') && !spec.startsWith('//')) return norm(spec, 'file:///');
@@ -248,7 +250,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
   else {
     const plugin = { name: 'imports', setup(b) { b.onResolve({ filter: /.*/ }, (a) => { if (a.kind === 'entry-point') return undefined; seen.push([a.importer, a.path]); return { path: a.path, external: true }; }); } };
     try {
-      // verbatimModuleSyntax: a value import in a .ts file is kept even if unused, as Node keeps it; `import type` and `{ type X }` are dropped. Each entry has its own output name, so two files with one base name do not clash.
+      // verbatimModuleSyntax: a value import in a .ts file is kept even if unused, as Node keeps it; `import type` is dropped; `{ type X }` is kept, so it is read and checked like a value import. Each entry has its own output name, so two files with one base name do not clash.
       await es.build({ entryPoints: files.map((f, i) => ({ in: at(f), out: String(i) })), bundle: true, outdir: at('.layers-out'), write: false, logLevel: 'silent', plugins: [plugin], format: 'esm', tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } } });
     } catch (e) {
       const where = (e.errors ?? []).map((x) => `${x.location ? `${String(x.location.file).replace(root, '')}:${x.location.line}: ` : ''}${x.text}`);
@@ -258,6 +260,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
   for (const [abs, spec] of seen) {
     const importer = abs.slice(root.length).replaceAll('\\', '/');
     const target = resolve(importer, spec);
+    if (target === false) { problems.push(`${importer} imports ${spec}, which is not a path (a bare % is no escape)`); continue; }
     if (target === null) continue;
     const mine = rank(importer), theirs = rank(target);
     if (theirs === null) problems.push(`${importer} imports ${spec}, a file that is in no layer and not listed (${listed.join(', ')})`);

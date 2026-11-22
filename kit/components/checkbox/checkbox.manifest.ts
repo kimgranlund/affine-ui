@@ -32,7 +32,7 @@ export default defineComponent({
   colors: ["--color-accent", "--color-ink", "--color-on-accent", "--color-paper"],
   properties: [
     { name: "--checkbox-gap", default: "var(--gutter, 0.4375em)" },
-    { name: "--checkbox-min-height", default: "var(--slot, 1.5em)" },
+    { name: "--checkbox-min-height", default: "max(var(--slot, 1.5em), var(--checkbox-mark-size))" },
     { name: "--checkbox-radius", default: "var(--nested-radius, 0.1875em)" },
     { name: "--checkbox-focus-ring", default: "var(--focus-ring, 2px solid teal)" },
     { name: "--checkbox-mark-size", default: "var(--mark, 1.125em)" },

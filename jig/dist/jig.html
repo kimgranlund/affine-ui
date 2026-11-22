@@ -690,13 +690,13 @@ th .go { font-size: 0.84rem; color: var(--ink); }
    Source of this component's look. Contract: field.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* A field's layout is its own attribute, or with none the layout of the ui-field-group around it.
-   Inline: every label takes one column, four control heights wide (--field-label-width on any ancestor, or --field-label-column on the field, overrides it), so
+   Inline: every label takes one column, four control heights wide (--field-label-column, set on the field, overrides it), so
    controls line up, and starts at the field's own edge, under the group's title; an absent label still keeps the column. Hidden: the label is clipped, not removed, so it
    still names the control. */
 @layer kit {
   ui-field { --field-stack-gap: var(--field-gap, 0.4375em); --field-label-padding-inline: var(--text-edge, 1em); --field-label-font-size: var(--text-label, 0.875em); --field-label-line-height: var(--line-label, calc(22em / 14));
     --field-help-fg: var(--color-muted, dimgray); --field-label-inline-min-height: var(--control-height, calc(38em / 14)); --field-label-inline-fg: var(--color-muted, dimgray);
-    --field-label-column: var(--field-label-width, calc(4 * var(--control-height, 2.375em)));
+    --field-label-column: calc(4 * var(--control-height, 2.375em));
     display: flex; flex-direction: column; gap: var(--field-stack-gap); min-width: 0; }
   ui-field[hidden], ui-field > [hidden] { display: none !important; }
   ui-field > :is([data-part="label"], [data-part="help"]) { padding-inline: var(--field-label-padding-inline); font-size: var(--field-label-font-size); line-height: var(--field-label-line-height); }
@@ -914,7 +914,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 @layer kit {
   ui-checkbox {
     --checkbox-gap: var(--gutter, 0.4375em);
-    --checkbox-min-height: var(--slot, 1.5em);
+    --checkbox-min-height: max(var(--slot, 1.5em), var(--checkbox-mark-size));
     --checkbox-radius: var(--nested-radius, 0.1875em);
     --checkbox-focus-ring: var(--focus-ring, 2px solid teal);
     --checkbox-mark-size: var(--mark, 1.125em);
@@ -941,7 +941,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 @layer kit {
   ui-switch {
     --switch-gap: var(--gutter, 0.4375em);
-    --switch-min-height: var(--slot, 1.5em);
+    --switch-min-height: max(var(--slot, 1.5em), var(--switch-track-height));
     --switch-radius: var(--nested-radius, 0.1875em);
     --switch-focus-ring: var(--focus-ring, 2px solid teal);
     --switch-track-width: var(--switch-width, 2em);
@@ -980,7 +980,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 @layer kit {
   ui-radio {
     --radio-gap: var(--gutter, 0.4375em);
-    --radio-min-height: var(--slot, 1.5em);
+    --radio-min-height: max(var(--slot, 1.5em), var(--radio-mark-size));
     --radio-radius: var(--nested-radius, 0.1875em);
     --radio-focus-ring: var(--focus-ring, 2px solid teal);
     --radio-mark-size: var(--mark, 1.125em);

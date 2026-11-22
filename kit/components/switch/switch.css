@@ -4,7 +4,7 @@
 @layer kit {
   ui-switch {
     --switch-gap: var(--gutter, 0.4375em);
-    --switch-min-height: var(--slot, 1.5em);
+    --switch-min-height: max(var(--slot, 1.5em), var(--switch-track-height));
     --switch-radius: var(--nested-radius, 0.1875em);
     --switch-focus-ring: var(--focus-ring, 2px solid teal);
     --switch-track-width: var(--switch-width, 2em);

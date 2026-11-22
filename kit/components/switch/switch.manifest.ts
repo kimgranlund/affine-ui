@@ -32,7 +32,7 @@ export default defineComponent({
   colors: ["--color-accent", "--color-bench", "--color-track"],
   properties: [
     { name: "--switch-gap", default: "var(--gutter, 0.4375em)" },
-    { name: "--switch-min-height", default: "var(--slot, 1.5em)" },
+    { name: "--switch-min-height", default: "max(var(--slot, 1.5em), var(--switch-track-height))" },
     { name: "--switch-radius", default: "var(--nested-radius, 0.1875em)" },
     { name: "--switch-focus-ring", default: "var(--focus-ring, 2px solid teal)" },
     { name: "--switch-track-width", default: "var(--switch-width, 2em)" },
