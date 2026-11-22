@@ -45,7 +45,7 @@ export default defineComponent({
     "Inline does not fall back to stacked in a narrow container.",
     "Hidden: the label is clipped, not removed, so it still names the control. Give the control a placeholder or a leading icon. Suited to short, familiar forms.",
     "The label's for: written only when the label has none, and changed only while it still holds the value the field wrote, so it follows the current control; a for the author wrote is never touched, wherever it points. A control the field gave an aria-labelledby loses it when the field names another.",
-    "A field waits once per connection for each element that is not defined yet, so an element whose upgrade failed does not keep it looking again; it names the control that worked.",
+    "A field waits once per connection for each element that is not defined yet, so an element whose upgrade failed does not keep it looking again; it names the control that worked. `settled` does not wait for an element that is not defined yet.",
     "It never replaces an aria-label, aria-labelledby or aria-describedby the author wrote.",
   ],
 });

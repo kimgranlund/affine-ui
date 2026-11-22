@@ -28,8 +28,11 @@
  *   disconnected()              after the element left the document and everything below was stopped.
  * Everything started through this.effect(), this.listen(), this.provide() or this.consume() stops by itself
  * on disconnect. Nothing needs to be undone by hand.
+ *
+ * `await el.settled` resolves, to undefined, once the effects, the observers' deliveries and the holds the element
+ * knows of (hold(promise), for a component) are done; see the getter. It never waits for the network.
  */
-import { signal, computed, effect, scope, untracked, settled } from './signals.js';
+import { signal, computed, effect, scope, untracked, settled, scheduled } from './signals.js';
 import { render } from './html.js';
 import { provide, consume } from './context.js';
 
@@ -136,6 +139,12 @@ export class UIElement extends HTMLElement {
   /** @type {(() => void) | null} */
   #unrender = null;
   #reflecting = false;
+  /** @type {Promise<undefined> | null} The period of `settled` that is pending. */
+  #period = null;
+  /** @type {Set<Promise<unknown>>} Promises `settled` also waits for; cleared on disconnect. */
+  #holds = new Set();
+  /** @type {(() => void) | null} Ends the pending period: called on disconnect. */
+  #wake = null;
 
   constructor() {
     super();
@@ -246,6 +255,8 @@ export class UIElement extends HTMLElement {
       this.#abort?.abort();
       this.#unrender?.();
       this.#scope = this.#abort = this.#unrender = null;
+      this.#holds.clear();
+      this.#wake?.();
       this.disconnected();
     });
   }
@@ -314,8 +325,49 @@ export class UIElement extends HTMLElement {
     if (on) states.add(name); else states.delete(name);
   }
 
-  /** Resolves once every pending effect and render has run. */
+  /** Resolves once every pending effect and render has run, and nothing else: no observer, no hold. */
   get updated() { return settled(); }
+
+  /**
+   * Resolves, to undefined, when what the element is waiting for is done: the effect flush, then one more microtask so that the
+   * observer deliveries queued by then run first, again while a flush is scheduled or a hold is open. One promise per pending
+   * period: the same object until it resolves, a new one after. With nothing pending it resolves after the next microtask.
+   * A disconnected element is settled at once, and a period ends when the element leaves. It never waits for the network.
+   * @returns {Promise<undefined>}
+   */
+  get settled() {
+    if (!this.isConnected) return Promise.resolve(undefined);
+    if (this.#period) return this.#period;
+    /** @type {Promise<undefined>} */
+    const period = (this.#period = (async () => {
+      try {
+        const gone = new Promise((done) => { this.#wake = () => done(undefined); });
+        do {
+          await Promise.race([Promise.allSettled([...this.#holds]), gone]);
+          await settled();
+          await undefined;
+        } while (this.isConnected && (scheduled() || this.#holds.size));
+      } finally {
+        this.#wake = null;
+        if (this.#period === period) this.#period = null;
+      }
+      return undefined;
+    })());
+    return period;
+  }
+
+  /**
+   * For a component: `settled` also waits for this promise, whether it resolves or rejects. Holds clear on disconnect. The release
+   * holds the element weakly, so a promise that outlives a removed element does not keep it.
+   * @param {Promise<unknown>} promise
+   */
+  hold(promise) {
+    if (!this.#scope) return;
+    this.#holds.add(promise);
+    const ref = new WeakRef(this);
+    const release = () => { ref.deref()?.#holds.delete(promise); };
+    promise.then(release, release);
+  }
 
   /** @param {string} what */
   #need(what) {

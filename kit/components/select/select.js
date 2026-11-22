@@ -303,7 +303,12 @@ export class UISelect extends UIFormElement {
     if (!chevron.firstChild) chevron.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_UP_DOWN}"></path></svg>`;
     this.#settle();
     // Parsing done: a select whose options were still arriving makes its choice now.
-    if (document.readyState === 'loading') this.listen(document, 'readystatechange', () => this.#settle());
+    if (document.readyState === 'loading') {
+      // `settled` waits for the end of parsing as well: the hold ends when the listener has made the choice.
+      const parsed = Promise.withResolvers();
+      this.hold(parsed.promise);
+      this.listen(document, 'readystatechange', () => { this.#settle(); parsed.resolve(undefined); });
+    }
 
     this.provide(SelectContext, {
       selected: this.computed(() => this.selected),

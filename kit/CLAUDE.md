@@ -62,7 +62,7 @@ Rules:
 - **Properties.** A token is read only through a property, `--<id>[-<part>][-<state>]-<role>`, declared on the bare tag with its token and a fallback (`var(--field-gap, 0.4375em)`) and listed in the manifest's `properties`; a variant redefines it. Never a token's name; `--pn`, `--rows`, `--popup-*`, `--tw`, `--th`, `--at`, `--radius-start` and `--radius-end` keep theirs.
 - **Geometry.** An icon box is `--slot` square, one `--margin` from the outer edge; text sits two. A nested control is `--nested-height` tall. No `px` literal above 2.
 - **Lifecycle.** Start everything in `connected()` with `this.effect`, `this.listen`, `this.use`, `this.provide`, `this.consume`. They stop on disconnect; do not write teardown.
-- **Timing.** When a manifest says when something happens, name the mechanism ("when the observer delivers", "when the effect runs") and say what a disconnected element does. Observers and effects batch per microtask, the parser runs one between elements, and both stop on disconnect, so "in the same task" is false.
+- **Timing.** A manifest states a moment as "settled when `settled` resolves"; tests `await el.settled`. It waits for effects and observers, never for the network or an undefined element; a disconnected element is settled at once. Deferred work is a promise: use `async` and `await`, except `field.js`'s weak-reference callback.
 - **Forms.** A custom control overrides `formValue()`, `problem()` and `restore()`, and fires `commit(this)`. Its own handlers check `isDisabled`: the browser does not stop a custom element's input when disabled.
 - **Accessibility.** `static role` puts the role on the element; `tabStop()` and `press` give it a tab stop and keys. Never overwrite an `aria-label` or `tabindex` the author wrote.
 
