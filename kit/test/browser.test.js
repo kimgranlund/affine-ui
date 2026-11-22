@@ -1143,6 +1143,23 @@ await test('ui-select: the value model, as a table: one chosen option, which cha
   eq(bad, [], 'every row');
 });
 
+await test('ui-select: a select taken out of the document makes its choice when the value attribute changes, and a data-part="value" above it hides nothing', async () => {
+  const f = await form(`<ui-select name="s" aria-label="S" value="b"><div data-part="list">${['a', 'b', 'c'].map((v) => `<ui-option value="${v}">${v.toUpperCase()}</ui-option>`).join('')}</div></ui-select>`);
+  const s = f.querySelector('ui-select'), list = s.querySelector('[data-part="list"]');
+  s.remove(); await soon();
+  s.setAttribute('value', 'zzz'); await soon();
+  list.prepend(Object.assign(document.createElement('ui-option'), { value: 'n', textContent: 'N' })); await soon();
+  eq(s.value, 'a', 'out of the document: the attribute chose the first enabled option, and an option prepended a task later moves nothing');
+  list.querySelector('ui-option').disabled = true; await soon();
+  eq(s.value, 'a', 'and nor does disabling it');
+  f.append(s); await soon();
+  eq([s.value, s.querySelector(':scope > [data-part="value"]').textContent, data(f).s], ['a', 'A', 'a'], 'after connecting again');
+  // An ancestor marked data-part="value" does not make the select ignore its own mutations.
+  const outer = document.createElement('div'); outer.dataset.part = 'value'; f.append(outer); outer.append(s); await soon();
+  s.querySelector('ui-option[value=c]').remove(); s.querySelector('ui-option[value=a]').remove(); await soon();
+  eq([s.value, s.querySelector(':scope > [data-part="value"]').textContent, data(f).s], ['b', 'B', 'b'], 'under a data-part="value" ancestor: the chosen option left, the first enabled one is chosen and shown');
+});
+
 await test('ui-select: markup parsed after the kit is defined (the bundle as a classic script in head) waits for its later options', async () => {
   const frame = document.createElement('iframe');
   frame.src = new URL('./parse.html', import.meta.url).href;

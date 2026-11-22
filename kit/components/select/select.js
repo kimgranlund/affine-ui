@@ -13,8 +13,8 @@
  * changes only at these moments. When the select first has options (at connect, or when they arrive for a select that had none; options
  * added in one task are settled together): the first option whose value is the value attribute (`defaultValue`), else none with a
  * placeholder, else the first enabled option. A pick: the picked option. A write: the first option with that value, else none with a
- * placeholder, else the first enabled option. A form reset, or a change of the value attribute's text (it takes effect at once, so a write or pick after it in the same task wins; the
- * same text again is no change): as for the first options, against the list as it is when that task's changes are settled. While the document is being parsed the first options wait until parsing is done, the value read
+ * placeholder, else the first enabled option. A form reset (made at once), or a change of the value attribute's text (it takes effect at once, so a write or pick after it in the same task wins; the
+ * same text again is no change): as for the first options, against the list as it is then for a reset or a select out of the document, else when the observer delivers (before the next microtask: list changes made synchronously after the attribute are seen with it). While the document is being parsed the first options wait until parsing is done, the value read
  * live against the options so far, and the next four sentences hold only from then. The chosen option leaving the list (or its own value changing): none with a placeholder, else the first enabled option
  * as the list is then. At no other moment: an option added, or enabled or disabled, changes nothing, and an option that appears later with
  * the value of the attribute or of an earlier write does not take the value over. With no options, a written value or the attribute is
@@ -81,6 +81,8 @@ export class UISelect extends UIFormElement {
   #active = signal(/** @type {HTMLElement | null} */ (null));
   /** Bumped when an option is added, removed, relabelled, disabled or given a value. */
   #tick = signal(0);
+  /** Whether the select has been connected once: before that its value reads live. */
+  #seen = false;
   #typed = '';
   #timer = 0;
   /** The list this select has showing, null while it shows none. @type {HTMLElement | null} */
@@ -164,8 +166,9 @@ export class UISelect extends UIFormElement {
 
   /**
    * A change of the value attribute's text (not setting it to the text it has) takes effect at once: the choice is open again, so a write
-   * or pick made after it in the same task wins. Until the task's changes are settled (a microtask, by the observer below) the value reads
-   * live against the list as it is; so the choice is made against the list as it is then, whatever order the task wrote the two in.
+   * or pick made after it in the same task wins. In the document, the choice is made when the observer below delivers (the next microtask
+   * checkpoint) and until then the value reads live, so list changes made synchronously after the attribute are seen with it, and
+   * whatever order the two were written in. Out of the document (after it was connected once) it is made at once; before the first connect it reads live.
    * @param {string} attribute @param {string | null} before @param {string | null} text
    */
   attributeChangedCallback(attribute, before, text) {
@@ -173,6 +176,8 @@ export class UISelect extends UIFormElement {
     if (attribute !== 'value' || before === text) return;
     this.#written.value = null;
     this.#choice.value = undefined;
+    // The observer below is stopped while the select is out of the document: one that has been connected makes the choice now.
+    if (this.#seen && !this.isConnected) this.#settle();
   }
 
   /** The option the value names, or null. Reactive. @returns {HTMLElement | null} */
@@ -289,6 +294,7 @@ export class UISelect extends UIFormElement {
   }
 
   connected() {
+    this.#seen = true;
     const self = /** @type {any} */ (this);
     const valuePart = /** @type {HTMLElement} */ (this.ensurePart('value'));
     const chevron = /** @type {HTMLElement} */ (this.ensurePart('chevron'));
@@ -357,7 +363,12 @@ export class UISelect extends UIFormElement {
     // it is read from its attributes and text before and after (#valueOf), and an upgrade that gives it a value or disabled
     // property writes the attribute, which is a mutation seen here.
     const observer = new MutationObserver((records) => {
-      const own = (/** @type {Node} */ node) => { const el = node.nodeType === 1 ? /** @type {Element} */ (node) : node.parentElement; return !!el?.closest('[data-part="value"], [data-part="chevron"]'); };
+      const own = (/** @type {Node} */ node) => {
+        for (let el = node.nodeType === 1 ? /** @type {Element | null} */ (node) : node.parentElement; el && el !== this; el = el.parentElement) {
+          if (el.matches('[data-part="value"], [data-part="chevron"]')) return true;
+        }
+        return false;
+      };
       if (records.some((r) => !own(r.target))) { this.#settle(); this.#tick.value++; }
     });
     observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled'] });
