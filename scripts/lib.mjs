@@ -83,7 +83,7 @@ export async function kitBundle() {
 }
 
 /** The stylesheets one component brings, in order: what its base shares, then its own. */
-export const cssFiles = (c) => [...(c.base === 'UIToggleElement' ? ['toggle/toggle.css'] : []), `${c.id}/${c.css}`];
+export const cssFiles = (c) => [...(c.base === 'UIToggleElement' ? ['toggle/toggle.css'] : c.base === 'UITextElement' ? ['text/text.css'] : []), `${c.id}/${c.css}`];
 
 /** kit/kit.css: every component's stylesheet, in registry order, each file once. */
 export async function kitCss() {

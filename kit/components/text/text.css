@@ -1,0 +1,11 @@
+/* The text part of a single-line text control (UITextElement): what every such element shares. Colours and
+   geometry belong to each element's own stylesheet, so this file reads no token.
+   Source of this look. Reaches the page through kit/kit.css, which is generated. */
+
+/* white-space keeps spaces as typed (the browser would insert a no-break space otherwise). The part scrolls
+   inside its box to keep the caret in view; hidden overflow draws no scrollbar and still scrolls. */
+@layer kit {
+  ui-input > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0; overflow: hidden; white-space: pre;
+    background: transparent; color: inherit; font: inherit; cursor: text; }
+  ui-input:state(empty) > [data-part="text"]::before { content: attr(data-placeholder); pointer-events: none; }
+}

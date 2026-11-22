@@ -336,7 +336,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       </span>
       <span class="cl" id="cl-bands">Bands</span>
       <span class="wide"><ui-button id="c-bands" aria-pressed="false">Show margins &amp; gutters</ui-button></span>
-      <label for="c-label">Label</label><span class="wide"><ui-input><input data-part="input" id="c-label" value="Alerts" aria-label="Label" autocomplete="off"></ui-input></span>
+      <label for="c-label">Label</label><span class="wide"><ui-input id="c-label" value="Alerts" aria-label="Label"></ui-input></span>
       <label for="c-zoom">Zoom</label><ui-slider><input data-part="input" type="range" id="c-zoom" min="2" max="8" step="0.5" value="5" aria-label="Zoom"></ui-slider><output id="o-zoom" for="c-zoom"></output>
     </div>
   </div>
@@ -538,9 +538,9 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     var name = Object.keys(ICONS).filter(function (k) { return ICONS[k] === path; })[0];
     return '<ui-icon name="' + name + '" size="' + size + '"></ui-icon>';
   }
-  /* A ui-input: what comes before the native input, the input the page writes, and what comes after it. */
+  /* A ui-input: what comes before the text, the text part (written here only when something follows it, else the element makes it), and what comes after. */
   function field(id, type, label, attrs, start, end) {
-    return '<ui-input id="' + id + '">' + (start || "") + '<input data-part="input" type="' + type + '" aria-label="' + label + '" autocomplete="off"' + (attrs ? " " + attrs : "") + ">" + (end || "") + "</ui-input>";
+    return '<ui-input id="' + id + '" type="' + type + '" aria-label="' + label + '"' + (attrs ? " " + attrs : "") + ">" + (start || "") + (end ? '<span data-part="text"></span>' + end : "") + "</ui-input>";
   }
 
   /* ---- the canvas: the host's own markup, built once ---- */
@@ -1025,12 +1025,12 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     var k = { label: d.label, hint: d.formula + " · pin to override", min: d.min, max: d.max, step: 1 };
     orow = row($("derived"), "o" + d.target.replace(/^--/, "-"), k, false);
     reason = document.createElement("ui-input"); reason.className = "reason"; reason.hidden = true;
-    reason.innerHTML = '<input data-part="input" placeholder="Why this one differs" aria-label="Reason for the ' + d.label + ' override">';
+    reason.setAttribute("placeholder", "Why this one differs"); reason.setAttribute("aria-label", "Reason for the " + d.label + " override");
     orow.el.appendChild(reason);
     spin(orow, k, function () { return overrides[d.target] ? overrides[d.target].to : deriveWith(values)[d.target]; },
       function (v) { remember(); overrides[d.target] = { to: v, at: at(), reason: overrides[d.target] ? overrides[d.target].reason : "" }; update(); });
     orow.reset.addEventListener("click", function () { remember(); delete overrides[d.target]; update(); orow.input.focus(); });
-    reason.addEventListener("input", function () { if (overrides[d.target]) { overrides[d.target].reason = reason.input.value; refreshJson(); } });
+    reason.addEventListener("input", function () { if (overrides[d.target]) { overrides[d.target].reason = reason.value; refreshJson(); } });
     orow.target = d.target;
   });
 
@@ -1137,7 +1137,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     $("type-tier").className = "tierwrap scope tier-" + ctx.tier;
     ["product", "content", "brand"].forEach(function (id) { $("tier-fig-" + id).hidden = id !== ctx.tier; });
     $("c-zoom").value = ctx.zoom; $("o-zoom").textContent = ctx.zoom + "×"; fill($("c-zoom"));
-    if ($("c-label").value !== ctx.label && document.activeElement !== $("c-label")) $("c-label").value = ctx.label;
+    if ($("c-label").value !== ctx.label && !$("c-label").contains(document.activeElement)) $("c-label").value = ctx.label;
     pressed("c-lead", ctx.leading); pressed("c-trail", ctx.trailing);
     var LL = lines(showBase ? base : values);
     $("show-base").setAttribute("aria-pressed", String(showBase));
@@ -1157,7 +1157,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       var o = pinned[d.target];
       show(orow.input, o ? o.to : snap.dv[d.target]); orow.was.hidden = !o; reason.hidden = !o;
       orow.text.textContent = o ? "formula " + o.from + ", pinned " + o.to : "";
-      var why = o ? overrides[d.target].reason : ""; if (reason.input.value !== why) reason.input.value = why;
+      var why = o ? overrides[d.target].reason : ""; if (reason.value !== why) reason.value = why;
     });
 
     /* canvas */

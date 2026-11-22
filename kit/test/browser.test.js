@@ -157,27 +157,82 @@ await test('context: a consumer finds its provider at any depth, follows changes
 });
 
 // ---- UIFormElement and the components ----
+// Trusted keys and pointer: check.mjs exposes window.drive; a synthetic event is not trusted and fires no beforeinput in some engines.
+const drive = (steps) => (window.drive ? window.drive(steps) : Promise.reject(new Error('needs trusted input: run it through npm run check')));
 const form = async (inner) => mount(`<form>${inner}</form>`);
 const data = (f) => Object.fromEntries(new FormData(f));
 const key = (el, k, o) => { el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o })); el.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true, ...o })); };
 const color = (value) => { const probe = stage.appendChild(document.createElement('i')); probe.style.color = value; const c = getComputedStyle(probe).color; probe.remove(); return c; };
 
-await test('ui-input: the author\'s native input is the control; the box follows its state and moves the focus to it', async () => {
-  const f = await form('<fieldset><ui-input><input data-part="input" name="email" type="email" required value="a@b.co"></ui-input></fieldset>');
-  const box = f.querySelector('ui-input'), inner = f.querySelector('input');
-  eq([data(f), f.checkValidity(), box.input === inner, box.firstElementChild === inner, box.children.length], [{ email: 'a@b.co' }, true, true, true, 1], 'first: the input is where the author put it, and nothing was added');
-  inner.value = 'nope';
-  eq([data(f), inner.validity.typeMismatch, f.checkValidity(), getComputedStyle(box).borderTopColor === color('var(--color-edge)')], [{ email: 'nope' }, true, false, true], 'an invalid value, not yet shown');
+await test('ui-input: the element is the form control and the text part its textbox; the box follows its state and a press focuses the text', async () => {
+  const f = await form('<fieldset><ui-input name="email" type="email" required value="a@b.co" aria-label="Email"></ui-input></fieldset>');
+  await settled();
+  const box = f.querySelector('ui-input'), part = box.querySelector(':scope > [data-part="text"]');
+  eq([data(f), f.checkValidity(), box.children.length, box.lastElementChild === part, part.getAttribute('role'), part.getAttribute('aria-label'), part.textContent, box.querySelector('input, textarea, select'), box.internals.role], [{ email: 'a@b.co' }, true, 1, true, 'textbox', 'Email', 'a@b.co', null, null], 'first: one text part at the end, the textbox, named from the element, and no native control');
+  box.value = 'nope';
+  await settled();
+  eq([data(f), box.validity.typeMismatch, f.checkValidity(), getComputedStyle(box).borderTopColor === color('var(--color-edge)'), part.textContent], [{ email: 'nope' }, true, false, true, 'nope'], 'an invalid value, not yet shown');
   f.requestSubmit();
-  eq([inner.matches(':user-invalid'), getComputedStyle(box).borderTopColor === color('var(--color-bad)')], [true, true], 'shown after a failed submit');
+  await settled();
+  eq([box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-bad)'), part.getAttribute('aria-invalid')], [true, true, 'true'], 'shown after a failed submit');
   f.reset();
-  eq([inner.value, inner.matches(':user-invalid'), getComputedStyle(box).borderTopColor === color('var(--color-edge)')], ['a@b.co', false, true], 'reset');
-  inner.blur();
-  eq(document.activeElement === inner, false, 'the input starts unfocused: the failed submit had focused it');
+  await settled();
+  eq([box.value, box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-edge)'), part.getAttribute('aria-invalid')], ['a@b.co', false, true, null], 'reset');
+  part.blur();
+  eq(document.activeElement === part, false, 'the text starts unfocused: the failed submit had focused it');
   box.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-  eq(document.activeElement === inner, true, 'a press on the box focuses the input');
+  eq(document.activeElement === part, true, 'a press on the box focuses the text');
+  part.blur();
+  const press = box.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  eq([press, document.activeElement === part], [false, true], 'the press is taken over, so the browser does not move the focus off again');
   f.querySelector('fieldset').disabled = true;
-  eq([inner.matches(':disabled'), getComputedStyle(box).opacity, data(f)], [true, '0.45', {}], 'fieldset disabled');
+  await settled();
+  eq([box.matches(':state(disabled)'), getComputedStyle(box).opacity, data(f), part.getAttribute('contenteditable'), part.tabIndex], [true, '0.45', {}, 'false', -1], 'fieldset disabled');
+});
+
+await test('ui-input: types: typeMismatch, pattern and the inputmode each type sets; an author\'s inputmode wins', async () => {
+  const f = await form('<ui-input id="e" type="email" name="e" value="x"></ui-input><ui-input id="u" type="url" name="u" value="nope"></ui-input><ui-input id="t" type="tel" name="t"></ui-input><ui-input id="s" type="search" name="s"></ui-input><ui-input id="p" name="p" pattern="[a-z]{3}" value="ab"></ui-input><ui-input id="m" type="email" inputmode="text" name="m"></ui-input>');
+  await soon();
+  const q = (id) => f.querySelector(id), part = (id) => q(id).querySelector(':scope > [data-part="text"]');
+  const modes = ['#e', '#u', '#t', '#s', '#p', '#m'].map((id) => part(id).getAttribute('inputmode'));
+  eq(modes, ['email', 'url', 'tel', 'search', null, 'text'], 'the inputmode each type sets, and the author\'s own');
+  eq(['#e', '#u', '#t', '#s', '#p', '#m'].map((id) => part(id).getAttribute('spellcheck')), ['false', 'false', 'false', null, null, 'false'], 'spell checking is off where a native input has it off');
+  eq([q('#e').validity.typeMismatch, q('#u').validity.typeMismatch, q('#p').validity.patternMismatch, q('#t').validity.valid, q('#m').validity.valid], [true, true, true, true, true], 'mismatches, and an empty value is fine');
+  q('#e').value = 'a@b.co'; q('#u').value = 'https://example.com/a'; q('#p').value = 'abc';
+  eq([q('#e').validity.valid, q('#u').validity.valid, q('#p').validity.valid], [true, true, true], 'valid values');
+  q('#p').value = 'abcd';
+  eq([q('#p').validity.patternMismatch, q('#p').validationMessage.length > 0], [true, true], 'the pattern must match the whole value');
+  q('#e').value = 'a@b'; q('#e').type = 'text';
+  await soon();
+  eq([q('#e').validity.valid, part('#e').getAttribute('inputmode'), part('#e').getAttribute('spellcheck'), q('#e').hasAttribute('inputmode')], [true, null, null, false], 'a type changed later: no more mismatch, no more hint, and the element carries no attribute for it');
+  q('#m').removeAttribute('inputmode');
+  await soon();
+  eq(part('#m').getAttribute('inputmode'), 'email', 'when the author\'s inputmode goes, the type\'s returns');
+});
+
+await test('ui-input: long text scrolls to keep the caret in the box', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;width:200px"><ui-input id="a" aria-label="long"></ui-input></div>');
+  await settled();
+  const box = row.querySelector('#a'), part = box.querySelector(':scope > [data-part="text"]');
+  eq([part.scrollLeft, box.getBoundingClientRect().width, part.scrollWidth <= part.clientWidth], [0, 200, true], 'first: empty, nothing to scroll, the box is the width it was given');
+  box.focus();
+  await drive([{ type: 'abcdefghij'.repeat(8) }]);
+  eq([box.value.length, part.scrollLeft > 0, box.getBoundingClientRect().width, part.scrollWidth > part.clientWidth], [80, true, 200, true], 'the text scrolls inside the box; the box does not grow');
+});
+
+await test('ui-input: a trailing kbd and a nested button sit after an author-written text part', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;width:300px"><ui-input id="a" placeholder="Search"><ui-icon name="user"></ui-icon><span data-part="text"></span><kbd id="k">⌘S</kbd></ui-input><ui-input id="b" value="x"><span data-part="text"></span><ui-button size="sm" id="n">Copy</ui-button></ui-input><ui-input id="c"><span id="aff">http://</span></ui-input></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const q = (sel) => row.querySelector(sel), r2 = (v) => Math.round(v * 100) / 100, rect = (el) => el.getBoundingClientRect();
+  const a = q('#a'), b = q('#b'), c = q('#c');
+  const part = (box) => box.querySelector(':scope > [data-part="text"]');
+  eq([[...a.children].map((el) => el.localName), [...b.children].map((el) => el.localName), [...c.children].map((el) => el.localName), a.querySelectorAll('[data-created]').length, b.querySelectorAll('[data-created]').length], [['ui-icon', 'span', 'kbd'], ['span', 'ui-button'], ['span', 'span'], 0, 0], 'the author\'s part stays where it was written; a missing one is created at the end');
+  eq([rect(part(a)).right <= rect(q('#k')).left, rect(q('#k')).height, r2(rect(a).right - rect(q('#k')).right), part(a).getAttribute('role'), a.querySelectorAll('[data-part="text"]').length], [true, 20, 5, 'textbox', 1], 'a key hint after the text: nested height, one margin from the end');
+  const shown = (box) => getComputedStyle(part(box), '::before');
+  eq([shown(a).content, shown(a).color === color('var(--color-muted)'), shown(b).content], ['"Search"', true, 'none'], 'the placeholder is drawn, muted, while empty, and not once there is a value');
+  const n = q('#n');
+  eq([rect(n).height, r2(rect(n).top - rect(b).top), r2(rect(b).bottom - rect(n).bottom), r2(rect(b).right - rect(n).right), r2(rect(part(b)).left - rect(b).left + px(part(b), 'paddingLeft'))], [20, 5, 5, 5, 10], 'a nested button is one margin from top, bottom and end; the text keeps two margins at the start');
+  eq([r2(rect(part(c)).left - rect(b).left) > 0, r2(rect(q('#aff')).left - rect(c).left + px(q('#aff'), 'paddingLeft')), part(c).getAttribute('role')], [true, 10, 'textbox'], 'a leading affix sits two margins in, and the created part follows it');
 });
 
 await test('ui-select: the author\'s native select is the control; the box follows its state, and the placeholder is muted', async () => {
@@ -255,11 +310,16 @@ await test('ui-radio-group: radios find the group by context, one tab stop, arro
 });
 
 await test('ui-field: names and describes its control, and shows the control\'s error in place of the help text', async () => {
-  const f = await form('<ui-field label="Work email" help="Used to sign in."><ui-input><input data-part="input" name="email" type="email" required></ui-input></ui-field><ui-field label="Terms" id="terms"><ui-checkbox name="ok" required>I agree</ui-checkbox></ui-field>');
+  const f = await form('<ui-field label="Work email" help="Used to sign in."><ui-input name="email" type="email" required></ui-input></ui-field><ui-field label="Terms" id="terms"><ui-checkbox name="ok" required>I agree</ui-checkbox></ui-field>');
   await soon();
-  const field = f.querySelector('ui-field'), inner = f.querySelector('input');
+  const field = f.querySelector('ui-field'), inner = f.querySelector('ui-input'), part = inner.querySelector('[data-part="text"]');
   const label = field.querySelector('[data-part="label"]'), help = field.querySelector('[data-part="help"]');
   eq([label.localName, label.textContent, inner.labels[0] === label, inner.getAttribute('aria-describedby') === help.id, help.textContent, field.matches(':state(invalid)')], ['label', 'Work email', true, true, 'Used to sign in.', false], 'first');
+  eq([part.getAttribute('aria-labelledby') === label.id, part.getAttribute('aria-describedby') === help.id, label.htmlFor === inner.id, inner.id.length > 0], [true, true, true, true], 'the name and the help reach the text part, which is what is announced');
+  eq(document.activeElement === part, false, 'the text starts unfocused');
+  label.click();
+  eq(document.activeElement === part, true, 'a click on the label focuses the text part');
+  part.blur();
   eq([field.firstElementChild === label, field.lastElementChild === help, field.children[1].localName, field.shadowRoot], [true, true, 'ui-input', null], 'its parts sit around what the author wrote');
   const terms = f.querySelector('#terms'), box = terms.querySelector('ui-checkbox');
   eq([box.getAttribute('aria-labelledby') === terms.querySelector('[data-part="label"]').id, terms.querySelector('[data-part="help"]')], [true, null], 'a custom control is named by aria-labelledby; no help, no part');
@@ -293,7 +353,7 @@ await test('ui-field: names a form-associated control as it names a native one, 
 });
 
 await test('ui-field inline: labels sit beside controls, which line up whatever the label, and actions line up with them', async () => {
-  const f = await form('<div class="scope" style="font-size:14px;width:400px"><ui-field-group layout="inline"><ui-field label="Env" id="a"><ui-input><input data-part="input" name="a"></ui-input></ui-field><ui-field label="A much longer environment label that has to wrap" id="b"><ui-input><input data-part="input" name="b"></ui-input></ui-field><ui-field id="c"><div id="acts"><ui-button>Go</ui-button></div></ui-field></ui-field-group></div>');
+  const f = await form('<div class="scope" style="font-size:14px;width:400px"><ui-field-group layout="inline"><ui-field label="Env" id="a"><ui-input name="a"></ui-input></ui-field><ui-field label="A much longer environment label that has to wrap" id="b"><ui-input name="b"></ui-input></ui-field><ui-field id="c"><div id="acts"><ui-button>Go</ui-button></div></ui-field></ui-field-group></div>');
   await soon(); await new Promise((r) => requestAnimationFrame(r));
   const box = (id, sel) => f.querySelector(id).querySelector(sel).getBoundingClientRect();
   const a = box('#a', 'ui-input'), b = box('#b', 'ui-input'), acts = box('#c', '#acts');
@@ -312,7 +372,7 @@ await test('ui-field inline: labels sit beside controls, which line up whatever 
 });
 
 await test('ui-field-group: a named group whose layout reaches its fields; a field\'s own layout wins', async () => {
-  const f = await form('<ui-field-group heading="Sign in" layout="inline"><ui-field label="User" id="a"><ui-input><input data-part="input" name="u"></ui-input></ui-field><ui-field label="Pass" layout="stacked" id="b"><ui-input><input data-part="input" name="p"></ui-input></ui-field></ui-field-group><ui-field-group id="bare"><ui-field label="Loose" id="c"><ui-input><input data-part="input" name="l"></ui-input></ui-field></ui-field-group><ui-field label="Alone" id="d"><ui-input><input data-part="input" name="x"></ui-input></ui-field>');
+  const f = await form('<ui-field-group heading="Sign in" layout="inline"><ui-field label="User" id="a"><ui-input name="u"></ui-input></ui-field><ui-field label="Pass" layout="stacked" id="b"><ui-input name="p"></ui-input></ui-field></ui-field-group><ui-field-group id="bare"><ui-field label="Loose" id="c"><ui-input name="l"></ui-input></ui-field></ui-field-group><ui-field label="Alone" id="d"><ui-input name="x"></ui-input></ui-field>');
   await soon();
   const group = f.querySelector('ui-field-group'), bare = f.querySelector('#bare');
   const shows = (id) => { const field = f.querySelector(id), label = getComputedStyle(field.querySelector('[data-part="label"]')); return getComputedStyle(field).display === 'grid' ? 'inline' : label.position === 'absolute' ? 'hidden' : 'stacked'; };
@@ -325,7 +385,7 @@ await test('ui-field-group: a named group whose layout reaches its fields; a fie
   group.layout = 'hidden';
   await settled();
   eq([shows('#a'), shows('#b')], ['hidden', 'stacked'], 'the group changed');
-  const a = f.querySelector('#a'), label = a.querySelector('[data-part="label"]'), inner = a.querySelector('input');
+  const a = f.querySelector('#a'), label = a.querySelector('[data-part="label"]'), inner = a.querySelector('ui-input');
   eq([label.getBoundingClientRect().width <= 1, inner.labels[0] === label, getComputedStyle(label).display !== 'none'], [true, true, true], 'hidden: the label is clipped, and still names the control');
   a.layout = 'inline';
   await settled();
@@ -336,9 +396,9 @@ await test('ui-field-group: a named group whose layout reaches its fields; a fie
 });
 
 await test('ui-button: the element is the button; it submits and resets its form, and a disabled one is silent', async () => {
-  const f = await form('<ui-input><input data-part="input" name="q" value="x"></ui-input><ui-button type="submit" variant="primary">Go</ui-button><ui-button type="reset">Clear</ui-button>');
+  const f = await form('<ui-input name="q" value="x"></ui-input><ui-button type="submit" variant="primary">Go</ui-button><ui-button type="reset">Clear</ui-button>');
   let submits = 0, by = null; f.addEventListener('submit', (e) => { e.preventDefault(); submits++; by = e.submitter; });
-  const [go, clear] = f.querySelectorAll('ui-button'), q = f.querySelector('input');
+  const [go, clear] = f.querySelectorAll('ui-button'), q = f.querySelector('ui-input');
   const part = go.querySelector('button[data-part="submit"]');
   eq([go.internals.role, go.tabIndex, go.firstChild.textContent, part.type, part.hidden, getComputedStyle(part).display, clear.querySelector('button'), go.shadowRoot], ['button', 0, 'Go', 'submit', true, 'none', null, null], 'a button by role, with a hidden native submit part only while it submits');
   go.click();
@@ -393,7 +453,7 @@ await test('ui-number: arrows step the author\'s input inside min and max, a hos
 });
 
 await test('ui-join, nested controls and a toggle button', async () => {
-  const el = await mount('<div class="scope" style="font-size:14px;width:400px"><ui-join><ui-input id="a"><input data-part="input" value="x"><ui-button size="sm" id="n">Copy</ui-button></ui-input><ui-button id="b" aria-pressed="true">Invite</ui-button></ui-join><ui-textarea id="t"><textarea data-part="input">hi</textarea></ui-textarea><ui-button id="plain">Plain</ui-button></div>');
+  const el = await mount('<div class="scope" style="font-size:14px;width:400px"><ui-join><ui-input id="a" value="x"><span data-part="text"></span><ui-button size="sm" id="n">Copy</ui-button></ui-input><ui-button id="b" aria-pressed="true">Invite</ui-button></ui-join><ui-textarea id="t"><textarea data-part="input">hi</textarea></ui-textarea><ui-button id="plain">Plain</ui-button></div>');
   await settled(); await new Promise((r) => requestAnimationFrame(r));
   const a = el.querySelector('#a'), b = el.querySelector('#b'), n = el.querySelector('#n'), t = el.querySelector('#t');
   const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect(), nr = n.getBoundingClientRect();
@@ -405,7 +465,7 @@ await test('ui-join, nested controls and a toggle button', async () => {
 
 // ---- geometry: the components land on the system's numbers ----
 await test('geometry: at 14px a control is 30 tall with an 8px corner; text sits 10 from the edge, an icon box 5', async () => {
-  const row = await mount('<div class="scope" style="font-size:14px"><ui-button id="t">Save</ui-button><ui-button id="i"><ui-icon name="plus"></ui-icon>New</ui-button><ui-button id="e">Next<ui-icon name="plus"></ui-icon></ui-button><ui-button id="o" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button><ui-input id="n"><ui-icon name="user"></ui-icon><input data-part="input" placeholder="x"></ui-input><ui-input id="p"><input data-part="input" placeholder="x"></ui-input><ui-checkbox id="c">c</ui-checkbox><ui-card id="k" heading="h">body</ui-card></div>');
+  const row = await mount('<div class="scope" style="font-size:14px"><ui-button id="t">Save</ui-button><ui-button id="i"><ui-icon name="plus"></ui-icon>New</ui-button><ui-button id="e">Next<ui-icon name="plus"></ui-icon></ui-button><ui-button id="o" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button><ui-input id="n" placeholder="x"><ui-icon name="user"></ui-icon></ui-input><ui-input id="p" placeholder="x"></ui-input><ui-checkbox id="c">c</ui-checkbox><ui-card id="k" heading="h">body</ui-card></div>');
   await settled(); await new Promise((r) => requestAnimationFrame(r));
   const edge = (host, inner) => Math.round((inner.getBoundingClientRect().left - host.getBoundingClientRect().left) * 100) / 100;
   const endEdge = (host, inner) => Math.round((host.getBoundingClientRect().right - inner.getBoundingClientRect().right) * 100) / 100;
@@ -416,8 +476,9 @@ await test('geometry: at 14px a control is 30 tall with an 8px corner; text sits
   eq([edge(i, i.querySelector('ui-icon')), i.querySelector('ui-icon').getBoundingClientRect().width, textEdge(i)], [5, 20, 30], 'icon button: M, S, then M + S + G');
   eq([textEdge(e), endEdge(e, e.querySelector('ui-icon'))], [10, 5], 'a trailing icon: text two margins from the start, the icon box one from the end');
   eq([o.getBoundingClientRect().width, edge(o, o.querySelector('ui-icon'))], [30, 5], 'an icon alone makes a square');
-  eq([n.getBoundingClientRect().height, edge(n, n.querySelector('ui-icon')), edge(n, n.input)], [30, 5, 30], 'input with a leading icon');
-  eq([edge(p, p.input) + px(p.input, 'paddingLeft'), endEdge(p, p.input) + px(p.input, 'paddingRight')], [10, 10], 'input text sits two margins from each edge');
+  eq([n.getBoundingClientRect().height, edge(n, n.querySelector('ui-icon')), edge(n, n.querySelector('[data-part="text"]'))], [30, 5, 30], 'input with a leading icon');
+  const pt = p.querySelector('[data-part="text"]');
+  eq([edge(p, pt) + px(pt, 'paddingLeft'), endEdge(p, pt) + px(pt, 'paddingRight')], [10, 10], 'input text sits two margins from each edge');
   const mark = c.querySelector('[data-part="mark"]');
   eq([mark.getBoundingClientRect().width, mark.getBoundingClientRect().width + 2 * px(mark, 'marginLeft'), c.getBoundingClientRect().height], [16, 20, 20], 'mark F + 2 in a slot box');
   eq([px(k, 'paddingTop') + px(k, 'borderTopWidth'), px(k, 'borderTopLeftRadius'), k.firstElementChild.getAttribute('data-part')], [20, 13, 'heading'], 'card: padding S, radius r + M');
@@ -432,7 +493,7 @@ await test('geometry: at 14px a control is 30 tall with an 8px corner; text sits
 
 await test('geometry: ui-select at 14px and 22px: a control\'s box, text two margins in, a chevron one margin from the end, and the whole box opens the list', async () => {
   const opts = '<option value="a">Alpha</option><option value="b">Beta</option>';
-  const row = await mount(`<div class="scope" style="font-size:14px;width:400px"><ui-input id="n"><input data-part="input"></ui-input><ui-select id="s"><select data-part="input" aria-label="s">${opts}</select></ui-select><ui-select id="w"><ui-icon name="house"></ui-icon><select data-part="input" aria-label="w">${opts}</select></ui-select><ui-field-group layout="inline"><ui-field label="One" id="a"><ui-select><select data-part="input" name="a">${opts}</select></ui-select></ui-field><ui-field label="Two" id="b"><ui-input><input data-part="input" name="b"></ui-input></ui-field></ui-field-group></div><div class="scope" style="font-size:22px;width:400px"><ui-select id="big"><select data-part="input" aria-label="big">${opts}</select></ui-select></div>`);
+  const row = await mount(`<div class="scope" style="font-size:14px;width:400px"><ui-input id="n"></ui-input><ui-select id="s"><select data-part="input" aria-label="s">${opts}</select></ui-select><ui-select id="w"><ui-icon name="house"></ui-icon><select data-part="input" aria-label="w">${opts}</select></ui-select><ui-field-group layout="inline"><ui-field label="One" id="a"><ui-select><select data-part="input" name="a">${opts}</select></ui-select></ui-field><ui-field label="Two" id="b"><ui-input name="b"></ui-input></ui-field></ui-field-group></div><div class="scope" style="font-size:22px;width:400px"><ui-select id="big"><select data-part="input" aria-label="big">${opts}</select></ui-select></div>`);
   stage.scrollIntoView();
   await settled(); await new Promise((r) => requestAnimationFrame(r));
   const r2 = (v) => Math.round(v * 100) / 100;
@@ -495,8 +556,6 @@ await test('ui-icon: an unregistered name is loaded once from the icon source, a
   } finally { window.fetch = real; setIconSource(null); }
 });
 
-// Trusted keys and pointer: check.mjs exposes window.drive; a synthetic event is not trusted and fires no beforeinput in some engines.
-const drive = (steps) => (window.drive ? window.drive(steps) : Promise.reject(new Error('needs trusted input: run it through npm run check')));
 
 await test('harness: trusted keys and pointer reach the page', async () => {
   const el = await mount('<div><span id="t" contenteditable="plaintext-only" tabindex="0"></span><div id="p" style="position:relative;width:100px;height:100px"></div></div>');

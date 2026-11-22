@@ -44,6 +44,7 @@ const index = await read('kit/components/index.js');
 for (const c of list) {
   let source = await read('kit/components', c.id, c.file);
   if (c.base === 'UIToggleElement') source += await read('kit/components/toggle/toggle.js');
+  if (c.base === 'UITextElement') source += await read('kit/components/text/text.js');
   let styles = '';
   for (const file of cssFiles(c)) styles += await read('kit/components', file).catch(() => '');
   const used = [...new Set([...styles.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))];
@@ -133,6 +134,36 @@ section('entry files');
 }
 
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
+/** What a page's ui-input elements hold: native controls inside them, and what each exposes as an accessible tree.
+ *  One not on screen (a hidden tab, a hidden box) is copied into view and read there: ariaSnapshot() is empty for what is not rendered. */
+async function inputsOf(page) {
+  const found = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('ui-input')];
+    document.getElementById('probe-host')?.remove();
+    const host = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'probe-host' }));
+    host.style.cssText = 'position:fixed;left:0;top:0;width:300px;font-size:14px';
+    let copies = 0;
+    boxes.forEach((box, i) => {
+      const shown = box.checkVisibility({ visibilityProperty: true }) && !box.closest('[aria-hidden="true"]');
+      if (shown) { box.setAttribute('data-probe', String(i)); return; }
+      const copy = box.cloneNode(true);
+      copy.removeAttribute('id'); copy.removeAttribute('hidden'); copy.setAttribute('data-probe', String(i));
+      host.appendChild(copy); copies++;
+    });
+    return { n: boxes.length, copies, native: document.querySelectorAll('ui-input input, ui-input select, ui-input textarea').length };
+  });
+  await page.waitForTimeout(100);
+  const problems = [];
+  for (let i = 0; i < found.n; i++) {
+    const snapshot = (await page.locator(`ui-input[data-probe="${i}"]`).first().ariaSnapshot()).trim();
+    // An affix, a key hint or a nested button shows as text or a button beside it; the box must hold exactly one textbox, and it must be named.
+    const boxes = snapshot.split('\n').filter((line) => /^- textbox\b/.test(line));
+    if (boxes.length !== 1 || !/^- textbox "[^"]+"(?:: .*)?$/.test(boxes[0])) problems.push(`ui-input ${i}: ${JSON.stringify(snapshot)}`);
+  }
+  await page.evaluate(() => { document.getElementById('probe-host')?.remove(); document.querySelectorAll('ui-input[data-probe]').forEach((b) => b.removeAttribute('data-probe')); });
+  return { ...found, problems };
+}
+
 if (!process.argv.includes('--static')) {
   section('browser');
   let pw;
@@ -179,7 +210,7 @@ if (!process.argv.includes('--static')) {
       if (!ctor) return { id: c.id, problem: 'not defined' };
       const el = document.createElement(c.tag);
       const kebab = (n) => n.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase());
-      const attrs = [...ctor.observedAttributes].sort(), want = c.props.map((p) => kebab(p.name)).sort();
+      const attrs = [...ctor.observedAttributes].sort(), want = c.props.filter((p) => p.attribute !== false).map((p) => p.attribute || kebab(p.name)).sort();
       if (JSON.stringify(attrs) !== JSON.stringify(want)) return { id: c.id, problem: `props differ. class: ${attrs.join(', ')}. manifest: ${want.join(', ')}` };
       const off = c.props.filter((p) => !Object.is(el[p.name], p.default) && String(el[p.name]) !== String(p.default));
       return { id: c.id, problem: off.length ? 'defaults differ: ' + off.map((p) => `${p.name} is ${el[p.name]}, manifest says ${p.default}`).join('; ') : '' };
@@ -214,6 +245,7 @@ if (!process.argv.includes('--static')) {
     const bad = demo.selects.flatMap((s) => [!s.hasSelect && `${s.name}: no > select[data-part="input"]`, s.hasSelect && !s.named && `${s.name}: no label text, aria-label or aria-labelledby`, s.height !== s.want && `${s.name}: ${s.height}px tall, a control is ${s.want}px`].filter(Boolean));
     check(!bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, bad.join(' | '));
     await page.waitForFunction(() => [...document.querySelectorAll('ui-icon[name]')].every((i) => i.querySelector(':scope > svg[data-part="glyph"]')), null, { timeout: 5000 }).catch(() => {});
+    const demoInputs = await inputsOf(page);
     const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));
     const pinned = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@phosphor-icons\/core@\d+\.\d+\.\d+\/assets\/regular\/([a-z0-9-]+)\.svg$/;
     const wanted = [...new Set(icons.map((i) => i.name))], got = iconsAsked.map((u) => pinned.exec(u)?.[1] ?? u);
@@ -255,6 +287,10 @@ if (!process.argv.includes('--static')) {
       check(jig.clean && jig.sha, `${name}: the jig's change set is empty at load and its base hash is stamped`);
       check(changes.length === 1 && /^tokens\//.test(changes[0].home), `${name}: ArrowUp makes one change, and its home is a token file`, JSON.stringify(changes).slice(0, 200));
       check(refused, `${name}: the jig refuses a change set made against another base`);
+      const jigInputs = await inputsOf(page);
+      const n = demoInputs.n + jigInputs.n, native = demoInputs.native + jigInputs.native, copies = demoInputs.copies + jigInputs.copies;
+      check(n > 0 && native === 0, `${name}: no input, select or textarea inside ui-input on the demo or the jig (${n})`, n ? `${native} found: a ui-input is a text control of its own and wraps no native one` : 'no ui-input found on either page');
+      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input on the demo and the jig exposes one named textbox (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
       for (const [size, list] of Object.entries(jig.rules)) check(!list.length, `${name}: no jig rule fails at ${size}px text`, list.join(' | '));
