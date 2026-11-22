@@ -724,24 +724,35 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
 /* What is written before the text part is at the start, what is written after it at the end. The box pads one
    margin; the text part adds a second where it meets an edge, and a text affix does the same on its outer side.
-   The part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css. */
+   The part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css.
+   Each token is read through a property declared on the bare tag, with its value at 16px as the fallback (docs/model.md);
+   the kbd's fallbacks are over 14, its own font size. */
 @layer kit {
-  ui-input { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); min-width: 0; height: var(--control-height); padding-inline: var(--inset);
-    border: var(--border) solid var(--color-edge); background: var(--color-paper); color: var(--color-ink); cursor: text;
-    border-radius: var(--radius-start, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-end, var(--control-radius)) var(--radius-start, var(--control-radius)); }
+  ui-input {
+    --input-height: var(--control-height, 2.375em); --input-gap: var(--gutter, 0.4375em); --input-padding-inline: var(--inset, 0.375em);
+    --input-border-width: var(--border, 1px); --input-border-color: var(--color-edge, lightslategray); --input-radius: var(--control-radius, 0.625em);
+    --input-bg: var(--color-paper, whitesmoke); --input-fg: var(--color-ink, black); --input-focus-ring: var(--focus-ring, 2px solid teal);
+    --input-text-padding-inline: var(--margin, 0.4375em); --input-placeholder-fg: var(--color-muted, dimgray); --input-icon-fg: var(--color-muted, dimgray);
+    --input-switch-margin: calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2);
+    --input-kbd-height: var(--nested-height, calc(24em / 14)); --input-kbd-padding-inline: var(--margin, 0.5em); --input-kbd-border-color: var(--color-line, gainsboro);
+    --input-kbd-radius: var(--nested-radius, calc(3em / 14)); --input-kbd-bg: var(--color-bench, white); --input-kbd-fg: var(--color-muted, dimgray);
+    --input-kbd-font-size: var(--text-label, 0.875em);
+    box-sizing: border-box; display: flex; align-items: center; gap: var(--input-gap); min-width: 0; height: var(--input-height); padding-inline: var(--input-padding-inline);
+    border: var(--input-border-width) solid var(--input-border-color); background: var(--input-bg); color: var(--input-fg); cursor: text;
+    border-radius: var(--radius-start, var(--input-radius)) var(--radius-end, var(--input-radius)) var(--radius-end, var(--input-radius)) var(--radius-start, var(--input-radius)); }
   ui-input[hidden] { display: none !important; }
-  ui-input > [data-part="text"]:first-child { padding-inline-start: var(--margin); }
-  ui-input > [data-part="text"]:last-child { padding-inline-end: var(--margin); }
-  ui-input:state(empty) > [data-part="text"]::before { color: var(--color-muted); }
-  ui-input > ui-icon { color: var(--color-muted); }
+  ui-input > [data-part="text"]:first-child { padding-inline-start: var(--input-text-padding-inline); }
+  ui-input > [data-part="text"]:last-child { padding-inline-end: var(--input-text-padding-inline); }
+  ui-input:state(empty) > [data-part="text"]::before { color: var(--input-placeholder-fg); }
+  ui-input > ui-icon { color: var(--input-icon-fg); }
   ui-input > :is(span, kbd):not([data-part]) { white-space: nowrap; font-weight: 500; }
-  ui-input > span:not([data-part]):has(~ [data-part="text"]) { padding-inline-start: var(--margin); }
-  ui-input > [data-part="text"] ~ span:not([data-part]) { padding-inline-end: var(--margin); }
-  ui-input > kbd { box-sizing: border-box; display: inline-flex; align-items: center; height: var(--nested-height); padding-inline: var(--margin); border: var(--border) solid var(--color-line);
-    border-radius: var(--nested-radius); background: var(--color-bench); color: var(--color-muted); font: inherit; font-size: var(--text-label); }
-  ui-input > [data-part="text"] ~ ui-switch { margin-inline-end: calc((var(--slot) - var(--mark)) / 2); min-height: 0; }
-  ui-input:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-input:state(user-invalid) { border-color: var(--color-bad); }
+  ui-input > span:not([data-part]):has(~ [data-part="text"]) { padding-inline-start: var(--input-text-padding-inline); }
+  ui-input > [data-part="text"] ~ span:not([data-part]) { padding-inline-end: var(--input-text-padding-inline); }
+  ui-input > kbd { box-sizing: border-box; display: inline-flex; align-items: center; height: var(--input-kbd-height); padding-inline: var(--input-kbd-padding-inline); border: var(--input-border-width) solid var(--input-kbd-border-color);
+    border-radius: var(--input-kbd-radius); background: var(--input-kbd-bg); color: var(--input-kbd-fg); font: inherit; font-size: var(--input-kbd-font-size); }
+  ui-input > [data-part="text"] ~ ui-switch { margin-inline-end: var(--input-switch-margin); min-height: 0; }
+  ui-input:focus-within { outline: var(--input-focus-ring); outline-offset: 2px; }
+  ui-input:state(user-invalid) { --input-border-color: var(--color-bad, brown); }
   ui-input:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
@@ -790,19 +801,26 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
 /* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
    Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
-   The text part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css. */
+   The text part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css.
+   Each token is read through a property declared on the bare tag, with its value at 16px as the fallback (docs/model.md). */
 
 @layer kit {
-  ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); min-width: 0; height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
-    border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); color: var(--color-ink); cursor: text; }
+  ui-number {
+    --number-height: var(--control-height, 2.375em); --number-gap: var(--gutter, 0.4375em); --number-padding-inline: calc(var(--text-edge, 0.875em) - var(--border, 1px));
+    --number-icon-padding-start: var(--inset, 0.375em); --number-border-width: var(--border, 1px); --number-border-color: var(--color-edge, lightslategray);
+    --number-radius: var(--control-radius, 0.625em); --number-bg: var(--color-paper, whitesmoke); --number-fg: var(--color-ink, black);
+    --number-focus-ring: var(--focus-ring, 2px solid teal); --number-unit-font-size: var(--text-label, 0.875em); --number-unit-fg: var(--color-muted, dimgray);
+    --number-text-font: var(--font-mono, ui-monospace, Menlo, monospace); --number-placeholder-fg: var(--color-muted, dimgray); --number-icon-fg: var(--color-muted, dimgray);
+    box-sizing: border-box; display: flex; align-items: center; gap: var(--number-gap); min-width: 0; height: var(--number-height); padding-inline: var(--number-padding-inline);
+    border: var(--number-border-width) solid var(--number-border-color); border-radius: var(--number-radius); background: var(--number-bg); color: var(--number-fg); cursor: text; }
   ui-number[hidden], ui-number > [hidden] { display: none !important; }
-  ui-number:has(> ui-icon) { padding-inline-start: var(--inset); }
-  ui-number > ui-icon { color: var(--color-muted); }
-  ui-number > [data-part="unit"] { font-size: var(--text-label); color: var(--color-muted); white-space: nowrap; }
-  ui-number > [data-part="text"] { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; text-align: right; }
-  ui-number:state(empty) > [data-part="text"]::before { color: var(--color-muted); }
-  ui-number:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-number:state(user-invalid) { border-color: var(--color-bad); }
+  ui-number:has(> ui-icon) { padding-inline-start: var(--number-icon-padding-start); }
+  ui-number > ui-icon { color: var(--number-icon-fg); }
+  ui-number > [data-part="unit"] { font-size: var(--number-unit-font-size); color: var(--number-unit-fg); white-space: nowrap; }
+  ui-number > [data-part="text"] { font-family: var(--number-text-font); font-variant-numeric: tabular-nums; text-align: right; }
+  ui-number:state(empty) > [data-part="text"]::before { color: var(--number-placeholder-fg); }
+  ui-number:focus-within { outline: var(--number-focus-ring); outline-offset: 2px; }
+  ui-number:state(user-invalid) { --number-border-color: var(--color-bad, brown); }
   ui-number:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
@@ -810,20 +828,32 @@ th .go { font-size: 0.84rem; color: var(--ink); }
    Source of this component's look. Contract: textarea.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules (pre-wrap, the placeholder, no outline) are in ../text/text.css. */
 
-/* --line is one line of text (the body line, or one and a half label sizes for mono); --rows is written by the script.
+/* --textarea-line-height is one line of text (the body line, or one and a half label sizes for mono); --rows is written by the script.
    The box is at least two controls tall, and at least rows lines plus padding and border: two and five lines at text size 14, 60 and 110 tall.
-   The text part fills the box (see ../text/text.css), so the height comes from this formula alone. The padding sits on the text part and the border on the element, and so do the focus ring and the vertical resize. */
+   The text part fills the box (see ../text/text.css), so the height comes from this formula alone. The padding sits on the text part and the border on the element, and so do the focus ring and the vertical resize.
+   Each token is read through a property declared on the bare tag, with its value at 16px as the fallback (docs/model.md). The mono rule sets the
+   element's own font size, so it redefines the properties that carry an em over 14. The line height is not on an element that declares --F (tokens/CLAUDE.md). */
 @layer kit {
-  ui-textarea { --line: var(--line-body); box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; overflow: auto; resize: vertical;
-    min-height: max(calc(2 * var(--control-height)), calc(var(--rows, 2) * var(--line) + 2 * var(--inset) + 2 * var(--border)));
-    border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
-    background: var(--color-paper); color: var(--color-ink); line-height: var(--line); cursor: text; }
-  ui-textarea > [data-part="text"] { padding: var(--inset) calc(var(--text-edge) - var(--border)); }
+  ui-textarea {
+    --textarea-line-height: var(--line-body, 1.5em);
+    --textarea-min-height: max(calc(2 * var(--control-height, 2.375em)), calc(var(--rows, 2) * var(--textarea-line-height) + 2 * var(--inset, 0.375em) + 2 * var(--border, 1px)));
+    --textarea-border-width: var(--border, 1px); --textarea-border-color: var(--color-edge, lightslategray); --textarea-radius: var(--control-radius, 0.625em);
+    --textarea-bg: var(--color-paper, whitesmoke); --textarea-fg: var(--color-ink, black); --textarea-focus-ring: var(--focus-ring, 2px solid teal);
+    --textarea-text-padding: var(--inset, 0.375em) calc(var(--text-edge, 0.875em) - var(--border, 1px)); --textarea-placeholder-fg: var(--color-muted, dimgray);
+    --textarea-mono-font: var(--font-mono, ui-monospace, Menlo, monospace); --textarea-mono-font-size: var(--text-label, 0.875em);
+    box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; overflow: auto; resize: vertical;
+    min-height: var(--textarea-min-height);
+    border: var(--textarea-border-width) solid var(--textarea-border-color); border-radius: var(--textarea-radius);
+    background: var(--textarea-bg); color: var(--textarea-fg); line-height: var(--textarea-line-height); cursor: text; }
+  ui-textarea > [data-part="text"] { padding: var(--textarea-text-padding); }
   ui-textarea[hidden] { display: none !important; }
-  ui-textarea[mono] { --line: calc(1.5 * var(--text-label)); font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: var(--text-label); }
-  ui-textarea:state(empty) > [data-part="text"]::before { color: var(--color-muted); }
-  ui-textarea:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-textarea:state(user-invalid) { border-color: var(--color-bad); }
+  ui-textarea[mono] { --textarea-line-height: calc(1.5 * var(--text-label, 1em));
+    --textarea-min-height: max(calc(2 * var(--control-height, calc(38em / 14))), calc(var(--rows, 2) * var(--textarea-line-height) + 2 * var(--inset, calc(6em / 14)) + 2 * var(--border, 1px)));
+    --textarea-radius: var(--control-radius, calc(10em / 14)); --textarea-text-padding: var(--inset, calc(6em / 14)) calc(var(--text-edge, 1em) - var(--border, 1px));
+    font-family: var(--textarea-mono-font); font-size: var(--textarea-mono-font-size); }
+  ui-textarea:state(empty) > [data-part="text"]::before { color: var(--textarea-placeholder-fg); }
+  ui-textarea:focus-within { outline: var(--textarea-focus-ring); outline-offset: 2px; }
+  ui-textarea:state(user-invalid) { --textarea-border-color: var(--color-bad, brown); }
   ui-textarea:state(disabled) { opacity: 0.45; cursor: default; }
 }
 
