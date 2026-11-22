@@ -2048,6 +2048,21 @@ await test('ui-button: the element is the button; it submits and resets its form
   eq([submits, heard, go.tabIndex, go.internals.ariaDisabled, part.disabled], [3, 0, -1, 'true', true], 'disabled');
 });
 
+await test('ui-button: a public button name set on an ancestor, on the tag or inline reaches its own state only', async () => {
+  const gold = color('gold'), accent = color('var(--color-accent)'), tint = color('var(--color-tint)');
+  const bg = (el) => getComputedStyle(el).backgroundColor;
+  const row = '<ui-button id="d">Plain</ui-button><ui-button id="p" variant="primary">Main</ui-button><ui-button id="q" aria-pressed="true">Held</ui-button>';
+  const read = (root) => ['d', 'p', 'q'].map((id) => bg(root.querySelector('#' + id)));
+  let root = await mount(`<style>.toolbar { --button-bg: gold }</style><div class="toolbar">${row}</div>`);
+  eq(read(stage.querySelector('.toolbar')), [gold, accent, tint], 'an ancestor sets the default button, and a primary or pressed one keeps its own colour');
+  root = await mount(`<style>.toolbar { --button-primary-bg: gold }</style><div class="toolbar">${row}</div>`);
+  eq(read(stage.querySelector('.toolbar')), [color('var(--color-bench)'), gold, tint], 'an ancestor sets the primary alone');
+  await mount(`<style>ui-button { --button-bg: gold }</style><div>${row}</div>`);
+  eq(read(stage.querySelector('div')), [gold, accent, tint], 'a rule on the tag sets the default and leaves the others');
+  await mount(`<div>${row.replace(/<ui-button /g, '<ui-button style="--button-bg: gold" ')}</div>`);
+  eq(read(stage.querySelector('div')), [gold, accent, tint], 'inline sets the default and leaves the others');
+});
+
 await test('ui-slider: the element is the slider; keys step, snap and clamp; the form submits, resets and is disabled by a fieldset', async () => {
   const f = await form('<fieldset><ui-slider id="a" name="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider><ui-slider id="s" name="snap" min="0" max="10" step="3" value="4" aria-label="Snap"></ui-slider></fieldset>');
   const a = f.querySelector('#a'), s = f.querySelector('#s'), fieldset = f.querySelector('fieldset');
