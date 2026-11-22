@@ -5,8 +5,8 @@ Last updated 2026-11-22. Update this file at the end of a session: move finished
 ## In progress
 
 - **Loop:** the headless restructure (see "Decided on 2026-11-22, not built"). Branch `loop/headless-kit`, worktree `.claude/worktrees/loop-headless-kit`, from `main` at fc186a8. Base check: 536 passes, exit 0.
-- **Node:** plan (plan 1 of 2).
-- **Not agreed, ask before building on them:** an `await element.settled` rule, a dependency check from import paths, extra manifest fields.
+- **Node:** plan (plan 1 of 2), waiting on the user. The planner returned 15 questions and 21 steps; they are in `docs/headless-plan-questions.md` with the orchestrator's recommendations. Nothing is built. `main` was merged in at 0984b88 and the check is green (536).
+- **Decided, scope open:** `await el.settled` and the dependency check are decided (see below); whether this goal builds them is questions 1 and 2.
 
 ## Works, and is checked
 
