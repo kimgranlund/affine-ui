@@ -1651,6 +1651,23 @@ await test('tokens: each token file loads alone, at 16px: geometry, colour, moti
   eq(got, { geometry: '38px', colour: 'rgb(12, 111, 120)', motion: '0.12s', reset: ['24px', 'rgb(245, 245, 245)'] }, 'one file each');
 });
 
+await test('tokens/fonts.css: the roles take Inter Tight and IBM Plex Mono, and the pinned URL is asked once', async () => {
+  if (!window.fontsAsked) throw new Error('needs the check to answer Google Fonts: run it through npm run check');
+  const url = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap';
+  const link = (f) => `<link rel="stylesheet" href="${new URL('../../' + f, import.meta.url).href}">`;
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
+  frame.srcdoc = `<!doctype html>${link('tokens/tokens.css')}${link('kit/kit.css')}${link('tokens/fonts.css')}<body><h1 id="h" class="ty t-heading">H</h1><span id="k" class="ty t-kicker">K</span><ui-number><span data-part="text">1</span></ui-number>`;
+  stage.append(frame);
+  await new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  try {
+    const w = frame.contentWindow, d = frame.contentDocument;
+    const family = (el) => w.getComputedStyle(el).fontFamily.replaceAll('"', ''); // engines differ on quoting a name with a space
+    eq([family(d.getElementById('h')).startsWith('Inter Tight'), family(d.getElementById('k')).startsWith('IBM Plex Mono'), family(d.querySelector('ui-number > [data-part="text"]')).startsWith('IBM Plex Mono')], [true, true, true], 'heading, kicker, number text');
+    eq((await window.fontsAsked()).filter((u) => u === url).length, 1, 'the pinned URL asked once');
+  } finally { frame.remove(); }
+});
+
 await test('ui-checkbox and ui-switch: one base, click and keyboard, value only when on', async () => {
   const f = await form('<ui-checkbox name="updates" required>Email me</ui-checkbox><ui-switch name="public" value="yes" checked>Public</ui-switch>');
   const box = f.querySelector('ui-checkbox'), sw = f.querySelector('ui-switch');

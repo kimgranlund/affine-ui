@@ -19,12 +19,15 @@ export default defineTokens({
     { name: "--color-bad", default: "#a3341f", note: "fallback: brown" },
     { name: "--color-track", default: "#cfd7dd", note: "fallback: lightgray" },
     { name: "--font-body", default: "\"Inter\", \"Segoe UI\", system-ui, sans-serif" },
+    { name: "--font-display", default: "\"Inter\", \"Segoe UI\", system-ui, sans-serif", note: "equals --font-body until tokens/fonts.css is loaded" },
+    { name: "--font-mono", default: "ui-monospace, Menlo, monospace", note: "equals the fallback in number.css and textarea.css until tokens/fonts.css is loaded" },
     { name: "--focus-ring", default: "2px solid var(--color-accent)" },
   ],
   derived: [
   ],
   rules: [
     "The page base (font, background, colour, body line height) is in `tokens/reset.css`",
+    "`tokens/fonts.css` is the only file that sets the display and mono faces and wires type roles to them; a page that does not load it renders as before",
     "Every pair used for text meets WCAG AA in both schemes (not yet machine-checked)",
   ],
 });
