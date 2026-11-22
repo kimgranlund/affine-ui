@@ -172,6 +172,33 @@ if (!process.argv.includes('--static')) {
     for (const r of live) check(!r.problem, `${name}: ui-${r.id} props and defaults match its manifest`, r.problem);
     await page.close();
 
+    // the demo: loads clean, and every ui-select on it is named and one control tall
+    page = await context.newPage();
+    errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) errors.push(m.text()); });
+    await page.goto(`${base}/demo/`);
+    await page.waitForFunction(() => customElements.get('ui-field'), null, { timeout: 15000 }).catch(() => {});
+    const demo = await page.evaluate(async () => {
+      const settled = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      await settled();
+      const selects = [...document.querySelectorAll('ui-select')].map((box) => {
+        const select = box.querySelector(':scope > select[data-part="input"]');
+        const named = !!select && (!![...select.labels].find((l) => l.textContent.trim()) || !!select.getAttribute('aria-label') || !!select.getAttribute('aria-labelledby'));
+        const probe = document.createElement('div');
+        probe.style.height = 'var(--control-height)';
+        box.parentElement.appendChild(probe);
+        const want = probe.getBoundingClientRect().height;
+        probe.remove();
+        return { name: box.id || box.querySelector('select')?.name || box.localName, hasSelect: !!select, named, height: box.getBoundingClientRect().height, want };
+      });
+      return { defined: !!customElements.get('ui-field'), selects };
+    });
+    check(demo.defined && !errors.length, `${name}: the demo loads with no error`, demo.defined ? errors.join(' | ') : 'ui-field is not defined on /demo/. ' + errors.join(' | '));
+    const bad = demo.selects.flatMap((s) => [!s.hasSelect && `${s.name}: no > select[data-part="input"]`, s.hasSelect && !s.named && `${s.name}: no label text, aria-label or aria-labelledby`, s.height !== s.want && `${s.name}: ${s.height}px tall, a control is ${s.want}px`].filter(Boolean));
+    check(!bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, bad.join(' | '));
+    await page.close();
+
     // the jig: loads clean, holds the contract's shape, an arrow key makes one change, and no rule fails across the range
     page = await context.newPage();
     errors = [];
