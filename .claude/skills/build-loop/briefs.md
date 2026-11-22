@@ -42,8 +42,8 @@ Never the builder's report, and never what you expect the verdict to be.
 
 ```
 GOAL        the goal, in the user's words
-STEP        the step that failed review twice, as planned
-FINDINGS    every blocking finding of both reviews, and the notes
+STEP        the step whose third review failed, as planned
+FINDINGS    every blocking finding of the three reviews, and the notes
 FIXES       what each fix round changed
 ASK         redesign this step so the findings cannot arise; do not patch it. Say what was wrong with the design
 ```

@@ -49,4 +49,4 @@ PARALLEL  which steps can run together, or "none"
 RISKS     what could make a step fail, and which known gap in docs/STATE.md it touches
 ```
 
-When a step comes back from the builder or the reviewer as a plan defect, change only the steps the defect touches and say what changed. When a step comes back after two failed reviews, redesign it so the findings cannot arise, do not patch it, and say what was wrong with the design.
+When a step comes back from the builder or the reviewer as a plan defect, change only the steps the defect touches and say what changed. When a step comes back because its third review failed, redesign it so the findings cannot arise, do not patch it, and say what was wrong with the design.

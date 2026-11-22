@@ -27,6 +27,6 @@ launch.json                  the dev server for the preview pane
 - Every file path and `npm run` script an agent or the skill names in backticks must exist. `npm run check` fails on one that does not, so rename a file and its mentions together.
 - **Models** are pinned by alias (`model:`), so they follow upgrades: planner `opus`, builder `sonnet`, reviewer `fable`. The reviewer must be pinned and differ from the builder, or a review repeats the builder's blind spots; `npm run check` fails otherwise.
 - **Effort** (`effort:`) is high for planner and reviewer, medium for the builder, which runs most often on the smallest task. Raise the builder's only if a real run shows it failing steps.
-- **A reviewer's finding blocks only for a broken contract, a false sentence or a regression.** Two failed reviews of a step send it to the planner. Change that rule in `agents/reviewer.md` and the skill's table together.
+- **A reviewer's finding blocks only for a broken contract, a false sentence or a regression.** A step's third failed review sends it to the planner. Change that rule in `agents/reviewer.md` and the skill's table together.
 - Each agent ends with a fixed report block. The skill reads those blocks; change a block and the skill's table together.
 - A new node in the graph needs a row in the skill's table with a pass condition, a failure edge and a cap.

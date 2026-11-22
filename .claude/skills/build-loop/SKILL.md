@@ -15,7 +15,7 @@ The repo's rules live in the root `CLAUDE.md`, the folder `CLAUDE.md` files and 
 plan ──▶ build/test ──▶ merge ──▶ review ──▶ next step ──▶ look ──▶ done
   ▲          │  ▲          │         │                       │
   │          └──┘          │         ├─ builder findings ──▶ build/test ◀─┘
-  │        check fails     │         └─ plan defect, or a second failed review ──▶ plan
+  │        check fails     │         └─ plan defect, or a third failed review ──▶ plan
   └── plan defect ◀────────┘ conflict ──▶ build/test
 ```
 
@@ -24,7 +24,7 @@ plan ──▶ build/test ──▶ merge ──▶ review ──▶ next step �
 | plan | `planner` | Every step has a folder, files, a contract and a runnable proof, and QUESTIONS is "none" | Ask the user the planner's questions, then plan again | 2 plans per goal, then ask |
 | build/test | `builder`, one per step | Its report says built, and your own `npm run check` in its worktree exits 0, no `skip`, the same passes in Firefox and WebKit and one more in Chromium | Send the FAIL lines back to the same step's builder. A plan defect goes to plan | 2 fixes per step, then plan |
 | merge | you | The step's branch merges into the integration branch with no conflict, and `npm run build` then `npm run check` pass there | A conflict or a red check goes back to build/test with the output | 1 retry, then ask |
-| review | `reviewer` | VERDICT is pass | Blocking "builder" findings go to build/test; a "plan defect" goes to plan. Notes are recorded, not fixed | 2 failed reviews per step, then plan: the design is wrong, not the patch. Show the user the new plan before building it. 1 replan per step, then ask |
+| review | `reviewer` | VERDICT is pass | Blocking "builder" findings go to build/test; a "plan defect" goes to plan. Notes are recorded, not fixed | 2 fix rounds per step; a third failed review goes to plan: the design is wrong, not the patch. Show the user the new plan before building it. 1 replan per step, then ask |
 | look | you | After the last step: the demo and the jig, opened in the browser pane, show no error and nothing broken in what the goal changed | What you see goes to build/test as one fix, with what the screenshot shows as evidence | 1 fix, then ask |
 | done | you | No step is left and the look passed | — | — |
 
