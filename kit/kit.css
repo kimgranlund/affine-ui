@@ -101,6 +101,31 @@
   ui-input:has(> [data-part="input"]:disabled) { opacity: 0.45; cursor: default; }
 }
 
+/* <ui-select>: the box around a native select: the select covers the box, an icon sits under it, a chevron over it.
+   Source of this component's look. Contract: select.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
+
+/* Three columns on one row: icon, nothing, chevron. The select spans all three inside the border and pads its text
+   clear of the icon and the chevron; the icon comes first in the markup so the select paints over it. */
+@layer kit {
+  ui-select { box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-width: 0; height: var(--control-height);
+    border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); color: var(--color-ink); }
+  ui-select[hidden], ui-select > [hidden] { display: none !important; }
+  ui-select > [data-part="input"] { box-sizing: border-box; grid-column: 1 / -1; grid-row: 1; align-self: stretch; min-width: 0; width: 100%; height: 100%; margin: 0;
+    padding-block: 0; padding-inline: calc(var(--text-edge) - var(--border)) calc(var(--margin) + var(--slot) + var(--gutter) - var(--border));
+    border: 0; outline: 0; border-radius: inherit; appearance: none; background: transparent; color: inherit; font: inherit; cursor: pointer; text-overflow: ellipsis; }
+  ui-select > ui-icon ~ [data-part="input"] { padding-inline-start: calc(var(--margin) + var(--slot) + var(--gutter) - var(--border)); }
+  ui-select > ui-icon { grid-column: 1; grid-row: 1; margin-inline-start: var(--inset); color: var(--color-muted); }
+  ui-select > [data-part="chevron"] { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: var(--slot); height: var(--slot); margin-inline-end: var(--inset);
+    color: var(--color-muted); pointer-events: none; }
+  ui-select > [data-part="chevron"] > svg { width: var(--icon-md); height: var(--icon-md); fill: currentColor; }
+  ui-select > [data-part="input"]:has(> option[value=""]:first-child:checked) { color: var(--color-muted); }
+  ui-select > [data-part="input"] > :is(option, optgroup) { color: var(--color-ink); }
+  ui-select:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
+  ui-select:has(> [data-part="input"]:user-invalid) { border-color: var(--color-bad); }
+  ui-select:has(> [data-part="input"]:disabled) { opacity: 0.45; cursor: default; }
+  ui-select:has(> [data-part="input"]:disabled) > [data-part="input"] { cursor: default; }
+}
+
 /* <ui-number>: a value box: a unit two margins from the edge, and a number set right.
    Source of this component's look. Contract: number.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
 

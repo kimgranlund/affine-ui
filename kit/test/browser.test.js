@@ -172,6 +172,41 @@ await test('ui-input: the author\'s native input is the control; the box follows
   eq([inner.matches(':disabled'), getComputedStyle(box).opacity, data(f)], [true, '0.45', {}], 'fieldset disabled');
 });
 
+await test('ui-select: the author\'s native select is the control; the box follows its state, and the placeholder is muted', async () => {
+  const f = await form('<fieldset><ui-select><select data-part="input" name="env" required><option value="" disabled selected>Choose</option><option value="dev">Dev</option><option value="prod">Prod</option></select></ui-select></fieldset>');
+  const box = f.querySelector('ui-select'), select = f.querySelector('select'), chevron = box.lastElementChild;
+  const border = () => getComputedStyle(box).borderTopColor, ink = () => getComputedStyle(select).color;
+  eq([box.input === select, box.firstElementChild === select, box.children.length], [true, true, 2], 'the select is where the author put it; one part was added');
+  eq([chevron.getAttribute('data-part'), chevron.hasAttribute('data-created'), chevron.getAttribute('aria-hidden'), !!chevron.querySelector('svg')], ['chevron', true, 'true', true], 'a created chevron, hidden from assistive technology');
+  eq([data(f), select.validity.valueMissing, f.checkValidity(), ink() === color('var(--color-muted)')], [{}, true, false, true], 'first: the placeholder is chosen, so it is muted and missing');
+  f.requestSubmit();
+  eq([select.matches(':user-invalid'), border() === color('var(--color-bad)')], [true, true], 'shown after a failed submit');
+  select.value = 'prod'; select.dispatchEvent(new Event('change', { bubbles: true }));
+  eq([data(f), f.checkValidity(), ink() === color('var(--color-ink)'), border() === color('var(--color-edge)')], [{ env: 'prod' }, true, true, true], 'picked');
+  f.reset();
+  eq([select.value, ink() === color('var(--color-muted)'), data(f)], ['', true, {}], 'reset');
+  box.focus();
+  eq(document.activeElement === select, true, 'focus goes to the select');
+  f.querySelector('fieldset').disabled = true;
+  eq([select.matches(':disabled'), getComputedStyle(box).opacity, data(f)], [true, '0.45', {}], 'fieldset disabled');
+});
+
+await test('ui-select: named and described by its ui-field in every layout, and the field shows its error', async () => {
+  const f = await form('<ui-field-group layout="hidden"><ui-field label="Region" id="r"><ui-select><select data-part="input" name="region"><option value="x">X</option><option value="y">Y</option></select></ui-select></ui-field></ui-field-group><ui-field label="Zone" help="Where it runs." layout="stacked" id="z"><ui-select><select data-part="input" name="zone" required><option value="" disabled selected>Choose</option><option value="a">A</option></select></ui-select></ui-field>');
+  await soon();
+  const r = f.querySelector('#r'), z = f.querySelector('#z');
+  const part = (field, name) => field.querySelector(`:scope > [data-part="${name}"]`);
+  eq([r.querySelector('select').labels[0] === part(r, 'label'), z.querySelector('select').labels[0] === part(z, 'label')], [true, true], 'the label element names each select');
+  eq([part(r, 'label').getBoundingClientRect().width <= 1, z.querySelector('select').getAttribute('aria-describedby') === part(z, 'help').id], [true, true], 'hidden: clipped but still naming; stacked: described by the help');
+  f.requestSubmit();
+  await soon();
+  eq([z.matches(':state(invalid)'), part(z, 'help').textContent.length > 0, part(z, 'help').textContent !== 'Where it runs.'], [true, true, true], 'after a failed submit the help shows the message');
+  const select = z.querySelector('select');
+  select.value = 'a'; select.dispatchEvent(new Event('change', { bubbles: true }));
+  await soon();
+  eq([part(z, 'help').textContent, z.matches(':state(invalid)')], ['Where it runs.', false], 'fixed');
+});
+
 await test('ui-checkbox and ui-switch: one base, click and keyboard, value only when on', async () => {
   const f = await form('<ui-checkbox name="updates" required>Email me</ui-checkbox><ui-switch name="public" value="yes" checked>Public</ui-switch>');
   const box = f.querySelector('ui-checkbox'), sw = f.querySelector('ui-switch');
@@ -356,6 +391,34 @@ await test('geometry: at 14px a control is 30 tall with an 8px corner; text sits
   const page = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: 'ui-input { display: flex; }' }));
   eq([getComputedStyle(k.querySelector('[data-part="heading"]')).display, getComputedStyle(k.querySelector('[data-part="actions"]')).display, getComputedStyle(t).display, getComputedStyle(n).display], ['none', 'none', 'none', 'none'], 'hidden always hides: a cleared heading, an author\'s part, a component, and one a page rule gives a display');
   page.remove();
+});
+
+await test('geometry: ui-select at 14px and 22px: a control\'s box, text two margins in, a chevron one margin from the end, and the whole box opens the list', async () => {
+  const opts = '<option value="a">Alpha</option><option value="b">Beta</option>';
+  const row = await mount(`<div class="scope" style="font-size:14px;width:400px"><ui-input id="n"><input data-part="input"></ui-input><ui-select id="s"><select data-part="input" aria-label="s">${opts}</select></ui-select><ui-select id="w"><ui-icon name="house"></ui-icon><select data-part="input" aria-label="w">${opts}</select></ui-select><ui-field-group layout="inline"><ui-field label="One" id="a"><ui-select><select data-part="input" name="a">${opts}</select></ui-select></ui-field><ui-field label="Two" id="b"><ui-input><input data-part="input" name="b"></ui-input></ui-field></ui-field-group></div><div class="scope" style="font-size:22px;width:400px"><ui-select id="big"><select data-part="input" aria-label="big">${opts}</select></ui-select></div>`);
+  stage.scrollIntoView();
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const rect = (el) => el.getBoundingClientRect();
+  const startOf = (box) => r2(rect(box.input).left - rect(box).left + px(box.input, 'paddingLeft'));
+  const endOf = (box) => r2(rect(box).right - rect(box.input).right + px(box.input, 'paddingRight'));
+  const fromEnd = (box, el) => r2(rect(box).right - rect(el).right);
+  const centre = (el) => { const b = rect(el); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); };
+  const q = (sel) => stage.querySelector(sel);
+  const n = q('#n'), s = q('#s'), w = q('#w'), big = q('#big');
+  eq([rect(s).height, px(s, 'borderTopLeftRadius') === px(n, 'borderTopLeftRadius'), px(s, 'borderTopLeftRadius')], [30, true, 8], '14px: a control tall, with a control\'s corner');
+  eq([startOf(s), endOf(s)], [10, 30], 'text two margins from the start; it stops M + S + G from the end');
+  const inside = rect(s.input), outside = rect(s);
+  eq([r2(inside.left - outside.left), r2(outside.right - inside.right), r2(inside.top - outside.top), r2(outside.bottom - inside.bottom)], [1, 1, 1, 1], 'the select is the box inset by the border');
+  const chevron = s.querySelector('[data-part="chevron"]');
+  eq([rect(chevron).width, fromEnd(s, chevron), rect(chevron.querySelector('svg')).width, getComputedStyle(chevron).pointerEvents], [20, 5, 17, 'none'], 'the chevron: a slot box one margin from the end, an md glyph');
+  eq(centre(chevron) === s.input, true, 'a press on the chevron lands on the select');
+  const icon = w.querySelector('ui-icon');
+  eq([r2(rect(icon).left - rect(w).left), rect(icon).width, startOf(w), centre(icon) === w.input], [5, 20, 30, true], 'with an icon: the box one margin in, text at M + S + G, and a press on the icon lands on the select');
+  const a = q('#a ui-select'), b = q('#b ui-input');
+  eq([rect(a).left === rect(b).left, rect(a).width === rect(b).width, rect(a).height === rect(b).height], [true, true, true], 'in an inline group a select and an input line up');
+  const bigChevron = big.querySelector('[data-part="chevron"]');
+  eq([rect(big).height, startOf(big), rect(bigChevron).width, fromEnd(big, bigChevron), rect(bigChevron.querySelector('svg')).width], [62, 26, 36, 13, 29], '22px');
 });
 
 await test('geometry: a scope rescales everything from its font size, and a tier sets text and space', async () => {

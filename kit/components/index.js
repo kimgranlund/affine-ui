@@ -6,6 +6,7 @@ export { UIButton } from './button/button.js';
 export { UIField } from './field/field.js';
 export { UIFieldGroup } from './field-group/field-group.js';
 export { UIInput } from './input/input.js';
+export { UISelect } from './select/select.js';
 export { UINumber } from './number/number.js';
 export { UITextarea } from './textarea/textarea.js';
 export { UISlider } from './slider/slider.js';
