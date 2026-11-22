@@ -10,6 +10,7 @@ export { UINumber } from './number/number.js';
 export { UITextarea } from './textarea/textarea.js';
 export { UISlider } from './slider/slider.js';
 export { UIToggleElement } from './toggle/toggle.js';
+export { UITextElement } from './text/text.js';
 export { UICheckbox } from './checkbox/checkbox.js';
 export { UISwitch } from './switch/switch.js';
 export { UIRadioGroup, RadioContext } from './radio-group/radio-group.js';

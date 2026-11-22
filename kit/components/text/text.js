@@ -1,0 +1,272 @@
+// @ts-check
+/**
+ * UITextElement: the single-line text base, grown from UIFormElement. Not an element itself.
+ * ui-input and ui-number grow from it (ui-textarea adds lines): the base holds the value, the editing, the
+ * validity and the part that is typed into; each element adds a role, a stylesheet and what it alone does.
+ *
+ * The element is form-associated and has no role of its own. It creates `<span data-part="text">` (or uses the
+ * author's), which is editable (`contenteditable="plaintext-only"`) and carries the role and every aria-*:
+ *   - the role is the one a subclass writes in `static parts = { text: { tag: 'span', at: 'end', attrs: { role: 'textbox' } } }`;
+ *   - aria-label, aria-labelledby, aria-describedby, inputmode, enterkeyhint, autocapitalize, autocorrect and
+ *     spellcheck written on the element are copied to the part, now and whenever they change. An attribute
+ *     the element does not have is left alone on the part, so a subclass may write a default there first;
+ *   - aria-disabled, aria-readonly, aria-required, aria-invalid and (for a textbox) aria-placeholder follow
+ *     the element's state; `data-placeholder` holds the placeholder text for a stylesheet's ::before.
+ * A subclass starts its own work in connected(): the part exists by then. It must not override setup().
+ *
+ * Props: name, disabled, required (from UIFormElement); value (a property only, never written to an attribute);
+ * defaultValue (the `value` attribute: what a reset returns to, and what value shows until it is written);
+ * readonly, placeholder, maxlength (Infinity), minlength (0).
+ * Events, all on the element: `input` on each user edit (an InputEvent, so event.target.value works),
+ * `change` when the user commits (blur, or Enter) and the value differs from when the part took focus;
+ * `beforeinput` bubbles from the part. The part's own `input` does not leave the element.
+ * States: disabled, invalid, user-invalid, empty (the value is "", whatever a `<br>` the browser left in the part).
+ * Validity: valueMissing, tooShort (only after a user edit), tooLong, and setCustomValidity.
+ * Enter: `change` if the value changed; then the form's default button is clicked, or requestSubmit() runs when
+ * the form has one single-line text field and no submit button. It never inserts a line break.
+ * Paste: plain text on one line (each line break becomes a space), cut to maxlength, inserted so undo works.
+ * Typing stops at maxlength. Between compositionstart and compositionend nothing is written to the part;
+ * maxlength is applied after compositionend. A drop is left to the browser: line breaks it brings are dropped
+ * from the value, and a value over maxlength shows as tooLong.
+ * Readonly: not editable, still focusable and submitted. Disabled: not editable, no tab stop, not submitted.
+ * Methods: focus() (caret at the end), select(), and everything UIFormElement has.
+ * A click on the element itself (its padding, or a <label for>) focuses the part.
+ */
+import { UIFormElement } from '../../core/index.js';
+import { tabStop } from '../shared.js';
+
+/** Attributes copied from the element to the part. */
+const MIRRORED = ['aria-label', 'aria-labelledby', 'aria-describedby', 'inputmode', 'enterkeyhint', 'autocapitalize', 'autocorrect', 'spellcheck'];
+/** Input types that stop Enter from submitting a form with no submit button, when there is more than one. */
+const BLOCKING = ['text', 'search', 'url', 'tel', 'email', 'password', 'date', 'month', 'week', 'time', 'datetime-local', 'number'];
+
+/** @param {Element} el @param {string} name @param {string | null} value */
+const setAttr = (el, name, value) => {
+  if (el.getAttribute(name) === value) return;
+  if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
+};
+
+/** Puts the caret at the end of the text, before a `<br>` the browser may have left last. @param {HTMLElement} part */
+const caretToEnd = (part) => {
+  const selection = getSelection();
+  if (!selection) return;
+  const range = document.createRange();
+  range.setStart(part, part.lastChild?.nodeName === 'BR' ? part.childNodes.length - 1 : part.childNodes.length);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+};
+
+/** How many characters of the part the selection covers. @param {HTMLElement} part */
+const selectedLength = (part) => {
+  const selection = getSelection();
+  return selection && part.contains(selection.anchorNode) && part.contains(selection.focusNode) ? selection.toString().length : 0;
+};
+
+export class UITextElement extends UIFormElement {
+  static props = {
+    value: { type: String, attribute: false },
+    defaultValue: { type: String, attribute: 'value' },
+    readonly: Boolean,
+    placeholder: String,
+    maxlength: { type: Number, default: Infinity },
+    minlength: { type: Number, default: 0 },
+  };
+  static resets = [];
+  static parts = { text: { tag: 'span', at: /** @type {const} */ ('end') } };
+  /** True in a subclass whose part holds several lines: Enter is then no business of the base. */
+  static multiline = false;
+
+  #composing = false;
+  /** True once the value was written by anyone but the default: from then on the default no longer shows through. */
+  #dirty = false;
+  #syncing = false;
+  /** True once the user edited the value: tooShort waits for that, as it does natively. */
+  #edited = false;
+  #atFocus = '';
+
+  /** The part that is typed into. @returns {HTMLElement} */
+  get textPart() { return /** @type {HTMLElement} */ (this.ensurePart('text')); }
+
+  /** True while the user may type: not disabled, not readonly. */
+  get editable() { return !this.isDisabled && !(/** @type {any} */ (this).readonly); }
+
+  /** Moves focus to the part, with the caret at the end. @param {FocusOptions} [options] */
+  focus(options) {
+    if (this.isDisabled) return;
+    const part = this.textPart;
+    const had = document.activeElement === part;
+    part.focus(options);
+    if (!had) caretToEnd(part);
+  }
+
+  /** Selects all the text. */
+  select() {
+    if (this.isDisabled) return;
+    const part = this.textPart;
+    part.focus();
+    const selection = getSelection();
+    if (!selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(part);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  /** What the part holds as a value: its text, on one line. */
+  #read() { return (this.textPart.textContent ?? '').replace(/[\r\n]/g, ''); }
+
+  problem() {
+    const self = /** @type {any} */ (this);
+    const value = self.value;
+    const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
+    if (self.required && value === '') return { flags: { valueMissing: true }, message: 'Please fill in this field.', anchor };
+    if (this.#edited && value.length > 0 && value.length < self.minlength) {
+      return { flags: { tooShort: true }, message: `Please lengthen this text to ${self.minlength} characters or more (you are currently using ${value.length} characters).`, anchor };
+    }
+    if (value.length > self.maxlength) {
+      return { flags: { tooLong: true }, message: `Please shorten this text to ${self.maxlength} characters or less (you are currently using ${value.length} characters).`, anchor };
+    }
+    return null;
+  }
+
+  /** @param {string} name @param {unknown} value @param {unknown} before */
+  changed(name, value, before) {
+    if (name === 'value') {
+      // A native input drops line breaks from a value written to it.
+      if (typeof value === 'string' && /[\r\n]/.test(value)) { /** @type {any} */ (this).value = value.replace(/[\r\n]+/g, ''); return; }
+      if (!this.#syncing) this.#dirty = true;
+    } else if (name === 'defaultValue' && !this.#dirty) {
+      this.#syncing = true;
+      try { /** @type {any} */ (this).value = value; } finally { this.#syncing = false; }
+    }
+    super.changed(name, value, before);
+  }
+
+  formResetCallback() {
+    this.#syncing = true;
+    try { /** @type {any} */ (this).value = /** @type {any} */ (this).defaultValue; } finally { this.#syncing = false; }
+    this.#dirty = false;
+    this.#edited = false;
+    super.formResetCallback();
+  }
+
+  /** Writes the value into the part, unless it is already there or the user is composing. */
+  #sync() {
+    const part = this.textPart;
+    if (this.#composing) return;
+    const value = /** @type {any} */ (this).value;
+    if (part.textContent === value) return;
+    part.textContent = value;
+    if (document.activeElement === part) caretToEnd(part);
+  }
+
+  /** Fires `change` if the value differs from when the part took focus. */
+  #commit() {
+    const value = /** @type {any} */ (this).value;
+    if (value === this.#atFocus) return;
+    this.#atFocus = value;
+    this.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  /** What Enter does: commit, then submit the form the way a native text field would. */
+  #enter() {
+    this.#commit();
+    const form = this.form;
+    if (!form) return;
+    const elements = [...form.elements];
+    const submit = elements.find((el) => (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) && el.type === 'submit');
+    if (submit) { /** @type {HTMLElement} */ (submit).click(); return; }
+    const fields = elements.filter((el) => (el instanceof UITextElement && !(/** @type {typeof UITextElement} */ (el.constructor)).multiline)
+      || (el instanceof HTMLInputElement && BLOCKING.includes(el.type)));
+    if (fields.length <= 1) form.requestSubmit();
+  }
+
+  /** @param {number} room how many characters may still be added, with the selection replaced @param {string} text */
+  #insert(room, text) {
+    const cut = text.slice(0, Math.max(0, room));
+    if (cut) document.execCommand('insertText', false, cut);
+  }
+
+  setup() {
+    super.setup();
+    const self = /** @type {any} */ (this);
+    const part = this.textPart;
+    const roleOf = /** @type {typeof UITextElement} */ (this.constructor).parts.text?.attrs?.role;
+    if (!part.hasAttribute('role') && roleOf) part.setAttribute('role', roleOf);
+    this.publish();
+
+    // The part, from the element's state: one effect, one thing each.
+    this.effect(() => { setAttr(part, 'contenteditable', this.editable ? 'plaintext-only' : 'false'); });
+    this.effect(() => tabStop(part, this.isDisabled));
+    this.effect(() => { setAttr(part, 'aria-disabled', this.isDisabled ? 'true' : null); });
+    this.effect(() => { setAttr(part, 'aria-readonly', self.readonly ? 'true' : null); });
+    this.effect(() => { setAttr(part, 'aria-required', self.required ? 'true' : null); });
+    this.effect(() => { setAttr(part, 'aria-invalid', this.showsInvalid ? 'true' : null); });
+    this.effect(() => { setAttr(part, 'data-placeholder', self.placeholder || null); });
+    this.effect(() => { setAttr(part, 'aria-placeholder', part.getAttribute('role') === 'textbox' && self.placeholder ? self.placeholder : null); });
+    this.effect(() => { this.state('empty', self.value === ''); });
+    this.effect(() => { void self.value; this.#sync(); });
+
+    // The names and hints written on the element reach the part, and follow later changes.
+    this.use((root) => {
+      /** @type {Set<string>} */
+      const copied = new Set();
+      const copy = () => {
+        for (const name of MIRRORED) {
+          const value = root.getAttribute(name);
+          if (value !== null) { setAttr(part, name, value); copied.add(name); } else if (copied.delete(name)) setAttr(part, name, null);
+        }
+      };
+      const observer = new MutationObserver(copy);
+      observer.observe(root, { attributes: true, attributeFilter: MIRRORED });
+      copy();
+      return () => observer.disconnect();
+    });
+
+    this.listen(part, 'focusin', () => { this.#atFocus = self.value; });
+    this.listen(part, 'focusout', () => this.#commit());
+    this.listen(this, 'click', (/** @type {Event} */ event) => { if (event.target === this) this.focus(); });
+
+    this.listen(part, 'input', (/** @type {InputEvent} */ event) => {
+      event.stopPropagation();
+      this.#edited = true;
+      self.value = this.#read();
+      this.#sync();
+      this.publish();
+      this.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: event.inputType, data: event.data }));
+    });
+
+    this.listen(part, 'beforeinput', (/** @type {InputEvent} */ event) => {
+      if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
+        if (!/** @type {typeof UITextElement} */ (this.constructor).multiline) { event.preventDefault(); this.#enter(); }
+        return;
+      }
+      if (event.isComposing || event.inputType === 'insertCompositionText' || event.inputType !== 'insertText' || !event.data) return;
+      const room = self.maxlength - (this.#read().length - selectedLength(part));
+      if (event.data.length > room) { event.preventDefault(); this.#insert(room, event.data); }
+    });
+
+    this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
+      if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
+      if (/** @type {typeof UITextElement} */ (this.constructor).multiline) return;
+      event.preventDefault();
+      this.#enter();
+    });
+
+    this.listen(part, 'paste', (/** @type {ClipboardEvent} */ event) => {
+      event.preventDefault();
+      if (!this.editable) return;
+      const text = (event.clipboardData?.getData('text/plain') ?? '').replace(/\r\n|[\r\n]/g, ' ');
+      this.#insert(self.maxlength - (this.#read().length - selectedLength(part)), text);
+    });
+
+    this.listen(part, 'compositionstart', () => { this.#composing = true; });
+    this.listen(part, 'compositionend', () => {
+      this.#composing = false;
+      // The value already holds what the user composed (each input event read it); a script write made meanwhile wins.
+      if (self.value.length > self.maxlength) self.value = self.value.slice(0, self.maxlength);
+      this.#sync();
+    });
+  }
+}
