@@ -17,3 +17,5 @@ The build-loop on the goal "a token block in every component stylesheet", 2026-1
 | S3 | merge | clean | 1 | 3 |
 | S4 | build/test | built, 691 passes, paint 0 differences | 1 | 10 |
 | S4 | merge | clean | 1 | 3 |
+| S1 | build/test | fix 1 built | 2 | 16 |
+| S1 | merge | clean, 691 passes, paint 0 differences | 2 | 9 |
