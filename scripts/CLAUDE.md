@@ -11,14 +11,14 @@ lib.mjs     how the generated files are made; build and check share it, so they 
 
 | Command | Does | Exit |
 |---|---|---|
-| `npm run build` | `tokens/tokens.css`, `tokens/tokens.geometry.css`, `tokens/tokens.color.css`, `tokens/tokens.motion.css`, `jig/dist/jig.html` | 0, or throws |
+| `npm run build` | `tokens/tokens.geometry.css`, `tokens/tokens.color.css`, `tokens/tokens.motion.css`, `jig/dist/jig.html` | 0, or throws |
 | `npm run check` | All checks below | 0 passed · 1 a check failed · 2 could not run |
 | `npm run check:static` | The same without the browser checks | as above |
 | `npm run serve [port]` | Serves the repo root | — |
 
 What `check` covers, in order:
 
-1. **tokens**: the registry lists every group; each manifest's constants, defaults and formulas equal its stylesheet; `tokens.css`, `tokens.geometry.css`, `tokens.color.css` and `tokens.motion.css` are current; each of those three and `reset.css` loads alone (a `var()` without a fallback names a property of its own file, a colour fallback is the manifest's).
+1. **tokens**: the registry lists every group; each manifest's constants, defaults and formulas equal its stylesheet; `tokens.geometry.css`, `tokens.color.css` and `tokens.motion.css` are current; each of those three and `reset.css` loads alone (a `var()` without a fallback names a property of its own file, a colour fallback is the manifest's).
 2. **kit**: the registry lists every component; each manifest's tag, tokens and colours equal its class, define file and stylesheet; no shadow root, slot or token in a class; no `px` above 2; the signals tests.
    No barrel: no `index.js` or `index.mjs` under `kit/`, and nothing under `kit`, `demo`, `jig`, `scripts` or `tokens` imports one or a bare `components/` or `core/`, by any specifier.
    `package.json` has the `./core/*` and `./components/*` exports; `exports` and `sideEffects` name files that exist; `sideEffects` reaches every define file and no class file.

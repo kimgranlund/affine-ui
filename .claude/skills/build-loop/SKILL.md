@@ -55,7 +55,7 @@ A builder cannot run `git`, and its counts are not evidence. When it reports bui
 
 **3. merge.** In the loop's worktree, note the tip (`git rev-parse HEAD`): this step's review starts there. Merge each built step's branch with `git merge --no-ff <branch>`, one at a time, then run `npm run build` (commit any change as "Rebuild after merge") and `npm run check`. Once a step is merged, remove its worktree and delete its branch.
 
-- Generated files (`tokens/tokens.css`, `jig/dist/`) are committed, so two steps can conflict there without disagreeing. When a conflict touches generated files only, take either side, rebuild, and commit.
+- Generated files (`tokens/tokens.*.css`, `jig/dist/`) are committed, so two steps can conflict there without disagreeing. When a conflict touches generated files only, take either side, rebuild, and commit.
 - Never resolve a conflict in a source file yourself: send it back to the builder.
 
 **4. review.** Make a review worktree at the tip: `git worktree add --detach .claude/worktrees/<slug>-review loop/<slug>`. Dispatch `reviewer` without `isolation`, with that directory, a scratch directory for its probes, the plan, and the range from the tip you noted before the merge to that commit. Do not pass it the builder's report.

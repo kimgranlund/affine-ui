@@ -6,7 +6,7 @@ Three parts, one source of truth each: **tokens** (the system), **kit** (light-D
 ## Commands
 
 ```bash
-npm run build          # regenerate tokens/tokens.css, jig/dist/
+npm run build          # regenerate tokens/tokens.*.css, jig/dist/
 npm run check          # everything: manifests, generated files, Node tests, browser tests, the jig
 npm run check:static   # the same without a browser
 npm run serve          # http://127.0.0.1:8080/demo/ and /jig/dist/jig.html (modules need a server)
@@ -45,7 +45,7 @@ A manifest is the contract. To use a component or a token, read its manifest, no
 
 ## Rules that always apply
 
-- **Never edit a generated file**: `tokens/tokens.css`, `jig/dist/**`. Edit the source and run `npm run build`.
+- **Never edit a generated file**: `tokens/tokens.*.css`, `jig/dist/**`. Edit the source and run `npm run build`.
 - **No shadow roots.** A component is a light-DOM element styled by the CSS file beside it; see `kit/CLAUDE.md`.
 - **No length literals in a component.** Read derived tokens (`--control-height`, `--slot`, `--margin`, …). `check` fails on any `px` value above 2.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.

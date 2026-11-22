@@ -1,5 +1,5 @@
 /* Type: Six roles, each a line in F, in sm, md and lg. sm and lg are the same scale read at smaller and larger text.
-   Source of truth for this group. Manifest: type.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+   Source of truth for this group. Manifest: type.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   --title-step: 2px;  /* a card or dialog title is the body size plus this */
   --label-step: -2px;  /* labels, help text and text in nested controls are the body size plus this */

@@ -3,7 +3,7 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokensCss, tokenFile, cssFiles, jigHtml, jigComponentIds } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, jigComponentIds } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const fails = [];
@@ -33,7 +33,6 @@ for (const g of groups) {
   check(cOk && dOk && values && formulas, `tokens/${g.id}: the manifest matches ${g.files[0]}`,
     !cOk ? 'constants: ' + diff(constants.map(([n]) => n), g.constants.map((c) => c.name)) : !dOk ? 'derived: ' + diff(derived.map(([n]) => n), g.derived.map((d) => d.name)) : !values ? 'a constant\'s default differs from the stylesheet' : 'a derived formula differs from the stylesheet');
 }
-check((await read('tokens/tokens.css').catch(() => '')) === await tokensCss(), 'tokens/tokens.css is current', 'run `npm run build`');
 for (const kind of ['geometry', 'color', 'motion']) check((await read(`tokens/tokens.${kind}.css`).catch(() => '')) === await tokenFile(kind), `tokens/tokens.${kind}.css is current`, 'run `npm run build`');
 
 // Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
@@ -162,6 +161,16 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
     const html = await read(page);
     const dir = page.slice(0, page.lastIndexOf('/'));
     const linked = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map((m) => new URL(m[1], `http://x/${dir}/`).pathname.slice(1)).filter((p) => p.startsWith('kit/components/')).map((p) => p.slice('kit/components/'.length));
+    // A page that links any token file links all three, then reset.css, before every component.
+    const sheets = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map((m) => new URL(m[1], `http://x/${dir}/`).pathname.slice(1));
+    const base = ['geometry', 'color', 'motion'].map((k) => `tokens/tokens.${k}.css`).concat('tokens/reset.css');
+    if (base.some((f) => sheets.includes(f))) {
+      const pos = base.map((f) => sheets.indexOf(f));
+      for (const f of base) if (!sheets.includes(f)) problems.push(`${page} links a token file and not ${f}`);
+      if (!pos.includes(-1) && pos.some((n, i) => i && n < pos[i - 1])) problems.push(`${page} does not link geometry, color, motion, reset in that order`);
+      const firstOther = sheets.findIndex((p) => p.startsWith('kit/components/'));
+      if (firstOther !== -1 && pos.some((n) => n > firstOther)) problems.push(`${page} links a component before the token files`);
+    }
     const text = sources ? (await Promise.all(sources.map((s) => read(s)))).join('\n') : null;
     const used = list.filter((c) => !text || new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(text));
     for (const c of used) {
@@ -503,6 +512,14 @@ if (!process.argv.includes('--static')) {
       return { body: of('var(--font-body)'), mono: of('ui-monospace, Menlo, monospace'), heading: family(document.querySelector('.t-heading')), kicker: family(document.querySelector('.t-kicker')), number: family(document.querySelector('ui-number > [data-part="text"]')) };
     });
     const faceProblems = [['.t-heading', faces.heading, faces.body], ['.t-kicker', faces.kicker, faces.body], ['a ui-number text part', faces.number, faces.mono]].filter(([, got, want]) => got === null || got !== want).map(([what, got, want]) => `${what} is ${got}, expected ${want}`);
+    // The page base: reset.css is linked, so the root has the paper, the body face and the body line. Each is compared with the token read on the page.
+    const pageBase = await page.evaluate(() => {
+      const of = (css, prop, host = document.body) => { const p = document.createElement('span'); p.style[prop] = css; host.append(p); const v = getComputedStyle(p)[prop]; p.remove(); return v; };
+      const root = getComputedStyle(document.documentElement), body = getComputedStyle(document.body);
+      return { paper: [root.backgroundColor, of('var(--color-paper)', 'backgroundColor')], line: [body.lineHeight, of('var(--line-body)', 'lineHeight')], family: [root.fontFamily, of('var(--font-body)', 'fontFamily')] };
+    });
+    const baseProblems = Object.entries(pageBase).filter(([, [got, want]]) => !got || got !== want).map(([what, [got, want]]) => `${what}: ${got}, expected ${want}`);
+    check(!baseProblems.length, `${name}: the demo has the page base: the root background is the paper, its font the body face, the body line height the body line`, baseProblems.join(' | ') + '. The page must link tokens/reset.css after the token files');
     check(!faceProblems.length, `${name}: the demo keeps the body face on headings and kickers and the monospace fallback on a number's text`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, and --font-display and --font-mono must default to what is used today');
     const demoInputs = await inputsOf(page, cdp);
     const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));

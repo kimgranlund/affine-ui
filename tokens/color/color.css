@@ -1,5 +1,5 @@
 /* Colour: the palette, the body font and the focus ring. Two schemes; data-theme="light" or "dark" on the root forces one.
-   Source of truth for this group. Manifest: color.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+   Source of truth for this group. Manifest: color.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   color-scheme: light dark;
   --color-paper: #f4f6f7; --color-bench: #ffffff; --color-ink: #16212b; --color-muted: #5b6b78;
