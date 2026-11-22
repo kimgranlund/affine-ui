@@ -1633,6 +1633,24 @@ await test('ui-switch: the track and its thumb change state over the motion toke
   eq([read(getComputedStyle(track)), read(getComputedStyle(track, '::before'))], [['0.12s', 'ease'], ['0.12s', 'ease']], 'the track and its thumb');
 });
 
+await test('tokens: each token file loads alone, at 16px: geometry, colour, motion and reset', async () => {
+  const probe = async (file, read) => {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
+    frame.srcdoc = `<!doctype html><html data-theme="light"><link rel="stylesheet" href="${new URL('../../tokens/' + file, import.meta.url).href}"><body style="margin:0"><div id="p" class="scope" style="font-size:16px;height:var(--control-height);color:var(--color-accent)"></div>`;
+    stage.append(frame);
+    await new Promise((r) => frame.addEventListener('load', r, { once: true }));
+    try { return read(frame.contentDocument, frame.contentWindow); } finally { frame.remove(); }
+  };
+  const got = {
+    geometry: await probe('tokens.geometry.css', (d, w) => w.getComputedStyle(d.getElementById('p')).height),
+    colour: await probe('tokens.color.css', (d, w) => w.getComputedStyle(d.getElementById('p')).color),
+    motion: await probe('tokens.motion.css', (d, w) => w.getComputedStyle(d.documentElement).getPropertyValue('--motion-duration').trim()),
+    reset: await probe('reset.css', (d, w) => [w.getComputedStyle(d.body).lineHeight, w.getComputedStyle(d.documentElement).backgroundColor]),
+  };
+  eq(got, { geometry: '38px', colour: 'rgb(12, 111, 120)', motion: '0.12s', reset: ['24px', 'rgb(245, 245, 245)'] }, 'one file each');
+});
+
 await test('ui-checkbox and ui-switch: one base, click and keyboard, value only when on', async () => {
   const f = await form('<ui-checkbox name="updates" required>Email me</ui-checkbox><ui-switch name="public" value="yes" checked>Public</ui-switch>');
   const box = f.querySelector('ui-checkbox'), sw = f.querySelector('ui-switch');

@@ -105,8 +105,8 @@
 .t-body.sm { --_s: var(--text-body-sm); } .t-body.lg { --_s: var(--text-body-lg); }
 .t-label { --_s: var(--text-label); }
 .t-label.sm { --_s: var(--text-label-sm); } .t-label.lg { --_s: var(--text-label-lg); }
-.t-subtitle { color: var(--color-muted); }
-.t-kicker { color: var(--color-muted); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
+.t-subtitle { color: var(--color-muted, dimgray); }
+.t-kicker { color: var(--color-muted, dimgray);font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
 
 /* Small controls: Marks (checkbox, radio, switch) and a control nested in another control's slot.
    Source of truth for this group. Manifest: small.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
@@ -166,7 +166,7 @@
 .tier-brand, ui-tier[tier="brand"] { --tier: var(--tier-brand); font-size: calc(1em + var(--tier-brand-text)); }
 ui-tier { display: block; }
 
-/* Colour: the palette, fonts and focus ring. Two schemes; data-theme="light" or "dark" on the root forces one.
+/* Colour: the palette, the body font and the focus ring. Two schemes; data-theme="light" or "dark" on the root forces one.
    Source of truth for this group. Manifest: color.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
 :root {
   color-scheme: light dark;
@@ -175,12 +175,7 @@ ui-tier { display: block; }
   --color-tint: #cfe6e8; --color-bad: #a3341f; --color-track: #cfd7dd;
   --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
   --focus-ring: 2px solid var(--color-accent);
-  font-family: var(--font-body);
-  background: var(--color-paper);
-  color: var(--color-ink);
 }
-/* On body, not the root: an element that declares --F cannot take its line height from a token (Firefox reads it as a cycle and voids the tokens). */
-body { line-height: var(--line-body); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --color-paper: #10171d; --color-bench: #18222b; --color-ink: #e6edf2; --color-muted: #93a3b0;
@@ -202,3 +197,8 @@ body { line-height: var(--line-body); }
   --motion-duration: 0.12s;  /* the length of a state change */
   --motion-easing: ease;
 }
+
+/* The page base. Loadable alone: every token has a fallback. */
+:root { font-family: var(--font-body, system-ui, sans-serif); background: var(--color-paper, whitesmoke); color: var(--color-ink, black); }
+/* On body, not the root: an element that declares --F cannot take its line height from a token (Firefox reads it as a cycle and voids the tokens). */
+body { line-height: var(--line-body, 1.5em); }
