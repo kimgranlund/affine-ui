@@ -4,6 +4,8 @@ Loop `loop/headless-kit`, plan 1 of 2, 2026-11-22. The planner returned 15 quest
 
 **Answered by the user on 2026-11-22, in a question dialog:** every bold option below is accepted, with one change: **Q5 is (C), named colours** (`black`, `white`, `gray`), not system colours. Q3a (16) and Q6a (`--<id>-<what>`) were asked directly and chosen as recommended.
 
+**Changed by the user on 2026-11-22, after the review of S9:** Q11 stays (B), except that `--font-mono` is declared only in `fonts.css`, not in the token files, so a page that set its own `--font-mono` keeps it. `--font-display` stays a constant.
+
 ## Scope of two things already decided
 
 **Q1. Is `await el.settled` built in this goal?** Recommended: **in, as the last step, and only naming today's moment.**
