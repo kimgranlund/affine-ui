@@ -10,5 +10,5 @@ const kit = await kitBundle();
 await mkdir(at('kit/dist'), { recursive: true });
 await writeFile(at('kit/dist/affine-ui.min.js'), kit + '\n');
 await mkdir(at('jig/dist'), { recursive: true });
-await writeFile(at('jig/dist/jig.html'), await jigHtml(kit));
+await writeFile(at('jig/dist/jig.html'), await jigHtml());
 console.log(`built  tokens/tokens.css  tokens/tokens.geometry.css  tokens/tokens.color.css  kit/kit.css  kit/dist/affine-ui.min.js (${(kit.length / 1024).toFixed(1)} kB)  jig/dist/jig.html`);

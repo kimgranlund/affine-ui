@@ -533,7 +533,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   var round = function (v) { return Math.round(v * 100) / 100; };
   var r3 = function (v) { return Math.round(v * 1000) / 1000; };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  /* The canvas is built from the kit's own components (window.AffineUI, inlined above). Icons are registered from the paths the schematic also draws. */
+  /* The canvas is built from the kit's own components (window.AffineUI, bundled from jig/kit.js and inlined above). Icons are registered from the paths the schematic also draws. */
   var ICONS = { bell: BELL, plus: PLUS, download: DOWN, search: SEARCH, user: USER, house: HOUSE, heart: HEART, "caret-right": CARET_R, "caret-down": CARET_D, sidebar: PANEL, check: CHECK, x: CLOSE };
   AffineUI.registerIcons(ICONS);
   function ico(path, size) {
