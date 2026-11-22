@@ -178,11 +178,11 @@ body.jig-off .jig-top { justify-content: center; }
 .ctx > label, .ctx > .cl { font-weight: 500; }
 .ctx output { font-family: var(--mono); font-size: var(--text-label); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ctx .wide { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: var(--gutter); min-width: 0; }
-/* The panel's controls are the kit's components, sized by the panel's own frozen tokens. Only the native select is styled here. */
+/* The panel's controls are the kit's components, sized by the panel's own frozen tokens. */
 .jig ui-slider, .jig ui-textarea, .tool ui-textarea { display: block; width: 100%; }
 .jig ui-number, .jig ui-input { width: 100%; }
 .jig ui-button { flex: none; }
-.jig select { width: 100%; height: var(--control-height); padding: 0 var(--text-pad); border: var(--border) solid var(--edge); border-radius: var(--control-radius); background: var(--paper); color: var(--ink); font: inherit; min-width: 0; }
+.jig ui-select { width: 100%; min-width: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* One field per constant: name, slider, value box, with its hint one field gap below. Fields sit one group gap apart. */
@@ -362,7 +362,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     <h2>Solve</h2>
     <p>Pick a value. The list shows which constants drive it. Type what it should be at this view to get the one change that hits it.</p>
     <div class="solve">
-      <select id="s-target" aria-label="Value to solve for"></select>
+      <ui-select id="s-target" aria-label="Value to solve for"><div data-part="list"></div></ui-select>
       <ui-number unit="px" id="s-value" aria-label="Target" placeholder="target"></ui-number>
     </div>
     <ul class="solve-out" id="s-out"></ul>
@@ -1292,7 +1292,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
   /* ---- solve: each value is linear in each constant, so one step of measurement gives the exact answer ---- */
   var solveTargets = DERIVED.filter(function (d) { return !d.expr; });
-  $("s-target").innerHTML = solveTargets.map(function (d) { return '<option value="' + d.target + '">' + d.label + "</option>"; }).join("");
+  $("s-target").querySelector('[data-part="list"]').innerHTML = solveTargets.map(function (d) { return '<ui-option value="' + d.target + '">' + esc(d.label) + "</ui-option>"; }).join("");
   $("s-target").value = "--control-height";
   function solve() {
     var target = $("s-target").value, raw = $("s-value").value.trim(), goal = parseFloat(raw), wants = raw !== "" && isFinite(goal);
