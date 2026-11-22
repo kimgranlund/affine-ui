@@ -4,7 +4,7 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 
 ## In progress
 
-- **build-loop:** goal "web-components should use NO NATIVE COMPONENTS" (all five: input, number, textarea, slider, select), branch `loop/no-native`, base `main` at 3c979d6, in the worktree `.claude/worktrees/loop-no-native`. The user's answers of 2026-11-21: no password type; the listed losses accepted; floor Firefox 136; options in an author-written list; popup lengths from existing tokens; `data-jig-constant` on `ui-number`; `ui-button`'s hidden submit and `ui-field`'s native lookup stay. Plan: 12 serial steps, S1 to S12 (the plan file is in the session scratchpad as `plan-no-native.md`). Node: build/test, S1.
+- **build-loop:** goal "web-components should use NO NATIVE COMPONENTS" (all five: input, number, textarea, slider, select), branch `loop/no-native`, base `main` at 3c979d6, in the worktree `.claude/worktrees/loop-no-native`. The user's answers of 2026-11-21: no password type; the listed losses accepted; floor Firefox 136; options in an author-written list; popup lengths from existing tokens; `data-jig-constant` on `ui-number`; `ui-button`'s hidden submit and `ui-field`'s native lookup stay. Plan: 12 serial steps, S1 to S12 (the plan file is in the session scratchpad as `plan-no-native.md`). S1 merged (228 checks). Node: review S1 (range bf434ce to HEAD) and build/test S2.
 
 ## Works, and is checked
 
