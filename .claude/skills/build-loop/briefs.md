@@ -1,0 +1,53 @@
+# Briefs
+
+What the orchestrator sends an agent. A brief is the only context the agent has beside the repo, so every field is filled. It names files and does not paste rules.
+
+## A step, to the builder
+
+```
+DIRECTORY   the worktree, the only place you may write
+STEP        the step, copied in full from the plan (docs/loops/<slug>/plan.md)
+DO NOT      touch docs/STATE.md; run git
+```
+
+## A fix, to the builder
+
+```
+DIRECTORY   the worktree, the only place you may write
+FINDING     each blocking finding, in the reviewer's words: file:line, what is wrong, the evidence
+PROBES      where the reviewer's probe scripts are, read-only
+DONE        the behaviour wanted, as what a page or a test observes. Not how to get it
+KEEP        what earlier rounds fixed and must still hold, each with the test that guards it
+TEST        a test that fails on the current code and passes on the fix; show both runs
+DO NOT      widen: the notes below are recorded, not yours to fix. Say if your fix changes one
+NOTES       the reviewer's notes that touch the same code
+```
+
+State behaviour, never mechanism. "The value is the attribute's option after the list is rebuilt" is a brief. "Settle at once in the callback" is a patch written by someone who has not read the code, and it has caused a regression here.
+
+## A review, to the reviewer
+
+```
+DIRECTORY   the detached worktree, the only place you may work
+SCRATCH     a directory for your probe scripts; the orchestrator keeps them
+PLAN        docs/loops/<slug>/plan.md, and the step under review
+RANGE       the tip noted before the merge, to the merged commit
+ANSWERS     the earlier findings this range was meant to fix, if it is a fix
+COMPARE     the commit before the range, to tell a regression from an old fault
+```
+
+Never the builder's report, and never what you expect the verdict to be.
+
+## A replan, to the planner
+
+```
+GOAL        the goal, in the user's words
+STEP        the step that failed review twice, as planned
+FINDINGS    every blocking finding of both reviews, and the notes
+FIXES       what each fix round changed
+ASK         redesign this step so the findings cannot arise; do not patch it. Say what was wrong with the design
+```
+
+## A question round, to the user
+
+Every open question at once, most consequential first. Each has two to four options, and each option says what it costs and what it unblocks. A recommendation names its evidence. Ask what only the user can decide: a geometry number, an open decision, more rounds past a cap, closing a step with gaps.

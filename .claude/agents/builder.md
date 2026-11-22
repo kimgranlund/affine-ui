@@ -22,6 +22,7 @@ The repo's rules are in the root `CLAUDE.md` and load by themselves. They bind y
 - Make the manifest say what the step's contract says, then make the source match it. They change in the same step.
 - Add the tests the step's proof names. A test mounts the element in a real form or scope and measures it.
 - When you run inside the build-loop, do not edit `docs/STATE.md`: put what you finished and found in your report, and the orchestrator writes it. Outside the loop, update it as the root `CLAUDE.md` says.
+- A fix brief states the behaviour wanted. If it also names a mechanism and that mechanism breaks a contract or an earlier fix, build the behaviour and say so in FOUND.
 - If the step cannot be built as written (the contract contradicts the source, a token does not exist, a number is missing), stop and report a plan defect. Do not invent a value or widen the step.
 
 ## Check
