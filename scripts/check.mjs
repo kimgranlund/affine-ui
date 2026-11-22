@@ -156,8 +156,20 @@ if (!process.argv.includes('--static')) {
     let page = await context.newPage();
     let errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    // Trusted input for the suite: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {down|move|up|click: [x, y]}.
+    await page.exposeFunction('drive', async (steps) => {
+      for (const s of steps) {
+        if ('type' in s) await page.keyboard.type(s.type);
+        else if ('press' in s) await page.keyboard.press(s.press);
+        else if ('down' in s) { await page.mouse.move(...s.down); await page.mouse.down(); }
+        else if ('move' in s) await page.mouse.move(...s.move);
+        else if ('up' in s) { await page.mouse.move(...s.up); await page.mouse.up(); }
+        else if ('click' in s) await page.mouse.click(...s.click);
+        else throw new Error(`drive: unknown step ${JSON.stringify(s)}`);
+      }
+    });
     await page.goto(`${base}/kit/test/`);
-    const results = await page.waitForFunction(() => window.results, null, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => null);
+    const results = await page.waitForFunction(() => window.results, null, { timeout: 60000 }).then((h) => h.jsonValue()).catch(() => null);
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.error);
 
