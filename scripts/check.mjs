@@ -148,6 +148,9 @@ if (!process.argv.includes('--static')) {
     ran++;
     const context = await browser.newContext();
     await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    // ui-icon loads icons from a CDN at run time. The check stays off the network: it answers each such request itself and notes what was asked.
+    let iconsAsked = [];
+    await context.route(/^https:\/\/cdn\.jsdelivr\.net\//, (r) => { iconsAsked.push(r.request().url()); return r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M0,0H256V256H0Z"/></svg>' }); });
 
     // the kit's own suite
     let page = await context.newPage();
@@ -177,6 +180,7 @@ if (!process.argv.includes('--static')) {
     errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) errors.push(m.text()); });
+    iconsAsked = [];
     await page.goto(`${base}/demo/`);
     await page.waitForFunction(() => customElements.get('ui-field'), null, { timeout: 15000 }).catch(() => {});
     const demo = await page.evaluate(async () => {
@@ -197,6 +201,12 @@ if (!process.argv.includes('--static')) {
     check(demo.defined && !errors.length, `${name}: the demo loads with no error`, demo.defined ? errors.join(' | ') : 'ui-field is not defined on /demo/. ' + errors.join(' | '));
     const bad = demo.selects.flatMap((s) => [!s.hasSelect && `${s.name}: no > select[data-part="input"]`, s.hasSelect && !s.named && `${s.name}: no label text, aria-label or aria-labelledby`, s.height !== s.want && `${s.name}: ${s.height}px tall, a control is ${s.want}px`].filter(Boolean));
     check(!bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, bad.join(' | '));
+    await page.waitForFunction(() => [...document.querySelectorAll('ui-icon[name]')].every((i) => i.querySelector(':scope > svg[data-part="glyph"]')), null, { timeout: 5000 }).catch(() => {});
+    const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));
+    const pinned = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@phosphor-icons\/core@\d+\.\d+\.\d+\/assets\/regular\/([a-z0-9-]+)\.svg$/;
+    const wanted = [...new Set(icons.map((i) => i.name))], got = iconsAsked.map((u) => pinned.exec(u)?.[1] ?? u);
+    const iconProblems = [!wanted.length && 'the demo has no ui-icon', !same(got, wanted) && 'asked and on the page differ. ' + diff(got, wanted), icons.some((i) => !i.drawn) && 'not drawn: ' + icons.filter((i) => !i.drawn).map((i) => i.name).join(', ')].filter(Boolean);
+    check(!iconProblems.length, `${name}: the demo loads each icon once, by name, from the pinned Phosphor source (${wanted.length} names)`, iconProblems.join(' | '));
     await page.close();
 
     // the jig: loads clean, holds the contract's shape, an arrow key makes one change, and no rule fails across the range
@@ -204,6 +214,7 @@ if (!process.argv.includes('--static')) {
     errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) errors.push(m.text()); });
+    iconsAsked = [];
     await page.goto(`${base}/jig/dist/jig.html`);
     await page.waitForFunction(() => window.jig, null, { timeout: 15000 }).catch(() => {});
     const jig = await page.evaluate(async () => {
@@ -223,6 +234,7 @@ if (!process.argv.includes('--static')) {
       return out;
     });
     check(jig.loaded && !errors.length, `${name}: the jig loads with no error`, errors.join(' | '));
+    check(!iconsAsked.length, `${name}: the jig asks the network for no icon`, iconsAsked.join(' | '));
     if (jig.loaded) {
       await page.keyboard.press('ArrowUp');
       const changes = await page.evaluate(() => window.jig.changeSet().changes);

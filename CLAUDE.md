@@ -12,7 +12,7 @@ npm run check:static   # the same without a browser
 npm run serve          # http://127.0.0.1:8080/demo/ and /jig/dist/jig.html (modules need a server)
 ```
 
-Node 22.18 or later (it runs the `.ts` manifests directly). No framework, no runtime dependency.
+Node 22.18 or later (it runs the `.ts` manifests directly). No framework and no runtime dependency in the code; `ui-icon` loads icon files from a CDN at run time (decision D21).
 
 ## Before you say a change is done
 

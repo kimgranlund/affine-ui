@@ -31,7 +31,7 @@ export default defineComponent({
   example: "<ui-field label=\"Work email\" help=\"We only use it to send the invite.\"><ui-input><input data-part=\"input\" name=\"email\" type=\"email\" required></ui-input></ui-field>",
   notes: [
     "The control is the first native input, select or textarea inside, or the first ui-checkbox, ui-switch or ui-radio-group.",
-    "Inline: the label is regular weight and muted, so the values lead. The label column is four control heights wide for every field, so controls line up. Set --field-label-width on the group or form to change it. A longer label wraps.",
+    "Inline: the label is regular weight and muted, so the values lead, and starts at the field's edge, under the group's title. The label column is four control heights wide for every field, so controls line up. Set --field-label-width on the group or form to change it. A longer label wraps.",
     "Inline does not fall back to stacked in a narrow container.",
     "Hidden: the label is clipped, not removed, so it still names the control. Give the control a placeholder or a leading icon. Suited to short, familiar forms.",
     "It never replaces an aria-label, aria-labelledby or aria-describedby the author wrote.",

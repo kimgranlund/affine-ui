@@ -17,6 +17,7 @@ export default defineComponent({
     { name: "unit", type: "string", default: "", note: "Shown before the number, hidden from assistive technology: say it in the input's name." },
   ],
   children: [
+    { part: "", by: "author", what: "Before the input: one ui-icon, in place of a unit. Its box sits one margin from the edge." },
     { part: "unit", by: "element", what: "The unit, before the input." },
     { part: "input", by: "author", what: "A native text input marked data-part=\"input\". It is the author's native control: it carries the name, the value and every constraint, and takes part in the form by itself." },
   ],
@@ -28,7 +29,7 @@ export default defineComponent({
   states: [],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--text-edge", "--text-label"],
+  tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--inset", "--text-edge", "--text-label"],
   colors: ["--color-bad", "--color-edge", "--color-ink", "--color-muted", "--color-paper"],
   a11y: { role: "spinbutton (written on the native input, with aria-valuenow, aria-valuemin and aria-valuemax)", name: "A ui-field around it, a label element, or aria-label on the input.", keys: ["ArrowUp and ArrowDown step", "Shift steps by ten", "Alt steps by a fifth"] },
   example: "<ui-number min=\"0\" max=\"4\" step=\"0.5\" unit=\"×F\"><input data-part=\"input\" name=\"slope\" value=\"2\" aria-label=\"Slot slope (×F)\"></ui-number>",

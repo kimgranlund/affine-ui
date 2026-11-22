@@ -12,7 +12,7 @@
  */
 import { UIElement, define } from '../../core/index.js';
 import { inputOf } from '../shared.js';
-import { phosphor } from '../icon/icons-phosphor.js';
+import { CARET_UP_DOWN } from '../icon/marks.js';
 
 export class UISelect extends UIElement {
   static parts = { chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } } };
@@ -24,7 +24,7 @@ export class UISelect extends UIElement {
 
   connected() {
     const chevron = /** @type {HTMLElement} */ (this.ensurePart('chevron'));
-    if (!chevron.firstChild) chevron.innerHTML = `<svg viewBox="0 0 256 256"><path d="${phosphor['caret-down']}"></path></svg>`;
+    if (!chevron.firstChild) chevron.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_UP_DOWN}"></path></svg>`;
   }
 }
 define('ui-select', UISelect);

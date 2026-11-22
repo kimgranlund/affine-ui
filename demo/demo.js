@@ -1,8 +1,6 @@
 // The demo's own code: two components grown from the foundation, and the page wiring.
 import { UIElement, UIFormElement, define, html, repeat } from '../kit/core/index.js';
-import { registerIcons, phosphor, TierContext } from '../kit/components/index.js';
-
-registerIcons(phosphor);
+import { TierContext } from '../kit/components/index.js';
 
 /* A component from UIElement: a template and a consumed context. Its look is in index.html: plain CSS on the tag. */
 class DemoTierNote extends UIElement {

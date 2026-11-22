@@ -1,7 +1,6 @@
 // Every component, defined. Import one component's file instead to load only what a page uses.
 // The list of components and what each one offers is registry.ts.
-export { UIIcon, registerIcons } from './icon/icon.js';
-export { phosphor } from './icon/icons-phosphor.js';
+export { UIIcon, registerIcons, setIconSource } from './icon/icon.js';
 export { UIButton } from './button/button.js';
 export { UIField } from './field/field.js';
 export { UIFieldGroup } from './field-group/field-group.js';

@@ -14,7 +14,7 @@ export default defineComponent({
   children: [
     { part: "input", by: "author", what: "A native select marked data-part=\"input\". It is the author's native control: it carries the name, the options, the value and every constraint, and takes part in the form by itself." },
     { part: "", by: "author", what: "Before the select: one ui-icon, which says what kind of value it is." },
-    { part: "chevron", by: "element", what: "A span holding a caret-down svg, at the end, aria-hidden. An author may write their own instead." },
+    { part: "chevron", by: "element", what: "A span holding a caret-up-down svg (Phosphor), at the end, aria-hidden. An author may write their own instead." },
   ],
   events: [
     { name: "input", when: "The native select's own." },

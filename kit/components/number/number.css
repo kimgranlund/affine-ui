@@ -1,10 +1,12 @@
-/* <ui-number>: a value box: a unit two margins from the edge, and a number set right.
+/* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
    Source of this component's look. Contract: number.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
 
 @layer kit {
   ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); min-width: 0; height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
     border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); color: var(--color-ink); cursor: text; }
   ui-number[hidden], ui-number > [hidden] { display: none !important; }
+  ui-number:has(> ui-icon) { padding-inline-start: var(--inset); }
+  ui-number > ui-icon { color: var(--color-muted); }
   ui-number > [data-part="unit"] { font-size: var(--text-label); color: var(--color-muted); white-space: nowrap; }
   ui-number > [data-part="input"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; color: inherit;
     font: inherit; font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; text-align: right; }

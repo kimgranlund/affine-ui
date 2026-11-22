@@ -17,6 +17,8 @@
   .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: var(--surface-padding); align-items: start; }
   .col { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
   .how { color: var(--color-muted); }
+  .builds { align-items: stretch; }
+  .builds a { color: var(--color-accent); font-weight: 500; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
   .frame { border: var(--border) dashed var(--color-line); border-radius: var(--surface-radius); padding: var(--page-margin); display: flex; flex-direction: column; gap: var(--page-margin); }
   ui-tier.frame { display: flex; }
@@ -34,10 +36,42 @@
   <header>
     <span class="ty t-label t-kicker">Affine UI</span>
     <h1 class="ty t-heading">Web components for the affine geometry system</h1>
-    <p>Every component on this page is a light-DOM custom element grown from <code>UIElement</code> or <code>UIFormElement</code>: the element is the control, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency.</p>
+    <p>Every component on this page is a light-DOM custom element grown from <code>UIElement</code> or <code>UIFormElement</code>: the element is the control, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency. Icons are Phosphor: <code>&lt;ui-icon name&gt;</code> loads each one by name from a CDN.</p>
   </header>
 
   <section>
+    <h2 class="ty t-subheading">Recent builds</h2>
+    <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
+    <div class="three builds">
+      <ui-card heading="Icons by name">
+        <p data-part="description">Any Phosphor icon by its name. Each file is loaded once from a CDN at run time; the kit ships no icon set.</p>
+        <span class="ty t-label how">21 Nov 2026 · 0.26.0</span>
+        <div class="bar"><ui-icon name="bell"></ui-icon><ui-icon name="heart"></ui-icon><ui-icon name="globe"></ui-icon><ui-icon name="map-pin"></ui-icon><ui-icon name="envelope-simple"></ui-icon><ui-icon name="lock"></ui-icon><ui-icon name="gear"></ui-icon><ui-icon name="magnifying-glass"></ui-icon></div>
+        <span class="ty t-label"><a href="#form">In the fields</a> · <a href="#sizing">In buttons</a></span>
+      </ui-card>
+      <ui-card heading="Number, textarea and join">
+        <p data-part="description">The three components this page was missing, so it now shows all 17.</p>
+        <span class="ty t-label how">21 Nov 2026 · 0.25.0</span>
+        <ui-stack>
+          <ui-number min="1" max="12"><ui-icon name="x"></ui-icon><input data-part="input" value="3" aria-label="Replicas" autocomplete="off"></ui-number>
+          <ui-textarea><textarea data-part="input" rows="2" placeholder="Add a note" aria-label="Note"></textarea></ui-textarea>
+          <ui-join><ui-input><input data-part="input" type="email" placeholder="Work email" aria-label="Work email" autocomplete="off"></ui-input><ui-button>Invite</ui-button></ui-join>
+        </ui-stack>
+        <span class="ty t-label"><a href="#form">Textarea</a> · <a href="#layouts">Number</a> · <a href="#sizing">Join</a></span>
+      </ui-card>
+      <ui-card heading="Select">
+        <p data-part="description">A box around a native select, with a leading icon and a chevron. The open list is the browser's own.</p>
+        <span class="ty t-label how">21 Nov 2026 · 0.25.0</span>
+        <ui-stack>
+          <ui-select><select data-part="input" aria-label="Environment"><option value="production" selected>Production</option><option value="staging">Staging</option><option value="development">Development</option></select></ui-select>
+          <ui-select><ui-icon name="globe"></ui-icon><select data-part="input" aria-label="Region" required><option value="" disabled selected>Choose a region</option><option value="eu">Europe</option><option value="us">United States</option></select></ui-select>
+        </ui-stack>
+        <span class="ty t-label"><a href="#layouts">In the form layouts</a></span>
+      </ui-card>
+    </div>
+  </section>
+
+  <section id="form">
     <h2 class="ty t-subheading">A real form</h2>
     <p>The text inputs are native inputs inside a <code>&lt;ui-input&gt;</code> box, and the kit's own controls are form-associated, so the browser submits, validates and resets all of them. Submit it empty to see the field show its control's message. Tab through it: the radio group is one stop, and arrows move inside it.</p>
     <div class="two">
@@ -46,10 +80,13 @@
           <p data-part="description">They get an email with a link that lasts seven days.</p>
           <ui-stack>
             <ui-field label="Work email" layout="hidden" help="We only use it to send the invite.">
-              <ui-input><ui-icon name="user"></ui-icon><input data-part="input" name="email" type="email" placeholder="name@company.com" required autocomplete="off"></ui-input>
+              <ui-input><ui-icon name="envelope-simple"></ui-icon><input data-part="input" name="email" type="email" placeholder="name@company.com" required autocomplete="off"></ui-input>
             </ui-field>
             <ui-field label="Team" layout="hidden">
-              <ui-input><ui-icon name="search"></ui-icon><input data-part="input" name="team" placeholder="Find a team" value="Design"></ui-input>
+              <ui-input><ui-icon name="magnifying-glass"></ui-icon><input data-part="input" name="team" placeholder="Find a team" value="Design"></ui-input>
+            </ui-field>
+            <ui-field label="Note" layout="hidden" help="Optional. It goes at the top of the email.">
+              <ui-textarea><textarea data-part="input" name="note" rows="3" placeholder="Add a note"></textarea></ui-textarea>
             </ui-field>
             <ui-radio-group name="role" value="member" aria-label="Role">
               <ui-radio value="member">Member</ui-radio>
@@ -69,7 +106,7 @@
     </div>
   </section>
 
-  <section>
+  <section id="layouts">
     <h2 class="ty t-subheading">Form layouts</h2>
     <p>A <code>&lt;ui-field-group&gt;</code> titles a set of fields and sets where their labels go: <code>layout="inline"</code> puts them beside the controls, <code>layout="hidden"</code> shows none and leaves the name to the placeholder, or to a leading icon as well. Three forms, each with the layout that suits it. Hidden labels suit short, familiar forms: once a value is typed, nothing on screen names the field, as the filled fields below show. The people, places and addresses are made up, and the choice fields are native selects inside a <code>&lt;ui-select&gt;</code>.</p>
     <div class="three">
@@ -83,7 +120,7 @@
           <ui-field-group heading="Target" layout="inline">
             <ui-field label="Environment"><ui-select><select data-part="input" name="environment"><option value="production" selected>Production</option><option value="staging">Staging</option><option value="development">Development</option></select></ui-select></ui-field>
             <ui-field label="Region"><ui-select><select data-part="input" name="region"><option value="eu-north-1" selected>eu-north-1</option><option value="eu-west-1">eu-west-1</option><option value="us-east-1">us-east-1</option><option value="ap-southeast-1">ap-southeast-1</option></select></ui-select></ui-field>
-            <ui-field label="Replicas"><ui-input><input data-part="input" name="replicas" value="3" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Replicas"><ui-number min="1" max="12"><input data-part="input" name="replicas" value="3" autocomplete="off"></ui-number></ui-field>
           </ui-field-group>
           <ui-field-group heading="Notify" layout="inline">
             <ui-field label="Channel"><ui-input><input data-part="input" name="channel" value="#deploys" autocomplete="off"></ui-input></ui-field>
@@ -122,12 +159,12 @@
       <form onsubmit="event.preventDefault()">
         <ui-stack gap="surface">
           <ui-field-group heading="Search" layout="hidden">
-            <ui-field label="Keywords"><ui-input><ui-icon name="search"></ui-icon><input data-part="input" name="q" placeholder="Keywords" value="two-bed flat, balcony" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="Neighbourhood"><ui-input><ui-icon name="house"></ui-icon><input data-part="input" name="area" placeholder="Neighbourhood" value="Södermalm" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Keywords"><ui-input><ui-icon name="magnifying-glass"></ui-icon><input data-part="input" name="q" placeholder="Keywords" value="two-bed flat, balcony" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Neighbourhood"><ui-input><ui-icon name="map-pin"></ui-icon><input data-part="input" name="area" placeholder="Neighbourhood" value="Södermalm" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Alert me" layout="hidden">
             <ui-field label="Alert name"><ui-input><ui-icon name="bell"></ui-icon><input data-part="input" name="alert" placeholder="Name this alert" autocomplete="off"></ui-input></ui-field>
-            <ui-field label="Send to"><ui-input><ui-icon name="user"></ui-icon><input data-part="input" name="to" placeholder="Send to" value="rana@northwind.example" autocomplete="off"></ui-input></ui-field>
+            <ui-field label="Send to"><ui-input><ui-icon name="envelope-simple"></ui-icon><input data-part="input" name="to" placeholder="Send to" value="rana@northwind.example" autocomplete="off"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group heading="Save to" layout="hidden">
             <ui-field label="List"><ui-select><ui-icon name="heart"></ui-icon><select data-part="input" name="list"><option value="" disabled>List</option><option value="spring-move" selected>Spring move</option><option value="weekend-viewings">Weekend viewings</option></select></ui-select></ui-field>
@@ -141,7 +178,7 @@
     </div>
   </section>
 
-  <section>
+  <section id="sizing">
     <h2 class="ty t-subheading">One number sets the size</h2>
     <p>The box below has the class <code>scope</code> and a font size. Nothing else is set: height is 4F − 26, the slot 2F − 8, the corner F − 6.</p>
     <div class="bar"><span id="size-label">Font size</span><ui-slider><input data-part="input" type="range" id="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider><span id="size-out"></span></div>
@@ -149,7 +186,8 @@
       <ui-button variant="primary"><ui-icon name="plus"></ui-icon>New member</ui-button>
       <ui-button>Cancel</ui-button>
       <ui-button aria-label="Download"><ui-icon name="download"></ui-icon></ui-button>
-      <ui-input><ui-icon name="search"></ui-icon><input data-part="input" placeholder="Search" style="width:14em"></ui-input>
+      <ui-input><ui-icon name="magnifying-glass"></ui-icon><input data-part="input" placeholder="Search" style="width:14em"></ui-input>
+      <ui-join><ui-input><input data-part="input" type="email" placeholder="Work email" aria-label="Work email" style="width:14em"></ui-input><ui-button>Invite</ui-button></ui-join>
       <ui-checkbox checked>Remember</ui-checkbox>
       <ui-switch checked>Alerts</ui-switch>
     </div>
@@ -165,7 +203,7 @@
       <div><span class="ty t-label t-kicker">Workspace</span><span class="ty t-heading">Team settings</span><span class="ty t-body t-subtitle">Manage who is on the team.</span></div>
       <ui-card heading="Invite by link">
         <p data-part="description">Share one link with the whole team.</p>
-        <ui-input><ui-icon name="user"></ui-icon><input data-part="input" placeholder="Work email"></ui-input>
+        <ui-input><ui-icon name="envelope-simple"></ui-icon><input data-part="input" placeholder="Work email"></ui-input>
         <demo-tier-note></demo-tier-note>
 <div data-part="actions">
         <ui-button variant="primary">Create link</ui-button>

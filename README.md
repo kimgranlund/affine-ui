@@ -13,4 +13,4 @@ npm run serve      # then open /demo/ or /jig/dist/jig.html
 - How it works: `docs/model.md`. Why: `docs/decisions.md`. Where work stands: `docs/STATE.md`.
 - Working in this repo with Claude Code: start from `CLAUDE.md`. Each folder has its own.
 
-Credits: the signals kernel is from the design plugin's ui-frameworks kit. The starter icons are Phosphor (MIT).
+Credits: the signals kernel is from the design plugin's ui-frameworks kit. Icons are Phosphor (MIT), loaded by name from jsDelivr at run time.

@@ -35,7 +35,7 @@ Each `core/` file starts with a comment that documents its whole surface. Read t
 - **Native controls are the author's.** `ui-input`, `ui-number`, `ui-slider`, `ui-textarea` and `ui-select` are boxes around an `<input>`, `<textarea>` or `<select>` marked `data-part="input"` that carries the name, value and constraints.
 - **Restyle with plain CSS.** Kit rules sit in `@layer kit`, so any unlayered rule on the tag or a part wins. That cuts both ways: a page reset or a bare `input {}` or `label {}` rule also beats the kit; put such rules in a layer declared before `kit`. Examples: `ui-button { … }`, `ui-field > [data-part="label"] { … }`, `ui-checkbox:state(checked) { … }`.
 - A prop is a property and a kebab-case attribute. Custom states (`:state(checked)`, `:state(disabled)`) are listed in the manifest.
-- Icons are registered once: `registerIcons(phosphor)`, or your own `{ name: pathData }` on a 256 grid.
+- **Icons:** `<ui-icon name>` takes a Phosphor icon name and loads its file once from a CDN at run time. `registerIcons({ name: pathData })` draws your own or works offline; `setIconSource()` changes or turns off the source (see the icon manifest).
 - A page that cannot load modules uses `kit/dist/affine-ui.min.js` (`window.AffineUI`) with `kit/kit.css`.
 
 ## Author a component

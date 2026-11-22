@@ -43,7 +43,7 @@
 
 /* A field's layout is its own attribute, or with none the layout of the ui-field-group around it.
    Inline: every label takes one column, four control heights wide (--field-label-width overrides it), so
-   controls line up; an absent label still keeps the column. Hidden: the label is clipped, not removed, so it
+   controls line up, and starts at the field's own edge, under the group's title; an absent label still keeps the column. Hidden: the label is clipped, not removed, so it
    still names the control. */
 @layer kit {
   ui-field { display: flex; flex-direction: column; gap: var(--field-gap); min-width: 0; }
@@ -55,7 +55,7 @@
 
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) { display: grid; grid-template-columns: var(--field-label-width, calc(4 * var(--control-height))) minmax(0, 1fr); column-gap: 0; align-items: start; }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > [data-part="label"] { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: flex; align-items: center;
-    min-height: var(--control-height); overflow-wrap: anywhere; font-weight: 400; color: var(--color-muted); }
+    min-height: var(--control-height); padding-inline-start: 0; overflow-wrap: anywhere; font-weight: 400; color: var(--color-muted); }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > [data-part="label"][hidden] { display: none !important; }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > :not([data-part="label"]) { grid-column: 2; }
 
@@ -126,13 +126,15 @@
   ui-select:has(> [data-part="input"]:disabled) > [data-part="input"] { cursor: default; }
 }
 
-/* <ui-number>: a value box: a unit two margins from the edge, and a number set right.
+/* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
    Source of this component's look. Contract: number.manifest.ts. Reaches the page through kit/kit.css, which is generated. */
 
 @layer kit {
   ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--gutter); min-width: 0; height: var(--control-height); padding-inline: calc(var(--text-edge) - var(--border));
     border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); color: var(--color-ink); cursor: text; }
   ui-number[hidden], ui-number > [hidden] { display: none !important; }
+  ui-number:has(> ui-icon) { padding-inline-start: var(--inset); }
+  ui-number > ui-icon { color: var(--color-muted); }
   ui-number > [data-part="unit"] { font-size: var(--text-label); color: var(--color-muted); white-space: nowrap; }
   ui-number > [data-part="input"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: transparent; color: inherit;
     font: inherit; font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; text-align: right; }

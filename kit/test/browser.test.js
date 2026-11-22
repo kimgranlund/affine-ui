@@ -1,9 +1,12 @@
 // Browser tests. Open test/index.html through a server, or run `npm test`. Results land on window.results.
 import { signal, computed, settled, html, render, repeat, createContext, UIElement, UIFormElement, define } from '../core/index.js';
 import '../components/index.js';
-import { registerIcons, phosphor, TierContext } from '../components/index.js';
+import { registerIcons, setIconSource, TierContext } from '../components/index.js';
+import { icons } from './icons.js';
 
-registerIcons(phosphor);
+// The tests are offline: every icon they use is registered here, and loading is off except in the test of the loader.
+registerIcons(icons);
+setIconSource(null);
 const stage = document.getElementById('stage');
 const results = [];
 const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
@@ -166,6 +169,8 @@ await test('ui-input: the author\'s native input is the control; the box follows
   eq([inner.matches(':user-invalid'), getComputedStyle(box).borderTopColor === color('var(--color-bad)')], [true, true], 'shown after a failed submit');
   f.reset();
   eq([inner.value, inner.matches(':user-invalid'), getComputedStyle(box).borderTopColor === color('var(--color-edge)')], ['a@b.co', false, true], 'reset');
+  inner.blur();
+  eq(document.activeElement === inner, false, 'the input starts unfocused: the failed submit had focused it');
   box.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
   eq(document.activeElement === inner, true, 'a press on the box focuses the input');
   f.querySelector('fieldset').disabled = true;
@@ -179,7 +184,7 @@ await test('ui-select: the author\'s native select is the control; the box follo
   eq([box.input === select, box.firstElementChild === select, box.children.length], [true, true, 2], 'the select is where the author put it; one part was added');
   eq([chevron.getAttribute('data-part'), chevron.hasAttribute('data-created'), chevron.getAttribute('aria-hidden'), !!chevron.querySelector('svg')], ['chevron', true, 'true', true], 'a created chevron, hidden from assistive technology');
   const glyph = chevron.querySelector('path').getAttribute('d');
-  eq([typeof glyph, glyph.length > 0, glyph !== 'undefined'], ['string', true, true], 'the chevron draws a glyph: its path has data');
+  eq(glyph === icons['caret-up-down'], true, 'the chevron draws the caret-up-down glyph');
   eq([data(f), select.validity.valueMissing, f.checkValidity(), ink() === color('var(--color-muted)')], [{}, true, false, true], 'first: the placeholder is chosen, so it is muted and missing');
   f.requestSubmit();
   eq([select.matches(':user-invalid'), border() === color('var(--color-bad)')], [true, true], 'shown after a failed submit');
@@ -274,6 +279,7 @@ await test('ui-field inline: labels sit beside controls, which line up whatever 
   eq([a.height, a.left - host.left, b.left === a.left, acts.left === a.left, a.width, label.height, label.top === a.top], [30, 120, true, true, 280, 30, true], 'the label column is 4H, the control fills the rest');
   const shown = getComputedStyle(f.querySelector('#a [data-part="label"]'));
   eq([shown.fontWeight, shown.color === color('var(--color-muted)')], ['400', true], 'an inline label is regular weight and muted');
+  eq([shown.paddingInlineStart, shown.paddingInlineEnd], ['0px', '10px'], 'an inline label starts at the field edge, under the group title, and keeps the text edge before the control');
   eq([longHost.height > 30, b.top === longHost.top], [true, true], 'a long label wraps and the control stays at the top');
   const field = f.querySelector('#a'), text = field.querySelector('[data-part="label"]');
   field.label = 'Supercalifragilisticexpialidocious'; field.help = 'Help';
@@ -357,6 +363,10 @@ await test('ui-number: arrows step the author\'s input inside min and max, a hos
   eq([inner.validity.customError, inner.validationMessage, f.checkValidity(), inner.getAttribute('aria-valuenow')], [true, 'Please enter 4 or less.', false, '9'], 'out of range');
   box.value = '3';
   eq([inner.validity.valid, f.checkValidity()], [true, true], 'back in range');
+  const row = await mount('<div class="scope" style="font-size:14px;width:200px"><ui-number id="u" unit="x"><input data-part="input" aria-label="a"></ui-number><ui-number id="i"><ui-icon name="x"></ui-icon><input data-part="input" aria-label="b"></ui-number></div>');
+  const left = (id, sel) => Math.round((row.querySelector(`#${id} ${sel}`).getBoundingClientRect().left - row.querySelector(`#${id}`).getBoundingClientRect().left) * 100) / 100;
+  const icon = row.querySelector('#i ui-icon').getBoundingClientRect();
+  eq([left('u', '[data-part="unit"]'), left('i', 'ui-icon'), icon.width, row.querySelector('#i').getBoundingClientRect().height], [10, 5, 20, 30], 'a unit sits two margins from the edge; an icon box sits one');
 });
 
 await test('ui-join, nested controls and a toggle button', async () => {
@@ -432,6 +442,34 @@ await test('geometry: a scope rescales everything from its font size, and a tier
   await settled();
   eq([el.querySelector('#b').getBoundingClientRect().height, getComputedStyle(el.querySelector('ui-tier')).fontSize, el.querySelector('#t').getBoundingClientRect().height, px(el.querySelector('#k'), 'paddingTop') + 1, el.querySelector('t-tier').textContent],
     [46, '18px', 46, 28, 'brand'], '4F - 26 at 18; brand is F + 4 with half the tier on card padding');
+});
+
+await test('ui-icon: an unregistered name is loaded once from the icon source, a registered one asks nothing, and a failed one draws nothing', async () => {
+  const asked = [], pending = [], real = window.fetch;
+  window.fetch = (url, ...rest) => { asked.push(String(url).split('/').pop()); const p = real(url, ...rest); pending.push(p.then((r) => r.clone().text()).catch(() => {})); return p; };
+  // Every response asked for so far has been read in full, and the loader has had its turn after that.
+  const landed = async () => { await Promise.all(pending); await soon(); await soon(); };
+  const until = async (fn) => { for (let i = 0; i < 200 && !fn(); i++) await new Promise((r) => setTimeout(r, 10)); };
+  try {
+    setIconSource(new URL('./icons/', import.meta.url).href);
+    const el = await mount('<div><ui-icon name="fixture-bell" id="a"></ui-icon><ui-icon name="fixture-bell" id="b"></ui-icon><ui-icon name="plus" id="c"></ui-icon><ui-icon name="no-such-icon" id="d"><svg id="own"></svg></ui-icon><ui-icon name="../icons/fixture-bell" id="e"></ui-icon><ui-icon name="Fixture-Bell" id="f"></ui-icon></div>');
+    const d = (id) => el.querySelector(`#${id} > svg[data-part="glyph"] > path`)?.getAttribute('d') ?? null;
+    eq([d('a'), d('c') === icons.plus], [null, true], 'first: a registered icon is drawn at once, a loaded one not yet');
+    await until(() => d('a') && d('b'));
+    await landed();
+    eq([d('a') === icons.bell, d('b') === icons.bell], [true, true], 'both icons draw the path of the file');
+    eq([...asked].sort(), ['fixture-bell.svg', 'no-such-icon.svg'], 'one request per name, and none for a registered name or for a name that is not an icon name');
+    eq([d('d'), !!el.querySelector('#d > #own'), d('e'), d('f')], [null, true, null, null], 'a failed load draws nothing and leaves the children alone');
+    setIconSource((name) => new URL(`./icons/fixture-bell.svg?as=${name}`, import.meta.url).href);
+    const other = await mount('<ui-icon name="by-function"></ui-icon>');
+    await until(() => other.querySelector('path'));
+    eq([other.querySelector('path')?.getAttribute('d') === icons.bell, asked.at(-1)], [true, 'fixture-bell.svg?as=by-function'], 'a source can be a function from a name to a URL');
+    setIconSource(null);
+    asked.length = 0;
+    const off = await mount('<ui-icon name="never-asked"></ui-icon>');
+    await landed();
+    eq([asked.length, off.children.length], [0, 0], 'with no source nothing is asked for');
+  } finally { window.fetch = real; setIconSource(null); }
 });
 
 window.results = results;

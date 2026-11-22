@@ -6,7 +6,7 @@
  */
 import { define } from '../../core/index.js';
 import { UIToggleElement } from '../toggle/toggle.js';
-import { phosphor } from '../icon/icons-phosphor.js';
+import { CHECK } from '../icon/marks.js';
 
 export class UICheckbox extends UIToggleElement {
   static role = 'checkbox';
@@ -15,7 +15,7 @@ export class UICheckbox extends UIToggleElement {
   connected() {
     super.connected();
     const mark = /** @type {HTMLElement} */ (this.ensurePart('mark'));
-    if (!mark.firstChild) mark.innerHTML = `<svg viewBox="0 0 256 256"><path d="${phosphor.check}"></path></svg>`;
+    if (!mark.firstChild) mark.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CHECK}"></path></svg>`;
   }
 }
 define('ui-checkbox', UICheckbox);
