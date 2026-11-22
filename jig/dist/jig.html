@@ -917,12 +917,12 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     --checkbox-radius: var(--nested-radius, 0.1875em);
     --checkbox-focus-ring: var(--focus-ring, 2px solid teal);
     --checkbox-mark-size: var(--mark, 1.125em);
-    --checkbox-mark-margin: calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2);
+    --checkbox-mark-margin: calc((var(--checkbox-min-height) - var(--checkbox-mark-size)) / 2);
     --checkbox-mark-border-width: var(--border, 1px);
     --checkbox-mark-border-color: var(--color-ink, black);
     --checkbox-mark-radius: var(--mark-radius, 0.28125em);
     --checkbox-mark-bg: var(--color-paper, whitesmoke);
-    --checkbox-glyph-size: calc(var(--mark, 1.125em) - 4 * var(--border, 1px));
+    --checkbox-glyph-size: calc(var(--checkbox-mark-size) - 4 * var(--checkbox-mark-border-width));
     --checkbox-checked-fg: var(--color-on-accent, white);
     gap: var(--checkbox-gap); min-height: var(--checkbox-min-height); border-radius: var(--checkbox-radius); }
   ui-checkbox:focus-visible { outline: var(--checkbox-focus-ring); }
@@ -945,15 +945,15 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     --switch-focus-ring: var(--focus-ring, 2px solid teal);
     --switch-track-width: var(--switch-width, 2em);
     --switch-track-height: var(--mark, 1.125em);
-    --switch-track-margin: calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2);
+    --switch-track-margin: calc((var(--switch-min-height) - var(--switch-track-height)) / 2);
     --switch-track-padding: calc(2 * var(--border, 1px));
-    --switch-track-radius: calc(var(--mark, 1.125em) / 2);
+    --switch-track-radius: calc(var(--switch-track-height) / 2);
     --switch-track-bg: var(--color-track, lightgray);
     --switch-duration: var(--motion-duration, 0.12s);
     --switch-easing: var(--motion-easing, ease);
     --switch-thumb-size: var(--switch-thumb, 0.875em);
     --switch-thumb-bg: var(--color-bench, white);
-    --switch-checked-shift: calc(var(--switch-width, 2em) - var(--mark, 1.125em));
+    --switch-checked-shift: calc(var(--switch-track-width) - var(--switch-thumb-size) - 2 * var(--switch-track-padding));
     gap: var(--switch-gap); min-height: var(--switch-min-height); border-radius: var(--switch-radius); }
   ui-switch:focus-visible { outline: var(--switch-focus-ring); }
   ui-switch > [data-part="track"] { box-sizing: border-box; display: flex; align-items: center; flex: none;
@@ -983,11 +983,11 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     --radio-radius: var(--nested-radius, 0.1875em);
     --radio-focus-ring: var(--focus-ring, 2px solid teal);
     --radio-mark-size: var(--mark, 1.125em);
-    --radio-mark-margin: calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2);
+    --radio-mark-margin: calc((var(--radio-min-height) - var(--radio-mark-size)) / 2);
     --radio-mark-border-width: var(--border, 1px);
     --radio-mark-border-color: var(--color-ink, black);
     --radio-mark-bg: var(--color-paper, whitesmoke);
-    --radio-dot-size: calc(var(--mark, 1.125em) / 2 - var(--border, 1px));
+    --radio-dot-size: calc(var(--radio-mark-size) / 2 - var(--radio-mark-border-width));
     --radio-checked-dot-bg: var(--color-on-accent, white);
     box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--radio-gap); min-height: var(--radio-min-height);
     cursor: pointer; border-radius: var(--radio-radius); -webkit-user-select: none; user-select: none; }

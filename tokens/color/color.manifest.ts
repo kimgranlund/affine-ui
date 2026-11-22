@@ -26,7 +26,7 @@ export default defineTokens({
   ],
   rules: [
     "The page base (font, background, colour, body line height) is in `tokens/reset.css`",
-    "`--font-mono` is declared in no token file: `number.css` and `textarea.css` read it with a monospace fallback, so a page may set its own (the jig does); only `tokens/fonts.css` sets it to IBM Plex Mono and only it wires type roles to a face. Without `fonts.css` nothing changes, even for a page with its own `--font-mono`. With it: display, heading and subheading take Inter Tight; the kicker, the number text and a mono textarea take IBM Plex Mono",
+    "`--font-mono` is declared in no token file: `number.css` and `textarea.css` read it with a monospace fallback, so a page may set its own (the jig does, in `jig/jig.src.html`); of the files under `tokens/` and `kit/` only `tokens/fonts.css` sets it, to IBM Plex Mono, and only it wires type roles to a face. With `fonts.css` linked, a page's own `--font-mono` set on `html`, or on `:root` before `fonts.css`, is replaced by IBM Plex Mono; set on `:root` after it, on `body` or on a scope, the page's own wins. Without `fonts.css` nothing changes, even for a page with its own `--font-mono`. With it: display, heading and subheading take Inter Tight and the Display role takes weight 800; the kicker, the number text and a mono textarea take IBM Plex Mono",
     "Every pair used for text meets WCAG AA in both schemes (not yet machine-checked)",
   ],
 });
