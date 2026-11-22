@@ -18,7 +18,7 @@ Last updated 2026-11-22. Update this file at the end of a session: move finished
 - Jig: canvas and panel built from the kit; tokens and kit inlined by the build. `data-jig-constant` sits on each `ui-number`. The Solve target is a `ui-select`.
 - Form layouts: `ui-field-group` titles a set of fields and sets the label layout (stacked, inline, hidden) of each `ui-field` inside (decision D19).
 - Icons: `ui-icon` loads any Phosphor icon by name at run time from jsDelivr, pinned to `@phosphor-icons/core` 2.1.1 (decision D21). The demo opens with "Recent builds", newest first; its first card is "No native controls".
-- Git: a repository since 2026-11-21, no remote. `main` holds everything: `loop/no-native` (D22, 0.27.0) was merged into it on 2026-11-22. The branch `loop/no-native` still exists.
+- Git: a repository since 2026-11-21, no remote. `main` holds everything: `loop/no-native` (D22, 0.27.0) was merged into it on 2026-11-22.
 - Agents: `planner`, `builder` and `reviewer` in `.claude/agents/`, and the `build-loop` skill (see `.claude/CLAUDE.md`). Models and effort are pinned: planner opus high, builder sonnet medium, reviewer fable high.
 - Learning: the root `CLAUDE.md` says what counts as a learning, where it goes, and the budget (60 non-blank lines per entry file, 70 words per line). `check` enforces the budget. Tightest now: the root and the build-loop skill at 54 lines, `kit/CLAUDE.md` at 53.
 - `npm run check`: 536 checks pass: 55 static, Chromium 161, Firefox 160 and WebKit 160 (Playwright 1.65.1). Chromium has one more line than the others by design: whether a removed `ui-field` is collected needs a forced GC. The browser suite drives trusted keys and pointers (`drive`). Each engine's kit suite is bounded at 60 s and its demo and jig part at 180 s; a demo or jig that never loads is one FAIL for that engine and the others run. The check fails on a native control inside a kit control at any depth, and on any native element a component creates other than `ui-button`'s submit.
@@ -68,8 +68,11 @@ Confirmed by the user on 2026-11-22 and no longer open: control radius is F − 
 - **Tags.** One prefix per layer: `ui-` for components, `block-` for blocks, `shell-` for shells (`<shell-app>`, `<shell-app-sidebar>`, `<block-auth>`).
 - **Not components.** Of Aria UI's list, Sidebar is a private part of the App Shell, Command is a block, Form and Empty are recipes, Navigation Menu is a shell part or block; Dialog, Alert Dialog and Drawer are recipes on the native dialog.
 - **Demo.** `demo/` stays the flat component page; a second page shows the shell.
-- **Async.** Promises, `async` and `await` are the standard the kit is built with.
+- **Async.** Promises, `async` and `await` are the standard the kit is built with. Every kit element is to offer `await el.settled`, and a manifest says "settled when `settled` resolves" where it now describes timing in words.
+- **Dependency check.** `check` is to fail when a file imports from a higher layer (tokens, core, components, then recipes and blocks, then shells) or from another block's private folder.
+- **Manifests of blocks and shells** add two fields: `regions` (the `data-part` children a page fills) and `uses` (the components and recipes inside), which `check` compares with the imports.
 - **Parity** with https://www.ariaui.dev/docs/components (58 components) means the same component list, built to the WAI-ARIA patterns with our manifests, not their React API.
+- The reviewers' probe scripts from the D22 loop are in `kit/test/probes/`, unedited, as raw material for tests (see its README). `check` does not run them.
 - The plan as a page: "Affine UI Roadmap", https://claude.ai/artifact/WJpxbEedxcvggvV5RKEx4r. It is a snapshot of 2026-11-22.
 
 ## Known gaps
