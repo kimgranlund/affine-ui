@@ -4,26 +4,35 @@
 /* Three columns on one row: icon, nothing, chevron. The value part spans all three inside the border and pads its text
    clear of the icon and the chevron; the icon comes first in the markup so the value paints over it. */
 @layer kit {
-  ui-select { box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-width: 0; height: var(--control-height);
-    border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); color: var(--color-ink); cursor: pointer; -webkit-user-select: none; user-select: none; }
+  ui-select { --select-height: var(--control-height, 2.375em); --select-border-width: var(--border, 1px); --select-border-color: var(--color-edge, lightslategray); --select-radius: var(--control-radius, 0.625em);
+    --select-bg: var(--color-paper, whitesmoke); --select-fg: var(--color-ink, black); --select-focus-ring: var(--focus-ring, 2px solid teal);
+    --select-value-padding-inline: calc(var(--text-edge, 0.875em) - var(--border, 1px)) calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em) - var(--border, 1px));
+    --select-value-icon-padding-start: calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em) - var(--border, 1px));
+    --select-placeholder-fg: var(--color-muted, dimgray); --select-icon-margin: var(--inset, 0.375em); --select-icon-fg: var(--color-muted, dimgray);
+    --select-chevron-size: var(--slot, 1.5em); --select-chevron-margin: var(--inset, 0.375em); --select-chevron-fg: var(--color-muted, dimgray); --select-chevron-glyph-size: var(--icon-md, 1.25em);
+    --select-list-offset: var(--margin, 0.4375em); --select-list-padding: var(--inset, 0.375em); --select-list-max-height: calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em));
+    --select-list-border-color: var(--color-edge, lightslategray); --select-list-radius: var(--control-radius, 0.625em); --select-list-bg: var(--color-paper, whitesmoke); --select-list-fg: var(--color-ink, black);
+    box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-width: 0; height: var(--select-height);
+    border: var(--select-border-width) solid var(--select-border-color); border-radius: var(--select-radius); background: var(--select-bg); color: var(--select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; }
   ui-select[hidden], ui-select > [hidden] { display: none !important; }
   ui-select > [data-part="value"] { box-sizing: border-box; grid-column: 1 / -1; grid-row: 1; align-self: center; display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    padding-inline: calc(var(--text-edge) - var(--border)) calc(var(--margin) + var(--slot) + var(--gutter) - var(--border)); }
-  ui-select > ui-icon ~ [data-part="value"] { padding-inline-start: calc(var(--margin) + var(--slot) + var(--gutter) - var(--border)); }
-  ui-select > ui-icon { grid-column: 1; grid-row: 1; margin-inline-start: var(--inset); color: var(--color-muted); }
-  ui-select > [data-part="chevron"] { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: var(--slot); height: var(--slot); margin-inline-end: var(--inset);
-    color: var(--color-muted); pointer-events: none; }
-  ui-select > [data-part="chevron"] > svg { width: var(--icon-md); height: var(--icon-md); fill: currentColor; }
-  ui-select:state(placeholder) > [data-part="value"] { color: var(--color-muted); }
-  ui-select:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-  ui-select:state(user-invalid) { border-color: var(--color-bad); }
+    padding-inline: var(--select-value-padding-inline); }
+  ui-select > ui-icon ~ [data-part="value"] { padding-inline-start: var(--select-value-icon-padding-start); }
+  ui-select > ui-icon { grid-column: 1; grid-row: 1; margin-inline-start: var(--select-icon-margin); color: var(--select-icon-fg); }
+  ui-select > [data-part="chevron"] { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: var(--select-chevron-size); height: var(--select-chevron-size); margin-inline-end: var(--select-chevron-margin);
+    color: var(--select-chevron-fg); pointer-events: none; }
+  ui-select > [data-part="chevron"] > svg { width: var(--select-chevron-glyph-size); height: var(--select-chevron-glyph-size); fill: currentColor; }
+  ui-select:state(placeholder) > [data-part="value"] { color: var(--select-placeholder-fg); }
+  ui-select:focus-visible { outline: var(--select-focus-ring); outline-offset: 2px; }
+  ui-select:state(user-invalid) { --select-border-color: var(--color-bad, brown); }
   ui-select:state(disabled) { opacity: 0.45; cursor: default; }
 
   /* The list: a popover placed by script (see place() in shared.js). Rows are one control tall; the padding is one margin
-     inside the border, so a row's text, one margin in, lines up with the box's text. It holds at most 8 rows, and less where there is less room. */
+     inside the border, so a row's text, one margin in, lines up with the box's text. It holds at most 8 rows, and less where there is less room.
+     The list is a child, so it reads the box's --select-border-width. */
   ui-select > [data-part="list"]:not(:popover-open) { display: none; }
-  ui-select > [data-part="list"] { position: fixed; inset: auto; inset-inline-start: var(--popup-x); top: var(--popup-y); box-sizing: border-box; margin: 0; margin-block-start: var(--margin);
-    padding: var(--inset); width: max-content; min-width: var(--popup-width); max-width: 100vw; max-height: min(calc(8 * var(--control-height) + 2 * var(--margin)), var(--popup-space));
-    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--inset); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius);
-    background: var(--color-paper); color: var(--color-ink); cursor: default; }
+  ui-select > [data-part="list"] { position: fixed; inset: auto; inset-inline-start: var(--popup-x); top: var(--popup-y); box-sizing: border-box; margin: 0; margin-block-start: var(--select-list-offset);
+    padding: var(--select-list-padding); width: max-content; min-width: var(--popup-width); max-width: 100vw; max-height: min(var(--select-list-max-height), var(--popup-space));
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--select-list-padding); border: var(--select-border-width) solid var(--select-list-border-color); border-radius: var(--select-list-radius);
+    background: var(--select-list-bg); color: var(--select-list-fg); cursor: default; }
 }

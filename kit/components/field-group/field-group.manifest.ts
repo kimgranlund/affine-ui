@@ -25,7 +25,16 @@ export default defineComponent({
   consumes: [],
   tokens: ["--border", "--field-gap", "--group-gap", "--line-label", "--text-label"],
   colors: ["--color-ink", "--color-muted"],
-  properties: [],
+  properties: [
+    { name: "--field-group-gap", default: "var(--group-gap, 1.1875em)" },
+    { name: "--field-group-rule-gap", default: "var(--field-gap, 0.4375em)", note: "Between the rule and the title." },
+    { name: "--field-group-rule-width", default: "var(--border, 1px)" },
+    { name: "--field-group-rule-color", default: "var(--color-ink, black)" },
+    { name: "--field-group-heading-font-size", default: "var(--text-label, 0.875em)" },
+    { name: "--field-group-heading-line-height", default: "var(--line-label, calc(22em / 14))" },
+    { name: "--field-group-heading-tracking", default: "0.16em", note: "No token: the letter spacing the title always had, copied from the kicker role." },
+    { name: "--field-group-heading-fg", default: "var(--color-muted, dimgray)" },
+  ],
   a11y: { role: "group (on the element)", name: "The heading.", keys: [] },
   example: "<ui-field-group heading=\"Sign in\" layout=\"inline\"><ui-field label=\"Username\"><ui-input name=\"user\"></ui-input></ui-field></ui-field-group>",
   notes: [
