@@ -1,6 +1,6 @@
 # Headless restructure: plan 2 (final)
 
-The planner's report of 2026-11-22, verbatim. The contract for the loop `loop/headless-kit`; deleted when the loop finishes.
+The planner's report of 2026-11-22, verbatim. The contract for the loop `loop/headless-kit`. Kept here as the run's record.
 
 ```
 GOAL      Make the kit headless and tree-shakeable. A component's class and its define are separate files, and there is

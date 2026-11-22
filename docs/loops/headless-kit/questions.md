@@ -1,6 +1,6 @@
 # Headless restructure: the planner's questions
 
-Loop `loop/headless-kit`, plan 1 of 2, 2026-11-22. The planner returned 15 questions and 21 steps; no step is built. Each question has the planner's options and a recommendation. **The recommendations are the orchestrator's, not decisions.** This file is deleted when the loop finishes.
+Loop `loop/headless-kit`, plan 1 of 2, 2026-11-22. The planner returned 15 questions and 21 steps; no step is built. Each question has the planner's options and a recommendation. **The recommendations are the orchestrator's, not decisions.** Kept here as the run's record.
 
 **Answered by the user on 2026-11-22, in a question dialog:** every bold option below is accepted, with one change: **Q5 is (C), named colours** (`black`, `white`, `gray`), not system colours. Q3a (16) and Q6a (`--<id>-<what>`) were asked directly and chosen as recommended.
 

@@ -65,3 +65,4 @@ Read every line: `skip` means an engine was not installed, so that engine is unv
 - When you add a check or a test, break what it guards once, run it, see it fail, then restore: one that cannot fail hides the bug it was written for.
 - `lib.mjs` parses the token stylesheets by their shape (see `tokens/CLAUDE.md`). If you change that shape, change `sections()` with it.
 - The full jig contract checker lives in the design plugin's ui-kit-inspector skill, outside this repo. `check.mjs` covers the same ground more briefly.
+- When a check finds something in source text (an import, a `var()`, a link), parse it or strip comments first, and prove a commented-out, a spaced and an upper-case form each go red, because the browser reads forms a pattern misses and the pattern counts code that never runs.
