@@ -15,3 +15,5 @@ The build-loop on the goal "a token block in every component stylesheet", 2026-1
 | S1 | review | fail: the selected claim cannot fail; 6 notes | 1 | 37 |
 | S3 | build/test | built as replanned, 687 passes, reach part 6 to 8 s | 2 | 15 |
 | S3 | merge | clean | 1 | 3 |
+| S4 | build/test | built, 691 passes, paint 0 differences | 1 | 10 |
+| S4 | merge | clean | 1 | 3 |
