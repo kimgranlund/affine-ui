@@ -4,7 +4,7 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 
 ## In progress
 
-- **build-loop:** goal "ui-select", branch `loop/ui-select`, base `main` at bb16eaa. The first plan's step 1 was built for the shadow-DOM kit (commit 2b2adea on `worktree-agent-a962b5abac0619b0c`, not merged) and is obsolete since the light-DOM rewrite (D20, c5e3695) landed on this branch. Plan 2: 1 the `ui-select` component (kit), 2 `check` loads the demo (scripts), 3 selects in the demo. Steps 1 and 2 built and merged (216 checks). Node: review, steps 1 and 2, range ffdf335 to 3d97282. Step 3 is built and verified (216 checks) on `worktree-agent-a55faa8da8ee7b793` at ef04d88, not merged. Review 1 of steps 1 and 2 failed on one blocking finding: the focus assertion in the first ui-select test cannot fail. Node: build/test, fix 1 for step 1.
+- **build-loop:** goal "ui-select", branch `loop/ui-select`, base `main` at bb16eaa. The first plan's step 1 was built for the shadow-DOM kit (commit 2b2adea on `worktree-agent-a962b5abac0619b0c`, not merged) and is obsolete since the light-DOM rewrite (D20, c5e3695) landed on this branch. Plan 2: 1 the `ui-select` component (kit), 2 `check` loads the demo (scripts), 3 selects in the demo. Steps 1 and 2 built and merged (216 checks). Node: review, steps 1 and 2, range ffdf335 to 3d97282. Step 3 is built and verified (216 checks) on `worktree-agent-a55faa8da8ee7b793` at ef04d88, not merged. Review 1 of steps 1 and 2 failed on one blocking finding: the focus assertion in the first ui-select test cannot fail. The fix and step 3 are merged (216 checks). Node: review 2, the fix and step 3, range 0b5c9e6 to HEAD.
 
 ## Works, and is checked
 
