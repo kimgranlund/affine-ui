@@ -142,7 +142,7 @@ const LAYOUT_TAGS = new Set(list.filter((c) => ['field', 'group', 'surface', 'pa
 const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox', 'ui-slider': 'slider', 'ui-select': 'combobox' };
 /** What a page's ui-input, ui-number, ui-textarea, ui-slider and ui-select elements expose as an accessible tree, and the native controls inside any ui-* element (a text control's role is on its text part; a slider and a select are their own role, read from their internals).
  *  One not on screen (a hidden tab, a hidden box) is copied into view and read there: ariaSnapshot() is empty for what is not rendered.
- *  For the slider and the select, Chromium (a CDP session passed as `cdp`) reads the browser's real accessibility tree: role, name, and not ignored. Firefox and WebKit have no CDP, so there the element is read instead: its internals role, no role attribute over it, no aria-hidden on it or above it, and a name by the accname order (aria-labelledby text, then aria-label, then label text). */
+ *  For the slider and the select, Chromium (a CDP session passed as `cdp`) reads the browser's real accessibility tree: role, name, and not ignored. Firefox and WebKit have no CDP, so there the element is read instead: its internals role, no role attribute over it, no aria-hidden on it or above it, and a name by the accname order (aria-labelledby text, then aria-label, then label text). A name that comes only from `title` is refused in every engine. */
 async function inputsOf(page, cdp = null) {
   const tags = Object.keys(TEXT_ROLES);
   const found = await page.evaluate(({ tags, NATIVE_SELECTOR }) => {
@@ -182,7 +182,7 @@ async function inputsOf(page, cdp = null) {
         const text = (node) => (node?.textContent ?? '').trim();
         const ids = (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)).filter(Boolean);
         const name = (ids.length ? ids.map(text).join(' ').trim() : '') || (el.getAttribute('aria-label') ?? '').trim() || [...(el.labels ?? [])].map(text).join(' ').trim();
-        return { role: el.internals?.role ?? null, override: el.getAttribute('role'), name };
+        return { role: el.internals?.role ?? null, override: el.getAttribute('role'), name, title: el.getAttribute('title') };
       });
       const faults = [];
       if (cdp) {
@@ -191,10 +191,12 @@ async function inputsOf(page, cdp = null) {
         const node = nodes?.[0];
         if (!node || node.ignored || node.role?.value !== role) faults.push(`the browser's tree says ${node?.ignored ? 'ignored' : JSON.stringify(node?.role?.value ?? null)}, not ${role}`);
         else if (!String(node.name?.value ?? '').trim()) faults.push('the browser gives it no name');
-      } else {
+      }
+      // The browser may name a control from its title attribute, which is a tooltip and not a label. The name must come from aria-labelledby, aria-label or a label (read from the element in every engine).
+      if (!own.name) faults.push(`no name from aria-labelledby, aria-label or label text${own.title ? ` (title ${JSON.stringify(own.title)} does not count)` : ''}`);
+      if (!cdp) {
         if (own.role !== role) faults.push(`role ${JSON.stringify(own.role)}`);
         if (own.override !== null && own.override !== role) faults.push(`a role attribute ${JSON.stringify(own.override)} overrides it`);
-        if (!own.name) faults.push('no name: aria-labelledby gives no text, and there is no aria-label or label text');
       }
       if (found.hiddenFromAt.includes(i)) faults.push('aria-hidden on it or above it');
       if (faults.length) problems.push(`${tag} ${i}: ${faults.join(', ')}`);
@@ -230,6 +232,8 @@ async function dragAlong(page, selector, from, to) {
     await page.mouse.move(x(to), y, { steps: 3 });
   } finally { if (down) await page.mouse.up(); }
 }
+/** The longest a browser's kit suite may take, in ms. See scripts/CLAUDE.md for how it was picked. */
+const SUITE_BOUND_MS = 60000;
 const first = (e) => String(e?.message ?? e).split('\n')[0];
 
 if (!process.argv.includes('--static')) {
@@ -270,8 +274,16 @@ if (!process.argv.includes('--static')) {
         else throw new Error(`drive: unknown step ${JSON.stringify(s)}`);
       }
     });
-    await page.goto(`${base}/kit/test/`);
-    const results = await page.waitForFunction(() => window.results, null, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => null);
+    // The suite has a hard bound (SUITE_BOUND_MS, scripts/CLAUDE.md). A page that hangs never answers Playwright, so the bound is a timer on this side: when it fires the engine fails, its browser is closed and the next engine runs.
+    const suite = (async () => { await page.goto(`${base}/kit/test/`); const h = await page.waitForFunction(() => window.results, null, { timeout: 0 }); return h.jsonValue(); })().catch(() => null);
+    let timer;
+    const results = await Promise.race([suite, new Promise((r) => { timer = setTimeout(() => r('timeout'), SUITE_BOUND_MS); })]);
+    clearTimeout(timer);
+    if (results === 'timeout') {
+      check(false, `${name}: kit suite timed out after ${SUITE_BOUND_MS / 1000}s`, `the suite page /kit/test/ did not finish in ${SUITE_BOUND_MS / 1000}s (a normal run takes a few seconds): a test or a component hangs, usually a loop that never ends or a wait that is never met. Run the page in a browser and look at the console and the last test that printed. The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
+      await Promise.race([browser.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]);
+      continue;
+    }
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.error);
 
@@ -346,7 +358,7 @@ if (!process.argv.includes('--static')) {
     const beforeDrag = await demoSize();
     try { await dragAlong(page, '#size', 0.9, 0.12); await frames(page); dragged = await demoSize(); } catch (e) { dragError = first(e); }
     const v = Number(dragged?.value);
-    check(!dragError && beforeDrag.value === '14' && beforeDrag.height === 30 && v < 14 && v >= 10 && dragged.font === `${v}px` && dragged.height === 4 * v - 26 && dragged.out === `${v}px text, ${4 * v - 26}px controls`, `${name}: dragging the demo's size slider resizes its scope`, `before ${JSON.stringify(beforeDrag)}, after ${JSON.stringify(dragged)}${dragError ? ', ' + dragError : ''}. #size must exist, a real drag must change its value, and the scope's font size and its control's height (4F - 26) must follow`);
+    check(!dragError && beforeDrag.value === '14' && beforeDrag.height === 30 && v < 14 && v >= 10 && dragged.font === `${v}px` && dragged.height === 4 * v - 26 && dragged.out === `${v}px text, ${4 * v - 26}px controls`, `${name}: dragging the demo's size slider resizes its scope`, `before ${JSON.stringify(beforeDrag)}, after ${JSON.stringify(dragged)}${dragError ? ', ' + dragError : ''}. #size must exist, expected: a real drag from 0.9 to 0.12 of its width changes its value to 10 or more but under 14, and the scope's font size and its control's height (4F - 26) must follow; look at the slider's input handler in demo/ and the part positions in slider.css`);
     if (cdp) await cdp.detach();
     await page.close();
 
@@ -390,7 +402,7 @@ if (!process.argv.includes('--static')) {
       const n = demoInputs.n + jigInputs.n, ui = demoInputs.ui + jigInputs.ui, native = [...demoInputs.inControl, ...jigInputs.inControl], strays = [...demoInputs.strays, ...jigInputs.strays], copies = demoInputs.copies + jigInputs.copies;
       check(ui > 0 && native.length === 0, `${name}: no kit control holds a native input, select or textarea, at any depth, on the demo or the jig (${ui} ui-* elements inspected)`, ui ? `${native.length} found, ${[...new Set(native)].join(', ')}: no kit control holds a native input, select or textarea (decision D22). A page's own may sit only in ${[...LAYOUT_TAGS].join(', ')}` : 'no ui-* element found on either page');
       check(ui > 0 && strays.length === 0, `${name}: the only native element a kit component makes is ui-button's hidden submit; every other native control inside a ui-* is the page's, in layout-only elements`, ui ? `${strays.length} found, ${[...new Set(strays)].join(', ')}. A native button, input, select or textarea may sit only in ${[...LAYOUT_TAGS].join(', ')}; the one allowed in any other is a hidden button[type=submit] directly in a ui-button (decision D22)` : 'no ui-* element found on either page');
-      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea, ui-slider and ui-select on the demo and the jig exposes one named textbox, spinbutton, slider or combobox (${n}; ${copies} not on screen, read on a copy; a slider and a select are read from ${name === 'chromium' ? "the browser's accessibility tree" : 'the element, as this engine has no tree to read'})`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
+      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea, ui-slider and ui-select on the demo and the jig exposes one named textbox, spinbutton, slider or combobox (${n}; ${copies} not on screen, read on a copy; a slider and a select are read from ${name === 'chromium' ? "the browser's accessibility tree, and the element for a name" : 'the element: only Chromium gives a page driver the accessibility tree (CDP), so Firefox and WebKit read the internals role and the accname order from the element'})`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') + '. Expected one named textbox, spinbutton, slider or combobox on each: give it an aria-label, an aria-labelledby or a label for it (a title does not name it); look at the element named before the colon' : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
       for (const [size, list] of Object.entries(jig.rules)) check(!list.length, `${name}: no jig rule fails at ${size}px text`, list.join(' | '));
@@ -403,10 +415,32 @@ if (!process.argv.includes('--static')) {
       await page.keyboard.press('ControlOrMeta+Z');
       const text = [await note(), await count()];
       check(typed[0] === 'why' && typed[1] === 1 && text[1] === 1 && text[0].length < 3, `${name}: undo while typing in the jig undoes the text, not a dial change`, `typed ${JSON.stringify(typed)}, after undo ${JSON.stringify(text)}: the jig's undo handler must leave a key in a ui-input or ui-textarea text part alone`);
-      await page.evaluate(() => document.querySelector('[data-jig-constant]').focus());
-      await page.keyboard.press('ControlOrMeta+Z');
+      const dialFocused = await page.evaluate(() => { const d = document.querySelector('[data-jig-constant]'); if (!d) return false; d.focus(); return true; });
+      if (dialFocused) await page.keyboard.press('ControlOrMeta+Z');
       const dial = await count();
-      check(dial === 0, `${name}: undo outside a text control undoes the dial change`, `${dial} changes remain after undo with a dial focused`);
+      check(dialFocused && dial === 0, `${name}: undo outside a text control undoes the dial change`, dialFocused ? `${dial} changes remain after undo with a dial focused` : 'the jig has no [data-jig-constant] element to focus, so undo outside a text control was not tried. Each constant\'s ui-number needs the marker (jig/CLAUDE.md)');
+      // A trusted press low in a text box, below its text, must leave focus in that box's text part (the box is a column its text part fills; a block box left the press on the element itself).
+      const areas = await page.evaluate(() => { const all = [...document.querySelectorAll('ui-textarea')]; const seen = all.find((a) => a.checkVisibility()); if (seen) seen.setAttribute('data-t-area', ''); return { all: all.length, shown: !!seen }; });
+      let low = null, lowError = '';
+      if (areas.shown) {
+        try {
+          const area = page.locator('[data-t-area]');
+          await page.evaluate(() => document.activeElement?.blur());
+          const where = () => page.evaluate(() => { const a = document.querySelector('[data-t-area]'), part = a.querySelector(':scope > [data-part="text"]'), at = document.activeElement; return { inText: !!part && at === part, at: at ? at.localName + (at.id ? '#' + at.id : '') : null, boxHeight: a.getBoundingClientRect().height, textBottom: part ? part.getBoundingClientRect().bottom - a.getBoundingClientRect().top : null }; });
+          const beforePress = await where();
+          await area.scrollIntoViewIfNeeded({ timeout: 3000 });
+          const box = await area.boundingBox();
+          // Read focus while the button is still down: a click on the element itself would focus the text part afterwards, and hide that the press landed beside it.
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height - 4);
+          await page.mouse.down();
+          try { low = { before: beforePress, held: await where() }; } finally { await page.mouse.up(); }
+          low.after = await where();
+        } catch (e) { lowError = first(e); }
+        await page.evaluate(() => document.querySelector('[data-t-area]')?.removeAttribute('data-t-area'));
+      }
+      check(areas.shown && !lowError && low && !low.before.inText && low.held.inText && low.after.inText, `${name}: a mouse press low in a jig text box leaves focus in its text part`,
+        !areas.all ? 'the jig has no ui-textarea, so this line could not run. The jig needs one (its #note box)' : !areas.shown ? `the jig has ${areas.all} ui-textarea but none on screen, so this line could not press one. One must be visible at load (its #note box)`
+          : `${JSON.stringify(low)}${lowError ? ', ' + lowError : ''}. A real press 4px above the bottom edge of a ui-textarea must have focus in its [data-part="text"] while the button is still down (held) and after the release (after); if it is on the box or the body, the text part does not fill the box: look at the jig's rules for ui-textarea (display must stay the kit's column, jig/jig.src.html) and at text.css`);
       // Solve's target is a ui-select; a pick re-solves, by mouse and by keys, and nothing else moves.
       const solveState = () => page.evaluate(() => { const isOff = (id) => { const b = document.getElementById(id); return !b || b.disabled === true || b.hasAttribute('disabled'); }; const el = document.getElementById('s-target'); return { tag: el?.localName ?? null, options: el ? el.querySelectorAll('ui-option').length : 0, native: document.querySelectorAll('select').length, value: el?.value ?? null, out: document.getElementById('s-out')?.textContent ?? null, open: el ? el.matches(':state(open)') : false, changes: window.jig.changeSet().changes.length, undoOff: isOff('undo'), redoOff: isOff('redo') }; });
       const before = await solveState();
@@ -461,23 +495,26 @@ if (!process.argv.includes('--static')) {
       let viewError = '', viewDrag = null, zoomDrag = null, imported = null;
       try { await dragAlong(page, '#c-f', 0.3, 0.8); await frames(page); viewDrag = await view(); } catch (e) { viewError = first(e); }
       const F = Number(viewDrag?.f);
-      check(!viewError && view0.f === '14' && view0.height === 30 && F > 14 && viewDrag.outF === `${F}px` && viewDrag.height === 4 * F - 26 && viewDrag.ctxF === F, `${name}: dragging the jig's font-size slider resizes the canvas`, `before ${JSON.stringify(view0)}, after ${JSON.stringify(viewDrag)}${viewError ? ', ' + viewError : ''}. A real drag on #c-f must set the font size: its read-out, the context and a canvas control's height (4F - 26)`);
+      check(!viewError && view0.f === '14' && view0.height === 30 && F > 14 && viewDrag.outF === `${F}px` && viewDrag.height === 4 * F - 26 && viewDrag.ctxF === F, `${name}: dragging the jig's font-size slider resizes the canvas`, `before ${JSON.stringify(view0)}, after ${JSON.stringify(viewDrag)}${viewError ? ', ' + viewError : ''}. Expected: a real drag on #c-f must set the font size: its read-out, the context and a canvas control's height (4F - 26)`);
       viewError = '';
       try { await dragAlong(page, '#c-zoom', 0.1, 0.9); await frames(page); zoomDrag = await view(); } catch (e) { viewError = first(e); }
       const Z = Number(zoomDrag?.zoom);
-      check(!viewError && view0.zoom === '5' && view0.ctxZoom === 5 && Z > 5 && zoomDrag.outZoom === `${Z}\u00d7` && zoomDrag.ctxZoom === Z, `${name}: dragging the jig's zoom slider sets the zoom`, `before ${JSON.stringify(view0)}, after ${JSON.stringify(zoomDrag)}${viewError ? ', ' + viewError : ''}`);
+      check(!viewError && view0.zoom === '5' && view0.ctxZoom === 5 && Z > 5 && zoomDrag.outZoom === `${Z}\u00d7` && zoomDrag.ctxZoom === Z, `${name}: dragging the jig's zoom slider sets the zoom`, `before ${JSON.stringify(view0)}, after ${JSON.stringify(zoomDrag)}${viewError ? ', ' + viewError : ''}. Expected: a real drag on #c-zoom from 0.1 to 0.9 of its width raises the zoom above 5, with the read-out "N\u00d7" and the context following; look at the slider's pointer handling (kit/components/slider) and the jig's #c-zoom listener`);
       // The sliders follow the page's own state: a context set by an imported change set, and a row of the size table, write back to them.
       viewError = '';
-      // The size table is not clickable by Playwright here, so its row is clicked from the page.
+      // The size table is on the Sizes tab: select the tab with a real click, then click the row's button the same way.
       try {
         await page.evaluate(() => { const set = window.jig.changeSet(); set.context.fontSize = 18; set.context.zoom = 7; window.jig.importSet(JSON.stringify(set)); });
         await frames(page);
         imported = await view();
-        await page.evaluate(() => document.querySelector('#matrix tr[data-n="12"] button.go').click());
+        await page.locator('#tabbtn-sizes').click({ timeout: 3000 });
+        const rowButton = page.locator('#matrix tr[data-n="12"] button.go');
+        await rowButton.scrollIntoViewIfNeeded({ timeout: 3000 });
+        await rowButton.click({ timeout: 3000 });
         await frames(page);
         imported = { ...imported, row: await view() };
       } catch (e) { viewError = first(e); }
-      check(!viewError && imported?.f === '18' && imported.outF === '18px' && imported.zoom === '7' && imported.outZoom === '7\u00d7' && imported.row.f === '12' && imported.row.outF === '12px', `${name}: the jig's view sliders follow an imported context and a click on a size row`, `after import ${JSON.stringify(imported)}${viewError ? ', ' + viewError : ''}. update() must write the font size and zoom back to #c-f and #c-zoom`);
+      check(!viewError && imported?.f === '18' && imported.outF === '18px' && imported.zoom === '7' && imported.outZoom === '7\u00d7' && imported.row.f === '12' && imported.row.outF === '12px', `${name}: the jig's view sliders follow an imported context and a click on a size row`, `after import ${JSON.stringify(imported)}${viewError ? ', ' + viewError : ''}. Expected: an imported fontSize 18 and zoom 7 show on #c-f and #c-zoom (value and read-out), and a real click on the Sizes tab (#tabbtn-sizes) and then on row 12's button sets them to 12. If an error is named, Playwright could not click that element: look at it being visible and unobstructed. Otherwise look at update() in jig/jig.src.html writing back to the sliders`);
       await page.evaluate((json) => window.jig.importSet(json), start);
       await frames(page);
       // One constant's slider and its number box follow each other, and the change set records it.
@@ -508,9 +545,9 @@ if (!process.argv.includes('--static')) {
         } catch (e) { rowError = first(e); }
       }
       const moved = (a, b) => a && b && a.slider !== b.slider;
-      check(pick && !rowError && r0.changes.length === 0 && agree(r0) && moved(r0, r1) && agree(r1) && r1.changes.length === 1 && r1.changes[0][1] === Number(r1.slider), `${name}: a constant's slider and its number box follow each other, and the change set records it (drag)`, `${pick ?? 'no constant has a visible slider'}: before ${JSON.stringify(r0)}, after a drag ${JSON.stringify(r1)}${rowError ? ', ' + rowError : ''}`);
-      check(pick && !rowError && moved(r1, r2) && agree(r2) && r2.changes[0]?.[1] === Number(r2.number), `${name}: stepping a constant's number box with a key moves its slider and thumb`, `${pick}: before ${JSON.stringify(r1)}, after ArrowUp ${JSON.stringify(r2)}${rowError ? ', ' + rowError : ''}`);
-      check(pick && !rowError && moved(r2, r3) && agree(r3) && r3.changes[0]?.[1] === Number(r3.slider), `${name}: a key on a constant's slider changes the constant`, `${pick}: before ${JSON.stringify(r2)}, after ArrowRight ${JSON.stringify(r3)}${rowError ? ', ' + rowError : ''}`);
+      check(pick && !rowError && r0.changes.length === 0 && agree(r0) && moved(r0, r1) && agree(r1) && r1.changes.length === 1 && r1.changes[0][1] === Number(r1.slider), `${name}: a constant's slider and its number box follow each other, and the change set records it (drag)`, `${pick ?? 'no constant has a visible slider'}: before ${JSON.stringify(r0)}, after a drag ${JSON.stringify(r1)}${rowError ? ', ' + rowError : ''}. Expected: a real drag from 0.1 to 0.75 of the slider changes its value; the number box, the --pn and the thumb position all equal it, and the change set holds one change to that value. Look at the slider's pointer handling and at the jig's slider-to-number sync`);
+      check(pick && !rowError && moved(r1, r2) && agree(r2) && r2.changes[0]?.[1] === Number(r2.number), `${name}: stepping a constant's number box with a key moves its slider and thumb`, `${pick}: before ${JSON.stringify(r1)}, after ArrowUp ${JSON.stringify(r2)}${rowError ? ', ' + rowError : ''}. Expected: ArrowUp in the number box moves the slider's value, --pn and thumb, and the change set records the box's value. Look at the jig's number-to-slider sync`);
+      check(pick && !rowError && moved(r2, r3) && agree(r3) && r3.changes[0]?.[1] === Number(r3.slider), `${name}: a key on a constant's slider changes the constant`, `${pick}: before ${JSON.stringify(r2)}, after ArrowRight ${JSON.stringify(r3)}${rowError ? ', ' + rowError : ''}. Expected: ArrowRight on the focused slider moves its value, the number box, --pn and thumb, and the change set records it. Look at the slider's keydown handler (kit/components/slider)`);
       await page.evaluate((json) => { document.querySelectorAll('[data-t-number], [data-t-slider]').forEach((e) => { e.removeAttribute('data-t-number'); e.removeAttribute('data-t-slider'); }); window.jig.importSet(json); }, start);
       await frames(page);
     }
