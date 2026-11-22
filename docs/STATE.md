@@ -4,7 +4,7 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 
 ## In progress
 
-- **build-loop:** goal "ui-select", branch `loop/ui-select`, base `main` at bb16eaa. Plan: 1 the `ui-select` component (kit), 2 the demo and decisions. Node: build/test, step 1.
+- **build-loop:** goal "ui-select", branch `loop/ui-select`, base `main` at bb16eaa. The first plan's step 1 was built for the shadow-DOM kit (commit 2b2adea on `worktree-agent-a962b5abac0619b0c`, not merged) and is obsolete since the light-DOM rewrite (D20, c5e3695) landed on this branch. Node: plan, second and last plan.
 
 ## Works, and is checked
 
