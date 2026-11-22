@@ -86,7 +86,7 @@
     background: transparent; color: inherit; font: inherit; cursor: text; }
   ui-textarea > [data-part="text"] { box-sizing: border-box; display: block; margin: 0; border: 0; outline: 0; white-space: pre-wrap; overflow-wrap: break-word;
     background: transparent; color: inherit; font: inherit; cursor: text; }
-  ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before { content: attr(data-placeholder); pointer-events: none; }
+  ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before { content: attr(data-placeholder) / ""; pointer-events: none; }
 }
 
 /* <ui-input>: a text control and its box: a button's anatomy, icon boxes one margin from the edge, text two.
