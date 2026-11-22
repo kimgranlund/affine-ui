@@ -274,7 +274,7 @@ if (!process.argv.includes('--static')) {
     await page.waitForFunction(() => window.jig, null, { timeout: 15000 }).catch(() => {});
     const jig = await page.evaluate(async () => {
       if (!window.jig) return { loaded: false };
-      const out = { loaded: true, kind: document.querySelector('[data-jig]')?.getAttribute('data-jig'), canvas: !!document.querySelector('[data-jig-canvas]'), constants: document.querySelectorAll('[data-jig-constant]').length };
+      const out = { loaded: true, kind: document.querySelector('[data-jig]')?.getAttribute('data-jig'), canvas: !!document.querySelector('[data-jig-canvas]'), constants: document.querySelectorAll('[data-jig-constant]').length, notNumber: [...document.querySelectorAll('[data-jig-constant]')].filter((e) => e.localName !== 'ui-number').map((e) => `${e.localName}${e.getAttribute('data-part') ? '[data-part=' + e.getAttribute('data-part') + ']' : ''} (${e.getAttribute('data-jig-constant')})`) };
       out.clean = window.jig.changeSet().changes.length === 0;
       out.sha = /^[0-9a-f]{64}$/.test(window.jig.changeSet().base.sha256);
       const fails = () => [...document.querySelectorAll('.checks li[data-state="fail"]')].map((e) => e.textContent.trim().slice(0, 90));
@@ -285,7 +285,7 @@ if (!process.argv.includes('--static')) {
       const button = document.querySelector('#nest-card ui-button');
       out.control = button ? button.getBoundingClientRect().height : 0;
       out.voided = [...document.querySelectorAll('.host, .scope, ui-tier')].filter((el) => !getComputedStyle(el).getPropertyValue('--control-height')).map((el) => el.id || el.className || el.localName);
-      document.querySelector('[data-jig-constant]').focus();
+      document.querySelector('[data-jig-constant]')?.focus();
       return out;
     });
     check(jig.loaded && !errors.length, `${name}: the jig loads with no error`, errors.join(' | '));
@@ -294,7 +294,8 @@ if (!process.argv.includes('--static')) {
       await page.keyboard.press('ArrowUp');
       const changes = await page.evaluate(() => window.jig.changeSet().changes);
       const refused = await page.evaluate(() => { const set = window.jig.changeSet(); set.base.sha256 = '0'.repeat(64); set.base.version = 'x'; return window.jig.importSet(JSON.stringify(set)).length > 0; });
-      check(jig.kind === 'system' && jig.canvas && jig.constants > 0, `${name}: the jig has its markers (${jig.constants} constants)`);
+      check(jig.kind === 'system' && jig.canvas && jig.constants > 0, `${name}: the jig has its markers (${jig.constants} constants)`, `kind ${jig.kind}, canvas ${jig.canvas}, ${jig.constants} data-jig-constant elements: the jig needs data-jig on its root, a data-jig-canvas, and a data-jig-constant on each constant's ui-number`);
+      check(!jig.notNumber.length, `${name}: every data-jig-constant sits on a ui-number element, not on its text part`, `found on: ${jig.notNumber.join(', ')}. Put the marker on the ui-number (jig/CLAUDE.md)`);
       check(jig.clean && jig.sha, `${name}: the jig's change set is empty at load and its base hash is stamped`);
       check(changes.length === 1 && /^tokens\//.test(changes[0].home), `${name}: ArrowUp makes one change, and its home is a token file`, JSON.stringify(changes).slice(0, 200));
       check(refused, `${name}: the jig refuses a change set made against another base`);
