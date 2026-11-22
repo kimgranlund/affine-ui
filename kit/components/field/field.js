@@ -55,6 +55,10 @@ export class UIField extends UIElement {
   #ref = new WeakRef(this);
   /** @type {WeakMap<Element, string>} What an author's help part said before an error replaced it. */
   #said = new WeakMap();
+  /** @type {WeakMap<Element, string>} The `for` this field last wrote on a label: only a `for` holding that value is the field's to change. */
+  #wrote = new WeakMap();
+  /** @type {{ el: Element, value: string } | null} The control this field gave an aria-labelledby, and what it gave. */
+  #given = null;
 
   /** The control this field belongs to, and not one in a field nested inside it. @returns {any} */
   get control() {
@@ -89,11 +93,14 @@ export class UIField extends UIElement {
     observer.observe(this, { childList: true, subtree: true });
     this.effect(() => () => observer.disconnect());
 
+    // The undefined elements this connection has waited for, once each. A defined tag can still hold one for a moment (the field connects before its children upgrade)
+    // or for good (the upgrade threw): waiting again and again for the same one would never end.
+    const waited = new WeakSet();
     // A control is known by its class, so a custom element still waiting for its definition is not found yet: when it is defined and upgraded, look again.
     this.effect(() => {
       this.#tick.value;
       for (const el of this.querySelectorAll(':not(:defined)')) {
-        if (el.localName.includes('-')) watch(el.localName, this.#ref);
+        if (el.localName.includes('-') && !waited.has(el)) { waited.add(el); watch(el.localName, this.#ref); }
       }
       const control = this.control;
       const text = self.label;
@@ -113,15 +120,29 @@ export class UIField extends UIElement {
       }
       this.state('invalid', !!error);
 
+      // A control the field named earlier, and no longer finds, loses the aria-labelledby the field gave it.
+      const given = this.#given;
+      if (given && given.el !== control) {
+        if (given.el.getAttribute('aria-labelledby') === given.value) given.el.removeAttribute('aria-labelledby');
+        this.#given = null;
+      }
       if (!control) return;
       if (label && !label.hidden) {
-        // The label's for follows the current control; one the author wrote that still points at an element inside the field stays.
+        // The label's for follows the current control, but only a for the field wrote itself: an author's is never touched, wherever it points.
         if (label instanceof HTMLLabelElement) {
-          const target = label.htmlFor ? this.ownerDocument.getElementById(label.htmlFor) : null;
-          if (!target || !this.contains(target)) label.htmlFor = this.#id(control);
+          const had = label.getAttribute('for');
+          if (had === null || had === this.#wrote.get(label)) {
+            const id = this.#id(control);
+            if (had !== id) label.htmlFor = id;
+            this.#wrote.set(label, id);
+          }
         }
         // A label element names a native control by itself; a custom one is told who names it.
-        if (!control.matches(NATIVE) && !control.hasAttribute('aria-label') && !control.hasAttribute('aria-labelledby')) put(control, 'aria-labelledby', this.#id(label));
+        if (!control.matches(NATIVE) && !control.hasAttribute('aria-label') && !control.hasAttribute('aria-labelledby')) {
+          const value = this.#id(label);
+          put(control, 'aria-labelledby', value);
+          this.#given = { el: control, value };
+        }
       }
       if (help && !help.hidden) { if (!control.hasAttribute('aria-describedby')) put(control, 'aria-describedby', this.#id(help)); }
       else if (help && control.getAttribute('aria-describedby') === help.id) control.removeAttribute('aria-describedby');

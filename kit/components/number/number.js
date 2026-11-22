@@ -11,6 +11,7 @@
  * cancelable `step` event ({ direction, value }), so a host can take the step over (to snap it, say).
  * A step that is applied fires `input` and then `change`, as a native number input does: a step is a commit, so
  * a change a user typed before it is committed with it and blur then fires none. A typed edit alone commits at blur or Enter.
+ * A step that would not change the value (at min or max) still fires `step`, so a host can take it over, but no `input` or `change`.
  * A value that is only white space counts as empty (required), and the form gets the text trimmed.
  * The element creates the unit (data-part="unit") before everything else. Geometry: a composite input, the unit
  * two margins from the edge, an author's icon one.
@@ -65,6 +66,8 @@ export class UINumber extends UITextElement {
     const from = Number(self.value);
     const value = this.clamp((Number.isFinite(from) ? from : 0) + direction * self.step * factor);
     if (!this.emit('step', { direction, value })) return;
+    // A step that changes nothing (at a limit) is no edit: it fires neither input nor change, and a typed edit before it still commits at blur.
+    if (self.value === String(value)) return;
     self.value = String(value);
     this.touch();
     this.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertReplacementText', data: String(value) }));
