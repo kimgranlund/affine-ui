@@ -63,8 +63,15 @@ export class UIField extends UIElement {
     observer.observe(this, { childList: true, subtree: true });
     this.effect(() => () => observer.disconnect());
 
+    // A control is known by its class, so a custom element still waiting for its definition is not found yet: when it is defined and upgraded, look again.
+    const waiting = new WeakSet();
     this.effect(() => {
       this.#tick.value;
+      for (const el of this.querySelectorAll(':not(:defined)')) {
+        if (!el.localName.includes('-') || waiting.has(el)) continue;
+        waiting.add(el);
+        customElements.whenDefined(el.localName).then(later);
+      }
       const control = this.control;
       const text = self.label;
       const label = text ? this.ensurePart('label') : this.querySelector(':scope > [data-part="label"]');
