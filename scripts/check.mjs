@@ -3,7 +3,7 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigComponentIds } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const fails = [];
@@ -46,15 +46,17 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
 }
 
-// fonts.css changes nothing unless loaded: the defaults equal what is used today, and only fonts.css reads --font-display or wires a role to a face.
+// fonts.css changes nothing unless loaded: no token file declares --font-mono (a page's own stays), --font-display defaults to the body face, and only fonts.css reads --font-display or wires a role to a face.
 {
-  // The stylesheet's value and the manifest's default must both say it.
   const colorCss = await read('tokens/color/color.css');
   const fromCss = (name) => new RegExp('^\\s*' + name + ':\\s*([^;]+);', 'm').exec(colorCss)?.[1].trim();
   const def = (name) => { const m = colorGroup.constants.find((c) => c.name === name)?.default; return m === fromCss(name) ? m : `${m} in the manifest, ${fromCss(name)} in color.css`; };
-  const mono = /var\(--font-mono,\s*([^)]*)\)/;
-  const fallbacks = [];
-  for (const f of ['kit/components/number/number.css', 'kit/components/textarea/textarea.css']) fallbacks.push([f, mono.exec(await read(f).catch(() => ''))?.[1].trim()]);
+  const declared = [];
+  for (const f of await readdir(at('tokens'), { recursive: true })) {
+    if (/(^|\/)(dist|node_modules)\//.test(f) || !/\.css$/.test(f) || f === 'fonts.css') continue;
+    if (/(^|[;{\s])--font-mono\s*:/.test(await read('tokens', f))) declared.push(`tokens/${f}`);
+  }
+  if (colorGroup.constants.some((c) => c.name === '--font-mono')) declared.push('tokens/color/color.manifest.ts');
   const reads = [];
   for (const dir of ['tokens', 'kit/components', 'demo', 'jig']) {
     for (const f of await readdir(at(dir), { recursive: true })) {
@@ -64,8 +66,8 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   }
   const roles = (await read('tokens/type/type-roles.css').catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
   const problems = [
+    declared.length && `--font-mono is declared in ${declared.join(', ')}: only tokens/fonts.css sets it, so a page's own --font-mono is not outranked`,
     def('--font-display') !== def('--font-body') && `--font-display defaults to ${def('--font-display')}, not the --font-body default`,
-    ...fallbacks.filter(([, v]) => v !== def('--font-mono')).map(([f, v]) => `--font-mono defaults to ${def('--font-mono')} but ${f} falls back to ${v}`),
     reads.length && `read outside tokens/fonts.css: ${reads.join(', ')}`,
     /font-family/.test(roles) && 'tokens/type/type-roles.css sets font-family: only tokens/fonts.css wires a role to a face',
   ].filter(Boolean);
@@ -188,12 +190,15 @@ section('generated');
 try { check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(), 'jig/dist/jig.html is current', 'run `npm run build`'); } catch (error) { check(false, 'jig/dist/jig.html builds', error.message); }
 try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHtml(), 'demo/dist/demo.html is current', 'run `npm run build`'); } catch (error) { check(false, 'demo/dist/demo.html builds', error.message); }
 {
-  const have = new Set(await jigComponentIds());
-  const src = await read('jig/jig.src.html');
-  const used = list.filter((c) => new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(src));
-  const missing = used.filter((c) => !have.has(c.id)).map((c) => c.tag);
-  const exported = /^export\s*\{\s*registerIcons\s*\}\s*from\s*['"]\.\.\/kit\/components\/icon\/icon\.js['"];?[ \t]*$/m.test(await read('jig/kit.js'));
-  check(!missing.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', missing.length ? `jig/kit.js has no define import for ${missing.join(', ')}: add import '../kit/components/<id>/<id>.define.js'` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
+  try {
+    const bundle = await jigBundle();
+    const have = new Set(bundle.ids);
+    const src = await read('jig/jig.src.html');
+    const used = list.filter((c) => new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(src));
+    const missing = used.filter((c) => !have.has(c.id)).map((c) => c.tag);
+    const exported = bundle.exports.includes('registerIcons');
+    check(!missing.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', missing.length ? `the jig's bundle has no define file for ${missing.join(', ')}: add import '../kit/components/<id>/<id>.define.js' to jig/kit.js (a comment does not import)` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
+  } catch (error) { check(false, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', `the bundle does not build: ${error.message}`); }
 }
 
 // ---- agents: the three roles and the loop that runs them point at things that exist ----
@@ -393,8 +398,8 @@ if (!process.argv.includes('--static')) {
     const context = await browser.newContext();
     // Google Fonts: the stylesheet request is answered empty and noted (tokens/fonts.css), the font files are refused.
     const fontsAsked = [];
-    await context.route(/^https:\/\/fonts\.googleapis\.com\//, (r) => { fontsAsked.push(r.request().url()); return r.fulfill({ contentType: 'text/css', body: '' }); });
-    await context.route(/^https:\/\/fonts\.gstatic\.com\//, (r) => r.abort());
+    await context.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.googleapis\.com\//i, (r) => { fontsAsked.push(r.request().url()); return r.fulfill({ contentType: 'text/css', body: '' }); });
+    await context.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.gstatic\.com\//i, (r) => r.abort());
     // ui-icon loads icons from a CDN at run time. The check stays off the network: it answers each such request itself and notes what was asked.
     let iconsAsked = [];
     await context.route(/^https:\/\/cdn\.jsdelivr\.net\//, (r) => { iconsAsked.push(r.request().url()); return r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M0,0H256V256H0Z"/></svg>' }); });
@@ -507,13 +512,26 @@ if (!process.argv.includes('--static')) {
     const bad = demo.selects.flatMap((x) => [x.role !== 'combobox' && `${x.name}: role ${JSON.stringify(x.role)}, not combobox`, !x.options && `${x.name}: no ui-option in its list part`, x.native && `${x.name}: a native select inside`, !x.named && `${x.name}: no label text, aria-label or aria-labelledby`, x.height !== x.want && `${x.name}: ${x.height}px tall, a control is ${x.want}px`].filter(Boolean));
     check(demo.selects.length > 0 && !bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, demo.selects.length ? bad.join(' | ') : 'no ui-select found on the demo');
     await page.waitForFunction(() => [...document.querySelectorAll('ui-icon[name]')].every((i) => i.querySelector(':scope > svg[data-part="glyph"]')), null, { timeout: 5000 }).catch(() => {});
-    // Nothing changes on a page that does not load tokens/fonts.css: the roles keep the body stack and a number's text the monospace fallback.
+    // Nothing changes on a page that does not load tokens/fonts.css: every role keeps the body stack, a number's text and a mono textarea the monospace fallback.
+    // The demo has no .t-display and no ui-textarea[mono]: a probe stands in for each that is missing, and is removed.
     const faces = await page.evaluate(() => {
       const of = (css) => { const p = document.createElement('span'); p.style.fontFamily = css; document.body.append(p); const v = getComputedStyle(p).fontFamily; p.remove(); return v; };
-      const family = (el) => el ? getComputedStyle(el).fontFamily : null;
-      return { body: of('var(--font-body)'), mono: of('ui-monospace, Menlo, monospace'), heading: family(document.querySelector('.t-heading')), kicker: family(document.querySelector('.t-kicker')), number: family(document.querySelector('ui-number > [data-part="text"]')) };
+      const probes = [];
+      const pick = (selector, make) => { let el = document.querySelector(selector); if (!el) { el = make(); document.body.append(el); probes.push(el); } return el; };
+      const span = (cls) => () => { const e = document.createElement('span'); e.className = 'ty ' + cls; return e; };
+      const els = [
+        ['.t-display', pick('.t-display', span('t-display')), 'body'],
+        ['.t-heading', pick('.t-heading', span('t-heading')), 'body'],
+        ['.t-subheading', pick('.t-subheading', span('t-subheading')), 'body'],
+        ['.t-kicker', pick('.t-kicker', span('t-kicker')), 'body'],
+        ['a ui-number text part', document.querySelector('ui-number > [data-part="text"]'), 'mono'],
+        ['a ui-textarea[mono]', pick('ui-textarea[mono]', () => { const e = document.createElement('ui-textarea'); e.setAttribute('mono', ''); e.setAttribute('aria-label', 'probe'); return e; }), 'mono'],
+      ];
+      const out = { body: of('var(--font-body)'), mono: of('ui-monospace, Menlo, monospace'), found: els.map(([what, el, want]) => [what, el ? getComputedStyle(el).fontFamily : null, want]) };
+      probes.forEach((e) => e.remove());
+      return out;
     });
-    const faceProblems = [['.t-heading', faces.heading, faces.body], ['.t-kicker', faces.kicker, faces.body], ['a ui-number text part', faces.number, faces.mono]].filter(([, got, want]) => got === null || got !== want).map(([what, got, want]) => `${what} is ${got}, expected ${want}`);
+    const faceProblems = faces.found.map(([what, got, want]) => [what, got, faces[want]]).filter(([, got, want]) => got === null || got !== want).map(([what, got, want]) => `${what} is ${got}, expected ${want}`);
     // The page base: reset.css is linked, so the root has the paper, the body face and the body line. Each is compared with the token read on the page.
     const pageBase = await page.evaluate(() => {
       const of = (css, prop, host = document.body) => { const p = document.createElement('span'); p.style[prop] = css; host.append(p); const v = getComputedStyle(p)[prop]; p.remove(); return v; };
@@ -522,7 +540,7 @@ if (!process.argv.includes('--static')) {
     });
     const baseProblems = Object.entries(pageBase).filter(([, [got, want]]) => !got || got !== want).map(([what, [got, want]]) => `${what}: ${got}, expected ${want}`);
     check(!baseProblems.length, `${name}: the demo has the page base: the root background is the paper, its font the body face, the body line height the body line`, baseProblems.join(' | ') + '. The page must link tokens/reset.css after the token files');
-    check(!faceProblems.length, `${name}: the demo keeps the body face on headings and kickers and the monospace fallback on a number's text`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, and --font-display and --font-mono must default to what is used today');
+    check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, and --font-display and --font-mono must default to what is used today');
     const demoInputs = await inputsOf(page, cdp);
     const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));
     const pinned = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@phosphor-icons\/core@\d+\.\d+\.\d+\/assets\/regular\/([a-z0-9-]+)\.svg$/;

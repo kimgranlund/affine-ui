@@ -1,5 +1,6 @@
-/* Optional faces. Link after the token files; a page that does not link it renders as before.
-   The only file that redefines --font-display and --font-mono and wires type roles to them. A second run-time CDN beside the icons. */
+/* Optional faces. Link after the token files; a page that does not link it renders as before, even one that sets its own --font-mono.
+   Imports Inter and sets --font-mono (declared in no token file) and --font-display; display, heading and subheading take Inter Tight, the kicker, number text and mono textarea IBM Plex Mono.
+   The only file that wires type roles to a face. A second run-time CDN beside the icons. */
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=IBM+Plex+Mono:wght@400;500&display=swap");
 :root { --font-display: "Inter Tight", "Inter", "Segoe UI", system-ui, sans-serif; --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
 .t-display, .t-heading, .t-subheading { font-family: var(--font-display); }
