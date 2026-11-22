@@ -10,9 +10,10 @@ manifest.ts                the shape of a group manifest
 tokens.css                 GENERATED: every group concatenated. Never edit.
 tokens.geometry.css        GENERATED: every group but color. Never edit.
 tokens.color.css           GENERATED: the color group. Never edit.
+tokens.motion.css          GENERATED: the motion group. Never edit.
 ```
 
-Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `color`. The geometry is explained in `docs/model.md`.
+Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `color`, `motion`. The geometry is explained in `docs/model.md`.
 
 ## Consume
 
@@ -54,4 +55,4 @@ Rules for a new value:
 - A rule comparing two lines holds across the range when it holds at both ends (10px and 22px). A floor or cap adds the size where it starts.
 - **No token-driven `line-height` on an element that declares `--F`** (the root, `.scope`, `ui-tier`). Firefox reads `line-height: var(--line-body)` there as a cycle through the registered `--F` and voids the tokens that line height reads, and everything built on them. Put it on `body` or on the children. A literal or an `em` value is fine.
 - A constant the jig should tune also needs a dial: see `jig/CLAUDE.md`.
-- `color` is not geometry. It is left out of the jig build, and its contrast is not machine-checked yet.
+- `color` and `motion` are not geometry. Both are left out of the jig build; colour contrast is not machine-checked yet. Reduced motion stays in each component's stylesheet.

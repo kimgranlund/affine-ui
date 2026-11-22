@@ -1,0 +1,6 @@
+/* Motion: the length and the easing of a state change. Not geometry: no line, left out of the jig.
+   Source of truth for this group. Manifest: motion.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+:root {
+  --motion-duration: 0.12s;  /* the length of a state change */
+  --motion-easing: ease;
+}

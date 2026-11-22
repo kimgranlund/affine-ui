@@ -6,7 +6,7 @@
 export type TokenConstant = {
   /** The custom property, with its leading dashes. */
   name: string;
-  /** The value in the stylesheet. A constant is a literal: a number or a px length. */
+  /** The value in the stylesheet. A constant is a literal: a number, a px length, a time or an easing keyword. */
   default: string;
   note?: string;
 };

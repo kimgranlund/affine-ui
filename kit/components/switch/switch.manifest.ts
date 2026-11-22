@@ -28,7 +28,7 @@ export default defineComponent({
   states: ["checked", "disabled", "invalid", "user-invalid"],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--gutter", "--mark", "--nested-radius", "--slot", "--switch-thumb", "--switch-width"],
+  tokens: ["--border", "--gutter", "--mark", "--motion-duration", "--motion-easing", "--nested-radius", "--slot", "--switch-thumb", "--switch-width"],
   colors: ["--color-accent", "--color-bench", "--color-track"],
   a11y: { role: "switch (on the element)", name: "Its text, or aria-label on the element.", keys: ["Space and Enter toggle"] },
   example: "<ui-switch name=\"public\">Public profile</ui-switch>",
