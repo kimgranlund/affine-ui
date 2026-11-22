@@ -166,7 +166,7 @@ async function inputsOf(page, cdp = null) {
     const ui = [...document.querySelectorAll('*')].filter((el) => el.localName.startsWith('ui-') && !el.closest('#probe-host')).length;
     const nativeEls = [...document.querySelectorAll(NATIVE_SELECTOR)].filter((el) => !el.closest('#probe-host')).map((el) => {
       const chain = []; for (let up = el.parentElement; up; up = up.parentElement) if (up.localName.startsWith('ui-')) chain.unshift(up.localName);
-      return { tag: el.localName, type: el.getAttribute('type'), hidden: el.hidden && !el.checkVisibility(), directIn: el.parentElement?.localName ?? null, chain };
+      return { tag: el.localName, created: el.hasAttribute('data-created'), type: el.getAttribute('type'), hidden: el.hidden && !el.checkVisibility(), directIn: el.parentElement?.localName ?? null, chain };
     }).filter((x) => x.chain.length);
     return { n: boxes.length, copies, ui, nativeEls, hiddenFromAt };
   }, { tags, NATIVE_SELECTOR });
@@ -208,9 +208,9 @@ async function inputsOf(page, cdp = null) {
     if (boxes.length !== 1 || !new RegExp(`^- ${role} "[^"]+"(?::.*)?$`).test(boxes[0])) problems.push(`${tag} ${i}: ${JSON.stringify(snapshot)}`);
   }
   await page.evaluate(() => { document.getElementById('probe-host')?.remove(); document.querySelectorAll('[data-probe]').forEach((b) => b.removeAttribute('data-probe')); });
-  // A native control a page wrote may sit in layout-only kit elements; in any other it is a fault (D22). The one native thing a kit element makes is ui-button's hidden submit.
+  // A native control a page wrote may sit in layout-only kit elements; in any other it is a fault (D22). A part a component made carries data-created (kit/core/element.js): the one native thing it may make is ui-button's hidden submit, wherever it sits.
   const inControl = found.nativeEls.filter((x) => x.tag !== 'button' && x.chain.some((t) => !LAYOUT_TAGS.has(t))).map((x) => `${x.tag} in ${x.chain.join(' > ')}`);
-  const strays = found.nativeEls.filter((x) => !(x.chain.every((t) => LAYOUT_TAGS.has(t)) || (x.tag === 'button' && x.type === 'submit' && x.hidden && x.directIn === 'ui-button'))).map((x) => `${x.tag}${x.type ? `[type=${x.type}]` : ''}${x.hidden ? ' (hidden)' : ''} in ${x.chain.join(' > ')}`);
+  const strays = found.nativeEls.filter((x) => !((!x.created && x.chain.every((t) => LAYOUT_TAGS.has(t))) || (x.tag === 'button' && x.type === 'submit' && x.hidden && x.directIn === 'ui-button'))).map((x) => `${x.tag}${x.created ? ' (made by a component)' : ''}${x.type ? `[type=${x.type}]` : ''}${x.hidden ? ' (hidden)' : ''} in ${x.chain.join(' > ')}`);
   delete found.nativeEls;
   return { ...found, problems, inControl, strays };
 }
@@ -401,7 +401,7 @@ if (!process.argv.includes('--static')) {
       const jigInputs = await inputsOf(page, cdp);
       const n = demoInputs.n + jigInputs.n, ui = demoInputs.ui + jigInputs.ui, native = [...demoInputs.inControl, ...jigInputs.inControl], strays = [...demoInputs.strays, ...jigInputs.strays], copies = demoInputs.copies + jigInputs.copies;
       check(ui > 0 && native.length === 0, `${name}: no kit control holds a native input, select or textarea, at any depth, on the demo or the jig (${ui} ui-* elements inspected)`, ui ? `${native.length} found, ${[...new Set(native)].join(', ')}: no kit control holds a native input, select or textarea (decision D22). A page's own may sit only in ${[...LAYOUT_TAGS].join(', ')}` : 'no ui-* element found on either page');
-      check(ui > 0 && strays.length === 0, `${name}: the only native element a kit component makes is ui-button's hidden submit; every other native control inside a ui-* is the page's, in layout-only elements`, ui ? `${strays.length} found, ${[...new Set(strays)].join(', ')}. A native button, input, select or textarea may sit only in ${[...LAYOUT_TAGS].join(', ')}; the one allowed in any other is a hidden button[type=submit] directly in a ui-button (decision D22)` : 'no ui-* element found on either page');
+      check(ui > 0 && strays.length === 0, `${name}: the only native element a kit component makes is ui-button's hidden submit; every other native control inside a ui-* is the page's, in layout-only elements (a part a component made carries data-created)`, ui ? `${strays.length} found, ${[...new Set(strays)].join(', ')}. A native button, input, select or textarea may sit only in ${[...LAYOUT_TAGS].join(', ')}; the one allowed in any other is a hidden button[type=submit] directly in a ui-button (decision D22). One marked (made by a component) was made by a kit class, whatever its parent: look for a button, input, select or textarea in a component's static parts` : 'no ui-* element found on either page');
       check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea, ui-slider and ui-select on the demo and the jig exposes one named textbox, spinbutton, slider or combobox (${n}; ${copies} not on screen, read on a copy; a slider and a select are read from ${name === 'chromium' ? "the browser's accessibility tree, and the element for a name" : 'the element: only Chromium gives a page driver the accessibility tree (CDP), so Firefox and WebKit read the internals role and the accname order from the element'})`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') + '. Expected one named textbox, spinbutton, slider or combobox on each: give it an aria-label, an aria-labelledby or a label for it (a title does not name it); look at the element named before the colon' : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
@@ -465,12 +465,24 @@ if (!process.argv.includes('--static')) {
           keys = { opened: openedByKey, after: await solveState() };
         } catch (e) { solveError = String(e.message).split('\n')[0]; }
       }
-      const solved = before.tag === 'ui-select' && before.options >= 2 && before.native === 0 && before.value === '--control-height' && !!before.out && !before.open
+      // The buttons' disabled state is repainted only by update(); the history is what a pick must keep. The dial change undone above is in the redo list: after the picks, Redo must still bring it back.
+      let history = null;
+      if (!solveError && keys) {
+        try {
+          const changes = () => page.evaluate(() => window.jig.changeSet().changes.length);
+          await page.locator('#redo').click({ timeout: 3000 });
+          const redone = await changes();
+          await page.locator('#undo').click({ timeout: 3000 });
+          history = { redone, undone: await changes() };
+        } catch (e) { solveError = String(e.message).split('\n')[0]; }
+      }
+      const kept = !!history && !before.redoOff && history.redone === before.changes + 1 && history.undone === before.changes;
+      const solved = kept && before.tag === 'ui-select' && before.options >= 2 && before.native === 0 && before.value === '--control-height' && !!before.out && !before.open
         && !solveError && mouse && mouse.opened && mouse.after.value === mouse.optionValue && mouse.after.value !== before.value && mouse.after.out !== before.out && !mouse.after.open
         && keys && keys.opened && keys.after.value !== mouse.after.value && keys.after.out !== mouse.after.out && !keys.after.open && keys.after.changes === before.changes && mouse.after.changes === before.changes
         && mouse.after.undoOff === before.undoOff && mouse.after.redoOff === before.redoOff && keys.after.undoOff === before.undoOff && keys.after.redoOff === before.redoOff;
       check(!!geo && geo.shown && geo.row === geo.control && geo.row === geo.box && geo.inside && Math.abs(geo.left) < 1 && geo.margin > 0 && Math.abs((geo.side === 'below' ? geo.below : geo.side === 'above' ? geo.above : NaN) - geo.margin) < 0.02, `${name}: the jig's Solve list opens inside the viewport at the select, one panel margin from it, with rows one panel control tall`, `it opened ${geo?.side}: measured ${JSON.stringify(geo)}. The list must start one panel margin (--margin) below the select's box, or end that far above it (gap below ${geo?.below}, above ${geo?.above}, wanted ${geo?.margin}); it is a descendant of the panel and must read its tokens (row = a panel ui-number's height)`);
-      check(solved, `${name}: the jig's Solve target is a ui-select, and picking one re-solves`, `before ${JSON.stringify(before)}; mouse ${JSON.stringify(mouse)}; keys ${JSON.stringify(keys)}${solveError ? '; ' + solveError : ''}. #s-target must be a ui-select with at least two ui-option, no native select in the jig, and a pick must run solve() without opening, stepping or undoing anything else: the change count and the Undo and Redo buttons' disabled state (undoOff, redoOff) stay as they were, so a pick must not call remember()`);
+      check(solved, `${name}: the jig's Solve target is a ui-select, and picking one re-solves`, `before ${JSON.stringify(before)}; mouse ${JSON.stringify(mouse)}; keys ${JSON.stringify(keys)}; Redo after the picks ${JSON.stringify(history)}${solveError ? '; ' + solveError : ''}. #s-target must be a ui-select with at least two ui-option, no native select in the jig, and a pick must run solve() without opening, stepping or undoing anything else: the change count and the Undo and Redo buttons' disabled state (undoOff, redoOff) stay as they were, so a pick must not call remember(). The history itself is read too: the dial change undone before the picks must still be redoable after them (Redo brings the change count to ${before.changes + 1}), so a pick that empties the redo list fails even if the buttons were not repainted`);
       // Tab from the open list: the engine moves focus on from the select to the next control. The option is picked, the list closes, and focus must land in #s-value.
       let tab = null;
       if (before.tag === 'ui-select') {
