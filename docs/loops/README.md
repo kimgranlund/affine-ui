@@ -1,5 +1,7 @@
 # docs/loops/
 
+Status: maintained.
+
 One folder per run of the build-loop, written by its orchestrator on the loop's branch and merged with it. It is the run's record: what a later session, or the next goal, needs from it.
 
 ```

@@ -1,5 +1,7 @@
 # An agent bridge, compatible with UI SDK's
 
+Status: record of 2026-11-22, waits for the agent bridge goal.
+
 Recorded 2026-11-22, to act on after the headless restructure merges. Nothing here is built.
 
 UI SDK (github.com/vercel-labs/ui, Apache-2.0) lets an agent read a page's components and call their actions through three tools, without screenshots. This is what it would take for a model or tool written against those tools to work on an Affine page.

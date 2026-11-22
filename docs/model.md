@@ -1,5 +1,7 @@
 # The model
 
+Status: maintained.
+
 One input: the font size **F** of a scope, in px. Every length is a line in F, `a·F + b`. Nothing is rounded: the constants are chosen so lengths are whole pixels at every whole F.
 
 ## The control
