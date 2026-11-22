@@ -1,4 +1,4 @@
-// A static file server for the demo and the browser tests: node test/serve.mjs [port]
+// A static file server for the demo and the browser tests, node scripts/serve.mjs [port]. It also builds the test kit, /kit/test/kit.iife.js, once per server.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';

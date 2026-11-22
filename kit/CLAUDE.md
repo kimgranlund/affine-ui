@@ -30,6 +30,8 @@ Each `core/` file starts with a comment that documents its whole surface. Read t
 <script type="module" src="kit/components/<id>/<id>.define.js"></script>
 ```
 
+One script line per tag used: a define file registers only its own tag, so `ui-select` also needs `option.define.js` and `ui-radio-group` needs `radio.define.js`.
+
 - To use a component, read `components/<id>/<id>.manifest.ts`: `props`, `children`, `events`, `states`, `a11y`, `example`.
 - **Markup is the API.** `children` says what goes inside: a part is a child marked `data-part="<name>"`, written by the author (`by: "author"`) or created by the element (`by: "element"`).
 - **No kit component wraps a native input, select or textarea.** `ui-input`, `ui-number` and `ui-textarea` grow from `UITextElement`, which owns an editable `data-part="text"` span; `ui-slider` and `ui-select` are themselves the control. `value` is a property, never written back to an attribute; the `value` attribute is `defaultValue`. Only `ui-field`'s `<label>` and the hidden submit `<button>` of `ui-button type="submit"` are native parts.

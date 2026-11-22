@@ -3,7 +3,7 @@
 ```
 build.mjs   writes every generated file
 check.mjs   says whether the repo is sound
-serve.mjs   a static server for the demo, the tests and the jig; it also builds `/kit/test/kit.iife.js` (every define file, in memory) for `kit/test/parse.html`
+serve.mjs   a static server for the demo, the tests and the jig; it also builds `/kit/test/kit.iife.js` (every define file, bundled in memory once per server, on the first request) for `kit/test/parse.html`
 lib.mjs     how the generated files are made; build and check share it, so they cannot disagree
 ```
 
@@ -19,8 +19,10 @@ lib.mjs     how the generated files are made; build and check share it, so they 
 What `check` covers, in order:
 
 1. **tokens**: the registry lists every group; each manifest's constants, defaults and formulas equal its stylesheet; `tokens.css`, `tokens.geometry.css`, `tokens.color.css` and `tokens.motion.css` are current; each of those three and `reset.css` loads alone (a `var()` without a fallback names a property of its own file, a colour fallback is the manifest's).
-2. **kit**: the registry lists every component; each manifest's tag equals its class, its define file defines it, and its tokens and colours equal its stylesheet; no shadow root, slot or token in a class; no `px` literal above 2; the signals tests; `kit/` has no barrel (no `index.js`, none imported); `package.json` `exports` and `sideEffects` name files that exist and `sideEffects` reaches every define file.
-3. **generated**: `kit/kit.css` and `jig/dist` equal a fresh build.
+2. **kit**: the registry lists every component; each manifest's tag, tokens and colours equal its class, define file and stylesheet; no shadow root, slot or token in a class; no `px` above 2; the signals tests.
+   No barrel: no `index.js` or `index.mjs` under `kit/`, and nothing under `kit`, `demo`, `jig`, `scripts` or `tokens` imports one or a bare `components/` or `core/`, by any specifier.
+   `package.json` has the `./core/*` and `./components/*` exports; `exports` and `sideEffects` name files that exist; `sideEffects` reaches every define file and no class file.
+3. **generated**: `kit/kit.css` and `jig/dist` equal a fresh build (else `jig/dist/jig.html builds` fails with the build's error); `jig/kit.js` has a whole `import` line for the define file of every `ui-*` tag `jig/jig.src.html` uses (a commented line does not count) and its `registerIcons` export.
 4. **agents**: `.claude/agents` holds planner, builder and reviewer; each has front matter, the right tools (planner and reviewer cannot edit) and a report block; the reviewer is pinned to a model other than the builder's; the build-loop skill names all three; every file and `npm run` script they name exists.
 5. **entry files**: every `CLAUDE.md`, agent and skill file is inside the budget the root `CLAUDE.md` states (non-blank lines per file, words per line).
 6. **browser** (each engine Playwright has; the icon lines print here too, under no header of their own): the kit suite, every manifest's props and defaults against the live class, then the demo and the jig.
@@ -36,6 +38,7 @@ What `check` covers, in order:
    Every `ui-input`, `ui-number`, `ui-textarea`, `ui-slider` and `ui-select` exposes one named textbox, spinbutton, slider or combobox. A name that comes only from `title` fails. Chromium reads a slider's and a select's role from the browser's accessibility tree; Firefox and WebKit give a page driver none, so the element is read there.
    A mouse press 4px above the bottom edge of the first jig `ui-textarea` that is visible and not in an off-screen panel (it may need scrolling to) has focus in its text part while the button is held and after; it fails, with a message, when the jig has none, or none on screen.
    Undo with a dial focused fails with a message, not a crash, if no `data-jig-constant` exists. Each slider line's failure says what it expected and what to look at.
+   One line sets `prefers-reduced-motion: reduce` and fails if a `ui-switch`'s track or thumb still has a transition (reduced motion stays in each component's stylesheet).
    The size table line clicks the Sizes tab, then a row's button, with real clicks.
    The kit suite has a hard bound of 60s per engine (a normal run takes 7 to 9s, measured on a busy machine). It covers goto, the wait and every call on the suite page: hung before load, in a test or after, past it is `FAIL <engine>: kit suite timed out`, the browser is closed (the close is bounded too), the other engines run, exit 1.
    The demo and the jig share a bound of 180s per engine: `FAIL <engine>: the demo and the jig timed out`.

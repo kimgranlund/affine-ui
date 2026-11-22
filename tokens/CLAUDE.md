@@ -8,7 +8,7 @@ manifest.ts                the shape of a group manifest
 <group>/<group>.css        SOURCE: the group's constants and derived tokens
 <group>/<group>.manifest.ts   the group's contract: each token, its formula, its line in F, its rules
 tokens.css                 GENERATED: every group concatenated. Never edit.
-tokens.geometry.css        GENERATED: every group but color. Never edit.
+tokens.geometry.css        GENERATED: every group but color and motion. Never edit.
 tokens.color.css           GENERATED: the color group. Never edit.
 tokens.motion.css          GENERATED: the motion group. Never edit.
 reset.css                  SOURCE: the page base (font, background, colour, body line height); loads alone
@@ -52,7 +52,7 @@ A group stylesheet has exactly this shape, and `scripts/lib.mjs` parses it, so k
 
 **Add a derived token:** add it to the derived block and to `derived` in the manifest with its `formula` copied exactly. Give `line` when it is a single line in F.
 
-**Add a group:** make `tokens/<id>/<id>.css` and `<id>.manifest.ts` (copy `radius/`, the smallest), then add it to `registry.ts`.
+**Add a group:** make `tokens/<id>/<id>.css` and `<id>.manifest.ts` (copy `radius/`, the smallest geometry group), then add it to `registry.ts`. It lands in `tokens.geometry.css` unless it is `color` or `motion`, which have their own files (`tokenFile` in `scripts/lib.mjs`).
 
 Rules for a new value:
 - A token is a line `a·F + b`. It is whole at every whole font size exactly when `a` and `b` are integers. Check the two numbers; do not sample sizes.

@@ -104,45 +104,54 @@ const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mj
 check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | '));
 
 {
-  // every file under a folder, relative to the root, without node_modules, dist and the reviewers' probes
+  // every file under a folder, relative to the root; only node_modules and the reviewers' kit/test/probes are left out
   const walk = async (dir) => {
     const out = [];
     for (const e of await readdir(at(dir), { withFileTypes: true })) {
       const p = `${dir}/${e.name}`;
-      if (e.isDirectory()) { if (!['node_modules', 'dist', 'probes'].includes(e.name)) out.push(...await walk(p)); } else out.push(p);
+      if (e.isDirectory()) { if (e.name !== 'node_modules' && p !== 'kit/test/probes') out.push(...await walk(p)); } else out.push(p);
     }
     return out;
   };
-  const files = await walk('kit');
-  const problems = files.filter((f) => /(^|\/)index\.js$/.test(f)).map((f) => `${f} exists`);
-  for (const f of [...files, ...await walk('demo'), ...await walk('jig'), ...await walk('scripts')].filter((f) => /\.(m?js|html)$/.test(f))) {
+  const files = [];
+  for (const dir of ['kit', 'demo', 'jig', 'scripts', 'tokens']) files.push(...await walk(dir));
+  const barrel = (spec) => /(^|\/)index\.[cm]?js$/.test(spec) || /(^|\/)(core|components)\/?$/.test(spec);
+  const problems = files.filter((f) => f.startsWith('kit/') && barrel(f)).map((f) => `${f} exists`);
+  for (const f of files.filter((f) => /\.(m?js|html)$/.test(f))) {
     const text = await read(f);
-    for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\bsrc=)["'](\.{1,2}\/[^"']*)["']/g)) {
-      if (/(^|\/)index\.js$/.test(m[1]) || /\/(core|components)\/?$/.test(m[1])) problems.push(`${f} imports ${m[1]}`);
+    for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\bsrc=)["']([^"'\n]*)["']/g)) {
+      if (barrel(m[1])) problems.push(`${f} imports ${m[1]}`);
     }
   }
-  check(!problems.length, 'kit/ has no barrel: no index.js under kit/ (kit/test/probes/ is left out), and no file imports one', problems.join('; '));
+  check(!problems.length, 'kit/ has no barrel: no index.js (or .mjs) under kit/, and no file under kit, demo, jig, scripts or tokens imports one or a bare components/ or core/ folder; only node_modules and kit/test/probes/ are left out', problems.join('; '));
 }
 {
   const pkg = JSON.parse(await read('package.json'));
   const walk = async (dir) => (await readdir(at(dir), { withFileTypes: true })).flatMap((e) => e.isDirectory() ? [] : [`${dir}/${e.name}`]);
-  const defines = [];
-  for (const d of await readdir(at('kit/components'), { withFileTypes: true })) if (d.isDirectory()) defines.push(...(await walk(`kit/components/${d.name}`)).filter((f) => f.endsWith('.define.js')));
-  const glob = (g) => new RegExp('^' + g.replace(/^\.\//, '').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '(?:.*/)?').replace(/\*/g, '[^/]*') + '$');
+  const defines = [], classes = [], all = [...await walk('kit/core')];
+  for (const d of await readdir(at('kit/components'), { withFileTypes: true })) if (d.isDirectory()) {
+    const here = await walk(`kit/components/${d.name}`);
+    all.push(...here);
+    defines.push(...here.filter((f) => f.endsWith('.define.js')));
+    classes.push(...here.filter((f) => f === `kit/components/${d.name}/${d.name}.js`));
+  }
+  const glob = (g) => new RegExp('^' + g.replace(/^\.\//, '').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '(?:.*/)?') + '$');
   const exists = async (p) => { try { await readFile(at(p)); return true; } catch { try { await readdir(at(p)); return true; } catch { return false; } } };
   const problems = [];
   for (const [key, target] of Object.entries(pkg.exports ?? {})) {
     const t = String(target).replace(/^\.\//, '');
     if (!await exists(t.replace(/\/?\*.*$/, '') || '.')) problems.push(`exports "${key}" names ${target}, which does not exist`);
   }
+  for (const key of ['./core/*', './components/*']) if (!pkg.exports?.[key]) problems.push(`exports has no "${key}"`);
   const effects = pkg.sideEffects || [];
   if (!Array.isArray(effects)) problems.push('sideEffects is not a list');
   else {
     for (const g of effects) if (!g.includes('*') && !await exists(g.replace(/^\.\//, ''))) problems.push(`sideEffects names ${g}, which does not exist`);
     for (const f of defines) if (!effects.some((g) => glob(g).test(f))) problems.push(`sideEffects does not reach ${f}`);
-    for (const g of effects.filter((g) => !g.startsWith('**') && g.includes('*'))) if (!defines.some((f) => glob(g).test(f))) problems.push(`sideEffects ${g} matches no file`);
+    for (const g of effects.filter((g) => !g.startsWith('**') && g.includes('*'))) if (!all.some((f) => glob(g).test(f))) problems.push(`sideEffects ${g} matches no file`);
+    for (const f of classes) if (effects.some((g) => glob(g).test(f))) problems.push(`sideEffects reaches the class file ${f}: only define files and css have effects`);
   }
-  check(!problems.length, 'package.json exports and sideEffects name only files that exist, and sideEffects matches every define file', problems.join('; '));
+  check(!problems.length, 'package.json exports and sideEffects name only files that exist, exports has ./core/* and ./components/*, and sideEffects matches every define file and no class file', problems.join('; '));
 }
 
 // ---- generated files are current ----
@@ -154,7 +163,8 @@ try { check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(
   const src = await read('jig/jig.src.html');
   const used = list.filter((c) => new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(src));
   const missing = used.filter((c) => !have.has(c.id)).map((c) => c.tag);
-  check(!missing.length && /export \{ registerIcons \} from '\.\.\/kit\/components\/icon\/icon\.js';/.test(await read('jig/kit.js')), 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', `jig/kit.js has no define import for ${missing.join(', ') || '(none; registerIcons export missing)'}: add import '../kit/components/<id>/<id>.define.js'`);
+  const exported = /^export\s*\{\s*registerIcons\s*\}\s*from\s*['"]\.\.\/kit\/components\/icon\/icon\.js['"];?[ \t]*$/m.test(await read('jig/kit.js'));
+  check(!missing.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', missing.length ? `jig/kit.js has no define import for ${missing.join(', ')}: add import '../kit/components/<id>/<id>.define.js'` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
 }
 
 // ---- agents: the three roles and the loop that runs them point at things that exist ----
