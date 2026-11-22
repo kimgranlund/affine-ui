@@ -9,12 +9,15 @@
  * the list part with the options in it and nothing is moved or copied: the element gives the list role listbox, an id
  * and popover="manual", shows it under the box while open, and puts it away again.
  *
- * `value` is a property only, never written to the DOM: what a pick or a script wrote, else the `value` attribute
- * (`defaultValue`), else '' when there is a placeholder, else the first enabled option's value. A form reset returns
- * to that. A value that no option has (once there are options), written or from its option leaving, is not kept: it becomes ''
- * with a placeholder, else the first enabled option's value, even over a value attribute that names an option. A value attribute
- * that no option has reads as never given. The first-option default is settled
- * (#kept) the first time it is read with options, so an option added before it later does not change it.
+ * `value` is a property only, never written to the DOM: the value of one chosen option, or '' when none is chosen. The chosen option
+ * changes only at these moments. When the select first has options (at connect, or when they arrive for a select that had none; options
+ * added in one task are settled together): the first option whose value is the value attribute (`defaultValue`), else none with a
+ * placeholder, else the first enabled option. A pick: the picked option. A write: the first option with that value, else none with a
+ * placeholder, else the first enabled option. A form reset or a change of the value attribute: as for the first options, against the list
+ * as it is then. The chosen option leaving the list (or its own value changing): none with a placeholder, else the first enabled option
+ * as the list is then. At no other moment: an option added, or enabled or disabled, changes nothing, and an option that appears later with
+ * the value of the attribute or of an earlier write does not take the value over. With no options, a written value or the attribute is
+ * the value, kept for the options to meet.
  * A pick fires input and change when it changed the value; a script write fires nothing.
  * Open: a mouse press on the box toggles the list (a touch or pen tap opens it on release: a scroll that starts on
  * the box does not), Enter or Space on the closed box opens it, Escape closes it, a press outside closes it, a click on an
@@ -65,15 +68,18 @@ export class UISelect extends UIFormElement {
     chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
   };
 
-  /** @type {import('../../core/signals.js').Signal<string | null>} What a pick or a script wrote; null while nothing was. */
+  /** @type {import('../../core/signals.js').Signal<string | null>} A value written while there were no options, waiting for the first ones; null otherwise. */
   #written = signal(/** @type {string | null} */ (null));
+  /**
+   * The chosen option and the value it had when it was chosen. undefined until the select first has options, null when none is chosen.
+   * @type {import('../../core/signals.js').Signal<{ option: HTMLElement, value: string } | null | undefined>}
+   */
+  #choice = signal(/** @type {{ option: HTMLElement, value: string } | null | undefined} */ (undefined));
   #open = signal(false);
   /** @type {import('../../core/signals.js').Signal<HTMLElement | null>} */
   #active = signal(/** @type {HTMLElement | null} */ (null));
   /** Bumped when an option is added, removed, relabelled, disabled or given a value. */
   #tick = signal(0);
-  /** @type {import('../../core/signals.js').Signal<string | null>} The first-option default once it has been read with options: it stays until its option goes. */
-  #kept = signal(/** @type {string | null} */ (null));
   #typed = '';
   #timer = 0;
   /** The list this select has showing, null while it shows none. @type {HTMLElement | null} */
@@ -100,52 +106,60 @@ export class UISelect extends UIFormElement {
   /** @param {HTMLElement} option */
   #labelOf(option) { return (option.textContent ?? '').replace(/\s+/g, ' ').trim(); }
 
-  /** @param {HTMLElement[]} options @param {string} value Whether some option has this value. */
-  #has(options, value) { return options.some((o) => this.#valueOf(o) === value); }
-  /** @param {HTMLElement[]} options The first enabled option's value, or ''. */
-  #first(options) { const first = options.find((o) => !this.#off(o)); return first ? this.#valueOf(first) : ''; }
+  /** @param {HTMLElement[]} options @param {string} value The first option with this value, or null. */
+  #byValue(options, value) { return options.find((o) => this.#valueOf(o) === value) ?? null; }
+  /** What nothing names: none with a placeholder, else the first enabled option, else none. @param {HTMLElement[]} options */
+  #fallback(options) { return /** @type {any} */ (this).placeholder ? null : options.find((o) => !this.#off(o)) ?? null; }
+  /** @param {HTMLElement | null} option */
+  #wrap(option) { return option ? { option, value: this.#valueOf(option) } : null; }
 
-  /** The value when nothing names an option: '' with a placeholder, else the settled first-option default (#kept), else the first enabled option's. @param {HTMLElement[]} options */
-  #fallback(options) {
-    if (/** @type {any} */ (this).placeholder) return '';
-    const kept = this.#kept.value;
-    return kept !== null && this.#has(options, kept) ? kept : this.#first(options);
+  /**
+   * The chosen option now, from the choice as it stands: while the select has not had options, as it is first chosen (a value written
+   * before them, else the value attribute, else the fallback); once chosen, the same option until it leaves the list or its own value
+   * changes, and then the fallback as the list is now. It changes nothing; #settle keeps it.
+   * @param {HTMLElement[]} options Not empty. @param {{ option: HTMLElement, value: string } | null | undefined} choice
+   */
+  #resolve(options, choice) {
+    if (choice === undefined) {
+      const wanted = this.#written.peek() ?? (this.hasAttribute('value') ? /** @type {any} */ (this).defaultValue : null);
+      return this.#wrap((wanted === null ? null : this.#byValue(options, wanted)) ?? this.#fallback(options));
+    }
+    if (choice === null) return null;
+    const there = options.includes(choice.option) && this.#valueOf(choice.option) === choice.value;
+    return there ? choice : this.#wrap(this.#fallback(options));
   }
 
-  /** The value as a string. Reactive. With options, it always names one of them. */
+  /** The value as a string. Reactive. With options, it is the value of the chosen option, or '' when none is chosen. */
   get value() {
-    const self = /** @type {any} */ (this);
-    const written = this.#written.value, options = this.options;
-    if (written !== null) return !options.length || this.#has(options, written) ? written : this.#fallback(options);
-    // A value attribute that no option has reads as one that was never given.
-    if (this.hasAttribute('value') && (!options.length || this.#has(options, self.defaultValue))) return self.defaultValue;
-    return this.#fallback(options);
+    const options = this.options, choice = this.#choice.value;
+    if (!options.length) return this.#written.value ?? (this.hasAttribute('value') ? /** @type {any} */ (this).defaultValue : '');
+    return this.#resolve(options, choice)?.value ?? '';
   }
   set value(value) {
-    this.#written.value = value == null ? '' : String(value);
-    this.#settle();
+    const text = value == null ? '' : String(value);
+    untracked(() => {
+      const options = this.options;
+      if (!options.length) { this.#written.value = text; this.#choice.value = undefined; }
+      else { this.#written.value = null; this.#choice.value = this.#wrap(this.#byValue(options, text) ?? this.#fallback(options)); }
+    });
     this.publish();
   }
 
   /**
-   * Brings what the select remembers in line with its options: the first-option default is fixed on the option that is first
-   * and enabled now, so that an option added later changes nothing, and a written value that no option has is replaced by what
-   * the select shows instead ('' with a placeholder, else that default), so that it cannot fall back to the value attribute.
-   * With no options it does nothing, so a value can be written before its options arrive.
+   * Keeps the choice in line with the options: the first time there are options it is made, and when its option has left the list
+   * or its own value changed it is made again. Nothing else moves it. With no options it waits for the first ones.
    */
   #settle() {
     untracked(() => {
       const options = this.options;
-      if (!options.length) return;
-      const kept = this.#kept.peek();
-      if (kept === null || !this.#has(options, kept)) { const first = options.find((o) => !this.#off(o)); this.#kept.value = first ? this.#valueOf(first) : null; }
-      const written = this.#written.peek();
-      if (written !== null && !this.#has(options, written)) { const now = this.#fallback(options); if (now !== written) this.#written.value = now; }
+      if (!options.length) { this.#choice.value = undefined; return; }
+      const choice = this.#choice.peek(), now = this.#resolve(options, choice);
+      if (choice === undefined || now !== choice) { this.#choice.value = now; this.#written.value = null; }
     });
   }
 
   /** The option the value names, or null. Reactive. @returns {HTMLElement | null} */
-  get selected() { const value = this.value; return this.options.find((o) => this.#valueOf(o) === value) ?? null; }
+  get selected() { const options = this.options, choice = this.#choice.value; return options.length ? this.#resolve(options, choice)?.option ?? null : null; }
 
   /** Whether the list is open. Setting it does nothing while disabled or with no list. */
   get open() { return this.#open.value; }
@@ -156,7 +170,7 @@ export class UISelect extends UIFormElement {
 
   formResetCallback() {
     this.#written.value = null;
-    this.#kept.value = null;
+    this.#choice.value = undefined;
     this.#settle();
     super.formResetCallback();
   }
@@ -325,6 +339,8 @@ export class UISelect extends UIFormElement {
     // property writes the attribute, which is a mutation seen here.
     const observer = new MutationObserver((records) => {
       const own = (/** @type {Node} */ node) => { const el = node.nodeType === 1 ? /** @type {Element} */ (node) : node.parentElement; return !!el?.closest('[data-part="value"], [data-part="chevron"]'); };
+      // The select's own value attribute changing resolves the choice again, as at first.
+      if (records.some((r) => r.target === this && r.attributeName === 'value')) { this.#written.value = null; this.#choice.value = undefined; }
       if (records.some((r) => !own(r.target))) { this.#settle(); this.#tick.value++; }
     });
     observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled'] });
