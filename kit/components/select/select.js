@@ -13,9 +13,9 @@
  * changes only at these moments. When the select first has options (at connect, or when they arrive for a select that had none; options
  * added in one task are settled together): the first option whose value is the value attribute (`defaultValue`), else none with a
  * placeholder, else the first enabled option. A pick: the picked option. A write: the first option with that value, else none with a
- * placeholder, else the first enabled option. A form reset or a change of the value attribute's text (made at once; the same text again is no change): as for the first
- * options, against the list as it is then. While the document is being parsed the first options wait until parsing is done, the value read
- * live against the options so far. The chosen option leaving the list (or its own value changing): none with a placeholder, else the first enabled option
+ * placeholder, else the first enabled option. A form reset, or a change of the value attribute's text (it takes effect at once, so a write or pick after it in the same task wins; the
+ * same text again is no change): as for the first options, against the list as it is when that task's changes are settled. While the document is being parsed the first options wait until parsing is done, the value read
+ * live against the options so far, and the next four sentences hold only from then. The chosen option leaving the list (or its own value changing): none with a placeholder, else the first enabled option
  * as the list is then. At no other moment: an option added, or enabled or disabled, changes nothing, and an option that appears later with
  * the value of the attribute or of an earlier write does not take the value over. With no options, a written value or the attribute is
  * the value, kept for the options to meet.
@@ -163,17 +163,16 @@ export class UISelect extends UIFormElement {
   }
 
   /**
-   * A change of the value attribute's text (not setting it to the text it has) resolves the choice again, as at first, at once: a write
-   * or pick made after it in the same task wins.
+   * A change of the value attribute's text (not setting it to the text it has) takes effect at once: the choice is open again, so a write
+   * or pick made after it in the same task wins. Until the task's changes are settled (a microtask, by the observer below) the value reads
+   * live against the list as it is; so the choice is made against the list as it is then, whatever order the task wrote the two in.
    * @param {string} attribute @param {string | null} before @param {string | null} text
    */
   attributeChangedCallback(attribute, before, text) {
     super.attributeChangedCallback(attribute, before, text);
     if (attribute !== 'value' || before === text) return;
-    const had = this.#choice.peek() !== undefined;
     this.#written.value = null;
     this.#choice.value = undefined;
-    if (had) this.#settle();
   }
 
   /** The option the value names, or null. Reactive. @returns {HTMLElement | null} */
