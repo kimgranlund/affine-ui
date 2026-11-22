@@ -5,7 +5,7 @@
  * each element adds a role, the part that draws its mark, and a stylesheet (see ../checkbox and ../switch).
  * The element is the control, and its children are its label.
  */
-import { UIFormElement } from '../../core/index.js';
+import { UIFormElement } from '../../core/form.js';
 import { commit, press, tabStop } from '../shared.js';
 
 export class UIToggleElement extends UIFormElement {

@@ -19,7 +19,7 @@
  * lost pointer capture ends the drag like a release. The element sets touch-action: pan-y. A press takes
  * focus from the browser, not from a script call: a script focus() after a pointer press would draw the focus ring.
  */
-import { UIFormElement } from '../../core/index.js';
+import { UIFormElement } from '../../core/form.js';
 import { commit, tabStop } from '../shared.js';
 
 /** @param {number} number */

@@ -1,7 +1,31 @@
 // Browser tests. Open test/index.html through a server, or run `npm test`. Results land on window.results.
-import { signal, computed, settled, html, render, repeat, createContext, UIElement, UIFormElement, define } from '../core/index.js';
-import '../components/index.js';
-import { registerIcons, setIconSource, TierContext, UITextElement, place, anchored } from '../components/index.js';
+import { signal, computed, settled } from '../core/signals.js';
+import { html, render, repeat } from '../core/html.js';
+import { createContext } from '../core/context.js';
+import { UIElement, define } from '../core/element.js';
+import { UIFormElement } from '../core/form.js';
+import '../components/icon/icon.define.js';
+import '../components/button/button.define.js';
+import '../components/field/field.define.js';
+import '../components/field-group/field-group.define.js';
+import '../components/input/input.define.js';
+import '../components/select/select.define.js';
+import '../components/option/option.define.js';
+import '../components/number/number.define.js';
+import '../components/textarea/textarea.define.js';
+import '../components/slider/slider.define.js';
+import '../components/checkbox/checkbox.define.js';
+import '../components/switch/switch.define.js';
+import '../components/radio-group/radio-group.define.js';
+import '../components/radio/radio.define.js';
+import '../components/stack/stack.define.js';
+import '../components/card/card.define.js';
+import '../components/join/join.define.js';
+import '../components/tier/tier.define.js';
+import { registerIcons, setIconSource } from '../components/icon/icon.js';
+import { TierContext } from '../components/tier/tier.js';
+import { UITextElement } from '../components/text/text.js';
+import { place, anchored } from '../components/shared.js';
 import { icons } from './icons.js';
 
 // The tests are offline: every icon they use is registered here, and loading is off except in the test of the loader.
@@ -1513,7 +1537,7 @@ await test('ui-select: a list is capped by the room in a short viewport, and a b
   stage.append(frame);
   await new Promise((r) => frame.addEventListener('load', r, { once: true }));
   const win = frame.contentWindow, doc = frame.contentDocument;
-  await new Promise((resolve, reject) => { const sc = doc.createElement('script'); sc.type = 'module'; sc.src = css('../components/index.js'); sc.onload = resolve; sc.onerror = reject; doc.head.append(sc); });
+  for (const file of ['select/select.define.js', 'option/option.define.js']) await new Promise((resolve, reject) => { const sc = doc.createElement('script'); sc.type = 'module'; sc.src = css('../components/' + file); sc.onload = resolve; sc.onerror = reject; doc.head.append(sc); });
   await win.customElements.whenDefined('ui-select');
   await wait(100);
   const s = doc.getElementById('s'), list = s.querySelector('[data-part="list"]'), view = doc.documentElement.clientHeight;

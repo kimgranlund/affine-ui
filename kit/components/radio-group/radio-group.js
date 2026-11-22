@@ -4,7 +4,9 @@
  * The provider pattern between siblings: the group holds the value and provides it; each radio consumes it
  * and asks the group to select. Neither imports the other's class, and a radio can sit at any depth.
  */
-import { UIFormElement, signal, createContext } from '../../core/index.js';
+import { UIFormElement } from '../../core/form.js';
+import { signal } from '../../core/signals.js';
+import { createContext } from '../../core/context.js';
 import { commit } from '../shared.js';
 
 /**
