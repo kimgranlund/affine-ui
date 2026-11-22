@@ -39,6 +39,7 @@ What `check` covers, in order:
    The size table line clicks the Sizes tab, then a row's button, with real clicks.
    The kit suite has a hard bound of 60s per engine (a normal run takes 7 to 9s, measured on a busy machine). It covers goto, the wait and every call on the suite page: hung before load, in a test or after, past it is `FAIL <engine>: kit suite timed out`, the browser is closed (the close is bounded too), the other engines run, exit 1.
    The demo and the jig share a bound of 180s per engine: `FAIL <engine>: the demo and the jig timed out`.
+   A call that throws in either part (a demo that never loads fails `goto` at 30s) is one `FAIL <engine>: kit suite failed: ...` or `the demo and the jig failed: ...`, with the error's first line; `bounded` catches it for every call, the browser is closed and the other engines run.
    The kit suite page has `window.drive(steps)`: trusted `{type}`, `{press}`, `{down|move|up|click: [x, y]}` and `{release: true}`, which lets up a button still held; the suite sends it before each test. Only Chromium has one extra line (a removed `ui-field` is collected): only it lets `check` force a garbage collection.
 
 Read every line: `skip` means an engine was not installed, so that engine is unverified.
