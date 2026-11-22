@@ -11,7 +11,7 @@ lib.mjs     how the generated files are made; build and check share it, so they 
 
 | Command | Does | Exit |
 |---|---|---|
-| `npm run build` | `tokens/tokens.geometry.css`, `tokens/tokens.color.css`, `tokens/tokens.motion.css`, `jig/dist/jig.html` | 0, or throws |
+| `npm run build` | `tokens/tokens.geometry.css`, `tokens/tokens.color.css`, `tokens/tokens.motion.css`, `jig/dist/jig.html`, `demo/dist/demo.html` | 0, or throws |
 | `npm run check` | All checks below | 0 passed · 1 a check failed · 2 could not run |
 | `npm run check:static` | The same without the browser checks | as above |
 | `npm run serve [port]` | Serves the repo root | — |
@@ -22,11 +22,12 @@ What `check` covers, in order:
 2. **kit**: the registry lists every component; each manifest's tag, tokens and colours equal its class, define file and stylesheet; no shadow root, slot or token in a class; no `px` above 2; the signals tests.
    No barrel: no `index.js` or `index.mjs` under `kit/`, and nothing under `kit`, `demo`, `jig`, `scripts` or `tokens` imports one or a bare `components/` or `core/`, by any specifier.
    `package.json` has the `./core/*` and `./components/*` exports; `exports` and `sideEffects` name files that exist; `sideEffects` reaches every define file and no class file.
-3. **generated**: `jig/dist` equals a fresh build (else `jig/dist/jig.html builds` fails with the build's error); `jig/kit.js` has a whole `import` line for the define file of every `ui-*` tag `jig/jig.src.html` uses (a commented line does not count) and its `registerIcons` export.
+3. **generated**: `jig/dist` and `demo/dist` equal a fresh build (else `<file> builds` fails with the build's error); `jig/kit.js` has a whole `import` line for the define file of every `ui-*` tag `jig/jig.src.html` uses (a commented line does not count) and its `registerIcons` export.
 4. **agents**: `.claude/agents` holds planner, builder and reviewer; each has front matter, the right tools (planner and reviewer cannot edit) and a report block; the reviewer is pinned to a model other than the builder's; the build-loop skill names all three; every file and `npm run` script they name exists.
 5. **entry files**: every `CLAUDE.md`, agent and skill file is inside the budget the root `CLAUDE.md` states (non-blank lines per file, words per line).
 6. **browser** (each engine Playwright has; the icon lines print here too, under no header of their own): the kit suite, every manifest's props and defaults against the live class, then the demo and the jig.
-   The demo loads with no error, each of its `ui-select` is named and one control tall, and it loads each icon once, by name, from the pinned Phosphor source. The check answers icon requests itself and never reaches the network.
+   The demo loads with no error and every `ui-*` tag on it is defined, each of its `ui-select` is named and one control tall, and it loads each icon once, by name, from the pinned Phosphor source. The check answers icon requests itself and never reaches the network.
+   `demo/dist/demo.html` loads with no error from one file (no link, no `src`, no request but the icons), defines every `ui-*` tag it holds, and a `ui-button` is 30px tall at 14px text.
    The jig loads with no error, asks the network for no icon, has its markers, and keeps `data-jig-constant` on `ui-number`.
    It starts with an empty change set and a stamped base hash, makes one change on ArrowUp, and refuses a foreign base.
    It resolves its tokens on every scope, has a canvas button 30px tall at 14px text, and has no failing rule at 10, 14 and 22px.
