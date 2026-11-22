@@ -62,8 +62,11 @@ Confirmed by the user on 2026-11-22 and no longer open: control radius is F − 
 - **Tags.** One prefix per layer: `ui-` for components, `block-` for blocks, `shell-` for shells (`<shell-app>`, `<shell-app-sidebar>`, `<block-auth>`).
 - **Not components.** Of Aria UI's list, Sidebar is a private part of the App Shell, Command is a block, Form and Empty are recipes, Navigation Menu is a shell part or block; Dialog, Alert Dialog and Drawer are recipes on the native dialog.
 - **Demo.** `demo/` stays the flat component page; a second page shows the shell.
-- **Async.** Promises, `async` and `await` are the standard the kit is built with.
+- **Async.** Promises, `async` and `await` are the standard the kit is built with. Every kit element is to offer `await el.settled`, and a manifest says "settled when `settled` resolves" where it now describes timing in words.
+- **Dependency check.** `check` is to fail when a file imports from a higher layer (tokens, core, components, then recipes and blocks, then shells) or from another block's private folder.
+- **Manifests of blocks and shells** add two fields: `regions` (the `data-part` children a page fills) and `uses` (the components and recipes inside), which `check` compares with the imports.
 - **Parity** with https://www.ariaui.dev/docs/components (58 components) means the same component list, built to the WAI-ARIA patterns with our manifests, not their React API.
+- The reviewers' probe scripts from the D22 loop are in `kit/test/probes/`, unedited, as raw material for tests (see its README). `check` does not run them.
 - The plan as a page: "Affine UI Roadmap", https://claude.ai/artifact/WJpxbEedxcvggvV5RKEx4r. It is a snapshot of 2026-11-22.
 
 ## Known gaps
