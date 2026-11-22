@@ -50,7 +50,7 @@ export type ComponentManifest = {
   colors: string[];
   /**
    * Its own custom properties, `--<id>-<role>`, each declared on the bare tag with this default; set one on the element to restyle it.
-   * A default reads a token with a fallback (`var(--field-gap, 0.4375em)`): a length falls back in em at F = 16, a colour to a named colour.
+   * A default mostly reads a token with a fallback (`var(--field-gap, 0.4375em)`): a length in em at F = 16, a colour a named colour. Exceptions: `--border` falls back to `1px`, motion to seconds and `ease`, a focus ring to `2px solid teal`, and some read no token.
    * `npm run check` compares the names and defaults with the stylesheet. An empty list means the stylesheet reads no token.
    */
   properties: { name: string; default: string; note?: string }[];
