@@ -3,7 +3,7 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, jigComponentIds } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigComponentIds } from './lib.mjs';
 import { serve } from './serve.mjs';
 
 const fails = [];
@@ -186,6 +186,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
 // ---- generated files are current ----
 section('generated');
 try { check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(), 'jig/dist/jig.html is current', 'run `npm run build`'); } catch (error) { check(false, 'jig/dist/jig.html builds', error.message); }
+try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHtml(), 'demo/dist/demo.html is current', 'run `npm run build`'); } catch (error) { check(false, 'demo/dist/demo.html builds', error.message); }
 {
   const have = new Set(await jigComponentIds());
   const src = await read('jig/jig.src.html');
@@ -486,7 +487,7 @@ if (!process.argv.includes('--static')) {
     iconsAsked = [];
     let cdp = name === 'chromium' ? await context.newCDPSession(page) : null;
     await page.goto(`${base}/demo/`);
-    await page.waitForFunction(() => customElements.get('ui-field'), null, { timeout: 15000 }).catch(() => {});
+    await page.waitForFunction(() => customElements.get('demo-rating'), null, { timeout: 15000 }).catch(() => {});
     const demo = await page.evaluate(async () => {
       const settled = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       await settled();
@@ -499,9 +500,10 @@ if (!process.argv.includes('--static')) {
         probe.remove();
         return { name: box.id || box.getAttribute('name') || box.getAttribute('aria-label') || box.localName, role: box.internals?.role ?? null, options: box.querySelectorAll(':scope > [data-part="list"] > ui-option').length, native: box.querySelectorAll('select').length, named, height: box.getBoundingClientRect().height, want };
       });
-      return { defined: !!customElements.get('ui-field'), selects };
+      const undefinedTags = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-') && !customElements.get(t)))];
+      return { defined: !!customElements.get('ui-field'), undefinedTags, tags: new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-'))).size, selects };
     });
-    check(demo.defined && !errors.length, `${name}: the demo loads with no error`, demo.defined ? errors.join(' | ') : 'ui-field is not defined on /demo/. ' + errors.join(' | '));
+    check(demo.defined && !demo.undefinedTags.length && !errors.length, `${name}: the demo loads with no error and defines every ui-* tag it holds (${demo.tags} tags)`, [!demo.defined && 'ui-field is not defined on /demo/', demo.undefinedTags.length && `not defined: ${demo.undefinedTags.join(', ')}: add the define import to demo/demo.js`, ...errors].filter(Boolean).join(' | '));
     const bad = demo.selects.flatMap((x) => [x.role !== 'combobox' && `${x.name}: role ${JSON.stringify(x.role)}, not combobox`, !x.options && `${x.name}: no ui-option in its list part`, x.native && `${x.name}: a native select inside`, !x.named && `${x.name}: no label text, aria-label or aria-labelledby`, x.height !== x.want && `${x.name}: ${x.height}px tall, a control is ${x.want}px`].filter(Boolean));
     check(demo.selects.length > 0 && !bad.length, `${name}: every ui-select on the demo is named and one control tall (${demo.selects.length} found)`, demo.selects.length ? bad.join(' | ') : 'no ui-select found on the demo');
     await page.waitForFunction(() => [...document.querySelectorAll('ui-icon[name]')].every((i) => i.querySelector(':scope > svg[data-part="glyph"]')), null, { timeout: 5000 }).catch(() => {});
@@ -527,6 +529,33 @@ if (!process.argv.includes('--static')) {
     const wanted = [...new Set(icons.map((i) => i.name))], got = iconsAsked.map((u) => pinned.exec(u)?.[1] ?? u);
     const iconProblems = [!wanted.length && 'the demo has no ui-icon', !same(got, wanted) && 'asked and on the page differ. ' + diff(got, wanted), icons.some((i) => !i.drawn) && 'not drawn: ' + icons.filter((i) => !i.drawn).map((i) => i.name).join(', ')].filter(Boolean);
     check(!iconProblems.length, `${name}: the demo loads each icon once, by name, from the pinned Phosphor source (${wanted.length} names)`, iconProblems.join(' | '));
+    // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
+    {
+      const built = await context.newPage();
+      const builtErrors = [];
+      built.on('pageerror', (e) => builtErrors.push(e.message));
+      built.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) builtErrors.push(m.text()); });
+      const requested = [];
+      built.on('request', (r) => { if (/^https?:/.test(r.url()) && !/^https:\/\/cdn\.jsdelivr\.net\//.test(r.url()) && r.url() !== `${base}/demo/dist/demo.html`) requested.push(r.url()); });
+      await built.goto(`${base}/demo/dist/demo.html`);
+      await built.waitForFunction(() => customElements.get('demo-rating'), null, { timeout: 15000 }).catch(() => {});
+      const b = await built.evaluate(async () => {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const tags = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-')))];
+        const scope = document.createElement('div');
+        scope.style.fontSize = '14px';
+        const button = document.createElement('ui-button');
+        button.textContent = 'Probe';
+        scope.append(button);
+        document.body.append(scope);
+        const height = button.getBoundingClientRect().height;
+        scope.remove();
+        return { tags: tags.length, undefinedTags: tags.filter((t) => !customElements.get(t)), height, links: document.querySelectorAll('link[rel="stylesheet"]').length, scripts: document.querySelectorAll('script[src]').length };
+      });
+      const builtProblems = [b.undefinedTags.length && `not defined: ${b.undefinedTags.join(', ')}`, b.height !== 30 && `a ui-button is ${b.height}px tall at 14px text, expected 30`, b.links && `${b.links} stylesheet links left`, b.scripts && `${b.scripts} script with a src left`, requested.length && `requested: ${requested.join(', ')}`, ...builtErrors].filter(Boolean);
+      check(!builtProblems.length && b.tags > 0, `${name}: demo/dist/demo.html loads with no error, defines every ui-* tag it holds (${b.tags} tags), and a ui-button is 30px tall at 14px text`, builtProblems.join(' | ') + '. Run `npm run build`; look at demoHtml() in scripts/lib.mjs: every stylesheet and the script must be inlined');
+      await built.close();
+    }
     // A real drag on the demo's size slider resizes its scope: the opposite state first (14px text, a 30px control), then the drag.
     const demoSize = () => page.evaluate(() => { const s = document.getElementById('size'), sc = document.getElementById('scope'), b = sc?.querySelector('ui-button'); return { value: s ? s.value : null, font: sc ? sc.style.fontSize : null, height: b ? b.getBoundingClientRect().height : null, out: document.getElementById('size-out')?.textContent ?? null }; });
     let dragged = null, dragError = '';

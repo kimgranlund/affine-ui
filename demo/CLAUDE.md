@@ -5,6 +5,7 @@ A page that uses the kit the way an application would. It is the reference for c
 ```
 index.html   the page: a real form, the three form layouts, a scope with a font-size slider, tiers, and a component grown on the page
 demo.js      two components defined for the demo, and the page wiring (their CSS is in index.html)
+dist/demo.html   GENERATED: publish this, never edit (every stylesheet and demo.js inlined)
 ```
 
 ## Consume
