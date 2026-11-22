@@ -146,7 +146,8 @@ export class UISlider extends UIFormElement {
       const was = before, told = heard;
       before = '';
       heard = false;
-      if (this.value === was) return;
+      // Disabled mid-drag: the drag is over and nothing fires; the dragged value stays, as it does when a move ends the drag.
+      if (this.isDisabled || this.value === was) return;
       this.value = was;
       if (told) this.dispatchEvent(new Event('input', { bubbles: true }));
     };
@@ -159,7 +160,7 @@ export class UISlider extends UIFormElement {
     });
     this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => {
       if (before === '' || !this.hasPointerCapture(event.pointerId)) return;
-      if (this.isDisabled) { before = ''; return; }
+      if (this.isDisabled) { before = ''; heard = false; return; }
       // The drag is the primary button's: once it is up the drag is over, whatever other button is down (Firefox sends no pointerup then).
       if (!(event.buttons & 1)) { release(); return; }
       follow(event);
