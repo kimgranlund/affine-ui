@@ -136,7 +136,7 @@ section('entry files');
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
 /** The role each text control exposes, on its text part. */
 const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox', 'ui-slider': 'slider', 'ui-select': 'combobox' };
-/** What a page's ui-input, ui-number, ui-textarea, ui-slider and ui-select elements hold: native controls inside them, and what each exposes as an accessible tree (a text control's role is on its text part; a slider and a select are their own role, read from their internals).
+/** What a page's ui-input, ui-number, ui-textarea, ui-slider and ui-select elements expose as an accessible tree, and the native controls inside any ui-* element (a text control's role is on its text part; a slider and a select are their own role, read from their internals).
  *  One not on screen (a hidden tab, a hidden box) is copied into view and read there: ariaSnapshot() is empty for what is not rendered. */
 async function inputsOf(page) {
   const tags = Object.keys(TEXT_ROLES);
@@ -153,7 +153,13 @@ async function inputsOf(page) {
       copy.removeAttribute('id'); copy.removeAttribute('hidden'); copy.setAttribute('data-probe', String(i));
       host.appendChild(copy); copies++;
     });
-    return { n: boxes.length, copies, native: document.querySelectorAll(tags.flatMap((t) => [`${t} input`, `${t} select`, `${t} textarea`]).join(', ')).length };
+    // Any ui-* element (a native control inside one is a fault), and the native controls that sit inside one. Two are kept on purpose and
+    // are not counted: ui-button's hidden submit is a button, not an input, select or textarea; and a page's own control a ui-field wraps
+    // has the ui-field as its nearest ui-* ancestor. One inside a ui-input, ui-select, ui-field-group or any other ui-* is counted.
+    const inUi = (el) => { let up = el.parentElement; while (up && !up.localName.startsWith('ui-')) up = up.parentElement; return up; };
+    const ui = [...document.querySelectorAll('*')].filter((el) => el.localName.startsWith('ui-') && !el.closest('#probe-host')).length;
+    const native = [...document.querySelectorAll('input, select, textarea')].filter((el) => { const up = inUi(el); return up && up.localName !== 'ui-field' && !el.closest('#probe-host'); }).map((el) => `${el.localName} in ${inUi(el).localName}`);
+    return { n: boxes.length, copies, ui, native };
   }, tags);
   await page.waitForTimeout(100);
   const problems = [];
@@ -317,8 +323,8 @@ if (!process.argv.includes('--static')) {
       check(changes.length === 1 && /^tokens\//.test(changes[0].home), `${name}: ArrowUp makes one change, and its home is a token file`, JSON.stringify(changes).slice(0, 200));
       check(refused, `${name}: the jig refuses a change set made against another base`);
       const jigInputs = await inputsOf(page);
-      const n = demoInputs.n + jigInputs.n, native = demoInputs.native + jigInputs.native, copies = demoInputs.copies + jigInputs.copies;
-      check(n > 0 && native === 0, `${name}: no input, select or textarea inside ui-input, ui-number, ui-textarea, ui-slider or ui-select on the demo or the jig (${n})`, n ? `${native} found: a ui-input, ui-number, ui-textarea, ui-slider and ui-select are controls of their own and wrap no native one` : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
+      const n = demoInputs.n + jigInputs.n, ui = demoInputs.ui + jigInputs.ui, native = [...demoInputs.native, ...jigInputs.native], copies = demoInputs.copies + jigInputs.copies;
+      check(ui > 0 && native.length === 0, `${name}: no input, select or textarea inside any ui-* element on the demo or the jig (${ui} ui-* elements)`, ui ? `${native.length} found, ${[...new Set(native)].join(', ')}: no kit component wraps a native control (decision D22). Only a ui-field may wrap a page's own` : 'no ui-* element found on either page');
       check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea, ui-slider and ui-select on the demo and the jig exposes one named textbox, spinbutton, slider or combobox (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
