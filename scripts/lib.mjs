@@ -97,17 +97,19 @@ export async function componentCss(ids) {
 }
 
 
-/** The component ids whose define file jig/kit.js imports, one whole `import '../kit/components/<id>/<id>.define.js';` line each (a comment does not count). */
-export async function jigComponentIds() {
-  return [...(await read('jig/kit.js')).matchAll(/^import\s+['"]\.\.\/kit\/components\/([a-z-]+)\/\1\.define\.js['"];?[ \t]*$/gm)].map((m) => m[1]);
-}
-
-/** The jig's kit: jig/kit.js bundled in memory as one minified script that sets window.AffineUI. */
-export async function jigKit() {
+/**
+ * jig/kit.js as esbuild bundles it, in memory: `text` is one minified script that sets window.AffineUI, `ids` the components whose define file put code in it,
+ * `exports` the names the entry exports. Nothing here reads the source as text, so a comment, a string or a dead import cannot count.
+ */
+export async function jigBundle() {
   const es = await esbuild();
   if (!es) throw new Error('esbuild is not installed: run `npm install`');
-  const result = await es.build({ entryPoints: [at('jig/kit.js')], bundle: true, format: 'iife', globalName: 'AffineUI', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
-  return result.outputFiles[0].text.trim();
+  const options = { entryPoints: [at('jig/kit.js')], bundle: true, minify: true, target: 'es2022', write: false, logLevel: 'silent', metafile: true, absWorkingDir: root };
+  const iife = await es.build({ ...options, format: 'iife', globalName: 'AffineUI' });
+  const esm = await es.build({ ...options, format: 'esm' }); // an iife reports no exports; the same entry as a module does
+  const inputs = Object.values(iife.metafile.outputs).flatMap((o) => Object.entries(o.inputs).filter(([, v]) => v.bytesInOutput > 0).map(([k]) => k));
+  const ids = inputs.map((k) => /^kit\/components\/([a-z-]+)\/\1\.define\.js$/.exec(k.replaceAll('\\', '/'))?.[1]).filter(Boolean).sort(); // the stylesheet order is the id order, as the import list had it
+  return { text: iife.outputFiles[0].text.trim(), ids, exports: Object.values(esm.metafile.outputs).flatMap((o) => o.exports) };
 }
 
 /** The kit for kit/test/parse.html: every registry define file, bundled in memory as one script. Served at /kit/test/kit.iife.js. */
@@ -121,7 +123,7 @@ export async function testKit() {
 
 /** jig/dist/jig.html: the source with the tokens, the kit, its stylesheet and the base stamped in. */
 export async function jigHtml() {
-  const kit = await jigKit();
+  const { text: kit, ids } = await jigBundle();
   const host = await hostTokens();
   const version = JSON.parse(await read('package.json')).version;
   if (kit.includes('</script')) throw new Error('the kit bundle contains </script and cannot be inlined');
@@ -130,7 +132,7 @@ export async function jigHtml() {
   let out = fill(src, '/*TOKENS:host*/', host);
   out = fill(out, '/*TOKENS:panel*/', await panelTokens());
   out = fill(out, '/*KIT*/', kit);
-  out = fill(out, '/*KITCSS*/', await componentCss(await jigComponentIds()));
+  out = fill(out, '/*KITCSS*/', await componentCss(ids));
   out = fill(out, '/*HOMES*/{}', JSON.stringify(await tokenHomes()));
   out = fill(out, '__TOKENS_SHA__', sha256(host));
   out = fill(out, '__VERSION__', version);

@@ -20,14 +20,13 @@ export default defineTokens({
     { name: "--color-track", default: "#cfd7dd", note: "fallback: lightgray" },
     { name: "--font-body", default: "\"Inter\", \"Segoe UI\", system-ui, sans-serif" },
     { name: "--font-display", default: "\"Inter\", \"Segoe UI\", system-ui, sans-serif", note: "equals --font-body until tokens/fonts.css is loaded" },
-    { name: "--font-mono", default: "ui-monospace, Menlo, monospace", note: "equals the fallback in number.css and textarea.css until tokens/fonts.css is loaded" },
     { name: "--focus-ring", default: "2px solid var(--color-accent)" },
   ],
   derived: [
   ],
   rules: [
     "The page base (font, background, colour, body line height) is in `tokens/reset.css`",
-    "`tokens/fonts.css` is the only file that sets the display and mono faces and wires type roles to them; a page that does not load it renders as before",
+    "`--font-mono` is declared in no token file: `number.css` and `textarea.css` read it with a monospace fallback, so a page may set its own (the jig does); only `tokens/fonts.css` sets it to IBM Plex Mono and only it wires type roles to a face. Without `fonts.css` nothing changes, even for a page with its own `--font-mono`. With it: display, heading and subheading take Inter Tight; the kicker, the number text and a mono textarea take IBM Plex Mono",
     "Every pair used for text meets WCAG AA in both schemes (not yet machine-checked)",
   ],
 });
