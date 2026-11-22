@@ -27,7 +27,16 @@ export default defineComponent({
   consumes: [],
   tokens: ["--control-height", "--field-gap", "--line-label", "--text-edge", "--text-label"],
   colors: ["--color-bad", "--color-muted"],
-  properties: [],
+  properties: [
+    { name: "--field-stack-gap", default: "var(--field-gap, 0.4375em)", note: "The space between label, control and help." },
+    { name: "--field-label-padding-inline", default: "var(--text-edge, 1em)", note: "On the label and the help, whose own size is the label size." },
+    { name: "--field-label-font-size", default: "var(--text-label, 0.875em)" },
+    { name: "--field-label-line-height", default: "var(--line-label, calc(22em / 14))" },
+    { name: "--field-help-fg", default: "var(--color-muted, dimgray)", note: "Redefined as the bad colour while invalid." },
+    { name: "--field-label-inline-min-height", default: "var(--control-height, calc(38em / 14))", note: "The inline label's least height." },
+    { name: "--field-label-inline-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--field-label-width", default: "calc(4 * var(--control-height, 2.375em))", note: "read, not declared: set it on any ancestor" },
+  ],
   a11y: { role: null, name: "The label names the control: by for on a native control; by for and aria-labelledby on a form-associated one. The help describes it (aria-describedby).", keys: [] },
   example: "<ui-field label=\"Work email\" help=\"We only use it to send the invite.\"><ui-input name=\"email\" type=\"email\" required></ui-input></ui-field>",
   notes: [

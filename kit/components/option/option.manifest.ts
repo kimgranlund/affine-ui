@@ -23,7 +23,15 @@ export default defineComponent({
   consumes: ["SelectContext"],
   tokens: ["--control-height", "--gutter", "--margin", "--nested-radius"],
   colors: ["--color-ink", "--color-muted", "--color-tint"],
-  properties: [],
+  properties: [
+    { name: "--option-height", default: "var(--control-height, 2.375em)" },
+    { name: "--option-gap", default: "var(--gutter, 0.4375em)", note: "Between an icon and the text." },
+    { name: "--option-padding-inline", default: "var(--margin, 0.4375em)" },
+    { name: "--option-radius", default: "var(--nested-radius, 0.1875em)" },
+    { name: "--option-fg", default: "var(--color-ink, black)" },
+    { name: "--option-active-bg", default: "var(--color-tint, gainsboro)" },
+    { name: "--option-disabled-fg", default: "var(--color-muted, dimgray)" },
+  ],
   a11y: { role: "option (on the element, with aria-selected and aria-disabled)", name: "Its text.", keys: ["None of its own: the select handles the keys"] },
   example: "<ui-option value=\"eu\">Europe</ui-option>",
   notes: [

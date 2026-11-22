@@ -132,10 +132,11 @@ function propertyProblems(c, own) {
   const bare = rules.filter((r) => r.selector === c.tag);
   const longer = list.filter((o) => o.id.startsWith(c.id + '-')).map((o) => `--${o.id}-`);
   const mine = (n) => n.startsWith(`--${c.id}-`) && !allTokens.has(n) && !longer.some((p) => n.startsWith(p));
-  const declaredNames = new Set(), readNames = new Set(), reads = [];
+  const declaredNames = new Set(), readNames = new Set(), reads = [], fallbackCalls = [];
   for (const r of rules) for (const [name, value] of r.decls) {
     if (mine(name)) declaredNames.add(name);
     for (const v of varCalls(value)) { if (mine(v.name)) readNames.add(v.name); if (isTokenRead(v.name)) reads.push({ ...v, decl: name, value }); }
+    for (const v of varCalls(value)) if (mine(v.name)) fallbackCalls.push({ name: v.name, fallback: v.fallback, value });
   }
   const sheetNames = new Set([...declaredNames, ...readNames]);
   if (!same([...sheetNames], c.properties.map((p) => p.name))) problems.push('properties: ' + diff([...sheetNames], c.properties.map((p) => p.name)) + ' (first: the stylesheet; second: the manifest)');
@@ -146,7 +147,9 @@ function propertyProblems(c, own) {
     else for (const r of rules) for (const [, value] of r.decls) for (const v of varCalls(value)) if (v.name === p.name && v.fallback !== squash(p.default)) problems.push(`${p.name} is read with fallback ${v.fallback ?? 'none'}, the manifest default is ${p.default}`);
   }
   for (const v of reads) {
-    if (!v.decl.startsWith('--')) problems.push(`${v.text} sits in \`${v.decl}\`: read a token only in a custom-property declaration, and read the property in the rule`);
+    // The one exception: a token read inside the fallback of a read-only listed property (listed, never declared), where no custom-property declaration can hold it.
+    const inReadOnly = fallbackCalls.some((f) => f.value === v.value && !declaredNames.has(f.name) && c.properties.some((p) => p.name === f.name) && f.fallback?.includes(v.text));
+    if (!v.decl.startsWith('--') && !inReadOnly) problems.push(`${v.text} sits in \`${v.decl}\`: read a token only in a custom-property declaration, and read the property in the rule`);
     if (v.fallback === null) { problems.push(`${v.text} has no fallback`); continue; }
     if (v.name.startsWith('--color-')) { if (v.fallback !== fallbackOf[v.name]) problems.push(`${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}`); }
     else if (v.name === '--focus-ring') { const want = squash(constantDefault.get(v.name).replace(/var\((--color-[\w-]+)\)/g, (_, n) => fallbackOf[n])); if (v.fallback !== want) problems.push(`--focus-ring falls back to ${v.fallback}, expected ${want} (its default with each colour as its named fallback)`); }
