@@ -6,7 +6,8 @@ import small from './small/small.manifest.ts';
 import levels from './levels/levels.manifest.ts';
 import tiers from './tiers/tiers.manifest.ts';
 import color from './color/color.manifest.ts';
+import motion from './motion/motion.manifest.ts';
 
-export const tokenGroups = [control, radius, type, small, levels, tiers, color];
+export const tokenGroups = [control, radius, type, small, levels, tiers, color, motion];
 
 export default tokenGroups;

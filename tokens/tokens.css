@@ -195,3 +195,10 @@ body { line-height: var(--line-body); }
   --color-tint: #1f4a50; --color-bad: #ff9d87; --color-track: #3a4855;
 }
 :root[data-theme="light"] { color-scheme: light; }
+
+/* Motion: the length and the easing of a state change. Not geometry: no line, left out of the jig.
+   Source of truth for this group. Manifest: motion.manifest.ts. Do not edit tokens/tokens.css; run `npm run build`. */
+:root {
+  --motion-duration: 0.12s;  /* the length of a state change */
+  --motion-easing: ease;
+}

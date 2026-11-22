@@ -45,7 +45,7 @@ export type ComponentManifest = {
   /** Contexts it provides to what is below it, and consumes from what is above. */
   provides: string[];
   consumes: string[];
-  /** The geometry tokens its stylesheet reads. Checked against the stylesheet. */
+  /** The tokens its stylesheet reads, other than colour, fonts and the focus ring. Checked against the stylesheet. */
   tokens: string[];
   colors: string[];
   a11y: { role: string | null; name: string; keys: string[] };

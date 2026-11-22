@@ -34,7 +34,7 @@ for (const g of groups) {
     !cOk ? 'constants: ' + diff(constants.map(([n]) => n), g.constants.map((c) => c.name)) : !dOk ? 'derived: ' + diff(derived.map(([n]) => n), g.derived.map((d) => d.name)) : !values ? 'a constant\'s default differs from the stylesheet' : 'a derived formula differs from the stylesheet');
 }
 check((await read('tokens/tokens.css').catch(() => '')) === await tokensCss(), 'tokens/tokens.css is current', 'run `npm run build`');
-for (const kind of ['geometry', 'color']) check((await read(`tokens/tokens.${kind}.css`).catch(() => '')) === await tokenFile(kind), `tokens/tokens.${kind}.css is current`, 'run `npm run build`');
+for (const kind of ['geometry', 'color', 'motion']) check((await read(`tokens/tokens.${kind}.css`).catch(() => '')) === await tokenFile(kind), `tokens/tokens.${kind}.css is current`, 'run `npm run build`');
 
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
@@ -358,6 +358,11 @@ if (!process.argv.includes('--static')) {
       return { id: c.id, problem: off.length ? 'defaults differ: ' + off.map((p) => `${p.name} is ${el[p.name]}, manifest says ${p.default}`).join('; ') : '' };
     }), list.map((c) => ({ ...c, props: c.props.map((p) => ({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default })) })));
     for (const r of live) check(!r.problem, `${name}: ui-${r.id} props and defaults match its manifest`, r.problem);
+    // Reduced motion stays with each component: with the preference on, a switch's track has no transition.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reduced = await page.evaluate(() => { const sw = document.createElement('ui-switch'); document.body.append(sw); const track = sw.querySelector('[data-part="track"]'); const out = track ? [getComputedStyle(track).transitionDuration, getComputedStyle(track, '::before').transitionDuration] : null; sw.remove(); return out; });
+    await page.emulateMedia({ reducedMotion: null });
+    check(reduced?.every((d) => d === '0s') === true, `${name}: ui-switch: its transition is 0s under prefers-reduced-motion`, `the track and its thumb have transition-duration ${JSON.stringify(reduced)}: the @media (prefers-reduced-motion: reduce) rule in kit/components/switch/switch.css is lost`);
     // Only Chromium lets the check force a garbage collection, so only it prints this line. 20 plain fields are the control group: if they survive, the GC call did not work.
     if (name === 'chromium') {
       const cdp = await context.newCDPSession(page);

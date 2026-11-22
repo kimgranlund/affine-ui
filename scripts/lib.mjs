@@ -49,11 +49,11 @@ export async function tokenFile(kind) {
   return out;
 }
 
-/** The geometry groups (everything but colour) re-scoped: constants on one selector, derived on another. */
+/** The geometry groups (everything but colour and motion) re-scoped: constants on one selector, derived on another. */
 async function scoped(constantsSelector, derivedSelector, withRules) {
   let property = '', constants = '', derived = '', extra = '';
   for (const group of await tokenGroups()) {
-    if (group.id === 'color') continue;
+    if (group.id === 'color' || group.id === 'motion') continue;
     const s = sections(await read('tokens', group.id, group.files[0]));
     property += s.property;
     constants += `  /* ${group.title} */\n${s.constants}\n`;

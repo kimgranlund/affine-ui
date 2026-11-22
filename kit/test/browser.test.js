@@ -1626,6 +1626,13 @@ await test('importing a class file registers nothing; a define file registers on
   frame.remove();
 });
 
+await test('ui-switch: the track and its thumb change state over the motion tokens: 0.12s, ease', async () => {
+  const sw = await mount('<ui-switch>Public</ui-switch>');
+  const track = sw.querySelector('[data-part="track"]');
+  const read = (style) => [style.transitionDuration, style.transitionTimingFunction];
+  eq([read(getComputedStyle(track)), read(getComputedStyle(track, '::before'))], [['0.12s', 'ease'], ['0.12s', 'ease']], 'the track and its thumb');
+});
+
 await test('ui-checkbox and ui-switch: one base, click and keyboard, value only when on', async () => {
   const f = await form('<ui-checkbox name="updates" required>Email me</ui-checkbox><ui-switch name="public" value="yes" checked>Public</ui-switch>');
   const box = f.querySelector('ui-checkbox'), sw = f.querySelector('ui-switch');
