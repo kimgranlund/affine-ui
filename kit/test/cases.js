@@ -40,12 +40,12 @@ const EXTRA = {
   input: [{ name: 'extra · affix, kbd and switch', html: '<ui-input name="k" aria-label="Site"><span>https://</span><span data-part="text"></span><kbd>K</kbd><ui-switch aria-label="Exact"></ui-switch></ui-input>' }],
   number: [{ name: 'extra · icon', html: '<ui-number name="n" value="1" aria-label="Slope"><ui-icon name="plus"></ui-icon></ui-number>' }],
   radio: [{ name: 'extra · chosen, focus-visible', state: 'focus-visible', html: '<ui-radio-group value="team" aria-label="Plan"><ui-radio value="team">Team</ui-radio></ui-radio-group>' }],
+  stack: [{ name: 'extra · row and a gap', html: '<ui-stack row gap="section"><span>One</span><span>Two</span></ui-stack>' }],
+  option: [{ name: 'extra · icon', state: 'open', root: 'ui-option[value="eu"]', html: '<ui-select aria-label="Region"><div data-part="list"><ui-option value="us">United States</ui-option><ui-option value="eu"><ui-icon name="globe"></ui-icon>Europe</ui-option></div></ui-select>' }],
   checkbox: [{ name: 'extra · unchecked', html: '<ui-checkbox name="updates">Email me updates</ui-checkbox>' }],
 };
 
-const optionList = (example, first) => (first
-  ? `${example}<ui-option value="us">United States</ui-option>`
-  : `<ui-option value="us">United States</ui-option>${example}`);
+const optionList = (example) => `<ui-option value="us">United States</ui-option>${example}`;
 
 export function cases(manifest) {
   const flag = (p) => ({ [attrOf(p)]: '' });
@@ -68,8 +68,9 @@ export function cases(manifest) {
     for (const s of states) {
       const c = { id: manifest.id, tag: manifest.tag, name: s ? `${v.label} · ${s}` : v.label, attrs: v.attrs, state: s, html: manifest.example, root: manifest.tag };
       if (manifest.id === 'option') {
-        // The option sits in an opened select. The first option is the chosen one; the root is the second, except for `selected`.
-        c.html = `<ui-select aria-label="Region"><div data-part="list">${optionList(manifest.example, s === 'selected')}</div></ui-select>`;
+        // The option sits in an opened select. The first option is the chosen one at mount; the root is the second. For `selected` the
+        // driver picks the root with the keys, so the claim cannot hold unless it ran.
+        c.html = `<ui-select aria-label="Region"><div data-part="list">${optionList(manifest.example)}</div></ui-select>`;
         c.root = 'ui-option[value="eu"]';
       }
       out.push(c);
@@ -115,7 +116,8 @@ const drivers = {
   invalid: (c, root, host) => failSubmit(host, root, false),
   open: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }]); },
   active: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }, { press: 'ArrowDown' }]); },
-  selected: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }]); },
+  // Open, move the active row onto the root, pick it (which closes the list), open again: the root is the chosen option in an open list.
+  selected: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }, { press: 'ArrowDown' }, { press: 'Enter' }, { press: 'ArrowDown' }]); },
   'focus-visible': async (c, root, host, drive) => { await tab(host, drive); },
 };
 
@@ -126,7 +128,7 @@ const claims = {
   invalid: (root) => root.matches(':state(invalid)'),
   open: (root) => root.matches(':state(open)') && !!root.querySelector('[data-part="list"]:popover-open'),
   active: (root) => root.matches(':state(active)'),
-  selected: (root) => root.matches(':state(selected)'),
+  selected: (root) => root.matches(':state(selected)') && !!root.closest('ui-select')?.matches(':state(open)'),
   'focus-visible': (root) => { const f = root.ownerDocument.querySelector(':focus-visible'); return !!f && f !== root.ownerDocument.body && !f.hasAttribute('data-paint'); },
 };
 
