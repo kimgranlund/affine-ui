@@ -19,4 +19,4 @@ export { UIStack } from './stack/stack.js';
 export { UICard } from './card/card.js';
 export { UIJoin } from './join/join.js';
 export { UITier, TierContext } from './tier/tier.js';
-export { press, commit, tabStop, inputOf } from './shared.js';
+export { press, commit, tabStop, inputOf, place, anchored } from './shared.js';
