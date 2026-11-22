@@ -178,6 +178,8 @@ await test('ui-select: the author\'s native select is the control; the box follo
   const border = () => getComputedStyle(box).borderTopColor, ink = () => getComputedStyle(select).color;
   eq([box.input === select, box.firstElementChild === select, box.children.length], [true, true, 2], 'the select is where the author put it; one part was added');
   eq([chevron.getAttribute('data-part'), chevron.hasAttribute('data-created'), chevron.getAttribute('aria-hidden'), !!chevron.querySelector('svg')], ['chevron', true, 'true', true], 'a created chevron, hidden from assistive technology');
+  const glyph = chevron.querySelector('path').getAttribute('d');
+  eq([typeof glyph, glyph.length > 0, glyph !== 'undefined'], ['string', true, true], 'the chevron draws a glyph: its path has data');
   eq([data(f), select.validity.valueMissing, f.checkValidity(), ink() === color('var(--color-muted)')], [{}, true, false, true], 'first: the placeholder is chosen, so it is muted and missing');
   f.requestSubmit();
   eq([select.matches(':user-invalid'), border() === color('var(--color-bad)')], [true, true], 'shown after a failed submit');
@@ -185,6 +187,8 @@ await test('ui-select: the author\'s native select is the control; the box follo
   eq([data(f), f.checkValidity(), ink() === color('var(--color-ink)'), border() === color('var(--color-edge)')], [{ env: 'prod' }, true, true, true], 'picked');
   f.reset();
   eq([select.value, ink() === color('var(--color-muted)'), data(f)], ['', true, {}], 'reset');
+  select.blur();
+  eq(document.activeElement === select, false, 'the select starts unfocused');
   box.focus();
   eq(document.activeElement === select, true, 'focus goes to the select');
   f.querySelector('fieldset').disabled = true;
