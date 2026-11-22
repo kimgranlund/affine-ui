@@ -53,6 +53,7 @@ A manifest is the contract. To use a component or a token, read its manifest, no
 - **Add to the registry** when you add a component or a token group.
 - **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.
+- **Record a decision of the user's by committing it.** A change that only records it in `docs/` may be committed without asking: add files by path and say so in the report.
 
 ## Learning
 

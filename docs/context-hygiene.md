@@ -42,6 +42,9 @@ The roadmap page is a snapshot used as if it were live. Split it: status and ope
 
 The root `CLAUDE.md` is near its line budget, so its rules are one or two lines that point at the docs registry.
 
-## The user's decisions
+## The user's decisions, 2026-11-22
 
-Asked on 2026-11-22; see the end of this file.
+- **Committing a record:** a session may commit a change that only records the user's decision in `docs/`, without asking, adding files by path, and says so in its report. In force now (root `CLAUDE.md`).
+- **Stale:** `check` prints a `stale` line that must be read, as a `skip` line is; it does not fail.
+- **How long a question may stay open:** no clock. It is answered or marked "deferred until …" before the goal it blocks starts, and the loop's planner checks that.
+- **A record whose goal is done:** deleted. Git keeps the history.
