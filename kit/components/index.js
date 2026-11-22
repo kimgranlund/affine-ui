@@ -1,5 +1,23 @@
 // Every component, defined. Import one component's file instead to load only what a page uses.
 // The list of components and what each one offers is registry.ts.
+import './icon/icon.define.js';
+import './button/button.define.js';
+import './field/field.define.js';
+import './field-group/field-group.define.js';
+import './input/input.define.js';
+import './select/select.define.js';
+import './option/option.define.js';
+import './number/number.define.js';
+import './textarea/textarea.define.js';
+import './slider/slider.define.js';
+import './checkbox/checkbox.define.js';
+import './switch/switch.define.js';
+import './radio-group/radio-group.define.js';
+import './radio/radio.define.js';
+import './stack/stack.define.js';
+import './card/card.define.js';
+import './join/join.define.js';
+import './tier/tier.define.js';
 export { UIIcon, registerIcons, setIconSource } from './icon/icon.js';
 export { UIButton } from './button/button.js';
 export { UIField } from './field/field.js';

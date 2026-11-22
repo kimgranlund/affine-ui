@@ -25,6 +25,7 @@ export type ComponentManifest = {
   class: string;
   /** What it grows from. UIToggleElement is kit/components/toggle, UITextElement is kit/components/text. */
   base: 'UIElement' | 'UIFormElement' | 'UIToggleElement' | 'UITextElement';
+  /** The class. Importing it registers nothing; `<id>.define.js` beside it registers the tag. */
   file: string;
   /** Its stylesheet, beside the class. kit/kit.css is generated from these. */
   css: string;

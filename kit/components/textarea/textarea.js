@@ -8,7 +8,6 @@
  * `rows` sets the height the box has at least (the CSS reads it as --rows, which this class writes); the box grows
  * with its lines and the user can drag its lower edge. The text part fills the box; the text part carries the padding; a press on the border focuses the text, caret at the end. `mono` sets the text in the monospace face at the label size.
  */
-import { define } from '../../core/index.js';
 import { UITextElement, caretToEnd } from '../text/text.js';
 
 export class UITextarea extends UITextElement {
@@ -38,4 +37,3 @@ export class UITextarea extends UITextElement {
     });
   }
 }
-define('ui-textarea', UITextarea);

@@ -52,7 +52,9 @@ for (const c of list) {
   const colors = used.filter((n) => n.startsWith('--color-'));
   const problems = [];
   if (c.tag !== `ui-${c.id}`) problems.push(`tag is ${c.tag}, expected ui-${c.id}`);
-  if (!source.includes(`define('${c.tag}', ${c.class})`)) problems.push(`${c.file} does not define('${c.tag}', ${c.class})`);
+  if (/(?<![\w.])define\(|customElements\.define/.test(source)) problems.push(`${c.file} or its base registers a tag: that belongs in ${c.id}.define.js`);
+  const defineFile = `// @ts-check\n/** Registers <${c.tag}>. */\nimport { define } from '../../core/element.js';\nimport { ${c.class} } from './${c.file}';\ndefine('${c.tag}', ${c.class});\n`;
+  if ((await read('kit/components', c.id, `${c.id}.define.js`).catch(() => null)) !== defineFile) problems.push(`${c.id}.define.js is missing or is not exactly: import define from core/element.js, import ${c.class} from ./${c.file}, define('${c.tag}', ${c.class})`);
   if (!index.includes(`./${c.id}/${c.file}`)) problems.push('not exported from kit/components/index.js');
   if (!styles) problems.push(`no stylesheet ${c.css}`);
   if (/attachShadow|shadowRoot|adoptedStyleSheets|<slot[\s>]/.test(source)) problems.push('uses a shadow root or a slot: components are light DOM');

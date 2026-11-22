@@ -7,7 +7,7 @@
  * The element creates its heading (data-part="heading") from the attribute; the description and the actions row
  * are the author's, marked with data-part.
  */
-import { UIElement, define } from '../../core/index.js';
+import { UIElement } from '../../core/index.js';
 
 export class UICard extends UIElement {
   static props = {
@@ -26,4 +26,3 @@ export class UICard extends UIElement {
     });
   }
 }
-define('ui-card', UICard);
