@@ -23,7 +23,7 @@ export default defineComponent({
   tokens: ["--border", "--control-radius"],
   colors: [],
   properties: [
-    { name: "--join-radius", default: "var(--control-radius, 0.625em)", note: "The radius of the two outer corners." },
+    { name: "--join-radius", default: "var(--control-radius, 0.625em)", note: "The radius of the four outer corners: two on the first child and two on the last." },
     { name: "--join-overlap", default: "calc(-1 * var(--border, 1px))", note: "The margin each control after the first takes, so borders share a line." },
   ],
   a11y: { role: null, name: "None.", keys: [] },
