@@ -431,19 +431,130 @@ await test('ui-button: the element is the button; it submits and resets its form
   eq([submits, heard, go.tabIndex, go.internals.ariaDisabled, part.disabled], [3, 0, -1, 'true', true], 'disabled');
 });
 
-await test('ui-slider: the author\'s native range is the control; the track follows the user and a script', async () => {
-  const f = await form('<ui-slider><input data-part="input" type="range" name="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider>');
-  const slider = f.querySelector('ui-slider'), inner = f.querySelector('input');
-  eq([data(f), slider.input === inner, slider.children.length, inner.style.getPropertyValue('--pn'), slider.getBoundingClientRect().height], [{ size: '14' }, true, 1, String(4 / 12), 30], 'first');
-  inner.value = '22'; inner.dispatchEvent(new Event('input', { bubbles: true }));
-  eq([data(f), inner.style.getPropertyValue('--pn')], [{ size: '22' }, '1'], 'the user moved it');
-  slider.value = '99';
-  eq([slider.value, inner.style.getPropertyValue('--pn')], ['22', '1'], 'held at max, as a native range does');
-  slider.value = '10';
-  eq([data(f), inner.style.getPropertyValue('--pn')], [{ size: '10' }, '0'], 'written from script through the element');
+await test('ui-slider: the element is the slider; keys step, snap and clamp; the form submits, resets and is disabled by a fieldset', async () => {
+  const f = await form('<fieldset><ui-slider id="a" name="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider><ui-slider id="s" name="snap" min="0" max="10" step="3" value="4" aria-label="Snap"></ui-slider></fieldset>');
+  const a = f.querySelector('#a'), s = f.querySelector('#s'), fieldset = f.querySelector('fieldset');
+  const track = a.querySelector(':scope > [data-part="track"]'), thumb = a.querySelector(':scope > [data-part="thumb"]');
+  const aria = () => [a.internals.ariaValueNow, a.internals.ariaValueMin, a.internals.ariaValueMax];
+  eq([data(f), a.internals.role, aria(), a.tabIndex, a.children.length, [track, thumb].map((p) => p.getAttribute('aria-hidden')), a.style.getPropertyValue('--pn'), a.getBoundingClientRect().height], [{ size: '14', snap: '3' }, 'slider', ['14', '10', '22'], 0, 2, ['true', 'true'], String(4 / 12), 30], 'first: the element is the slider, snapped to its step');
+  const log = [], keydowns = [];
+  for (const type of ['input', 'change']) a.addEventListener(type, (e) => log.push([type, e.target === a, a.value]));
+  stage.addEventListener('keydown', (e) => keydowns.push([e.key, e.defaultPrevented]));
+  const press = async (...keys) => { log.length = 0; await drive(keys.map((press) => ({ press }))); await settled(); return log.map((l) => l.join(':')); };
+  a.focus();
+  eq(document.activeElement === a, true, 'the element takes focus');
+  eq(await press('ArrowRight', 'ArrowUp'), ['input:true:15', 'change:true:15', 'input:true:16', 'change:true:16'], 'Right and Up one step more, input then change');
+  eq(await press('ArrowLeft', 'ArrowDown'), ['input:true:15', 'change:true:15', 'input:true:14', 'change:true:14'], 'Left and Down one step less');
+  eq([data(f).size, aria()[0], a.style.getPropertyValue('--pn'), a.getAttribute('value')], ['14', '14', String(4 / 12), '14'], 'the form, aria and the track follow; the value attribute does not');
+  eq(await press('PageUp'), ['input:true:22', 'change:true:22'], 'Page Up is ten steps, held at the max');
+  eq(await press('PageDown'), ['input:true:12', 'change:true:12'], 'Page Down is ten steps');
+  eq(await press('Home'), ['input:true:10', 'change:true:10'], 'Home is the min');
+  eq(await press('ArrowLeft', 'PageDown'), [], 'below the min nothing changes and nothing fires');
+  eq(await press('End'), ['input:true:22', 'change:true:22'], 'End is the max');
+  eq(await press('ArrowRight'), [], 'above the max nothing changes');
+  eq(keydowns.filter((k) => !k[1]).length, 0, 'every one of these keys is kept from scrolling the page');
+  keydowns.length = 0;
+  await drive([{ press: 'a' }]);
+  eq(keydowns, [['a', false]], 'a key the slider does not use is left alone');
+  // snapping and clamping on a script write
+  const write = (v) => { s.value = v; return s.value; };
+  eq([write('5'), write('10'), write('99'), write('-5'), write('abc'), write('2')], ['6', '9', '9', '0', '6', '3'], 'snapped to a step from the min, held inside the range, junk is the middle');
+  s.step = 0.1; s.min = 0; s.max = 1; s.value = '0.3';
+  eq([s.value, data(f).snap], ['0.3', '0.3'], 'a fractional step keeps its digits');
+  s.setAttribute('value', '7');
+  eq([s.value, s.getAttribute('value')], ['0.3', '7'], 'a written value outranks the value attribute');
+  // reset and fieldset disabled: the opposite state first
+  s.step = 3; s.min = 0; s.max = 10; s.value = '9';
+  a.value = '20';
+  await soon();
+  eq([data(f), a.matches(':state(disabled)'), a.tabIndex], [{ size: '20', snap: '9' }, false, 0], 'written, enabled, submitted');
   f.reset();
   await soon();
-  eq([data(f), inner.style.getPropertyValue('--pn')], [{ size: '14' }, String(4 / 12)], 'reset');
+  eq([data(f), a.value, s.value], [{ size: '14', snap: '6' }, '14', '6'], 'reset returns each to its value attribute');
+  fieldset.disabled = true;
+  await soon();
+  eq([data(f), a.matches(':state(disabled)'), a.tabIndex, a.internals.ariaDisabled], [{}, true, -1, 'true'], 'a disabled fieldset');
+  log.length = 0;
+  a.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+  eq([a.value, log.length], ['14', 0], 'a disabled slider ignores a key');
+  fieldset.disabled = false;
+  await soon();
+  eq([data(f), a.tabIndex], [{ size: '14', snap: '6' }, 0], 'enabled again');
+});
+
+await test('ui-slider: a drag moves the thumb to the pointer and fires input while moving, change once on release', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;margin:20px"><ui-slider id="a" aria-label="Drag"></ui-slider></div>');
+  const a = row.querySelector('#a'), thumb = a.querySelector('[data-part="thumb"]');
+  a.scrollIntoView();
+  await settled();
+  const log = [];
+  for (const type of ['input', 'change']) a.addEventListener(type, () => log.push(type + ':' + a.value));
+  const box = a.getBoundingClientRect(), tw = thumb.getBoundingClientRect().width, y = Math.round(box.top + box.height / 2);
+  const at = (x) => Math.round(Math.min(1, Math.max(0, (x - box.left - tw / 2) / (box.width - tw))) * 100);
+  const centre = () => { const t = thumb.getBoundingClientRect(); return t.left + t.width / 2; };
+  const x1 = Math.round(box.left + 30), x2 = Math.round(box.left + 100), x3 = Math.round(box.left + 140);
+  eq([a.value, tw, log], ['50', 10, []], 'first: the middle, a thumb 10 wide, nothing fired');
+  await drive([{ move: [x1, y] }]);
+  eq([a.value, log], ['50', []], 'a move with no press does nothing');
+  await drive([{ down: [x1, y] }]);
+  eq([a.value, log, document.activeElement === a, Math.abs(centre() - x1) <= box.width / 200 * 1], [String(at(x1)), ['input:' + at(x1)], true, true], 'a press jumps the thumb under the pointer, fires input, takes focus; change waits for release');
+  await drive([{ move: [x2, y] }]);
+  eq([a.value, log, Math.abs(centre() - x2) <= 1], [String(at(x2)), ['input:' + at(x1), 'input:' + at(x2)], true], 'a move while pressed drags it, input again');
+  await drive([{ up: [x3, y] }]);
+  eq([a.value, log], [String(at(x3)), ['input:' + at(x1), 'input:' + at(x2), 'input:' + at(x3), 'change:' + at(x3)]], 'drive moves to the release point first, so the last input is there; then change fires once');
+  await drive([{ move: [x1, y] }]);
+  eq(a.value, String(at(x3)), 'a move after release does nothing');
+  log.length = 0;
+  await drive([{ down: [x3, y] }, { up: [x3, y] }]);
+  eq([a.value, log], [String(at(x3)), []], 'a press on the thumb where it is changes nothing and fires nothing');
+  await drive([{ down: [x2, y] }, { move: [Math.round(box.right + 40), y] }, { up: [Math.round(box.right + 40), y] }]);
+  eq([a.value, log.at(-1)], ['100', 'change:100'], 'dragged past the end it is held at the max');
+  await drive([{ down: [Math.round(box.left), y] }, { up: [Math.round(box.left), y] }]);
+  eq(a.value, '0', 'a press on the very start is the min');
+  a.disabled = true;
+  await settled();
+  log.length = 0;
+  await drive([{ down: [x1, y] }, { move: [x2, y] }, { up: [x2, y] }]);
+  eq([a.value, log], ['0', []], 'disabled: a press does nothing');
+});
+
+await test('geometry: ui-slider at 14px and 22px: the element, thumb and track sizes, the break around the thumb, and the thumb\'s centre on the value', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;width:400px"><ui-slider id="a" aria-label="a"></ui-slider></div><div class="scope" style="font-size:22px;width:400px"><ui-slider id="b" aria-label="b"></ui-slider></div>');
+  await settled();
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const q = (sel) => stage.querySelector(sel);
+  const dims = (el) => { const r = el.getBoundingClientRect(); return [r2(r.width), r2(r.height)]; };
+  const part = (s, n) => s.querySelector(`:scope > [data-part="${n}"]`);
+  const centreOf = (s) => { const t = part(s, 'thumb').getBoundingClientRect(), b = s.getBoundingClientRect(); return r2(t.left + t.width / 2 - b.left); };
+  // the edge of the ink and the start of the rail, as the stylesheet resolves them against the track
+  const breaks = (s) => {
+    const probe = s.appendChild(document.createElement('i'));
+    probe.style.cssText = 'position:absolute;left:0;top:0;height:1px';
+    const read = (expr) => { probe.style.width = `calc(${expr})`; return r2(probe.getBoundingClientRect().width); };
+    const out = [read('var(--at) - var(--tw)'), read('var(--at) + var(--tw)')];
+    probe.remove();
+    return out;
+  };
+  const a = q('#a'), b = q('#b');
+  eq([dims(a)[1], dims(part(a, 'thumb')), dims(part(a, 'track'))[1]], [30, [10, 20], 6], '14px: 30 tall, thumb 10 by 20, track 6 thick');
+  eq([dims(b)[1], dims(part(b, 'thumb')), dims(part(b, 'track'))[1]], [62, [26, 36], 14], '22px: 62 tall, thumb 26 by 36, track 14 thick');
+  const place = (s, p) => { const t = part(s, 'thumb').getBoundingClientRect(), k = part(s, 'track').getBoundingClientRect(), e = s.getBoundingClientRect(); return [r2(t.top - e.top), r2(e.bottom - t.bottom), r2(k.top - e.top), r2(e.bottom - k.bottom)]; };
+  eq([place(a), place(b)], [[5, 5, 12, 12], [13, 13, 24, 24]], 'thumb and track sit in the middle of the height');
+  const wa = dims(a)[0], wb = dims(b)[0];
+  eq([wa, wb], [168, 264], 'a slider is 12em wide');
+  eq([centreOf(a), centreOf(b)], [wa / 2, wb / 2], 'unset, the thumb centre sits on the middle');
+  eq([breaks(a), breaks(b)], [[wa / 2 - 10, wa / 2 + 10], [wb / 2 - 26, wb / 2 + 26]], 'the track breaks one thumb-width each side of the thumb centre');
+  const paint = (s) => getComputedStyle(part(s, 'track')).backgroundImage;
+  eq([paint(a), paint(b)].map((t, i) => [`calc(50% - ${[10, 26][i]}px)`, `calc(50% + ${[10, 26][i]}px)`].map((n) => t.split(n).length - 1)), [[2, 2], [2, 2]], 'the track is painted with the ink ending, and the rail starting, one thumb-width from the thumb centre (here the middle): ' + paint(a));
+  a.value = '0'; b.value = '0';
+  await settled();
+  eq([centreOf(a), centreOf(b)], [5, 13], 'at the min the thumb is flush with the start');
+  a.value = '100'; b.value = '100';
+  await settled();
+  eq([centreOf(a), centreOf(b)], [wa - 5, wb - 13], 'at the max it is flush with the end');
+  a.value = '25'; b.min = 10; b.max = 22; b.value = '16';
+  await settled();
+  eq([centreOf(a), centreOf(b)], [r2(5 + 0.25 * (wa - 10)), r2(13 + 0.5 * (wb - 26))], 'the centre follows the value as a share of the range');
 });
 
 await test('ui-number: the element is the form control and the text part its spinbutton; arrows step and clamp, a host can take a step over, and it validates', async () => {

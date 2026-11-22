@@ -1,41 +1,135 @@
 // @ts-check
 /**
- * <ui-slider><input data-part="input" type="range" name="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider>
- * A native range input the author writes, in the look of the jig: a thick track that breaks around a tall pill thumb.
- * The input carries the name, the value, min, max and step. Geometry: H tall. The track is M + B thick; the
- * thumb is one slot tall and one text edge (2M) wide.
- * The class keeps one custom property on the input, --pn: the value as a share of the range, which the track
- * is painted from. It follows the user. A script that writes the input's value sets it through `value` here,
- * or calls update() afterwards, because a script write fires no event.
+ * <ui-slider name="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider>
+ * The element is the slider: form-associated, with its own tab stop, like <ui-checkbox>. It creates a track and a
+ * thumb (data-part="track" and "thumb", both aria-hidden) and draws nothing else. Geometry: H tall; the track is
+ * M + B thick and breaks one thumb-width around the thumb; the thumb is one slot tall and one text edge (2M) wide.
+ *
+ * `value` is a property only and is never written to the DOM: it is the written value, snapped to a step from
+ * `min` and held inside min and max, or the `value` attribute (`defaultValue`) while nothing was written, or the
+ * middle. A form reset returns to that. Writing it fires no event.
+ * The class keeps one custom property on the element, --pn: the value as a share of the range, which the track
+ * and the thumb are drawn from.
+ * Keys: Right and Up one step more, Left and Down one less, Page Up and Page Down ten steps, Home and End the ends.
+ * A press anywhere jumps the thumb there and captures the pointer; input fires on each change while moving, and
+ * change once on release (or at once for a key).
  */
-import { UIElement, define } from '../../core/index.js';
-import { inputOf } from '../shared.js';
+import { UIFormElement, define } from '../../core/index.js';
+import { commit, tabStop } from '../shared.js';
 
-export class UISlider extends UIElement {
-  /** The author's range input. @returns {HTMLInputElement | null} */
-  get input() { return inputOf(this); }
-  /** Focus goes to the native control: the box itself is not focusable. @param {FocusOptions} [options] */
-  focus(options) { this.input?.focus(options); }
+/** @param {number} number */
+const clean = (number) => parseFloat(number.toPrecision(12));
 
-  /** The input's value. Writing it here also moves the track. */
-  get value() { return this.input?.value ?? ''; }
-  set value(value) { const input = this.input; if (input) { input.value = String(value); this.update(); } }
+export class UISlider extends UIFormElement {
+  static role = 'slider';
+  static props = {
+    value: { type: String, attribute: false },
+    defaultValue: { type: String, attribute: 'value' },
+    min: { type: Number, default: 0 },
+    max: { type: Number, default: 100 },
+    step: { type: Number, default: 1 },
+  };
+  static resets = [];
+  static parts = {
+    track: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
+    thumb: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
+  };
 
-  /** Brings the track in step with the input. */
-  update() {
-    const input = this.input;
-    if (!input) return;
-    const min = Number(input.min || 0), max = Number(input.max || 100), value = Number(input.value);
-    input.style.setProperty('--pn', String(max > min ? (value - min) / (max - min) : 0));
+  /** The range, with a max below the min held at the min. @returns {{ min: number, max: number, step: number }} */
+  get #range() {
+    const self = /** @type {any} */ (this);
+    const min = Number.isFinite(self.min) ? self.min : 0;
+    const max = Number.isFinite(self.max) ? Math.max(min, self.max) : Math.max(min, 100);
+    return { min, max, step: self.step > 0 && Number.isFinite(self.step) ? self.step : 1 };
+  }
+
+  /** The nearest step from min that lies inside the range. @param {number} number */
+  #snap(number) {
+    const { min, max, step } = this.#range;
+    if (!Number.isFinite(number)) number = min + (max - min) / 2;
+    let n = Math.round((Math.min(max, Math.max(min, number)) - min) / step);
+    if (min + n * step > max + 1e-9) n--;
+    return clean(Math.min(max, Math.max(min, min + n * step)));
+  }
+
+  /** The value as a string: what was written, else the value attribute, else the middle; snapped. */
+  get value() {
+    const self = /** @type {any} */ (this);
+    const written = self.prop('value').value, given = self.defaultValue;
+    const text = written !== '' ? written : given;
+    return String(this.#snap(text === '' ? NaN : Number(text)));
+  }
+  set value(value) { this._write('value', value == null ? '' : value); }
+
+  formValue() { return this.value; }
+  problem() { return null; }
+  /** @param {string | File | FormData | null} state */
+  restore(state) { if (typeof state === 'string') this.value = state; }
+
+  formResetCallback() {
+    this._write('value', '');
+    super.formResetCallback();
+  }
+
+  /** Sets a new value from the user and tells the page. @param {number} number @param {boolean} [announce] fire change too */
+  #set(number, announce = false) {
+    const next = String(this.#snap(number));
+    if (next === this.value) return false;
+    this.value = next;
+    if (announce) commit(this); else this.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
   }
 
   connected() {
-    this.listen(this, 'input', () => this.update());
-    this.listen(this.ownerDocument, 'reset', () => queueMicrotask(() => this.update()), { capture: true });
-    const observer = new MutationObserver(() => this.update());
-    observer.observe(this, { subtree: true, childList: true, attributes: true, attributeFilter: ['min', 'max', 'value', 'step'] });
-    this.effect(() => () => observer.disconnect());
-    this.update();
+    const track = this.ensurePart('track'), thumb = /** @type {HTMLElement} */ (this.ensurePart('thumb'));
+    void track;
+    this.effect(() => tabStop(this, this.isDisabled));
+    this.effect(() => {
+      const { min, max } = this.#range, value = Number(this.value);
+      const share = String(max > min ? (value - min) / (max - min) : 0);
+      if (this.style.getPropertyValue('--pn') !== share) this.style.setProperty('--pn', share);
+      this.internals.ariaValueNow = this.value;
+      this.internals.ariaValueMin = String(min);
+      this.internals.ariaValueMax = String(max);
+    });
+
+    this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
+      if (event.target !== this || this.isDisabled || event.altKey || event.ctrlKey || event.metaKey) return;
+      const { min, max, step } = this.#range, now = Number(this.value);
+      const to = {
+        ArrowRight: now + step, ArrowUp: now + step, ArrowLeft: now - step, ArrowDown: now - step,
+        PageUp: now + 10 * step, PageDown: now - 10 * step, Home: min, End: max,
+      }[/** @type {string} */ (event.key)];
+      if (to === undefined) return;
+      event.preventDefault();
+      this.#set(to, true);
+    });
+
+    // A press jumps the thumb under the pointer, and the pointer is held until release.
+    let before = '';
+    /** @param {PointerEvent} event */
+    const follow = (event) => {
+      const box = this.getBoundingClientRect(), width = thumb.getBoundingClientRect().width;
+      const share = box.width > width ? (event.clientX - box.left - width / 2) / (box.width - width) : 0;
+      const { min, max } = this.#range;
+      this.#set(min + Math.min(1, Math.max(0, share)) * (max - min));
+    };
+    const release = () => {
+      if (before === '') return;
+      const moved = before !== this.value;
+      before = '';
+      if (moved) this.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    this.listen(this, 'pointerdown', (/** @type {PointerEvent} */ event) => {
+      if (this.isDisabled || event.button !== 0 || !event.isPrimary) return;
+      before = this.value;
+      try { this.setPointerCapture(event.pointerId); } catch { /* a pointer that has gone */ }
+      this.focus();
+      follow(event);
+    });
+    this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => { if (before !== '' && this.hasPointerCapture(event.pointerId)) follow(event); });
+    this.listen(this, 'pointerup', release);
+    this.listen(this, 'pointercancel', release);
   }
 }
 define('ui-slider', UISlider);

@@ -135,8 +135,8 @@ section('entry files');
 
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
 /** The role each text control exposes, on its text part. */
-const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox' };
-/** What a page's ui-input, ui-number and ui-textarea elements hold: native controls inside them, and what each exposes as an accessible tree.
+const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox', 'ui-slider': 'slider' };
+/** What a page's ui-input, ui-number, ui-textarea and ui-slider elements hold: native controls inside them, and what each exposes as an accessible tree (a text control's role is on its text part; a slider is its own role, read from its internals).
  *  One not on screen (a hidden tab, a hidden box) is copied into view and read there: ariaSnapshot() is empty for what is not rendered. */
 async function inputsOf(page) {
   const tags = Object.keys(TEXT_ROLES);
@@ -160,6 +160,12 @@ async function inputsOf(page) {
   for (let i = 0; i < found.n; i++) {
     const locator = page.locator(`[data-probe="${i}"]`).first();
     const tag = await locator.evaluate((el) => el.localName), role = TEXT_ROLES[tag];
+    if (role === 'slider') {
+      // The slider is its own role, set through ElementInternals; Playwright's accessibility snapshot reads only attributes and tags, so it shows nothing for it. Read the role from the element and its name from its attributes or labels.
+      const own = await locator.evaluate((el) => ({ role: el.internals?.role ?? null, named: !!(el.getAttribute('aria-label')?.trim() || el.getAttribute('aria-labelledby')?.trim() || el.labels?.length) }));
+      if (own.role !== 'slider' || !own.named) problems.push(`${tag} ${i}: role ${JSON.stringify(own.role)}, ${own.named ? 'named' : 'no aria-label, aria-labelledby or label'}`);
+      continue;
+    }
     const snapshot = (await locator.ariaSnapshot()).trim();
     // An affix, a key hint or a nested button shows as text or a button beside it; the box must hold exactly one control of its role, and it must be named.
     const boxes = snapshot.split('\n').filter((line) => new RegExp(`^- ${role}\\b`).test(line));
@@ -294,8 +300,8 @@ if (!process.argv.includes('--static')) {
       check(refused, `${name}: the jig refuses a change set made against another base`);
       const jigInputs = await inputsOf(page);
       const n = demoInputs.n + jigInputs.n, native = demoInputs.native + jigInputs.native, copies = demoInputs.copies + jigInputs.copies;
-      check(n > 0 && native === 0, `${name}: no input, select or textarea inside ui-input, ui-number or ui-textarea on the demo or the jig (${n})`, n ? `${native} found: a ui-input, a ui-number and a ui-textarea are text controls of their own and wrap no native one` : 'no ui-input, ui-number or ui-textarea found on either page');
-      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number and ui-textarea on the demo and the jig exposes one named textbox or spinbutton (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input, ui-number or ui-textarea found on either page');
+      check(n > 0 && native === 0, `${name}: no input, select or textarea inside ui-input, ui-number, ui-textarea or ui-slider on the demo or the jig (${n})`, n ? `${native} found: a ui-input, ui-number, ui-textarea and ui-slider are controls of their own and wrap no native one` : 'no ui-input, ui-number, ui-textarea or ui-slider found on either page');
+      check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea and ui-slider on the demo and the jig exposes one named textbox, spinbutton or slider (${n}; ${copies} not on screen, read on a copy)`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input, ui-number, ui-textarea or ui-slider found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
       for (const [size, list] of Object.entries(jig.rules)) check(!list.length, `${name}: no jig rule fails at ${size}px text`, list.join(' | '));
