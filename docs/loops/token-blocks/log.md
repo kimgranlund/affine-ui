@@ -5,3 +5,5 @@ The build-loop on the goal "a token block in every component stylesheet", 2026-1
 | Step | Node | Verdict | Round | Minutes |
 |---|---|---|---|---|
 | plan | plan | 11 steps, no question | 1 | 17 |
+| S2 | build/test | built, 678 passes | 1 | 9 |
+| S2 | merge | clean | 1 | 2 |
