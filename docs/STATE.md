@@ -2,6 +2,11 @@
 
 Last updated 2026-11-22. Update this file at the end of a session: move finished items out, add what you found.
 
+## In progress
+
+- **Loop:** a token block in every component stylesheet (`docs/component-tokens.md`). Branch `loop/token-blocks`, worktree `.claude/worktrees/loop-token-blocks`, from `main` at 187d255. Base check: 677 passes, exit 0. Run by the coordinating session on 2026-11-22 while the user is offline, under their goal of that day ("complete the roadmap work while I'm offline. Use your best judgement …"): no question goes to the user; a pick is recorded as "picked, not confirmed"; a step at its review cap is recorded under "Known gaps" and the loop moves on; nothing the record assigns to the user is decided.
+- **Node:** plan.
+
 ## Works, and is checked
 
 - Tokens in eight groups, each with a manifest (motion is new). Version 0.28.0: the headless kit (decision D23) and an optional fonts file (D24). 0.27.0 was no native controls (D22), 0.26.0 icons by name (D21), 0.25.0 the light-DOM kit (D20).
