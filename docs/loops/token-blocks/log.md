@@ -10,3 +10,5 @@ The build-loop on the goal "a token block in every component stylesheet", 2026-1
 | S1 | build/test | built, 677 passes, paint 0 differences | 1 | 19 |
 | S1 | merge | clean, 678 passes with S2 | 1 | 5 |
 | S2 | review | pass, 8 notes | 1 | 19 |
+| S3 | build/test | built, green, over the plan's 30 s limit: to plan | 1 | 21 |
+| S3 | plan | replanned: a reach part of its own, bounded per component | 1 | 13 |

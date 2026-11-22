@@ -379,3 +379,159 @@ The plan is built on these files, all in the loop's worktree:
 - `kit/CLAUDE.md` (lines 62–63)
 - `scripts/CLAUDE.md`
 - `kit/components/*/*.css`
+
+
+## Replan of S3, 2026-11-22
+
+S3 as first planned was built and green, but its lines took the kit part past the plan's 30 s limit (Chromium 31.2 s, WebKit 39.0 s). The planner's replan follows; it replaces S3 above and amends the later steps' proofs as it says.
+
+I've replanned S3. The plan's design was wrong: the reach lines spend their time waiting on the page between measurements, and they sit inside the kit suite's one 60 s bound. Taking snapshots is cheap. The amended S3 below fixes both.
+
+```
+GOAL      Every component stylesheet opens with a marked token block (as in the plan); this replans S3, "The reach lines", only.
+QUESTIONS none
+```
+
+**What was wrong with the plan's design**
+
+I measured this with a probe against S3's worktree (a scratch probe, not kept). Per engine, Chromium / Firefox / WebKit:
+
+| Cost | Chromium | Firefox | WebKit |
+|---|---|---|---|
+| One settle (three chained `setTimeout(0)`) | 13.6 ms | 12.3 ms | 21.9 ms |
+| One full `snapshot` (about 380 longhands), serialised | 1.3–1.9 ms | 0.8–1.3 ms | 0.7–1.4 ms |
+| A state driver, per state case | 12–30 ms | 12–29 ms | 14–46 ms |
+| Loading a suite page without its tests | 34 ms | 141 ms | 49 ms |
+
+- **Waits, not snapshots.** The built code settles twice for each name it tests, and again around each set-all, in two modes. That is 25–45 ms of waiting per name, against about 1.5 ms of measuring. A cheaper snapshot would change nothing.
+- **The wrapper test grows.** At S3 the wrapper pass stops early, because no component reaches from an ancestor yet. From S4 on it runs the full per-name loop, so S3's own numbers understated the end state.
+- **One bound cannot hold.** The cost grows with the number of cases (146 today), which grows with each new component. Any fixed bound per engine, 30 s or 60 s, is crossed by a later goal.
+- **The case table was split.** The builder's EXTRA markups lived in `check.mjs`, where `paint` cannot see them. Walking the 73 new names against `cases()` shows two problems:
+  - No case renders an unchecked checkbox, because the example is `checked`. After S6, line 1 would fail for `--checkbox-mark-bg`, `--checkbox-mark-border-color` and `--checkbox-mark-fg`.
+  - `paint` never renders the input's kbd, switch or affix, which S7 rewrites. Nor does it render an unchecked checkbox, so S6's proof is blind there.
+  - S5–S9 cannot add cases themselves: they run in parallel and may not edit `check.mjs`.
+
+```
+STEPS
+```
+
+**S3. The reach lines (amended)**
+
+- **Folder:** `scripts/`
+- **Files:**
+  - `scripts/check.mjs`
+  - `kit/test/cases.js`
+  - `scripts/CLAUDE.md` (lines 33 and 52 edited in place, net 0, 60 of 60 non-blank lines)
+- **Contract:** none (no manifest).
+
+*The sentinel, chosen by the name's suffix, first match wins:*
+
+| Suffix | Sentinel |
+|---|---|
+| `-radius` | `7px` (the nested radius is 3px at every size) |
+| `-focus-ring` | `3px dotted rgb(1, 2, 3)` |
+| `-bg`, `-fg`, `-color`, `-fill` | `rgb(1, 2, 3)` |
+| `-opacity` | `0.5` |
+| `-font-weight` | `900` |
+| `-text-transform` | `lowercase` |
+| `-duration` | `0.5s` |
+| `-easing` | `linear` |
+| `-font` | `serif` |
+| anything else | `3px` |
+
+*Where the lines run:*
+- They leave the kit part. They become a fourth part per engine, the "reach part", after the demo and the jig part, awaited and run on its own.
+- It runs only if neither earlier part was abandoned. The two FAIL messages of the demo and the jig part gain "the reach lines did not run".
+- Its page is `${base}/kit/test/`. A page route answers `kit/test/browser.test.js` with one import of each registry define file and `window.reachReady = true`. The page then has the suite's stylesheets in the suite's order, and none of the suite's leftover state. Call `bringToFront()` after it loads.
+- The page gets the same `drive` as the suite page. The suite's `drive` becomes one helper, exposed on both pages.
+
+*How it is bounded:*
+- `REACH_BOUND_MS = 20000`, applied with `bounded` to the page load and separately to each component's `page.evaluate`. There is no bound for the part as a whole, so new components never press against a limit.
+- On a timeout, it prints one FAIL-only line: `<engine>: the reach lines timed out at ui-<id> after 20s`, or `<engine>: the reach page did not load in 20s`, with the page's errors. Late lines are dropped, the browser is closed, and the next engine runs.
+
+*How each case is measured* (all in `kit/test/cases.js`'s terms):
+1. Mount the case in a `.scope` host at 17px, holding a wrapper `div`.
+2. Set the case's `attrs` on the root, then call `apply`. A driver that throws sends the case to line 3, and lines 1 and 2 skip it.
+3. Make the base hold still: snapshot, settle, snapshot, up to three settles. A case that never holds still also goes to line 3 and is skipped.
+4. Then, synchronously, with no `await`, for each mode (inline on the root, then on the wrapper):
+   - Set every name not yet found in this mode, snapshot, and unset them.
+   - If that snapshot equals the base, the mode is done.
+   - Otherwise, for each such name: set it, snapshot, unset it.
+   - If that snapshot differs from the base, snapshot again. A change counts only if this second snapshot equals the base. If it does not, the case did not hold still: it goes to line 3 and its results are dropped.
+5. The redundant settle after `apply` goes; `apply` already ends in `later`.
+
+*The three lines per engine* (lines 1 and 2 keep their names):
+1. `<engine>: every listed property restyles its component, set on the element`.
+2. `<engine>: a listed property set on an ancestor reaches its component exactly when its stylesheet has a token block`. "Reaches" means it changed a snapshot in at least one case.
+3. Renamed to `<engine>: each case reaches its state and holds still`. It fails on a driver that did not produce its `:state()`, `:focus-visible` or `:popover-open`, and on a case whose snapshot kept moving.
+
+*`kit/test/cases.js`:*
+- `cases(manifest)` also returns its component's fixed cases from an `EXTRA` table, with `attrs: {}`, `root` the tag and `state` as given:
+  - **input:** `extra · affix, kbd and switch`: `<ui-input name="k" aria-label="Site"><span>https://</span><span data-part="text"></span><kbd>K</kbd><ui-switch aria-label="Exact"></ui-switch></ui-input>`
+  - **number:** `extra · icon`, the builder's markup.
+  - **radio:** `extra · chosen, focus-visible`, the builder's markup, with state `focus-visible`.
+  - **checkbox:** `extra · unchecked`: `<ui-checkbox name="updates">Email me updates</ui-checkbox>`
+- `standIns` also scans the extras' markup.
+- The header comment says all of this.
+
+*`scripts/CLAUDE.md`:*
+- Line 33 ends: "…then the demo and the jig, then the reach lines on a page of their own."
+- Line 52 becomes: "The demo and the jig share a bound of 180s per engine: `FAIL <engine>: the demo and the jig timed out`. If they finish, the three reach lines (`kit/test/cases.js`) run last, on the suite page with its tests replaced by the kit's define files, each component bounded at 20s: `FAIL <engine>: the reach lines timed out at ui-<id>`."
+
+*Proof:*
+- **Counts:** +3 per engine (207/206/206), 687 in all, and no FAIL-only reach line.
+- **Kit part time:** within 2 s of its time before S3 (12.8 / 11.5 / 10.9 s).
+- **Reach part time,** reported per engine: the total, the slowest component, and that component's split into waits (mount, drivers, settles), inline measuring and wrapper measuring, from `performance.now()` sums the evaluate returns.
+  - Predictor for the end state: waits + 2 × inline measuring for the slowest component must be under 7 s in every engine.
+  - Past 7 s, S3 stops and comes back to the planner.
+- **Break each once, then restore:**
+  - Remove `--button-fg` from `color:` in `button.css`: line 1 is red, naming it.
+  - Delete `--stack-gap: var(--group-gap, 1.1875em);` from `stack.css`'s bare-tag rule: line 2 is red, saying `--stack-gap` reaches `ui-stack`.
+  - In the page function, never resolve for `join`: exactly one FAIL, `… timed out at ui-join after 20s`. Every kit and pages line of that engine has already printed, the next engine runs, and the exit is 1.
+  - In one case, change the host's padding on a 0 ms interval: line 3 is red, naming that case as not holding still.
+- **Paint:** `paint --pages` gives 0 differences in 3 engines, with checkbox, input, number and radio each one case more than before.
+- **Depends on:** S1, S2.
+
+**The builder's six findings**
+
+| # | Finding | Amended S3 |
+|---|---|---|
+| 1 | `7px` for `-radius` | Kept, now in the sentinel table |
+| 2 | EXTRA table in `check.mjs` | Changed: moves into `cases()` in `cases.js`, plus an unchecked checkbox and a leading span affix, so `paint` covers them |
+| 3 | Reach sets the case's attributes before `apply` | Kept |
+| 4 | A change counts only if removing it puts the snapshot back | Rule kept. Changed: measured with no wait, against a base made to hold still once per case; a case that moves goes to line 3 instead of being retried for each name |
+| 5 | `.scope` host at 17px | Kept, now in the contract |
+| 6 | A case whose driver throws shows only in line 3 | Kept; cases that do not hold still join it |
+
+Kept as well: the sentinel function, the error catch on each evaluate, and line 1's message.
+
+**Later steps' text**
+- **S4 Proof** gains: report the reach part per engine; the slowest component stays under 7 s.
+- **S5–S9** shared Proof gains the same bullet.
+- **S6 and S7:** their `paint` runs now include the unchecked checkbox and the input's affix, kbd and switch. No text change is needed.
+- **S10:** unchanged. It renames line 2 only, and the counts 208/207/207 and 707 hold.
+- **S11:** unchanged.
+- **RISKS, "The kit-part time":** replaced by the line in RISKS below.
+- **Picked, not confirmed,** three additions:
+  - 14: the reach part's place, and its 20 s bound per component with a 7 s working limit.
+  - 15: the `7px` radius sentinel and the 17px host.
+  - 16: the four extra markups.
+
+```
+PARALLEL  none: S3 runs alone. "Who edits the shared files" becomes:
+          scripts/CLAUDE.md: S2, S3, S10.  kit/test/cases.js: S1, S3.
+          S3's builder works in token-blocks-step-3 on top of its uncommitted diff.
+```
+
+```
+RISKS
+```
+- **Measuring with no wait** assumes a custom property's effect shows in computed style and boxes within the same task. No kit class reads a token. `place()` reads `margin-block-start`, which the snapshot sees directly. If an engine starts transitions late, the second snapshot after removing a name catches it.
+- **Cases, not names, now set the cost.** An estimate from the measurements is about 6 to 12 s per engine. The per-component bound means new components lengthen the run without tripping a limit. The 7 s working limit is the early warning.
+- **The new reach page.** If a define file fails to import, `reachReady` never sets and the load bound fires as one FAIL. The engine loses only its reach lines.
+- **A hang in the demo and the jig now also costs that engine its reach lines.** This is the same policy as a kit timeout, which already costs the demo and jig lines. The FAIL message says so.
+- **False sentences:** lines 33 and 52 of `scripts/CLAUDE.md` (at 60 of 60), the header of `cases.js`, and line 3's new name.
+- **Known gaps in `docs/STATE.md`:**
+  - The WebKit locked-screen gap: drivers remain keys only.
+  - The `check` failure-path gap: the reach timeout is a new failure path, proved by the forced hang above.
+
