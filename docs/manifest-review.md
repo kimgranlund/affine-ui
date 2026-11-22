@@ -141,11 +141,14 @@ type ComponentManifest = {
 - Every counter-example fails it for the rule it names.
 - A derived fact that disagrees with a declared one fails, as props and defaults do now.
 
+**Decided by the user on 2026-11-22**
+
+- Strictness: an error for what breaks (an option outside a select, a button in a button), which fails `check`; advice for what is only unusual (a card inside a field), which is reported and does not fail.
+- `level` merges into `kinds`: its values become kinds and a component lists all that apply. The layout-only rule in `check`, which reads `level` today, is rewritten on kinds.
+
 **Open, for the user**
 
-- How strict: proposed is an error for what breaks (an option outside a select) and advice, which does not fail `check`, for what is unusual (a card inside a field).
-- The vocabulary of kinds, which should stay small. A starting list: `form-control`, `action`, `icon`, `option`, `field`, `group`, `surface`, plus `text` and native tags.
-- Whether `level` and `kinds` merge. `level` is one value and covers the last three; keeping both means two things to keep true.
+- The vocabulary of kinds, which should stay small. A starting list: `form-control`, `action`, `icon`, `option`, `field`, `group`, `surface`, `part`, `control`, `page`, plus `text` and native tags.
 
 ## What it buys
 
