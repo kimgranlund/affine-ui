@@ -325,7 +325,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   <div class="group">
     <h2>View <span class="mono" style="text-transform:none;letter-spacing:0">(changes nothing)</span></h2>
     <div class="ctx">
-      <label for="c-f">Font size</label><ui-slider><input data-part="input" type="range" id="c-f" min="10" max="24" step="1" value="14" aria-label="Font size"></ui-slider><output id="o-f" for="c-f"></output>
+      <label for="c-f">Font size</label><ui-slider id="c-f" min="10" max="24" step="1" value="14" aria-label="Font size"></ui-slider><output id="o-f" for="c-f"></output>
       <span class="cl" id="cl-lead">Leading</span>
       <span class="wide" role="group" aria-labelledby="cl-lead" id="c-lead">
         <ui-button data-v="sm">icon-sm</ui-button><ui-button data-v="md">icon-md</ui-button><ui-button data-v="lg">icon-lg</ui-button>
@@ -337,7 +337,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
       <span class="cl" id="cl-bands">Bands</span>
       <span class="wide"><ui-button id="c-bands" aria-pressed="false">Show margins &amp; gutters</ui-button></span>
       <label for="c-label">Label</label><span class="wide"><ui-input id="c-label" value="Alerts" aria-label="Label"></ui-input></span>
-      <label for="c-zoom">Zoom</label><ui-slider><input data-part="input" type="range" id="c-zoom" min="2" max="8" step="0.5" value="5" aria-label="Zoom"></ui-slider><output id="o-zoom" for="c-zoom"></output>
+      <label for="c-zoom">Zoom</label><ui-slider id="c-zoom" min="2" max="8" step="0.5" value="5" aria-label="Zoom"></ui-slider><output id="o-zoom" for="c-zoom"></output>
     </div>
   </div>
 
@@ -986,7 +986,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     var el = document.createElement("div"); el.className = "k" + (withRange ? "" : " norange");
     var name = k.name || k.label;
     el.innerHTML = '<label for="' + id + '" title="Drag to scrub">' + k.label + "</label>" +
-      (withRange ? '<ui-slider><input data-part="input" type="range" id="' + id + '-range" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" aria-label="' + name + ' slider"></ui-slider>' : "") +
+      (withRange ? '<ui-slider id="' + id + '-range" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" aria-label="' + name + ' slider"></ui-slider>' : "") +
       /* The number is the element itself: its id is what the label points at, and its text part is the spinbutton. */
       '<ui-number class="num" id="' + id + '" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" unit="' + (k.unitLabel || "") + '" aria-label="' + name + '"></ui-number>' +
       (k.hint ? '<div class="hint">' + k.hint + "</div>" : "") +
@@ -994,8 +994,6 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     parent.appendChild(el);
     return { el: el, label: el.querySelector("label"), input: el.querySelector(".num"), range: el.querySelector("ui-slider"), was: el.querySelector(".was"), text: el.querySelector(".was span"), reset: el.querySelector(".was ui-button") };
   }
-  /* A script write to a range input fires no event: tell its ui-slider, which draws the track. */
-  function fill(el) { var slider = el.update ? el : el.closest("ui-slider"); if (slider) slider.update(); }
   /* input is a ui-number: its value property is the text it shows. While the user types in it, a value that already means v is left as typed. */
   function show(input, v) { var s = String(v); if (input.value !== s && !input.contains(document.activeElement)) input.value = s; else if (input.value !== s && parseFloat(input.value) !== v) input.value = s; }
 
@@ -1128,7 +1126,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     var snap = snapshot(), set = changeSet(snap), pinned = {}, shown = showBase ? snap.baseDv : snap.dv;
     set.overrides.forEach(function (o) { pinned[o.target] = o; });
 
-    $("c-f").value = ctx.baseSize; $("o-f").textContent = ctx.baseSize + "px"; fill($("c-f"));
+    $("c-f").value = ctx.baseSize; $("o-f").textContent = ctx.baseSize + "px";
     var tierText = ctx.baseSize + ({ product: 0, content: values["/tier/content-text"], brand: values["/tier/brand-text"] })[ctx.tier];
     Array.prototype.forEach.call(document.querySelectorAll("[data-tierpick]"), function (g) {
       Array.prototype.forEach.call(g.querySelectorAll("ui-button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === ctx.tier)); });
@@ -1136,7 +1134,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     });
     $("type-tier").className = "tierwrap scope tier-" + ctx.tier;
     ["product", "content", "brand"].forEach(function (id) { $("tier-fig-" + id).hidden = id !== ctx.tier; });
-    $("c-zoom").value = ctx.zoom; $("o-zoom").textContent = ctx.zoom + "×"; fill($("c-zoom"));
+    $("c-zoom").value = ctx.zoom; $("o-zoom").textContent = ctx.zoom + "×";
     if ($("c-label").value !== ctx.label && !$("c-label").contains(document.activeElement)) $("c-label").value = ctx.label;
     pressed("c-lead", ctx.leading); pressed("c-trail", ctx.trailing);
     var LL = lines(showBase ? base : values);
@@ -1147,7 +1145,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 
     CONSTANTS.forEach(function (k) {
       var r = rows[k.path], changed = values[k.path] !== base[k.path];
-      show(r.input, values[k.path]); r.range.value = values[k.path]; fill(r.range);
+      show(r.input, values[k.path]); r.range.value = values[k.path];
       r.was.hidden = !changed; r.text.textContent = "was " + base[k.path] + ", now " + values[k.path];
     });
     DERIVED.forEach(function (d) {
