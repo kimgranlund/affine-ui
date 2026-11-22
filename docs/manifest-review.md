@@ -39,18 +39,54 @@ type Child = {
 type ComponentManifest = {
   // …existing fields…
   use: string;                   // when to choose it
-  avoid?: string;                // when not to, and what to use instead
+  avoid?: { when: string; instead: string; why: string }[];   // see Negative examples
   within?: string[];             // ['ui-select > [data-part=list]'] for ui-option
   props: (Prop & { role?: 'content' | 'id' | 'state' | 'config'; required?: boolean;
                    valueNotes?: Record<string, string> })[];
   events: { name: string; when: string; detail?: string; value?: string }[];
   states: { name: string; means: string; reach: string }[];
   examples: { title: string; markup: string }[];
-  rules: string[];               // short and checkable
+  rules: { id: string; text: string }[];                      // short and checkable
+  counterExamples?: { title: string; markup: string; breaks: string; fix: string }[];
   behaviour: string[];           // today's long notes, for implementers and reviewers
   status: 'stable' | 'experimental';
 };
 ```
+
+## Negative examples
+
+Added 2026-11-22. Three different things, kept in different places.
+
+**Choosing the wrong component.** "Use link text, not a button" is a decision between several things, and one answer is not a kit component: the kit has no link element, so the answer is the page's own `<a>`. One kit-level table states each choice once, and a manifest's `avoid` points at it. `use` may name a native element, a recipe or a block.
+
+```ts
+// kit/choices.ts
+{ question: 'The person clicks it. What happens?',
+  options: [
+    { when: 'They go somewhere: another page, a section, a file',  use: 'a native <a href>' },
+    { when: 'Something happens here: submit, open, toggle, delete', use: 'ui-button' },
+  ] }
+
+// button.manifest.ts
+avoid: [{ when: 'It navigates', instead: 'a native <a href>', why: 'A link can be opened in a new tab, copied and announced as a link.' }]
+```
+
+Other choices to state: one of a few visible options is `ui-radio-group`, one of many is `ui-select`; on or off applied at once is `ui-switch`, applied on submit is `ui-checkbox`; a stepped quantity is `ui-number`, an identifier made of digits is `ui-input`; a field always has a label (`layout="hidden"`, never a placeholder in its place).
+
+**Writing invalid markup.** A counter-example is plausible markup that breaks a rule. It names the rule and carries its fix.
+
+```ts
+counterExamples: [{
+  title: 'An icon button with no name',
+  markup: '<ui-button><ui-icon name="trash"></ui-icon></ui-button>',
+  breaks: 'icon-only-needs-name',
+  fix:    '<ui-button aria-label="Delete"><ui-icon name="trash"></ui-icon></ui-button>',
+}]
+```
+
+`check` then requires that the validator rejects the markup for exactly that rule and accepts the fix. Every counter-example is a negative control, and a rule that no counter-example can trip is a rule nothing enforces.
+
+**What a model is shown.** Wrong markup in a prompt can prime a model to reproduce it. Selection negatives go in the catalog a model reads, phrased as a condition and the right answer, with no wrong markup to copy. Markup counter-examples stay out of the default catalog: they feed the validator and the tests, and when generated markup fails validation the matching counter-example, its reason and its fix are what is sent back as the correction.
 
 ## What it buys
 
