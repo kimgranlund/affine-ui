@@ -238,10 +238,11 @@ const SUITE_BOUND_MS = 60000;
 const PAGES_BOUND_MS = 180000;
 const first = (e) => String(e?.message ?? e).split('\n')[0];
 const TIMED_OUT = Symbol('timed out');
-/** Races work against a timer on this side: a page that hangs never answers Playwright, so no call on it can be trusted to return. The work is left running and its late failure is ignored. */
+/** Races work against a timer on this side: a page that hangs never answers Playwright, so no call on it can be trusted to return. The work is left running and its late failure is ignored.
+ *  Resolves to undefined when the work finished, TIMED_OUT when the bound fired, or { error } when any call inside the work rejected (a goto that timed out, a page that closed): no rejection escapes, so the caller can fail the one engine and go on. */
 const bounded = async (work, ms) => {
   let timer;
-  try { return await Promise.race([work, new Promise((r) => { timer = setTimeout(() => r(TIMED_OUT), ms); })]); }
+  try { return await Promise.race([work.then(() => undefined, (error) => ({ error })), new Promise((r) => { timer = setTimeout(() => r(TIMED_OUT), ms); })]); }
   finally { clearTimeout(timer); work.catch(() => {}); }
 };
 /** Closes a browser in at most 10s. A close that does not return is left behind: the check ends with process.exit, and Playwright ends the browsers it launched then. */
@@ -332,7 +333,14 @@ if (!process.argv.includes('--static')) {
     }
     await page.close();
     })();
-    if (await bounded(kitPart, SUITE_BOUND_MS) === TIMED_OUT) {
+    const kitEnd = await bounded(kitPart, SUITE_BOUND_MS);
+    if (kitEnd?.error) {
+      abandoned = true;
+      report(false, `${name}: kit suite failed: ${first(kitEnd.error)}`, `a call on the suite page /kit/test/ threw before the suite and its checks finished. The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
+      await closeBrowser(browser);
+      continue;
+    }
+    if (kitEnd === TIMED_OUT) {
       abandoned = true;
       report(false, `${name}: kit suite timed out after ${SUITE_BOUND_MS / 1000}s`, `the suite page /kit/test/ did not finish in ${SUITE_BOUND_MS / 1000}s (a normal run takes a few seconds): a test or a component hangs, usually a loop that never ends or a wait that is never met. Run the page in a browser and look at the console and the last test that printed. The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
       await closeBrowser(browser);
@@ -587,7 +595,9 @@ if (!process.argv.includes('--static')) {
     }
     if (cdp) await cdp.detach();
     })();
-    if (await bounded(pagesPart, PAGES_BOUND_MS) === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo and the jig timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/ or /jig/dist/jig.html did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
+    const pagesEnd = await bounded(pagesPart, PAGES_BOUND_MS);
+    if (pagesEnd?.error) { abandoned = true; report(false, `${name}: the demo and the jig failed: ${first(pagesEnd.error)}`, `a call on /demo/ or /jig/dist/jig.html threw before both pages finished (a page that does not load, or closed under the check). The ${name} browser was closed and the other engines ran.`); }
+    else if (pagesEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo and the jig timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/ or /jig/dist/jig.html did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
     await closeBrowser(browser);
   }
   server.close();
