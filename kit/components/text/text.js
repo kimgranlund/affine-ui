@@ -18,11 +18,11 @@
  * defaultValue (the `value` attribute: what a reset returns to, and what value shows until it is written);
  * readonly, placeholder, maxlength (Infinity), minlength (0).
  * Events, all on the element: `input` on each user edit (an InputEvent, so event.target.value works),
- * `change` when the user commits (blur, or Enter) and the value differs from when the part took focus;
+ * `change` when the user commits (blur, or Enter) and the value differs from when the part took focus or was last written by the page;
  * `beforeinput` bubbles from the part. The part's own `input` does not leave the element.
  * States: disabled, invalid, user-invalid, empty (the value is "", whatever a `<br>` the browser left in the part).
  * Validity: valueMissing, tooShort (only after a user edit), tooLong, and setCustomValidity.
- * Enter: `change` if the value changed; then the form's default button is clicked, or requestSubmit() runs when
+ * Enter (unless the page cancelled its keydown, and never in a disabled field): `change` if the value changed; then the form's default button is clicked, or requestSubmit() runs when
  * the form has one single-line text field and no submit button. It never inserts a line break.
  * Paste: plain text on one line (each line break becomes a space), cut to maxlength, inserted so undo works.
  * Several lines (`static multiline = true`, ui-textarea): Enter inserts a line break and never submits, and the element
@@ -110,7 +110,10 @@ export class UITextElement extends UIFormElement {
   #syncing = false;
   /** True once the user edited the value: tooShort waits for that, as it does natively. */
   #edited = false;
+  /** The value as of the last focus, commit or write that was not the user's: `change` fires when it differs. */
   #atFocus = '';
+  /** True while the user's own edit (typing, paste, a composition) is being written: any other write is the page's. */
+  #byUser = false;
 
   /** The part that is typed into. @returns {HTMLElement} */
   get textPart() { return /** @type {HTMLElement} */ (this.ensurePart('text')); }
@@ -168,6 +171,8 @@ export class UITextElement extends UIFormElement {
         if (fixed !== value) { /** @type {any} */ (this).value = fixed; return; }
       }
       if (!this.#syncing) this.#dirty = true;
+      // A write that is not a user edit (script, reset, restore) is no change for the user to commit: the next blur fires none.
+      if (!this.#byUser) { this.#atFocus = /** @type {string} */ (value); this.#edited = false; }
     } else if (name === 'defaultValue' && !this.#dirty) {
       this.#syncing = true;
       try { /** @type {any} */ (this).value = value; } finally { this.#syncing = false; }
@@ -203,8 +208,9 @@ export class UITextElement extends UIFormElement {
     this.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  /** What Enter does: commit, then submit the form the way a native text field would. */
+  /** What Enter does: commit, then submit the form the way a native text field would. A disabled field does nothing. */
   #enter() {
+    if (this.isDisabled) return;
     this.#commit();
     const form = this.form;
     if (!form) return;
@@ -265,15 +271,17 @@ export class UITextElement extends UIFormElement {
     this.listen(part, 'input', (/** @type {InputEvent} */ event) => {
       event.stopPropagation();
       this.#edited = true;
-      self.value = this.#read();
+      this.#byUser = true;
+      try { self.value = this.#read(); } finally { this.#byUser = false; }
       this.#sync();
       this.publish();
-      this.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: event.inputType, data: event.data }));
+      this.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: event.inputType, data: event.data, isComposing: event.isComposing }));
     });
 
     this.listen(part, 'beforeinput', (/** @type {InputEvent} */ event) => {
       if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
-        if (!this.#multiline) { event.preventDefault(); this.#enter(); return; }
+        // Enter reaches here only if the page left the keydown alone: a cancelled keydown makes no beforeinput.
+        if (!this.#multiline) { if (event.isComposing) return; event.preventDefault(); this.#enter(); return; }
         if (self.maxlength - (this.#read().length - selectedLength(part)) < 1) event.preventDefault();
         return;
       }
@@ -282,11 +290,15 @@ export class UITextElement extends UIFormElement {
       if (event.data.length > room) { event.preventDefault(); this.#insert(room, event.data); }
     });
 
+    // A press that would focus a disabled part (tabindex -1 allows it) is refused, as a native disabled input takes none.
+    this.listen(part, 'mousedown', (/** @type {MouseEvent} */ event) => { if (this.isDisabled) event.preventDefault(); });
+
+    // Enter in an editable part is left to the browser: it sends a line break to beforeinput (above), and only if no page
+    // listener cancelled the keydown. A part that is not editable sends none, so a readonly one answers after the keydown has been
+    // through every listener, and only if it was not cancelled.
     this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
-      if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
-      if (this.#multiline) return;
-      event.preventDefault();
-      this.#enter();
+      if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229 || this.#multiline || this.isDisabled || this.editable) return;
+      setTimeout(() => { if (!event.defaultPrevented) this.#enter(); });
     });
 
     this.listen(part, 'paste', (/** @type {ClipboardEvent} */ event) => {
@@ -301,7 +313,10 @@ export class UITextElement extends UIFormElement {
     this.listen(part, 'compositionend', () => {
       this.#composing = false;
       // The value already holds what the user composed (each input event read it); a script write made meanwhile wins.
-      if (self.value.length > self.maxlength) self.value = self.value.slice(0, self.maxlength);
+      if (self.value.length > self.maxlength) {
+        this.#byUser = true;
+        try { self.value = self.value.slice(0, self.maxlength); } finally { this.#byUser = false; }
+      }
       this.#sync();
     });
   }
