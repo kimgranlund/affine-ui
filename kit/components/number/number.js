@@ -9,7 +9,9 @@
  * rangeOverflow), so the form will not submit it.
  * Arrow keys step it; Shift steps by ten, Alt by a fifth. Before a step is applied the element fires a
  * cancelable `step` event ({ direction, value }), so a host can take the step over (to snap it, say).
- * A step that is applied fires `input`; `change` follows when the user leaves the box or presses Enter.
+ * A step that is applied fires `input` and then `change`, as a native number input does: a step is a commit, so
+ * a change a user typed before it is committed with it and blur then fires none. A typed edit alone commits at blur or Enter.
+ * A value that is only white space counts as empty (required), and the form gets the text trimmed.
  * The element creates the unit (data-part="unit") before everything else. Geometry: a composite input, the unit
  * two margins from the edge, an author's icon one.
  * The stylesheet reads the element's states (:state(disabled), :state(user-invalid), :state(empty)); this class
@@ -41,12 +43,14 @@ export class UINumber extends UITextElement {
   /** Holds a number inside min and max. @param {number} n */
   clamp(n) { const self = /** @type {any} */ (this); return Math.min(self.max, Math.max(self.min, round(n))); }
 
+  formValue() { return /** @type {any} */ (this).value.trim(); }
+
   problem() {
     const found = super.problem();
     if (found) return found;
     const self = /** @type {any} */ (this), text = self.value.trim();
     const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
-    if (text === '') return null;
+    if (text === '') return self.required ? { flags: { valueMissing: true }, message: 'Please fill in this field.', anchor } : null;
     const n = Number(text);
     if (!Number.isFinite(n)) return { flags: { badInput: true }, message: 'Please enter a number.', anchor };
     if (n < self.min) return { flags: { rangeUnderflow: true }, message: `Please enter ${self.min} or more.`, anchor };
@@ -64,6 +68,7 @@ export class UINumber extends UITextElement {
     self.value = String(value);
     this.touch();
     this.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertReplacementText', data: String(value) }));
+    this.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   connected() {

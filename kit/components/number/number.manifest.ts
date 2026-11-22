@@ -33,7 +33,7 @@ export default defineComponent({
   events: [
     { name: "step", when: "Before an arrow key or stepBy() changes the value. detail: { direction, value }. Cancel it to take the step over." },
     { name: "input", when: "On each user edit and each applied step, from the element, so event.target.value is the new value." },
-    { name: "change", when: "When the user commits: on blur or Enter, if the value differs from when the box took focus." },
+    { name: "change", when: "When the user commits: on blur or Enter, if the value differs from when the box took focus; and after each applied step, as a native number input does (a typed edit made before the step is committed with it, so blur then fires none)." },
     { name: "beforeinput", when: "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit." },
   ],
   states: ["disabled", "invalid", "user-invalid", "empty"],
@@ -45,8 +45,8 @@ export default defineComponent({
   example: "<ui-number min=\"0\" max=\"4\" step=\"0.5\" unit=\"×F\" name=\"slope\" value=\"2\" aria-label=\"Slot slope (×F)\"></ui-number>",
   notes: [
     "The element is the form control and has no role of its own; the text part is the spinbutton. aria-label, aria-labelledby, aria-describedby, inputmode, enterkeyhint, autocapitalize, autocorrect and spellcheck written on the element are copied to the part.",
-    "Something that is not a number is badInput (\"Please enter a number.\"); one outside min and max is rangeUnderflow or rangeOverflow. The form will not submit it.",
-    "A step fires the cancelable step event, then input; change comes when the user leaves the box or presses Enter. A press anywhere in the box that is not on a control of its own moves the focus to the text.",
+    "A value that is only white space is empty (required fails) and is submitted trimmed; what the user is typing is not rewritten. Something that is not a number is badInput (\"Please enter a number.\"); one outside min and max is rangeUnderflow or rangeOverflow. The form will not submit it.",
+    "A step fires the cancelable step event, then input and change, as a native number input does; a typed edit alone commits when the user leaves the box or presses Enter. A press anywhere in the box that is not on a control of its own moves the focus to the text.",
     "A script reads and writes the number through the element's value property: it is text, and the text part and aria-valuenow follow it. There is no update() and no input inside.",
   ],
 });
