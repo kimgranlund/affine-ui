@@ -4,11 +4,11 @@ Last updated 2026-11-21. Update this file at the end of a session: move finished
 
 ## In progress
 
-- **build-loop:** goal "ui-select", branch `loop/ui-select`, base `main` at bb16eaa. The first plan's step 1 was built for the shadow-DOM kit (commit 2b2adea on `worktree-agent-a962b5abac0619b0c`, not merged) and is obsolete since the light-DOM rewrite (D20, c5e3695) landed on this branch. Node: plan, second and last plan.
+- **build-loop:** goal "ui-select", branch `loop/ui-select`, base `main` at bb16eaa. The first plan's step 1 was built for the shadow-DOM kit (commit 2b2adea on `worktree-agent-a962b5abac0619b0c`, not merged) and is obsolete since the light-DOM rewrite (D20, c5e3695) landed on this branch. Plan 2: 1 the `ui-select` component (kit), 2 `check` loads the demo (scripts), 3 selects in the demo. Node: build/test, steps 1 and 2 in parallel.
 
 ## Works, and is checked
 
-- Tokens in seven groups, each with a manifest. Version 0.24.0.
+- Tokens in seven groups, each with a manifest. Version 0.25.0 (the light-DOM kit, decision D20).
 - Kit: signals, templates, context, `UIElement`, `UIFormElement`, and 16 light-DOM components, each a class, a manifest and a CSS file (decision D20). No shadow roots; `kit/kit.css` is generated.
 - Jig: canvas and panel built from the kit; tokens and kit inlined by the build.
 - Form layouts: `ui-field-group` titles a set of fields and sets the label layout (stacked, inline, hidden) of each `ui-field` inside (decision D19). No token was added.
