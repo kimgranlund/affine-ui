@@ -134,6 +134,10 @@ section('entry files');
 }
 
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
+/** A page's own native control may sit in these kit elements and no others: the layout-only ones, from the registry. A control is a component whose level is `control`, or whose base is a form base
+ *  (UIFormElement, UITextElement, UIToggleElement); a `part` (ui-option, ui-icon) belongs to a control. Layout-only: level field, group, surface or page, and not a control. Derived, so a new component is judged by its manifest. */
+const NATIVE_SELECTOR = 'input, select, textarea, button';
+const LAYOUT_TAGS = new Set(list.filter((c) => ['field', 'group', 'surface', 'page'].includes(c.level) && !['UIFormElement', 'UITextElement', 'UIToggleElement'].includes(c.base)).map((c) => c.tag));
 /** The role each text control exposes, on its text part. */
 const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox', 'ui-slider': 'slider', 'ui-select': 'combobox' };
 /** What a page's ui-input, ui-number, ui-textarea, ui-slider and ui-select elements expose as an accessible tree, and the native controls inside any ui-* element (a text control's role is on its text part; a slider and a select are their own role, read from their internals).
@@ -141,7 +145,7 @@ const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-texta
  *  For the slider and the select, Chromium (a CDP session passed as `cdp`) reads the browser's real accessibility tree: role, name, and not ignored. Firefox and WebKit have no CDP, so there the element is read instead: its internals role, no role attribute over it, no aria-hidden on it or above it, and a name by the accname order (aria-labelledby text, then aria-label, then label text). */
 async function inputsOf(page, cdp = null) {
   const tags = Object.keys(TEXT_ROLES);
-  const found = await page.evaluate((tags) => {
+  const found = await page.evaluate(({ tags, NATIVE_SELECTOR }) => {
     const boxes = [...document.querySelectorAll(tags.join(', '))];
     document.getElementById('probe-host')?.remove();
     const host = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'probe-host' }));
@@ -157,14 +161,15 @@ async function inputsOf(page, cdp = null) {
       copy.removeAttribute('id'); copy.removeAttribute('hidden'); copy.setAttribute('data-probe', String(i));
       host.appendChild(copy); copies++;
     });
-    // Any ui-* element (a native control inside one is a fault), and the native controls that sit inside one. Two are kept on purpose and
-    // are not counted: ui-button's hidden submit is a button, not an input, select or textarea; and a page's own control a ui-field wraps
-    // has the ui-field as its nearest ui-* ancestor. One inside a ui-input, ui-select, ui-field-group or any other ui-* is counted.
-    const inUi = (el) => { let up = el.parentElement; while (up && !up.localName.startsWith('ui-')) up = up.parentElement; return up; };
+    // Every ui-* element, and every native interactive element that sits inside one, with the ui-* elements above it (outermost first).
+    // What those are is judged outside the page, against the registry.
     const ui = [...document.querySelectorAll('*')].filter((el) => el.localName.startsWith('ui-') && !el.closest('#probe-host')).length;
-    const native = [...document.querySelectorAll('input, select, textarea')].filter((el) => { const up = inUi(el); return up && up.localName !== 'ui-field' && !el.closest('#probe-host'); }).map((el) => `${el.localName} in ${inUi(el).localName}`);
-    return { n: boxes.length, copies, ui, native, hiddenFromAt };
-  }, tags);
+    const nativeEls = [...document.querySelectorAll(NATIVE_SELECTOR)].filter((el) => !el.closest('#probe-host')).map((el) => {
+      const chain = []; for (let up = el.parentElement; up; up = up.parentElement) if (up.localName.startsWith('ui-')) chain.unshift(up.localName);
+      return { tag: el.localName, type: el.getAttribute('type'), hidden: el.hidden && !el.checkVisibility(), directIn: el.parentElement?.localName ?? null, chain };
+    }).filter((x) => x.chain.length);
+    return { n: boxes.length, copies, ui, nativeEls, hiddenFromAt };
+  }, { tags, NATIVE_SELECTOR });
   await page.waitForTimeout(100);
   const problems = [];
   for (let i = 0; i < found.n; i++) {
@@ -201,7 +206,11 @@ async function inputsOf(page, cdp = null) {
     if (boxes.length !== 1 || !new RegExp(`^- ${role} "[^"]+"(?::.*)?$`).test(boxes[0])) problems.push(`${tag} ${i}: ${JSON.stringify(snapshot)}`);
   }
   await page.evaluate(() => { document.getElementById('probe-host')?.remove(); document.querySelectorAll('[data-probe]').forEach((b) => b.removeAttribute('data-probe')); });
-  return { ...found, problems };
+  // A native control a page wrote may sit in layout-only kit elements; in any other it is a fault (D22). The one native thing a kit element makes is ui-button's hidden submit.
+  const inControl = found.nativeEls.filter((x) => x.tag !== 'button' && x.chain.some((t) => !LAYOUT_TAGS.has(t))).map((x) => `${x.tag} in ${x.chain.join(' > ')}`);
+  const strays = found.nativeEls.filter((x) => !(x.chain.every((t) => LAYOUT_TAGS.has(t)) || (x.tag === 'button' && x.type === 'submit' && x.hidden && x.directIn === 'ui-button'))).map((x) => `${x.tag}${x.type ? `[type=${x.type}]` : ''}${x.hidden ? ' (hidden)' : ''} in ${x.chain.join(' > ')}`);
+  delete found.nativeEls;
+  return { ...found, problems, inControl, strays };
 }
 
 /** Three frames: a page that measures in requestAnimationFrame has finished. */
@@ -378,8 +387,9 @@ if (!process.argv.includes('--static')) {
       check(changes.length === 1 && /^tokens\//.test(changes[0].home), `${name}: ArrowUp makes one change, and its home is a token file`, JSON.stringify(changes).slice(0, 200));
       check(refused, `${name}: the jig refuses a change set made against another base`);
       const jigInputs = await inputsOf(page, cdp);
-      const n = demoInputs.n + jigInputs.n, ui = demoInputs.ui + jigInputs.ui, native = [...demoInputs.native, ...jigInputs.native], copies = demoInputs.copies + jigInputs.copies;
-      check(ui > 0 && native.length === 0, `${name}: no input, select or textarea inside any ui-* element on the demo or the jig (${ui} ui-* elements)`, ui ? `${native.length} found, ${[...new Set(native)].join(', ')}: no kit component wraps a native control (decision D22). Only a ui-field may wrap a page's own` : 'no ui-* element found on either page');
+      const n = demoInputs.n + jigInputs.n, ui = demoInputs.ui + jigInputs.ui, native = [...demoInputs.inControl, ...jigInputs.inControl], strays = [...demoInputs.strays, ...jigInputs.strays], copies = demoInputs.copies + jigInputs.copies;
+      check(ui > 0 && native.length === 0, `${name}: no kit control holds a native input, select or textarea, at any depth, on the demo or the jig (${ui} ui-* elements inspected)`, ui ? `${native.length} found, ${[...new Set(native)].join(', ')}: no kit control holds a native input, select or textarea (decision D22). A page's own may sit only in ${[...LAYOUT_TAGS].join(', ')}` : 'no ui-* element found on either page');
+      check(ui > 0 && strays.length === 0, `${name}: the only native element a kit component makes is ui-button's hidden submit; every other native control inside a ui-* is the page's, in layout-only elements`, ui ? `${strays.length} found, ${[...new Set(strays)].join(', ')}. A native button, input, select or textarea may sit only in ${[...LAYOUT_TAGS].join(', ')}; the one allowed in any other is a hidden button[type=submit] directly in a ui-button (decision D22)` : 'no ui-* element found on either page');
       check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea, ui-slider and ui-select on the demo and the jig exposes one named textbox, spinbutton, slider or combobox (${n}; ${copies} not on screen, read on a copy; a slider and a select are read from ${name === 'chromium' ? "the browser's accessibility tree" : 'the element, as this engine has no tree to read'})`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
@@ -398,7 +408,7 @@ if (!process.argv.includes('--static')) {
       const dial = await count();
       check(dial === 0, `${name}: undo outside a text control undoes the dial change`, `${dial} changes remain after undo with a dial focused`);
       // Solve's target is a ui-select; a pick re-solves, by mouse and by keys, and nothing else moves.
-      const solveState = () => page.evaluate(() => { const el = document.getElementById('s-target'); return { tag: el?.localName ?? null, options: el ? el.querySelectorAll('ui-option').length : 0, native: document.querySelectorAll('select').length, value: el?.value ?? null, out: document.getElementById('s-out')?.textContent ?? null, open: el ? el.matches(':state(open)') : false, changes: window.jig.changeSet().changes.length }; });
+      const solveState = () => page.evaluate(() => { const isOff = (id) => { const b = document.getElementById(id); return !b || b.disabled === true || b.hasAttribute('disabled'); }; const el = document.getElementById('s-target'); return { tag: el?.localName ?? null, options: el ? el.querySelectorAll('ui-option').length : 0, native: document.querySelectorAll('select').length, value: el?.value ?? null, out: document.getElementById('s-out')?.textContent ?? null, open: el ? el.matches(':state(open)') : false, changes: window.jig.changeSet().changes.length, undoOff: isOff('undo'), redoOff: isOff('redo') }; });
       const before = await solveState();
       const target = page.locator('#s-target');
       let mouse = null, keys = null, geo = null, solveError = '';
@@ -407,7 +417,7 @@ if (!process.argv.includes('--static')) {
           await target.scrollIntoViewIfNeeded({ timeout: 3000 });
           await target.click({ timeout: 3000 });
           const opened = await solveState();
-          geo = await page.evaluate(() => { const box = document.getElementById('s-target'), list = box.querySelector('[data-part="list"]'), row = box.querySelector('ui-option'), ref = document.getElementById('s-value'), l = list.getBoundingClientRect(), b = box.getBoundingClientRect(); return { row: row.getBoundingClientRect().height, control: ref.getBoundingClientRect().height, box: b.height, gap: l.top - b.bottom, left: l.left - b.left, inside: l.top >= 0 && l.left >= 0 && l.bottom <= document.documentElement.clientHeight && l.right <= document.documentElement.clientWidth, shown: l.height > 0 }; });
+          geo = await page.evaluate(() => { const box = document.getElementById('s-target'), probe = box.parentElement.appendChild(document.createElement('div')), margin = (probe.style.height = 'var(--margin)', probe.getBoundingClientRect().height), _ = probe.remove(), list = box.querySelector('[data-part="list"]'), row = box.querySelector('ui-option'), ref = document.getElementById('s-value'), l = list.getBoundingClientRect(), b = box.getBoundingClientRect(); return { row: row.getBoundingClientRect().height, control: ref.getBoundingClientRect().height, box: b.height, margin, below: l.top - b.bottom, above: b.top - l.bottom, side: l.top >= b.bottom - 0.5 ? 'below' : l.bottom <= b.top + 0.5 ? 'above' : 'over it', left: l.left - b.left, inside: l.top >= 0 && l.left >= 0 && l.bottom <= document.documentElement.clientHeight && l.right <= document.documentElement.clientWidth, shown: l.height > 0 }; });
           const second = page.locator('#s-target ui-option').nth(1);
           const optionValue = await second.getAttribute('value');
           await second.click({ timeout: 3000 });
@@ -423,9 +433,26 @@ if (!process.argv.includes('--static')) {
       }
       const solved = before.tag === 'ui-select' && before.options >= 2 && before.native === 0 && before.value === '--control-height' && !!before.out && !before.open
         && !solveError && mouse && mouse.opened && mouse.after.value === mouse.optionValue && mouse.after.value !== before.value && mouse.after.out !== before.out && !mouse.after.open
-        && keys && keys.opened && keys.after.value !== mouse.after.value && keys.after.out !== mouse.after.out && !keys.after.open && keys.after.changes === before.changes && mouse.after.changes === before.changes;
-      check(!!geo && geo.shown && geo.row === geo.control && geo.row === geo.box && geo.inside && Math.abs(geo.left) < 1, `${name}: the jig's Solve list opens inside the viewport at the select, with rows one panel control tall`, `measured ${JSON.stringify(geo)}: the list is a descendant of the panel and must read its tokens (row = a panel ui-number's height)`);
-      check(solved, `${name}: the jig's Solve target is a ui-select, and picking one re-solves`, `before ${JSON.stringify(before)}; mouse ${JSON.stringify(mouse)}; keys ${JSON.stringify(keys)}${solveError ? '; ' + solveError : ''}. #s-target must be a ui-select with at least two ui-option, no native select in the jig, and a pick must run solve() without opening, stepping or undoing anything else`);
+        && keys && keys.opened && keys.after.value !== mouse.after.value && keys.after.out !== mouse.after.out && !keys.after.open && keys.after.changes === before.changes && mouse.after.changes === before.changes
+        && mouse.after.undoOff === before.undoOff && mouse.after.redoOff === before.redoOff && keys.after.undoOff === before.undoOff && keys.after.redoOff === before.redoOff;
+      check(!!geo && geo.shown && geo.row === geo.control && geo.row === geo.box && geo.inside && Math.abs(geo.left) < 1 && geo.margin > 0 && Math.abs((geo.side === 'below' ? geo.below : geo.side === 'above' ? geo.above : NaN) - geo.margin) < 0.02, `${name}: the jig's Solve list opens inside the viewport at the select, one panel margin from it, with rows one panel control tall`, `it opened ${geo?.side}: measured ${JSON.stringify(geo)}. The list must start one panel margin (--margin) below the select's box, or end that far above it (gap below ${geo?.below}, above ${geo?.above}, wanted ${geo?.margin}); it is a descendant of the panel and must read its tokens (row = a panel ui-number's height)`);
+      check(solved, `${name}: the jig's Solve target is a ui-select, and picking one re-solves`, `before ${JSON.stringify(before)}; mouse ${JSON.stringify(mouse)}; keys ${JSON.stringify(keys)}${solveError ? '; ' + solveError : ''}. #s-target must be a ui-select with at least two ui-option, no native select in the jig, and a pick must run solve() without opening, stepping or undoing anything else: the change count and the Undo and Redo buttons' disabled state (undoOff, redoOff) stay as they were, so a pick must not call remember()`);
+      // Tab from the open list: the engine moves focus on from the select to the next control. The option is picked, the list closes, and focus must land in #s-value.
+      let tab = null;
+      if (before.tag === 'ui-select') {
+        try {
+          await page.mouse.move(0, 0);
+          await target.focus({ timeout: 3000 });
+          await page.keyboard.press('Escape');
+          await page.keyboard.press('ArrowDown');
+          const opened = (await solveState()).open;
+          await page.keyboard.press('Tab');
+          await frames(page);
+          tab = await page.evaluate(() => { const a = document.activeElement, v = document.getElementById('s-value'); return { closed: !document.getElementById('s-target').matches(':state(open)'), inValue: !!v && (a === v || v.contains(a)), at: a ? a.localName + (a.id ? '#' + a.id : '') + (a.getAttribute('data-part') ? '[data-part=' + a.getAttribute('data-part') + ']' : '') : null }; });
+          tab.opened = opened;
+        } catch (e) { tab = { error: String(e.message).split('\n')[0] }; }
+      }
+      check(!!tab && tab.opened === true && tab.closed && tab.inValue, `${name}: Tab from the open Solve list closes it and leaves focus in the Target number beside it`, `${JSON.stringify(tab)}: with the list open by ArrowDown, a real Tab must end with focus inside #s-value; an engine that drops focus to the body (Firefox, the list hidden while it holds focus) leaves a keyboard user at the top of the page`);
 
       // Trusted drags and keys on the jig's own sliders. The undo above has left the change set empty; each line puts back what it moved.
       const start = await page.evaluate(() => JSON.stringify(window.jig.changeSet()));

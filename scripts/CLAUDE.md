@@ -28,9 +28,11 @@ What `check` covers, in order:
    The jig loads with no error, asks the network for no icon, has its markers, and keeps `data-jig-constant` on `ui-number`.
    It starts with an empty change set and a stamped base hash, makes one change on ArrowUp, and refuses a foreign base.
    It resolves its tokens on every scope, has a canvas button 30px tall at 14px text, and has no failing rule at 10, 14 and 22px.
-   It undoes typed text before a dial, opens the Solve list inside the viewport at its select with rows one panel control tall, and re-solves when a `ui-select` picks the Solve target.
-   On the demo and the jig: no `input`, `select` or `textarea` inside any `ui-*` (a `ui-field` may wrap a page's own); every `ui-input`, `ui-number`, `ui-textarea`, `ui-slider` and `ui-select` exposes one named textbox, spinbutton, slider or combobox.
-   The kit suite page has `window.drive(steps)`: trusted `{type}`, `{press}` and `{down|move|up|click: [x, y]}`. Tests that type or drag use it. Only Chromium has one extra line (a removed `ui-field` is collected): only it lets `check` force a garbage collection.
+   It undoes typed text before a dial. The Solve target is a `ui-select`: its list opens in the viewport at the select, one panel `--margin` below or above it (read from a probe, not a literal), with rows one control tall. A pick re-solves and leaves the change count and Undo and Redo as they were. Tab from the open list ends with focus in the `ui-number` beside it.
+   Real mouse drags move the jig's font-size, zoom and constant sliders and the demo's size slider, and the scope, read-outs and context follow. A constant's slider and number box follow each other and the change set records it, by drag and by key; an imported context and a size row write back to the sliders.
+   On the demo and the jig, from the registry: no `input`, `select` or `textarea` sits inside a kit control at any depth; a page's own may sit only in layout-only elements (`ui-field`, `ui-stack`, `ui-card`…). The only native element a kit component makes is `ui-button`'s hidden submit; every other native one inside a `ui-*` must be the page's, in a layout-only element. A line that inspects no `ui-*` fails.
+   Every `ui-input`, `ui-number`, `ui-textarea`, `ui-slider` and `ui-select` exposes one named textbox, spinbutton, slider or combobox. In Chromium the slider and the select are read from the browser's accessibility tree, elsewhere from the element.
+   The kit suite page has `window.drive(steps)`: trusted `{type}`, `{press}`, `{down|move|up|click: [x, y]}` and `{release: true}`, which lets up a button still held; the suite sends it before each test. Only Chromium has one extra line (a removed `ui-field` is collected): only it lets `check` force a garbage collection.
 
 Read every line: `skip` means an engine was not installed, so that engine is unverified.
 
