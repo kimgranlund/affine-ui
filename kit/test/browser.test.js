@@ -3939,27 +3939,32 @@ await test('el.settled: with a flush pending a disconnected element resolves bef
   eq(await raceTimer(open, 200), 'settled', 'and removing the element ends it');
 });
 
-await test('ui-select: the value attribute and a list rebuild in one task, then the chosen option leaving: the shown text is old before the await and new after, whether settled was read before the mutations or after', async () => {
-  for (const readFirst of [true, false]) {
+const task = () => new Promise((r) => setTimeout(r));
+
+await test('ui-select: the value attribute and a list rebuild in one task, then the chosen option leaving: the shown text is old before the await and new after, whether settled was read before the mutations (0 to 6 microtasks before) or after', async () => {
+  for (const at of [null, 0, 1, 2, 3, 4, 5, 6]) {
     const f = await form(selectKit('s', 'S', [['a', 'A'], ['b', 'B']], 'value="b"'));
     const s = f.querySelector('ui-select'), shown = () => s.querySelector(':scope > [data-part="value"]').textContent;
-    eq([s.value, shown()], ['b', 'B'], `first (${readFirst})`);
-    const early = readFirst ? s.settled : null;
+    eq([s.value, shown()], ['b', 'B'], 'first (' + at + ')');
+    const early = at === null ? null : s.settled;
+    for (let i = 0; i < at; i++) await null;
     s.setAttribute('value', 'y');
     const list = s.querySelector('[data-part="list"]');
     list.replaceChildren(...['x', 'y', 'z'].map((v) => Object.assign(document.createElement('ui-option'), { value: v, textContent: v.toUpperCase() })));
     const late = s.settled;
-    if (early) eq(early === late, true, 'one period: the read before and the read after are the same promise');
-    eq(shown(), 'B', `before the await the part still shows the old text (${readFirst})`);
+    if (at === 0) eq(early === late, true, 'one period: the read before and the read after are the same promise');
+    eq(shown(), 'B', 'before the await the part still shows the old text (' + at + ')');
     eq(await late, undefined, 'resolves to undefined');
-    eq([s.value, shown(), data(f).s], ['y', 'Y', 'y'], `after the await: the new option is chosen, shown and submitted (${readFirst})`);
-    // The chosen option leaves: the select's observer makes the new choice, and an effect shows it.
-    const leaving = readFirst ? s.settled : null;
+    eq([s.value, shown(), data(f).s], ['y', 'Y', 'y'], 'after the await: the new option is chosen, shown and submitted (' + at + ')');
+    // The chosen option leaves, one task later (so that no hop of the first period is left to cover it): the select's observer makes the new choice, and an effect shows it.
+    await task();
+    const leaving = at === null ? null : s.settled;
+    for (let i = 0; i < at; i++) await null;
     s.querySelector('ui-option[value="y"]').remove();
     const after = s.settled;
-    eq(shown(), 'Y', `before the await the part still shows the option that left (${readFirst})`);
+    eq(shown(), 'Y', 'before the await the part still shows the option that left (' + at + ')');
     await after;
-    eq([s.value, shown(), data(f).s, leaving ? leaving === after : true], ['x', 'X', 'x', true], `after the await the first enabled option is chosen, shown and submitted (${readFirst})`);
+    eq([s.value, shown(), data(f).s], ['x', 'X', 'x'], 'after the await the first enabled option is chosen, shown and submitted (' + at + ', read ' + (leaving ? 'before' : 'only after') + ')');
   }
 });
 
@@ -4001,6 +4006,181 @@ await test('ui-icon: settled does not wait for an icon file that never arrives',
     const icon = await mount('<ui-icon name="settled-never-arrives"></ui-icon>');
     eq(await raceTimer(icon.settled), 'settled', 'settled beats a 200 ms timer while the fetch is open');
   } finally { window.fetch = real; setIconSource(null); }
+});
+
+// A read made right after a mutation, while a period is still pending, hands out the same promise: it must not resolve before the observers have run since that read.
+await test('el.settled: a read made after a mutation does not resolve before the observers and effects it started have run, at every microtask 0 to 6 after the first read', async () => {
+  const shownOf = (s) => s.querySelector(':scope > [data-part="value"]').textContent;
+  const scenarios = [
+    { name: 'the chosen option removed', make: () => form(selectKit('s', 'S', [['a', 'A'], ['b', 'B']], 'value="b"')),
+      see: (f) => { const s = f.querySelector('ui-select'); return [s.value, shownOf(s), data(f).s]; }, mutate: (f) => f.querySelector('ui-option[value="b"]').remove(),
+      before: ['a', 'B', 'b'], after: ['a', 'A', 'a'], el: (f) => f.querySelector('ui-select') },
+    { name: 'a chosen option relabelled', make: () => form(selectKit('s', 'S', [['a', 'A'], ['b', 'B']], 'value="b"')),
+      see: (f) => shownOf(f.querySelector('ui-select')), mutate: (f) => { f.querySelector('ui-option[value="b"]').textContent = 'B2'; },
+      before: 'B', after: 'B2', el: (f) => f.querySelector('ui-select') },
+    { name: 'a radio added to a group', make: () => mount('<ui-radio-group name="g"></ui-radio-group>'),
+      see: (g) => g.querySelector('ui-radio')?.tabIndex ?? null, mutate: (g) => g.append(Object.assign(document.createElement('ui-radio'), { value: 'x', textContent: 'X' })),
+      before: -1, after: 0, el: (g) => g },
+    { name: 'a control added to a field', make: () => mount('<ui-field label="L"></ui-field>'),
+      see: (f) => f.querySelector('ui-input')?.getAttribute('aria-labelledby') ?? null, mutate: (f) => f.append(document.createElement('ui-input')),
+      before: null, after: 'ui-field-label', el: (f) => f },
+  ];
+  const bad = [], sameAtZero = [];
+  for (const sc of scenarios) {
+    for (let k = 0; k <= 6; k++) {
+      const root = await sc.make(), el = sc.el(root);
+      const first = el.settled;
+      for (let i = 0; i < k; i++) await null;
+      sc.mutate(root);
+      const late = el.settled;
+      if (k === 0) sameAtZero.push(late === first);
+      const seenBefore = JSON.stringify(sc.see(root));
+      if (seenBefore !== JSON.stringify(sc.before)) bad.push(sc.name + ' @' + k + ': before the await ' + seenBefore);
+      await late;
+      const seen = sc.see(root), want = sc.after === 'ui-field-label' ? seen !== null && /^ui-field-\d+$/.test(seen) : JSON.stringify(seen) === JSON.stringify(sc.after);
+      if (!want) bad.push(sc.name + ' @' + k + ': after the await ' + JSON.stringify(seen) + ', not ' + JSON.stringify(sc.after));
+    }
+  }
+  eq(bad, [], 'every mutation is seen once the late read resolves');
+  eq(sameAtZero, [true, true, true, true], 'a read made at once is the same promise: the object the contract promises');
+});
+
+await test('el.settled: an element read, taken out and put back within a few microtasks, with a hold open, does not keep the microtask queue spinning', async () => {
+  class TSpin extends UIElement {}
+  define('t-settled-spin', TSpin);
+  const realGet = Object.getOwnPropertyDescriptor(Node.prototype, 'isConnected').get;
+  const bad = [];
+  for (const gap of [0, 1, 2, 3, 4, 5, 6]) {
+    try {
+      const el = stage.appendChild(document.createElement('t-settled-spin'));
+      // A loop that never yields cannot be raced against a timer: count the reads of isConnected, which every turn of the period makes, and throw at a bound.
+      let reads = 0;
+      Object.defineProperty(el, 'isConnected', { configurable: true, get() { if (++reads > 5000) throw new Error('spin: isConnected read 5000 times'); return realGet.call(this); } });
+      const first = el.settled;
+      const outcome = first.then(() => 'resolved', (e) => String(e.message));
+      el.remove();
+      for (let i = 0; i < gap; i++) await null;
+      stage.append(el);
+      el.hold(new Promise(() => {}));
+      const got = await Promise.race([outcome, new Promise((r) => setTimeout(() => r('pending'), 60))]);
+      // Gap 0 is a move: the element never left, so its period goes on. A longer gap tore it down: the period ended there.
+      if (got !== (gap === 0 ? 'pending' : 'resolved')) bad.push('gap ' + gap + ': the first period is ' + got);
+      const next = el.settled;
+      if (gap > 0 && next === first) bad.push('gap ' + gap + ': a read after the element came back gave the old promise');
+      if (await raceTimer(next, 30) !== 'timer') bad.push('gap ' + gap + ': a period with a hold open resolved');
+      el.remove();
+      if (await raceTimer(next, 100) !== 'settled') bad.push('gap ' + gap + ': removing the element did not end the period');
+      await task();
+    } catch (e) { bad.push('gap ' + gap + ': ' + e.message); }
+  }
+  eq(bad, [], 'no gap hangs');
+});
+
+await test('el.settled: a ui-select that a script reads, takes out and puts back while the page is being parsed does not stop the page from loading', async () => {
+  const iife = new URL('./kit.iife.js', import.meta.url).href;
+  const out = [];
+  for (const gap of [1, 2, 3]) {
+    const frame = document.createElement('iframe');
+    // The page counts the reads of isConnected on the select, which every turn of the period makes: a spin throws at the bound instead of hanging the suite.
+    frame.srcdoc = '<!doctype html><script src="' + iife + '"></' + 'script><body><ui-select id="q" name="q" aria-label="Q"><div data-part="list"><ui-option value="a">A</ui-option></div></ui-select><script>'
+      + 'window.spun = false; window.outcome = "none"; const q = document.getElementById("q"); const real = Object.getOwnPropertyDescriptor(Node.prototype, "isConnected").get; let n = 0;'
+      + 'Object.defineProperty(q, "isConnected", { configurable: true, get() { if (++n > 5000) { window.spun = true; throw new Error("spin"); } return real.call(this); } });'
+      + 'const first = q.settled; first.then(() => { window.outcome = "resolved"; }, () => { window.outcome = "rejected"; }); q.remove();'
+      + '(async () => { for (let i = 0; i < ' + gap + '; i++) await null; document.body.append(q); })();'
+      + '</' + 'script></body>';
+    const loaded = new Promise((r) => frame.addEventListener('load', () => r('loaded'), { once: true }));
+    document.body.append(frame);
+    try {
+      const got = await Promise.race([loaded, new Promise((r) => setTimeout(() => r('timer'), 3000))]);
+      await task();
+      out.push([gap, got, frame.contentWindow.spun, frame.contentWindow.outcome]);
+    } finally { frame.remove(); }
+  }
+  eq(out, [[1, 'loaded', false, 'resolved'], [2, 'loaded', false, 'resolved'], [3, 'loaded', false, 'resolved']], 'the page loads, nothing spins, and the first period ended when the select left');
+});
+
+await test('el.settled: a hold added while the period runs is waited for, and holds do not outlive a disconnect', async () => {
+  class THold extends UIElement {}
+  define('t-settled-hold', THold);
+  const el = stage.appendChild(document.createElement('t-settled-hold'));
+  await el.settled;
+  let done = false;
+  const period = el.settled;
+  await null;
+  el.hold(new Promise((r) => setTimeout(() => { done = true; r(); }, 40)));
+  await period;
+  eq(done, true, 'a hold added after the period began is waited for');
+  el.hold(new Promise(() => {}));
+  el.remove();
+  await task();
+  stage.append(el);
+  eq(await raceTimer(el.settled, 100), 'settled', 'after the element is put back, a hold from before it left is gone');
+});
+
+await test('el.settled: work that effects and observers hand to each other is waited for as far as the period reaches: the effect flush, one more microtask for the observers, and a flush that is scheduled', async () => {
+  // Each case is measured at the edge of what the period covers (microtask counts are the same in every engine), so that a period cut short fails.
+  // Observer cases: an effect (run by the flush) writes the DOM after "delay" microtasks, an observer on it writes a signal, now or one microtask later, an effect shows it.
+  for (const [delay, deferred] of [[0, false], [0, true], [1, true], [2, false]]) {
+    const tag = 't-settled-observer-' + delay + (deferred ? 'late' : 'now');
+    define(tag, class extends UIElement {
+      connected() {
+        const a = signal(0), b = signal(0), span = this.appendChild(document.createElement('span')), out = this.appendChild(document.createElement('b'));
+        this.a = a;
+        this.effect(() => { const v = a.value; if (!v) return; let left = delay; const step = () => { if (left-- > 0) queueMicrotask(step); else span.textContent = 'a' + v; }; step(); });
+        const watch = new MutationObserver(() => { if (deferred) queueMicrotask(() => { b.value = a.peek(); }); else b.value = a.peek(); });
+        watch.observe(span, { childList: true });
+        this.effect(() => { out.textContent = 'b' + b.value; });
+        this.effect(() => () => watch.disconnect());
+      }
+    });
+    const el = stage.appendChild(document.createElement(tag));
+    await el.settled;
+    el.a.value = 7;
+    await el.settled;
+    eq(el.querySelector('b').textContent, 'b7', 'observer after ' + delay + ' microtasks' + (deferred ? ', writing a microtask later' : ''));
+  }
+  // Flush cases: a signal written 3 microtasks after the read, an effect that passes it on one microtask later, an effect that shows it: the second flush is only known once the first has run.
+  define('t-settled-flush', class extends UIElement {
+    connected() {
+      const b = signal(0), c = signal(0), o = this.appendChild(document.createElement('b'));
+      this.b = b;
+      this.effect(() => { const v = b.value; queueMicrotask(() => { c.value = v; }); });
+      this.effect(() => { o.textContent = 'b' + c.value; });
+    }
+  });
+  for (const how of ['await', 'queue']) {
+    const el = stage.appendChild(document.createElement('t-settled-flush'));
+    await el.settled;
+    const period = el.settled;
+    if (how === 'await') (async () => { for (let i = 0; i < 3; i++) await null; el.b.value = 7; })();
+    else { let left = 3; const step = () => { if (left-- > 0) queueMicrotask(step); else el.b.value = 7; }; step(); }
+    await period;
+    eq(el.querySelector('b').textContent, 'b7', 'a write at the third microtask, passed on a microtask later (' + how + ')');
+    el.remove();
+  }
+});
+
+await test('hold: not a promise is refused before anything is added, a hold before the element is connected throws as effect does, and a rejection is reported', async () => {
+  class TBad extends UIElement {}
+  define('t-settled-bad', TBad);
+  const loose = document.createElement('t-settled-bad');
+  let message = '';
+  try { loose.hold(new Promise(() => {})); } catch (e) { message = e.message; }
+  eq(message, 't-settled-bad: hold() needs a connected element; call it from connected() or later', 'before it is connected');
+  const el = stage.appendChild(document.createElement('t-settled-bad'));
+  const refused = [];
+  for (const v of [undefined, null, 5, {}]) { try { el.hold(v); refused.push(false); } catch (e) { refused.push(e instanceof TypeError); } }
+  eq(refused, [true, true, true, true], 'a non-thenable throws a TypeError');
+  eq(await raceTimer(el.settled, 100), 'settled', 'and the next read does not hang');
+  const heard = [], on = (e) => { heard.push(e.reason); e.preventDefault(); };
+  window.addEventListener('unhandledrejection', on);
+  try {
+    const reason = new Error('mine');
+    el.hold(Promise.reject(reason));
+    eq(await raceTimer(el.settled, 100), 'settled', 'a hold that rejects is released');
+    await task(); await task();
+    eq(heard, [reason], 'and the rejection is still reported to the page');
+  } finally { window.removeEventListener('unhandledrejection', on); }
 });
 
 window.results = results;
