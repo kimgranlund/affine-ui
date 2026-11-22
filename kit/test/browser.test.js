@@ -272,6 +272,26 @@ await test('ui-field: names and describes its control, and shows the control\'s 
   eq([help.textContent, field.matches(':state(invalid)')], ['Used to sign in.', false], 'fixed');
 });
 
+class TFace extends UIFormElement {
+  connected() { super.connected(); if (!this.hasAttribute('tabindex')) this.tabIndex = 0; }
+}
+define('t-face', TFace);
+
+await test('ui-field: names a form-associated control as it names a native one, and never a ui-button', async () => {
+  const f = await form('<ui-field label="Code" help="Six digits." id="a"><ui-button>Paste</ui-button><t-face name="code" required></t-face></ui-field><ui-field id="b"><ui-button>Go</ui-button></ui-field><ui-field label="Outer" id="c"><ui-field label="Inner" id="d"><t-face name="in"></t-face></ui-field></ui-field>');
+  await soon();
+  const a = f.querySelector('#a'), face = a.querySelector('t-face'), label = a.querySelector('[data-part="label"]'), help = a.querySelector('[data-part="help"]');
+  eq([a.control === face, label.htmlFor === face.id, face.id.length > 0], [true, true, true], 'the field finds it, past the button, and the label points at it');
+  eq([face.getAttribute('aria-labelledby') === label.id, face.getAttribute('aria-describedby') === help.id, a.querySelector('ui-button').hasAttribute('aria-labelledby')], [true, true, false], 'named and described');
+  eq([a.matches(':state(invalid)'), help.textContent], [false, 'Six digits.'], 'quiet before a submit');
+  f.requestSubmit();
+  await soon();
+  eq([a.matches(':state(invalid)'), help.textContent.length > 0, help.textContent !== 'Six digits.'], [true, true, true], 'shows the error after a failed submit');
+  const b = f.querySelector('#b');
+  eq([b.control, b.querySelector('ui-button').hasAttribute('aria-labelledby'), b.querySelector('[data-part="label"]')?.hidden ?? true], [null, false, true], 'a ui-button is not a control: no label, no name written');
+  eq([f.querySelector('#c').control, f.querySelector('#d').control === f.querySelector('t-face[name="in"]')], [null, true], 'a nested field keeps its own control');
+});
+
 await test('ui-field inline: labels sit beside controls, which line up whatever the label, and actions line up with them', async () => {
   const f = await form('<div class="scope" style="font-size:14px;width:400px"><ui-field-group layout="inline"><ui-field label="Env" id="a"><ui-input><input data-part="input" name="a"></ui-input></ui-field><ui-field label="A much longer environment label that has to wrap" id="b"><ui-input><input data-part="input" name="b"></ui-input></ui-field><ui-field id="c"><div id="acts"><ui-button>Go</ui-button></div></ui-field></ui-field-group></div>');
   await soon(); await new Promise((r) => requestAnimationFrame(r));
