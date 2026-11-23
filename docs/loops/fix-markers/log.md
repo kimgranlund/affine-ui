@@ -1,0 +1,8 @@
+# fix-markers: the run's log
+
+Written by `scripts/loop.mjs`; times are the clock's, UTC.
+
+| Time | Node | Result |
+|---|---|---|
+| 2026-11-23T04:25:48Z | start | from loop/next at 8264df0 |
+| 2026-11-23T04:25:54Z | checkpoint | committed without a gate |
