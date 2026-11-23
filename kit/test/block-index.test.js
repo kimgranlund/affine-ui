@@ -1,6 +1,6 @@
 // Tests of <block-index> (kit/blocks/index), step L8 of docs/loops/pages/plan.md: rows as one Tab stop moved by the arrows, Enter,
 // the search and its counts, the preview by focus (at once), by a mouse (after the delay), by the button (touch), the live specimen,
-// Tab into and out of the preview, Escape inside a modal dialog, the fold under the row in a narrow frame, and no shadow.
+// Tab into and out of the preview, Escape inside a modal dialog, the preview in flow in a row under its row where there is no room beside it (L-004), and no shadow.
 // Trusted input through drive. Each fixture has four rows or more, one of them hidden by the author, so a wrong path lands elsewhere.
 // A test loads its own CSS: kit/test/index.html links components only.
 import '../blocks/index/index.define.js';
@@ -32,7 +32,9 @@ const fixture = async (opts = {}, tpl) => {
   return { w, bi, pv: bi.querySelector(':scope > [data-part="preview"]'), search: bi.querySelector(':scope > [data-part="search"]'), link: (n) => bi.querySelector(`a[href="#bi-${n}"]`), tr: (n) => bi.querySelector(`#bi-r-${n}`) };
 };
 const focused = () => { const a = document.activeElement; if (!a) return null; if (a.closest('[data-part="search"]')) return 'search'; return a.getAttribute('href') ?? (a.id || a.localName); };
-const open = (f) => [f.bi.matches(':state(previewing)'), f.pv.matches(':popover-open'), f.bi.previewRow?.id ?? null, f.pv.textContent.trim()];
+/** [previewing, shown (a popover open, or in flow in its row under the data row), the row, the text]. */
+const inFlow = (pv) => !!pv.closest('[data-part="preview-row"]');
+const open = (f) => [f.bi.matches(':state(previewing)'), f.pv.matches(':popover-open') || inFlow(f.pv), f.bi.previewRow?.id ?? null, f.pv.textContent.trim()];
 const CLOSED = [false, false, null, ''];
 const shown = (f, n) => [true, true, `bi-r-${n}`, `The ${n}, live.`];
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
@@ -205,24 +207,28 @@ await test('block-index: inside a modal dialog.dialog, the first Escape closes o
   eq(d.open, false, 'the next Escape closes the dialog');
 });
 
-await test('block-index: in a narrow frame the preview folds under the row, at its start edge, inside the frame', async () => {
+await test('block-index: in a narrow frame the preview opens in flow, in a row under its row on the table\'s first column line, and pushes the rows below down', async () => {
   const kit = new URL('../blocks/index/index.define.js', import.meta.url).href;
   const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${pageSheets()}<script type="module" src="${kit}"></script><body style="margin:0"><div class="scope" style="font-size:14px">${block(ROWS())}</div>` });
   frame.style.cssText = 'display:block;width:360px;height:400px;border:0';
   stage.replaceChildren(frame);
   await until(() => frame.contentWindow?.customElements?.get('block-index') && frame.contentDocument.querySelector('#bi')?.count === 4, 5000);
-  const doc = frame.contentDocument, bi = doc.querySelector('#bi'), pv = bi.querySelector(':scope > [data-part="preview"]'), tr = doc.querySelector('#bi-r-select');
+  const doc = frame.contentDocument, bi = doc.querySelector('#bi'), pv = bi.querySelector(':scope > [data-part="preview"]'), tr = doc.querySelector('#bi-r-select'), next = doc.querySelector('#bi-r-switch');
+  const below = next.getBoundingClientRect().top;
   eq(pv.matches(':popover-open'), false, 'closed before');
   doc.querySelector('a[href="#bi-select"]').focus();
   await new Promise((r) => frame.contentWindow.requestAnimationFrame(() => frame.contentWindow.requestAnimationFrame(r)));
-  const p = pv.getBoundingClientRect(), r = tr.getBoundingClientRect();
-  const probe = doc.createElement('i'); probe.style.cssText = 'position:absolute;width:var(--margin)'; bi.append(probe); const gap = probe.getBoundingClientRect().width; probe.remove();
-  eq(pv.matches(':popover-open'), true, 'open');
-  const at = `preview ${[p.left, p.top, p.width, p.height].map(Math.round)}, row ${[r.left, r.top, r.right, r.bottom].map(Math.round)}, frame ${doc.documentElement.clientWidth}x${doc.documentElement.clientHeight}`;
-  near(p.top, r.bottom + gap, `one --margin under the row (${at})`);
+  const p = pv.getBoundingClientRect(), r = tr.getBoundingClientRect(), n = next.getBoundingClientRect();
+  const at = `preview ${[p.left, p.top, p.width, p.height].map(Math.round)}, row ${[r.left, r.top, r.right, r.bottom].map(Math.round)}, next ${Math.round(n.top)}, frame ${doc.documentElement.clientWidth}x${doc.documentElement.clientHeight}`;
+  eq([inFlow(pv), pv.hasAttribute('popover'), pv.parentElement.parentElement.previousElementSibling === tr], [true, false, true], `in flow in the row right after its row (${at})`);
+  near(p.top, r.bottom, `at the row's end (${at})`);
   near(p.left, r.left, `at the row's start edge (${at})`);
   near(p.width, 9 * (4 * 14 - 26), `still 9H wide (${at})`);
+  eq(n.top >= p.bottom - 0.5 && n.top > below, true, `the next row is pushed below the preview (${at}; it was at ${Math.round(below)})`);
   eq(p.right <= doc.documentElement.clientWidth, true, 'inside the frame');
+  doc.querySelector('a[href="#bi-select"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  eq([inFlow(pv), pv.hasAttribute('popover'), pv.parentElement === bi, doc.querySelector('[data-part="preview-row"]')], [false, true, true, null], 'Escape puts the preview back as a closed popover and removes the row');
   frame.remove();
 });
 
@@ -286,13 +292,14 @@ for (const F of [14, 22]) {
     const doc = frame.contentDocument, pv = doc.querySelector('#bi > [data-part="preview"]'), vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
     const seen = [];
     for (const n of NAMES.filter((x) => x !== 'secret')) {
-      const tr = doc.querySelector(`#bi-r-${n}`), r = tr.getBoundingClientRect();
+      const tr = doc.querySelector(`#bi-r-${n}`);
+      doc.querySelector(`a[href="#bi-${n}"]`).focus(); // the row before closes as this one opens, so a row's place is read after
+      const r = tr.getBoundingClientRect();
       if (r.bottom > vh) continue;
-      doc.querySelector(`a[href="#bi-${n}"]`).focus();
       const p = pv.getBoundingClientRect();
       seen.push(n);
-      eq([pv.matches(':popover-open'), overlap(p, r), p.left >= -0.5 && p.right <= vw + 0.5 && p.top >= -0.5 && p.bottom <= vh + 0.5], [true, false, true],
-        `${n}: open, off its row, in the frame (preview ${[p.left, p.top, p.right, p.bottom].map(Math.round)}, row ${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
+      eq([pv.matches(':popover-open') || inFlow(pv), overlap(p, r), p.left >= -0.5 && p.right <= vw + 0.5], [true, false, true],
+        `${n}: open, off its row, within the frame's width (preview ${[p.left, p.top, p.right, p.bottom].map(Math.round)}, row ${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
     }
     eq(seen.length >= 2, true, 'two rows or more were measured');
     frame.remove();

@@ -93,8 +93,16 @@
       "after": [
         "L-001"
       ],
-      "state": "queued",
-      "asked": "2026-11-23T17:46:05Z"
+      "state": "done",
+      "asked": "2026-11-23T17:46:05Z",
+      "base": "e36d05d",
+      "started": "2026-11-23T20:34:23Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-23T21:38:17Z",
+      "checked": "static, site,block-index,recipe-preview",
+      "commit": "80dada5"
     },
     {
       "id": "L-005",
@@ -164,8 +172,13 @@
         "docs"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-23T19:11:39Z"
+      "state": "active",
+      "asked": "2026-11-23T19:11:39Z",
+      "base": "e36d05d",
+      "started": "2026-11-23T20:34:23Z",
+      "before": [
+        ".env.example"
+      ]
     },
     {
       "id": "L-009",

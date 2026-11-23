@@ -36,8 +36,10 @@
  * popover, a dialog, a menu, a select's list) Escape is that layer's; with none, the first Escape closes only the preview, in a
  * modal dialog too. Focus on a row's item from the
  * keyboard or a script opens its preview at once, and reveals the whole row; focus that a mouse or pen press gives it opens nothing.
- * A mouse or a pen resting on a row opens it after `delay` ms, but only where it sits beside the row: folded under or over the row
- * (no room at its side) hover opens nothing, and focus or the preview button open it. A press cancels a pending hover open; a
+ * A mouse or a pen resting on a row opens it after `delay` ms, but only where it sits beside the row (the page keeps columns free for it, site/site.css):
+ * with no room at its side hover opens nothing, and focus or the preview button open it IN FLOW: the block takes `popover` off the part and puts it in
+ * a row (tr[data-part=preview-row], never a data row) right under its row, which pushes the rows below down, so a keyboard moving down the list loses none
+ * of them; closing puts it back as a closed popover and removes the row. State `field` says there is room beside the rows (it hides the Preview button for a mouse). A press cancels a pending hover open; a
  * pointerover made by a scroll under a resting pointer opens nothing. Leaving the row and the preview closes a preview the pointer
  * opened after `delay` ms, so the gap can be crossed; entering the preview cancels any pending open and close. A touch opens nothing
  * by hovering: the preview button does (a click toggles it). The latest of these wins. It closes when its row leaves view
@@ -70,6 +72,8 @@ const inView = (row) => {
 const shown = (el) => !el.closest('[hidden]') && getComputedStyle(el).display !== 'none';
 /** A group heading: a row whose cell is a th[scope=rowgroup] (see the header). @param {HTMLTableRowElement} row */
 const isHeading = (row) => !!row.querySelector(':scope > th[scope="rowgroup"]');
+/** The row the block makes under a data row to hold its preview in flow: no data row, never counted, matched or reached. @param {HTMLTableRowElement} row */
+const isPreviewRow = (row) => row.matches('[data-part="preview-row"]');
 /** The row's text without the preview button's, lower case, white space collapsed. @param {HTMLTableRowElement} row */
 const textOf = (row) => {
   let s = '';
@@ -102,8 +106,12 @@ export class BlockIndex extends UIElement {
   /** True from a press on the block to the end of its task: focus that a press gives a row opens nothing, so a preview cannot open under the
    *  pointer between the press and the release and take the click from the link (a mouse rests there, and opens it after the delay). */
   #pressing = false;
-  /** Whether the open preview sits beside its row (true) or folded under or over it (false). */
+  /** Whether the open preview sits beside its row (true) or is in flow under it (false). */
   #beside = false;
+  /** The row made to hold the open preview in flow, or null while it is a popover. @type {HTMLTableRowElement | null} */
+  #flow = null;
+  /** Whether a preview would sit beside its row here (state `field`): the columns the block keeps free, or room at the table's end. */
+  #field = false;
   /** Where the pointer last moved, in the viewport: a pointerover at the same point was made by a scroll under a resting pointer. */
   #at = '';
 
@@ -113,9 +121,9 @@ export class BlockIndex extends UIElement {
   get #search() { return /** @type {any} */ (this.querySelector(':scope > [data-part="search"]')); }
   get #table() { return /** @type {HTMLTableElement | null} */ (this.querySelector(':scope > table[data-part="table"]')); }
   /** Every body row, drawn or not. @returns {HTMLTableRowElement[]} */
-  get #rows() { const t = this.#table; return t ? [...t.tBodies].flatMap((b) => [...b.rows]).filter((r) => !isHeading(r)) : []; }
+  get #rows() { const t = this.#table; return t ? [...t.tBodies].flatMap((b) => [...b.rows]).filter((r) => !isHeading(r) && !isPreviewRow(r)) : []; }
   /** The group heading rows, by tbody. @returns {[HTMLTableRowElement, HTMLTableRowElement[]][]} */
-  get #groups() { const t = this.#table; return t ? [...t.tBodies].map((b) => [...b.rows]).map((rows) => /** @type {[HTMLTableRowElement, HTMLTableRowElement[]]} */ ([rows.find(isHeading), rows.filter((r) => !isHeading(r))])).filter(([h]) => !!h) : []; }
+  get #groups() { const t = this.#table; return t ? [...t.tBodies].map((b) => [...b.rows]).map((rows) => /** @type {[HTMLTableRowElement, HTMLTableRowElement[]]} */ ([rows.find(isHeading), rows.filter((r) => !isHeading(r) && !isPreviewRow(r))])).filter(([h]) => !!h) : []; }
   /** @param {HTMLTableRowElement} row @returns {HTMLElement | null} */
   #itemOf(row) { return /** @type {HTMLElement | null} */ (row.querySelector('a[href]') ?? null); }
   /** The rows shown: drawn and matched. */
@@ -128,7 +136,7 @@ export class BlockIndex extends UIElement {
     const rowOf = (/** @type {EventTarget | null} */ t) => {
       const table = this.#table, el = t instanceof Element ? t : null;
       const row = /** @type {HTMLTableRowElement | null} */ (el?.closest('tr') ?? null);
-      return row && table && row.parentElement?.parentElement === table && row.parentElement.localName === 'tbody' && !isHeading(row) && shown(row) ? row : null;
+      return row && table && row.parentElement?.parentElement === table && row.parentElement.localName === 'tbody' && !isHeading(row) && !isPreviewRow(row) && shown(row) ? row : null;
     };
     const inPreview = (/** @type {EventTarget | null} */ t) => { const p = this.#preview(false); return !!p && t instanceof Node && p.contains(t); };
 
@@ -140,6 +148,8 @@ export class BlockIndex extends UIElement {
       else if (e.key === 'ArrowUp' && search && all.length && e.target === all[0]) { e.preventDefault(); search.focus(); }
     });
     this.use(roving, { items, orientation: 'vertical' });
+    this.#syncField();
+    this.effect(() => { if (typeof ResizeObserver !== 'function') return undefined; let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => this.#syncField()); }); ro.observe(this); return () => { cancelAnimationFrame(raf); ro.disconnect(); }; });
 
     this.listen(this, 'input', (/** @type {Event} */ e) => { const s = this.#search; if (s && s.contains(/** @type {Node} */ (e.target))) this.#filter(String(s.value ?? ''), true); });
     this.#filter(String(this.#search?.value ?? ''), false);
@@ -177,6 +187,7 @@ export class BlockIndex extends UIElement {
 
     this.listen(this, 'pointerover', (/** @type {PointerEvent} */ e) => {
       if (e.pointerType === 'touch') return;
+      this.#syncField();
       // Into the preview: keep it, and open no row the pointer grazed on the way.
       if (inPreview(e.target)) { this.#clearTimers(); return; }
       // A scroll under a resting pointer moves rows under it: that is not the person pointing (WebKit fires pointerover then).
@@ -197,6 +208,19 @@ export class BlockIndex extends UIElement {
       this.#quiet = null;
       this.#leave();
     });
+  }
+
+  /** Whether a preview has room beside its row: the room right of the table for the preview's width and its gap, as the page leaves it (the columns it keeps free, or the viewport's).
+   *  It only shows or hides the preview button for a pointer that can hover; the preview itself is placed by CSS and measured when it opens. */
+  #syncField() {
+    const table = this.#table, part = this.#preview(false);
+    let field = false;
+    if (table && part && !this.#flow) {
+      const cs = getComputedStyle(part), w = parseFloat(cs.width), gap = parseFloat(cs.marginLeft) || 0;
+      field = Number.isFinite(w) && table.getBoundingClientRect().right + gap + w <= this.ownerDocument.documentElement.clientWidth + 0.5;
+    } else if (this.#flow) field = this.#field;
+    this.#field = field;
+    this.state('field', field);
   }
 
   disconnected() { this.#clearTimers(); this.#close(null); }
@@ -220,6 +244,8 @@ export class BlockIndex extends UIElement {
 
   /** The preview part; `make` creates it when the author wrote none. @param {boolean} make @returns {HTMLElement | null} */
   #preview(make) {
+    const held = this.#flow?.querySelector('.preview');
+    if (held) return /** @type {HTMLElement} */ (held);
     const own = /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="preview"]'));
     if (own || !make) return own;
     return /** @type {HTMLElement} */ (this.ensurePart('preview'));
@@ -263,8 +289,25 @@ export class BlockIndex extends UIElement {
     this.#release = release;
     const p = preview.getBoundingClientRect(), r = row.getBoundingClientRect();
     this.#beside = p.left >= r.right - 0.5;
+    if (!this.#beside && by !== 'pointer') this.#intoFlow(row, preview);
     this.#undismiss = dismissable(preview, { escape: false, anchor: row, onDismiss: (reason) => { this.#undismiss = null; this.#close(reason); } });
     this.state('previewing', true);
+  }
+
+  /** No room beside the row: the preview leaves the top layer and stands in a row of its own under its row, which pushes the rows below it down, so
+   *  it hides none of them from a keyboard moving down the list. @param {HTMLTableRowElement} row @param {HTMLElement} preview */
+  #intoFlow(row, preview) {
+    const doc = this.ownerDocument;
+    const tr = doc.createElement('tr'), td = doc.createElement('td');
+    tr.setAttribute('data-part', 'preview-row');
+    td.colSpan = Math.max(1, [...(this.#table?.tHead?.rows[0]?.cells ?? [])].length);
+    tr.append(td);
+    try { preview.hidePopover(); } catch { /* not open */ }
+    this.#release?.(); this.#release = null;
+    preview.removeAttribute('popover');
+    row.after(tr);
+    td.append(preview);
+    this.#flow = tr;
   }
 
   /** @param {'escape' | 'outside' | 'focus' | 'button' | null} reason */
@@ -282,6 +325,7 @@ export class BlockIndex extends UIElement {
     if (preview) {
       try { if (preview.matches(':popover-open')) preview.hidePopover(); } catch { /* not a popover any more */ }
       preview.replaceChildren();
+      if (this.#flow) { preview.setAttribute('popover', 'manual'); this.append(preview); this.#flow.remove(); this.#flow = null; }
     }
     this.#release?.();
     this.#release = null;

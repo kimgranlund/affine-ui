@@ -18,12 +18,12 @@ const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnima
 const box = (el) => el.getBoundingClientRect();
 
 for (const f of [10, 14, 22]) {
-  await test(`recipe preview at ${f}px: 9H wide, the surface padding with the border inside it, the surface radius, a 1px edge on the bench ground, no shadow`, async () => {
+  await test(`recipe preview at ${f}px: 9H wide, the grid inset with the border inside it, the surface radius, a 1px edge on the bench ground, no shadow`, async () => {
     const w = await mount(`<div class="scope" style="font-size:${f}px"><div class="preview" id="pv"><p style="margin:0">Specimen</p></div></div>`);
     const pv = w.querySelector('#pv'), cs = getComputedStyle(pv);
     near(box(pv).width, 9 * token(w, '--control-height'), 'width is 9H');
     near(box(pv).width, 9 * (4 * f - 26), 'width is 9 (4F - 26)');
-    near(parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth), token(w, '--surface-padding'), 'padding and border are the surface padding');
+    near(parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth), token(w, '--grid-inset'), 'padding and border are the grid inset');
     near(parseFloat(cs.borderTopWidth), token(w, '--border'), 'border width');
     near(parseFloat(cs.borderTopLeftRadius), token(w, '--surface-radius'), 'radius');
     eq([cs.backgroundColor, cs.borderTopColor, cs.color, cs.boxShadow], [role(w, '--color-bench'), role(w, '--color-edge'), role(w, '--color-ink'), 'none'], 'bench ground, edge line, ink, no shadow');

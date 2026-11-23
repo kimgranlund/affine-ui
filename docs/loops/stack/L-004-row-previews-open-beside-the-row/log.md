@@ -1,3 +1,5 @@
 | When (UTC) | What |
 |---|---|
 | 2026-11-23T17:46:05Z | added |
+| 2026-11-23T20:34:23Z | started at e36d05d |
+| 2026-11-23T21:38:17Z | done: static, site,block-index,recipe-preview |

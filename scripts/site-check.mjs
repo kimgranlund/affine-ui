@@ -686,18 +686,22 @@ export const gridWalk = async ({ paths, twin, heads }) => {
         const take = (which) => { const idx = names.map((c) => H.indexOf(c)), full = pair[which], o = idx.map((j) => full[j]); H.forEach((_, j) => { if (!idx.includes(j)) o[o.length - 1] += full[j]; }); return o; };
         const spans = take(stacked ? 1 : 0);
         const ths = [...tb.querySelectorAll(':scope > thead > tr:first-child > th')];
+        // an index in block-index keeps three columns free at its end where they hold a preview's width (9H): its prose column gives them up (L-004)
+        const reachCols = tb.closest('block-index') && 3 * colw >= px('calc(9 * var(--control-height))') ? 3 : 0;
+        if (reachCols) { const pi = ths.findIndex((th) => th.hasAttribute('data-prose')); if (pi < 0) say(`the ${id} index has no prose column to give up the free columns`); else spans[pi] -= reachCols; }
+        const endCol = cols - reachCols;
         ths.forEach((th, j) => { if (th.dataset.span !== String(take(0)[j]) || th.dataset.spanFolded !== String(take(1)[j])) say(`the ${id} table's "${th.textContent.trim()}" says span ${th.dataset.span} / folded ${th.dataset.spanFolded}, the spans are ${take(0)[j]} / ${take(1)[j]}`); });
         const need = parseFloat(getComputedStyle(tb).minWidth);
         const gridWidth = bodyCols * colw; // the box the body's columns give a table
-        const isGrid = gridWidth >= need - TOL;
-        if (kr.right > lines[cols] + TOL && isGrid) say(`the ${id} table ends at ${kr.right}, past column ${cols} (${lines[cols]})`);
+        const isGrid = gridWidth - reachCols * colw >= need - TOL;
+        if (kr.right > lines[endCol] + TOL && isGrid) say(`the ${id} table ends at ${kr.right}, past column ${endCol} (${lines[endCol]})`);
         if (!isGrid) {
           if (Math.abs(kr.width - need) > TOL) say(`the ${id} table is ${kr.width}px wide where its columns cannot hold (the body's ${bodyCols} columns are ${gridWidth}px, its least is ${need}px): it should be ${need}px and scroll in its body`);
           if (!(body.scrollWidth > body.clientWidth + TOL)) say(`the ${id} table is ${kr.width}px in a body of ${gridWidth}px and its body does not scroll`);
           n++; seen++;
           continue;
         }
-        if (Math.abs(kr.left - lines[b]) > TOL || Math.abs(kr.right - lines[cols]) > TOL) say(`the ${id} table runs ${kr.left}..${kr.right}, not column line ${b + 1}..${cols + 1} (${lines[b]}..${lines[cols]})`);
+        if (Math.abs(kr.left - lines[b]) > TOL || Math.abs(kr.right - lines[endCol]) > TOL) say(`the ${id} table runs ${kr.left}..${kr.right}, not column line ${b + 1}..${endCol + 1} (${lines[b]}..${lines[endCol]})`);
         n++;
         for (const row of tb.querySelectorAll(':scope > thead > tr, :scope > tbody > tr')) {
           let c = 0;
@@ -1272,6 +1276,66 @@ async function siteWiring({ open, base, name, check }) {
     if (!after.focus || after.checked === opened.checked) bad.push(`Tab then Space in the preview: focus ${after.focus ? 'on' : 'not on'} its ui-switch, checked ${opened.checked} then ${after.checked}`);
     await done(o, bad);
     check(!bad.length, `${name}: site: a Home row's preview opens when its link is focused, Tab enters it and Space toggles the ui-switch inside`, `${bad.join(' | ')}. The row's template is written by previewHtml in site/pages.mjs; the preview is block-index's`);
+  });
+
+  // f2. L-004: where the page is wide enough the index leaves whole columns free at its end and a row's preview opens there when the pointer rests on the row; narrower, hover opens nothing, focus opens the preview in flow under its row, Escape closes it and Down replaces it
+  await line('row previews beside the row', async () => {
+    const o = await fresh('', { host: true }); const bad = [];
+    const rowsOf = (scope) => o.page.evaluate((sc) => [...document.querySelectorAll(`${sc} block-index tbody > tr`)].filter((tr) => !tr.hidden && tr.querySelector(':scope > td a[href]') && tr.getClientRects().length).map((tr) => { const r = tr.getBoundingClientRect(); return { href: tr.querySelector('a[href]').getAttribute('href'), top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }), scope);
+    const shown = (scope) => o.page.evaluate((sc) => { const pv = [...document.querySelectorAll(`${sc} block-index .preview`)].find((p) => p.getClientRects().length && (!p.hasAttribute('popover') || p.matches(':popover-open'))); const sheet = document.querySelector('#page article.sheet')?.getBoundingClientRect(); if (!pv) return null; const r = pv.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, sheetLeft: sheet?.left, sheetRight: sheet?.right, popover: pv.hasAttribute('popover') }; }, scope);
+    const rest = async (selector) => { // a trusted mouse: from far away onto the row's text, two moves, then still
+      const box = await o.page.evaluate((s) => { const a = document.querySelector(s); a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; }, selector);
+      await o.page.mouse.move(2, 2); await o.page.mouse.move(box.x - 2, box.y); await o.page.mouse.move(box.x, box.y); await o.page.waitForTimeout(500); await settle(o.page);
+    };
+    const pick = (scope) => o.page.evaluate((sc) => { const as = [...document.querySelectorAll(`${sc} block-index tbody > tr`)].filter((tr) => !tr.hidden && tr.querySelector(':scope > td template[data-part="preview"]') && tr.getClientRects().length).map((tr) => tr.querySelector('a[href]').getAttribute('href')); return [as[0], as[Math.floor(as.length / 2)], as[as.length - 1]]; }, scope);
+    const wide = async (scope, path, width, columns) => {
+      const hrefs = await pick(scope);
+      for (const href of hrefs) {
+        const sel = `${scope} block-index a[href="${href}"]`;
+        await o.page.mouse.move(2, 2); await settle(o.page);
+        await rest(sel);
+        const pv = await shown(scope), rows = await rowsOf(scope), at = `${scope === '#page' ? path : 'the modal'} at ${width}px, ${href}`;
+        if (!pv) { bad.push(`${at}: resting the mouse on the row opened no preview`); continue; }
+        const hit = rows.filter((r) => pv.left < r.right - 0.5 && pv.right > r.left + 0.5 && pv.top < r.bottom - 0.5 && pv.bottom > r.top + 0.5);
+        if (hit.length) bad.push(`${at}: the preview covers ${hit.length} row(s), from ${hit[0].href}`);
+        const row = rows.find((r) => r.href === href);
+        if (row && Math.abs(pv.top - row.top) > 1 && !(pv.bottom <= row.bottom + 1 && pv.bottom >= row.bottom - 1)) bad.push(`${at}: the preview's top is ${Math.round(pv.top)}, its row's ${Math.round(row.top)}`);
+        if (columns === 12) { const colw = (pv.sheetRight - pv.sheetLeft) / 12, k = (pv.left - pv.sheetLeft) / colw; if (Math.abs(k - Math.round(k)) * colw > 1 / 16) bad.push(`${at}: the preview starts at ${pv.left}, not on a column line (column ${k.toFixed(3)})`); if (pv.right > pv.sheetRight + 1 / 16) bad.push(`${at}: the preview ends at ${pv.right}, past the sheet's twelfth column (${pv.sheetRight})`); }
+        else { const t = await o.page.evaluate((sc) => { const r = document.querySelector(`${sc} block-index table`).getBoundingClientRect(); return { right: r.right }; }, scope); if (Math.abs(pv.left - t.right) > 1 / 16) bad.push(`${at}: the preview starts at ${pv.left}, the index ends at ${t.right}`); }
+      }
+    };
+    for (const width of [1280, 1600, 2000]) {
+      await o.page.setViewportSize({ width, height: 900 });
+      for (const path of ['/', '/components']) { await o.page.evaluate((p) => { location.hash = `#${p}`; }, path); await settle(o.page); await wide('#page', path, width, 12); }
+      await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page);
+      await wide('dialog.site-everything', '', width, 10);
+      await o.page.keyboard.press('Escape'); await settle(o.page); await o.page.evaluate(() => { const d = document.querySelector('dialog.site-everything'); if (d.open) d.close(); }); await settle(o.page);
+    }
+    for (const width of [768, 380]) {
+      await o.page.setViewportSize({ width, height: 900 });
+      await o.page.evaluate(() => { location.hash = '#/components'; }); await settle(o.page);
+      const [first, mid] = await pick('#page');
+      await rest(`#page block-index a[href="${mid}"]`);
+      const hov = await shown('#page');
+      if (hov) bad.push(`at ${width}px resting the mouse on a row opened a preview`);
+      await o.page.focus(`#page block-index a[href="${first}"]`); await settle(o.page);
+      const pv = await shown('#page'), rows = await rowsOf('#page');
+      if (!pv) bad.push(`at ${width}px focus on a row opened no preview`);
+      else {
+        const hit = rows.filter((r) => pv.left < r.right - 0.5 && pv.right > r.left + 0.5 && pv.top < r.bottom - 0.5 && pv.bottom > r.top + 0.5);
+        if (hit.length) bad.push(`at ${width}px the preview covers ${hit.length} row(s), from ${hit[0].href}`);
+        const row = rows.find((r) => r.href === first);
+        if (row && pv.top < row.bottom - 1) bad.push(`at ${width}px the preview starts at ${Math.round(pv.top)}, above its row's end ${Math.round(row.bottom)}`);
+      }
+      await o.page.keyboard.press('ArrowDown'); await settle(o.page);
+      const next = await o.page.evaluate(() => ({ focus: document.activeElement?.getAttribute('href'), row: document.querySelector('#page block-index')?.previewRow?.querySelector('a[href]')?.getAttribute('href') }));
+      if (!next.focus || next.focus === first || next.row !== next.focus) bad.push(`at ${width}px ArrowDown focused ${next.focus} and the preview is of ${next.row}`);
+      await o.page.keyboard.press('Escape'); await settle(o.page);
+      const esc = await o.page.evaluate(() => ({ open: !!document.querySelector('#page block-index')?.previewRow, focus: document.activeElement?.getAttribute('href') }));
+      if (esc.open || esc.focus !== next.focus) bad.push(`at ${width}px Escape: preview ${esc.open ? 'open' : 'closed'}, focus on ${esc.focus}; expected closed and focus kept on ${next.focus}`);
+    }
+    await done(o, bad);
+    check(!bad.length, `${name}: site: at 1280, 1600 and 2000px a mouse resting on a row (the first, a middle and the last of Home, Components and the modal) opens its preview, whose box covers no row, is top-aligned with its row and starts on a column line inside the twelve; at 768 and 380px hover opens nothing, focus opens it in flow below its row, Down replaces it and Escape closes it with focus kept`, `${bad.slice(0, 8).join(' | ')}${bad.length > 8 ? ` | and ${bad.length - 8} more` : ''}. The field is block-index's (kit/blocks/index), the sheet's table width reads its reach (kit/recipes/sheet)`);
   });
 
   // g. Tune: the jig opens in the dialog's iframe, from its srcdoc, with an empty change set
