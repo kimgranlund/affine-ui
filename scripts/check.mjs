@@ -1785,14 +1785,18 @@ const bounded = async (work, ms) => {
   try { return await Promise.race([work.then(() => undefined, (error) => ({ error })), new Promise((r) => { timer = setTimeout(() => r(TIMED_OUT), ms); })]); }
   finally { clearTimeout(timer); work.catch(() => {}); }
 };
-/** Trusted input for a test page: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {down|move|up|click: [x, y]}, {release: true}.
- *  A test that fails between a down and its up leaves the button pressed (WebKit then fails the next pointer test too): the step {release: true} lets up a button still held, and the suite sends it before each test. */
+/** Trusted input for a test page: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {keydown|keyup: key}, {down|move|up|click: [x, y]}, {release: true}.
+ *  {keydown} holds a key (a Playwright key name: 'Shift', 'Space') until its {keyup}. A test that fails between a down and its up leaves the button or the key pressed (WebKit then fails the next pointer test too):
+ *  the step {release: true} lets up the button and every key still held, and the suite sends it before each test. */
 const exposeDrive = async (page) => {
   let held = false;
+  const keys = new Set();
   await page.exposeFunction('drive', async (steps) => {
     for (const s of steps) {
-      if ('release' in s) { if (held) { held = false; await page.mouse.up(); } continue; }
-      if ('type' in s) await page.keyboard.type(s.type);
+      if ('release' in s) { if (held) { held = false; await page.mouse.up(); } for (const k of [...keys].reverse()) { keys.delete(k); await page.keyboard.up(k); } continue; }
+      if ('keydown' in s) { await page.keyboard.down(s.keydown); keys.add(s.keydown); }
+      else if ('keyup' in s) { await page.keyboard.up(s.keyup); keys.delete(s.keyup); }
+      else if ('type' in s) await page.keyboard.type(s.type);
       else if ('press' in s) await page.keyboard.press(s.press);
       else if ('down' in s) { await page.mouse.move(...s.down); await page.mouse.down(); held = true; }
       else if ('move' in s) await page.mouse.move(...s.move);
@@ -1858,8 +1862,8 @@ if (!process.argv.includes('--static')) {
     let page = await context.newPage();
     let errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    // Trusted input for the suite: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {down|move|up|click: [x, y]}, {release: true}.
-    // A test that fails between a down and its up leaves the button pressed (WebKit then fails the next pointer test too): the step {release: true} lets up a button still held, and the suite sends it before each test.
+    // Trusted input for the suite: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {keydown|keyup: key}, {down|move|up|click: [x, y]}, {release: true}.
+    // A test that fails between a down and its up leaves the button or a key pressed (WebKit then fails the next pointer test too): the step {release: true} lets up the button and every held key, and the suite sends it before each test.
     await page.exposeFunction('fontsAsked', () => fontsAsked.slice());
     await exposeDrive(page);
     // The suite has a hard bound (SUITE_BOUND_MS, scripts/CLAUDE.md). A page that hangs never answers Playwright, so the bound is a timer on this side: when it fires the engine fails, its browser is closed and the next engine runs.

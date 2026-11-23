@@ -42,3 +42,24 @@ await test('harness: trusted keys and pointer reach the page', async () => {
   const refused = await drive([{ wiggle: 1 }]).then(() => 'resolved', (e) => String(e.message ?? e));
   eq(refused.includes('drive: unknown step'), true, 'an unknown step is refused: ' + refused);
 });
+
+await test('harness: a key held with keydown stays down until its keyup, and release lets every held key up', async () => {
+  const el = await mount('<div><span id="t" contenteditable="plaintext-only" tabindex="0"></span></div>');
+  const t = el.querySelector('#t');
+  const ups = [];
+  // {type} sends text and ignores a held modifier (Playwright's rule); a {press} of the key reads it.
+  t.addEventListener('keyup', (e) => ups.push([e.key, e.isTrusted]));
+  t.focus();
+  await drive([{ press: 'KeyA' }]);
+  eq(t.textContent, 'a', 'with no key held, a reads a');
+  await drive([{ keydown: 'Shift' }, { press: 'KeyA' }]);
+  eq(t.textContent, 'aA', 'with Shift held, a reads A');
+  await drive([{ keyup: 'Shift' }, { press: 'KeyA' }]);
+  eq([t.textContent, ups.filter((u) => u[0] === 'Shift')], ['aAa', [['Shift', true]]], 'after its keyup, a reads a again');
+  // A test that ends with a key down: release, which the suite sends before each test, lets it up.
+  ups.length = 0;
+  await drive([{ keydown: 'Shift' }, { release: true }, { press: 'KeyA' }]);
+  eq([t.textContent, ups.filter((u) => u[0] === 'Shift')], ['aAaa', [['Shift', true]]], 'release lets the held Shift up');
+  await drive([{ keydown: 'Shift' }, { keyup: 'Shift' }, { release: true }]);
+  eq(ups.filter((u) => u[0] === 'Shift').length, 2, 'release lets up nothing that is already up');
+});
