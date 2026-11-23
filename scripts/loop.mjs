@@ -98,12 +98,14 @@ if (cmd === 'start') {
       git(['add', '--', 'kit/test/suite.js'], lane); bad.splice(bad.indexOf('kit/test/suite.js'), 1);
       if (!bad.length) { const k0 = git(['commit', '-m', msg.replace('\n\n', ' (both sides of the test list kept)\n\n')], lane); if (k0.status) die(k0.stdout + k0.stderr); console.log('synced; kit/test/suite.js: both sides kept'); process.exit(0); }
     }
-    // kit/test/index.html is a list of stylesheet links every component lane appends to: keep both sides' lines, each once.
-    if (bad.includes('kit/test/index.html')) {
-      const f = join(lane, 'kit/test/index.html');
+    // kit/test/index.html (stylesheet links) and kit/test/cases.js (a state row per component) are lists every component lane appends to: keep both sides' lines, each once.
+    for (const listFile of ['kit/test/index.html', 'kit/test/cases.js']) if (bad.includes(listFile)) {
+      const f = join(lane, listFile);
       writeFileSync(f, readFileSync(f, 'utf8').replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*\n/gm, (_, ours, theirs) => theirs + ours.split('\n').filter((l) => l.trim() && !theirs.split('\n').includes(l)).map((l) => l + '\n').join('')));
-      git(['add', '--', 'kit/test/index.html'], lane); bad.splice(bad.indexOf('kit/test/index.html'), 1);
-      if (!bad.length) { const k1 = git(['commit', '-m', msg.replace('\n\n', ' (both sides of the test page\'s links kept)\n\n')], lane); if (k1.status) die(k1.stdout + k1.stderr); console.log('synced; kit/test/index.html: both sides kept'); process.exit(0); }
+      git(['add', '--', listFile], lane); bad.splice(bad.indexOf(listFile), 1);
+    }
+    {
+      if (!bad.length && git(['diff', '--cached', '--quiet'], lane).status) { const k1 = git(['commit', '-m', msg.replace('\n\n', ' (both sides of the test lists kept)\n\n')], lane); if (k1.status) die(k1.stdout + k1.stderr); console.log('synced; the test lists: both sides kept'); process.exit(0); }
     }
     const generated = (f) => /^(demo\/dist\/|jig\/dist\/|site\/dist\/|tokens\/tokens\.[a-z]+\.css$|kit\/catalog\.)/.test(f);
     if (!bad.every(generated)) die(`conflicts to settle by hand in ${lane}: ${bad.join(', ') || m.stderr}`);
