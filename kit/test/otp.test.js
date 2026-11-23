@@ -37,7 +37,8 @@ await test('ui-otp: geometry at 10, 14 and 22px: each slot is H square, M apart;
       near(ch.left + ch.width / 2, r.left + r.width / 2, `${F}px: character ${i} is centred in its slot`, 0.5);
     });
     const part = textOf(el).getBoundingClientRect();
-    near(part.width, b.width, `${F}px: the text lies over every slot`);
+    near(part.left, b.left, `${F}px: the text starts at the first slot`);
+    eq([part.width >= b.width + M, part.width <= b.width + H], [true, true], `${F}px: the text lies over every slot and is wider by less than a slot (the caret's room past the last one)`);
     near(part.height, H, `${F}px: and is as tall`);
   }
 });
@@ -163,4 +164,56 @@ await test('ui-otp: the user-invalid border reaches every slot after a failed su
   await settled();
   eq(el.matches(':state(user-invalid)'), true, 'told');
   eq(cellsOf(el).every((c) => getComputedStyle(c).borderTopColor !== was), true, 'every slot changed its border colour');
+});
+
+const paste = (el, text) => { const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'clipboardData', { value: { getData: (type) => (type === 'text/plain' ? text : '') } }); return !el.dispatchEvent(e); };
+
+await test('ui-otp: full, with focus in the text, the text never scrolls and each character stays in its slot: at 10, 14 and 22px, after typing, ArrowLeft and a click', async () => {
+  for (const F of [10, 14, 22]) {
+    const root = await mount(`<div class="scope" style="font-size:${F}px"><ui-otp aria-label="Code" name="c" length="6"></ui-otp></div>`);
+    const el = root.firstElementChild, part = textOf(el);
+    const steady = async (when) => {
+      const cells = cellsOf(el);
+      // WebKit reports scrollWidth in whole pixels, a fraction up: a pixel of slack is that rounding; the old overflow was 15 to 18.
+      eq([part.scrollLeft, part.scrollWidth - part.clientWidth <= 1], [0, true], `${F}px, ${when}: the text has not scrolled and nothing overflows it`);
+      eq(el.value, '123456', `${F}px, ${when}: still full`);
+      cells.forEach((c, i) => {
+        const r = c.getBoundingClientRect(), ch = charBox(el, i);
+        near(ch.left + ch.width / 2, r.left + r.width / 2, `${F}px, ${when}: character ${i} is centred in slot ${i}`, 1);
+      });
+    };
+    await typed(el, '123456');
+    await steady('typed');
+    await keys('ArrowLeft');
+    await steady('after ArrowLeft');
+    await drive([{ click: mid(cellsOf(el)[2]) }]);
+    await wait(60);
+    await steady('after a click on a slot');
+    await drive([{ click: mid(cellsOf(el)[5]) }]);
+    await wait(60);
+    await steady('after a click on the last slot');
+    const caret = document.createRange();
+    caret.setStart(part.firstChild, 6); caret.collapse(true);
+    const end = caret.getBoundingClientRect().right, box = part.getBoundingClientRect();
+    eq(end <= box.right + 0.01, true, `${F}px: the caret at the end is inside the text part`);
+  }
+});
+
+await test('ui-otp: a real paste drops white space before it is cut to length: "12\\n34" is 1234, "123 456" is a complete code, and more than length is cut', async () => {
+  const f = await form(`<ui-otp aria-label="Code" name="c" length="6"></ui-otp>`);
+  const el = f.firstElementChild, seen = [];
+  el.addEventListener('beforechange', (e) => seen.push([e.detail.value, e.detail.reason]));
+  el.focus();
+  eq(paste(textOf(el), '12\n34'), true, 'the paste is taken');
+  await settled();
+  eq([el.value, shownText(el), seen], ['1234', '1|2|3|4||', [['1234', 'input-change']]], 'a line break is not a character: one beforechange, the value 1234');
+  textOf(el).focus();
+  getSelection().selectAllChildren(textOf(el));
+  paste(textOf(el), '123 456');
+  await settled();
+  eq([el.value, el.matches(':state(complete)'), el.checkValidity()], ['123456', true, true], '"123 456" into six slots: complete and valid, no digit lost');
+  getSelection().selectAllChildren(textOf(el));
+  paste(textOf(el), ' 1 2\t3\r\n4 5 6 7 8 ');
+  await settled();
+  eq(el.value, '123456', 'white space everywhere, then cut to length');
 });

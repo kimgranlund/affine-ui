@@ -239,7 +239,7 @@ await test('ui-calendar: Enter, Space and a click choose a day through beforecha
   eq([el.value, chosen(el), seen.map((s) => s[0])], ['2026-11-24', ['2026-11-24'], ['beforechange']], 'a refusal leaves the chosen day');
 });
 
-await test('ui-calendar: a held Enter in a form chooses once and submits nothing', async () => {
+await test('ui-calendar: a held Enter on a day chooses it once: the repeats choose nothing', async () => {
   const f = await form(`<div lang="en">${cal()}<input name="n" value="x"></div>`);
   const el = f.querySelector('ui-calendar'), submits = [], heard = [];
   f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(1); });
@@ -249,7 +249,7 @@ await test('ui-calendar: a held Enter in a form chooses once and submits nothing
   await keys('ArrowRight');
   await drive([{ keydown: 'Enter' }, { keydown: 'Enter' }, { keydown: 'Enter' }, { keyup: 'Enter' }]);
   await wait(50);
-  eq([heard, el.value, submits], [[false, 'change', true, true], '2026-11-19', []].map((x) => x), 'three keydowns, the later two repeats: one change, no submit');
+  eq([heard, el.value, submits], [[false, 'change', true, true], '2026-11-19', []].map((x) => x), 'three keydowns, the later two repeats: one change');
 });
 
 await test('ui-calendar: setValue and clear are actions (reason imperative); disabled, they do nothing; a write and a reset fire nothing', async () => {
@@ -264,4 +264,58 @@ await test('ui-calendar: setValue and clear are actions (reason imperative); dis
   el.disabled = true;
   seen.length = 0;
   eq([el.setValue('2026-11-01'), el.clear(), seen], [false, false, []], 'disabled: no action works');
+});
+
+await test('ui-calendar: the names and the title are Gregorian whatever the language\'s own calendar: fa, ar-SA and th label the 18th of a month of 2026', async () => {
+  for (const lang of ['fa', 'ar-SA', 'th', 'en']) {
+    const el = (await mount(wrap(' value="2026-11-18"', lang))).firstElementChild;
+    const fmt = (o) => new Intl.DateTimeFormat(lang, { ...o, calendar: 'gregory', timeZone: 'UTC' });
+    const at = new Date(Date.UTC(2026, 10, 18)), num = new Intl.NumberFormat(lang, { useGrouping: false });
+    const label = day(el, '2026-11-18').getAttribute('aria-label'), title = el.querySelector('[data-part="title"]').textContent;
+    eq([label, title], [fmt({ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(at), fmt({ month: 'long', year: 'numeric' }).format(at)], `${lang}: label and title are the Gregorian ones`);
+    const parts = fmt({ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).formatToParts(at);
+    const want = (type) => parts.find((p) => p.type === type).value;
+    eq([want('day'), want('year')], [num.format(18), num.format(2026)], `${lang}: the expectation itself names the 18th of 2026`);
+    eq([label.includes(want('day')), label.includes(want('year')), title.includes(want('year')), day(el, '2026-11-18').textContent], [true, true, true, num.format(18)], `${lang}: the label holds the 18th and 2026, the title 2026, the cell its numeral`);
+  }
+});
+
+await test('ui-calendar: no key walks out of 0001-01-01 to 9999-12-31', async () => {
+  const last = (await mount(wrap(' value="9999-12-31"'))).firstElementChild;
+  last.focus();
+  const nextBtn = last.querySelector('[data-part="next"]');
+  eq([here(), nextBtn.getAttribute('aria-disabled')], ['9999-12-31', 'true'], 'at the last day, next is disabled');
+  for (const k of ['ArrowRight', 'ArrowDown', 'End', 'PageDown', 'Shift+PageDown']) { await keys(k); eq([k, here()], [k, '9999-12-31'], `${k} at the last day stays`); }
+  eq(days(last).every((c) => !/^\d{5}/.test(c.dataset.date ?? '')), true, 'no cell is dated past 9999');
+  await keys('ArrowLeft');
+  eq(here(), '9999-12-30', 'and a move inside still works');
+  await drive([{ click: mid(nextBtn) }]);
+  eq(last.querySelector('[data-part="title"]').textContent.includes('9999'), true, 'a click on the disabled next does nothing');
+  const first = (await mount(wrap(' value="0001-01-01"'))).firstElementChild;
+  first.focus();
+  eq([here(), first.querySelector('[data-part="prev"]').getAttribute('aria-disabled')], ['0001-01-01', 'true'], 'at the first day, previous is disabled');
+  for (const k of ['ArrowLeft', 'ArrowUp', 'Home', 'PageUp', 'Shift+PageUp']) { await keys(k); eq([k, here()], [k, '0001-01-01'], `${k} at the first day stays`); }
+  eq([...first.querySelectorAll('[data-date]')].every((c) => /^\d{4}-\d{2}-\d{2}$/.test(c.dataset.date)), true, 'every date is well formed');
+  await keys('ArrowRight');
+  eq(here(), '0001-01-02', 'and a move inside still works');
+});
+
+await test('ui-calendar: reveal() brings the grid back to the value\'s month, with the tab stop on its day', async () => {
+  const el = (await mount(wrap(' value="2026-11-18"'))).firstElementChild;
+  el.focus();
+  await keys('PageDown');
+  eq([el.querySelector('[data-part="title"]').textContent, here()], ['December 2026', '2026-12-18'], 'moved a month on');
+  el.reveal();
+  await el.settled;
+  eq([el.querySelector('[data-part="title"]').textContent, stops(el).filter((x) => /^\d/.test(x))], ['November 2026', ['2026-11-18']], 'reveal: the value\'s month and its day');
+});
+
+await test('ui-calendar: Space on a day chooses it and does not scroll the page', async () => {
+  const root = await mount(`<div style="height: 4000px" lang="en">${cal()}</div>`);
+  const el = root.firstElementChild;
+  document.scrollingElement.scrollTop = 0;
+  el.focus();
+  await keys('ArrowRight', 'Space');
+  await wait(60);
+  eq([el.value, document.scrollingElement.scrollTop], ['2026-11-19', 0], 'chosen, and the page stayed where it was');
 });

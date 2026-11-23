@@ -20,6 +20,10 @@
  *   focus leaving        focus moving outside the open disclosure (its summary and panel), to another item of the nav too, or a press
  *                        outside it, closes it.
  *   a held Enter         on a native button summary repeats its click, which would open and close the panel; the repeats are cancelled.
+ *   a link followed   in a panel it closes that panel, and the panels around it (a disclosure nested in a panel is one level down).
+ *   inside the screen  an open panel is no wider than the viewport and is shifted inline, by what it would run over, to lie inside it (measured
+ *                      when it opens; a resize while it is open does not move it).
+ * One open at a time is per level: a disclosure nested in a panel is a sibling only of those in the same list, so opening it leaves its parent open.
  * There are no arrow keys (the APG makes them optional): Tab and Shift+Tab move through the links, Enter and Space press a summary.
  * A disclosure that is not drawn (hidden, display: none, visibility: hidden) is never the open one, and Escape never returns focus to it (it has no layer). aria-current="page" on a link is styled by
  * the stylesheet. Disclosures are found when they are used: items may arrive after connect and in any define order.
@@ -32,12 +36,34 @@ const drawn = (el) => !el.closest('[hidden]') && el.getClientRects().length > 0 
 /** The open disclosures that are drawn, in document order. @param {ParentNode} root @returns {HTMLElement[]} */
 const openOnes = (root) => /** @type {HTMLElement[]} */ ([...root.querySelectorAll('ui-disclosure[open]')]).filter(drawn);
 
+/** The disclosure whose panel a disclosure is in, or null for one of the bar: disclosures of one level are siblings, and one of them is open at a time. @param {Element} d */
+const levelOf = (d) => d.parentElement?.closest('ui-disclosure') ?? null;
+
+/** Keeps a panel inside the viewport: no wider than it, shifted inline by what it would run over. Measured here, since CSS does not know where its item is. @param {HTMLElement} panel */
+const fit = (panel) => {
+  const root = panel.ownerDocument.documentElement, width = root.clientWidth;
+  panel.style.maxInlineSize = `${width}px`;
+  panel.style.translate = '';
+  const box = panel.getBoundingClientRect();
+  const shift = box.left < 0 ? -box.left : box.right > width ? width - box.right : 0;
+  if (shift) panel.style.translate = `${shift}px`;
+};
+
 export class BlockNavMenu extends UIElement {
   static role = 'navigation';
 
-  /** Closes every open disclosure but `keep` by removing its `open` attribute: this works on one not upgraded yet and fires nothing. @param {Element | null} keep */
+  /** Closes the other open disclosures of `keep`'s level by removing their `open` attribute: this works on one not upgraded yet and fires nothing. @param {Element} keep */
   #closeOthers(keep) {
-    for (const d of openOnes(this)) if (d !== keep) d.removeAttribute('open');
+    const level = levelOf(keep);
+    for (const d of openOnes(this)) if (d !== keep && levelOf(d) === level) d.removeAttribute('open');
+  }
+
+  /** At most one open disclosure in each level: `prefer` stays where it is one of them, else the first. @param {Element | null} prefer */
+  #oneEach(prefer) {
+    /** @type {Map<Element | null, HTMLElement[]>} */
+    const levels = new Map();
+    for (const d of openOnes(this)) { const k = levelOf(d); levels.set(k, [...levels.get(k) ?? [], d]); }
+    for (const open of levels.values()) if (open.length > 1) this.#closeOthers(prefer && open.includes(/** @type {HTMLElement} */ (prefer)) ? prefer : open[0]);
   }
 
   connected() {
@@ -49,6 +75,7 @@ export class BlockNavMenu extends UIElement {
       for (const d of open) {
         const panel = /** @type {HTMLElement | null} */ (d.querySelector(':scope > [data-part="panel"]'));
         if (!panel || layers.has(d)) continue;
+        /** @type {any} */ (d).settled?.then(() => { if (d.hasAttribute('open')) fit(panel); });
         layers.set(d, dismissable(panel, { anchor: d, onDismiss: (reason) => {
           layers.delete(d);
           const summary = /** @type {HTMLElement | null} */ (d.querySelector('[data-part="summary"]'));
@@ -66,6 +93,12 @@ export class BlockNavMenu extends UIElement {
       const d = /** @type {Element} */ (event.target);
       if (d.localName === 'ui-disclosure' && d.hasAttribute('open') && drawn(d)) this.#closeOthers(d);
     }, { capture: true });
+
+    // A link followed from a panel closes the panels it is in (the page it opens is not under them).
+    this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      for (let d = link?.closest('ui-disclosure') ?? null; d; d = levelOf(d)) d.removeAttribute('open');
+    });
 
     // A held Enter on a native button summary repeats its click: it would open and close the panel over and over.
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
@@ -86,15 +119,13 @@ export class BlockNavMenu extends UIElement {
             if (added.length) opened = added[added.length - 1];
           }
         }
-        const open = openOnes(this);
-        if (open.length > 1) this.#closeOthers(opened ?? open[0]);
+        this.#oneEach(opened);
         reconcile();
       });
       observer.observe(this, { childList: true, attributes: true, subtree: true, attributeFilter: ['open', 'hidden', 'class', 'style'] });
       return () => { observer.disconnect(); for (const off of layers.values()) off(); layers.clear(); };
     });
-    const first = openOnes(this);
-    if (first.length > 1) this.#closeOthers(first[0]);
+    this.#oneEach(null);
     reconcile();
   }
 }

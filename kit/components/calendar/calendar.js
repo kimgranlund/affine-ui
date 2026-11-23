@@ -11,9 +11,10 @@
  * Props. value: an ISO date, yyyy-mm-dd, or '' (a property and the attribute; a write fires nothing). min, max: ISO dates, '' for none (a
  * day outside them is aria-disabled, and no key, click or action chooses it). week-start: the first column's weekday, 0 Sunday to 6
  * Saturday, default 1 (Monday); anything else reads as 1. disabled. A text that is not a real date (2026-02-30, 2026-2-3, x) is no
- * selection: nothing is selected, and the month shown is today's. A value outside min and max is shown selected and disabled.
+ * selection: nothing is selected, and the month shown is today's. A value outside min and max is kept; it shows chosen and disabled only when its month is the one shown (the grid stays inside the limits).
  * Names and numerals come from Intl in the language of the nearest [lang] above, else the document's, else the browser's; a tag Intl does
- * not know reads as the browser's. The two controls are named in English ("Previous month", "Next month"): the kit has no catalogue of words.
+ * not know reads as the browser's. The calendar is always the Gregorian one (calendar: 'gregory'), whatever the language's own: the grid is Gregorian, so a title or a label in
+ * another calendar would name another day. The numbering system is the language's. The two controls are named in English ("Previous month", "Next month"): the kit has no catalogue of words.
  *
  * Focus. One tab stop in the grid: the day that holds `focus` (the selected day, else today, else the first day of the month; clamped into
  * min and max); the two month controls are tab stops of their own, so Tab visits three. focus() puts focus on that day, and a click
@@ -25,7 +26,7 @@
  *   Page Down, Page Up   the same day of the next and previous month (the 31st of January goes to the last day of February);
  *                 with Shift the next and previous year (the 29th of February goes to the 28th).
  *   Enter, Space  choose the day: value changes. Disabled, or outside min and max, nothing.
- * A move that would land outside min and max stops at the nearest allowed day. The month changes with the focus, and focus stays on a day
+ * A move that would land outside min and max, or outside 0001-01-01 to 9999-12-31, stops at the nearest allowed day. The month changes with the focus, and focus stays on a day
  * of the grid: the cells are not replaced, the one that now holds the date is focused in the same task. The month controls move the
  * view a month with the focus on the same day of it, and focus stays on the control. They are disabled when no allowed day lies in that
  * month. Under direction rtl the previous control is on the right.
@@ -67,6 +68,8 @@ export const parseISO = (text) => {
   const n = toDays(y, mo, d), back = fromDays(n);
   return back[0] === y && back[1] === mo && back[2] === d ? n : null;
 };
+/** The first and last day the element knows: 0001-01-01 and 9999-12-31, the range parseISO reads and the four-digit year of an ISO date holds. */
+const FIRST = toDays(1, 1, 1), LAST = toDays(9999, 12, 31);
 /** @param {number} n */
 export const isoOf = (n) => { const [y, m, d] = fromDays(n); return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
 /** @param {number} y @param {number} m 1 to 12 */
@@ -114,15 +117,15 @@ export class UICalendar extends UIElement {
 
   /** The week-start, as 0 to 6. */
   get #start() { const w = /** @type {any} */ (this).weekStart; return Number.isInteger(w) && w >= 0 && w <= 6 ? w : 1; }
-  /** The smallest allowed day number, or null. */
-  get #lo() { return parseISO(/** @type {any} */ (this).min); }
-  /** The largest allowed day number, or null. */
-  get #hi() { return parseISO(/** @type {any} */ (this).max); }
+  /** The smallest allowed day number: min, but never before 0001-01-01. */
+  get #lo() { const n = parseISO(/** @type {any} */ (this).min); return n === null ? FIRST : Math.max(n, FIRST); }
+  /** The largest allowed day number: max, but never after 9999-12-31. */
+  get #hi() { const n = parseISO(/** @type {any} */ (this).max); return n === null ? LAST : Math.min(n, LAST); }
 
   /** Whether a day may be chosen: inside min and max. @param {number} n */
-  #allowed(n) { const lo = this.#lo, hi = this.#hi; return (lo === null || n >= lo) && (hi === null || n <= hi); }
+  #allowed(n) { return n >= this.#lo && n <= this.#hi; }
   /** @param {number} n */
-  #clamp(n) { const lo = this.#lo, hi = this.#hi; if (hi !== null && n > hi) n = hi; if (lo !== null && n < lo) n = lo; return n; }
+  #clamp(n) { const lo = this.#lo, hi = this.#hi; if (n > hi) n = hi; if (n < lo) n = lo; return n; }
 
   /** The first day shown, today when nothing is selected. @returns {number} */
   #fallback() {
@@ -150,7 +153,7 @@ export class UICalendar extends UIElement {
     if (!grid || !title || view === null) return;
     const lang = this.#lang(), start = this.#start, off = this.disabled;
     const [y, m] = fromDays(view);
-    const fmt = (/** @type {Intl.DateTimeFormatOptions} */ o) => new Intl.DateTimeFormat(lang, { ...o, timeZone: 'UTC' });
+    const fmt = (/** @type {Intl.DateTimeFormatOptions} */ o) => new Intl.DateTimeFormat(lang, { ...o, calendar: 'gregory', timeZone: 'UTC' });
     const number = new Intl.NumberFormat(lang, { useGrouping: false });
     const text = fmt({ month: 'long', year: 'numeric' }).format(utc(view));
     if (title.textContent !== text) title.textContent = text;
@@ -186,7 +189,7 @@ export class UICalendar extends UIElement {
     // The month controls: none while disabled, or when the month they lead to holds no allowed day.
     const lo = this.#lo, hi = this.#hi;
     const nextFirst = addMonths(view, 1) - (fromDays(addMonths(view, 1))[2] - 1);
-    const noPrev = off || (lo !== null && view <= lo), noNext = off || (hi !== null && nextFirst > hi);
+    const noPrev = off || view <= lo, noNext = off || nextFirst > hi;
     for (const [name, no] of /** @type {const} */ ([['prev', noPrev], ['next', noNext]])) {
       const el = this.ensurePart(name);
       if (!el) continue;
@@ -218,6 +221,9 @@ export class UICalendar extends UIElement {
     const cell = n === null ? null : this.#cellOf(n);
     if (cell) cell.focus(options);
   }
+
+  /** Brings the grid back to the value's month (else today's, clamped) with the tab stop on that day, wherever the person had moved it. A date picker calls it each time it opens. */
+  reveal() { untracked(() => this.#show(parseISO(/** @type {any} */ (this).value) ?? this.#fallback())); }
 
   /** @param {number} n @param {Event} [event] */
   #choose(n, event) {
@@ -291,7 +297,7 @@ export class UICalendar extends UIElement {
       const to = addMonths(focus, by);
       const lo = this.#lo, hi = this.#hi;
       const [ty, tm] = fromDays(to), first = toDays(ty, tm, 1), last = first + monthLength(ty, tm) - 1;
-      if ((lo !== null && last < lo) || (hi !== null && first > hi)) return;
+      if (last < lo || first > hi) return;
       this.#show(to);
     };
     this.use(() => press(prev, { disabled: () => this.disabled || prev.getAttribute('aria-disabled') === 'true' }));

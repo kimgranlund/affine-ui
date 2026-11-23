@@ -2,7 +2,7 @@
 
 Status: record.
 
-Lane `dates`, the lists-pickers family's last three (docs/loops/parity/plan.md, F4). Built in `.claude/worktrees/lane-dates`, uncommitted.
+Lane `dates`, the lists-pickers family's last three (docs/loops/parity/plan.md, F4). Built in `.claude/worktrees/lane-dates`; committed.
 
 ## Built
 

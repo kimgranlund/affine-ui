@@ -3,7 +3,9 @@
    and an indent of half a slot less half a character, the character at index i sits in slot i and the caret between slots.
    Source of this component's look. Contract: otp.manifest.ts. A page links this file, after text/text.css; see kit/CLAUDE.md.
    The text part's own rules are in ../text/text.css (this file comes after them, so its colour and box win). The text is as wide as a character
-   is in the element's own face (`ch`), which is how a slot's width and a character's are related. */
+   is in the element's own face (`ch`), which is how a slot's width and a character's are related. The part is wider than the slots by what the text
+   holds past the last slot: the indent less the last character's width, its trailing letter spacing, and a caret (a border width), so with every slot
+   filled the caret at the end is inside the part, nothing overflows it, and it never scrolls: the characters stay in their slots. */
 @layer kit {
   /* tokens */
   ui-otp {
@@ -31,7 +33,7 @@
     border: var(--_otp-border-width) solid var(--_otp-border-color); border-radius: var(--_otp-radius); background: var(--_otp-bg); }
   ui-otp > [data-part="cells"] > [data-part="cell"][data-placeholder]::before { content: attr(data-placeholder) / ""; color: var(--_otp-placeholder-fg); }
   ui-otp:focus-within > [data-part="cells"] > [data-part="cell"][data-active] { border-color: var(--_otp-active-border-color); }
-  ui-otp > [data-part="text"] { position: absolute; inset: 0; padding: 0; padding-inline-start: calc((var(--_otp-cell-size) - 1ch) / 2); overflow: hidden;
+  ui-otp > [data-part="text"] { position: absolute; inset: 0; inset-inline-end: calc(-1 * ((var(--_otp-cell-size) - 1ch) / 2 + var(--_otp-gap) + var(--_otp-border-width))); padding: 0; padding-inline-start: calc((var(--_otp-cell-size) - 1ch) / 2); overflow: hidden;
     line-height: var(--_otp-cell-size); letter-spacing: calc(var(--_otp-cell-size) + var(--_otp-gap) - 1ch); color: var(--_otp-text-color); caret-color: var(--_otp-fg); }
   ui-otp:state(empty) > [data-part="text"]::before { content: none; }
   ui-otp:focus-within { outline: var(--_otp-focus-ring); outline-offset: var(--_otp-focus-offset); }
