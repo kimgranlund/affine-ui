@@ -73,3 +73,9 @@ customElements.whenDefined('ui-button').then(() => requestAnimationFrame(measure
 
 const tier = document.querySelector('#tier');
 document.querySelector('#tier-pick').addEventListener('change', (e) => { tier.tier = e.target.value; });
+
+/* The scheme select: System follows the OS, Light and Dark force a scheme with data-theme on the root. */
+document.querySelector('#scheme').addEventListener('change', (e) => {
+  const mode = e.target.value;
+  if (mode === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', mode);
+});

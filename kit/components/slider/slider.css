@@ -10,11 +10,11 @@
     --_slider-thumb-width: var(--slider-thumb-width, var(--text-edge, 0.875em));
     --_slider-track-height: var(--slider-track-height, calc(var(--margin, 0.4375em) + var(--border, 1px)));
     --_slider-fill: var(--slider-fill, var(--color-ink, black));
-    --_slider-track-bg: var(--slider-track-bg, var(--color-track, lightgray));
+    --_slider-track-bg: var(--slider-track-bg, var(--color-track, gainsboro));
     --_slider-thumb-height: var(--slider-thumb-height, var(--slot, 1.5em));
     --_slider-thumb-radius: var(--slider-thumb-radius, var(--margin, 0.4375em));
     --_slider-thumb-bg: var(--slider-thumb-bg, var(--color-ink, black));
-    --_slider-focus-ring: var(--slider-focus-ring, var(--focus-ring, 2px solid teal));
+    --_slider-focus-ring: var(--slider-focus-ring, var(--focus-ring, 2px solid deepskyblue));
     --_slider-focus-radius: var(--slider-focus-radius, var(--control-radius, 0.625em));
     --_slider-focus-offset: var(--slider-focus-offset, 2px);
     --_slider-disabled-opacity: var(--slider-disabled-opacity, 0.45);

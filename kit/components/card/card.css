@@ -16,7 +16,7 @@
     --_card-actions-gap: var(--card-actions-gap, var(--row-gap, 0.875em));
     --_card-dialog-padding: var(--card-dialog-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
     --_card-dialog-radius: var(--card-dialog-radius, var(--dialog-radius, 1.5em));
-    --_card-dialog-border-color: var(--card-dialog-border-color, var(--color-edge, lightslategray));
+    --_card-dialog-border-color: var(--card-dialog-border-color, var(--color-edge, lightgray));
     --_card-heading-font-weight: var(--card-heading-font-weight, 600);
   }
   ui-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--_card-gap); min-width: 0;

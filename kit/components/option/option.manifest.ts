@@ -29,7 +29,7 @@ export default defineComponent({
     { name: "--option-padding-inline", default: "var(--margin, 0.4375em)" },
     { name: "--option-radius", default: "var(--nested-radius, 0.1875em)" },
     { name: "--option-fg", default: "var(--color-ink, black)" },
-    { name: "--option-active-bg", default: "var(--color-tint, gainsboro)" },
+    { name: "--option-active-bg", default: "var(--color-tint, paleturquoise)" },
     { name: "--option-disabled-fg", default: "var(--color-muted, dimgray)" },
     { name: "--option-selected-font-weight", default: "500" },
   ],

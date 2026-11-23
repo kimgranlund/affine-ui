@@ -7,20 +7,20 @@
     --_switch-gap: var(--switch-gap, var(--gutter, 0.4375em));
     --_switch-min-height: var(--switch-min-height, max(var(--slot, 1.5em), var(--_switch-track-height)));
     --_switch-radius: var(--switch-radius, var(--nested-radius, 0.1875em));
-    --_switch-focus-ring: var(--switch-focus-ring, var(--focus-ring, 2px solid teal));
+    --_switch-focus-ring: var(--switch-focus-ring, var(--focus-ring, 2px solid deepskyblue));
     --_switch-track-width: var(--switch-track-width, var(--switch-width, 2em));
     --_switch-track-height: var(--switch-track-height, var(--mark, 1.125em));
     --_switch-track-margin: var(--switch-track-margin, calc((var(--_switch-min-height) - var(--_switch-track-height)) / 2));
     --_switch-track-padding: var(--switch-track-padding, calc(2 * var(--border, 1px)));
     --_switch-track-radius: var(--switch-track-radius, calc(var(--_switch-track-height) / 2));
-    --_switch-track-bg: var(--switch-track-bg, var(--color-track, lightgray));
+    --_switch-track-bg: var(--switch-track-bg, var(--color-track, gainsboro));
     --_switch-duration: var(--switch-duration, var(--motion-duration, 0.12s));
     --_switch-easing: var(--switch-easing, var(--motion-easing, ease));
     --_switch-thumb-size: var(--switch-thumb-size, var(--switch-thumb, 0.875em));
     --_switch-thumb-bg: var(--switch-thumb-bg, var(--color-bench, white));
     --_switch-thumb-radius: var(--switch-thumb-radius, 50%);
     --_switch-checked-shift: var(--switch-checked-shift, calc(var(--_switch-track-width) - var(--_switch-thumb-size) - 2 * var(--_switch-track-padding)));
-    --_switch-checked-track-bg: var(--switch-checked-track-bg, var(--color-accent, teal));
+    --_switch-checked-track-bg: var(--switch-checked-track-bg, var(--color-accent, skyblue));
     --_switch-focus-offset: var(--switch-focus-offset, 2px);
     --_switch-disabled-opacity: var(--switch-disabled-opacity, 0.45);
   }

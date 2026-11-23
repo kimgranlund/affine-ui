@@ -9,7 +9,7 @@
     --_option-padding-inline: var(--option-padding-inline, var(--margin, 0.4375em));
     --_option-radius: var(--option-radius, var(--nested-radius, 0.1875em));
     --_option-fg: var(--option-fg, var(--color-ink, black));
-    --_option-active-bg: var(--option-active-bg, var(--color-tint, gainsboro));
+    --_option-active-bg: var(--option-active-bg, var(--color-tint, paleturquoise));
     --_option-disabled-fg: var(--option-disabled-fg, var(--color-muted, dimgray));
     --_option-selected-font-weight: var(--option-selected-font-weight, 500);
   }

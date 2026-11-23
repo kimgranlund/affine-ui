@@ -40,7 +40,7 @@ export default defineComponent({
     { name: "--card-actions-gap", default: "var(--row-gap, 0.875em)" },
     { name: "--card-dialog-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))", note: "At level dialog: the padding, the corner radius and the border colour." },
     { name: "--card-dialog-radius", default: "var(--dialog-radius, 1.5em)" },
-    { name: "--card-dialog-border-color", default: "var(--color-edge, lightslategray)" },
+    { name: "--card-dialog-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--card-heading-font-weight", default: "600" },
   ],
   a11y: { role: null, name: "None. Wrap it in a section or dialog when the page needs the landmark.", keys: [] },
