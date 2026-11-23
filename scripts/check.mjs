@@ -2265,7 +2265,7 @@ if (!process.argv.includes('--static')) {
     check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, --font-display must default to the body face, and --font-mono must be declared nowhere but tokens/fonts.css');
     const demoInputs = await inputsOf(page, cdp);
     const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));
-    const pinned = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@phosphor-icons\/core@\d+\.\d+\.\d+\/assets\/regular\/([a-z0-9-]+)\.svg$/;
+    const pinned = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@phosphor-icons\/core@\d+\.\d+\.\d+\/assets\/bold\/([a-z0-9-]+)-bold\.svg$/;
     const wanted = [...new Set(icons.map((i) => i.name))], got = iconsAsked.map((u) => pinned.exec(u)?.[1] ?? u);
     const iconProblems = [!wanted.length && 'the demo has no ui-icon', !same(got, wanted) && 'asked and on the page differ. ' + diff(got, wanted), icons.some((i) => !i.drawn) && 'not drawn: ' + icons.filter((i) => !i.drawn).map((i) => i.name).join(', ')].filter(Boolean);
     check(!iconProblems.length, `${name}: the demo loads each icon once, by name, from the pinned Phosphor source (${wanted.length} names)`, iconProblems.join(' | '));

@@ -17,11 +17,13 @@ const SVG = 'http://www.w3.org/2000/svg';
 /** Adds icons: a name and its path data on a 256 by 256 grid. Icons already on the page update. @param {Record<string, string>} icons */
 export const registerIcons = (icons) => { registry.value = { ...registry.peek(), ...icons }; };
 
-/** Phosphor's regular weight (MIT licence, phosphoricons.com), one svg file per icon, at a pinned version. */
-export const PHOSPHOR = 'https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/regular/';
+/** Phosphor's bold weight (MIT licence, phosphoricons.com), one svg file per icon named <name>-bold.svg, at a pinned version. */
+export const PHOSPHOR = 'https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/bold/';
+/** The default source: the bold file of a name. @param {string} name */
+const bold = (name) => `${PHOSPHOR}${name}-bold.svg`;
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** @type {string | ((name: string) => string) | null} */
-let source = PHOSPHOR;
+let source = bold;
 /** @type {Set<string>} Names already asked for: one request each, and a failed one is not retried. */
 const asked = new Set();
 
