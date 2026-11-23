@@ -36,14 +36,14 @@ export default defineBlock({
   tokens: [],
   colors: [],
   properties: [],
-  a11y: { role: null, name: "None: the panel is an aside the page names, the stage a main.", keys: ["Ctrl or Cmd Z, and with Shift, undo and redo a dial outside a text control"] },
+  a11y: { role: null, name: "None: the panel is an aside the page names, the stage a main.", keys: ["Ctrl or Cmd Z, and with Shift, undo and redo a dial, except while typing in a ui-input or ui-textarea; in a number box they undo the dial"] },
   example: "<block-jig sha256=\"…\" version=\"…\"><aside data-part=\"panel\" class=\"jig\" data-jig=\"system\">…</aside><main data-part=\"stage\" class=\"stage\"><div id=\"host\" data-jig-canvas></div></main><script type=\"application/json\" data-part=\"homes\">{}</script></block-jig>",
   notes: [
     "It sets window.jig = { changeSet, importSet } on connect; jig/CLAUDE.md states what they return.",
     "With no panel or no stage it does nothing: no icons registered, no window.jig, no listener.",
     "Its look is its page's: jig.css is display: contents, so the regions are the page's grid items; the palette, faces and panel CSS stay in jig/jig.src.html.",
     "It looks its parts up by id in the document, so a page holds one block-jig.",
-    "A reconnect starts again from the base, as a fresh load: the dials, the history, the change set, the view, the note and the label begin anew. The collapsed panel and the open tab are read back from localStorage and the hash.",
+    "A reconnect (the block out of the document for a task or longer, then back) starts again from the base: the dials, the history, the change set, the view, the note, the label and the Solve target begin anew. A typed Solve goal, the status line and the import box keep what they held. A remove and insert within one task is a move and restarts nothing. The collapsed panel and the open tab are read back from localStorage and the hash.",
     "It writes the panel's collapsed state on body (class jig-off) and in localStorage, and the open tab in location.hash, as the page did.",
   ],
 });
