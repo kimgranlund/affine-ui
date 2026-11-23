@@ -18,10 +18,11 @@
  * `expanded`, a change key: the keys of the open parents, space-separated, in row order. A row under a closed parent is
  * folded: the element marks it data-folded, which the stylesheet draws as display: none, and it is never focused. Whenever
  * rows are added, removed or hidden, or expanded changes, the element writes on every body row the author has not hidden:
- * aria-level, aria-setsize and aria-posinset (among the rows of the same parent, folded ones counted), and aria-expanded,
+ * aria-level, data-level (the level, at most 8: the stylesheet indents by it, so a row deeper than 8 keeps level 8's indent), aria-setsize and aria-posinset (among the rows of the same parent, folded ones counted), and aria-expanded,
  * "true" or "false", on a parent only (an author's aria-expanded is overwritten).
  * Keys, beside ui-grid's, on the first drawn cell of a body row:
- *   Right (Left under rtl)   a closed parent opens. Otherwise it is ui-grid's: the next cell.
+ *   Right (Left under rtl)   a closed parent opens. Otherwise it is ui-grid's: the next cell (also on a parent with an empty key).
+ *                            The direction is the cell's own (a dir on the table counts).
  *   Left (Right under rtl)   an open parent closes; any other row moves to its parent row's first cell; at level 1, nothing.
  * A pointer's click in the first cell's caret box (its ::before, at the start of its content) opens or closes a parent.
  * Each change of `expanded` goes through the change path (UIElement.proposeChange, ../../core/element.js): Right, Left and a
@@ -86,7 +87,8 @@ export class UITreegrid extends UIGrid {
   /** The parent row a key or row names. @param {string | HTMLTableRowElement} which */
   #row(which) {
     const t = this.#tree();
-    const r = typeof which === 'string' ? t.rows.find((x) => keyOf(x) === which) ?? t.rows.find((x) => (x.cells[0]?.textContent ?? '').trim() === which) : which;
+    const parent = (/** @type {HTMLTableRowElement} */ x) => t.info.get(x)?.parent;
+    const r = typeof which === 'string' ? t.rows.find((x) => parent(x) && keyOf(x) === which) ?? t.rows.find((x) => parent(x) && (x.cells[0]?.textContent ?? '').trim() === which) : which;
     return r && t.info.get(r)?.parent ? r : null;
   }
 
@@ -136,11 +138,11 @@ export class UITreegrid extends UIGrid {
       if (!cell || event.target !== cell) return;
       const row = /** @type {HTMLTableRowElement} */ (cell.parentElement), t = this.#tree(), info = t.info.get(row);
       if (!info || this.#firstCell(row) !== cell) return;
-      const rtl = getComputedStyle(this).direction === 'rtl', k = event.key;
+      const rtl = getComputedStyle(cell).direction === 'rtl', k = event.key;
       const opening = k === (rtl ? 'ArrowLeft' : 'ArrowRight'), closing = k === (rtl ? 'ArrowRight' : 'ArrowLeft');
-      const open = this.#open().has(keyOf(row));
-      if (opening && info.parent && !open) { event.preventDefault(); this.#set(row, true, 'press', event); }
-      else if (closing && info.parent && open) { event.preventDefault(); this.#set(row, false, 'press', event); }
+      const key = keyOf(row), open = this.#open().has(key), can = info.parent && key !== '';
+      if (opening && can && !open) { event.preventDefault(); this.#set(row, true, 'press', event); }
+      else if (closing && can && open) { event.preventDefault(); this.#set(row, false, 'press', event); }
       else if (closing) {
         event.preventDefault();
         if (info.up) this.#firstCell(info.up)?.focus();
@@ -169,6 +171,7 @@ export class UITreegrid extends UIGrid {
         const info = /** @type {{ level: number, up: HTMLTableRowElement | null, parent: boolean }} */ (t.info.get(r));
         const set = /** @type {HTMLTableRowElement[]} */ (siblings.get(info.up));
         if (!r.hasAttribute('aria-level')) r.setAttribute('aria-level', '1');
+        attr(r, 'data-level', String(Math.min(info.level, 8)));
         attr(r, 'aria-setsize', String(set.length));
         attr(r, 'aria-posinset', String(set.indexOf(r) + 1));
         attr(r, 'aria-expanded', info.parent ? String(open.has(keyOf(r))) : null);

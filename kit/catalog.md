@@ -1534,7 +1534,7 @@ Attributes:
 
 Inside:
 - unmarked, by author: One native <table>, drawn by a table recipe or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.
-- On everything inside: As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn.
+- On everything inside: As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), data-level (the level, at most 8, which the stylesheet indents by), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn.
 
 Events: `beforechange` Before `expanded` changes from a gesture or an action, with reason `press` (Right, Left, a click on a caret) or `imperative` (expand, collapse, toggle). Cancel it to refuse: the row stays as it was. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When a row opens or closes, from a person, an action or an agent. `change` As input.
 

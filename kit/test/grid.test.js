@@ -2,7 +2,10 @@
 // trusted, through drive(). Each assertion states the opposite first where there is one. The fixtures have three rows and three columns
 // at least and start from a middle cell, so a wrong path lands somewhere else. The table recipes' CSS is loaded here.
 import '../components/grid/grid.define.js';
-import { stage, eq, test, mount, drive } from './harness.js';
+import '../components/tabs/tabs.define.js';
+import '../components/tab/tab.define.js';
+import '../components/tab-panel/tab-panel.define.js';
+import { stage, eq, test, mount, drive, soon } from './harness.js';
 import { settled } from '../core/signals.js';
 
 for (const id of ['table', 'index']) {
@@ -238,4 +241,74 @@ await test('ui-grid: geometry at 10, 14 and 22px: the cells of table.table and t
       eq(getComputedStyle($('#b ui-grid')).display, 'block', `${cls} at ${f}px: the grid is a block around its table`);
     }
   }
+});
+
+const tabStops = () => [...stage.querySelectorAll('td, th')].filter((c) => c.tabIndex === 0);
+
+await test('ui-grid: a row hidden by a style, a class or visibility is never the tab stop, and shown again is not a second one', async () => {
+  for (const how of ['style', 'class', 'collapse', 'visibility']) {
+    await mount(`<style>.gone { display: none }</style>${around(table(rows(4)))}`);
+    const hide = (n, on) => {
+      const r = $(`#r${n}`);
+      if (how === 'style') r.style.display = on ? 'none' : '';
+      else if (how === 'class') r.classList.toggle('gone', on);
+      else r.style.visibility = on ? (how === 'collapse' ? 'collapse' : 'hidden') : '';
+    };
+    await focusOn(cell(2, 1));
+    $('#before').focus();
+    hide(2, true); await $('ui-grid').settled; await settled();
+    eq(tabStops().map((c) => c.checkVisibility({ visibilityProperty: true })), [true], `${how}: the row holding the tab stop is hidden: one stop, on a drawn cell`);
+    await keys('Tab'); const landed = document.activeElement; eq(landed.localName === 'td' || landed.localName === 'th', true, `${how}: Tab enters the grid`);
+    await keys('Tab'); eq(at(), 'after', `${how}: and the next Tab leaves it`);
+    $('#before').focus(); hide(2, false); await $('ui-grid').settled; await settled();
+    eq([tabStops().length, tabStops()[0] === landed], [1, true], `${how}: shown again, one stop: the cell last focused`);
+    await focusOn(cell(3, 1));
+    hide(3, true); await settled(); await $('ui-grid').settled;
+    await keys('ArrowDown');
+    eq(at(), 'c4-1', `${how}: the focused row hidden: focus is on a cell, and Down passes the hidden row`);
+    hide(3, false); await settled(); await $('ui-grid').settled;
+    await keys('ArrowUp'); eq(at(), 'c3-1', `${how}: shown again, Up reaches it`);
+  }
+});
+
+await test('ui-grid: a focused cell whose row is moved (a sort) keeps focus on that cell', async () => {
+  await mount(around(table(rows(4))));
+  await focusOn(cell(2, 1));
+  $('tbody').append($('#r2')); await settled(); await $('ui-grid').settled;
+  eq(at(), 'c2-1', 'the row appended again: the same cell');
+  await keys('ArrowUp'); eq(at(), 'c4-1', 'and the keys go on from there (it is now the last row)');
+  for (const r of [...$('tbody').rows].reverse()) $('tbody').append(r);
+  await settled(); await $('ui-grid').settled;
+  eq(at(), 'c4-1', 'every row appended in reverse: still the same cell');
+  $('#before').focus(); await settled();
+  $('tbody').append($('#r1')); await settled(); await $('ui-grid').settled;
+  eq(at(), 'before', 'a move after focus left the grid takes no focus');
+});
+
+await test('ui-grid: a radio group or tabs in a cell add no tab stop', async () => {
+  for (const [name, inner] of [
+    ['a radio group', '<ui-radio-group aria-label="r" value="a"><ui-radio value="a">A</ui-radio><ui-radio value="b">B</ui-radio></ui-radio-group>'],
+    ['tabs', '<ui-tabs value="a"><div data-part="list"><ui-tab value="a">A</ui-tab><ui-tab value="b">B</ui-tab></div><ui-tab-panel value="a">pa</ui-tab-panel><ui-tab-panel value="b">pb</ui-tab-panel></ui-tabs>'],
+  ]) {
+    await mount(around(table(row(1) + row(2, ['2', inner, '1s', 'p']) + row(3))));
+    await settled(); await soon(); await $('ui-grid').settled;
+    $('#before').focus();
+    const seen = [];
+    for (let i = 0; i < 4 && at() !== 'after'; i++) { await keys('Tab'); seen.push(at() === 'after' ? 'after' : /^(td|th)$/.test(document.activeElement.localName) ? 'cell' : 'inside'); }
+    eq(seen, ['cell', 'after'], `${name}: Tab order is the first cell, then after the grid`);
+    await focusOn(cell(2, 1)); await keys('Enter');
+    eq(!!$('#c2-1 [tabindex]') && $('#c2-1').contains(document.activeElement), true, `${name}: Enter still goes into it`);
+  }
+});
+
+await test('ui-grid: a click on a cell half out of the viewport reveals it by scrolling the page', async () => {
+  await mount(`<div style="height:3000px">tall</div>${GRID}<div style="height:3000px">tall</div>`);
+  const c = cell(2, 1), vh = document.documentElement.clientHeight;
+  const place = () => { const r = c.getBoundingClientRect(); window.scrollBy(0, r.top - (vh - r.height / 2)); return c.getBoundingClientRect(); };
+  const r = place();
+  eq([r.top < vh, r.bottom > vh], [true, true], 'the cell is half below the bottom of the viewport');
+  await drive([{ click: [Math.round(r.left + 4), Math.round(r.top + 2)] }]); await $('ui-grid').settled;
+  const after = c.getBoundingClientRect();
+  eq([at(), after.bottom <= vh + 0.5, after.top >= -0.5], ['c2-1', true, true], 'a click on its visible half: the page scrolled to show the whole cell');
+  window.scrollTo(0, 0);
 });

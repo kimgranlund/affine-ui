@@ -1,7 +1,7 @@
 /* <ui-treegrid>: ui-grid with rows in levels. The first cell of each body row starts with a slot-sized box (its ::before) that holds a
    caret on a parent, pointing to the inline end while closed and down while open, and nothing on a leaf, then a gutter; each level moves
    it in by a slot and a gutter. A row under a closed parent (data-folded) is not drawn. The focused cell's ring is inside the cell.
-   Levels 2 to 8 are indented one step each; a deeper row sits at level 8's indent: CSS reads no number from aria-level.
+   Levels 2 to 8 are indented one step each, by data-level, which the element writes (the level, at most 8): a row deeper than 8 keeps level 8's indent.
    Source of this component's look. Contract: treegrid.manifest.ts. A page links this file after the table recipe's; see kit/CLAUDE.md. */
 
 @layer kit {
@@ -25,13 +25,13 @@
     width: var(--_treegrid-caret-size); height: var(--_treegrid-caret-size);
     margin-block: calc(var(--_treegrid-caret-size) / -2); /* a margin box of no height: the caret never makes the line, so the row, taller */
     margin-inline: var(--_treegrid-caret-inset) calc(var(--_treegrid-caret-inset) + var(--_treegrid-gap)); }
-  ui-treegrid > table > tbody > tr[aria-level="2"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 1 + var(--_treegrid-caret-inset)); }
-  ui-treegrid > table > tbody > tr[aria-level="3"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 2 + var(--_treegrid-caret-inset)); }
-  ui-treegrid > table > tbody > tr[aria-level="4"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 3 + var(--_treegrid-caret-inset)); }
-  ui-treegrid > table > tbody > tr[aria-level="5"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 4 + var(--_treegrid-caret-inset)); }
-  ui-treegrid > table > tbody > tr[aria-level="6"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 5 + var(--_treegrid-caret-inset)); }
-  ui-treegrid > table > tbody > tr[aria-level="7"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 6 + var(--_treegrid-caret-inset)); }
-  ui-treegrid > table > tbody > tr[aria-level="8"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 7 + var(--_treegrid-caret-inset)); }
+  ui-treegrid > table > tbody > tr[data-level="2"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 1 + var(--_treegrid-caret-inset)); }
+  ui-treegrid > table > tbody > tr[data-level="3"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 2 + var(--_treegrid-caret-inset)); }
+  ui-treegrid > table > tbody > tr[data-level="4"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 3 + var(--_treegrid-caret-inset)); }
+  ui-treegrid > table > tbody > tr[data-level="5"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 4 + var(--_treegrid-caret-inset)); }
+  ui-treegrid > table > tbody > tr[data-level="6"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 5 + var(--_treegrid-caret-inset)); }
+  ui-treegrid > table > tbody > tr[data-level="7"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 6 + var(--_treegrid-caret-inset)); }
+  ui-treegrid > table > tbody > tr[data-level="8"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 7 + var(--_treegrid-caret-inset)); }
   ui-treegrid > table > tbody > tr[aria-expanded] > :first-child::before { background: var(--_treegrid-caret-color); clip-path: polygon(37.5% 25%, 68.75% 50%, 37.5% 75%); }
   ui-treegrid > table > tbody > tr[aria-expanded="false"] > :first-child:dir(rtl)::before { transform: scaleX(-1); }
   ui-treegrid > table > tbody > tr[aria-expanded="true"] > :first-child::before { transform: rotate(var(--_treegrid-expanded-caret-rotate)); }
