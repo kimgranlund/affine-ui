@@ -17,7 +17,7 @@ The demo showed the first 18 components. It now holds an element of every regist
 
 ## Check
 
-- New line in `scripts/check.mjs`, after the schema line: "demo: demo/index.html holds an element of every registered component" (44), with a fixture line proving it catches a missing tag, a tag in a comment, a longer tag name, and covers a part by its container. A component whose manifest has `within` (ui-option, ui-tab, ui-tab-panel, ui-menu-item, ui-tree-item, ui-radio) is covered when the page holds the first tag of one of its `within` selectors: the registry says it, no list by hand. Proved red once on the real page (a tag renamed), then restored. Blocks and shells are not in the rule: they have their own pages.
+- New line in `scripts/check.mjs`, after the schema line: "demo: demo/index.html holds an element of every registered component" (44), with a fixture line proving it catches a missing tag, a tag in a comment, a longer tag name, and covers a part by its container. A component whose manifest has `within` (ui-option, ui-tab, ui-tab-panel, ui-menu-item, ui-tree-item) is covered when the page holds the first tag of one of its `within` selectors: the registry says it, no list by hand. Proved red once on the real page (a tag renamed), then restored. Blocks and shells are not in the rule: they have their own pages.
 - The demo's browser lines needed no edit: they find tags, icons, selects, names and heights from the page.
 - `kit/test/agent-demo.test.js` read the demo with tables for the original control kinds and failed on the new ones. It now removes the new sections and the navigation from its frame's copy before the bridge reads it, so it still tests what it was written for. The bridge on the new kinds is **not** exercised on the demo.
 

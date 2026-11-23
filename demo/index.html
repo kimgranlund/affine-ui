@@ -64,8 +64,8 @@
 <style>
   body { margin: 0; }
   main { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--page-margin); max-width: 60em; margin: 0 auto; }
-  section { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
-  header p, section > p { margin: 0; color: var(--color-muted); max-width: 44em; }
+  main > section { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
+  header p, main > section > p { margin: 0; color: var(--color-muted); max-width: 44em; }
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: var(--surface-padding); align-items: start; }
   pre { margin: 0; padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-line); border-radius: var(--control-radius);
         background: var(--color-bench); font: var(--text-label)/1.5 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre; }
@@ -77,9 +77,8 @@
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
   .frame { border: var(--border) dashed var(--color-line); border-radius: var(--surface-radius); padding: var(--page-margin); display: flex; flex-direction: column; gap: var(--page-margin); }
   ui-tier.frame { display: flex; }
-  /* The two components the demo grows itself (demo.js). A light-DOM component's look is plain CSS on its tag. */
-  .scroll { overflow-x: auto; max-width: 100%; }
   .pane { padding: var(--surface-padding); }
+  /* The two components the demo grows itself (demo.js). A light-DOM component's look is plain CSS on its tag. */
   demo-tier-note { display: block; color: var(--color-muted); font-size: var(--text-label); line-height: var(--line-label); }
   demo-rating { display: inline-flex; gap: var(--gutter); height: var(--control-height); align-items: center; border-radius: var(--control-radius); }
   demo-rating:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
@@ -326,7 +325,7 @@
       <ui-card heading="Context menu on a region">
         <p data-part="description">Right-click the board, or focus it and press Shift+F10.</p>
         <ui-context-menu>
-          <div data-part="target" class="frame">Board: three cards, one selected</div>
+          <div data-part="target" class="frame" role="group" aria-label="Board">Board: three cards, one selected</div>
           <ui-menu aria-label="Board actions">
             <ui-menu-item value="add-card">Add a card</ui-menu-item>
             <ui-menu-item value="duplicate">Duplicate</ui-menu-item>
@@ -409,12 +408,12 @@
     <div class="two">
       <ui-card heading="Tabs">
         <p data-part="description">Arrows move and select. Tab goes from the selected tab into its panel.</p>
-        <div class="scroll"><ui-tabs aria-label="Project" value="overview">
+        <ui-tabs aria-label="Project" value="overview">
           <div data-part="list"><ui-tab value="overview">Overview</ui-tab><ui-tab value="team">Team</ui-tab><ui-tab value="billing" disabled>Billing</ui-tab></div>
           <ui-tab-panel value="overview"><p>Checkout is 62% through its migration.</p><ui-progress value="62" aria-label="Migration"></ui-progress></ui-tab-panel>
           <ui-tab-panel value="team"><div class="bar"><ui-avatar aria-label="Rana Haddad"><span data-part="fallback">RH</span></ui-avatar><ui-avatar aria-label="Ada Lovelace"><span data-part="fallback">AL</span></ui-avatar><ui-avatar aria-label="Kim Ba"><span data-part="fallback">KB</span></ui-avatar></div></ui-tab-panel>
           <ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel>
-        </ui-tabs></div>
+        </ui-tabs>
       </ui-card>
       <ui-card heading="Accordion and disclosure">
         <p data-part="description">The accordion keeps one section open. The disclosure below it is one section on its own.</p>
@@ -479,7 +478,7 @@
     <div class="two">
       <ui-card heading="Calendar">
         <p data-part="description">The arrow keys move by day and week, Page keys by month.</p>
-        <div class="scroll"><ui-calendar id="cal" aria-label="Day" value="2026-12-04"></ui-calendar></div>
+        <ui-calendar id="cal" aria-label="Day" value="2026-12-04"></ui-calendar>
         <span id="cal-out" class="ty t-label how" aria-live="polite">Chosen: 2026-12-04</span>
       </ui-card>
       <div class="col">
@@ -487,7 +486,7 @@
           <ui-card heading="Book a call">
             <ui-stack>
               <ui-field label="Day"><ui-date-picker name="day" placeholder="yyyy-mm-dd" min="2026-01-01" required></ui-date-picker></ui-field>
-              <div class="scroll"><ui-field label="Code from the email"><ui-otp name="code" length="6" inputmode="numeric" required></ui-otp></ui-field></div>
+              <ui-field label="Code from the email"><ui-otp name="code" length="6" inputmode="numeric" required></ui-otp></ui-field>
             </ui-stack>
             <div data-part="actions"><ui-button variant="primary" type="submit">Book</ui-button><ui-button type="reset">Clear</ui-button></div>
           </ui-card>
@@ -501,14 +500,14 @@
     <h2 class="ty t-subheading">Structures</h2>
     <p>A grid and a treegrid sit on the page's own native table, drawn by the table and index recipes. One tab stop; the arrows move cell by cell; Enter goes into the control a cell holds, Escape back out. In the treegrid Right opens a row and Left closes it.</p>
     <div class="two">
-      <div class="scroll"><ui-grid aria-label="Builds">
+      <ui-grid aria-label="Builds">
         <table class="table"><caption>Recent builds</caption><thead><tr><th scope="col">Build</th><th scope="col">Branch</th><th scope="col" data-figure>Time</th></tr></thead>
         <tbody><tr><td>412</td><td><a href="#structures">main</a></td><td data-figure>62s</td></tr><tr><td>411</td><td><a href="#structures">loop/grid</a></td><td data-figure>58s</td></tr><tr><td>410</td><td><a href="#structures">loop/tree</a></td><td data-figure>70s</td></tr></tbody></table>
-      </ui-grid></div>
-      <div class="scroll"><ui-treegrid aria-label="Files" expanded="kit">
+      </ui-grid>
+      <ui-treegrid aria-label="Files" expanded="kit">
         <table class="index"><caption>Files</caption><thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col" data-figure>Lines</th></tr></thead>
         <tbody><tr data-value="kit"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level="2" data-value="core"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level="3"><td>roving.js</td><td>Module</td><td data-figure>90</td></tr><tr aria-level="3"><td>signals.js</td><td>Module</td><td data-figure>70</td></tr><tr aria-level="2"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>10</td></tr></tbody></table>
-      </ui-treegrid></div>
+      </ui-treegrid>
     </div>
   </section>
 
