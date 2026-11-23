@@ -13,12 +13,18 @@ const ACTIONS = {
   input: ['setValue', 'clear'], textarea: ['setValue', 'clear'], 'number-input': ['setValue', 'increment', 'decrement', 'clear'],
   select: ['setValue', 'setOpen', 'close'], slider: ['setValue', 'increment', 'decrement'], checkbox: ['setChecked', 'toggle'], switch: ['setChecked', 'toggle'],
   'radio-group': ['setValue', 'select'], button: ['press'],
+  // The kinds of the sections since (menus to the command palette): what each lets an agent do, as its descriptor says today.
+  disclosure: ['setOpen', 'toggle'], 'menu-item': ['setChecked', 'press'], tabs: ['setValue', 'select'], carousel: ['setValue', 'select'], listbox: ['setValue', 'setValues'],
+  combobox: ['setValue', 'clear'], 'toggle-group': ['setValue', 'setValues', 'press'], tree: ['setValue', 'select'], 'tree-item': ['toggle', 'expand', 'collapse'],
+  calendar: ['setValue', 'clear'], 'date-picker': ['setValue', 'clear'], otp: ['setValue', 'clear'], treegrid: ['expand', 'collapse', 'toggle'], splitter: ['setValue', 'increment', 'decrement'],
 };
+/** The kinds whose role this file reads from the DOM (OPERABLE below), so that "a person can operate it" is judged for them; the others are held to count, order, label and actions. */
+const ROLE_KINDS = new Set(['input', 'textarea', 'number-input', 'select', 'slider', 'checkbox', 'switch', 'radio-group', 'button']);
 /** The kit tags that carry a value an agent can change, and the property it lives in. */
 const KEYED = { 'ui-input': 'value', 'ui-textarea': 'value', 'ui-number': 'value', 'ui-select': 'value', 'ui-slider': 'value', 'ui-checkbox': 'checked', 'ui-switch': 'checked', 'ui-radio-group': 'value' };
 /** Roles a person operates. A text control's role is on its text part, a radio's belongs to its group. */
 const OPERABLE = new Set(['button', 'checkbox', 'switch', 'radiogroup', 'combobox', 'slider', 'textbox', 'spinbutton']);
-const BY_CONTENT = new Set(['button', 'checkbox', 'switch', 'radio']);
+const BY_CONTENT = new Set(['button', 'checkbox', 'switch', 'radio', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'treeitem']);
 
 const html = await (await fetch('/demo/')).text();
 const prelude = `<base href="${new URL('/demo/', location.href).href}"><script>window.__heard = []; window.__early = document.readyState;
@@ -36,10 +42,6 @@ const later = (ms = 0) => new Promise((r) => win.setTimeout(r, ms));
 // Every kit tag the demo uses is defined, then the frame's own settle.
 for (const tag of ['ui-input', 'ui-select', 'ui-slider', 'ui-radio-group', 'ui-button']) await win.customElements.whenDefined(tag);
 for (let n = 0; n < 3; n++) await later();
-// The sections the demo gained after this test was written (menus, overlays, views, pickers, dates, structures, displays, the palette) and its navigation
-// hold kinds this file's tables (ACTIONS, KEYED, OPERABLE) do not describe; their agent descriptors have their own tests (kit/test/beforechange/). They are taken out of the
-// frame's copy, so this file still reads what it was written for: the original controls and the dialog.
-for (const el of doc.querySelectorAll('header block-nav-menu, #menus, #overlays, #views, #pickers, #dates, #structures, #displays, #command')) el.remove();
 const { createAgent } = await win.eval(`import(${JSON.stringify(new URL('/kit/core/agent.js', location.href).href)})`);
 const agent = createAgent({ root: doc });
 
@@ -72,13 +74,16 @@ const operable = () => {
   const out = new Set();
   for (const el of doc.querySelectorAll('*')) {
     if (!el.localName.startsWith('ui-') || !el.checkVisibility({ visibilityProperty: true }) || el.closest('[inert]') || blocked(el)) continue;
+    if (el.constructor.agent?.component === 'button' && ownerOf(el)) continue; // a button of another listed element is that element's, as the bridge reads it
     const { role } = roleNode(el);
     if (OPERABLE.has(role)) out.add(el);
   }
   return out;
 };
+/** The closest ancestor with a descriptor: the bridge's own rule (kit/core/agent.js `owner`) for a button that is part of another element. */
+const ownerOf = (el) => { for (let n = el.parentElement; n; n = n.parentElement) if (n.constructor.agent) return n; return null; };
 /** Every kit element with a descriptor, rendered or not, that is not a button inside another listed element. */
-const described = () => [...doc.querySelectorAll('*')].filter((el) => el.constructor.agent && !(el.constructor.agent.component === 'button' && el.parentElement.closest('ui-input, ui-number, ui-textarea, ui-select, ui-slider, ui-checkbox, ui-switch, ui-radio-group')));
+const described = () => [...doc.querySelectorAll('*')].filter((el) => el.constructor.agent && !(el.constructor.agent.component === 'button' && ownerOf(el)));
 /** The snapshot, and each entry's element, matched by document order: the rendered ones (the bridge lists in order). */
 const listed = () => {
   const snap = agent.snapshot();
@@ -101,14 +106,18 @@ const exactly = ({ snap, els, entry }) => {
   els.forEach((el, i) => { if (snap[i]?.component !== el.constructor.agent.component) bad.push(`entry ${i} is not ${el.localName}`); });
   const want = operable();
   for (const el of want) if (!entry.has(el)) bad.push(`missing ${el.localName} ${accName(el)}`);
-  for (const el of els) if (!want.has(el) && entry.get(el)?.actions.length) bad.push(`${el.localName} ${accName(el)} takes ${entry.get(el).actions} but a person cannot operate it`);
+  for (const el of els) if (ROLE_KINDS.has(entry.get(el)?.component) && !want.has(el) && entry.get(el)?.actions.length) bad.push(`${el.localName} ${accName(el)} takes ${entry.get(el).actions} but a person cannot operate it`);
   return bad;
 };
 
 await test('agent-demo: snapshot lists every operable kit control, in document order, no more entry, and not the closed dialog\'s buttons', async () => {
   eq(snap.some((c) => c.ref === 'more'), false, 'no more entry');
   eq(exactly({ snap, els, entry }), [], 'snapshot against the operable controls');
-  eq([described().length - inDialog.length, snap.length, snap.some((c) => c.label === 'Delete')], [snap.length, snap.length, false], 'every described element but the closed dialog\'s Cancel and Delete');
+  eq(snap.some((c) => c.label === 'Delete'), false, 'the closed dialog\'s Delete is not listed');
+  eq(inDialog.every((b) => !els.includes(b)), true, 'none of the closed dialog\'s buttons is a rendered element');
+  // The bridge lists 100 at most (LIMIT in kit/core/agent.js; a constant, not a parameter of createAgent): the 101st makes a "more" entry and this test fails by the line
+  // above. The dialog's two buttons join the list while it is open, so the closed page must leave room for them.
+  eq(snap.length + inDialog.length <= 100, true, `${snap.length} entries closed and ${snap.length + inDialog.length} with the dialog open: past 100 the bridge cuts the list; split the page or hold fewer`);
   eq(els.filter((el) => el.closest('[hidden]')).length, 0, 'nothing listed sits inside [hidden]');
   eq(els.some((el) => el.closest('demo-rating, demo-tier-note')), false, 'the page\'s own elements are not listed');
 });
@@ -119,7 +128,7 @@ await test('agent-demo: every listed component has a non-empty label equal to it
 });
 
 await test('agent-demo: each kind\'s actions are the ones written out here', async () => {
-  const bad = els.filter((el) => !el.isDisabled).map((el) => entry.get(el)).filter((c) => JSON.stringify(c.actions) !== JSON.stringify(ACTIONS[c.component])).map((c) => `${c.ref} ${c.component}: ${c.actions.join(',')}`);
+  const bad = els.filter((el) => !el.isDisabled && !el.disabled).map((el) => entry.get(el)).filter((c) => JSON.stringify(c.actions) !== JSON.stringify(ACTIONS[c.component])).map((c) => `${c.ref} ${c.component}: ${c.actions.join(',')} (written out: ${ACTIONS[c.component]?.join(',')})`);
   eq(bad, [], 'actions that differ');
   eq(Object.keys(ACTIONS).every((k) => snap.some((c) => c.component === k)), true, 'every kind is on the demo');
 });
@@ -178,6 +187,31 @@ await test('agent-demo: one act per action changes each keyed control, and a bef
   eq(bad, [], 'acts that did not change their control');
 });
 
+/** One cheap, safe act for some of the kinds of the sections since: the action, its arguments, how the page reads the change, and the call that puts it back. */
+const LATER = [
+  ['otp', 'ui-otp', 'setValue', ['654321'], (el) => el.value, '654321', ['setValue', ['']]],
+  ['date-picker', 'ui-date-picker', 'setValue', ['2026-12-10'], (el) => el.value, '2026-12-10', ['clear', []]],
+  ['calendar', 'ui-calendar', 'setValue', ['2026-12-09'], (el) => el.value, '2026-12-09', ['setValue', ['2026-12-04']]],
+  ['tabs', 'ui-tabs', 'select', ['team'], (el) => el.value, 'team', ['select', ['overview']]],
+  ['disclosure', 'ui-disclosure:not([open]):not(ui-accordion *):not(header *)', 'toggle', [], (el) => el.open, true, ['toggle', []]],
+];
+await test('agent-demo: one act on the date, code, tab and disclosure kinds changes the control, and the same act puts it back', async () => {
+  const bad = [];
+  for (const [kind, selector, action, args, read, want, [undo, undoArgs]] of LATER) {
+    const el = doc.querySelector(selector);
+    if (!el) { bad.push(`${kind}: no element for ${selector}`); continue; }
+    const ref = entry.get(el)?.ref;
+    if (!ref) { bad.push(`${kind}: not listed`); continue; }
+    const out = await agent.act({ steps: [{ ref, action, args }] });
+    if (!out.ok) { bad.push(`${kind} ${action}: ${out.error.message}`); continue; }
+    if (JSON.stringify(read(el)) !== JSON.stringify(want)) bad.push(`${kind} ${action}(${args}) reads ${JSON.stringify(read(el))}, not ${JSON.stringify(want)}`);
+    const back = await agent.act({ steps: [{ ref, action: undo, args: undoArgs }] });
+    if (!back.ok) bad.push(`${kind} ${undo}: ${back.error.message}`);
+  }
+  eq(bad, [], 'acts that did not change their control, or did not put it back');
+  eq(listed().snap.length, snap.length, 'the page is back to the same entries');
+});
+
 await test('agent-demo: a refused beforechange fails the step and leaves each keyed control as it was', async () => {
   const bad = [];
   const refuse = (e) => e.preventDefault();
@@ -204,7 +238,9 @@ await test('agent-demo: a refused beforechange fails the step and leaves each ke
 await test('agent-demo: press on each button clicks it; the dialog opens modal, lists its two buttons and nothing behind it acts; Cancel closes it and the page is back', async () => {
   const bad = [];
   const opener = doc.querySelector('#open-dialog');
-  for (const el of els.filter((e) => e.localName === 'ui-button')) {
+  // The page's own buttons; the buttons of the sections since open a drawer, the palette, a menu, a popover or a toast, which this test does not close.
+  const afterwards = '#menus, #overlays, #views, #pickers, #dates, #structures, #displays, #command, header';
+  for (const el of els.filter((e) => e.localName === 'ui-button' && !e.closest(afterwards))) {
     const { ref } = entry.get(el);
     let clicks = 0;
     const hear = (e) => { if (e.target === el) clicks++; };

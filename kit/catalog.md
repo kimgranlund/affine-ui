@@ -1118,7 +1118,7 @@ Inside:
 - Sits only inside `ui-menu`.
 - Sits only inside `ui-menubar`.
 
-Events: `click` The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. `beforechange` Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` `checked` changed by a click or setChecked(). `change` `checked` changed by a click or setChecked().
+Events: `click` The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. A disabled item fires none to the page. `beforechange` Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` `checked` changed by a click or setChecked(). `change` `checked` changed by a click or setChecked().
 
 States: `active` It holds focus: the row is tinted. (its menu's keys, typeahead, the pointer moving over it, or the menu opening on it); `checked` A checkbox or radio item that is checked: its mark shows. (a click, Space or Enter on it, setChecked(true), or the checked attribute); `expanded` Its submenu is open: the row is tinted. (Right, Enter, Space or a click on it; until the submenu closes); `disabled` Skipped and muted. (the disabled attribute).
 
@@ -1152,7 +1152,7 @@ Use: Commands on a thing a person points at (a canvas, a row, a file) that would
 Load: `kit/components/context-menu/context-menu.css`, then `kit/components/context-menu/context-menu.define.js`.
 
 Inside:
-- `data-part="target"`, by author: The element a right click or Shift+F10 opens the menu on, marked data-part="target". It gets tabindex 0 unless the author wrote a tabindex.
+- `data-part="target"`, by author: The element a right click or Shift+F10 opens the menu on, marked data-part="target". It gets tabindex 0 unless the author wrote a tabindex. It takes focus, so give it a role and a name (`role="group" aria-label="Canvas"`).
 - unmarked, by author: One ui-menu, with no `for`: its items are the commands.
 - On each control inside: Opens its ui-menu with openAt at the pointer or at the target, after moving focus to the target.
 
@@ -1163,13 +1163,13 @@ Accessibility: role none. None of its own: the target is the author's element, n
 Example:
 
 ```html
-<ui-context-menu><div data-part="target">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy">Copy</ui-menu-item><hr><ui-menu-item value="paste">Paste</ui-menu-item></ui-menu></ui-context-menu>
+<ui-context-menu><div data-part="target" role="group" aria-label="Canvas">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy">Copy</ui-menu-item><hr><ui-menu-item value="paste">Paste</ui-menu-item></ui-menu></ui-context-menu>
 ```
 
 Checkable items and a submenu:
 
 ```html
-<ui-context-menu><div data-part="target" tabindex="0">Layer 1</div><ui-menu aria-label="Layer"><ui-menu-item type="checkbox" value="visible" checked>Visible</ui-menu-item><ui-menu-item type="checkbox" value="locked">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value="front">Front</ui-menu-item><ui-menu-item value="back">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>
+<ui-context-menu><div data-part="target" tabindex="0" role="group" aria-label="Layer">Layer 1</div><ui-menu aria-label="Layer"><ui-menu-item type="checkbox" value="visible" checked>Visible</ui-menu-item><ui-menu-item type="checkbox" value="locked">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value="front">Front</ui-menu-item><ui-menu-item value="back">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>
 ```
 
 ### ui-menubar

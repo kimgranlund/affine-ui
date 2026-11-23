@@ -43,7 +43,7 @@ export default defineComponent({
   ],
   effects: [],
   events: [
-    { name: "click", when: "The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open." },
+    { name: "click", when: "The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. A disabled item fires none to the page." },
     { name: "beforechange", when: "Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
     { name: "input", when: "`checked` changed by a click or setChecked()." },
     { name: "change", when: "`checked` changed by a click or setChecked()." },
@@ -103,6 +103,8 @@ export default defineComponent({
   behaviour: [
     "A click on an enabled checkbox item proposes `checked` flipped, on a radio item that is not checked `checked` true (reason `item-press`); an allowed radio write unchecks the other radio items with the same parent element by a property write, which fires nothing, and a refusal leaves every item as it was. A checked radio item clicked again stays checked and fires nothing.",
     "setChecked(checked) is an action: reason `imperative`, no event. It returns false for a plain item, an item with a submenu, a radio item asked to uncheck, a disabled item, no change and a refusal.",
+    "press() is an action: it clicks the item as a person does, so the menu closes after it as after a click. It returns false for a disabled item, and for a checkbox or radio item whose click changed nothing or was refused. A plain item has no value, so press is the one action an agent has on it.",
+    "A disabled item is silent, as a disabled ui-button is: its click (a pointer's, a key's through the menu, or a script's click()) reaches no listener of the page and not the menu, which stays open.",
     "One control tall, its text one margin in, the nested corner; a checkbox or radio item's text sits after a slot-sized mark and a gutter, so in a menu that mixes them a plain item's text does not line up with a checkable one's. The chevron is a slot box at the end, muted. The focused row and the row with an open submenu are tinted; a disabled row is muted.",
     "It has a tab index from its menu (one of the items is 0, the others -1, core/roving.js), but the menu is not shown while closed, so the menu adds no Tab stop. The focused row draws the tint, not an outline.",
     "Keys are its menu's: see menu.manifest.ts. The rows above put the items of a menu in a fieldset only so that the gate's disabled pass disables the trigger.",
