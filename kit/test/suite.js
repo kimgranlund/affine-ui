@@ -12,7 +12,7 @@ export const FILES = [
   'roving', 'typeahead',
   'disclosure-core', 'dismiss', 'live',
   'conformance',
-  'listbox', 'combobox', 'toggle-group',
+  'listbox', 'combobox', 'toggle-group', 'calendar', 'otp', 'date-picker',
   'recipe-alert', 'recipe-breadcrumb', 'recipe-pagination', 'recipe-item', 'recipe-empty', 'recipe-form', 'recipe-skeleton', 'recipe-drawer',
   'tree', 'tree-item', 'grid', 'treegrid',
   'popover',

@@ -1,0 +1,267 @@
+// Tests of ui-calendar (kit/components/calendar), a member of the lists-pickers family (docs/loops/parity/plan.md, F4).
+// Keys and presses are trusted, through drive(). November 2026 is the fixture: its 1st is a Sunday, so with Monday first the month is ragged
+// (six cells of October's tail, and the 30th in the second column of the last row): a move by cell index lands on the wrong weekday there.
+import '../components/calendar/calendar.define.js';
+import { BEFORECHANGE } from '../core/change.js';
+import { eq, test, mount, drive, mid, wait, form } from './harness.js';
+
+const cal = (attrs = ' value="2026-11-18"') => `<ui-calendar aria-label="Departure"${attrs}></ui-calendar>`;
+const wrap = (attrs, lang = 'en', dir = 'ltr') => `<div lang="${lang}" dir="${dir}">${cal(attrs)}</div>`;
+const day = (el, iso) => el.querySelector(`[data-part="day"][data-date="${iso}"]`);
+const days = (el) => [...el.querySelectorAll('[data-part="day"]')];
+const real = (el) => days(el).filter((c) => c.getAttribute('aria-hidden') !== 'true');
+const here = () => document.activeElement?.getAttribute?.('data-date') ?? document.activeElement?.getAttribute?.('data-part') ?? null;
+const keys = async (...list) => { await drive(list.map((press) => ({ press }))); await wait(0); };
+const stops = (el) => [...el.querySelectorAll('[tabindex]')].filter((n) => n.tabIndex >= 0).map((n) => n.getAttribute('data-date') ?? n.getAttribute('data-part'));
+const chosen = (el) => real(el).filter((c) => c.getAttribute('aria-selected') === 'true').map((c) => c.dataset.date);
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+const log = (el) => { const out = []; el.addEventListener(BEFORECHANGE, (e) => out.push(['before', e.detail.value, e.detail.reason])); el.addEventListener('change', () => out.push(['change', el.value])); return out; };
+
+await test('ui-calendar: geometry at 10, 14 and 22px: each day, header and month control is H square; the grid is seven columns of H and seven rows of H', async () => {
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26;
+    const root = await mount(`<div class="scope" style="font-size:${F}px" lang="en">${cal()}</div>`);
+    const el = root.firstElementChild, grid = el.querySelector('[data-part="grid"]');
+    const g = grid.getBoundingClientRect();
+    near(g.width, 7 * H, `${F}px: seven columns`);
+    near(g.height, 7 * H, `${F}px: a header row and six weeks`);
+    for (const cell of [...days(el), el.querySelector('[data-part="weekday"]'), el.querySelector('[data-part="prev"]'), el.querySelector('[data-part="next"]')]) {
+      const b = cell.getBoundingClientRect();
+      near(b.width, H, `${F}px: ${cell.dataset.part} wide`);
+      near(b.height, H, `${F}px: ${cell.dataset.part} tall`);
+    }
+    near(el.getBoundingClientRect().height, 8 * H, `${F}px: the header row and the grid`);
+  }
+});
+
+await test('ui-calendar: the month is drawn from the value: ragged first week, Monday first, names from Intl in the nearest lang', async () => {
+  const root = await mount(wrap());
+  const el = root.firstElementChild;
+  const heads = [...el.querySelectorAll('[data-part="weekday"]')];
+  eq([el.querySelector('[data-part="title"]').textContent, heads.map((h) => h.getAttribute('aria-label'))], ['November 2026', ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']], 'en: title and weekdays');
+  eq([heads.map((h) => h.textContent).join(''), days(el).findIndex((c) => c.getAttribute('aria-hidden') !== 'true'), real(el).length, chosen(el)], ['MTWTFSS', 6, 30, ['2026-11-18']], 'the 1st is the seventh cell; thirty real days; the 18th chosen');
+  eq([day(el, '2026-11-18').getAttribute('aria-label'), day(el, '2026-11-18').textContent, el.querySelector('[role="grid"]').getAttribute('aria-labelledby') === el.querySelector('[data-part="title"]').id], ['Wednesday, November 18, 2026', '18', true], 'a day is named by its full date; the grid by the title');
+  eq(days(el).filter((c) => c.getAttribute('aria-hidden') === 'true').map((c) => [c.textContent, getComputedStyle(c).visibility, c.tabIndex]), Array(12).fill(['', 'hidden', -1]), 'the twelve cells of other months: empty, not drawn, no stop');
+  el.setAttribute('week-start', '0');
+  await el.settled;
+  eq([[...el.querySelectorAll('[data-part="weekday"]')].map((h) => h.getAttribute('aria-label')[0]).join(''), days(el).findIndex((c) => c.getAttribute('aria-hidden') !== 'true')], ['SMTWTFS', 0], 'week-start 0: Sunday first, and the 1st in the first cell');
+  el.setAttribute('week-start', 'x');
+  await el.settled;
+  eq(el.weekStart, 1, 'a week-start that is not a number reads as the default');
+  el.setAttribute('week-start', '9');
+  await el.settled;
+  eq(days(el).findIndex((c) => c.getAttribute('aria-hidden') !== 'true'), 6, 'a week-start out of 0 to 6 reads as Monday');
+  const de = (await mount(wrap(' value="2026-03-05"', 'de'))).firstElementChild;
+  eq([de.querySelector('[data-part="title"]').textContent, de.querySelector('[data-part="weekday"]').getAttribute('aria-label')], ['März 2026', 'Montag'], 'de: the title and weekdays are German');
+  const bad = (await mount(wrap(' value="nonsense lang"', 'zz-bogus-!!'))).firstElementChild;
+  eq(typeof bad.querySelector('[data-part="title"]').textContent, 'string', 'a lang tag Intl does not know does not throw');
+});
+
+await test('ui-calendar: a value that is not a real date selects nothing; one set before the parts exist is shown', async () => {
+  for (const v of ['2026-02-30', '2026-2-3', 'x', '2026-13-01', '0000-01-01']) {
+    const el = (await mount(wrap(` value="${v}"`))).firstElementChild;
+    eq([chosen(el), el.setValue(v)], [[], false], `${JSON.stringify(v)}: no selection, and setValue refuses it`);
+  }
+  const el = document.createElement('ui-calendar');
+  el.value = '2027-03-05';
+  const holder = await mount('<div lang="en"></div>');
+  holder.append(el);
+  await el.settled;
+  eq([el.querySelector('[data-part="title"]').textContent, chosen(el)], ['March 2027', ['2027-03-05']], 'a property written before it connected');
+  const late = document.createElement('div');
+  late.innerHTML = '<ui-calendar value="2024-02-29"></ui-calendar>';
+  holder.append(late);
+  await late.firstElementChild.settled;
+  eq(chosen(late.firstElementChild), ['2024-02-29'], 'a leap day is a real date');
+  el.value = '2027-04-09';
+  await el.settled;
+  eq([el.querySelector('[data-part="title"]').textContent, chosen(el)], ['April 2027', ['2027-04-09']], 'a later write brings the grid to its month');
+});
+
+await test('ui-calendar: Tab visits the previous control, the next control and one day; a day of another month is never a stop', async () => {
+  const f = await mount(`<div lang="en"><span id="before" tabindex="0">b</span>${cal()}<span id="after" tabindex="0">a</span></div>`);
+  const el = f.querySelector('ui-calendar');
+  eq(stops(el), ['prev', 'next', '2026-11-18'], 'three tab stops: the day that holds focus is the chosen one');
+  f.querySelector('#before').focus();
+  await keys('Tab');
+  eq(here(), 'prev', 'Tab enters at the previous control');
+  await keys('Tab', 'Tab');
+  eq(here(), '2026-11-18', 'then the next control, then the day');
+  await keys('Tab');
+  eq(document.activeElement.id, 'after', 'and out: the days are not each a stop');
+  await keys('Shift+Tab');
+  eq(here(), '2026-11-18', 'Shift+Tab comes back to the day');
+  el.focus();
+  eq(here(), '2026-11-18', 'focus() lands on the day that holds focus');
+  const none = (await mount(wrap(' value="2026-11-18" disabled'))).firstElementChild;
+  eq([stops(none), none.matches(':state(disabled)')], [[], true], 'disabled: no stop at all');
+  const was = document.activeElement;
+  none.focus();
+  eq(document.activeElement, was, 'disabled: focus() does nothing');
+});
+
+await test('ui-calendar: the tab stop is the chosen day, else today, else the first allowed day', async () => {
+  const el = (await mount(wrap(' min="2026-11-10" max="2026-11-20"'))).firstElementChild;
+  const today = new Date();
+  const iso = `${String(today.getFullYear()).padStart(4, '0')}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const [lo, hi] = ['2026-11-10', '2026-11-20'];
+  const want = iso < lo ? lo : iso > hi ? hi : iso;
+  eq(stops(el).filter((s) => /^\d/.test(s)), [want], 'no value: today clamped into min and max (a past limit pair stops at max)');
+});
+
+await test('ui-calendar: every move is by date, across the short first and last week and across months', async () => {
+  const el = (await mount(wrap(' value="2026-11-01"'))).firstElementChild;
+  el.focus();
+  const go = async (k, want, what) => { await keys(k); eq(here(), want, what); };
+  eq(here(), '2026-11-01', 'starts on the 1st, a Sunday: the last column of the first row');
+  await go('ArrowDown', '2026-11-08', 'Down from the 1st is the next Sunday, not the cell below by index');
+  await go('ArrowUp', '2026-11-01', 'Up is back');
+  await go('ArrowUp', '2026-10-25', 'Up from the 1st crosses into October');
+  eq(el.querySelector('[data-part="title"]').textContent, 'October 2026', 'the month followed the focus');
+  await go('ArrowDown', '2026-11-01', 'Down returns to November');
+  await go('ArrowLeft', '2026-10-31', 'Left from the 1st is the 31st of October');
+  await go('ArrowRight', '2026-11-01', 'Right returns');
+  await go('Home', '2026-10-26', 'Home on a Sunday goes to the Monday before it');
+  await go('End', '2026-11-01', 'End is the Sunday');
+  await go('End', '2026-11-01', 'End on the last day of the week stays');
+  await go('ArrowRight', '2026-11-02', 'Right is the next day');
+  await go('Home', '2026-11-02', 'Home on the first day of the week stays');
+  await go('PageDown', '2026-12-02', 'Page Down is the same day of next month');
+  await go('PageUp', '2026-11-02', 'Page Up is back');
+  eq([document.activeElement.closest('ui-calendar') === el, document.activeElement.matches('[data-part="day"]'), stops(el).slice(2)], [true, true, ['2026-11-02']], 'focus stays on a day of the grid, and it is the one stop');
+  await go('Shift+PageDown', '2027-11-02', 'Shift+Page Down is a year');
+  await go('Shift+PageUp', '2026-11-02', 'Shift+Page Up is back');
+  // The last row: the 30th is a Monday, the second column of its row; Down from the 23rd lands on it, and Down again on the 7th.
+  el.value = '2026-11-23';
+  await el.settled;
+  el.focus();
+  await go('ArrowDown', '2026-11-30', 'Down to the 30th, the only day of the last row');
+  await go('ArrowDown', '2026-12-07', 'Down again leaves the month by seven days');
+});
+
+await test('ui-calendar: Page Down keeps the day of the month as far as the month has it, and a leap day goes to the 28th by year', async () => {
+  const el = (await mount(wrap(' value="2026-01-31"'))).firstElementChild;
+  el.focus();
+  await keys('PageDown');
+  eq(here(), '2026-02-28', '31 January goes to the last day of February');
+  await keys('PageDown');
+  eq(here(), '2026-03-28', 'and carries on from there');
+  const leap = (await mount(wrap(' value="2028-02-29"'))).firstElementChild;
+  leap.focus();
+  await keys('Shift+PageDown');
+  eq(here(), '2029-02-28', 'the leap day, a year on');
+  await keys('Shift+PageUp', 'Shift+PageUp');
+  eq(here(), '2027-02-28', 'two years back');
+});
+
+await test('ui-calendar: Right and Left are mirrored where the direction is rtl, and so are the controls', async () => {
+  const el = (await mount(wrap(' value="2026-11-18"', 'en', 'rtl'))).firstElementChild;
+  el.focus();
+  await keys('ArrowRight');
+  eq(here(), '2026-11-17', 'Right is the previous day under rtl');
+  await keys('ArrowLeft', 'ArrowLeft');
+  eq(here(), '2026-11-19', 'Left is the next');
+  const p = el.querySelector('[data-part="prev"]').getBoundingClientRect(), n = el.querySelector('[data-part="next"]').getBoundingClientRect();
+  eq(p.left > n.left, true, 'the previous control is on the right');
+  const ltr = (await mount(wrap(' value="2026-11-18"'))).firstElementChild;
+  const lp = ltr.querySelector('[data-part="prev"]').getBoundingClientRect(), ln = ltr.querySelector('[data-part="next"]').getBoundingClientRect();
+  eq(lp.left < ln.left, true, 'and on the left under ltr');
+});
+
+await test('ui-calendar: min and max stop a move, and no key, click or action chooses a day outside them', async () => {
+  const el = (await mount(wrap(' value="2026-11-18" min="2026-11-10" max="2026-11-20"'))).firstElementChild;
+  const seen = log(el);
+  eq([day(el, '2026-11-09').getAttribute('aria-disabled'), day(el, '2026-11-10').getAttribute('aria-disabled'), day(el, '2026-11-20').getAttribute('aria-disabled'), day(el, '2026-11-21').getAttribute('aria-disabled')], ['true', null, null, 'true'], 'aria-disabled marks the days outside');
+  el.focus();
+  await keys('ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight');
+  eq(here(), '2026-11-20', 'Right stops at max');
+  await keys('PageDown');
+  eq(here(), '2026-11-20', 'Page Down toward a month wholly after max stays');
+  await keys('End');
+  eq(here(), '2026-11-20', 'End stops at max');
+  await keys('Shift+PageUp');
+  eq(here(), '2026-11-10', 'a year back stops at min');
+  await keys('ArrowLeft');
+  eq(here(), '2026-11-10', 'Left stops at min');
+  await keys('PageDown');
+  eq(here(), '2026-11-20', 'a month on from the 10th is December, wholly after max: it lands on the nearest allowed day, the 20th');
+  seen.length = 0;
+  day(el, '2026-11-21').focus();
+  await el.settled;
+  eq(stops(el).filter((s) => /^\d/.test(s)), ['2026-11-20'], 'focus on a disabled day does not move the tab stop to it');
+  await keys('Enter', 'Space');
+  await drive([{ click: mid(day(el, '2026-11-09')) }]);
+  eq([el.setValue('2026-11-25'), el.setValue('2026-11-05'), el.value, seen], [false, false, '2026-11-18', []], 'Enter, Space, a click and setValue on a disabled day choose nothing and fire nothing');
+  eq([el.setValue('2026-11-19'), el.value], [true, '2026-11-19'], 'a day inside is chosen');
+  el.value = '2026-12-31';
+  await el.settled;
+  eq([el.value, chosen(el), stops(el).filter((s) => /^\d/.test(s))], ['2026-12-31', [], ['2026-11-20']], 'a script write outside is kept as written and clamped for the grid; the day outside is not shown');
+});
+
+await test('ui-calendar: the month controls move the view a month, keep focus on themselves, and are disabled where no allowed day lies', async () => {
+  const el = (await mount(wrap(' value="2026-11-18" min="2026-11-10" max="2027-01-31"'))).firstElementChild;
+  const prev = el.querySelector('[data-part="prev"]'), next = el.querySelector('[data-part="next"]');
+  eq([prev.getAttribute('aria-disabled'), prev.tabIndex, next.getAttribute('aria-disabled')], ['true', -1, null], 'min is in this month: previous is disabled and no stop');
+  await drive([{ click: mid(prev) }]);
+  eq(el.querySelector('[data-part="title"]').textContent, 'November 2026', 'a click on a disabled previous control does nothing');
+  await drive([{ click: mid(next) }]);
+  await el.settled;
+  eq([el.querySelector('[data-part="title"]').textContent, el.value, stops(el).slice(2)], ['December 2026', '2026-11-18', ['2026-12-18']], 'next shows December; the tab stop is the same day; the value is unchanged');
+  next.focus();
+  await keys('Enter');
+  eq([el.querySelector('[data-part="title"]').textContent, document.activeElement === next, next.getAttribute('aria-disabled'), next.tabIndex], ['January 2027', true, 'true', -1], 'Enter on the control; focus stays on it; max is in January, so next is now disabled');
+  await keys('Space');
+  eq([el.querySelector('[data-part="title"]').textContent, document.activeElement === next], ['January 2027', true], 'Space on the disabled control does nothing');
+  await drive([{ click: mid(prev) }]);
+  await el.settled;
+  eq(el.querySelector('[data-part="title"]').textContent, 'December 2026', 'previous goes back');
+});
+
+await test('ui-calendar: Enter, Space and a click choose a day through beforechange, input and change; the same day is no change; a refusal leaves it', async () => {
+  const f = await form(`<div lang="en">${cal(' value="2026-11-18"')}</div>`);
+  const el = f.querySelector('ui-calendar');
+  const seen = [];
+  for (const t of ['beforechange', 'input', 'change']) el.addEventListener(t, (e) => seen.push([t, e.target === el, e.detail?.reason ?? null, e.detail?.source ?? null]));
+  el.focus();
+  await keys('ArrowRight', 'Enter');
+  eq([el.value, seen, chosen(el), here()], ['2026-11-19', [['beforechange', true, 'item-press', 'keyboard'], ['input', true, null, null], ['change', true, null, null]], ['2026-11-19'], '2026-11-19'], 'Enter');
+  seen.length = 0;
+  await keys('Enter');
+  eq([seen, el.value], [[], '2026-11-19'], 'the same day is no change');
+  await keys('ArrowRight', 'Space');
+  eq([el.value, seen.map((s) => s[0])], ['2026-11-20', ['beforechange', 'input', 'change']], 'Space');
+  seen.length = 0;
+  await drive([{ click: mid(day(el, '2026-11-24')) }]);
+  eq([el.value, seen[0][2], seen[0][3], here()], ['2026-11-24', 'item-press', 'mouse', '2026-11-24'], 'a real click: source mouse, focus on the day');
+  el.addEventListener('beforechange', (e) => e.preventDefault());
+  seen.length = 0;
+  await keys('ArrowRight', 'Enter');
+  eq([el.value, chosen(el), seen.map((s) => s[0])], ['2026-11-24', ['2026-11-24'], ['beforechange']], 'a refusal leaves the chosen day');
+});
+
+await test('ui-calendar: a held Enter in a form chooses once and submits nothing', async () => {
+  const f = await form(`<div lang="en">${cal()}<input name="n" value="x"></div>`);
+  const el = f.querySelector('ui-calendar'), submits = [], heard = [];
+  f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(1); });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') heard.push(e.repeat); }, { capture: true });
+  el.addEventListener('change', () => heard.push('change'));
+  el.focus();
+  await keys('ArrowRight');
+  await drive([{ keydown: 'Enter' }, { keydown: 'Enter' }, { keydown: 'Enter' }, { keyup: 'Enter' }]);
+  await wait(50);
+  eq([heard, el.value, submits], [[false, 'change', true, true], '2026-11-19', []].map((x) => x), 'three keydowns, the later two repeats: one change, no submit');
+});
+
+await test('ui-calendar: setValue and clear are actions (reason imperative); disabled, they do nothing; a write and a reset fire nothing', async () => {
+  const el = (await mount(wrap(' value="2026-11-18"'))).firstElementChild;
+  const seen = log(el);
+  eq([el.setValue('2026-11-19'), el.value, el.setValue('2026-11-19'), el.clear(), el.value], [true, '2026-11-19', false, true, ''], 'setValue then the same, then clear');
+  eq(seen.map((s) => s.join(':')), ['before:2026-11-19:imperative', 'change:2026-11-19', 'before::imperative', 'change:'], 'each action went through the change path');
+  seen.length = 0;
+  el.value = '2026-11-22';
+  el.setAttribute('value', '2026-11-23');
+  eq(seen, [], 'a property write and an attribute fire nothing');
+  el.disabled = true;
+  seen.length = 0;
+  eq([el.setValue('2026-11-01'), el.clear(), seen], [false, false, []], 'disabled: no action works');
+});

@@ -1,0 +1,44 @@
+/* <ui-date-picker>: a text box, as ui-input's, and a ui-calendar that opens under it in the top layer.
+   Source of this component's look. Contract: date-picker.manifest.ts. A page links this file after text/text.css, and calendar.css; see kit/CLAUDE.md.
+   The text part's own rules are in ../text/text.css, the calendar's in ../calendar/calendar.css. The calendar is placed by CSS anchor positioning
+   (../../core/popup.js states what it must carry): under the box at its start edge, above it when it does not fit below. Its padding is one
+   margin inside the border, so a day's edge lines up with the box's text, two margins in, as the combobox's rows do. */
+@layer kit {
+  /* tokens */
+  ui-date-picker {
+    --_date-picker-height: var(--date-picker-height, var(--control-height, 2.375em));
+    --_date-picker-padding-inline: var(--date-picker-padding-inline, var(--inset, 0.375em));
+    --_date-picker-border-width: var(--date-picker-border-width, var(--border, 1px));
+    --_date-picker-border-color: var(--date-picker-border-color, var(--color-edge, lightgray));
+    --_date-picker-radius: var(--date-picker-radius, var(--control-radius, 0.625em));
+    --_date-picker-bg: var(--date-picker-bg, var(--color-paper, whitesmoke));
+    --_date-picker-fg: var(--date-picker-fg, var(--color-ink, black));
+    --_date-picker-focus-ring: var(--date-picker-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_date-picker-focus-offset: var(--date-picker-focus-offset, 2px);
+    --_date-picker-text-padding-inline: var(--date-picker-text-padding-inline, var(--margin, 0.4375em));
+    --_date-picker-placeholder-fg: var(--date-picker-placeholder-fg, var(--color-muted, dimgray));
+    --_date-picker-user-invalid-border-color: var(--date-picker-user-invalid-border-color, var(--color-bad, crimson));
+    --_date-picker-disabled-opacity: var(--date-picker-disabled-opacity, 0.45);
+    --_date-picker-popup-offset: var(--date-picker-popup-offset, var(--margin, 0.4375em));
+    --_date-picker-popup-padding: var(--date-picker-popup-padding, var(--inset, 0.375em));
+    --_date-picker-popup-border-color: var(--date-picker-popup-border-color, var(--color-edge, lightgray));
+    --_date-picker-popup-radius: var(--date-picker-popup-radius, var(--control-radius, 0.625em));
+    --_date-picker-popup-bg: var(--date-picker-popup-bg, var(--color-paper, whitesmoke));
+    --_date-picker-popup-fg: var(--date-picker-popup-fg, var(--color-ink, black));
+  }
+  ui-date-picker { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_date-picker-height); padding-inline: var(--_date-picker-padding-inline);
+    border: var(--_date-picker-border-width) solid var(--_date-picker-border-color); border-radius: var(--_date-picker-radius); background: var(--_date-picker-bg); color: var(--_date-picker-fg); cursor: text; }
+  ui-date-picker[hidden] { display: none !important; }
+  ui-date-picker > [data-part="text"] { padding-inline: var(--_date-picker-text-padding-inline); }
+  ui-date-picker:state(empty) > [data-part="text"]::before { color: var(--_date-picker-placeholder-fg); }
+  ui-date-picker:focus-within { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
+  ui-date-picker:state(user-invalid) { border-color: var(--_date-picker-user-invalid-border-color); }
+  ui-date-picker:state(disabled) { opacity: var(--_date-picker-disabled-opacity); cursor: default; }
+
+  /* The calendar: closed, and before the element has made it a popover, it is not drawn. No inset or margin is auto (popup.js). */
+  ui-date-picker > [data-part="calendar"]:not(:popover-open) { display: none; }
+  ui-date-picker > [data-part="calendar"] { box-sizing: border-box; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-block;
+    inset: 0; margin: 0; margin-top: var(--_date-picker-popup-offset); width: max-content; height: max-content; max-width: 100vw;
+    padding: var(--_date-picker-popup-padding); border: var(--_date-picker-border-width) solid var(--_date-picker-popup-border-color); border-radius: var(--_date-picker-popup-radius);
+    background: var(--_date-picker-popup-bg); color: var(--_date-picker-popup-fg); cursor: default; }
+}
