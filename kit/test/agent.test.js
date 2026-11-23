@@ -449,4 +449,65 @@ await test('agent: subscribe on a commits key starts anew after an interaction t
   eq(heard, [[50, 60]], 'previous is the value the drag started from');
 });
 
+// Reach: what a person cannot reach, an agent cannot either. Not shown follows UI SDK's isShown (agent.ts at 8060d16);
+// inert follows its isInert (listed, no actions); outside an open modal dialog is the kit's own rule, read as inert.
+const tucked = '<test-agent-list aria-label="Tucked" items="Alpha|Beta"></test-agent-list>';
+const WAYS = [
+  ['a closed dialog', '<dialog id="w" open>', '</dialog>', (w) => w.close()],
+  ['a popover that is not open', '<div id="w" popover>', '</div>', (w) => w.hidePopover(), (w) => w.showPopover()],
+  ['the hidden attribute', '<div id="w">', '</div>', (w) => { w.hidden = true; }],
+  ['display: none', '<div id="w">', '</div>', (w) => { w.style.display = 'none'; }],
+  ['visibility: hidden', '<div id="w">', '</div>', (w) => { w.style.visibility = 'hidden'; }],
+  ['content-visibility: hidden', '<div id="w">', '</div>', (w) => { w.style.contentVisibility = 'hidden'; }],
+  ['aria-hidden="true" (UI SDK)', '<div id="w">', '</div>', (w) => w.setAttribute('aria-hidden', 'true')],
+];
+for (const [way, open, close, hide, show] of WAYS) {
+  await test(`agent: a control under ${way} is not listed, queried or acted on by ref, label, item or kind`, async () => {
+    await mount(`<div>${field('Seen')}${open}${tucked}${close}</div>`);
+    const w = stage.querySelector('#w'), el = stage.querySelector('test-agent-list');
+    show?.(w);
+    const agent = createAgent();
+    const ref = agent.snapshot().find((c) => c.label === 'Tucked')?.ref;
+    eq(refRe.test(ref ?? ''), true, 'listed while shown');
+    hide(w);
+    eq(el.checkVisibility({ visibilityProperty: true }) && !el.closest('[aria-hidden="true"]'), false, 'the browser says it is not shown');
+    eq(agent.snapshot().map((c) => c.label), ['Seen'], 'snapshot');
+    eq([await agent.query({ text: 'Tucked' }), await agent.query({ kind: 'select' }), await agent.query({ text: 'Beta' })], [[], [], []], 'query by text, kind and item');
+    eq(typeof (await agent.query({ within: ref })).error, 'string', 'query within its ref');
+    for (const name of [ref, 'Tucked', 'Beta', 'select']) {
+      const out = await agent.act({ steps: [{ ref: name, action: 'setValue', args: ['beta'] }] });
+      eq([out.ok, out.error?.message.startsWith(`No component "${name}" on the page.`), out.error?.message.split('Its labels:')[1]?.includes('Tucked') ?? true], [false, true, false], `act by ${name === ref ? 'ref' : name}: ${out.error?.message}`);
+    }
+    eq(el.value, '', 'the value is as it was');
+  });
+}
+
+await test('agent: under inert, or outside an open modal dialog, a control is listed as disabled and takes no step; inside the modal it does', async () => {
+  await mount(`<div><div inert>${field('Asleep')}</div>${field('Outside')}<dialog id="m">${field('Inside')}</dialog></div>`);
+  const agent = createAgent();
+  const shape = () => agent.snapshot().map((c) => [c.label, c.actions.join(','), !!c.disabled]);
+  eq(shape(), [['Asleep', '', true], ['Outside', 'setValue,clear', false]], 'inert: disabled; the closed dialog\'s field is not listed');
+  const asleep = await agent.act({ steps: [{ ref: 'Asleep', action: 'setValue', args: ['x'] }] });
+  eq([asleep.ok, /takes no action now/.test(asleep.error?.message)], [false, true], 'a step on the inert one fails');
+  stage.querySelector('#m').showModal();
+  eq(shape(), [['Asleep', '', true], ['Outside', '', true], ['Inside', 'setValue,clear', false]], 'a modal is open: outside is disabled, inside acts');
+  const outside = await agent.act({ steps: [{ ref: 'Outside', action: 'setValue', args: ['x'] }] });
+  const inside = await agent.act({ steps: [{ ref: 'Inside', action: 'setValue', args: ['y'] }] });
+  eq([outside.ok, inside.ok, ...[...stage.querySelectorAll('test-agent-field')].map((f) => f.value)], [false, true, '', '', 'y'], 'only the one inside changed');
+  stage.querySelector('#m').close();
+  eq(shape(), [['Asleep', '', true], ['Outside', 'setValue,clear', false]], 'closed again: inside is gone, outside is back');
+});
+
+await test('agent: an open dialog, an open popover and a control scrolled out of view are listed and take steps', async () => {
+  await mount(`<div><dialog id="d">${field('In dialog')}</dialog><div id="p" popover>${field('In popover')}</div><div style="height:40px;overflow:auto"><div style="height:2000px"></div>${field('Far down')}</div></div>`);
+  stage.querySelector('#d').show();
+  stage.querySelector('#p').showPopover();
+  const agent = createAgent();
+  eq(agent.snapshot().map((c) => [c.label, c.actions.join(',')]), [['In dialog', 'setValue,clear'], ['In popover', 'setValue,clear'], ['Far down', 'setValue,clear']], 'all three');
+  const out = await agent.act({ steps: ['In dialog', 'In popover', 'Far down'].map((ref) => ({ ref, action: 'setValue', args: ['v'] })) });
+  eq([out.ok, ...[...stage.querySelectorAll('test-agent-field')].map((f) => f.value)], [true, 'v', 'v', 'v'], 'each changed');
+  stage.querySelector('#p').hidePopover();
+  stage.querySelector('#d').close();
+});
+
 stage.replaceChildren();
