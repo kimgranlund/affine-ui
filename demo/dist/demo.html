@@ -935,6 +935,16 @@ body { line-height: var(--line-body, 1.5em); }
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="Radix colours">
+        <p data-part="description">The colours are the Radix scales: Slate and Sky in light, Sand and Blue in dark, as <code>--neutral-1</code> to <code>12</code> and <code>--accent-1</code> to <code>12</code>. The eleven roles point at steps, and a page remaps an alias on <code>:root</code> with <code>light-dark()</code>. The scheme follows the system, or this select forces one.</p>
+        <span class="ty t-label how">22 Nov 2026 · 0.30.0</span>
+        <ui-select id="scheme" aria-label="Scheme" value="system"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select>
+        <div class="bar">
+          <ui-button>Default</ui-button>
+          <ui-button variant="primary">Primary</ui-button>
+        </div>
+        <span class="ty t-label"><a href="#form">In the form</a> · <a href="#layouts">In the form layouts</a></span>
+      </ui-card>
       <ui-card heading="Token blocks">
         <p data-part="description">Every component stylesheet opens with a block of all its tokens. A page sets a public name such as <code>--button-bg</code> on any ancestor and every button inside takes it; a variant keeps its own (<code>--button-primary-bg</code>).</p>
         <span class="ty t-label how">22 Nov 2026 · 0.29.0</span>
@@ -952,16 +962,6 @@ body { line-height: var(--line-body, 1.5em); }
           <ui-button style="--button-bg: var(--color-tint)">Restyled by --button-bg</ui-button>
         </div>
         <span class="ty t-label"><a href="#form">In the form</a> · <a href="#sizing">In buttons</a></span>
-      </ui-card>
-      <ui-card heading="Radix colours">
-        <p data-part="description">The colours are the Radix scales: Slate and Sky in light, Sand and Blue in dark, as <code>--neutral-1</code> to <code>12</code> and <code>--accent-1</code> to <code>12</code>. The eleven roles point at steps, and a page remaps an alias on <code>:root</code> with <code>light-dark()</code>. The scheme follows the system, or this select forces one.</p>
-        <span class="ty t-label how">22 Nov 2026 · 0.30.0</span>
-        <ui-select id="scheme" aria-label="Scheme" value="system"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select>
-        <div class="bar">
-          <ui-button>Default</ui-button>
-          <ui-button variant="primary">Primary</ui-button>
-        </div>
-        <span class="ty t-label"><a href="#form">In the form</a> · <a href="#layouts">In the form layouts</a></span>
       </ui-card>
     </div>
   </section>

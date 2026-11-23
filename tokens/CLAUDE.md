@@ -19,7 +19,7 @@ Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `color`, `motio
 ## Consume
 
 - A page links `tokens.geometry.css`, `tokens.color.css`, `tokens.motion.css` and `reset.css`, in that order, and each component's CSS file (see `kit/CLAUDE.md`). They then work anywhere on it. Each token file loads alone: every `var()` in them has a fallback or names a property of its own file. A colour fallback is the name in the colour manifest's `note`.
-- **Colour.** The defaults are Radix Slate and Sky in light, Sand and Blue in dark (`color/color.manifest.ts`, D26). To change one, remap an alias on `:root` for both modes at once: `:root { --accent-9: light-dark(#e5484d, #ff6369); }`. `data-theme="light"` or `"dark"` on the root forces a mode.
+- **Colour.** The defaults are Radix Slate and Sky in light, Sand and Blue in dark (`color/color.manifest.ts`, D26). To change one, remap an alias on `:root` for both modes at once, in a rule after `tokens.color.css`: `:root { --accent-9: light-dark(#e5484d, #ff6369); }`. `data-theme="light"` or `"dark"` on the root forces a mode.
 - For another Radix scale, link its file from the pinned package for light and copy its 12 dark values: Radix's dark files apply only under its own `.dark` class.
 - **Faces:** link `tokens/fonts.css` after the token files for display headings and kickers in their own faces. Without it nothing changes, even with a page's own `--font-mono` (declared in no token file). With it: Inter is imported, display, heading and subheading take Inter Tight, Display takes weight 800 (`type-roles.css` keeps 600), the kicker, number text and mono textarea take IBM Plex Mono. Only it reads `--font-display`.
 - **Resize a region:** give an element the class `scope` and a font size. Every derived token re-resolves for it.
@@ -59,4 +59,4 @@ Rules for a new value:
 - A rule comparing two lines holds across the range when it holds at both ends (10px and 22px). A floor or cap adds the size where it starts.
 - **No token-driven `line-height` on an element that declares `--F`** (the root, `.scope`, `ui-tier`). Firefox reads `line-height: var(--line-body)` there as a cycle through the registered `--F` and voids the tokens that line height reads, and everything built on them. Put it on `body` or on the children. A literal or an `em` value is fine.
 - A constant the jig should tune also needs a dial: see `jig/CLAUDE.md`.
-- `color` and `motion` are not geometry. Both are left out of the jig build; colour contrast is not machine-checked yet. Reduced motion stays in each component's stylesheet.
+- `color` and `motion` are not geometry. Both are left out of the jig build; contrast is checked in `check` (APCA, `contrast` in the colour manifest). Reduced motion stays in each component's stylesheet.
