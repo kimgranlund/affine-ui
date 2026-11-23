@@ -3,6 +3,10 @@ import type { RecipeManifest } from '../manifest.ts';
 import dialog from './dialog/dialog.manifest.ts';
 
 // recipes-pages: imports begin
+import table from './table/table.manifest.ts';
+import badge from './badge/badge.manifest.ts';
+import kbd from './kbd/kbd.manifest.ts';
+import separator from './separator/separator.manifest.ts';
 // recipes-pages: imports end
 
 // recipes-rest: imports begin
@@ -24,6 +28,10 @@ export const recipes: RecipeManifest[] = [
 
   // One section per lane of the parity goal (docs/loops/parity/plan.md): a lane writes only between its own two lines, so lanes never touch.
   // recipes-pages: begin
+  table,
+  badge,
+  kbd,
+  separator,
   // recipes-pages: end
 
   // recipes-rest: begin
