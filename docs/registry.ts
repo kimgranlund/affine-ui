@@ -16,8 +16,8 @@ export default {
     { title: "Affine UI Runs", url: "https://claude.ai/artifact/3J8GqoN3Zk9QkAiyZ7XjAL", kind: "live" },
     { title: "Affine UI Roadmap", url: "https://claude.ai/artifact/WJpxbEedxcvggvV5RKEx4r", kind: "snapshot", asOf: "2026-11-22" },
     { title: "Affine UI Agent System", url: "https://claude.ai/artifact/MvPmv8xzshicFA17j1LrTr", kind: "snapshot", asOf: "2026-11-22" },
-    { title: "Affine UI Components", url: "https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR", kind: "generated", source: "demo/dist/demo.html", published: "80a7e3c0a40d5ae4" },
+    { title: "Affine UI Components", url: "https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR", kind: "generated", source: "demo/dist/demo.html", published: "a9df52d6727dea18" },
     { title: "Affine Geometry Jig, the older page (another account's)", url: "https://claude.ai/artifact/WZAH2ymPoseJqyaB5Wi6DD", kind: "snapshot", asOf: "2026-11-21" },
-    { title: "Affine Geometry Jig", url: "https://claude.ai/artifact/2o1h3SiPRbUYhgMPcCZsDM", kind: "generated", source: "jig/dist/jig.html", published: "41c67db950459de7" },
+    { title: "Affine Geometry Jig", url: "https://claude.ai/artifact/2o1h3SiPRbUYhgMPcCZsDM", kind: "generated", source: "jig/dist/jig.html", published: "767cf80c26e2f130" },
   ],
 };
