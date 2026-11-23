@@ -1,7 +1,8 @@
 /* <article class="sheet">: the sheet recipe. A ruled page: a head, then parts, each part a label column beside a body, one rule between neighbours and none above the first.
    A part folds to label-above-body when it is no wider than the fold (label column + gutter + measure) with no media query: the label's flex basis is
-   clamp(label, (fold - 100% + 1px) * 99999, 100%), so it is the label column when the part is wider than the fold and the whole line when it is not.
-   The body is at most one measure and scrolls sideways inside itself. Source of this recipe's look. Contract: sheet.manifest.ts.
+   clamp(label, (fold - 100% + 1px) * 99999, 100%), so it is the label column when the part is at least 1px wider than the fold and the whole line when it is not.
+   The label takes the text size of its part (--recipe-sheet-label-font-size), so an em fallback resolves the same on the part, the label and the body whatever element the label is (an h2's own size would scale it).
+   The body is at most one measure and scrolls sideways inside itself; it bleeds out by one part padding above and below and one gutter at its start, and pads itself by the same, so the scroll box does not clip a focus ring (its end side does not bleed: the sheet's edge is there). Source of this recipe's look. Contract: sheet.manifest.ts.
    A page links this file after the CSS of the components inside it; see kit/recipes/CLAUDE.md. */
 
 @layer kit {
@@ -11,6 +12,7 @@
     --_recipe-sheet-gutter: var(--recipe-sheet-gutter, var(--page-margin, 2.375em));
     --_recipe-sheet-measure: var(--recipe-sheet-measure, var(--shell-measure, 44em));
     --_recipe-sheet-fold: var(--recipe-sheet-fold, calc(var(--_recipe-sheet-label-column) + var(--_recipe-sheet-gutter) + var(--_recipe-sheet-measure)));
+    --_recipe-sheet-label-font-size: var(--recipe-sheet-label-font-size, var(--text-body, 1em));
     --_recipe-sheet-part-padding: var(--recipe-sheet-part-padding, var(--surface-padding, 1.5em));
     --_recipe-sheet-rule-width: var(--recipe-sheet-rule-width, var(--border, 1px));
     --_recipe-sheet-rule-color: var(--recipe-sheet-rule-color, var(--color-line, gainsboro));
@@ -20,8 +22,11 @@
   article.sheet > * + * { border-top: var(--_recipe-sheet-rule-width) solid var(--_recipe-sheet-rule-color); }
   article.sheet > :is([data-part="head"], [data-part="part"]) { box-sizing: border-box; padding-block: var(--_recipe-sheet-part-padding); min-width: 0; }
   article.sheet > [data-part="part"] { display: flex; flex-wrap: wrap; column-gap: var(--_recipe-sheet-gutter); row-gap: var(--_recipe-sheet-part-padding); align-items: flex-start; }
-  article.sheet [data-part="summary"] { color: var(--_recipe-sheet-summary-fg); }
-  article.sheet > [data-part="part"] > [data-part="label"] { box-sizing: border-box; min-width: 0; margin: 0;
+  article.sheet > [data-part="head"] [data-part="summary"] { color: var(--_recipe-sheet-summary-fg); }
+  article.sheet > [data-part="part"] > [data-part="label"] { box-sizing: border-box; min-width: 0; margin: 0; font-size: var(--_recipe-sheet-label-font-size);
     flex: 0 0 min(100%, clamp(var(--_recipe-sheet-label-column), calc((var(--_recipe-sheet-fold) - 100% + 1px) * 99999), 100%)); }
-  article.sheet > [data-part="part"] > [data-part="body"] { box-sizing: border-box; min-width: 0; margin: 0; flex: 1 1 var(--_recipe-sheet-measure); max-width: var(--_recipe-sheet-measure); overflow-x: auto; }
+  article.sheet > [data-part="part"] > [data-part="body"] { box-sizing: border-box; min-width: 0; margin: 0; flex: 1 1 calc(var(--_recipe-sheet-measure) + var(--_recipe-sheet-gutter)); max-width: calc(var(--_recipe-sheet-measure) + var(--_recipe-sheet-gutter)); overflow-x: auto;
+    margin-block: calc(-1 * var(--_recipe-sheet-part-padding)); padding-block: var(--_recipe-sheet-part-padding);
+    margin-inline-start: calc(-1 * var(--_recipe-sheet-gutter)); padding-inline-start: var(--_recipe-sheet-gutter); }
+  article.sheet[hidden], article.sheet [data-part][hidden] { display: none; }
 }

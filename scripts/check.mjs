@@ -1116,6 +1116,61 @@ function selectorStates(selector, inherited, out) {
 const statesIn = (css) => cssRules(stripComments(css)).flatMap((r) => selectorStates(r.selector, [], []));
 const nameOfState = (s) => (typeof s === 'string' ? s : s?.name);
 /** What is wrong with a manifest's shape. ctx: { components (tags and their parts), sheets [{ file, text }], choices }. Every component manifest is on the schema. */
+// ---- conformance (docs/loops/parity/plan.md, L1 and L2): a11y.pattern, tabStops and keymap on the schema, and the drive of a state; the browser part runs the rows ----
+const { FROZEN } = await import(at('kit/test/cases.js'));
+/** A role whose component takes focus and so must state its APG pattern, its tab stops and a keymap (outside FROZEN). */
+const INTERACTIVE_ROLES = new Set(['button', 'link', 'checkbox', 'switch', 'radio', 'radiogroup', 'combobox', 'listbox', 'slider', 'spinbutton', 'textbox', 'searchbox', 'tab', 'tablist', 'menu', 'menubar', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tree', 'treeitem', 'grid', 'treegrid']);
+const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/';
+function a11yProblems(m) {
+  const p = [];
+  const a = m.a11y;
+  const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  const str = (x) => typeof x === 'string' && x.trim() !== '';
+  const strs = (x) => Array.isArray(x) && x.every(str);
+  const keysIn = (o, keys, what) => { for (const k of Object.keys(o ?? {})) if (!keys.includes(k)) p.push(`${what} has the unknown key ${k}`); };
+  if (!isObj(a)) return ['a11y is not { role, name, keys }'];
+  keysIn(a, ['role', 'name', 'keys', 'pattern', 'tabStops', 'keymap'], 'a11y');
+  if (!strs(a.keys)) p.push('a11y.keys is not a list of sentences');
+  if (a.pattern !== undefined && a.pattern !== null) {
+    if (!isObj(a.pattern) || !str(a.pattern.name) || !str(a.pattern.url)) p.push('a11y.pattern is not { name, url } or null');
+    else { keysIn(a.pattern, ['name', 'url'], 'a11y.pattern'); if (!a.pattern.url.startsWith(APG)) p.push(`a11y.pattern.url ${a.pattern.url} is not an APG pattern page (${APG}…)`); }
+  }
+  if (a.tabStops !== undefined && !(Number.isInteger(a.tabStops) && a.tabStops >= 0)) p.push('a11y.tabStops is not a whole number');
+  if (a.keymap !== undefined) {
+    if (!Array.isArray(a.keymap)) p.push('a11y.keymap is not a list of rows');
+    else a.keymap.forEach((r, i) => {
+      const w = `keymap row ${i + 1}`;
+      if (!isObj(r)) { p.push(`${w} is not a row`); return; }
+      keysIn(r, ['says', 'markup', 'start', 'before', 'keys', 'expect'], w);
+      if (!(a.keys ?? []).includes(r.says)) p.push(`${w} says ${JSON.stringify(r.says)}, which is not a line of a11y.keys, word for word`);
+      if (!str(r.start)) p.push(`${w} has no start (a selector, or 'tab')`);
+      if (r.markup !== undefined && !str(r.markup)) p.push(`${w}: markup is not markup`);
+      if (!strs(r.keys) || !r.keys.length) p.push(`${w} has no keys`);
+      if (r.before !== undefined && !strs(r.before)) p.push(`${w}: before is not a list of keys`);
+      if (!isObj(r.expect) || !Object.keys(r.expect).length) { p.push(`${w} expects nothing`); return; }
+      keysIn(r.expect, ['focus', 'active', 'attrs', 'states', 'changes'], `${w} expect`);
+      for (const k of ['focus', 'active']) if (k in r.expect && !str(r.expect[k])) p.push(`${w}: expect.${k} is not a selector`);
+      if ('changes' in r.expect && !(Number.isInteger(r.expect.changes) && r.expect.changes >= 0)) p.push(`${w}: expect.changes is not a whole number`);
+      if ('attrs' in r.expect && (!isObj(r.expect.attrs) || Object.values(r.expect.attrs).some((v) => !isObj(v) || Object.values(v).some((x) => x !== null && typeof x !== 'string')))) p.push(`${w}: expect.attrs is not { selector: { attribute: text or null } }`);
+      if ('states' in r.expect && (!isObj(r.expect.states) || Object.values(r.expect.states).some((v) => typeof v !== 'boolean'))) p.push(`${w}: expect.states is not { state or selector: true or false }`);
+    });
+    if (Array.isArray(a.keymap)) for (const line of a.keys ?? []) if (!a.keymap.some((r) => r?.says === line)) p.push(`the line of a11y.keys ${JSON.stringify(line)} is the says of no keymap row: write a row that proves it, or move the sentence to behaviour`);
+  }
+  const role = /^[a-z]+/.exec(a.role ?? '')?.[0] ?? null;
+  if (!FROZEN.includes(m.id) && INTERACTIVE_ROLES.has(role)) {
+    if (a.pattern === undefined) p.push(`a11y.role is ${role}: name its APG pattern in a11y.pattern ({ name, url }, or null when none covers it)`);
+    if (a.tabStops === undefined) p.push(`a11y.role is ${role}: say how many Tab stops its example has in a11y.tabStops`);
+    if (!Array.isArray(a.keymap) || !a.keymap.length) p.push(`a11y.role is ${role}: a keymap is required outside the frozen 18 (kit/manifest.ts, KeyRow)`);
+  }
+  for (const s of m.states ?? []) {
+    if (!isObj(s) || s.drive === undefined) continue;
+    const d = s.drive;
+    if (!isObj(d) || ('keys' in d) === ('attrs' in d)) p.push(`state ${s.name}: drive is not { keys, start? } or { attrs }`);
+    else if ('keys' in d) { keysIn(d, ['keys', 'start'], `state ${s.name} drive`); if (!strs(d.keys) || !d.keys.length) p.push(`state ${s.name}: drive.keys is not a list of keys`); if ('start' in d && !str(d.start)) p.push(`state ${s.name}: drive.start is not a selector`); }
+    else { keysIn(d, ['attrs'], `state ${s.name} drive`); if (!isObj(d.attrs) || Object.values(d.attrs).some((v) => typeof v !== 'string')) p.push(`state ${s.name}: drive.attrs is not { attribute: text }`); }
+  }
+  return p;
+}
 function schemaProblems(m, ctx) {
   const p = [];
   const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
@@ -1173,7 +1228,8 @@ function schemaProblems(m, ctx) {
     else if (mm[2] && !host.children.some((c) => c.part === mm[2])) p.push(`within "${w}": ${mm[1]} has no part ${mm[2]}`);
   }
   for (const e of m.events ?? []) keysIn(e, ['name', 'when', 'detail', 'value'], `event ${e.name}`);
-  for (const s of m.states ?? []) if (!isObj(s) || !str(s.name) || !str(s.means) || !str(s.reach)) p.push(`state ${nameOfState(s)} is not { name, means, reach }`); else keysIn(s, ['name', 'means', 'reach'], `state ${s.name}`);
+  for (const s of m.states ?? []) if (!isObj(s) || !str(s.name) || !str(s.means) || !str(s.reach)) p.push(`state ${nameOfState(s)} is not { name, means, reach }`); else keysIn(s, ['name', 'means', 'reach', 'drive'], `state ${s.name}`);
+  p.push(...a11yProblems(m));
   const ruleIds = (m.rules ?? []).map((r) => r.id);
   if (!Array.isArray(m.rules)) p.push('rules is not a list (an empty list if it has none)');
   for (const r of m.rules ?? []) {
@@ -1479,6 +1535,8 @@ const PARSER_FORMS = [
   };
   const prop = (name, f) => (m) => { m.props = m.props.map((p) => (p.name === name ? f({ ...p }) : p)); };
   const sheet = (rule) => [{ file: sheets[0].file, text: sheets[0].text.replace('/* ui-button', `${rule} /* ui-button`) }];
+  // The fixture outside the frozen 18, with a pattern, tab stops and a keymap whose rows say every line of its keys, and a state with a drive.
+  const goodConf = () => { const m = good(); m.id = 'x-conf'; m.a11y = { ...m.a11y, keys: ['Enter presses'], pattern: { name: 'Button', url: 'https://www.w3.org/WAI/ARIA/apg/patterns/button/' }, tabStops: 1, keymap: [{ says: 'Enter presses', start: 'tab', keys: ['Enter'], expect: { changes: 1, attrs: { 'ui-button': { 'aria-pressed': null } } } }] }; m.states[0].drive = { attrs: { disabled: '' } }; return m; };
   // [what, change to the manifest (or a sheets list), a part of the problem it must print, the manifest (good unless given)]
   const faults = [
     ['an unknown kind', (m) => { m.kinds.push('widget'); }, 'the kind widget is not one of'],
@@ -1525,9 +1583,27 @@ const PARSER_FORMS = [
     ['a bad within', (m) => { m.within = ['ui-select >> list']; }, 'within "ui-select >> list" is not <tag>'],
     ['a within on a tag that is no component', (m) => { m.within = ['ui-nope']; }, 'names ui-nope, which is not a kit component'],
     ['a within on a part the tag lacks', (m) => { m.within = ['ui-select > [data-part=menu]']; }, 'ui-select has no part menu'],
+    // conformance (L1, L2): a11y.pattern, tabStops, keymap and a state's drive
+    ['an interactive role outside the frozen 18 with no pattern', (m) => { m.id = 'x-conf'; }, 'a11y.role is button: name its APG pattern'],
+    ['an interactive role outside the frozen 18 with no tab stops', (m) => { m.id = 'x-conf'; }, 'say how many Tab stops'],
+    ['an interactive role outside the frozen 18 with no keymap', (m) => { m.id = 'x-conf'; }, 'a keymap is required outside the frozen 18'],
+    ['a keymap row that says no line of keys', (m) => { m.a11y.keymap[0].says = 'Enter submits'; }, 'says "Enter submits", which is not a line of a11y.keys', goodConf],
+    ['a line of keys with no row', (m) => { m.a11y.keys.push('Space presses'); }, 'the line of a11y.keys "Space presses" is the says of no keymap row', goodConf],
+    ['a row with no keys', (m) => { m.a11y.keymap[0].keys = []; }, 'keymap row 1 has no keys', goodConf],
+    ['a row with no start', (m) => { delete m.a11y.keymap[0].start; }, 'keymap row 1 has no start', goodConf],
+    ['a row that expects nothing', (m) => { m.a11y.keymap[0].expect = {}; }, 'keymap row 1 expects nothing', goodConf],
+    ['a row with an unknown expect key', (m) => { m.a11y.keymap[0].expect.value = 'x'; }, 'keymap row 1 expect has the unknown key value', goodConf],
+    ['a row whose changes is not a count', (m) => { m.a11y.keymap[0].expect.changes = 'one'; }, 'expect.changes is not a whole number', goodConf],
+    ['a row whose states are not booleans', (m) => { m.a11y.keymap[0].expect.states = { on: 'yes' }; }, 'expect.states is not', goodConf],
+    ['a pattern that is not an APG page', (m) => { m.a11y.pattern.url = 'https://example.com/button'; }, 'is not an APG pattern page', goodConf],
+    ['tab stops that are not a count', (m) => { m.a11y.tabStops = 1.5; }, 'a11y.tabStops is not a whole number', goodConf],
+    ['an unknown key in a11y', (m) => { m.a11y.keyMap = []; }, 'a11y has the unknown key keyMap', goodConf],
+    ['a drive with both keys and attrs', (m) => { m.states[0].drive = { keys: ['Enter'], attrs: { x: '' } }; }, 'state disabled: drive is not { keys, start? } or { attrs }'],
+    ['a drive with an unknown key', (m) => { m.states[0].drive = { keys: ['Enter'], via: 'x' }; }, 'state disabled drive has the unknown key via'],
+    ['a drive whose attrs are not text', (m) => { m.states[0].drive = { attrs: { disabled: true } }; }, 'drive.attrs is not { attribute: text }'],
   ];
   const problems = [];
-  for (const [what, make] of [['the fixture', good]]) { const clean = run(make()); if (clean.length) problems.push(`${what} itself fails: ${clean.join(' | ')}`); }
+  for (const [what, make] of [['the fixture', good], ['the fixture outside the frozen 18 with a keymap', goodConf]]) { const clean = run(make()); if (clean.length) problems.push(`${what} itself fails: ${clean.join(' | ')}`); }
   for (const [what, change, want, make = good] of faults) {
     const m = make();
     let ss = sheets;
@@ -1536,6 +1612,82 @@ const PARSER_FORMS = [
     if (!got.some((p) => p.includes(want))) problems.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
   }
   check(!problems.length, 'schema: the manifest checks catch each fault in their fixtures', problems.join('; '));
+}
+
+// ---- conformance, the static lines (docs/loops/parity/plan.md, L2): what a component outside the frozen 18 must have beside its keymap, and the anchor floor ----
+section('conformance');
+/** The geometry test, the beforechange rows file and the anchor floor, read through a file source, so the disk and a fixture go through the same code. */
+async function conformanceProblems(fs, ids, frozen) {
+  const out = { frozen: [], geometry: [], beforechange: [], anchor: [] };
+  if (frozen.length > 18) out.frozen.push(`FROZEN in kit/test/cases.js holds ${frozen.length} ids: it may only shrink from the 18 built before the gate`);
+  for (const id of frozen) if (!ids.includes(id)) out.frozen.push(`FROZEN names ${id}, which is not in kit/components/registry.ts: take it out`);
+  if (new Set(frozen).size !== frozen.length) out.frozen.push('FROZEN names an id twice');
+  for (const id of ids.filter((x) => !frozen.includes(x))) {
+    const t = await fs.read(`kit/test/${id}.test.js`);
+    if (t === null) out.geometry.push(`kit/test/${id}.test.js does not exist`);
+    else if (!(await stringsOf(t)).some((x) => x.includes('geometry at 10, 14 and 22px'))) out.geometry.push(`kit/test/${id}.test.js has no test named "… geometry at 10, 14 and 22px"`);
+    const cls = await fs.read(`kit/components/${id}/${id}.js`);
+    if (cls === null) continue;
+    const code = esb ? await minified(esb, cls).catch(() => stripJsComments(cls)) : stripJsComments(cls);
+    if (/static\s*agent\s*=[^;]*?\bkey\s*:/.test(code) && (await fs.read(`kit/test/beforechange/${id}.js`)) === null) out.beforechange.push(`ui-${id}'s static agent has a key and kit/test/beforechange/${id}.js does not exist: write its rows (kit/test/beforechange.test.js says the shape)`);
+  }
+  const walk = async (dir) => [...(await fs.files(dir)).filter((f) => f.endsWith('.css')).map((f) => `${dir}/${f}`), ...(await Promise.all((await fs.dirs(dir)).map((d) => walk(`${dir}/${d}`)))).flat()];
+  for (const f of await walk('kit')) {
+    const css = stripComments((await fs.read(f)) ?? '');
+    for (const m of css.matchAll(/(?<![\w-])position-(anchor|area)\s*:\s*([^;{}]*)/gi)) {
+      const v = m[2].trim().toLowerCase().replace(/\s*!important$/, ''), words = v.split(/\s+/).filter(Boolean);
+      if (m[1].toLowerCase() === 'anchor' && ['normal', 'none'].includes(v)) out.anchor.push(`${f}: position-anchor: ${v} (its initial value moved after the floor: write the anchor's name)`);
+      if (m[1].toLowerCase() === 'area') {
+        if (words.some((w) => /block|inline|self|^start$|^end$|^span-start$|^span-end$/.test(w))) out.anchor.push(`${f}: position-area: ${v} has a block or inline keyword, which is after the floor: use physical ones`);
+        else if (words.length !== 2 || words.includes('span-all')) out.anchor.push(`${f}: position-area: ${v} is not two keywords without span-all: one keyword, or one with span-all, overflows the viewport at the floor (docs/loops/core-popup/result.md)`);
+      }
+    }
+  }
+  return out;
+}
+const stripJsComments = (js) => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+{
+  const ids = list.map((m) => m.id);
+  const got = await conformanceProblems(diskFs, ids, FROZEN);
+  check(!got.frozen.length, 'conformance: FROZEN in kit/test/cases.js only shrinks: at most the 18 built before the gate, each in the registry', got.frozen.join('; '));
+  check(!got.geometry.length, 'conformance: each component outside the frozen 18 has kit/test/<id>.test.js with a test named "geometry at 10, 14 and 22px"', got.geometry.join('; '));
+  check(!got.beforechange.length, 'conformance: each class outside the frozen 18 whose static agent has a key has kit/test/beforechange/<id>.js', got.beforechange.join('; '));
+  check(!got.anchor.length, 'conformance: anchor syntax inside the floor: no position-anchor: normal or none, and position-area as two physical keywords without span-all, in every stylesheet under kit/', got.anchor.join('; '));
+  // proved on a fixture repo: it passes as written, and each fault prints its problem; a commented-out form counts for nothing, a spaced and an upper-case one count
+  const good = () => ({
+    'kit/test/b.test.js': "import { test } from './harness.js';\nawait test('ui-b: geometry at 10, 14 and 22px', async () => {});\n",
+    'kit/components/b/b.js': "export class B extends UIElement {\n  static agent = { component: 'b', key: 'value', actions: ['setValue'] };\n}\n",
+    'kit/test/beforechange/b.js': 'export default [];\n',
+    'kit/components/b/b.css': '@layer kit { ui-b > [data-part="list"] { position-area: bottom span-right; } /* position-area: block-end; */ }',
+    'kit/components/a/a.css': '@layer kit { ui-a { color: red; } }',
+  });
+  const faults = [];
+  const clean = await conformanceProblems(memoryFs(good()), ['a', 'b'], ['a']);
+  if (Object.values(clean).flat().length) faults.push(`the fixture itself fails: ${Object.values(clean).flat().join(' | ')}`);
+  const commented = await conformanceProblems(memoryFs({ ...good(), 'kit/components/b/b.js': "export class B {\n  // static agent = { key: 'value' };\n  /* static agent = { key: 'v' } */\n}\n", 'kit/test/beforechange/b.js': null }), ['a', 'b'], ['a']);
+  if (commented.beforechange.length) faults.push(`a key only in a comment counts: ${commented.beforechange.join(' | ')}`);
+  const cases = [
+    ['frozen', 'more than 18 frozen', {}, ['a', 'b'], [...Array.from({ length: 18 }, (_, i) => `x${i}`), 'a'], 'may only shrink'],
+    ['frozen', 'a frozen id not in the registry', {}, ['a', 'b'], ['a', 'gone'], 'FROZEN names gone'],
+    ['geometry', 'no test file', { 'kit/test/b.test.js': null }, ['a', 'b'], ['a'], 'kit/test/b.test.js does not exist'],
+    ['geometry', 'a test without the name', { 'kit/test/b.test.js': "await test('ui-b: geometry', async () => {});" }, ['a', 'b'], ['a'], 'has no test named'],
+    ['geometry', 'the name only in a comment', { 'kit/test/b.test.js': "// await test('ui-b: geometry at 10, 14 and 22px', async () => {});\nawait test('ui-b', () => {});" }, ['a', 'b'], ['a'], 'has no test named'],
+    ['geometry', 'the name in upper case', { 'kit/test/b.test.js': "await test('ui-b: GEOMETRY AT 10, 14 AND 22PX', () => {});" }, ['a', 'b'], ['a'], 'has no test named'],
+    ['beforechange', 'a keyed class with no rows file', { 'kit/test/beforechange/b.js': null }, ['a', 'b'], ['a'], 'kit/test/beforechange/b.js does not exist'],
+    ['beforechange', 'a keyed class, spaced over lines, with no rows file', { 'kit/test/beforechange/b.js': null, 'kit/components/b/b.js': "export class B {\n  static   agent =\n  {\n    component: 'b',\n    key :'value',\n  };\n}\n" }, ['a', 'b'], ['a'], 'kit/test/beforechange/b.js does not exist'],
+    ['beforechange', 'a frozen descriptor (Object.freeze) with no rows file', { 'kit/test/beforechange/b.js': null, 'kit/components/b/b.js': "export class B {\n  static agent = Object.freeze({ component: 'b', state: Object.freeze(['min']), key: 'value' });\n}\n" }, ['a', 'b'], ['a'], 'kit/test/beforechange/b.js does not exist'],
+    ['anchor', 'position-anchor: normal', { 'kit/components/a/a.css': '@layer kit { ui-a { position-anchor: normal; } }' }, ['a', 'b'], ['a'], 'position-anchor: normal'],
+    ['anchor', 'a logical position-area, upper case and spaced', { 'kit/components/a/a.css': '@layer kit { ui-a { POSITION-AREA :  Block-End  span-inline-end } }' }, ['a', 'b'], ['a'], 'has a block or inline keyword'],
+    ['anchor', 'one position-area keyword', { 'kit/recipes/x/x.css': '@layer kit { .x { position-area: bottom; } }' }, ['a', 'b'], ['a'], 'is not two keywords'],
+    ['anchor', 'span-all', { 'kit/components/a/a.css': '@layer kit { ui-a { position-area: bottom span-all; } }' }, ['a', 'b'], ['a'], 'is not two keywords'],
+  ];
+  for (const [key, what, change, ids2, frozen2, want] of cases) {
+    const map = { ...good(), ...change };
+    for (const k of Object.keys(map)) if (map[k] === null) delete map[k];
+    const g = await conformanceProblems(memoryFs(map), ids2, frozen2);
+    if (!g[key].some((x) => x.includes(want))) faults.push(`${what}: expected "${want}" under ${key}, got ${Object.values(g).flat().join(' | ') || 'nothing'}`);
+  }
+  check(!faults.length, 'conformance: the static lines catch each fault in their fixtures', faults.join('; '));
 }
 
 // ---- generated files are current ----
@@ -2473,7 +2625,7 @@ if (!process.argv.includes('--static')) {
               }
             }
             return out;
-          }, { id: c.id, tag: item.tag, root: item.root, props: c.props ?? [], example: c.example, examples: item.x.layer === 'components' ? [] : (c.examples ?? []), css: item.css, defines: tagsIn.filter((t) => item.x.layer !== 'components' || t !== item.x.tag).map((t) => defineOf[t]), names: c.properties.map((p) => ({ name: p.name, value: sentinel(p.name) })) }).catch((e) => ({ error: first(e) }));
+          }, { id: c.id, tag: item.tag, root: item.root, props: c.props ?? [], example: c.example, examples: item.x.layer === 'components' && FROZEN.includes(c.id) ? [] : (c.examples ?? []), states: c.states ?? [], css: item.css, defines: tagsIn.filter((t) => item.x.layer !== 'components' || t !== item.x.tag).map((t) => defineOf[t]), names: c.properties.map((p) => ({ name: p.name, value: sentinel(p.name) })) }).catch((e) => ({ error: first(e) }));
         })(), REACH_BOUND_MS);
         if (end === TIMED_OUT || end?.error) {
           abandoned = true;
@@ -2492,6 +2644,72 @@ if (!process.argv.includes('--static')) {
       const stateBad = reachOf.flatMap((r) => [...(r.res.drivers || []), ...(r.res.unsteady || []).map((n) => `${r.c.tag}: ${n} did not hold still`)]);
       check(!stateBad.length, `${name}: each case reaches its state and holds still`, `${[...new Set(stateBad)].slice(0, 6).join('; ')}: a driver in kit/test/cases.js did not produce the :state(), :focus-visible or :popover-open it claims, or a case's computed style kept changing with nothing set`);
       await rp.close();
+    }
+    conformance: if (!abandoned) {
+      // The conformance gate (kit/test/conformance.js; docs/loops/parity/plan.md, L2), for every component whose manifest has a11y.keymap: its own page, the suite page with its tests
+      // replaced by the kit's define files, as the reach lines have. Each row runs on a fresh mount with trusted keys, then again with `disabled` on the root where it has that prop.
+      // After each row the roles are read (in Chromium also from the browser's tree, through CDP) and focus must be drawn. Each component is bounded at REACH_BOUND_MS.
+      const items = list.filter((m) => m.a11y?.keymap?.length && named({ layer: 'components', id: m.id }));
+      if (!items.length) break conformance;
+      const cerrors = [];
+      const cp = await context.newPage();
+      cp.on('pageerror', (e) => cerrors.push(e.message));
+      await exposeDrive(cp);
+      await cp.route(`${base}/kit/test/suite.js`, (r) => r.fulfill({ contentType: 'text/javascript', body: `${list.map((m) => `import '/kit/components/${m.id}/${m.id}.define.js';`).join('\n')}\nwindow.conformanceReady = true;\n` }));
+      const loaded = await bounded((async () => { await cp.goto(`${base}/kit/test/`, { timeout: 0 }); await cp.waitForFunction(() => window.conformanceReady, null, { timeout: 0 }); })(), REACH_BOUND_MS);
+      if (loaded) {
+        abandoned = true;
+        report(false, `${name}: the conformance page did not load in ${REACH_BOUND_MS / 1000}s`, `${loaded === TIMED_OUT ? 'the page did not finish loading' : first(loaded.error)}: a define file in the registry failed to import. ${cerrors.join(' | ')}`);
+        await closeBrowser(browser);
+        break conformance;
+      }
+      await cp.bringToFront();
+      const ccdp = name === 'chromium' ? await context.newCDPSession(cp) : null;
+      const confStart = Date.now();
+      const inPage = async ({ pm, row, disabled, mark, tabs }) => {
+        const conf = await import('/kit/test/conformance.js');
+        let host = document.getElementById('conformance-host');
+        if (!host) { host = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'conformance-host', className: 'scope' })); host.style.fontSize = '14px'; }
+        if (tabs) { host.innerHTML = pm.example; await Promise.all([...host.querySelectorAll('*')].map((e) => e.settled)); return conf.tabStops(host, window.drive); }
+        return conf.runRow(pm, row, { host, drive: window.drive, disabled, mark });
+      };
+      for (const m of items) {
+        const res = { keys: [], roles: new Set(), focus: [], tabs: null };
+        const pm = { id: m.id, tag: m.tag, example: m.example, states: m.states };
+        const end = await bounded((async () => {
+          res.tabs = await cp.evaluate(inPage, { pm, tabs: true });
+          const withDisabled = (m.props ?? []).some((p) => p.name === 'disabled');
+          for (const [i, row] of m.a11y.keymap.entries()) {
+            const at = `row ${i + 1} (${row.before?.length ? `${row.before.join(' ')} then ` : ''}${row.keys.join(' ')}; says "${row.says.length > 48 ? row.says.slice(0, 48) + '…' : row.says}")`;
+            for (const disabled of withDisabled ? [false, true] : [false]) {
+              const r = await cp.evaluate(inPage, { pm, row, disabled, mark: !!ccdp && !disabled });
+              res.keys.push(...r.keys.map((f) => `${at}${disabled ? ', disabled' : ''}: ${f}`));
+              for (const f of r.roles) res.roles.add(f);
+              res.focus.push(...r.focus.map((f) => `${at}: ${f}`));
+              for (let k = 0; ccdp && !disabled && k < r.marked; k++) {
+                const { result } = await ccdp.send('Runtime.evaluate', { expression: `document.querySelector('#conformance-host [data-conf-ax="${k}"]')` });
+                const { nodes } = await ccdp.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false });
+                const node = nodes?.[0];
+                if (!node || node.ignored || !String(node.name?.value ?? '').trim()) res.roles.add(`after the keys: <${(await cp.evaluate((k) => document.querySelector(`#conformance-host [data-conf-ax="${k}"]`)?.localName, k))}> has ${node?.ignored ? 'no node (ignored)' : 'no name'} in Chromium's accessibility tree`);
+              }
+            }
+          }
+        })(), REACH_BOUND_MS);
+        if (end === TIMED_OUT || end?.error) {
+          abandoned = true;
+          report(false, `${name}: the conformance lines timed out at ${m.tag} after ${REACH_BOUND_MS / 1000}s`, `${end === TIMED_OUT ? `the rows of ${m.tag} did not finish` : first(end.error)}: a row's keys or a settle never returned. The ${name} browser was closed and the other engines ran. ${cerrors.join(' | ')}`);
+          await closeBrowser(browser);
+          break conformance;
+        }
+        const some = (xs) => `${[...xs].slice(0, 6).join('; ')}${xs.length > 6 || xs.size > 6 ? `; and ${(xs.length ?? xs.size) - 6} more` : ''}`;
+        check(!res.keys.length, `${name}: ${m.tag} keys follow its keymap`, `${some(res.keys)}. Each row is in ${m.id}.manifest.ts, a11y.keymap (kit/manifest.ts, KeyRow); fix the component or the row`);
+        check(!res.roles.size, `${name}: ${m.tag} roles are named and owned`, `${some(res.roles)} (kit/test/conformance.js, roles: a name from aria-labelledby, aria-label, a label or content, never title; the ARIA required owner pairs; every id an aria- attribute names)`);
+        check(res.tabs === m.a11y.tabStops, `${name}: ${m.tag} has its tab stops`, `Tab passes ${res.tabs} stops inside its example; a11y.tabStops says ${m.a11y.tabStops ?? 'nothing'}`);
+        check(!res.focus.length, `${name}: ${m.tag} shows where focus is after each row`, `${some(res.focus)}: the focused element, or an ancestor inside the mount, draws an outline, or an element is :state(active)`);
+      }
+      console.log(`time  ${name}: the conformance lines ran ${items.reduce((n, m) => n + m.a11y.keymap.length, 0)} rows of ${items.length} components in ${((Date.now() - confStart) / 1000).toFixed(1)}s`);
+      if (ccdp) await ccdp.detach();
+      await cp.close();
     }
     await closeBrowser(browser);
   }

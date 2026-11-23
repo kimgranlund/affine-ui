@@ -44,7 +44,18 @@ export default defineComponent({
   properties: [
     { name: "--radio-group-gap", default: "var(--field-gap, 0.4375em)", note: "The space between the radios." },
   ],
-  a11y: { role: "radiogroup (on the element)", name: "aria-label on the element, or a ui-field around it.", keys: ["Arrow keys move and select"] },
+  a11y: { role: "radiogroup (on the element)", name: "aria-label on the element, or a ui-field around it.", keys: ["Arrow keys move and select"],
+    pattern: { name: "Radio Group", url: "https://www.w3.org/WAI/ARIA/apg/patterns/radio/" },
+    tabStops: 1,
+    keymap: [
+      { says: "Arrow keys move and select", "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"corp\">Enterprise</ui-radio></ui-radio-group>", "start": "tab", "keys": ["ArrowDown"], "expect": {"focus": "ui-radio[value=\"corp\"]", "states": {"ui-radio[value=\"corp\"]:state(checked)": true, "ui-radio[value=\"team\"]:state(checked)": false}, "changes": 1} },
+      { says: "Arrow keys move and select", "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"corp\">Enterprise</ui-radio></ui-radio-group>", "start": "tab", "keys": ["ArrowRight"], "expect": {"focus": "ui-radio[value=\"corp\"]", "states": {"ui-radio[value=\"corp\"]:state(checked)": true, "ui-radio[value=\"team\"]:state(checked)": false}, "changes": 1} },
+      { says: "Arrow keys move and select", "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"corp\">Enterprise</ui-radio></ui-radio-group>", "start": "tab", "keys": ["ArrowUp"], "expect": {"focus": "ui-radio[value=\"free\"]", "states": {"ui-radio[value=\"free\"]:state(checked)": true, "ui-radio[value=\"team\"]:state(checked)": false}, "changes": 1} },
+      { says: "Arrow keys move and select", "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"corp\">Enterprise</ui-radio></ui-radio-group>", "start": "tab", "keys": ["ArrowLeft"], "expect": {"focus": "ui-radio[value=\"free\"]", "states": {"ui-radio[value=\"free\"]:state(checked)": true, "ui-radio[value=\"team\"]:state(checked)": false}, "changes": 1} },
+      { says: "Arrow keys move and select", "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"corp\">Enterprise</ui-radio></ui-radio-group>", "start": "tab", "before": ["ArrowDown"], "keys": ["ArrowDown"], "expect": {"focus": "ui-radio[value=\"free\"]", "states": {"ui-radio[value=\"free\"]:state(checked)": true, "ui-radio[value=\"corp\"]:state(checked)": false}, "changes": 1} },
+      { says: "Arrow keys move and select", "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"corp\" disabled>Enterprise</ui-radio></ui-radio-group>", "start": "tab", "keys": ["ArrowDown"], "expect": {"focus": "ui-radio[value=\"free\"]", "states": {"ui-radio[value=\"free\"]:state(checked)": true, "ui-radio[value=\"team\"]:state(checked)": false}, "changes": 1} },
+    ],
+  },
   example: "<ui-radio-group name=\"plan\" value=\"team\" aria-label=\"Plan\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio></ui-radio-group>",
   examples: [
     { title: "A group with a disabled radio, named by a ui-field", markup: "<ui-field label=\"Plan\"><ui-radio-group name=\"plan\" value=\"team\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"corp\" disabled>Enterprise</ui-radio></ui-radio-group></ui-field>" },
