@@ -11,3 +11,4 @@ Written by `scripts/loop.mjs`; times are the clock's, UTC.
 | 2026-11-23T04:16:22Z | checkpoint | committed without a gate |
 | 2026-11-23T04:32:03Z | checkpoint | committed without a gate |
 | 2026-11-23T04:39:17Z | gate | green: 3450 passes (Chromium 1070, Firefox 1069, WebKit 1069), 0 FAIL, 0 skip, 2 stale, 191 s |
+| 2026-11-23T04:39:17Z | finish | merged into loop/next |
