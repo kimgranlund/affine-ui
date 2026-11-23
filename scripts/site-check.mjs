@@ -5,6 +5,8 @@
 import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, recipeItems } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
 import { LEDE, LAYERS, LETTERS, KIND_WORDS, TABS, NOT_LIVE } from '../site/copy.mjs';
+import { formatMarkup, isMarkup } from '../site/format.mjs';
+import { tree } from './validate.mjs';
 
 const kebab = (name) => name.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase());
 const minus = (s) => String(s ?? '').replace(/ - /g, ' − ');
@@ -81,6 +83,7 @@ export function expected({ catalog, components, recipes, blocks, shells, tokens,
     out[`/tokens/${g.id}`] = { page: info(sheet, g.title, 'Token group', g.title, g.summary), tables: keep({ derived: g.derived.map((d) => [d.name, minus(d.line), null, null, null, d.formula]), constants: g.constants.map((c) => [c.name, c.default, c.note || '']), rules: rules(g.rules) }) };
     index.push({ name: g.title, summary: g.summary, kind: 'token group', status: '', sheet, path: `/tokens/${g.id}`, layer: 'tokens', preview: null });
   });
+  const storyEntries = stories.map((st, n) => ({ name: st.title, summary: st.summary, kind: 'story', status: '', sheet: sheetOf(LETTERS.stories, n + 1), path: `/stories/${st.slug}`, layer: 'stories', preview: null }));
   // the index tables: the columns, and which of two tables
   const indexTable = (list) => { const lite = list.every((e) => !e.status); return { id: lite ? 'index-lite' : 'index', rows: list.map((e) => [e.sheet, e.name, sentence(e.summary), ...(lite ? [] : [e.status || '–'])]) }; };
   const of = (...layers) => index.filter((e) => layers.includes(e.layer));
@@ -107,13 +110,42 @@ export function expected({ catalog, components, recipes, blocks, shells, tokens,
   // home
   const height = tokens.find((g) => g.id === 'control')?.derived.find((d) => d.name === '--control-height');
   const button = catalog.components.find((c) => c.tag === 'ui-button');
-  const w = withIndex(index);
+  const homeGroups = [['Components', '/components', ['components']], ['Recipes', '/recipes', ['recipes']], ['Blocks and shells', '/blocks', ['blocks', 'shells']], ['Tokens', '/tokens', ['tokens']], ['Stories', '/stories', ['stories']]].map(([label, path, layers]) => ({ label, path, list: [...index, ...storyEntries].filter((e) => layers.includes(e.layer)) }));
+  const homeList = homeGroups.flatMap((g) => g.list);
+  const w = withIndex(homeList);
+  w.links = homeGroups.flatMap((g) => [[g.label, g.path], ...g.list.map((e) => [e.name, e.path])]);
   const counts = [tokens.length, components.length, recipes.length, blocks.length + shells.length];
   const nouns = ['token groups', 'components', 'recipes', 'blocks and shells'];
   const layers = [['Tokens', LAYERS.tokens], ['Components', LAYERS.components], ['Recipes', LAYERS.recipes], ['Blocks and shells', LAYERS.blocks]].map(([l, t], i) => [l, t, `${counts[i]} ${nouns[i]}`]);
   out['/'] = { page: info(sheetOf(LETTERS.home, 0), 'Home', `Affine UI ${version}`, 'Affine', LEDE, { specimens: height && button ? atSizes(button.examples[0].markup) : [], links: w.links, previews: w.previews, heights: height ? SIZES.map((F) => lineAt(height.line, F)) : [], codes: [...(height && button ? [`${height.name}: ${height.formula};`] : []), ...(stories.find((x) => x.slug === 'start')?.parts.flatMap((q) => q.blocks).filter((b) => b.code?.files).map((b) => b.code.text).slice(0, 1) ?? [])] }), tables: { layers, ...w.tables, ...(news.length ? { news: news.map((n) => [n.version, n.what]) } : {}) } };
   return out;
 }
+
+/** The text a page prints for a sample: markup formatted, anything else (a declaration, a list of files) as written. The check derives it from site/format.mjs, the one formatter the generator also calls. */
+export const printed = (text) => (isMarkup(text) ? formatMarkup(text) : text);
+
+/** A markup as a tree up to white space: elements with their attributes in order, text with its words single-spaced and trimmed, a text of white space alone gone. What the formatter may change; nothing else. */
+const shape = (nodes) => tree(nodes).flatMap(function walk(n) {
+  if (typeof n === 'string') { const t = n.replace(/\s+/g, ' ').trim(); return t ? [t] : []; }
+  if (Array.isArray(n)) return [[n[0], n[1], n[2].flatMap(walk)]];
+  return [n];
+});
+const merge = (list) => list.reduce((out, x) => { if (typeof x === 'string' && typeof out.at(-1) === 'string') out[out.length - 1] += ` ${x}`; else out.push(Array.isArray(x) ? [x[0], x[1], merge(x[2])] : x); return out; }, []);
+const treeOf = (markup) => merge(shape(parse(markup).nodes));
+
+/** The faults a formatter has on a list of samples: a different tree once parsed, a second pass that changes the text. `format` defaults to the site's. */
+export function formatProblems(samples, format = formatMarkup) {
+  const out = [];
+  samples.forEach((src, i) => {
+    const f = format(src), tag = `sample ${i + 1} (${String(src).slice(0, 40)})`;
+    if (JSON.stringify(treeOf(f)) !== JSON.stringify(treeOf(src))) out.push(`${tag}: the formatted text parses to another tree`);
+    else if (format(f) !== f) out.push(`${tag}: formatting its output changes it`);
+  });
+  return out;
+}
+
+/** Every markup sample the pages print, from the second derivation: each page's code and each specimen. */
+export const markupSamples = (data) => [...new Set(Object.values(expected(data)).flatMap((w) => [...w.page.codes, ...w.page.specimens.map((s) => s.markup)]).filter((t) => isMarkup(t)))];
 
 // ---- reading the built file ----
 /** Each route's template, cut by the comment that ends it: `[{ path, title, html }]`. */
@@ -129,13 +161,13 @@ export function previewsIn(html) {
   // each template is cut out first and stood for by a mark, so a table inside a preview is not read as rows of the index
   const found = [];
   const flat = html.replace(new RegExp(PREVIEW.source, 'g'), (all, size, markup, button) => `\u0000${found.push({ size: Number(size), markup, button: !!button }) - 1}\u0000`);
-  return [...flat.matchAll(/<tr><td><code>[^<]*<\/code><\/td><td><a href="([^"]*)">([\s\S]*?)<\/td>/g)].map((m) => { const k = /\u0000(\d+)\u0000/.exec(m[2]); const p = k ? found[Number(k[1])] : null; return { href: m[1], size: p ? p.size : null, markup: p ? p.markup : null, button: !!p?.button }; });
+  return [...flat.matchAll(/<tr><td(?: data-sheet)?><code>[^<]*<\/code><\/td><td><a href="([^"]*)">([\s\S]*?)<\/td>/g)].map((m) => { const k = /\u0000(\d+)\u0000/.exec(m[2]); const p = k ? found[Number(k[1])] : null; return { href: m[1], size: p ? p.size : null, markup: p ? p.markup : null, button: !!p?.button }; });
 }
 /** The tables of a route's markup: `{ id: { columns, rows } }`, each cell its text with white space collapsed. */
 export function tablesIn(html) {
   const out = {};
   for (const t of elementsIn(parse(html).nodes).filter((n) => n.tag === 'table' && attr(n, 'data-table'))) {
-    const rowsOf = (section) => elementsIn(t.children).filter((n) => n.tag === section).flatMap((s) => elementsIn(s.children).filter((n) => n.tag === 'tr')).map((tr) => tr.children.filter((c) => c.type === 'element' && (c.tag === 'td' || c.tag === 'th')).map((c) => squash(textOf(c))));
+    const rowsOf = (section) => elementsIn(t.children).filter((n) => n.tag === section).flatMap((s) => elementsIn(s.children).filter((n) => n.tag === 'tr')).filter((tr) => !tr.children.some((c) => c.type === 'element' && c.tag === 'th' && attr(c, 'scope') === 'rowgroup')).map((tr) => tr.children.filter((c) => c.type === 'element' && (c.tag === 'td' || c.tag === 'th')).flatMap((c) => [squash(textOf(c)), ...Array(Math.max(0, Number(attr(c, 'colspan') || 1) - 1)).fill('–')]));
     out[attr(t, 'data-table')] = { columns: rowsOf('thead')[0] ?? [], rows: rowsOf('tbody') };
   }
   return out;
@@ -183,7 +215,10 @@ function pageProblems(r, w, out, routePaths) {
   // the code shown on the page is the markup the manifest or the story holds, character for character
   const bareNodes = parse(r.html.replace(/<div class="scope" style="font-size: [\d.]+px" data-specimen>[\s\S]*?<!--\/specimen--><\/div>/g, '')).nodes;
   const shown = elementsIn(bareNodes).filter((n) => n.tag === 'pre' && attr(n, 'data-part') === 'code').map((n) => textOf(n));
-  if (JSON.stringify(shown) !== JSON.stringify(w.codes)) say(`${shown.length} code samples ${JSON.stringify(shown.map((c) => c.slice(0, 40)))}, expected ${w.codes.length} ${JSON.stringify(w.codes.map((c) => c.slice(0, 40)))}`);
+  const wantCodes = w.codes.map(printed);
+  if (JSON.stringify(shown) !== JSON.stringify(wantCodes)) say(`${shown.length} code samples ${JSON.stringify(shown.map((c) => c.slice(0, 40)))}, expected ${wantCodes.length} ${JSON.stringify(wantCodes.map((c) => c.slice(0, 40)))}`);
+  const copies = elementsIn(bareNodes).filter((n) => n.tag === 'ui-button' && attr(n, 'data-part') === 'copy').length;
+  if (copies !== shown.length) say(`${shown.length} code samples and ${copies} Copy buttons: each sample has one, after it`);
   // no backtick and no schema word is printed in any text of the page
   const all = textOf({ type: 'element', tag: 'div', attrs: [], children: bareNodes });
   if (all.includes('`')) say('a backtick is printed: a pair of them is code in the manifest\'s prose and prints as <code>');
@@ -274,6 +309,11 @@ export async function siteStatic({ check }) {
   check(!p.parts.length, "site: each page's title, kicker, h1, summary, Use, Notes, specimens, index links and row previews equal their manifests, and every # link names a page", `${p.parts.slice(0, 6).join('; ')}${p.parts.length > 6 ? `; and ${p.parts.length - 6} more` : ''}. Look at the page's own function in site/pages.mjs (sitePagesFrom), then run \`npm run build\``);
   check(!assets.length, `site: every registered stylesheet and define file is in the file (${items.length} items)`, `${assets.slice(0, 6).join('; ')}. siteAssets in scripts/lib.mjs builds them from the registries; run \`npm run build\``);
   check(!p.specimens.length, 'site: every specimen passes validate and no id repeats on a page', `${p.specimens.slice(0, 6).join('; ')}: a specimen is a manifest example with its ids suffixed (suffixIds in site/pages.mjs); fix the example in its manifest, or the suffix`);
+  const samples = markupSamples(data);
+  const lost = formatProblems(samples);
+  check(!lost.length, `site: the formatter is lossless on every markup the pages print (${samples.length} samples: each example, counter-example, block example and story code): the formatted text parses to the same tree up to white space, and formatting it again changes nothing`, `${lost.slice(0, 4).join('; ')}${lost.length > 4 ? `; and ${lost.length - 4} more` : ''}. The formatter is site/format.mjs`);
+  const dropping = formatProblems(samples, (x) => formatMarkup(x).replace(/>([^<\n]+)</, '><'));
+  check(dropping.length > 0 && formatProblems(['<p>a<b>x</b></p>'], (x) => x.replace('x', '')).length > 0, 'site: the formatter rule catches a formatter that drops a text node, and one that changes a tree', 'formatProblems in scripts/site-check.mjs no longer sees a formatter that loses text');
 
   // The bar: the shell's chrome holds the tabs, in order, as links to pages, in a navigation menu named "Site", and the version.
   const chromeHtml = built.replace(/<template[\s\S]*<\/template><!--\/route-->/g, '');
@@ -328,7 +368,7 @@ export async function siteStatic({ check }) {
   const cases = [
     ['a missing route', built.replace(/<template data-route="\/components\/button"[\s\S]*?<\/template><!--\/route-->/, ''), data, 'routes', 'no page for /components/button'],
     ['a dropped row', swapIn('/components/button', (h) => h.replace(/(data-table="settings"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/components/button settings: '],
-    ['a swapped cell', swapIn('/components/button', (h) => h.replace(/(<tbody><tr><td><code>[^<]*<\/code><\/td>)(<td>[^<]*<\/td>)(<td>(?:<code>[^<]*<\/code>|–)<\/td>)/, '$1$3$2')), data, 'tables', '/components/button settings row 1'],
+    ['a swapped cell', swapIn('/components/button', (h) => h.replace(/(<tbody><tr><td><code>[^<]*<\/code><\/td>)(<td>[^<]*<\/td>)(<td(?: data-empty)?>(?:<code>[^<]*<\/code>|–)<\/td>)/, '$1$3$2')), data, 'tables', '/components/button settings row 1'],
     ['a stale cell', built, stale, 'tables', '/components/button settings row'],
     ['a duplicate id', swapIn('/components/button', (h) => h.replace('<div data-part="body">', '<div data-part="body"><span id="site-title"></span>')), data, 'specimens', 'the id site-title is held 2 times'],
     ['an invalid example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)/, '$1<ui-button variant="huge">x</ui-button>')), data, 'specimens', 'enum-value'],
@@ -395,7 +435,7 @@ const walk = (opts) => async ({ paths, probe, size }) => {
     const tpl = [...document.querySelectorAll('template[data-route]')].find((t) => t.dataset.route === path);
     const r = { path, ok: !!tpl, rendered: !!main.querySelector('article.sheet h1'), title: document.title === tpl?.dataset.title, focused: document.activeElement === main.querySelector('h1'), undefinedTags: [...new Set([...main.querySelectorAll('*')].map((e) => e.localName).filter((t) => /^(ui|block|shell)-/.test(t) && !customElements.get(t)))] };
     r.blankIcons = [...document.querySelectorAll('ui-icon')].filter((i) => i.getAttribute('name') && !i.querySelector(':scope > svg[data-part="glyph"]')).map((i) => i.getAttribute('name'));
-    r.tables = Object.fromEntries([...main.querySelectorAll('table[data-table]')].map((t) => [t.dataset.table, { columns: [...t.querySelectorAll('thead th')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), rows: [...t.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((c) => { const x = /** @type {Element} */ (c.cloneNode(true)); x.querySelectorAll('[data-part="preview-button"]').forEach((b) => b.remove()); return x.textContent.replace(/\s+/g, ' ').trim(); })) }]));
+    r.tables = Object.fromEntries([...main.querySelectorAll('table[data-table]')].map((t) => [t.dataset.table, { columns: [...t.querySelectorAll('thead th')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), rows: [...t.querySelectorAll('tbody tr')].filter((tr) => !tr.querySelector(':scope > th[scope="rowgroup"]')).map((tr) => [...tr.children].flatMap((c) => { const x = /** @type {Element} */ (c.cloneNode(true)); x.querySelectorAll('[data-part="preview-button"]').forEach((b) => b.remove()); return [x.textContent.replace(/\s+/g, ' ').trim(), ...Array(Math.max(0, Number(c.getAttribute('colspan') || 1) - 1)).fill('–')]; })) }]));
     const html = document.documentElement;
     r.width = html.scrollWidth; r.client = html.clientWidth;
     // what sticks out: elements past the edge with no ancestor that clips them (text that overflows its box shows as its box, so look inside the first one named)
@@ -473,8 +513,156 @@ export const gridWalk = async ({ paths }) => {
         }
       }
     }
-    for (const f of sheet.querySelectorAll('figure[data-part="specimen"]:not([data-wide])')) if (f.scrollWidth > f.clientWidth + 1) say(`a specimen (${f.querySelector('figcaption')?.textContent}) scrolls its box (${f.scrollWidth} in ${f.clientWidth}): it does not fit its columns, so site/copy.mjs's WIDE gives it the whole line`);
     out.push({ path, bad });
+  }
+  return out;
+};
+
+/** Specimens fit their rows (docs/loops/site-faults, item 1): in the page, per route, every specimen's content is inside its figure; one wider than its span is alone on a row (the whole body); and a row of specimens draws one rule, from the first figure's start to the last figure's end (item 3).
+ *  Returns `{ path, bad, tight }`: `bad` the sentences that are wrong, `tight` the specimens wider than even the whole line, which overflow into the part's scroll box and which nothing can fit. */
+export const fitWalk = async ({ paths }) => {
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const out = [];
+  for (const path of paths) {
+    location.hash = `#${path}`;
+    await frame();
+    await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled));
+    await frame(); await frame();
+    const bad = [], tight = [];
+    const sheet = document.querySelector('#page article.sheet');
+    if (!sheet) { out.push({ path, bad: ['no sheet'], tight }); continue; }
+    for (const box of sheet.querySelectorAll('div.specimens')) {
+      const figs = [...box.querySelectorAll(':scope > figure[data-part="specimen"]')];
+      const br = box.getBoundingClientRect();
+      const rows = [];
+      for (const f of figs) { const t = f.getBoundingClientRect().top; const row = rows.at(-1); if (row && Math.abs(row[0].getBoundingClientRect().top - t) < 1) row.push(f); else rows.push([f]); }
+      for (const f of figs) {
+        const cap = f.querySelector('figcaption')?.textContent ?? '';
+        const ex = [...f.children].find((c) => c.localName !== 'figcaption');
+        if (!ex) continue;
+        // wider than its room: it overflows, or an element inside it that scrolls or clips holds more than it shows (a tab list)
+        const inner = [ex, ...ex.querySelectorAll('*')].map((d) => { if (d === ex) return d.scrollWidth - d.clientWidth; const cs = getComputedStyle(d); return cs.overflowX !== 'visible' && d.clientWidth > 2 && cs.scrollSnapType === 'none' && cs.textOverflow !== 'ellipsis' ? d.scrollWidth - d.clientWidth : 0; });
+        const over = Math.max(...inner);
+        const alone = rows.find((r) => r.includes(f)).length === 1 && f.getBoundingClientRect().width >= br.width - 1;
+        if (over > 1) { if (alone) tight.push(`${cap} (${over}px more than it shows)`); else bad.push(`the specimen "${cap}" is wider than its span (${over}px more than it shows) and is not alone on a row of the whole line`); }
+        if (f.scrollWidth > f.clientWidth + 1 && getComputedStyle(f).overflowX !== 'visible') bad.push(`the specimen "${cap}" scrolls or clips its box`);
+      }
+      rows.forEach((row, i) => {
+        const last = row.at(-1).getBoundingClientRect(), first = row[0].getBoundingClientRect();
+        const joined = row.slice(0, -1).every((f) => f.hasAttribute('data-joined')) && !row.at(-1).hasAttribute('data-joined');
+        if (!joined) bad.push(`a row of ${row.length} specimens is not marked joined: data-joined is on every figure but the last`);
+        if (row.length > 1) for (let k = 0; k < row.length - 1; k++) {
+          const a = row[k].getBoundingClientRect(), b = row[k + 1].getBoundingClientRect();
+          const rr = parseFloat(getComputedStyle(row[k], '::before').right);
+          if (!(rr < 0) || Math.abs(a.right - rr - b.left) > 1 / 16) bad.push(`the rule of "${row[k].querySelector('figcaption')?.textContent}" ends at ${a.right - rr}, the next figure starts at ${b.left}`);
+        }
+        const lastRule = parseFloat(getComputedStyle(row.at(-1), '::before').right);
+        if (lastRule !== 0) bad.push(`the last figure of a row draws its rule ${lastRule}px past its end`);
+        if ((i === 0) !== (getComputedStyle(row[0], '::before').display === 'none')) bad.push(i === 0 ? 'the first row of specimens draws a rule under the rule above it' : `row ${i + 1} of specimens draws no rule`);
+        if (Math.abs(first.left - br.left) > 1 / 16 || last.right > br.right + 1 / 16) bad.push(`a row runs ${first.left}..${last.right}, the box ${br.left}..${br.right}`);
+      });
+    }
+    out.push({ path, bad, tight });
+  }
+  return out;
+};
+
+/** The floating trigger rests clear of content (docs/loops/site-faults, item 5), in the page: for each of its eight places, scrolled to the top and to the bottom, the handle's box meets no table cell, specimen, code block, link or control of the sheet.
+ *  The two centre places, top and bottom, float over what scrolls under them, so each is tried only at the end of the page it has room at (top at the top, bottom at the bottom): the page keeps a band there. Returns the sentences that are wrong. */
+export const restWalk = async ({ path, places }) => {
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const trigger = document.querySelector('block-trigger');
+  const handle = trigger.querySelector('block-trigger-handle');
+  location.hash = `#${path}`;
+  await frame(); await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled)); await frame(); await frame();
+  const bad = [];
+  const things = 'td, th, figure[data-part="specimen"], pre[data-part="code"], a[href], button, ui-button, ui-input, ui-select, ui-slider, ui-switch, ui-checkbox, ui-number, ui-textarea';
+  for (const place of places) {
+    trigger.place = place; // a script's write: nothing is stored, and site.js follows the attribute
+    await frame(); await frame();
+    for (const end of ['top', 'bottom']) {
+      if ((place === 'top' && end === 'bottom') || (place === 'bottom' && end === 'top')) continue;
+      window.scrollTo(0, end === 'top' ? 0 : document.documentElement.scrollHeight);
+      await frame(); await frame();
+      const h = handle.getBoundingClientRect();
+      if (!h.width) { bad.push(`${place}: the handle has no box`); continue; }
+      for (const e of document.querySelectorAll(`#page article.sheet :is(${things})`)) {
+        if (e.closest('template')) continue;
+        let r = e.getBoundingClientRect();
+        // what shows is what no clipping ancestor (a body that scrolls inside itself) cuts off
+        for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') { const c = a.getBoundingClientRect(); r = { left: Math.max(r.left, c.left), right: Math.min(r.right, c.right), top: Math.max(r.top, c.top), bottom: Math.min(r.bottom, c.bottom) }; } }
+        if (r.right - r.left <= 0 || r.bottom - r.top <= 0) continue;
+        const w = Math.min(h.right, r.right) - Math.max(h.left, r.left), v = Math.min(h.bottom, r.bottom) - Math.max(h.top, r.top);
+        if (w > 0.5 && v > 0.5) { bad.push(`${place} at the ${end} of the page: the trigger (${Math.round(h.left)},${Math.round(h.top)} ${Math.round(h.width)}px) covers a ${e.localName}${e.dataset.part ? `[${e.dataset.part}]` : ''} "${(e.textContent ?? '').trim().slice(0, 18)}" (shown ${Math.round(r.left)}..${Math.round(r.right)}, ${Math.round(r.top)}..${Math.round(r.bottom)})`); break; }
+      }
+    }
+  }
+  window.scrollTo(0, 0);
+  return bad;
+};
+
+/** The text roles and the rule levels (docs/loops/site-faults, items 6 and 7; the sheet recipe's manifest states both), read as computed in the page, per route: a head is quiet, a name ink, prose muted, a dash faint, a label and a caption quiet, a count faint; a part's rule is the edge role, the rule under a head the line role, a row's the track role, three different colours;
+ *  no rule under a table's last row; no two horizontal rules closer than one row; where the label sits beside the body (extent) a part's rule runs the sheet's whole width and a row's rule only its table's. Returns, per route, the sentences that are wrong and the classes it saw. */
+export const hierarchyWalk = async ({ paths, extent }) => {
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const out = [];
+  for (const path of paths) {
+    location.hash = `#${path}`;
+    await frame();
+    await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled));
+    await frame();
+    const bad = [], seen = [];
+    const sheet = document.querySelector('#page article.sheet');
+    if (!sheet) { out.push({ path, bad: ['no sheet'], seen }); continue; }
+    const box = sheet.getBoundingClientRect();
+    const tok = (name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; sheet.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+    const px = (v) => { const e = document.createElement('i'); e.style.cssText = `position:absolute;margin-left:${v}`; sheet.append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; };
+    const rgb = (v) => (String(v).match(/rgba?\([^)]*\)/g) ?? [])[0] ?? null;
+    const say = (m) => bad.push(m);
+    const classes = [
+      ['a table head', 'table.index thead th', '--color-quiet'], ['a row name', 'table.index tbody td > code', '--color-ink'], ['prose in a cell', 'table.index tbody td > [data-part="text"]', '--color-muted'], ['an empty cell', 'table.index tbody td[data-empty]', '--color-faint'],
+      ['a part label', 'article.sheet > section[data-part="part"] > [data-part="label"]', '--color-quiet'], ['a count', '[data-part="label"] [data-count]', '--color-faint'], ['the kicker', 'header[data-part="head"] > [data-part="body"] > p:not([data-part])', '--color-quiet'],
+      ['a specimen caption', 'figure[data-part="specimen"] > figcaption', '--color-quiet'], ['a paragraph of a body', 'section[data-part="part"] > [data-part="body"] > p', '--color-muted'],
+    ];
+    for (const [what, sel, role] of classes) {
+      const el = sheet.querySelector(sel);
+      if (!el) continue;
+      seen.push(what);
+      const got = getComputedStyle(el).color, want = tok(role);
+      if (got !== want) say(`${what} (${sel}) is ${got}, ${role} is ${want}`);
+    }
+    const parts = [...sheet.querySelectorAll(':scope > section[data-part="part"]')];
+    const tables = [...sheet.querySelectorAll('table.index[data-grid]')].filter((t) => !t.closest('template'));
+    const edge = tok('--color-edge'), line = tok('--color-line'), track = tok('--color-track');
+    if (new Set([edge, line, track]).size !== 3) say('the edge, line and track roles are not three colours');
+    if (parts[1]) {
+      const cs = getComputedStyle(parts[1]);
+      if (cs.borderTopColor !== edge || parseFloat(cs.borderTopWidth) <= 0) say(`a part's rule is ${cs.borderTopColor} ${cs.borderTopWidth}, the edge role is ${edge}`);
+      const r = parts[1].getBoundingClientRect();
+      if (extent && (Math.abs(r.left - box.left) > 1 / 16 || Math.abs(r.right - box.right) > 1 / 16)) say(`a part's rule runs ${r.left}..${r.right}, the sheet ${box.left}..${box.right}`);
+    }
+    const ys = [];
+    parts.slice(1).forEach((p) => ys.push(['a part rule', p.getBoundingClientRect().top]));
+    for (const t of tables) {
+      const th = t.querySelector('thead th'), rows = [...t.tBodies].flatMap((b) => [...b.rows]);
+      if (th && rgb(getComputedStyle(th).backgroundImage) !== line) say(`${t.dataset.table}: the rule under the head is ${rgb(getComputedStyle(th).backgroundImage)}, the line role is ${line}`);
+      const td = rows[0]?.querySelector('td');
+      if (td && rows.length > 1 && rgb(getComputedStyle(td).backgroundImage) !== track) say(`${t.dataset.table}: a row's rule is ${rgb(getComputedStyle(td).backgroundImage)}, the track role is ${track}`);
+      const lastCell = rows.at(-1)?.querySelector('td, th');
+      if (lastCell && getComputedStyle(lastCell).backgroundImage !== 'none') say(`${t.dataset.table}: the last row draws a rule`);
+      if (th) ys.push(['a head rule', th.getBoundingClientRect().bottom]);
+      rows.slice(0, -1).forEach((r) => { if (r.getClientRects().length) ys.push(['a row rule', r.getBoundingClientRect().bottom]); });
+      if (extent) {
+        const tr = t.getBoundingClientRect(), g = px('var(--grid-gutter)'), left = tr.left + g;
+        if (!(left > box.left + 1 / 16) || tr.right - left >= box.width - 1 / 16) say(`${t.dataset.table}: a row's rule runs ${left}..${tr.right}, as wide as the sheet ${box.left}..${box.right}`);
+      }
+    }
+    for (const c of sheet.querySelectorAll('section.story[data-ruled] > pre[data-part="code"]')) { const r = c.getBoundingClientRect(), cs = getComputedStyle(c); if (parseFloat(cs.borderTopWidth) > 0) ys.push(['a code rule', r.top]); if (parseFloat(cs.borderBottomWidth) > 0) ys.push(['a code rule', r.bottom]); }
+    for (const f of sheet.querySelectorAll('figure[data-part="specimen"]')) if (getComputedStyle(f, '::before').display !== 'none') ys.push(['a specimen rule', f.getBoundingClientRect().top]);
+    const row = px('var(--control-height)');
+    const sorted = ys.sort((a, b) => a[1] - b[1]);
+    for (let i = 1; i < sorted.length; i++) { const d = sorted[i][1] - sorted[i - 1][1]; if (d > 0.5 && d < row - 1) say(`${sorted[i - 1][0]} and ${sorted[i][0]} are ${d.toFixed(1)}px apart, closer than a row (${row}px) at y ${sorted[i][1].toFixed(0)}`); }
+    out.push({ path, bad, seen });
   }
   return out;
 };
@@ -541,7 +729,29 @@ export async function siteBrowser({ context, base, name, check }) {
     await site.page.setViewportSize({ width, height: 900 });
     for (const r of await site.page.evaluate(gridWalk, { paths })) for (const m of r.bad) gridBad.push(`${r.path} at ${width}px: ${m}`);
   }
-  check(!gridBad.length, `${name}: at 1280 and 2000px every part's label, body, figure and table starts on a column line of the live grid, no table passes column 12, no specimen scrolls its box unless it is data-wide, and the bar and every part share the sheet's edges (${paths.length} pages)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 5).join(' | ')}. The grid is tokens/grid and the sheet recipe's columns; a table's columns are data-span on its headings (kit/recipes/index)`);
+  check(!gridBad.length, `${name}: at 1280 and 2000px every part's label, body, figure and table starts on a column line of the live grid, no table passes column 12, and the bar and every part share the sheet's edges (${paths.length} pages)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 5).join(' | ')}. The grid is tokens/grid and the sheet recipe's columns; a table's columns are data-span on its headings (kit/recipes/index)`);
+  // 3d. specimens fit their rows at 380, 768, 1280 and 2000px: nothing clipped, an exhibit wider than its span alone on a row, one rule per row of specimens
+  const fitBad = [], fitTight = [];
+  for (const width of [380, 768, 1280, 2000]) {
+    await site.page.setViewportSize({ width, height: 900 });
+    for (const r of await site.page.evaluate(fitWalk, { paths })) { for (const m of r.bad) fitBad.push(`${r.path} at ${width}px: ${m}`); for (const m of r.tight) fitTight.push(`${r.path} at ${width}px: ${m}`); }
+  }
+  check(!fitBad.length, `${name}: at 380, 768, 1280 and 2000px no specimen is clipped or scrolls its box, a specimen wider than its span is alone on a row of the whole line, and a row of specimens draws one rule from its first figure to its last (${paths.length} pages)`, `${fitBad.length} wrong, first: ${fitBad.slice(0, 4).join(' | ')}. The script is kit/core/specimens.js, called by site/site.js`);
+  const tightWide = fitTight.filter((m) => !/ at (380|768)px: /.test(m));
+  check(!tightWide.length, `${name}: from 1280px up no specimen is wider than the whole line (at 380 and 768px ${fitTight.length} exhibits are, the 22px calendar and the app shell among them: nothing can fit them, so the part's body scrolls inside itself)`, `${tightWide.length} too wide for a line of the sheet, first: ${tightWide.slice(0, 6).join(' | ')}`);
+  // 3c. the text roles and the rule levels, on three sheets in both schemes, with the label beside the body (1280, 2000) and folded above it (820)
+  const roleBad = [], roleSeen = new Set();
+  const roleSheets = ['/components/button', '/components/tabs', '/tokens/control'];
+  for (const scheme of ['light', 'dark']) {
+    await site.page.emulateMedia({ colorScheme: scheme });
+    for (const width of [820, 1280, 2000]) {
+      await site.page.setViewportSize({ width, height: 900 });
+      for (const r of await site.page.evaluate(hierarchyWalk, { paths: roleSheets, extent: width >= 1280 })) { r.seen.forEach((x) => roleSeen.add(x)); for (const m of r.bad) roleBad.push(`${r.path} in ${scheme} at ${width}px: ${m}`); }
+    }
+  }
+  await site.page.emulateMedia({ colorScheme: null });
+  for (const need of ['a table head', 'a row name', 'prose in a cell', 'an empty cell', 'a part label', 'a count', 'the kicker', 'a specimen caption', 'a paragraph of a body']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
+  check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker quiet; names ink; prose muted; a dash and a count faint), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index recipes' (kit/recipes/sheet/sheet.manifest.ts states the rule)`);
   await site.page.close();
 
   // 4. the heavy fixture, served from memory
@@ -703,7 +913,7 @@ async function siteWiring({ open, base, name, check }) {
     await showAll();
     const total = await o.page.evaluate(() => document.querySelector('dialog.site-everything block-index')?.count);
     await o.page.keyboard.type('sel'); await settle(o.page);
-    const shown = await o.page.evaluate(() => ({ count: document.querySelector('dialog.site-everything block-index').count, hrefs: [...document.querySelectorAll('dialog.site-everything tbody > tr')].filter((tr) => !tr.hidden).map((tr) => tr.querySelector('a').getAttribute('href')) }));
+    const shown = await o.page.evaluate(() => ({ count: document.querySelector('dialog.site-everything block-index').count, hrefs: [...document.querySelectorAll('dialog.site-everything tbody > tr')].filter((tr) => !tr.hidden && !tr.querySelector(':scope > th[scope="rowgroup"]')).map((tr) => tr.querySelector('a').getAttribute('href')) }));
     if (!(shown.count < total) || !shown.hrefs.includes('#/components/select')) bad.push(`"sel" shows ${shown.count} of ${total} rows (${shown.hrefs.join(', ')}); expected fewer, ui-select's among them`);
     await o.page.keyboard.press('ArrowDown');
     const first = await o.page.evaluate(() => document.activeElement?.getAttribute('href'));
@@ -821,5 +1031,43 @@ async function siteWiring({ open, base, name, check }) {
     if (after.open || !after.handle) bad.push(`Escape with focus in the jig (${inFrame}): Tune ${after.open ? 'stays open' : 'closed'}, focus ${after.handle ? 'on' : 'not on'} the handle`);
     await done(o, bad);
     check(!bad.length, `${name}: site: Tune opens the built jig in an iframe given its srcdoc on the first press, its change set is empty, the dialog does not scroll sideways at 1280px or 380px, the first Escape with the jig's menu open closes the menu only, and the next Escape with focus in the jig closes Tune with focus on the handle`, `${bad.join(' | ')}. The jig is inlined by siteJig in scripts/lib.mjs and given to the iframe by site/site.js`);
+  });
+
+  // l. a code sample's Copy button copies the text as printed and says "Copied"; a clipboard the browser refuses is "Copy failed", with no error and no unhandled rejection; nothing asks for the clipboard on load
+  await line('the Copy button', async () => {
+    const o = await fresh('#/components/tabs'); const bad = [];
+    const asked = await o.page.evaluate(() => (window.__asked ?? 0));
+    const stub = (mode) => o.page.evaluate((m) => { window.__got = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__got.push(t); return m === 'refuse' ? Promise.reject(new DOMException('no', 'NotAllowedError')) : Promise.resolve(); } } }); }, mode);
+    const live = () => o.page.evaluate(() => document.querySelector('[data-kit-live="polite"]')?.textContent ?? '');
+    const press = async () => { await o.page.click('#page [data-part="copy"]'); await settle(o.page); await o.page.waitForTimeout(100); };
+    const want = await o.page.evaluate(() => document.querySelector('#page [data-part="copy"]').previousElementSibling.textContent);
+    if (!want.includes('\n  ')) bad.push('the first code sample is not formatted (no indented line)');
+    await stub('allow'); await press();
+    const got = await o.page.evaluate(() => window.__got);
+    if (JSON.stringify(got) !== JSON.stringify([want])) bad.push(`the clipboard received ${JSON.stringify(got).slice(0, 80)}, the sample reads ${JSON.stringify(want).slice(0, 80)}`);
+    if ((await live()) !== 'Copied') bad.push(`the live region says "${await live()}" after a copy, not "Copied"`);
+    await stub('refuse'); await press();
+    if (!(await live()).startsWith('Copy failed')) bad.push(`the live region says "${await live()}" when the clipboard is refused, not "Copy failed"`);
+    if (name === 'chromium') {
+      await o.page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin }).catch(() => {});
+      await o.page.reload(); await settle(o.page);
+      await o.page.click('#page [data-part="copy"]'); await settle(o.page); await o.page.waitForTimeout(150);
+      const real = await o.page.evaluate(() => navigator.clipboard.readText()).catch((e) => `read failed: ${e.message}`);
+      if (real !== want) bad.push(`the system clipboard holds ${JSON.stringify(real).slice(0, 80)} after a real press, not the sample`);
+    }
+    await done(o, bad);
+    check(!bad.length, `${name}: site: a code sample's Copy button puts the printed text on the clipboard and says Copied${name === 'chromium' ? ' (the system clipboard read back)' : ''}, says Copy failed where the clipboard is refused, and throws nothing`, `${bad.join(' | ')}. The button is made by code() in site/pages.mjs and wired by the click listener in site/site.js`);
+  });
+
+  // m. the trigger rests clear of content in each of its eight places, at 380, 1280 and 2000px, at the top and the bottom of the page
+  await line('the trigger rests clear of content', async () => {
+    const o = await fresh(); const bad = [];
+    const PLACES = ['top-left', 'top', 'top-right', 'right', 'bottom-right', 'bottom', 'bottom-left', 'left'];
+    for (const width of [380, 1280, 2000]) {
+      await o.page.setViewportSize({ width, height: 800 }); await settle(o.page);
+      for (const path of ['/components/button', '/tokens/control']) for (const m of await o.page.evaluate(restWalk, { path, places: PLACES })) bad.push(`${path} at ${width}px: ${m}`);
+    }
+    await done(o, bad);
+    check(!bad.length, `${name}: site: at 380, 1280 and 2000px the floating trigger, in each of its eight places and at the top and the bottom of a component sheet and a token sheet, covers no table cell, specimen, code block, link or control (top and bottom centre only at the end of the page they have room at)`, `${bad.length} covered, first: ${bad.slice(0, 3).join(' | ')}. site/site.css reserves room from data-rest, which site/site.js writes from the trigger's place`);
   });
 }

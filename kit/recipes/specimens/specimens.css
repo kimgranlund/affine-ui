@@ -1,5 +1,5 @@
 /* <div class="specimens">: the specimens recipe. Exhibits on the columns of the box they are in, which it counts as ten (tokens/grid, a gutter of 2M): three, three and four columns wide, the gutter between, in rows of three. Each specimen is padded one surface padding, so a control flush in it
-   keeps its whole focus ring, and sits under a rule of the line colour that is as wide as its columns; it scrolls sideways inside itself, so what is wider than the screen never widens the page. When three columns would be narrower than a sidebar every specimen takes the whole line (the fold is
+   keeps its whole focus ring, and a row of them sits under one rule of the line colour, from its first figure to its last; what is wider than its span takes a row to itself (kit/core/specimens.js), and what is wider than the row overflows visibly, so the part's body scrolls and the page never widens. When three columns would be narrower than a sidebar every specimen takes the whole line (the fold is
    clamp(span, (least - three columns) * 99999, 100%), with no media query). A caption (a figcaption or data-part="caption") is the first child: mono, muted, label size, outside the scope the specimen's own content sets.
    Source of this recipe's look. Contract: specimens.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md. The caption's size is set on the caption alone; its own fallbacks are over 14, its font size at 16px. */
 
@@ -13,16 +13,20 @@
     --_recipe-specimens-row-gap: var(--recipe-specimens-row-gap, var(--field-gap, 0.4375em));
     --_recipe-specimens-rule-width: var(--recipe-specimens-rule-width, var(--border, 1px));
     --_recipe-specimens-rule-color: var(--recipe-specimens-rule-color, var(--color-line, gainsboro));
-    --_recipe-specimens-caption-fg: var(--recipe-specimens-caption-fg, var(--color-muted, dimgray));
+    --_recipe-specimens-caption-fg: var(--recipe-specimens-caption-fg, var(--color-quiet, gray));
     --_recipe-specimens-caption-font: var(--recipe-specimens-caption-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_recipe-specimens-caption-font-size: var(--recipe-specimens-caption-font-size, var(--text-label, 0.875em));
   }
   div.specimens { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: var(--_recipe-specimens-gutter); row-gap: 0; min-width: 0; }
-  div.specimens > [data-part="specimen"] { box-sizing: border-box; display: grid; row-gap: var(--_recipe-specimens-row-gap); flex: 0 0 clamp(calc(3 * ((100% - (var(--_recipe-specimens-columns) - 1) * var(--_recipe-specimens-gutter)) / var(--_recipe-specimens-columns)) + 2 * var(--_recipe-specimens-gutter)), calc((var(--_recipe-specimens-figure-min) - calc(3 * ((100% - (var(--_recipe-specimens-columns) - 1) * var(--_recipe-specimens-gutter)) / var(--_recipe-specimens-columns)) + 2 * var(--_recipe-specimens-gutter))) * 99999), 100%); min-width: 0; margin: 0;
-    padding: var(--_recipe-specimens-padding); overflow-x: auto; border-top: var(--_recipe-specimens-rule-width) solid var(--_recipe-specimens-rule-color); }
+  div.specimens > [data-part="specimen"] { box-sizing: border-box; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--_recipe-specimens-row-gap); flex: 0 0 clamp(calc(3 * ((100% - (var(--_recipe-specimens-columns) - 1) * var(--_recipe-specimens-gutter)) / var(--_recipe-specimens-columns)) + 2 * var(--_recipe-specimens-gutter)), calc((var(--_recipe-specimens-figure-min) - calc(3 * ((100% - (var(--_recipe-specimens-columns) - 1) * var(--_recipe-specimens-gutter)) / var(--_recipe-specimens-columns)) + 2 * var(--_recipe-specimens-gutter))) * 99999), 100%); min-width: 0; margin: 0;
+    padding: var(--_recipe-specimens-padding); }
   div.specimens > [data-part="specimen"]:nth-child(3n) { flex-basis: clamp(calc(4 * ((100% - (var(--_recipe-specimens-columns) - 1) * var(--_recipe-specimens-gutter)) / var(--_recipe-specimens-columns)) + 3 * var(--_recipe-specimens-gutter)), calc((var(--_recipe-specimens-figure-min) - calc(3 * ((100% - (var(--_recipe-specimens-columns) - 1) * var(--_recipe-specimens-gutter)) / var(--_recipe-specimens-columns)) + 2 * var(--_recipe-specimens-gutter))) * 99999), 100%); }
-  /* A specimen that does not fit its columns (data-wide) takes the whole line, ten columns, and the next one starts a row after it. */
-  div.specimens > [data-part="specimen"][data-wide] { flex-basis: 100%; }
+  /* A specimen that does not fit its columns takes the whole line, ten columns, and the next one starts a row after it: data-wide (the author's) or data-whole (written by fitSpecimens, kit/core/specimens.js, for an exhibit wider than its span). */
+  div.specimens > [data-part="specimen"]:is([data-wide], [data-whole]) { flex-basis: 100%; }
+  /* The rule of a row, level 3 of the sheet's: one line above the row, drawn by each figure from its own start to its end, and on across the gutter when another figure follows in the row (data-joined), so a row draws one rule from its first figure's column line to its last figure's span end. The first row draws none (data-first-row): the rule above it is there. Without the script every figure draws its own, as before. */
+  div.specimens > [data-part="specimen"]::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: var(--_recipe-specimens-rule-width) solid var(--_recipe-specimens-rule-color); pointer-events: none; }
+  div.specimens > [data-part="specimen"][data-joined]::before { right: calc(-1 * var(--_recipe-specimens-gutter)); }
+  div.specimens > [data-part="specimen"][data-first-row]::before { display: none; }
   div.specimens > [data-part="specimen"] > :is(figcaption, [data-part="caption"]) { margin: 0; color: var(--_recipe-specimens-caption-fg); font-family: var(--_recipe-specimens-caption-font); font-size: var(--_recipe-specimens-caption-font-size); }
   div.specimens[hidden], div.specimens > [data-part][hidden], div.specimens > [data-part] > [hidden] { display: none; }
 }

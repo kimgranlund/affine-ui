@@ -452,3 +452,53 @@ await test('block-index: after Escape, the pointer resting on the same row does 
   await wait(300);
   eq(open(f), shown(f, 'switch'), 'left and came back: open again');
 });
+
+// Groups: several tbody, each with a heading row (th[scope=rowgroup]) that holds a link. The heading is no data row.
+const ask = async (f, q) => { f.search.value = q; f.search.dispatchEvent(new Event('input', { bubbles: true })); await settled(); };
+const grouped = async () => {
+  const group = (id, names) => `<tbody id="g-${id}"><tr id="gh-${id}"><th scope="rowgroup" colspan="2"><a href="#bi-group-${id}" tabindex="-1">${id}</a> <code>${names.length}</code></th></tr>${names.map((n) => row(n)).join('')}</tbody>`;
+  const w = await mount(`<div class="scope" style="font-size:14px"><div style="width:700px"><block-index id="bi"><ui-input data-part="search" type="search" aria-label="Filter"></ui-input><table class="index" data-part="table" aria-label="Everything"><thead><tr><th scope="col">Name</th><th scope="col" data-figure>N</th></tr></thead>${group('one', ['button', 'select'])}${group('two', ['switch', 'slider'])}${group('three', ['tabs', 'toast'])}</table><div class="preview" data-part="preview" popover="manual"></div></block-index></div></div>`);
+  const bi = w.querySelector('#bi');
+  return { w, bi, pv: bi.querySelector(':scope > [data-part="preview"]'), search: bi.querySelector(':scope > [data-part="search"]'), link: (n) => bi.querySelector(`a[href="#bi-${n}"]`), tr: (n) => bi.querySelector(`#bi-r-${n}`), head: (id) => bi.querySelector(`#gh-${id}`) };
+};
+await test('block-index: groups: a heading row is no data row (not counted, not matched, skipped by the arrows), and a group with no match hides with its heading', async () => {
+  const f = await grouped();
+  eq([f.bi.count, ['one', 'two', 'three'].map((g) => f.head(g).hidden)], [6, [false, false, false]], 'six rows counted, three headings shown');
+  // the arrows go from the last row of a group to the first of the next, over its heading
+  f.link('select').focus();
+  await press('ArrowDown');
+  eq(focused(), '#bi-switch', 'Down from the last row of the first group lands on the first of the second, not on the heading');
+  await press('ArrowUp');
+  eq(focused(), '#bi-select', 'and Up goes back');
+  // a heading's own text does not match: "two" is in the heading's link and in no row
+  await ask(f, 'two');
+  eq([f.bi.count, ['one', 'two', 'three'].map((g) => f.head(g).hidden)], [0, [true, true, true]], 'the heading text matches nothing: no row, no heading');
+  await ask(f, 'sw');
+  eq([f.bi.count, ['one', 'two', 'three'].map((g) => f.head(g).hidden), f.tr('switch').hidden, f.tr('slider').hidden], [1, [true, false, true], false, true], 'only the second group shows, with its heading, and only its matching row');
+  f.search.focus();
+  await press('ArrowDown');
+  eq(focused(), '#bi-switch', 'Down from the search goes to the first row shown, past the heading');
+  await ask(f, '');
+  eq([f.bi.count, ['one', 'two', 'three'].map((g) => f.head(g).hidden)], [6, [false, false, false]], 'cleared: every group and heading is back');
+  eq([f.head('one').querySelector('a').tabIndex], [-1], 'the heading link is no Tab stop');
+});
+await test('block-index: groups: a row in the second and in the last group opens its preview by focus and by the mouse, with and without a filter; a heading opens none', async () => {
+  const f = await grouped();
+  f.link('switch').focus();
+  await until(() => f.bi.matches(':state(previewing)'));
+  eq(open(f), shown(f, 'switch'), 'a row of the second group');
+  f.link('toast').focus();
+  await until(() => f.bi.previewRow?.id === 'bi-r-toast');
+  eq(open(f), shown(f, 'toast'), 'a row of the last group');
+  await ask(f, 'toa');
+  eq([f.bi.count, f.head('three').hidden, f.head('one').hidden], [1, false, true], 'filtered to the last group (toast)');
+  f.link('toast').focus();
+  await until(() => f.bi.previewRow?.id === 'bi-r-toast');
+  eq(open(f), shown(f, 'toast'), 'with a filter applied');
+  await drive([{ move: mid(f.link('toast')) }]);
+  await wait(250);
+  eq(open(f)[2], 'bi-r-toast', 'the mouse on it keeps it open');
+  f.head('three').querySelector('a').focus();
+  await frames();
+  eq(open(f), CLOSED, 'focus on a heading opens nothing (and closes the other)');
+});

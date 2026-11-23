@@ -13,6 +13,11 @@
  *     <div class="preview" data-part="preview" popover="manual"></div>                   optional, after the table; made if missing
  *   </block-index>
  *
+ * Groups: a table may hold several tbody, each starting with a heading row, a tr whose only cell is a th[scope="rowgroup"] (it may hold a link, which
+ * the author gives tabindex="-1": the block moves between data rows only, so it is a way for a pointer, and the page's own navigation is the keyboard's).
+ * A heading row is not a data row: it is never matched by the search, never counted, never an item of the arrows and has no preview. The block hides it
+ * (with `hidden`, written and removed by it) while no row of its tbody is shown, so a group with no match hides with its heading.
+ *
  * Rows: one Tab stop. The roving item of a row is the first a[href] of its row (core/roving.js, focus mode): Up, Down,
  * Home, End and the Page keys move between the rows shown (no `hidden` on or above them, not display: none; a closed dialog
  * around the block does not count, so the tab stop is written before it opens); Enter is the link's own. A row that is not drawn (its own
@@ -63,6 +68,8 @@ const inView = (row) => {
 /** Shown by the block and the author: no `hidden` on it or above it and not display: none itself. A row inside a closed dialog is shown
  *  (it has no box until the dialog opens), so its link is a roving item and the tab stop is written before showModal(). @param {Element} el */
 const shown = (el) => !el.closest('[hidden]') && getComputedStyle(el).display !== 'none';
+/** A group heading: a row whose cell is a th[scope=rowgroup] (see the header). @param {HTMLTableRowElement} row */
+const isHeading = (row) => !!row.querySelector(':scope > th[scope="rowgroup"]');
 /** The row's text without the preview button's, lower case, white space collapsed. @param {HTMLTableRowElement} row */
 const textOf = (row) => {
   let s = '';
@@ -106,7 +113,9 @@ export class BlockIndex extends UIElement {
   get #search() { return /** @type {any} */ (this.querySelector(':scope > [data-part="search"]')); }
   get #table() { return /** @type {HTMLTableElement | null} */ (this.querySelector(':scope > table[data-part="table"]')); }
   /** Every body row, drawn or not. @returns {HTMLTableRowElement[]} */
-  get #rows() { const t = this.#table; return t ? [...t.tBodies].flatMap((b) => [...b.rows]) : []; }
+  get #rows() { const t = this.#table; return t ? [...t.tBodies].flatMap((b) => [...b.rows]).filter((r) => !isHeading(r)) : []; }
+  /** The group heading rows, by tbody. @returns {[HTMLTableRowElement, HTMLTableRowElement[]][]} */
+  get #groups() { const t = this.#table; return t ? [...t.tBodies].map((b) => [...b.rows]).map((rows) => /** @type {[HTMLTableRowElement, HTMLTableRowElement[]]} */ ([rows.find(isHeading), rows.filter((r) => !isHeading(r))])).filter(([h]) => !!h) : []; }
   /** @param {HTMLTableRowElement} row @returns {HTMLElement | null} */
   #itemOf(row) { return /** @type {HTMLElement | null} */ (row.querySelector('a[href]') ?? null); }
   /** The rows shown: drawn and matched. */
@@ -119,7 +128,7 @@ export class BlockIndex extends UIElement {
     const rowOf = (/** @type {EventTarget | null} */ t) => {
       const table = this.#table, el = t instanceof Element ? t : null;
       const row = /** @type {HTMLTableRowElement | null} */ (el?.closest('tr') ?? null);
-      return row && table && row.parentElement?.parentElement === table && row.parentElement.localName === 'tbody' && shown(row) ? row : null;
+      return row && table && row.parentElement?.parentElement === table && row.parentElement.localName === 'tbody' && !isHeading(row) && shown(row) ? row : null;
     };
     const inPreview = (/** @type {EventTarget | null} */ t) => { const p = this.#preview(false); return !!p && t instanceof Node && p.contains(t); };
 
@@ -226,6 +235,12 @@ export class BlockIndex extends UIElement {
       const show = !q || textOf(row).includes(q);
       if (show && this.#hid.has(row)) { this.#hid.delete(row); row.hidden = false; }
       else if (!show && !row.hidden) { this.#hid.add(row); row.hidden = true; }
+    }
+    // A heading shows while a row of its group does; a heading the author hid stays hidden.
+    for (const [heading, rows] of this.#groups) {
+      const show = rows.some(shown);
+      if (show && this.#hid.has(heading)) { this.#hid.delete(heading); heading.hidden = false; }
+      else if (!show && !heading.hidden) { this.#hid.add(heading); heading.hidden = true; }
     }
     this.state('filtered', !!q);
     if (this.#row && !shown(this.#row)) this.#close(null);

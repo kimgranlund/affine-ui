@@ -107,10 +107,10 @@ for (const f of [10, 14, 22]) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  await test(`recipe sheet in ${scheme}: rules --color-line, the summary --color-muted`, async () => {
+  await test(`recipe sheet in ${scheme}: rules --color-edge, the summary --color-muted`, async () => {
     await mount(markup(14, '100%', { extra: `color-scheme:${scheme}` }));
     const w = $('w');
-    eq([getComputedStyle($('p2')).borderTopColor, getComputedStyle($('sum')).color], [role(w, '--color-line'), role(w, '--color-muted')], 'rule and summary');
+    eq([getComputedStyle($('p2')).borderTopColor, getComputedStyle($('sum')).color], [role(w, '--color-edge'), role(w, '--color-muted')], 'rule and summary');
     const own = getComputedStyle($('sum')).color;
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
     eq(role(w, '--color-muted') !== own, true, 'the other scheme has another muted colour, so this one was read in its own scheme');
@@ -179,10 +179,10 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-await test('recipe sheet: only a summary in the head is muted', async () => {
+await test('recipe sheet: a summary in the head and a paragraph in a body are muted (prose that is read)', async () => {
   await mount(markup(14, '900px'));
   $('b1').innerHTML = '<p data-part="summary" id="nested">Nested</p>';
-  eq([getComputedStyle($('sum')).color === role($('w'), '--color-muted'), getComputedStyle($('nested')).color === role($('w'), '--color-muted')], [true, false], 'head summary muted, body summary not');
+  eq([getComputedStyle($('sum')).color === role($('w'), '--color-muted'), getComputedStyle($('nested')).color === role($('w'), '--color-muted')], [true, true], 'head summary and body prose muted');
 });
 
 await test('recipe sheet: a label wider than the sheet is held to the sheet', async () => {
