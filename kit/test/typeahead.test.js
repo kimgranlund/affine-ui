@@ -56,21 +56,111 @@ await test('typeahead: Space belongs to a live string, and is left alone without
   eq([on(), heard.length], ['New York', 1], 'a live string takes Space: "new y" reaches New York, and the item never heard that Space');
 });
 
-await test('typeahead: the 500 ms default, focus leaving, and cleanup', async () => {
-  const { off } = await setup();
+/** Whether the last keydown that reached the document was prevented. */
+let lastPrevented = null;
+document.addEventListener('keydown', (e) => { lastPrevented = e.defaultPrevented; });
+
+await test('typeahead: the 500 ms default', async () => {
+  await setup();
   await keys('b');
   await wait(300);
   await keys('l');
   eq(on(), 'Blueberry', 'still live 300 ms after the last key');
   await wait(650);
   await keys('l');
-  eq(on(), 'Blueberry', '"l" alone matches nothing once the string has gone');
-  await keys('n');
+  eq(on(), 'Blueberry', 'after 650 ms the string has gone: "l" alone matches nothing');
+  await setup();
+  await keys('b');
+  await wait(650);
+  await keys('l');
+  eq(on(), 'Banana', 'a default far past 500 ms would read "bl" and move to Blueberry; it did not');
+});
+
+await test('typeahead: focus leaving root clears the string, focus moving inside it does not', async () => {
+  const { items } = await setup();
+  await keys('b');
+  eq(on(), 'Banana', 'b');
   document.activeElement.blur();
-  document.querySelector('[role=option]').focus();
-  await keys('y');
-  eq(on(), 'Apple', 'focus leaving clears the string: "y" alone matches nothing');
+  items()[0].focus();
+  await keys('l');
+  eq(on(), 'Apple', 'blurred and refocused: "l" alone matches nothing, where "bl" would be Blueberry');
+  await wait(600);
+  await keys('b');
+  items()[5].focus();
+  await keys('l');
+  eq(on(), 'Blueberry', 'focus moving from one item to another keeps the string: "bl"');
+});
+
+await test('typeahead: cleanup stops the keys', async () => {
+  const { off, matches } = await setup();
   off();
   await keys('d');
-  eq(on(), 'Apple', 'after cleanup the keys are left alone');
+  eq([on(), matches], ['Apple', []], 'after cleanup the keys are left alone');
+  eq(lastPrevented, false, 'and not prevented');
+});
+
+await test('typeahead: every printable key it reads is prevented, a matched key or not', async () => {
+  await setup();
+  await keys('b');
+  eq(lastPrevented, true, 'a match: prevented');
+  await keys('z');
+  eq(lastPrevented, true, 'no match: still prevented');
+});
+
+await test('typeahead: modifiers, a prevented key and an editable target are left alone', async () => {
+  const { matches, root, items } = await setup();
+  await keys('Control+b');
+  eq([matches, lastPrevented], [[], false], 'Ctrl+b');
+  await keys('Alt+b');
+  eq([matches, lastPrevented], [[], false], 'Alt+b');
+  document.addEventListener('keydown', (e) => e.preventDefault(), { capture: true, once: true });
+  await keys('b');
+  eq([matches, on()], [[], 'Apple'], 'a key already prevented before it reached root');
+});
+
+await test('typeahead: a key typed into an input or a contenteditable item is left alone', async () => {
+  const root = await mount('<div role="listbox"><div role="option" tabindex="-1">Banana</div><div role="option" contenteditable="plaintext-only">Date</div><input aria-label="x" value=""></div>');
+  const hits = [];
+  typeahead(root, { items: () => [...root.children], onMatch: (el) => hits.push(el.getAttribute('role') ?? el.localName) });
+  const input = root.querySelector('input');
+  input.focus();
+  await keys('b');
+  eq([input.value, hits, lastPrevented], ['b', [], false], 'an input that is an item receives its key');
+  root.querySelector('[contenteditable]').focus();
+  await keys('d');
+  eq([hits, lastPrevented], [[], false], 'a contenteditable item as well');
+});
+
+await test('typeahead: a key from a nested list, or from a button or a link inside root, is left alone', async () => {
+  const root = await mount(`<div id="menu" role="menu"><div role="menuitem" tabindex="-1" class="top">Apple</div><div role="menuitem" tabindex="-1" class="top">More<div id="sub" role="menu"><div role="menuitem" tabindex="-1" class="in">Avocado</div><div role="menuitem" tabindex="-1" class="in">Banana</div><div role="menuitem" tabindex="-1" class="in">Cherry</div></div></div><div role="menuitem" tabindex="-1" class="top">Cedar</div><button type="button">Clear</button></div>`);
+  const sub = root.querySelector('#sub'), hits = [];
+  const top = () => [...root.querySelectorAll('.top')];
+  typeahead(root, { items: top, label: (el) => el.firstChild.textContent, onMatch: (el) => { hits.push('outer:' + el.firstChild.textContent); el.focus(); } });
+  typeahead(sub, { items: () => [...sub.querySelectorAll('.in')], onMatch: (el) => { hits.push('inner:' + el.textContent); el.focus(); } });
+  sub.querySelector('.in').focus();
+  await keys('c');
+  eq([hits, document.activeElement.textContent], [['inner:Cherry'], 'Cherry'], 'in the submenu "c" reaches the inner list only');
+  await wait(600);
+  hits.length = 0;
+  const button = root.querySelector('button');
+  let clicks = 0;
+  button.addEventListener('click', () => clicks++);
+  button.focus();
+  await keys('c');
+  eq([hits, document.activeElement === button, lastPrevented], [[], true, false], 'a key in a button is not taken');
+  await keys('a', 'Space');
+  eq([hits, clicks], [[], 1], 'a then Space on the button still clicks it');
+  top()[0].focus();
+  await wait(600);
+  await keys('c');
+  eq(hits, ['outer:Cedar'], 'the outer list still takes a key from one of its own items');
+});
+
+await test('typeahead: a key whose target is root itself is read (the active-descendant composite)', async () => {
+  const root = await mount(`<div role="listbox" tabindex="0">${['Apple', 'Banana'].map((f) => `<div role="option">${f}</div>`).join('')}</div>`);
+  const hits = [];
+  typeahead(root, { items: () => [...root.children], onMatch: (el) => hits.push(el.textContent) });
+  root.focus();
+  await keys('b');
+  eq(hits, ['Banana'], 'b with focus on root');
 });
