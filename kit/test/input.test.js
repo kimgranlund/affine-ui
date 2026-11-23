@@ -246,14 +246,14 @@ await test('ui-input: a label added is followed by the time settled resolves, no
   eq(part.getAttribute('aria-labelledby') === label.id && label.id !== '', true, 'after the await it is named by the label');
 });
 
-await test('ui-input: a nested ui-switch fits the input at 10, 14 and 22px: size="sm" (the rule) centred in the slot, the default (what an author gets) filling it', async () => {
+await test('ui-input: a nested ui-switch fits the input at 10, 14 and 22px: size="sm" (the rule) and md centred in the slot, the default (what an author gets) filling it', async () => {
   for (const F of [10, 14, 22]) {
     const S = 2 * F - 8, M = Math.max(F - 9, 1), H = 4 * F - 26;
-    for (const [attr, m, inset] of [[' size="sm"', F, (S - F) / 2], ['', S, 0]]) {
+    for (const [attr, m, inset] of [[' size="sm"', F, (S - F) / 2], [' size="md"', 1.5 * F - 4, (S - (1.5 * F - 4)) / 2], ['', S, 0]]) {
       const box = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-input aria-label="Find" value="x"><span data-part="text"></span><ui-switch${attr} checked aria-label="Match case"></ui-switch></ui-input></div>`);
       const el = box.firstElementChild, track = el.querySelector('ui-switch > [data-part="track"]'), r = (e) => e.getBoundingClientRect(), r2 = (v) => Math.round(v * 100) / 100;
       eq([r2(r(el).height), r2(r(track).height), r2(r(track).width), r2(r(track).top - r(el).top), r2(r(el).bottom - r(track).bottom), r2(r(el).right - r(track).right)],
-        [H, m, 2 * m - 4, r2(M + inset), r2(M + inset), r2(M + inset)], `${F}px,${attr || ' no size'}: input height, track height and width, and the track's distance from the top, bottom and end (a margin, then half of what it leaves of the slot)`);
+        [H, r2(m), r2(2 * m - 4), r2(M + inset), r2(M + inset), r2(M + inset)], `${F}px,${attr || ' no size'}: input height, track height and width, and the track's distance from the top, bottom and end (a margin, then half of what it leaves of the slot)`);
     }
   }
 });

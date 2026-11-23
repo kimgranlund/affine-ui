@@ -3,7 +3,8 @@
  * <ui-slider name="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider>
  * The element is the slider: form-associated, with its own tab stop, like <ui-checkbox>. It creates a track and a
  * thumb (data-part="track" and "thumb", both aria-hidden) and draws nothing else. Geometry: H tall; the track is
- * M + B thick and breaks one thumb-width around the thumb; the thumb is one slot tall and one text edge (2M) wide.
+ * (mark − the track cut) / 3 thick, at least one border, and breaks one thumb-width around the thumb; the thumb is half the mark
+ * of its size tall and one inset wide, at least two borders.
  *
  * `value` is a property only and is never written to the DOM: it is the written value, snapped to a step from
  * `min` and held inside min and max (a tie rounds up), or the `value` attribute (`defaultValue`) while nothing was

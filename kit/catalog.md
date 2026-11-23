@@ -270,7 +270,7 @@ Attributes:
 - `pattern` string, config. A regular expression the whole value must match.
 
 Inside:
-- unmarked, by author: Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size="sm" or a ui-switch size="sm".
+- unmarked, by author: Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button, ui-switch or ui-checkbox, each size="sm".
 - `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute. Created at the end; write <span data-part="text"></span> where it belongs to put children after it.
 - Joinable: it may sit in `ui-join`.
 
@@ -697,14 +697,14 @@ Load: `kit/components/radio/radio.css`, then `kit/components/radio/radio.define.
 Attributes:
 - `value` string, id, required. What the group's value becomes when this radio is chosen. It is checked while the group's value equals it.
 - `disabled` boolean, state. Takes no click or Space, and is dimmed; a disabled group disables every radio in it.
-- `size` enum, config, default `lg`: `sm` (A lighter mark for a dense place: a compact list, beside label-sized text: F. Set it on the group to size every radio in it.), `md` (A lighter mark than the default in a long list of options: between F and S. Set it on the group to size every radio in it.), `lg` (The default: the mark fills its slot, beside body text in a form: S. Write it on one radio only to keep it full size in a group of another size.). The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins. The row stays one slot tall, so only lg, the default, fills it.
+- `size` enum, config, default `lg`: `sm` (A lighter mark for a dense place: a compact list, beside label-sized text: F. Set it on the group to size every radio in it.), `md` (A lighter mark than the default in a long list of options: between F and S. Set it on the group to size every radio in it.), `lg` (The default: the mark fills its slot, beside body text in a form: S. Write it on one radio only to keep it full size in a group of another size.). The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, lg included. The row stays one slot tall, so only lg, the default, fills it.
 
 Inside:
 - `data-part="mark"`, by element: The round mark, before the label.
 - unmarked, by author: The label.
 - Sits under `ui-radio-group` (RadioContext).
 
-States: `checked` The group's value equals its value: the mark is filled with the accent and holds a dot. (the group's value: a click or Space on it, the group's arrow keys, or the group's value written); `disabled` Takes no click or Space; it is dimmed and takes no pointer events. (the disabled attribute, or a disabled radio group above).
+States: `checked` The group's value equals its value: the mark is filled with the accent and holds a dot. (the group's value: a click or Space on it, the group's arrow keys, or the group's value written); `disabled` Takes no click or Space; it is dimmed and takes no pointer events. (the disabled attribute, or a disabled radio group above); `sized` The radio has a size of its own, by attribute or by a property write (also of lg, the default): its group's size does not reach it. (a size attribute, or a write to the size property; removing the attribute clears it).
 
 Accessibility: role radio (on the element). Its text. Keys: Space selects; the group handles the arrows.
 Rule `needs-text`: A radio is named by its text alone: write the label inside it.

@@ -35,7 +35,7 @@ export default defineComponent({
     { name: "pattern", type: "string", default: "", note: "A regular expression the whole value must match.", role: "config" },
   ],
   children: [
-    { part: "", by: "author", what: "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\" or a ui-switch size=\"sm\".", accepts: ["icon", "text", "action", "form-control"], count: "many" },
+    { part: "", by: "author", what: "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button, ui-switch or ui-checkbox, each size=\"sm\".", accepts: ["icon", "text", "action", "form-control"], count: "many" },
     { part: "text", by: "element", what: "The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute. Created at the end; write <span data-part=\"text\"></span> where it belongs to put children after it.", accepts: [] },
   ],
   effects: [],
@@ -68,7 +68,7 @@ export default defineComponent({
     { name: "--input-text-padding-inline", default: "var(--margin, 0.4375em)" },
     { name: "--input-placeholder-fg", default: "var(--color-muted, dimgray)" },
     { name: "--input-icon-fg", default: "var(--color-muted, dimgray)" },
-    { name: "--input-switch-margin", default: "calc((var(--slot, 1.5em) - var(--mark-sm, 1em)) / 2)", note: "The space after a nested ui-switch size=\"sm\": half of what its track leaves of the slot, so it sits as an icon in its box. A switch of the default size fills the slot and takes none." },
+    { name: "--input-switch-margin", default: "calc((var(--slot, 1.5em) - var(--mark-sm, 1em)) / 2)", note: "The space after a nested ui-switch size=\"sm\": half of what its track leaves of the slot, so it sits as an icon in its box. A switch of the default size fills the slot and takes none; one of size md (which the validator refuses here) takes half of it, which is what its track leaves of the slot, so it sits even all round." },
     { name: "--input-kbd-height", default: "var(--nested-height, calc(24em / 14))" },
     { name: "--input-kbd-padding-inline", default: "var(--margin, 0.5em)" },
     { name: "--input-kbd-border-color", default: "var(--color-line, gainsboro)" },
