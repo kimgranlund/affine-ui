@@ -1,4 +1,4 @@
-import { settled } from '../core/signals.js';
+import { settled, signal } from '../core/signals.js';
 import { roving, gridNav } from '../core/roving.js';
 import { eq, test, mount, drive, mid, soon } from './harness.js';
 
@@ -307,4 +307,84 @@ await test('gridNav: Alt, Meta, Ctrl with an arrow and a prevented key are left 
   eq(at(), 'a', 'a keydown prevented before it reached root');
   await keys('ArrowRight');
   eq(at(), 'b', 'and the next one moves');
+});
+
+const stops = (els) => els.filter((el) => el.tabIndex === 0).map((el) => el.textContent.trim());
+const drawnNow = (el) => el.checkVisibility({ visibilityProperty: true });
+
+await test('roving: an item its page hides by a style or a class never leaves two tab stops, or none that is drawn', async () => {
+  const root = await mount('<style>.gone { display: none }</style>' + list(4).replace('<div role="listbox"', '<div id="lb" role="listbox"'));
+  const lb = root.nextElementSibling;
+  const items = () => [...lb.querySelectorAll('[role=option]')];
+  roving(lb, { items: () => items().filter(drawnNow) });
+  await settled();
+  eq(stops(items()), ['Item 0'], 'the first is the stop');
+  items()[2].focus(); await soon();
+  for (const how of ['style', 'class']) {
+    const hide = (on) => { const el = items()[2]; if (how === 'style') el.style.display = on ? 'none' : ''; else el.classList.toggle('gone', on); };
+    hide(true); await soon();
+    eq(stops(items()), ['Item 0'], `${how}: the stop was on the item now hidden: the first drawn one takes it`);
+    hide(false); await soon();
+    eq(stops(items()), ['Item 2'], `${how}: shown again, the item last focused is the one stop`);
+  }
+});
+
+await test('roving: an item the caller leaves out of items() while it is still drawn is reset to -1 and is no second stop when it returns', async () => {
+  const root = await mount(list(4));
+  const left = signal(/** @type {number | null} */ (null));
+  const items = () => [...root.querySelectorAll('[role=option]')].filter((_, i) => i !== left.value);
+  roving(root, { items });
+  await settled();
+  eq(tabs(root), [0, -1, -1, -1], 'the first is the stop');
+  left.value = 0; await soon();
+  eq(tabs(root), [-1, 0, -1, -1], 'left out: the stop moves, and the item it was is not left at 0');
+  left.value = null; await soon();
+  eq(tabs(root), [0, -1, -1, -1], 'back: one stop');
+  items()[2].focus(); left.value = 2; await soon(); left.value = null; await soon();
+  eq(tabs(root).filter((t) => t === 0).length, 1, 'a focused item left out and back: one stop');
+});
+
+await test('roving: its first tabindex write marks the item data-tabindex="roving"', async () => {
+  const { root } = await setup(list(3));
+  eq([...root.querySelectorAll('[role=option]')].map((el) => el.dataset.tabindex), ['roving', 'roving', 'roving'], 'marked, so press() leaves it alone and a grid knows it is the kit\'s');
+});
+
+await test('gridNav: one tab stop among the cells rows() lists, after a cell is left out while drawn, or hidden by a style or a class', async () => {
+  const root = await mount('<style>.gone { display: none }</style><div role="grid">' + [0, 1, 2].map((r) => `<div role="row">${[0, 1, 2].map((c) => `<div role="gridcell" data-id="${r}${c}">${r}${c}</div>`).join('')}</div>`).join('') + '</div>');
+  const g = root.nextElementSibling;
+  const all = () => [...g.querySelectorAll('[role=gridcell]')];
+  const skip = signal('');
+  const rows = () => [...g.querySelectorAll('[role=row]')].map((row) => [...row.children].filter((c) => c.dataset.id !== skip.value && drawnNow(c)));
+  gridNav(g, { rows });
+  await settled();
+  const ids = () => all().filter((c) => c.tabIndex === 0).map((c) => c.dataset.id);
+  eq(ids(), ['00'], 'the first cell');
+  skip.value = '00'; await soon();
+  eq(ids(), ['01'], 'a cell left out by rows() while drawn: it is reset, and one other is the stop');
+  skip.value = ''; await soon();
+  eq(ids(), ['00'], 'and back: one');
+  all()[4].focus(); await soon();
+  eq(ids(), ['11'], 'focus moved the stop');
+  g.children[1].classList.add('gone'); await soon();
+  eq(ids(), ['00'], 'its row hidden by a class: the first drawn cell holds it');
+  g.children[1].classList.remove('gone'); await soon();
+  eq(ids(), ['11'], 'shown again: the cell last focused, and no second stop');
+  g.children[1].style.display = 'none'; await soon();
+  eq(ids(), ['00'], 'hidden by a style');
+  g.children[1].style.display = ''; await soon();
+  eq(ids(), ['11'], 'shown again');
+  g.children[1].style.visibility = 'collapse'; await soon();
+  eq(ids(), ['00'], 'visibility collapse is not drawn either');
+});
+
+await test('gridNav: Left and Right follow the direction of the cell, not of root', async () => {
+  const root = await mount('<div role="grid"><div role="row" dir="rtl"><div role="gridcell">a</div><div role="gridcell">b</div><div role="gridcell">c</div></div><div role="row"><div role="gridcell">d</div><div role="gridcell">e</div></div></div>');
+  const rows = () => [...root.querySelectorAll('[role=row]')].map((row) => [...row.children]);
+  gridNav(root, { rows });
+  await settled();
+  rows()[0][1].focus();
+  await keys('ArrowLeft'); eq(document.activeElement.textContent, 'c', 'in a row set to rtl, Left is forward');
+  await keys('ArrowRight'); eq(document.activeElement.textContent, 'b', 'and Right back');
+  rows()[1][0].focus();
+  await keys('ArrowRight'); eq(document.activeElement.textContent, 'e', 'in a row that is not, Right is forward');
 });

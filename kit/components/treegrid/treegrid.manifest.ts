@@ -25,7 +25,7 @@ export default defineComponent({
     { part: "", by: "author", what: "One native <table>, drawn by a table recipe or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.", accepts: ["table", "a", "action", "control", "form-control"], count: "one" },
   ],
   effects: [
-    { on: "*", does: "As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn" },
+    { on: "*", does: "As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), data-level (the level, at most 8, which the stylesheet indents by), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn" },
   ],
   events: [
     { name: "beforechange", when: "Before `expanded` changes from a gesture or an action, with reason `press` (Right, Left, a click on a caret) or `imperative` (expand, collapse, toggle). Cancel it to refuse: the row stays as it was.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
@@ -88,7 +88,7 @@ export default defineComponent({
     "Cell focus only: there is no row focus. Right and Left open, close and climb on the first drawn cell of a body row; in any other cell they move as in a grid.",
     "A row under a closed parent is marked data-folded and not drawn, and is never focused, even where a page's own CSS draws it; when a parent closes by a key, a click or an action while focus is in a row under it, focus moves to the parent's first cell (after a property write, to the cell at the same row and column of what is shown). aria-setsize and aria-posinset count folded rows, not rows the author hid.",
     "A pointer's click in a parent's caret box (the start of its first cell) opens or closes it; elsewhere a click only focuses the cell. A script's click() opens nothing.",
-    "The first cell of each body row starts with a caret box (a ::before) a slot wide and a gutter from the text; each level moves it in by a slot and a gutter, up to level 8.",
+    "The first cell of each body row starts with a caret box (a ::before) a slot wide and a gutter from the text; each level moves it in by a slot and a gutter, up to level 8; a row deeper than 8 keeps level 8's indent (by data-level, which the element writes).",
     "An agent's expand, collapse and toggle take a row's key or its first cell's text; items lists the parent rows.",
   ],
 });

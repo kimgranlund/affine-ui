@@ -223,3 +223,37 @@ await test('ui-treegrid: a body row is as tall as the same row of a plain index,
     eq([h('#kit'), h('#core'), h('#roving')].map((v) => Math.round(v * 100) / 100), [h('#p'), h('#p'), h('#p')].map((v) => Math.round(v * 100) / 100), `${f}px: the caret box does not change a row's height`);
   }
 });
+
+await test('ui-treegrid: each level 2 to 8 is one step in, and a row deeper than 8 keeps level 8\'s indent', async () => {
+  const chain = Array.from({ length: 12 }, (_, i) => [`n${i + 1}`, i + 1, i < 11 ? `n${i + 1}` : undefined]);
+  for (const f of [10, 14, 22]) {
+    await mount(`<div class="scope" style="font-size:${f}px;width:60em">${GRID(chain.slice(0, 11).map(([n]) => n).join(' '), chain)}</div>`);
+    const w = stage.firstElementChild, S = token(w, '--slot'), G = token(w, '--gutter'), I = token(w, '--icon-sm');
+    const lead = (n) => parseFloat(getComputedStyle($(`#n${n}-0`), '::before').marginLeft);
+    for (let n = 1; n <= 12; n++) near(lead(n), (Math.min(n, 8) - 1) * (S + G) + (S - I) / 2, `${f}px: level ${n}'s caret`);
+    eq([$('#n9').getAttribute('data-level'), $('#n12').getAttribute('data-level'), $('#n12').getAttribute('aria-level'), $('#n5').getAttribute('data-level')], ['8', '8', '12', '5'], `${f}px: data-level is the level, at most 8; aria-level is the author's`);
+  }
+});
+
+await test('ui-treegrid: Right on the first cell of a parent with an empty key moves to the next cell', async () => {
+  const body = '<tr id="c"><td id="c-0"></td><td id="c-1">z</td></tr><tr id="d" aria-level="2"><td id="d-0">under</td><td>w</td></tr>';
+  await mount(around(`<ui-treegrid aria-label="Files"><table class="index"><tbody>${body}</tbody></table></ui-treegrid>`));
+  await focusOn('c-0');
+  await keys('ArrowRight');
+  eq([at(), tg().expanded ?? ''], ['c-1', ''], 'it moved, and opened nothing');
+});
+
+await test('ui-treegrid: a dir on the table itself mirrors the keys', async () => {
+  await mount(around(GRID('kit core').replace('<table class="index">', '<table class="index" dir="rtl">')));
+  await focusOn('kit-0');
+  await keys('ArrowRight'); eq([tg().expanded, at()], ['core', 'kit-0'], 'Right closes an open parent');
+  await keys('ArrowLeft'); eq([tg().expanded, at()], ['kit core', 'kit-0'], 'Left opens it');
+  await keys('ArrowLeft'); eq(at(), 'kit-1', 'Left on an open parent moves to the next cell, as the grid\'s does');
+});
+
+await test('ui-treegrid: expand of a key opens the parent, not an earlier leaf with that key', async () => {
+  await mount(GRID('', [['docs', 1], ['parent', 1, 'docs'], ['child', 2]]));
+  const opened = tg().expand('docs'); await tg().settled;
+  eq([opened, tg().expanded, $('#parent').getAttribute('aria-expanded')], [true, 'docs', 'true'], 'the first parent with the key');
+  eq([tg().collapse('docs'), tg().expanded], [true, ''], 'and closes it');
+});
