@@ -1067,7 +1067,8 @@ const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary
 const FORMS = ['UIFormElement', 'UITextElement', 'UIToggleElement'];
 /** The kinds an ARIA role implies, and the roles a kind needs (a11y.role's first word; none is a manifest with no role). */
 const ROLE_KINDS = { button: ['action', 'control'], link: ['action'], textbox: ['control'], combobox: ['control'], spinbutton: ['control'], slider: ['control'], checkbox: ['control'], switch: ['control'], radio: ['option', 'control'], option: ['option'], radiogroup: ['group'], group: ['group'] };
-const KIND_ROLES = { action: ['button', 'link'], control: ['button', 'textbox', 'combobox', 'spinbutton', 'slider', 'checkbox', 'switch', 'radio'], option: ['option', 'radio'] };
+const KIND_ROLES = { action: ['button', 'link'], control: ['button', 'textbox', 'combobox', 'spinbutton', 'slider', 'checkbox', 'switch', 'radio', 'listbox', 'menu', 'menubar', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tablist', 'tab', 'tree', 'treeitem', 'grid', 'treegrid', 'separator'],
+  option: ['option', 'radio', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tab', 'treeitem'] };
 /** Split a selector list or a complex selector at a character outside brackets, parentheses and strings. */
 function splitTop(s, test) {
   const out = [];
