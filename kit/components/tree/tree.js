@@ -17,7 +17,11 @@
  *   Left (Right under rtl)     an open parent closes; any other item moves to its parent, when that is enabled.
  *   Enter, Space               select the active item: value becomes its value.
  *   a printable key            typeahead() (../../core/typeahead.js) over the visible items, by each item's own label.
- *   a click on an item         makes it active and selects it; a click on its toggle part opens or closes it instead.
+ *   a click on a row           makes its item active and selects it; on a parent's toggle part it opens or closes it instead.
+ *                              A pointer's click is placed by its height, so one in a group's indent beside a child is on
+ *                              the child's row. Every way the active item changes scrolls its row into view (each scrolling
+ *                              box around it, then the page), by the least that shows it.
+ * :state(empty) while no item can be active (none, or none enabled): the tree then draws the focus ring on itself.
  * Values change only through the change path (UIElement.proposeChange, ../../core/element.js):
  *   the tree's `value`         Enter, Space or a click: reason `item-press` and the event; select(value) and setValue(value or
  *                              label), the actions: reason `imperative`, no event. A disabled item is never selected.
@@ -55,6 +59,28 @@ const attr = (el, name, value) => {
 /** An item's own label: its text, without its parts (the toggle and the group). @param {Element} item */
 export const labelOf = (item) => [...item.childNodes].filter((n) => !(n instanceof Element && n.hasAttribute('data-part'))).map((n) => n.textContent).join('').trim();
 
+/** The height of an item's own row: its ground, the ::before. @param {Element} item */
+const rowHeight = (item) => parseFloat(getComputedStyle(item, '::before').height) || item.getBoundingClientRect().height;
+
+/**
+ * Scrolls each scrolling box around an item, and then the page, by the least that puts its row inside: what select.js's
+ * #reveal does for its list. @param {HTMLElement} item
+ */
+const reveal = (item) => {
+  const h = rowHeight(item);
+  for (let box = item.parentElement; box; box = box.parentElement) {
+    const o = getComputedStyle(box).overflowY;
+    if (box === document.documentElement || box === document.body || !['auto', 'scroll'].includes(o) || box.scrollHeight <= box.clientHeight) continue;
+    const b = box.getBoundingClientRect(), r = item.getBoundingClientRect();
+    const top = b.top + box.clientTop, bottom = top + box.clientHeight;
+    if (r.top < top) box.scrollTop += r.top - top;
+    else if (r.top + h > bottom) box.scrollTop += r.top + h - bottom;
+  }
+  const r = item.getBoundingClientRect();
+  if (r.top < 0) window.scrollBy(0, r.top);
+  else if (r.top + h > window.innerHeight) window.scrollBy(0, r.top + h - window.innerHeight);
+};
+
 export class UITree extends UIElement {
   static role = 'tree';
   static props = { value: String, disabled: Boolean };
@@ -77,12 +103,14 @@ export class UITree extends UIElement {
 
   #off(/** @type {any} */ item) { return !!item.disabled || !!(/** @type {any} */ (this).disabled); }
 
-  /** The items a person can reach now: none of their items above is collapsed and none is hidden. @returns {HTMLElement[]} */
+  /** The items a person can reach now: no item above is collapsed, and neither it nor anything between it and the tree (a group part) is hidden. @returns {HTMLElement[]} */
   #visible() {
     this.#tick.value;
     return this.#all().filter((i) => {
-      if (i.hidden) return false;
-      for (let p = this.#parent(i); p; p = this.#parent(p)) if (p.hidden || !(/** @type {any} */ (p).expanded)) return false;
+      for (let e = /** @type {HTMLElement | null} */ (i); e && e !== this; e = e.parentElement) {
+        if (e.hidden) return false;
+        if (e !== i && e.localName === 'ui-tree-item' && !(/** @type {any} */ (e).expanded)) return false;
+      }
       return true;
     });
   }
@@ -101,7 +129,7 @@ export class UITree extends UIElement {
     const hit = this.#all().find((i) => /** @type {any} */ (i).value === String(value) && !this.#off(i));
     if (self.disabled || !hit) return false;
     if (!this.proposeChange('value', String(value), { reason: 'imperative' })) return false;
-    this.#active.value = hit;
+    this.#moveTo(hit);
     return true;
   }
 
@@ -117,6 +145,17 @@ export class UITree extends UIElement {
   #expand(item, open, event) {
     if (this.#off(item) || !item.querySelector(':scope > [data-part="group"]')) return false;
     return /** @type {any} */ (item).proposeChange('expanded', open, { reason: 'press', event });
+  }
+
+  /** Makes an item the active one and scrolls its row into view. @param {HTMLElement} item */
+  #moveTo(item) {
+    this.#active.value = item;
+    reveal(item);
+  }
+
+  /** The visible item whose row is at this height on the screen, or null. @param {number} y */
+  #rowAt(y) {
+    return this.#visible().find((i) => { const top = i.getBoundingClientRect().top; return y >= top && y < top + rowHeight(i); }) ?? null;
   }
 
   /** Selects an item from a gesture. @param {HTMLElement} item @param {Event} event */
@@ -152,6 +191,7 @@ export class UITree extends UIElement {
     this.effect(() => tabStop(this, !!self.disabled));
     this.effect(() => { this.internals.ariaDisabled = self.disabled ? 'true' : null; });
     this.effect(() => { this.state('disabled', !!self.disabled); });
+    this.effect(() => { this.state('empty', !current.value); });
     // aria-activedescendant names the active item; an item with no id is given one.
     this.effect(() => {
       const a = current.value;
@@ -183,14 +223,14 @@ export class UITree extends UIElement {
       items: () => this.#visible(),
       orientation: 'vertical', wrap: false, page: 0, mode: 'active',
       disabled: (/** @type {HTMLElement} */ i) => this.#off(i),
-      active: { get: () => current.value, set: (/** @type {HTMLElement} */ i) => { this.#active.value = i; } },
+      active: { get: () => current.value, set: (/** @type {HTMLElement} */ i) => { this.#moveTo(i); } },
     });
     this.use(typeahead, {
       items: () => this.#visible(),
       current: () => current.value,
       label: labelOf,
       disabled: (/** @type {HTMLElement} */ i) => this.#off(i),
-      onMatch: (/** @type {HTMLElement} */ i) => { this.#active.value = i; },
+      onMatch: (/** @type {HTMLElement} */ i) => { this.#moveTo(i); },
     });
 
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
@@ -206,21 +246,26 @@ export class UITree extends UIElement {
       else if (open && parent && !expanded) this.#expand(item, true, event);
       else if (open && parent) {
         const child = this.#visible().find((i) => this.#parent(i) === item && !this.#off(i));
-        if (child) this.#active.value = child;
+        if (child) this.#moveTo(child);
       } else if (close && parent && expanded) this.#expand(item, false, event);
       else if (close) {
         const up = this.#parent(item);
-        if (up && !this.#off(up)) this.#active.value = up;
+        if (up && !this.#off(up)) this.#moveTo(up);
       }
     });
 
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       const t = /** @type {Element} */ (event.target);
-      const item = /** @type {HTMLElement | null} */ (t.closest?.('ui-tree-item') ?? null);
-      if (!item || item.closest('ui-tree') !== this || this.#off(item)) return;
-      this.#active.value = item;
-      const toggle = t.closest('[data-part="toggle"]');
-      if (toggle && toggle.parentElement === item) this.#expand(item, !(/** @type {any} */ (item).expanded), event);
+      if (t.closest?.('ui-tree') !== this) return;
+      // A pointer's click is placed by its height: a click in a group's indent, beside a child, is on the child's row. A click
+      // with no pointer (a script's click(), assistive technology) is on the item it was dispatched to.
+      const item = event.detail > 0 ? this.#rowAt(event.clientY) : /** @type {HTMLElement | null} */ (t.closest('ui-tree-item'));
+      if (!item || this.#off(item)) return;
+      this.#moveTo(item);
+      const toggle = item.querySelector(':scope > [data-part="toggle"]');
+      const b = toggle?.getBoundingClientRect();
+      const onToggle = event.detail > 0 ? !!b && event.clientX >= b.left && event.clientX < b.right && event.clientY >= b.top && event.clientY < b.bottom : !!toggle && toggle.contains(t);
+      if (onToggle && item.querySelector(':scope > [data-part="group"]')) this.#expand(item, !(/** @type {any} */ (item).expanded), event);
       else this.#pick(item, event);
     });
   }
