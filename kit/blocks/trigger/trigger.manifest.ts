@@ -13,7 +13,7 @@ export default defineBlock({
   level: "control",
   summary: "One floating square a person drags to one of eight places at the viewport's edges, or moves with Space and the arrows; it remembers its place and steps aside from the focused element.",
   props: [
-    { name: "place", type: "enum", values: PLACES, default: "bottom-right", role: "state", note: "Where the person put it. The attribute is the starting place; a place stored under storage-key wins at connect. A person's move writes it (and the attribute) and stores it; a script's write moves it and stores nothing." },
+    { name: "place", type: "enum", values: PLACES, default: "bottom-right", role: "state", note: "Where the person put it. The attribute is the starting place; a place stored under storage-key wins at connect. A person's move writes it and stores it; the attribute follows, and is removed at the default place; a script's write moves it and stores nothing." },
     { name: "storageKey", type: "string", default: "affine-ui-trigger", role: "config", note: "The localStorage key of the stored place. Empty: nothing is read or stored. Storage that throws is the same as empty." },
   ],
   children: [
@@ -27,7 +27,7 @@ export default defineBlock({
   uses: { components: ["icon"], recipes: [] },
   private: ["handle"],
   events: [
-    { name: "placed", when: "Where it shows changed: a person's drag or keyboard move, or a step aside from the focused element and back.", detail: "{ place, previous, source: 'pointer' | 'keyboard' | 'avoid' }" },
+    { name: "placed", when: "Where it shows changed: a person's drag or keyboard move, or a step aside from the focused element and back. A script's write to `place` fires no `placed`, unless it is stepped aside: then the write that frees it fires one with source `avoid`.", detail: "{ place, previous, source: 'pointer' | 'keyboard' | 'avoid' }" },
   ],
   states: [...PLACES, "dragging"],
   provides: [],
