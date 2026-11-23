@@ -13,7 +13,7 @@
  *     <div class="preview" data-part="preview" popover="manual"></div>                   optional, after the table; made if missing
  *   </block-index>
  *
- * Rows: one Tab stop. The roving item of a row is the first a[href] of its first cell (core/roving.js, focus mode): Up, Down,
+ * Rows: one Tab stop. The roving item of a row is the first a[href] of its row (core/roving.js, focus mode): Up, Down,
  * Home, End and the Page keys move between the rows shown (no `hidden` on or above them, not display: none; a closed dialog
  * around the block does not count, so the tab stop is written before it opens); Enter is the link's own. A row that is not drawn (its own
  * `hidden`, an ancestor's, display: none) is never an item, never focused and never matched. Down in the search goes to the first
@@ -108,7 +108,7 @@ export class BlockIndex extends UIElement {
   /** Every body row, drawn or not. @returns {HTMLTableRowElement[]} */
   get #rows() { const t = this.#table; return t ? [...t.tBodies].flatMap((b) => [...b.rows]) : []; }
   /** @param {HTMLTableRowElement} row @returns {HTMLElement | null} */
-  #itemOf(row) { return /** @type {HTMLElement | null} */ (row.cells[0]?.querySelector('a[href]') ?? null); }
+  #itemOf(row) { return /** @type {HTMLElement | null} */ (row.querySelector('a[href]') ?? null); }
   /** The rows shown: drawn and matched. */
   get count() { return this.#rows.filter(shown).length; }
   /** The row whose preview is open, or null. */

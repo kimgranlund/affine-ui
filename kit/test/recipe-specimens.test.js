@@ -20,17 +20,24 @@ const css = (id) => getComputedStyle($(id));
 const mono = (w) => { const i = document.createElement('i'); i.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; w.append(i); const f = getComputedStyle(i).fontFamily; i.remove(); return f; };
 
 for (const f of [10, 14, 22]) {
-  await test(`recipe specimens at ${f}px: specimens sit a --page-margin apart in a row and wrap, each padded one --surface-padding under a --border rule`, async () => {
+  await test(`recipe specimens at ${f}px: specimens are 3, 3 and 4 of ten columns, a gutter apart, each padded one --surface-padding under a --border rule as wide as its columns`, async () => {
     await mount(markup(f, '2000px'));
-    const w = $('w'), gap = token(w, '--page-margin'), pad = token(w, '--surface-padding');
-    near(box('s2').left - box('s1').right, gap, 'gap between neighbours');
+    const w = $('w'), g = token(w, '--grid-gutter'), pad = token(w, '--surface-padding'), col = (2000 - 9 * g) / 10;
+    near(box('s1').width, 3 * col + 2 * g, 'the first is three columns'); near(box('s2').width, 3 * col + 2 * g, 'the second is three'); near(box('s3').width, 4 * col + 3 * g, 'the third is four');
+    near(box('s2').left - box('s1').right, g, 'gap between neighbours'); near(box('s3').right - box('g').left, 2000, 'the row ends at the box');
     const s = css('s1');
     for (const side of ['Top', 'Right', 'Bottom', 'Left']) near(parseFloat(s[`padding${side}`]), pad, `padding ${side}`);
     near(parseFloat(s.borderTopWidth), token(w, '--border'), 'rule width'); eq([s.borderTopStyle, s.borderTopColor, s.borderLeftWidth, s.borderBottomWidth, s.boxShadow], ['solid', role(w, '--color-line'), '0px', '0px', 'none'], 'rule above only, no shadow');
-    const row = box('s1').width + gap + box('s2').width + gap + box('s3').width;
-    $('g').style.width = `${row - 1}px`;
-    eq([box('s3').top > box('s1').top, box('s2').top === box('s1').top, box('s3').left === box('s1').left], [true, true, true], 'one pixel short of all three: the third wraps to the start of the next row');
-    near(box('s3').top - box('s1').bottom, gap, 'row gap');
+    $('g').style.width = '2000px';
+    $('s3').insertAdjacentHTML('afterend', spec(4, '<span>Four</span>'));
+    await settled();
+    eq([box('s4').top > box('s1').top, box('s4').left === box('s1').left], [true, true], 'a fourth starts a row at the start');
+    near(box('s4').top - box('s1').bottom, 0, 'rows touch');
+  });
+
+  await test(`recipe specimens at ${f}px: three columns under a sidebar take the whole line each, with no media query`, async () => {
+    await mount(markup(f, '300px'));
+    eq([box('s1').width, box('s2').width, box('s3').width, box('s2').top > box('s1').top, box('s3').top > box('s2').top], [300, 300, 300, true, true], 'stacked, each the whole line');
   });
 
   await test(`recipe specimens at ${f}px: the caption is mono, muted, --text-label, and one --field-gap above the specimen's own scope; the scope is not touched`, async () => {
@@ -90,8 +97,8 @@ await test('recipe specimens: a caption marked data-part="caption" is the captio
 });
 
 await test('recipe specimens: a public --recipe-specimens-* property on an ancestor reaches it', async () => {
-  await mount(markup(14, '2000px', { extra: '--recipe-specimens-gap:13px;--recipe-specimens-padding:7px;--recipe-specimens-row-gap:5px;--recipe-specimens-rule-width:3px;--recipe-specimens-rule-color:rgb(1, 2, 3);--recipe-specimens-caption-fg:rgb(4, 5, 6)' }));
-  near(box('s2').left - box('s1').right, 13, 'gap'); near(box('x1').top - box('k1').bottom, 5, 'caption row gap');
+  await mount(markup(14, '2000px', { extra: '--recipe-specimens-gutter:13px;--recipe-specimens-padding:7px;--recipe-specimens-row-gap:5px;--recipe-specimens-rule-width:3px;--recipe-specimens-rule-color:rgb(1, 2, 3);--recipe-specimens-caption-fg:rgb(4, 5, 6)' }));
+  near(box('s2').left - box('s1').right, 13, 'gap'); near(box('s1').width, 3 * ((2000 - 9 * 13) / 10) + 2 * 13, 'columns'); near(box('x1').top - box('k1').bottom, 5, 'caption row gap');
   eq([css('s1').paddingTop, css('s1').borderTopWidth, css('s1').borderTopColor, css('k1').color], ['7px', '3px', 'rgb(1, 2, 3)', 'rgb(4, 5, 6)'], 'properties');
 });
 
@@ -112,3 +119,11 @@ await test('recipe specimens: without the token files, at 16px, the gap, padding
 });
 
 stage.replaceChildren();
+
+await test('recipe specimens: a specimen marked data-wide takes the whole line (its ten columns) and the next starts a row after it', async () => {
+  await mount(markup(14, '2000px'));
+  $('s3').setAttribute('data-wide', '');
+  await settled();
+  near(box('s3').width, 2000, 'the wide specimen is the whole box');
+  eq([box('s3').top > box('s1').top, box('s3').left === box('g').left], [true, true], 'on a row of its own, from the first column');
+});

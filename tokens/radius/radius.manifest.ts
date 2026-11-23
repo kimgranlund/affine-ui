@@ -7,7 +7,7 @@ export default defineTokens({
   summary: "The control corner as its own line in F, capped at a pill. Each level out adds one corner step.",
   files: ["radius.css"],
   constants: [
-    { name: "--radius-slope", default: "1" },
+    { name: "--radius-slope", default: "1", note: "control radius is F - 6: one pixel per pixel of text (confirmed by the user, 2026-11-22)" },
     { name: "--radius-offset", default: "-6px", note: "radius = slope * F + offset, capped at a pill" },
     { name: "--corner-factor", default: "1", note: "x M: the radius added per level out. Nested r - M, control r, card r + M, dialog r + 2M" },
   ],
