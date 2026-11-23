@@ -1,7 +1,8 @@
 // The change path in kit/core: UIElement.proposeChange and announce (element.js), and the sources of change.js, on fixture elements.
-import { stage, eq, test, mount, drive, mid } from './harness.js';
+import { stage, eq, test, mount, drive, mid, wait } from './harness.js';
 import { UIElement, define } from '../core/element.js';
-import { BEFORECHANGE, withSource, sourceOf, resolveSource } from '../core/change.js';
+import { UIFormElement } from '../core/form.js';
+import { BEFORECHANGE, withSource, sourceOf, resolveSource, lastPointerType } from '../core/change.js';
 import { press } from '../components/shared.js';
 
 class TestChange extends UIElement {
@@ -25,7 +26,17 @@ class TestChangePress extends TestChange {
   }
 }
 define('test-change-press', TestChangePress);
-document.head.append(Object.assign(document.createElement('style'), { textContent: 'test-change, test-change-press { display: inline-block; width: 60px; height: 30px; }' }));
+// A labelable control: form-associated, so a label forwards its click to it; the click proposes the change, as ui-checkbox's would.
+class TestChangeFace extends UIFormElement {
+  static props = { checked: Boolean };
+  connected() {
+    super.connected();
+    if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
+    this.listen(this, 'click', (event) => this.proposeChange('checked', !this.checked, { reason: 'press', event }));
+  }
+}
+define('test-change-face', TestChangeFace);
+document.head.append(Object.assign(document.createElement('style'), { textContent: 'test-change, test-change-press, test-change-face { display: inline-block; width: 60px; height: 30px; } .change-label { display: inline-block; padding: 6px; }' }));
 
 /** Every event the path fires on the element, as [type, what the property read then, constructor, composed, inputType, data]. */
 const record = (el, key = 'value') => {
@@ -216,4 +227,72 @@ await test('change: static agent is null on UIElement, and a descriptor is inher
   eq([UIElement.agent, TestChange.agent, TestChangePress.agent], [null, null, null], 'none by default');
   eq([WithAgent.agent === descriptor, Below.agent === descriptor, Object.hasOwn(Below, 'agent')], [true, true, false], 'inherited, not copied');
   eq(typeof TestChangePress.prototype.proposeChange === 'function' && TestChangePress.prototype.proposeChange === UIElement.prototype.proposeChange, true, 'proposeChange comes from UIElement');
+});
+
+await test('change: a real click on a label reads mouse on the control it names, a <label for>, a wrapping label and a ui-field label, in every engine', async () => {
+  const el = await mount('<div><label class="change-label" for="cf1">For</label> <test-change-face id="cf1"></test-change-face> <label class="change-label"><span>Wrap</span> <test-change-face></test-change-face></label> <ui-field label="Field"><test-change-face></test-change-face></ui-field></div>');
+  const [forLabel, wrap, field] = [el.querySelector('label[for]'), el.querySelector('label > span'), el.querySelector('ui-field > [data-part="label"]')];
+  const controls = [...el.querySelectorAll('test-change-face')];
+  const seen = controls.map(sources);
+  // A point on the label's own text, never on the control: a click on the control reads mouse with or without the label.
+  for (const at of [forLabel, wrap, field]) { const b = at.getBoundingClientRect(); await drive([{ click: [Math.round(b.left + 4), Math.round(b.top + b.height / 2)] }]); }
+  eq([controls.map((c) => c.checked), seen], [[true, true, true], [['mouse'], ['mouse'], ['mouse']]], 'one change each, from the mouse');
+  await wait(20);
+  controls[0].click();
+  forLabel.click();
+  wrap.click();
+  field.click();
+  eq(seen, [['mouse', 'virtual', 'virtual'], ['mouse', 'virtual'], ['mouse', 'virtual']], "a script's el.click() and label.click() in a timer after the real clicks: virtual");
+});
+
+await test('change: an action inside a trusted pointerdown, pointerup, mousedown, mouseup or click listener reads mouse', async () => {
+  const el = await mount('<test-change></test-change>');
+  const got = {};
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) el.addEventListener(type, () => { got[type] = [sourceOf(new Event('x')), sourceOf(new MouseEvent('click'))]; });
+  await drive([{ click: mid(el) }]);
+  eq(got, { pointerdown: ['mouse', 'mouse'], mousedown: ['mouse', 'mouse'], pointerup: ['mouse', 'mouse'], mouseup: ['mouse', 'mouse'], click: ['mouse', 'mouse'] }, 'an event made during each reads the pointer it follows');
+  eq(lastPointerType(), 'mouse', 'and the last trusted pointer is the mouse');
+});
+
+await test('change: typing reads keyboard, and a native button clicked by Enter or Space reads virtual', async () => {
+  const el = await mount('<div><div contenteditable="true" style="width: 80px; height: 20px"></div> <button type="button">B</button></div>');
+  const [editable, button] = el.children;
+  const got = [];
+  editable.addEventListener('input', (e) => got.push([e.constructor.name, e.isTrusted, sourceOf(e)]));
+  button.addEventListener('click', (e) => got.push(['click', e.detail, sourceOf(e)]));
+  editable.focus();
+  await drive([{ type: 'a' }]);
+  button.focus();
+  await drive([{ press: 'Enter' }, { press: 'Space' }]);
+  eq(got, [['InputEvent', true, 'keyboard'], ['click', 0, 'virtual'], ['click', 0, 'virtual']], 'a trusted InputEvent, then two clicks with no detail');
+});
+
+await test('change: an input with an init bubbles to the page, from proposeChange and from announce', async () => {
+  const el = await mount('<test-change value="a"></test-change>');
+  const up = [];
+  const hear = (e) => up.push([e.constructor.name, e.bubbles, e.composed]);
+  stage.addEventListener('input', hear);
+  el.proposeChange('value', 'b', { reason: 'input-change', announce: 'input', input: { inputType: 'insertText', data: 'b' } });
+  el.announce('input', { inputType: 'insertText', data: 'b' });
+  stage.removeEventListener('input', hear);
+  eq(up, [['InputEvent', true, true], ['InputEvent', true, true]], 'both reached the stage');
+});
+
+await test('change: a beforechange listener that proposes for the same key supersedes the call: one write, a true previous, one input and change', async () => {
+  const run = async (inner) => {
+    const el = await mount('<test-change value="a"></test-change>');
+    const log = [];
+    for (const t of [BEFORECHANGE, 'input', 'change']) el.addEventListener(t, (e) => log.push(t === BEFORECHANGE ? `before(${e.detail.previous}>${e.detail.value})@${el.value}` : `${t}@${el.value}`));
+    let depth = 0, nested = null;
+    el.addEventListener(BEFORECHANGE, () => { if (depth++ === 0) nested = el.proposeChange('value', inner, { reason: 'input-change' }); });
+    const outer = el.proposeChange('value', 'b', { reason: 'input-change' });
+    return { outer, nested, value: el.value, log };
+  };
+  eq(await run('b'), { outer: true, nested: true, value: 'b', log: ['before(a>b)@a', 'before(a>b)@a', 'input@b', 'change@b'] }, 'the same value: written once, announced once');
+  eq(await run('c'), { outer: false, nested: true, value: 'c', log: ['before(a>b)@a', 'before(a>c)@a', 'input@c', 'change@c'] }, 'another value: the listener\'s stands, and the call writes nothing');
+  const el = await mount('<test-change value="a"></test-change>');
+  let count = 0;
+  el.addEventListener(BEFORECHANGE, (e) => { if (e.detail.value === 'b') el.proposeChange('level', 1, { reason: 'imperative' }); });
+  el.addEventListener('change', () => count++);
+  eq([el.proposeChange('value', 'b', { reason: 'input-change' }), el.value, el.level, count], [true, 'b', 1, 2], 'a proposal for another key is not re-entry: both are written');
 });
