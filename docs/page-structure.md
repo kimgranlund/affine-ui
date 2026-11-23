@@ -16,23 +16,25 @@ The outcome of three rounds of exploration on 2026-11-22 (the page with every va
 - A floating trigger is wanted; it floats at the screen's edge and can be moved.
 - Dropped by the user: a fixed preview well; a fixed corner button; a button that unfolds into a bar; an edge tab with a side sheet; things docked that pop out; one command surface for everything.
 
-## Not judged
+## Decided after the rounds, 2026-11-23
 
-- **The whole system as one sheet over the page** (a modal ruled index with a search field, opened from the trigger's "Show everything" row). The chosen trigger was drawn with that row, and the user gave the modal itself no verdict: Q14 in `docs/STATE.md`.
-- From round 2, "everything opens from the thing you pressed" and "floating things are islands at the screen's edges" were both pursued; the chosen trigger carries both.
+The user: "confirm the lengths, build the modal index, no shadow".
+
+- **The whole system as one sheet over the page is built.** The trigger's panel has a "Show everything" row that opens a modal ruled index with a search field, arrow keys, Enter to go and Escape back to the trigger.
+- **No shadow.** The trigger, its panel, the row preview and the modal separate from the page by a 1px edge, a gap and the ground colour only.
+- **The lengths are tokens**, each a line in F: sidebar 16F + 16, collapsed rail H + 2S, header H + S, content measure 44F, docking breakpoint 68F − 36 (derived from the other three).
 
 ## What it needs that the kit does not have
 
 | Part | Kind | Note |
 |---|---|---|
-| Sheet page frame: label column, ruled parts, a measure | a shell, or parts of the App Shell | its lengths are Q2 |
+| Sheet page frame: label column, ruled parts, a measure | a shell, or parts of the App Shell | its lengths are decided (above) |
 | Index table and its rows | a recipe on a native table (D29 accepts one) | sorted column, right-aligned figures, a tag |
 | Row preview popover | a recipe on the Popover API and anchor positioning (D29's floor) | hover, focus, a touch button |
 | Tag, status, count badge | recipes | |
 | Story block: lede, figure with caption, pulled-out formula, code sample | recipes | |
 | Floating trigger with drag, snap and a remembered place | a block | a drag rule and a stored position are new to the kit |
 | The trigger's panel | a recipe or the block's part | holds existing controls and the jig block |
-| A shadow, if the trigger and its panel take one | a new input: the system has no light model | not chosen; the specimens drew one soft shadow |
 | Tooltip, toast, menu | components or recipes from the parity list | drawn in the fixtures |
 
 ## Starting values, unconfirmed

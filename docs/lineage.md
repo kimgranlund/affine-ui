@@ -24,7 +24,7 @@ The programme strand is the one whose method is D27's. Gerstner's *Designing Pro
 | Few sizes, held | Vignelli | Six type roles, each a line in F, line height size + (S − F) | Built: `docs/model.md`, "Type" |
 | Scale by context, not by hand | Aicher (one identity over many surfaces) | Tiers: text F, F + 2, F + 4, space ×1, ×1.5, ×2 | Built; the multipliers are inputs, not derived; Q1 |
 | The rule as structure | Crouwel, Müller-Brockmann (ruled rows) | The border B = 1px, the one length that does not scale, and the line role | Built; B is a fixed input by design |
-| The grid | Müller-Brockmann, Gerstner's mobile grid | Columns and gutters as lines in F, from the level gaps | Not built: no grid tokens; the shells goal (Q2) is where it would go |
+| The grid | Müller-Brockmann, Gerstner's mobile grid | Columns and gutters as lines in F, from the level gaps | Not built: no grid tokens; the pages goal is where it goes (the shell's lengths were decided on 2026-11-23) |
 | The measure | Müller-Brockmann, Vignelli | A text column's width as a multiple of F | Not built |
 | Colour by role | Aicher, the 1977 EPA manual | Eleven roles pointing at steps of a neutral and an accent scale | Built as a choice, not a derivation: the steps are Radix's sampled values (D26) |
 | Contrast as a quantity | — | Each role pair's APCA Lc, against the thresholds the user set | Not built: STATE, "Next", item 11; Q3 |
