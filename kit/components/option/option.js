@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * <ui-option value="eu">Europe</ui-option>, inside the list part of a <ui-select>.
+ * <ui-option value="eu">Europe</ui-option>, inside the list part of a <ui-select>, or inside a <ui-listbox> (both through SelectContext, ./context.js).
  * It holds no state of its own: selected is whether it is the option the select's value names, active is whether the select
  * names it as the active option. It has role option, aria-selected and aria-disabled through its internals, and an id
  * if the author wrote none (the select's aria-activedescendant names it). A click asks the select to pick it and the
@@ -11,7 +11,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
-import { SelectContext } from '../select/select.js';
+import { SelectContext } from './context.js';
 
 let serial = 0;
 
@@ -40,7 +40,7 @@ export class UIOption extends UIElement {
     if (!this.id) this.id = `ui-option-${++serial}`;
     this.effect(() => {
       const api = select.value;
-      const selected = !!api && api.selected.value === this;
+      const selected = !!api && api.isSelected(this);
       this.internals.ariaSelected = String(selected);
       this.internals.ariaDisabled = self.disabled ? 'true' : null;
       this.state('selected', selected);

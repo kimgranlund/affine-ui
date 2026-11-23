@@ -1,0 +1,327 @@
+// Tests of <ui-popover> (kit/components/popover), the pilot of the overlays family (docs/loops/parity/plan.md, F1).
+// A test loads its own CSS and define file. Every expected length is a probe of its token, not a literal. Input is trusted (drive).
+import '../components/popover/popover.define.js';
+import '../components/select/select.define.js';
+import '../components/option/option.define.js';
+import { stage, eq, test, mount, drive, mid, press, until, wait, listOf, selectKit } from './harness.js';
+
+await new Promise((resolve, reject) => {
+  const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../components/popover/popover.css', import.meta.url).href });
+  link.addEventListener('load', resolve, { once: true });
+  link.addEventListener('error', () => reject(new Error('popover.css did not load')), { once: true });
+  document.head.append(link);
+});
+
+const $ = (id) => document.getElementById(id);
+const r = (el) => el.getBoundingClientRect();
+const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.05)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+const token = (at, value) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;height:0;width:${value}`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const isOpen = (p) => p.matches(':popover-open');
+/** The popover's shape: the property, the platform, the custom state, the trigger's aria-expanded. */
+const shape = (p) => [p.open, isOpen(p), p.matches(':state(open)'), p.trigger?.getAttribute('aria-expanded') ?? null];
+const OPEN = [true, true, true, 'true'], SHUT = [false, false, false, 'false'];
+const calm = async (p) => { await p.settled; await frames(); await p.settled; };
+const click = async (el) => { await drive([{ click: mid(el) }]); };
+
+const share = (f, extra = '', side = '') => `<div class="scope" id="w" style="font-size:${f}px"><ui-button id="t" style="position:fixed;top:60px;left:40px;${extra}">Share</ui-button>`
+  + `<ui-popover id="p" for="t" aria-label="Share"${side ? ` side="${side}"` : ''}><p id="txt" style="margin:0">Anyone with the link can view.</p><ui-button id="copy">Copy link</ui-button></ui-popover>`
+  + `<ui-button id="out" style="position:fixed;top:300px;left:400px">Elsewhere</ui-button></div>`;
+
+for (const f of [10, 14, 22]) {
+  await test(`ui-popover: geometry at 10, 14 and 22px (${f}px): one --margin under its trigger at its start edge; surface padding less the border, surface radius, --border edge, capped at the viewport less two page margins`, async () => {
+    await mount(share(f));
+    const p = $('p'), t = $('t'), w = $('w');
+    eq([...shape(p), r(p).height], [...SHUT, 0], 'closed first: not open, nothing drawn');
+    p.open = true;
+    await calm(p);
+    eq(shape(p), OPEN, 'open after open = true');
+    const s = getComputedStyle(p), border = token(w, 'var(--border)');
+    near(r(p).top, r(t).bottom + token(w, 'var(--margin)'), 'top: one --margin under the trigger');
+    near(r(p).left, r(t).left, 'left: the trigger\'s start edge');
+    near(parseFloat(s.paddingTop), token(w, 'var(--surface-padding)') - border, 'padding');
+    near(parseFloat(s.paddingLeft), token(w, 'var(--surface-padding)') - border, 'padding left');
+    near(parseFloat(s.borderTopWidth), border, 'border');
+    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--surface-radius)'), 'radius');
+    near(parseFloat(s.maxWidth), token(w, 'calc(100vw - 2 * var(--page-margin))'), 'max width');
+    const paint = (v) => { const i = document.createElement('i'); i.style.color = v; w.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+    eq([s.boxShadow, s.backgroundColor, s.borderTopColor, s.color], ['none', paint('var(--color-paper)'), paint('var(--color-edge)'), paint('var(--color-ink)')], 'paper, edge, ink, no shadow');
+  });
+}
+
+await test('ui-popover: a long line is capped at the viewport less two page margins and wraps', async () => {
+  await mount(share(14));
+  const p = $('p'), w = $('w');
+  $('txt').textContent = 'word '.repeat(600);
+  p.open = true;
+  await calm(p);
+  near(r(p).width, token(w, 'calc(100vw - 2 * var(--page-margin))'), 'width at the cap');
+});
+
+await test('ui-popover: near the bottom of the viewport it flips above, the gap mirrored; side="above" opens above; side="end" opens right and flips left at the right edge', async () => {
+  const view = document.documentElement;
+  await mount(share(14, `top:${view.clientHeight - 50}px`));
+  let p = $('p'), t = $('t'), gap = token($('w'), 'var(--margin)');
+  p.open = true;
+  await calm(p);
+  eq(r(p).top > r(t).bottom, false, 'not below: no room');
+  near(r(p).bottom, r(t).top - gap, 'flipped above, the gap mirrored');
+
+  await mount(share(14, 'top:300px', 'above'));
+  p = $('p'); t = $('t');
+  p.open = true;
+  await calm(p);
+  near(r(p).bottom, r(t).top - gap, 'side above: over the trigger');
+
+  await mount(share(14, '', 'end'));
+  p = $('p'); t = $('t');
+  p.open = true;
+  await calm(p);
+  eq(r(p).left > r(t).left, true, 'side end: to the right');
+  near(r(p).left, r(t).right + gap, 'side end: one --margin right of the trigger');
+  near(r(p).top, r(t).top, 'side end: tops aligned');
+
+  await mount(share(14, `left:${view.clientWidth - 120}px`, 'end'));
+  p = $('p'); t = $('t');
+  p.open = true;
+  await calm(p);
+  near(r(p).right, r(t).left - gap, 'side end at the right edge: flipped to the left, the gap mirrored');
+});
+
+await test('ui-popover: the trigger gets aria-controls, aria-haspopup="dialog" and aria-expanded; the author\'s aria-haspopup stays; role dialog; disconnecting removes what it wrote', async () => {
+  await mount('<ui-button id="t">Share</ui-button><ui-popover id="p" for="t" aria-label="Share"><ui-button>Copy</ui-button></ui-popover><ui-button id="t2" aria-haspopup="true">More</ui-button><ui-popover id="p2" for="t2" aria-label="More"></ui-popover>');
+  const t = $('t'), p = $('p');
+  eq([t.getAttribute('aria-controls'), t.getAttribute('aria-haspopup'), t.getAttribute('aria-expanded'), p.getAttribute('popover'), p.internals.role], ['p', 'dialog', 'false', 'auto', 'dialog'], 'the trigger\'s attributes, the popover\'s');
+  eq($('t2').getAttribute('aria-haspopup'), 'true', 'the author\'s aria-haspopup');
+  p.remove();
+  await wait(0);
+  eq([t.hasAttribute('aria-controls'), t.hasAttribute('aria-haspopup'), t.hasAttribute('aria-expanded')], [false, false, false], 'removed with the popover');
+});
+
+await test('ui-popover: keys: Enter on the trigger opens it with focus on the first focusable inside; Escape closes it and focus returns to the trigger; Space opens it; Tab out of it closes it', async () => {
+  await mount(share(14));
+  const p = $('p'), t = $('t');
+  t.focus();
+  eq(shape(p), SHUT, 'closed first');
+  await press('Enter');
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id], [...OPEN, 'copy'], 'Enter: open, focus on the first focusable');
+  await press('Escape');
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id], [...SHUT, 't'], 'Escape: closed, focus on the trigger');
+  await press(' ');
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id], [...OPEN, 'copy'], 'Space: open');
+  await press('Tab');
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id === 'copy'], [...SHUT, false], 'Tab out of it: closed, focus not inside');
+});
+
+await test('ui-popover: the pointer path: a click on the trigger opens it, a click inside keeps it, a click on the trigger closes it and does not open it again, a click outside closes it and focus returns to the trigger', async () => {
+  await mount(share(14));
+  const p = $('p'), t = $('t');
+  eq(shape(p), SHUT, 'closed first');
+  await click(t);
+  await calm(p);
+  eq(shape(p), OPEN, 'a click on the trigger opens it');
+  await click($('txt'));
+  await calm(p);
+  eq(shape(p), OPEN, 'a click on its text keeps it open');
+  // Held as a person holds it: the browser's light dismiss (and its toggle) may land between the press and the click.
+  await drive([{ down: mid(t) }]);
+  await wait(150);
+  await drive([{ up: mid(t) }]);
+  await calm(p);
+  await wait(50);
+  eq(shape(p), SHUT, 'a held press on the trigger while open closes it, and it stays closed');
+  await click(t);
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id], [...OPEN, 'copy'], 'open again, focus inside');
+  const blank = r(stage);
+  await drive([{ click: [Math.round(blank.right - 10), Math.round(document.documentElement.clientHeight - 10)] }]);
+  await calm(p);
+  await until(() => document.activeElement === t, 500);
+  eq([...shape(p), document.activeElement?.id], [...SHUT, 't'], 'a click on nothing outside: closed, focus back on the trigger');
+  await click(t);
+  await calm(p);
+  await click($('out'));
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id], [...SHUT, 'out'], 'a click on another control outside: closed, focus stays there');
+});
+
+await test('ui-popover: two on one page: each anchored to its own trigger; opening the second closes the first', async () => {
+  await mount('<div class="scope" style="font-size:14px"><ui-button id="a" style="position:fixed;top:40px;left:40px">A</ui-button><ui-popover id="pa" for="a" aria-label="A"><ui-button>One</ui-button></ui-popover>'
+    + '<ui-button id="b" style="position:fixed;top:200px;left:300px">B</ui-button><ui-popover id="pb" for="b" aria-label="B"><ui-button>Two</ui-button></ui-popover></div>');
+  const pa = $('pa'), pb = $('pb');
+  await click($('a'));
+  await calm(pa);
+  eq([shape(pa), shape(pb)], [OPEN, SHUT], 'A open, B closed');
+  near(r(pa).left, r($('a')).left, 'A at its trigger');
+  await click($('b'));
+  await calm(pb);
+  await calm(pa);
+  eq([shape(pa), shape(pb)], [SHUT, OPEN], 'B open, A closed');
+  near(r(pb).left, r($('b')).left, 'B at its trigger');
+  eq(r(pb).top > r($('b')).bottom, true, 'B under its trigger');
+});
+
+await test('ui-popover: inside an open modal dialog: it opens over the dialog, Escape closes it and the dialog stays open; the next Escape closes the dialog', async () => {
+  await mount('<dialog id="d"><ui-button id="t">Share</ui-button><ui-popover id="p" for="t" aria-label="Share"><ui-button id="copy">Copy link</ui-button></ui-popover></dialog>');
+  const d = $('d'), p = $('p'), t = $('t');
+  d.showModal();
+  t.focus();
+  eq([d.open, ...shape(p)], [true, ...SHUT], 'dialog open, popover closed');
+  await press('Enter');
+  await calm(p);
+  eq([d.open, ...shape(p), document.activeElement?.id], [true, ...OPEN, 'copy'], 'popover open over the dialog, focus inside');
+  const at = mid($('copy'));
+  eq(document.elementFromPoint(...at)?.closest('ui-popover') === p, true, 'the popover is hit, not inert');
+  await press('Escape');
+  await calm(p);
+  eq([d.open, ...shape(p), document.activeElement?.id], [true, ...SHUT, 't'], 'Escape: popover closed, dialog open, focus on the trigger');
+  await press('Escape');
+  await until(() => !d.open, 500);
+  eq(d.open, false, 'the next Escape closes the dialog');
+});
+
+await test('ui-popover: a trigger with aria-disabled="true" opens nothing; a cancelled beforetoggle leaves open false; close() closes it and says whether it was open', async () => {
+  await mount('<div class="scope" style="font-size:14px"><button id="t" aria-disabled="true" style="position:fixed;top:60px;left:40px">Share</button><ui-popover id="p" for="t" aria-label="Share"><ui-button id="copy">Copy link</ui-button></ui-popover></div>');
+  const p = $('p'), t = $('t');
+  let clicks = 0;
+  t.addEventListener('click', () => clicks++);
+  await click(t);
+  await calm(p);
+  eq([...shape(p), clicks], [...SHUT, 1], 'aria-disabled trigger: clicked, and closed');
+  t.removeAttribute('aria-disabled');
+  const no = (e) => { if (e.newState === 'open') e.preventDefault(); };
+  p.addEventListener('beforetoggle', no);
+  p.open = true;
+  await calm(p);
+  eq(shape(p), SHUT, 'cancelled: open reads false again');
+  p.removeEventListener('beforetoggle', no);
+  await click(t);
+  await calm(p);
+  eq(shape(p), OPEN, 'open');
+  eq(p.close(), true, 'close() of an open one');
+  await calm(p);
+  eq([...shape(p), p.close()], [...SHUT, false], 'closed; close() again says false');
+});
+
+await test('ui-popover: a trigger written after its popover is found when parsing ends; for changed moves it to the new trigger', async () => {
+  // A parser that is still running when the popover connects: document.write into a frame whose kit is already defined.
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;width:400px;height:300px;top:0;left:0;border:0';
+  const kit = new URL('../components/popover/popover.define.js', import.meta.url).href;
+  frame.srcdoc = `<script type="module" src="${kit}"></script>`;
+  stage.append(frame);
+  await until(() => frame.contentDocument?.readyState === 'complete' && frame.contentWindow.customElements?.get('ui-popover'), 3000);
+  const fd = frame.contentDocument;
+  fd.open();
+  fd.write('<ui-popover id="p" for="t" aria-label="X"></ui-popover>');
+  const during = [fd.readyState, fd.getElementById('p')?.trigger ?? null];
+  fd.write('<button id="t">T</button>');
+  fd.close();
+  await until(() => fd.getElementById('t')?.hasAttribute('aria-controls'), 1000);
+  eq([...during, fd.getElementById('t').getAttribute('aria-controls')], ['loading', null, 'p'], 'not found while parsing, found when parsing ends');
+  frame.remove();
+  await mount('<ui-button id="t">A</ui-button><ui-button id="u">B</ui-button><ui-popover id="p" for="t" aria-label="X"></ui-popover>');
+  const p = $('p');
+  eq([$('t').getAttribute('aria-controls'), $('u').hasAttribute('aria-controls')], ['p', false], 'on t first');
+  p.for = 'u';
+  await p.settled;
+  eq([$('t').hasAttribute('aria-controls'), $('u').getAttribute('aria-controls'), p.trigger?.id], [false, 'p', 'u'], 'moved to u');
+});
+
+const pick = [['a', 'Alpha'], ['b', 'Beta'], ['c', 'Gamma']];
+for (const modal of [false, true]) {
+  await test(`ui-popover: a ui-select's list open inside it takes the first Escape${modal ? ' (inside a modal dialog, which stays open)' : ''}; the second closes the popover and focus returns to the trigger`, async () => {
+    const inner = `<ui-button id="t" style="position:fixed;top:60px;left:40px">Share</ui-button><ui-popover id="p" for="t" aria-label="Share">${selectKit('pick', 'Plan', pick)}</ui-popover>`;
+    await mount(`<div class="scope" style="font-size:14px">${modal ? `<dialog id="d">${inner}</dialog>` : inner}</div>`);
+    const p = $('p'), t = $('t'), box = $('pick'), d = $('d');
+    if (d) d.showModal();
+    await click(t);
+    await calm(p);
+    eq(shape(p), OPEN, 'open');
+    await click(box);
+    await until(() => listOf(box).matches(':popover-open'));
+    eq([document.activeElement === box, isOpen(p)], [true, true], 'list open, focus on the select');
+    await press('Escape');
+    await calm(p);
+    eq([listOf(box).matches(':popover-open'), ...shape(p), document.activeElement === box, d ? d.open : null], [false, ...OPEN, true, d ? true : null], 'first Escape: the list closes only');
+    await press('Escape');
+    await calm(p);
+    await until(() => document.activeElement === t, 500);
+    eq([...shape(p), document.activeElement?.id, d ? d.open : null], [...SHUT, 't', d ? true : null], 'second Escape: the popover closes, focus on the trigger');
+  });
+}
+
+await test('ui-popover: side="start" opens left of the trigger, one --margin away, tops aligned, and flips right at the left edge', async () => {
+  await mount(share(14, 'left:300px', 'start'));
+  let p = $('p'), t = $('t');
+  const gap = token($('w'), 'var(--margin)');
+  p.open = true;
+  await calm(p);
+  near(r(p).right, r(t).left - gap, 'side start: one --margin left of the trigger');
+  near(r(p).top, r(t).top, 'side start: tops aligned');
+  await mount(share(14, 'left:0px', 'start'));
+  p = $('p'); t = $('t');
+  p.open = true;
+  await calm(p);
+  near(r(p).left, r(t).right + gap, 'side start at the left edge: flipped to the right, the gap mirrored');
+});
+
+await test('ui-popover: open at a 16px scope, without the tokens its offset and caps equal those with them (the fallbacks are the tokens at 16px)', async () => {
+  await mount(share(16));
+  const p = $('p'), t = $('t'), w = $('w');
+  p.open = true;
+  await calm(p);
+  const read = () => { const s = getComputedStyle(p); return [r(p).top - r(t).bottom, parseFloat(s.maxWidth), parseFloat(s.maxHeight), parseFloat(s.paddingTop), parseFloat(s.borderTopLeftRadius)]; };
+  const withTokens = read();
+  near(withTokens[0], token(w, 'var(--margin)'), 'the offset is --margin first');
+  for (const n of ['--margin', '--page-margin', '--border', '--surface-padding', '--surface-radius']) p.style.setProperty(n, 'initial'); // not cssText: it would drop position-anchor
+  await frames();
+  const without = read();
+  withTokens.forEach((x, i) => near(without[i], x, `without the tokens, measure ${i} (offset, max width, max height, padding, radius)`));
+});
+
+await test('ui-popover: focus that was inside returns to the trigger on close even when the focused element was removed; focus that never was inside is not moved', async () => {
+  await mount(share(14));
+  let p = $('p'), t = $('t');
+  p.open = true;
+  await calm(p);
+  eq(document.activeElement?.id, 'copy', 'focus inside');
+  $('copy').remove();
+  eq(document.activeElement === document.body, true, 'focus fell to the body');
+  p.close();
+  await calm(p);
+  await until(() => document.activeElement === t, 500);
+  eq(document.activeElement?.id, 't', 'back on the trigger: the focusin listener held it');
+
+  await mount(`<div class="scope" style="font-size:14px"><ui-button id="t" style="position:fixed;top:60px;left:40px">Share</ui-button><ui-popover id="p" for="t" aria-label="Share"><p>Nothing to focus.</p></ui-popover></div>`);
+  p = $('p'); t = $('t');
+  document.activeElement?.blur();
+  p.open = true;
+  await calm(p);
+  eq([isOpen(p), document.activeElement === document.body], [true, true], 'open, focus never went inside');
+  p.close();
+  await calm(p);
+  await wait(50);
+  eq([isOpen(p), document.activeElement === t], [false, false], 'closed: the trigger did not take focus');
+});
+
+await test('ui-popover: removing an open popover closes it (open reads false) and putting it back does not show it; for changed releases the old trigger\'s anchor', async () => {
+  await mount('<div class="scope" style="font-size:14px"><ui-button id="t" style="position:fixed;top:60px;left:40px">A</ui-button><ui-button id="u" style="position:fixed;top:60px;left:200px">B</ui-button><ui-popover id="p" for="t" aria-label="X"><ui-button>One</ui-button></ui-popover></div>');
+  const p = $('p'), t = $('t'), u = $('u'), host = p.parentElement;
+  const anchored = (el) => el.style.getPropertyValue('anchor-name') !== '';
+  eq([anchored(t), anchored(u)], [true, false], 'anchored on t');
+  p.for = 'u';
+  await p.settled;
+  eq([anchored(t), anchored(u), p.style.getPropertyValue('position-anchor') === u.style.getPropertyValue('anchor-name')], [false, true, true], 'for changed: t released, u anchored, the popover follows u');
+  p.open = true;
+  await calm(p);
+  p.remove();
+  eq(p.open, false, 'removed while open: open reads false');
+  host.append(p);
+  await calm(p);
+  eq([p.open, isOpen(p)], [false, false], 'put back: still closed');
+});

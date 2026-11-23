@@ -53,6 +53,7 @@ await test('block-trigger: no shadow on the trigger or the handle; the handle is
   const { t, h } = await at(14);
   eq([getComputedStyle(t).boxShadow, getComputedStyle(h).boxShadow], ['none', 'none'], 'box-shadow');
   eq([h.tabIndex, h.matches(':state(held)')], [0, false], 'a tab stop, not held');
+  eq([h.internals.role, h.getAttribute('aria-label')], ['button', 'Open the menu'], 'the role is button and the name comes from aria-label');
 });
 
 /** Where a release at (x, y) snaps, by the rule in the manifest: the cell of the 3×3 thirds; the centre cell to the nearest edge's centre. */
@@ -166,6 +167,17 @@ await test('block-trigger: the place survives a reload of its frame; a sandboxed
   r = await got;
   if (!r) throw new Error('the sandboxed frame never reported');
   eq([r.defined, r.storage, r.place, r.open, r.errors], [true, 'SecurityError', 'left', true, []], 'sandboxed: storage throws, the attribute\'s place, no error');
+  // In the sandboxed frame the place is stored nowhere: a move by drag and by keys must still work and throw nothing.
+  const ask = async () => { const next = report(boxed); boxed.contentWindow.postMessage('report', '*'); return next; };
+  const bx = boxed.getBoundingClientRect(), hb = (await ask()).handle;
+  const bsx = Math.round(bx.left + hb.left + hb.width / 2), bsy = Math.round(bx.top + hb.top + hb.height / 2);
+  const bex = Math.round(bx.left + 480 * 0.9), bey = Math.round(bx.top + 360 * 0.9);
+  await drive([{ down: [bsx, bsy] }, { move: [bex, bey] }, { up: [bex, bey] }]);
+  r = await ask();
+  eq([r.place, r.shown, r.errors], ['bottom-right', 'bottom-right', []], 'sandboxed: a drag moves it and throws nothing');
+  await drive([{ keydown: 'Space' }, { press: 'ArrowLeft' }, { keyup: 'Space' }]);
+  r = await ask();
+  eq([r.place, r.shown, r.errors], ['bottom', 'bottom', []], 'sandboxed: Space and an arrow move it and throw nothing');
   forget();
 });
 
@@ -207,4 +219,67 @@ await test('block-trigger: dragged onto a focused element (focus kept off the ha
   eq([shown !== 'top-left', statesOf(t)], [true, [shown]], 'the states and shown agree on a place off the button');
   eq(log.placed, [{ place: 'top-left', previous: 'bottom-right', source: 'pointer' }, { place: shown, previous: 'top-left', source: 'avoid' }], 'placed: the drop, then the step aside');
   forget();
+});
+
+/** A trigger at bottom-right stepped aside from a button it covers; the button is fixed under it. */
+const stepped = async () => {
+  forget();
+  const w = await at(14, `storage-key="${KEY}"`);
+  const button = stage.appendChild(Object.assign(document.createElement('button'), { textContent: 'Under' }));
+  button.style.cssText = 'position:fixed;right:0;bottom:0;width:30vw;height:30vh';
+  button.focus();
+  await wait(0);
+  eq([w.t.shown !== 'bottom-right', w.t.place], [true, 'bottom-right'], 'stepped aside, place kept');
+  return { ...w, button };
+};
+
+await test('block-trigger: a click on the handle while stepped aside, a script focus() and Tab all bring it home once the handle has focus', async () => {
+  let { t, h, log, button } = await stepped();
+  const [sx, sy] = centreOf(h);
+  await drive([{ down: [sx, sy] }]);
+  await wait(80);
+  await drive([{ up: [sx, sy] }]);
+  await wait(150);
+  eq([document.activeElement === h, log.clicks, t.place, t.shown, statesOf(t)], [true, 1, 'bottom-right', 'bottom-right', ['bottom-right']], 'a click on the handle: home');
+  button.remove();
+  ({ t, h, log, button } = await stepped());
+  h.focus();
+  await wait(0);
+  eq([t.shown, statesOf(t)], ['bottom-right', ['bottom-right']], 'a script focus() on the handle: home');
+  button.focus();
+  await wait(0);
+  eq(t.shown !== 'bottom-right', true, 'stepped aside again');
+  await drive([{ press: 'Tab' }]);
+  await until(() => document.activeElement !== button, 1000);
+  await wait(30);
+  if (document.activeElement === h) eq(t.shown, 'bottom-right', 'Tab onto the handle: home');
+  forget();
+});
+
+await test('block-trigger: a keyboard move while stepped aside steps one cell from where it shows, fires placed, and stores what shows', async () => {
+  let { t, h, log, button } = await stepped();
+  // A click that keeps the handle from taking focus leaves it stepped aside; the keys then come from a handle focused by a script inside a press.
+  const from = t.shown;
+  const cell = { 'bottom-right': [2, 2], bottom: [1, 2], right: [2, 1] }[from];
+  eq(Boolean(cell), true, `stepped aside to a neighbour (${from})`);
+  const [sx, sy] = centreOf(h);
+  await drive([{ down: [sx, sy] }]); // #press is set: dodging waits for the release
+  eq([document.activeElement === h, t.shown], [true, from], 'handle focused, still stepped aside during the press');
+  log.placed.length = 0;
+  await drive([{ keydown: 'Space' }, { press: from === 'right' ? 'ArrowUp' : 'ArrowLeft' }]);
+  const want = from === 'right' ? 'top-right' : 'bottom-left';
+  eq([t.shown, t.place, log.placed.at(-1)], [want, want, { place: want, previous: from, source: 'keyboard' }].slice(0, 3), 'one cell from where it shows, placed fired');
+  await drive([{ keyup: 'Space' }, { up: [sx, sy] }]);
+  eq([localStorage.getItem(KEY), statesOf(t).length], [t.place, 1], 'stored matches what shows');
+  button.remove();
+  forget();
+});
+
+await test('block-trigger: moved to another parent in one task, it is still shown', async () => {
+  const { scope, t } = await at(14);
+  const other = stage.appendChild(document.createElement('div'));
+  other.append(t);
+  await wait(30);
+  eq([t.isConnected, t.matches(':popover-open'), statesOf(t)], [true, true, ['bottom-right']], 'still open after the move');
+  scope.remove();
 });

@@ -21,7 +21,8 @@
 export const NEEDS_NAME = new Set(['button', 'checkbox', 'combobox', 'dialog', 'alertdialog', 'grid', 'link', 'listbox', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'radiogroup', 'slider', 'spinbutton', 'switch', 'tab', 'tabpanel', 'textbox', 'tree', 'treegrid', 'treeitem']);
 /** Roles named from their content when the author gives no name. */
 const BY_CONTENT = new Set(['button', 'checkbox', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'switch', 'tab', 'treeitem', 'gridcell', 'row']);
-/** Required owner of a role: the nearest ancestor with a role, passing over group, rowgroup, none, presentation and no role. */
+/** Required owner of a role: the nearest ancestor with a role, passing over group, rowgroup, none, presentation and no role. A treeitem inside a group
+ *  inside a treeitem is owned by that item's tree (ARIA 1.2: a treeitem's context is a tree or a group), so its walk also passes the parent item. */
 export const OWNER = { option: ['listbox'], tab: ['tablist'], menuitem: ['menu', 'menubar'], menuitemcheckbox: ['menu', 'menubar'], menuitemradio: ['menu', 'menubar'], treeitem: ['tree'], row: ['grid', 'treegrid', 'table'], gridcell: ['row'] };
 /** What an owner must hold at least one of. */
 export const OWNED = { listbox: ['option'], tablist: ['tab'], menu: ['menuitem', 'menuitemcheckbox', 'menuitemradio'], menubar: ['menuitem', 'menuitemcheckbox', 'menuitemradio'], tree: ['treeitem'], grid: ['row'], treegrid: ['row'] };
@@ -79,9 +80,10 @@ export function roles(host, { mark = false } = {}) {
     }
     if (role && OWNER[role]) {
       let up = el.parentElement;
-      while (up && host.contains(up) && PASS_OVER.has(roleOf(up))) up = up.parentElement;
+      let grouped = false;
+      while (up && host.contains(up) && (PASS_OVER.has(roleOf(up)) || (role === 'treeitem' && grouped && roleOf(up) === 'treeitem'))) { if (roleOf(up) === 'group') grouped = true; else if (roleOf(up) === 'treeitem') grouped = false; up = up.parentElement; }
       const owner = up && host.contains(up) ? roleOf(up) : null;
-      const byOwns = all.some((o) => OWNER[role].includes(roleOf(o)) && (o.getAttribute('aria-owns') ?? '').split(/\s+/).includes(el.id));
+      const byOwns = !!el.id && all.some((o) => OWNER[role].includes(roleOf(o)) && (o.getAttribute('aria-owns') ?? '').split(/\s+/).includes(el.id));
       if (!OWNER[role].includes(owner) && !byOwns) faults.push(`${label(el)} is not owned by ${OWNER[role].join(' or ')}`);
     }
     if (role && OWNED[role] && !all.some((o) => el.contains(o) && o !== el && OWNED[role].includes(roleOf(o)))) faults.push(`${label(el)} owns no ${OWNED[role].join(' or ')}`);
@@ -174,6 +176,8 @@ export async function runRow(manifest, row, { host, drive, disabled = false, mar
   const types = ['change', 'input', 'beforechange'];
   for (const t of types) host.addEventListener(t, hear, true);
   const shot = () => JSON.stringify([host.innerHTML, root.value ?? null, root.checked ?? null, (manifest.states ?? []).map((s) => (typeof s === 'string' ? s : s.name)).filter((s) => root.matches(`:state(${s})`)), host.querySelectorAll(':popover-open').length]);
+  const isOpen = () => root.matches(':state(open)') || !!host.querySelector(':popover-open');
+  const wasOpen = isOpen(); // a row may mount it open: disabled, only a change counts
   const pre = disabled ? shot() : judge(row.expect, host, root, 0, after);
   try {
     await drive(row.keys.map((k) => ({ press: k })));
@@ -181,7 +185,7 @@ export async function runRow(manifest, row, { host, drive, disabled = false, mar
   } finally { for (const t of types) host.removeEventListener(t, hear, true); }
   if (disabled) {
     if (heard.length) out.keys.push(`disabled, the keys fired ${heard.join(', ')}`);
-    if (root.matches(':state(open)') || host.querySelector(':popover-open')) out.keys.push('disabled, the keys opened it');
+    if (!wasOpen && isOpen()) out.keys.push('disabled, the keys opened it');
     if (shot() !== pre) out.keys.push('disabled, the keys changed the mount (its markup, value, states or open popovers)');
     return out;
   }

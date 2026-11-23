@@ -1,0 +1,119 @@
+// Tests of the story recipe (kit/recipes/story). Lane L4 of the pages plan. A test loads its own CSS; every expected length is a probe of its token, not a literal.
+import { stage, eq, test, mount } from './harness.js';
+import { settled } from '../core/signals.js';
+
+await new Promise((resolve, reject) => {
+  const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../recipes/story/story.css', import.meta.url).href });
+  link.addEventListener('load', resolve, { once: true });
+  link.addEventListener('error', () => reject(new Error('story.css did not load')), { once: true });
+  document.head.append(link);
+});
+
+const $ = (id) => document.getElementById(id);
+const LONG = 'A line of text that is long enough to need more than one measure of width to hold on one line, and so it wraps. '.repeat(12);
+const markup = (f, width = '100%', extra = '', code = 'const h = (f) => 4 * f - 26;') => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><section class="story" id="s" aria-label="Test" style="width:${width}">`
+  + `<p data-part="lede" id="lede">${LONG}</p><p data-part="figure" id="fig">A caption.</p><p data-part="formula" id="fm">H = 4F - 26</p><pre data-part="code" id="code" tabindex="0" aria-label="Code">${code}</pre></section></div>`;
+const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+const box = (id) => $(id).getBoundingClientRect();
+const css = (id) => getComputedStyle($(id));
+const mono = (w) => { const i = document.createElement('i'); i.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; w.append(i); const f = getComputedStyle(i).fontFamily; i.remove(); return f; };
+
+for (const f of [10, 14, 22]) {
+  await test(`recipe story at ${f}px: parts are one --surface-padding apart, the lede at --text-title and at most one --shell-measure, the figure muted at --text-label`, async () => {
+    await mount(markup(f, '3000px'));
+    const w = $('w'), pad = token(w, '--surface-padding');
+    for (const [a, b] of [['lede', 'fig'], ['fig', 'fm'], ['fm', 'code']]) near(box(b).top - box(a).bottom, pad, `${a} to ${b}`);
+    near(parseFloat(css('lede').fontSize), token(w, '--text-title'), 'lede size');
+    near(box('lede').width, token(w, '--shell-measure'), 'the lede is one measure wide in a wider story');
+    $('s').style.width = `${token(w, '--shell-measure') / 2}px`;
+    near(box('lede').width, token(w, '--shell-measure') / 2, 'the lede fits a narrower story');
+    near(parseFloat(css('fig').fontSize), token(w, '--text-label'), 'figure size');
+    eq(css('fig').color, role(w, '--color-muted'), 'figure colour');
+    eq(css('s').boxShadow, 'none', 'no shadow');
+  });
+
+  await test(`recipe story at ${f}px: the formula is mono at --text-heading, padded one --surface-padding, with one --border rule of --color-accent at its start only`, async () => {
+    await mount(markup(f, '900px'));
+    const w = $('w'), pad = token(w, '--surface-padding'), s = css('fm');
+    near(parseFloat(s.fontSize), token(w, '--text-heading'), 'size');
+    eq(s.fontFamily, mono(w), 'face');
+    for (const side of ['Top', 'Right', 'Bottom', 'Left']) near(parseFloat(s[`padding${side}`]), pad, `padding ${side}`);
+    near(parseFloat(s.borderLeftWidth), token(w, '--border'), 'rule width'); eq([s.borderLeftStyle, s.borderLeftColor], ['solid', role(w, '--color-accent')], 'rule');
+    eq([s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth], ['0px', '0px', '0px'], 'no other rule');
+  });
+
+  await test(`recipe story at ${f}px: the code is on the bench, ruled --color-edge, --surface-radius, padded one --surface-padding, mono at --text-label, and scrolls sideways`, async () => {
+    await mount(markup(f, '300px', '', `<span id="wide" style="display:inline-block;width:900px">a wide line</span>`));
+    const w = $('w'), s = css('code'), pad = token(w, '--surface-padding');
+    eq([s.backgroundColor, s.borderTopColor, s.fontFamily, s.overflowX, s.whiteSpace], [role(w, '--color-bench'), role(w, '--color-edge'), mono(w), 'auto', 'pre'], 'colours, face, overflow');
+    near(parseFloat(s.borderTopWidth), token(w, '--border'), 'border'); near(parseFloat(s.borderTopLeftRadius), token(w, '--surface-radius'), 'radius'); near(parseFloat(s.fontSize), token(w, '--text-label'), 'size');
+    for (const side of ['Top', 'Right', 'Bottom', 'Left']) near(parseFloat(s[`padding${side}`]), pad, `padding ${side}`);
+    eq([$('code').scrollWidth > $('code').clientWidth, box('code').right <= box('s').right + 0.02, document.documentElement.scrollWidth <= document.documentElement.clientWidth], [true, true, true], 'it scrolls inside itself and not the page');
+  });
+
+  await test(`recipe story at ${f}px: a control flush at the start of the code, and of the formula, keeps its focus ring: the scroll box does not clip it`, async () => {
+    await mount(markup(f, '300px'));
+    const ring = 4; // a 2px ring at a 2px offset
+    for (const id of ['code', 'fm']) {
+      $(id).innerHTML = '<ui-button id="c" style="outline:2px solid;outline-offset:2px">Go</ui-button> then more text to the end';
+      await settled();
+      const c = $('c').getBoundingClientRect(), clip = box(id), cs = css(id);
+      const inner = { left: clip.left + parseFloat(cs.borderLeftWidth), top: clip.top + parseFloat(cs.borderTopWidth) };
+      eq([c.left - ring >= inner.left - 0.02, c.top - ring >= inner.top - 0.02], [true, true], `${id}: the ring's start and top edges are inside the scroll box (control ${c.left},${c.top}; box ${inner.left},${inner.top})`);
+    }
+  });
+}
+
+for (const scheme of ['light', 'dark']) {
+  await test(`recipe story in ${scheme}: bench, edge, accent rule, muted figure`, async () => {
+    await mount(markup(14, '900px', `color-scheme:${scheme}`));
+    const w = $('w'), own = css('code').backgroundColor;
+    eq([css('code').backgroundColor, css('code').borderTopColor, css('fm').borderLeftColor, css('fig').color],
+      [role(w, '--color-bench'), role(w, '--color-edge'), role(w, '--color-accent'), role(w, '--color-muted')], 'colours');
+    w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
+    eq(role(w, '--color-bench') !== own, true, 'the other scheme has another bench, so this one was read in its own scheme');
+  });
+}
+
+await test('recipe story: hidden hides the story and each part, and takes no space', async () => {
+  await mount(markup(14, '900px'));
+  for (const id of ['lede', 'fig', 'fm', 'code']) {
+    $(id).hidden = true;
+    eq([css(id).display, box(id).height], ['none', 0], `${id} hidden`);
+    $(id).hidden = false;
+  }
+  const before = box('code').top;
+  $('fig').hidden = true;
+  eq(box('code').top < before, true, 'a hidden part leaves no space');
+  $('fig').hidden = false;
+  $('s').hidden = true;
+  eq([css('s').display, box('s').height], ['none', 0], 'a hidden story');
+});
+
+await test('recipe story: a public --recipe-story-* property on an ancestor reaches it', async () => {
+  await mount(markup(14, '900px', '--recipe-story-gap:11px;--recipe-story-lede-measure:200px;--recipe-story-figure-fg:rgb(1, 2, 3);--recipe-story-formula-rule-color:rgb(4, 5, 6);--recipe-story-formula-padding:3px;--recipe-story-code-bg:rgb(7, 8, 9);--recipe-story-code-padding:6px;--recipe-story-code-radius:9px;--recipe-story-code-border-color:rgb(10, 11, 12)'));
+  near(box('fig').top - box('lede').bottom, 11, 'gap'); near(box('lede').width, 200, 'measure');
+  eq([css('fig').color, css('fm').borderLeftColor, css('fm').paddingTop, css('code').backgroundColor, css('code').paddingTop, css('code').borderTopLeftRadius, css('code').borderTopColor], ['rgb(1, 2, 3)', 'rgb(4, 5, 6)', '3px', 'rgb(7, 8, 9)', '6px', '9px', 'rgb(10, 11, 12)'], 'properties');
+});
+
+// Without the token files, at 16px, each part has the box it has with them: a part with its own font size writes its fallbacks over that size.
+const frameOf = async (tokens) => {
+  const links = [...(tokens ? ['geometry', 'color', 'motion'].map((n) => `../../tokens/tokens.${n}.css`).concat('../../tokens/reset.css') : []), '../recipes/story/story.css'].map((h) => `<link rel="stylesheet" href="${new URL(h, import.meta.url).href}">`).join('');
+  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<body style="margin:0;font-size:16px"><div class="scope" style="font-size:16px"><section class="story" id="s" style="width:1000px"><p data-part="lede" id="lede" style="font-family:monospace">${LONG}</p><p data-part="figure" id="fig">c</p><p data-part="formula" id="fm">H</p><pre data-part="code" id="code">x</pre></section></div>` });
+  f.style.cssText = 'width:1100px;height:900px;border:0;display:block';
+  await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
+  const d = f.contentDocument, w = f.contentWindow;
+  const one = (id, names) => { const s = w.getComputedStyle(d.getElementById(id)); return names.map((n) => s[n]); };
+  return { lede: [d.getElementById('lede').getBoundingClientRect().width, ...one('lede', ['fontSize'])], fig: one('fig', ['fontSize']), fm: one('fm', ['fontSize', 'paddingTop', 'paddingLeft', 'borderLeftWidth']),
+    code: one('code', ['fontSize', 'paddingTop', 'paddingRight', 'borderTopLeftRadius', 'borderTopWidth']), gap: d.getElementById('fig').getBoundingClientRect().top - d.getElementById('lede').getBoundingClientRect().bottom };
+};
+await test('recipe story: without the token files, at 16px, the measure, the formula and code padding, the radius and the gap equal those with them', async () => {
+  const a = await frameOf(true); stage.replaceChildren();
+  const b = await frameOf(false);
+  eq(b.fm, a.fm, 'formula'); eq(b.code, a.code, 'code'); eq(b.lede, a.lede, 'lede'); eq(b.gap, a.gap, 'gap');
+  near(a.lede[0], 704, 'the measure at 16px');
+});
+
+stage.replaceChildren();
