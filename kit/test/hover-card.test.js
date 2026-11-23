@@ -1,0 +1,291 @@
+// Tests of <ui-hover-card> (kit/components/hover-card), a sibling of ui-popover in the overlays family (docs/loops/parity/plan.md, F1).
+// A test loads its own CSS and define file. Every expected length is a probe of its token, not a literal. Input is trusted (drive).
+import '../components/hover-card/hover-card.define.js';
+import '../components/popover/popover.define.js';
+import { stage, eq, test, mount, drive, press, until, wait } from './harness.js';
+
+for (const href of ['../components/hover-card/hover-card.css', '../components/popover/popover.css']) {
+  await new Promise((resolve, reject) => {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
+    link.addEventListener('load', resolve, { once: true });
+    link.addEventListener('error', () => reject(new Error(`${href} did not load`)), { once: true });
+    document.head.append(link);
+  });
+}
+
+const $ = (id) => document.getElementById(id);
+const r = (el) => el.getBoundingClientRect();
+const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.05)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+const token = (at, value) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;height:0;width:${value}`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const isOpen = (p) => p.matches(':popover-open');
+const shape = (p) => [p.open, isOpen(p), p.matches(':state(open)')];
+const OPEN = [true, true, true], SHUT = [false, false, false];
+const calm = async (p) => { await p.settled; await frames(); await p.settled; };
+const move = async (x, y) => { await drive([{ move: [Math.round(x), Math.round(y)] }]); };
+const away = async () => { await move(document.documentElement.clientWidth - 5, document.documentElement.clientHeight - 5); };
+
+const ada = (f, extra = '') => `<div class="scope" id="w" style="font-size:${f}px"><ui-button id="b" style="position:fixed;top:10px;left:300px">Before</ui-button>`
+  + `<ui-button id="t" style="position:fixed;top:60px;left:40px;${extra}">Ada Lovelace</ui-button>`
+  + `<ui-hover-card id="p" for="t"><p id="txt" style="margin:0">Analyst.</p><ui-button id="more">Profile</ui-button></ui-hover-card>`
+  + `<ui-button id="out" style="position:fixed;top:300px;left:400px">Elsewhere</ui-button></div>`;
+
+for (const f of [10, 14, 22]) {
+  await test(`ui-hover-card: geometry at 10, 14 and 22px (${f}px): one --margin under its trigger at its start edge; surface padding less the border, surface radius, --border edge, capped at the viewport less two page margins`, async () => {
+    await mount(ada(f));
+    const p = $('p'), t = $('t'), w = $('w');
+    eq([...shape(p), r(p).height], [...SHUT, 0], 'closed first: not open, nothing drawn');
+    p.open = true;
+    await calm(p);
+    eq(shape(p), OPEN, 'open after open = true');
+    const s = getComputedStyle(p), border = token(w, 'var(--border)');
+    near(r(p).top, r(t).bottom + token(w, 'var(--margin)'), 'top: one --margin under the trigger');
+    near(r(p).left, r(t).left, 'left: the trigger\'s start edge');
+    near(parseFloat(s.paddingTop), token(w, 'var(--surface-padding)') - border, 'padding');
+    near(parseFloat(s.borderTopWidth), border, 'border');
+    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--surface-radius)'), 'radius');
+    near(parseFloat(s.maxWidth), token(w, 'calc(100vw - 2 * var(--page-margin))'), 'max width');
+    const paint = (v) => { const i = document.createElement('i'); i.style.color = v; w.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+    eq([s.boxShadow, s.backgroundColor, s.borderTopColor, s.color], ['none', paint('var(--color-paper)'), paint('var(--color-edge)'), paint('var(--color-ink)')], 'paper, edge, ink, no shadow');
+  });
+}
+
+await test('ui-hover-card: no role, popover manual; the trigger\'s aria-details names it, the author\'s aria-details stays, and removing it removes only what it wrote', async () => {
+  await mount('<ui-button id="t">Ada</ui-button><ui-hover-card id="p" for="t">Analyst.</ui-hover-card><ui-button id="u" aria-details="mine">Grace</ui-button><ui-hover-card id="q" for="u">Admiral.</ui-hover-card><p id="mine">Mine</p>');
+  const t = $('t'), p = $('p');
+  eq([p.internals.role ?? null, p.getAttribute('popover'), t.getAttribute('aria-details'), $('u').getAttribute('aria-details'), t.hasAttribute('aria-expanded')], [null, 'manual', 'p', 'mine', false], 'role, popover, aria-details');
+  p.remove();
+  $('q').remove();
+  await wait(0);
+  eq([t.hasAttribute('aria-details'), $('u').getAttribute('aria-details')], [false, 'mine'], 'removed: its own gone, the author\'s kept');
+});
+
+await test('ui-hover-card: the pointer on the trigger opens it and focus does not move; across the offset into the card it stays open; away from both it closes', async () => {
+  await mount(ada(14));
+  const p = $('p'), t = $('t');
+  await away();
+  document.activeElement?.blur();
+  eq(shape(p), SHUT, 'closed first');
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  eq([...shape(p), document.activeElement === document.body], [...OPEN, true], 'hover: open, focus not moved');
+  const pb = r(p);
+  await move(tb.left + 10, tb.bottom - 2);
+  await move(tb.left + 10, (tb.bottom + pb.top) / 2);
+  await calm(p);
+  eq(shape(p), OPEN, 'in the gap: still open');
+  await move(pb.left + 10, pb.top + 10);
+  await calm(p);
+  eq(shape(p), OPEN, 'on the card: still open');
+  await away();
+  await calm(p);
+  eq(shape(p), SHUT, 'away from both: closed');
+});
+
+await test('ui-hover-card: flipped above near the bottom edge, the pointer crosses the gap above the trigger without closing it', async () => {
+  const view = document.documentElement;
+  await mount(ada(14, `top:${view.clientHeight - 50}px`));
+  const p = $('p'), t = $('t');
+  await away();
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  const pb = r(p);
+  near(pb.bottom, tb.top - token($('w'), 'var(--margin)'), 'flipped above');
+  await move(tb.left + 10, tb.top + 2);
+  await move(tb.left + 10, (pb.bottom + tb.top) / 2);
+  await calm(p);
+  eq(shape(p), OPEN, 'in the gap above: still open');
+  await away();
+  await calm(p);
+  eq(shape(p), SHUT, 'away: closed');
+});
+
+await test('ui-hover-card: focus on the trigger opens it; Tab moves into it; with focus inside, the pointer leaving keeps it; Tab out of it closes it', async () => {
+  await mount(ada(14));
+  const p = $('p');
+  await away();
+  $('b').focus();
+  eq(shape(p), SHUT, 'closed first');
+  $('t').focus();
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id], [...OPEN, 't'], 'focus on the trigger: open, focus stays');
+  await press('Tab');
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id], [...OPEN, 'more'], 'Tab: into the card');
+  const pb = r(p);
+  await move(pb.left + 10, pb.top + 10);
+  await away();
+  await calm(p);
+  eq(shape(p), OPEN, 'the pointer passed over and left: focus inside holds it');
+  await press('Tab');
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id], [...SHUT, 'out'], 'Tab out: closed');
+});
+
+await test('ui-hover-card: Escape with focus inside closes it, focus returns to the trigger and does not open it again', async () => {
+  await mount(ada(14));
+  const p = $('p'), t = $('t');
+  await away();
+  t.focus();
+  await press('Tab');
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id], [...OPEN, 'more'], 'open, focus inside');
+  await press('Escape');
+  await calm(p);
+  await until(() => document.activeElement === t, 500);
+  await wait(50);
+  await calm(p);
+  eq([...shape(p), document.activeElement?.id], [...SHUT, 't'], 'closed, focus on the trigger, still closed');
+});
+
+await test('ui-hover-card: inside an open modal dialog, Escape closes it and the dialog stays open', async () => {
+  await mount('<dialog id="d"><ui-button id="t">Ada</ui-button><ui-hover-card id="p" for="t">Analyst.</ui-hover-card></dialog>');
+  const d = $('d'), p = $('p'), t = $('t');
+  await away();
+  d.showModal();
+  t.focus();
+  await calm(p);
+  eq([d.open, ...shape(p)], [true, ...OPEN], 'open in the dialog');
+  await press('Escape');
+  await calm(p);
+  eq([d.open, ...shape(p)], [true, ...SHUT], 'Escape: closed, the dialog open');
+  d.close();
+});
+
+await test('ui-hover-card: opening it leaves an open ui-popover open; a press outside both closes it', async () => {
+  await mount('<div class="scope" style="font-size:14px"><ui-button id="s" style="position:fixed;top:60px;left:40px">Share</ui-button><ui-popover id="pop" for="s" aria-label="Share"><ui-button id="copy">Copy</ui-button></ui-popover>'
+    + '<ui-button id="t" style="position:fixed;top:300px;left:40px">Ada</ui-button><ui-hover-card id="p" for="t">Analyst.</ui-hover-card></div>');
+  const pop = $('pop'), p = $('p'), t = $('t');
+  await away();
+  pop.open = true;
+  await calm(pop);
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  await calm(pop);
+  eq([isOpen(pop), ...shape(p)], [true, ...OPEN], 'the popover open and the card open');
+  pop.open = false;
+  await calm(pop);
+  await away();
+  t.focus();
+  await calm(p);
+  eq(shape(p), OPEN, 'held open by focus on the trigger, the pointer away');
+  const blank = [document.documentElement.clientWidth - 20, document.documentElement.clientHeight - 20];
+  await drive([{ down: blank }, { up: blank }]);
+  await calm(p);
+  eq(shape(p), SHUT, 'a press outside: closed');
+});
+
+await test('ui-hover-card: after the browser closes it with no toggle event, the next hover opens it again', async () => {
+  await mount(ada(14));
+  const p = $('p'), t = $('t');
+  await away();
+  p.open = true;
+  await calm(p);
+  stage.addEventListener('toggle', (e) => e.stopPropagation(), { capture: true, once: true });
+  p.hidePopover();
+  await wait(50);
+  eq([p.open, isOpen(p)], [true, false], 'stale');
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  eq(shape(p), OPEN, 'the hover opened it again');
+});
+
+await test('ui-hover-card: an open card with hidden is not drawn', async () => {
+  await mount(ada(14));
+  const p = $('p');
+  p.open = true;
+  await calm(p);
+  eq([isOpen(p), r(p).height > 0], [true, true], 'open and drawn');
+  p.hidden = true;
+  await frames();
+  eq([getComputedStyle(p).display, r(p).height], ['none', 0], 'hidden: display none, no height');
+});
+
+await test('ui-hover-card: open at a 16px scope, without the tokens its offset, cap, padding and radius equal those with them', async () => {
+  await mount(ada(16));
+  const p = $('p'), t = $('t'), w = $('w');
+  p.open = true;
+  await calm(p);
+  const read = () => { const s = getComputedStyle(p); return [r(p).top - r(t).bottom, parseFloat(s.maxWidth), parseFloat(s.paddingTop), parseFloat(s.borderTopLeftRadius)]; };
+  const withTokens = read();
+  near(withTokens[0], token(w, 'var(--margin)'), 'the offset is --margin first');
+  for (const n of ['--margin', '--page-margin', '--border', '--surface-padding', '--surface-radius']) p.style.setProperty(n, 'initial');
+  await frames();
+  const without = read();
+  withTokens.forEach((x, i) => near(without[i], x, `without the tokens, measure ${i} (offset, max width, padding, radius)`));
+});
+
+await test('ui-hover-card: a trigger replaced by script after connection is not found until for is set again', async () => {
+  await mount('<ui-button id="t">A</ui-button><ui-hover-card id="p" for="t">About</ui-hover-card>');
+  const p = $('p');
+  const fresh = Object.assign(document.createElement('ui-button'), { id: 't', textContent: 'B' });
+  $('t').replaceWith(fresh);
+  await p.settled;
+  eq([fresh.hasAttribute('aria-details'), p.trigger === fresh], [false, false], 'not found');
+  p.for = '';
+  await p.settled;
+  p.for = 't';
+  await p.settled;
+  eq([fresh.getAttribute('aria-details'), p.trigger === fresh], ['p', true], 'found');
+});
+
+await test('ui-hover-card: open under the pointer, a modal dialog opened elsewhere closes it, and the first Escape closes the dialog', async () => {
+  await mount(`${ada(14)}<dialog id="d"><ui-button id="in">Inside</ui-button></dialog>`);
+  const p = $('p'), t = $('t'), d = $('d');
+  await away();
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  eq(shape(p), OPEN, 'hover: open');
+  d.showModal();
+  await calm(p);
+  eq([d.open, p.open], [true, false], 'the dialog took focus: the card closed');
+  await press('Escape');
+  await until(() => !d.open, 500);
+  eq(d.open, false, 'one Escape closed the dialog');
+});
+
+await test('ui-hover-card: a card that fits neither below nor above slides into the viewport over its trigger, and stays open with the pointer there', async () => {
+  const vh = document.documentElement.clientHeight;
+  await mount(`<div class="scope" style="font-size:14px"><ui-button id="t" style="position:fixed;top:${Math.round(vh / 2 - 15)}px;left:40px">Ada</ui-button><ui-hover-card id="p" for="t"><div style="height:${Math.round(vh * 0.7)}px">Tall.</div></ui-hover-card></div>`);
+  const p = $('p'), t = $('t');
+  await away();
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  await wait(50);
+  await calm(p);
+  const pb = r(p);
+  eq([isOpen(p), pb.top >= -0.5, pb.bottom <= vh + 0.5, pb.top < tb.bottom && pb.bottom > tb.top], [true, true, true, true], `inside the viewport and over the trigger (${pb.top}..${pb.bottom})`);
+  eq(shape(p), OPEN, 'still open with the pointer where the trigger was');
+});
+
+await test('ui-hover-card: removed while open it reads closed; for changed moves aria-details; a cancelled beforetoggle leaves open false; closed with focus never inside, the trigger takes no focus', async () => {
+  await mount('<div class="scope" style="font-size:14px"><ui-button id="t" style="position:fixed;top:60px;left:40px">A</ui-button><ui-button id="u" style="position:fixed;top:60px;left:200px">B</ui-button><ui-hover-card id="p" for="t">About</ui-hover-card></div>');
+  const p = $('p'), t = $('t'), u = $('u'), host = p.parentElement;
+  p.for = 'u';
+  await p.settled;
+  eq([t.hasAttribute('aria-details'), u.getAttribute('aria-details'), t.style.getPropertyValue('anchor-name')], [false, 'p', ''], 'moved to u, t released');
+  document.activeElement?.blur();
+  p.open = true;
+  await calm(p);
+  p.close();
+  await calm(p);
+  await wait(50);
+  eq([isOpen(p), document.activeElement === u], [false, false], 'closed: the trigger took no focus');
+  p.open = true;
+  await calm(p);
+  p.remove();
+  eq(p.open, false, 'removed while open: open reads false');
+  host.append(p);
+  await calm(p);
+  eq([p.open, isOpen(p)], [false, false], 'put back: closed');
+  p.addEventListener('beforetoggle', (e) => { if (e.newState === 'open') e.preventDefault(); });
+  p.open = true;
+  await calm(p);
+  eq(shape(p), SHUT, 'cancelled: open reads false again');
+});

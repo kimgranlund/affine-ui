@@ -71,6 +71,8 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-join` | group | (unmarked) | author | form-control | many |  |
 | `ui-tier` | page | (unmarked) | author | anything | many |  |
 | `ui-popover` | surface | (unmarked) | author | anything |  |  |
+| `ui-tooltip` | surface | (unmarked) | author | text | many |  |
+| `ui-hover-card` | surface | (unmarked) | author | anything |  |  |
 | `ui-menu` | control | (unmarked) | author | option, hr, div | many |  |
 | `ui-menu-item` | option, control | (unmarked) | author | text, icon, control | many | ui-menu; ui-menubar |
 |  |  | `mark` | element |  |  |  |
@@ -898,6 +900,74 @@ Above its trigger, named by a heading inside:
 
 ```html
 <ui-button id="reply">Reply</ui-button><ui-popover for="reply" side="above" aria-labelledby="reply-title"><strong id="reply-title">Quick reply</strong><ui-input name="reply" aria-label="Message"></ui-input></ui-popover>
+```
+
+### ui-tooltip
+
+surface; experimental. A tooltip: a short text that describes its trigger, shown beside it in the top layer while the pointer is over it or it has focus.
+
+Use: A short description of a control whose own name is not enough: the keyboard shortcut of a button, what an icon button does in a few words. Never the only name of a control (give it aria-label), and never anything a person must press.
+
+Load: `kit/components/tooltip/tooltip.css`, then `kit/components/tooltip/tooltip.define.js`.
+
+Attributes:
+- `for` string, id, required. The id of its trigger, in the same document. The tooltip is anchored to it and describes it.
+- `side` enum, config, default `below`: `below` (Under the trigger, its start edge at the trigger's: the usual place.), `above` (Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.), `start` (Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.), `end` (Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left.). Where it opens beside the trigger; it flips to the other side when it does not fit.
+
+Inside:
+- unmarked, by author: Its text: a few words, phrasing only. Nothing a person can press or focus: it takes no focus, so a link or a button inside could never be reached.
+- On everything inside: Shows its text in the top layer, beside the trigger, while the pointer is over the trigger or the tooltip or the trigger has focus; appends its id to the trigger's aria-describedby.
+
+Events: `beforetoggle` The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false. `toggle` The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same.
+
+States: `open` It is showing beside its trigger. (the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both, focus leaving the trigger, Escape, the open property or close()).
+
+Accessibility: role tooltip (on the element); the trigger's aria-describedby gets its id, after any ids the author wrote. None needed: it describes its trigger, whose own name stays. Keys: Tab onto the trigger opens it; focus stays on the trigger; Escape closes it; focus stays on the trigger. Pattern: [Tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/).
+
+Example:
+
+```html
+<ui-button id="tip-save">Save</ui-button><ui-tooltip for="tip-save">Saves the draft</ui-tooltip>
+```
+
+Above its trigger:
+
+```html
+<ui-button id="tip-undo">Undo</ui-button><ui-tooltip for="tip-undo" side="above">Undo the last change</ui-tooltip>
+```
+
+### ui-hover-card
+
+surface; experimental. A hover card: more about its trigger (a person, a link, a row), shown beside it in the top layer while the pointer is over the trigger or the card, or the trigger has focus.
+
+Use: A preview a person gets by pointing: who a name is, where a link goes, the details of a row. Never the only way to reach what it holds: put that on the page the trigger leads to, since a touch screen has no hover.
+
+Load: `kit/components/hover-card/hover-card.css`, then `kit/components/hover-card/hover-card.define.js`.
+
+Attributes:
+- `for` string, id, required. The id of its trigger, in the same document. The card is anchored to it, and the trigger's aria-details names it.
+- `side` enum, config, default `below`: `below` (Under the trigger, its start edge at the trigger's: the usual place, for a name or a link in running text.), `above` (Over the trigger: for a trigger near the bottom of the page.), `start` (Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.), `end` (Right of the trigger, its top at the trigger's top: for a trigger in a sidebar or a list. Not mirrored in right to left.). Where it opens beside the trigger; it flips to the other side when it does not fit.
+
+Inside:
+- unmarked, by author: Its content: text, a heading, an image, links and buttons. Nothing inside takes focus when it opens; Tab from the trigger reaches it when the card follows the trigger in the document.
+- On everything inside: Shows what is inside in the top layer, beside the trigger, while the pointer is over the trigger or the card or focus is on the trigger or in the card; names itself in the trigger's aria-details.
+
+Events: `beforetoggle` The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false. `toggle` The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same.
+
+States: `open` It is showing beside its trigger. (the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both while neither holds focus, Escape, a press outside, focus moving outside, the open property or close()).
+
+Accessibility: role none of its own; the trigger's aria-details names it, unless the author wrote one. None needed: it holds more about its trigger, whose own name stays. Keys: Tab onto the trigger opens it; focus stays on the trigger; Tab from the trigger moves into it when it follows the trigger; Escape closes it and focus returns to the trigger; Tab out of it closes it.
+
+Example:
+
+```html
+<ui-button id="hc-ada">Ada Lovelace</ui-button><ui-hover-card for="hc-ada"><strong>Ada Lovelace</strong><p>Analyst, Difference Engine team.</p></ui-hover-card>
+```
+
+Beside a row, to its right:
+
+```html
+<ui-button id="hc-row">Build 412</ui-button><ui-hover-card for="hc-row" side="end"><strong>Build 412</strong><p>Passed in 90 seconds.</p></ui-hover-card>
 ```
 
 ### ui-menu
