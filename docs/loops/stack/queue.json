@@ -226,8 +226,11 @@
       "after": [
         "L-010"
       ],
-      "state": "queued",
-      "asked": "2026-11-23T19:28:21Z"
+      "state": "active",
+      "asked": "2026-11-23T19:28:21Z",
+      "before": [
+        ".env.example"
+      ]
     }
   ]
 }

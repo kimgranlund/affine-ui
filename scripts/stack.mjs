@@ -112,9 +112,10 @@ if (cmd === 'add') {
   git(['worktree', 'remove', '--force', at]);
   const since = q.layers.filter((l) => l.state === 'done' && !l.green).map((l) => l.id);
   if (check.status || fails.length) { console.error(fails.slice(0, 20).join('\n')); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Layers since the last green: ${since.join(', ') || 'none'}`); }
-  q.green++; const tag = `green-${q.green}`; git(['tag', tag, head]);
-  for (const l of q.layers) if (l.state === 'done' && !l.green) { l.green = tag; log(l, `in ${tag}`); }
-  write(q); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
+  // The check takes minutes and the queue may have moved meanwhile (a layer started): read it again, and mark only the layers that were done when the snapshot was taken.
+  const fresh = read(); fresh.green = (fresh.green ?? 0) + 1; const tag = `green-${fresh.green}`; git(['tag', tag, head]);
+  for (const l of fresh.layers) if (since.includes(l.id)) { l.green = tag; log(l, `in ${tag}`); }
+  write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
   console.log(`${tag} at ${head}: ${passes} passes, 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; layers ${since.join(', ') || 'none'}`);
 } else if (cmd === 'status') {
   const q = read();
