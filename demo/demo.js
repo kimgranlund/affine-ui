@@ -2,6 +2,7 @@
 import { UIElement, define } from '../kit/core/element.js';
 import { UIFormElement } from '../kit/core/form.js';
 import { html, repeat } from '../kit/core/html.js';
+import { openDialog } from '../kit/core/dialog.js';
 import '../kit/components/icon/icon.define.js';
 import '../kit/components/button/button.define.js';
 import '../kit/components/field/field.define.js';
@@ -78,4 +79,10 @@ document.querySelector('#tier-pick').addEventListener('change', (e) => { tier.ti
 document.querySelector('#scheme').addEventListener('change', (e) => {
   const mode = e.target.value;
   if (mode === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', mode);
+});
+
+/* The dialog recipe: openDialog resolves to the button pressed, or '' on Escape. */
+document.querySelector('#open-dialog').addEventListener('click', async () => {
+  const answer = await openDialog(document.querySelector('#demo-dialog'));
+  document.querySelector('#dialog-answer').textContent = `Answer: ${answer || 'Escape'}`;
 });
