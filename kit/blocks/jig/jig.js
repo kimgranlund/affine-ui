@@ -865,7 +865,7 @@ function jig(block, homes, again) {
     var it = items(), i = it.indexOf(document.activeElement);
     if (e.key === "ArrowDown") { e.preventDefault(); it[(i + 1) % it.length].focus(); }
     else if (e.key === "ArrowUp") { e.preventDefault(); it[(i - 1 + it.length) % it.length].focus(); }
-    else if (e.key === "Escape") { menuOpen(false); more.focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); menuOpen(false); more.focus(); }
   });
   /* Copying never waits on a check: a failing check is information, not a lock. */
   function copy(text, what) {
