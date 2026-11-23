@@ -1,9 +1,12 @@
 // The site's pages, from the registries and manifests: pure, so build, check and the heavy fixture all call it the same way (site/CLAUDE.md).
-// sitePagesFrom({ catalog, components, recipes, blocks, shells, tokens, version }) → { routes: [{ path, title, kind, id, tables: [{ id, columns, rows }], specimens: [markup], html }] }
+// sitePagesFrom({ catalog, components, recipes, blocks, shells, tokens, version, news, stories }) → { routes: [{ path, title, kind, id, sheet, tables: [{ id, columns, rows }], specimens: [markup], html }] }
 //   catalog     kit/catalog.json's shape (lib.mjs catalog()): a component's settings, parts, events, states, accessibility, rules and examples
 //   components  the component manifests: their properties, which the catalog leaves out on purpose
 //   recipes, blocks, shells, tokens  their manifests, from the registries
+//   news, stories  site/news.mjs and site/stories/registry.mjs; the words that are inputs are in site/copy.mjs
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
+
+import { LEDE, LAYERS, LETTERS, KIND_WORDS, TABS, NOT_LIVE, WIDE } from './copy.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -15,33 +18,56 @@ const GEOMETRY = (id) => id !== 'color' && id !== 'motion';
 // ---- the tables, as data: one function per table, shared by every page that has it ----
 export const COLUMNS = {
   settings: ['Attribute', 'Type', 'Default', 'Role', 'Note'],
-  parts: ['Part', 'By', 'Accepts', 'Count', 'Order', 'What'],
-  events: ['Name', 'When', 'Detail'],
-  states: ['Name', 'Means', 'Reach'],
-  a11y: ['Role', 'Name', 'Keys'],
+  parts: ['Part', 'Who writes it', 'Accepts', 'Count', 'Order', 'What'],
+  events: ['Name', 'When'],
+  states: ['Name', 'Means', 'How it happens'],
+  a11y: ['Role', 'Name'],
+  keys: ['Key', 'Does'],
   properties: ['Name', 'Default', 'Note'],
   rules: ['Id', 'Text'],
   exports: ['Name', 'Signature', 'What'],
   regions: ['Part', 'Required', 'What'],
   uses: ['Components', 'Recipes'],
   constants: ['Name', 'Default', 'Note'],
-  derived: ['Name', 'Formula', 'Line', '10', '14', '22'],
-  index: ['Name', 'Kind', 'Status', 'Settings', 'Parts', 'Properties'],
+  derived: ['Name', 'Line', '10', '14', '22', 'Formula'],
+  index: ['Sheet', 'Name', 'What it does', 'Status'],
+  'index-lite': ['Sheet', 'Name', 'What it does'],
+  stories: ['Sheet', 'Name', 'What it does'],
+  news: ['Version', 'What'],
+  readout: ['Token', 'Line', 'Pixels'],
+  layers: ['Layer', 'What it is', 'Count'],
 };
 /** The columns printed as figures: `th[data-figure]` and `td[data-figure]`, which the index recipe end-aligns, sets mono and never wraps. */
-export const FIGURES = { derived: ['10', '14', '22'], index: ['Settings', 'Parts', 'Properties'] };
+export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'] };
+/** The whole grid columns each column takes, of the ten of a sheet's body, the same on every sheet for the same role: the name two, a type, a default and a role one each, and the note the rest. A table whose column is empty on every row does not draw it, and the note takes what it had. */
+export const SPANS = { settings: [2, 1, 1, 1, 5], parts: [2, 1, 1, 1, 1, 4], events: [2, 8], states: [2, 4, 4], a11y: [4, 6], keys: [3, 7], properties: [3, 3, 4], rules: [2, 8], exports: [2, 4, 4], regions: [2, 1, 7], uses: [5, 5], constants: [3, 2, 5], derived: [2, 2, 1, 1, 1, 3], index: [1, 3, 5, 1], 'index-lite': [1, 3, 6], stories: [1, 3, 6], news: [1, 9], readout: [4, 4, 2], layers: [2, 6, 2] };
+/** The tables that drop a column no row fills. */
+export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'keys', 'constants'];
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
-export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], a11y: ['Name'], properties: ['Note'], rules: ['Text'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['Name'] };
-const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', a11y: 'Accessibility', properties: 'Properties', rules: 'Rules', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index' };
+export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], a11y: ['Name'], keys: ['Keys'], properties: ['Note'], rules: ['Text'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], news: ['What'] };
+/** The text columns that keep to one measure: their cells hold the words in a span[data-part=text]. */
+const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], a11y: ['Role', 'Name'], keys: ['Does'], properties: ['Note'], rules: ['Text'], exports: ['What'], regions: ['What'], uses: ['Components', 'Recipes'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'] };
+const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', a11y: 'Accessibility', keys: 'Keys', properties: 'Properties', rules: 'Rules', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', news: 'New', readout: 'Read-out' };
+
+/** Text as printed in a cell or a paragraph: escaped first, then each `backtick pair` becomes <code>. The cell's text content is the text without the backticks. */
+export const rich = (text) => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+/** The first sentence of a summary, for an index's "What it does". */
+export const firstSentence = (summary) => /^[\s\S]*?[.!?](?=\s|$)/.exec(String(summary ?? ''))?.[0] ?? String(summary ?? '');
+/** A sheet number: the layer's letter and two digits (00 is the layer's own index). */
+export const sheetNumber = (letter, i) => `${letter}-${String(i).padStart(2, '0')}`;
 
 const settingRow = (p) => {
   const values = p.type === 'enum' ? ` Values: ${p.values.map((v) => (p.valueNotes?.[v] ? `${v} (${p.valueNotes[v]})` : v)).join('; ')}.` : '';
   return [p.attribute === false ? `${p.name} (property only)` : p.attribute || kebab(p.name), p.type, String(p.default ?? ''), [p.role, p.required && 'required'].filter(Boolean).join(', '), `${p.note ?? ''}${values}`.trim()];
 };
-const partRow = (c) => [c.part || '(unmarked)', c.by, c.accepts ? (c.accepts.join(', ') || 'nothing') : 'anything', c.count ?? '', c.order ?? '', c.what];
-const eventRow = (e) => [e.name, `${e.when}${e.value ? ` Value: ${e.value}.` : ''}`, e.detail ?? ''];
+/** A part with no name is the element's own children: the table says so rather than printing a schema word. */
+const partRow = (c) => [c.part || 'Its children', c.by, c.accepts ? (c.accepts.join(', ') || 'nothing') : 'anything', c.count ?? '', c.order ?? '', c.what];
+/** An event's sentence, then (as a line of code under it) the shape of its detail. */
+const eventRow = (e) => [e.name, `${e.when}${e.value ? ` Value: ${e.value}.` : ''}${e.detail ? ` ${e.detail}` : ''}`, e.detail ?? ''];
 const stateRow = (s) => (typeof s === 'string' ? [s, '', ''] : [s.name, s.means, s.reach]);
-const a11yRows = (a) => (a ? [[a.role ?? 'none', a.name, (a.keys ?? []).join('; ')]] : []);
+const a11yRows = (a) => (a ? [[a.role ?? 'none', a.name]] : []);
+/** Each line of `keys` with the keys the keymap's rows press to prove it (the manifest's names, joined), none where the manifest has no keymap. */
+const keyRows = (a) => { const by = new Map(); for (const r of a?.keymap ?? []) { const list = by.get(r.says) ?? []; for (const k of r.keys) if (!list.includes(k)) list.push(k); by.set(r.says, list); } return (a?.keys ?? []).map((k) => [(by.get(k) ?? []).join(' / '), k]); };
 const propertyRow = (p) => [p.name, p.default, p.note ?? ''];
 const ruleRows = (rules) => (rules ?? []).map((r, i) => (typeof r === 'string' ? [String(i + 1), r] : [r.id, r.text]));
 
@@ -80,14 +106,25 @@ export function tokenValues(groups) {
 /** A figure as printed: the value to four places with no trailing zeros (a token at a whole F is a whole or a short ratio). */
 export const figure = (v) => (Number.isFinite(v) ? String(Number(v.toFixed(4))) : '');
 
+/** A table as data: its columns with their spans, in the order of COLUMNS; a column that is empty on every row of a table in DROPS is left out and its span goes to the last column that is left. An empty cell is an en dash. */
+export function table(id, rows) {
+  let cols = COLUMNS[id].map((name, i) => ({ name, span: SPANS[id][i], i }));
+  if (DROPS.includes(id) && rows.length) {
+    const empty = cols.filter((c) => rows.every((r) => r[c.i] === ''));
+    if (empty.length < cols.length) for (const e of empty) { cols = cols.filter((c) => c !== e); cols[cols.length - 1].span += e.span; }
+  }
+  return { id, columns: cols.map((c) => c.name), spans: cols.map((c) => c.span), rows: rows.map((r) => cols.map((c) => (r[c.i] === '' ? '–' : r[c.i]))) };
+}
+
 export function tables(kind, x, { manifest, values } = {}) {
-  const t = (id, rows) => ({ id, columns: COLUMNS[id], rows });
-  if (kind === 'component') return [t('settings', x.props.map(settingRow)), t('parts', x.children.map(partRow)), t('events', x.events.map(eventRow)), t('states', x.states.map(stateRow)), t('a11y', a11yRows(x.a11y)), t('properties', (manifest?.properties ?? []).map(propertyRow)), t('rules', ruleRows(x.rules))];
-  if (kind === 'recipe') return [t('parts', x.children.map(partRow)), t('exports', (x.exports ?? []).map((e) => [e.name, e.signature, e.what ?? ''])), t('a11y', a11yRows(x.a11y)), t('properties', x.properties.map(propertyRow))];
-  if (kind === 'block' || kind === 'shell') return [t('settings', x.props.map(settingRow)), t('regions', x.regions.map((r) => [r.part, r.required ? 'yes' : 'no', r.what])), t('uses', [[x.uses.components.join(', '), x.uses.recipes.join(', ')]]), t('events', x.events.map(eventRow)), t('states', x.states.map(stateRow)), t('a11y', a11yRows(x.a11y)), t('properties', x.properties.map(propertyRow)), t('rules', ruleRows(x.rules))];
+  const t = (id, rows) => table(id, rows);
+  const ev = (list) => Object.assign(t('events', list.map(eventRow).map((r) => r.slice(0, 2))), { details: list.map((e) => e.detail ?? '') });
+  if (kind === 'component') return [t('settings', x.props.map(settingRow)), ev(x.events), t('a11y', a11yRows(x.a11y)), t('keys', keyRows(manifest?.a11y ?? x.a11y)), t('parts', x.children.map(partRow)), t('states', x.states.map(stateRow)), t('properties', (manifest?.properties ?? []).map(propertyRow)), t('rules', ruleRows(x.rules))];
+  if (kind === 'recipe') return [t('exports', (x.exports ?? []).map((e) => [e.name, e.signature, e.what ?? ''])), t('a11y', a11yRows(x.a11y)), t('keys', keyRows(x.a11y)), t('parts', x.children.map(partRow)), t('properties', x.properties.map(propertyRow))];
+  if (kind === 'block' || kind === 'shell') return [t('settings', x.props.map(settingRow)), ev(x.events), t('a11y', a11yRows(x.a11y)), t('keys', keyRows(x.a11y)), t('regions', x.regions.map((r) => [r.part || 'Its children', r.required ? 'yes' : 'no', r.what])), t('uses', [[x.uses.components.join(', '), x.uses.recipes.join(', ')]]), t('states', x.states.map(stateRow)), t('properties', x.properties.map(propertyRow)), t('rules', ruleRows(x.rules))];
   if (kind === 'tokens') {
     const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(values(n, F)); } catch { return ''; } };
-    return [t('constants', x.constants.map((c) => [c.name, c.default, c.note ?? ''])), t('derived', x.derived.map((d) => [d.name, d.formula, printLine(d.line), ...SIZES.map((F) => at(d.name, F))])), t('rules', ruleRows(x.rules))];
+    return [t('derived', x.derived.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula])), t('constants', x.constants.map((c) => [c.name, c.default, c.note ?? ''])), t('rules', ruleRows(x.rules))];
   }
   return [];
 }
@@ -101,114 +138,192 @@ export function suffixIds(markup, suffix) {
   return markup.replace(re, (all, name, value) => `${name}="${value.split(/(\s+)/).map((w) => (ids.has(w) ? `${w}-${suffix}` : w)).join('')}"`);
 }
 
-const cell = (text, isFigure) => (isFigure ? `<td data-figure>${esc(text)}</td>` : `<td>${esc(text)}</td>`);
+const cell = (text, isFigure, isText) => (isFigure ? `<td data-figure>${rich(text)}</td>` : isText && text !== '–' ? `<td><span data-part="text">${rich(text)}</span></td>` : `<td>${rich(text)}</td>`);
+/** A name, a value or a formula is code: the first column of every table but the prose ones, and these columns by name. */
+const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], rules: ['Id'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], index: ['Sheet'], 'index-lite': ['Sheet'], stories: ['Sheet'] };
+const codeCell = (text, isFigure) => (text === '–' ? '<td>–</td>' : `<td${isFigure ? ' data-figure' : ''}><code>${esc(text)}</code></td>`);
 function tableHtml(tb, label, cells, { part: isPart = false } = {}) {
   const figs = FIGURES[tb.id] ?? [];
-  const head = tb.columns.map((c) => `<th scope="col"${figs.includes(c) ? ' data-figure' : ''}${(PROSE[tb.id] ?? []).includes(c) ? ' data-prose' : ''}${tb.id === 'index' && c === 'Name' ? ' aria-sort="ascending"' : ''}>${esc(c)}</th>`).join('');
-  const body = tb.rows.map((r, i) => `<tr>${r.map((v, j) => (cells?.[i]?.[j] ?? cell(v, figs.includes(tb.columns[j])))).join('')}</tr>`).join('');
-  return `<table class="index"${isPart ? ' data-part="table"' : ''} data-table="${tb.id}" aria-labelledby="${label}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  const mono = MONO[tb.id] ?? [];
+  const texts = TEXT[tb.id] ?? [];
+  const head = tb.columns.map((c, j) => `<th scope="col" data-span="${tb.spans[j]}"${figs.includes(c) ? ' data-figure' : ''}${(PROSE[tb.id] ?? []).includes(c) ? ' data-prose' : ''}>${esc(c)}</th>`).join('');
+  const detail = (i, v) => { const d = tb.details?.[i]; return d ? `<td><span data-part="text">${rich(v.slice(0, v.length - d.length - 1))}</span> <code data-part="detail">${esc(d)}</code></td>` : null; };
+  const body = tb.rows.map((r, i) => `<tr>${r.map((v, j) => (cells?.[i]?.[j] ?? (tb.id === 'events' && j === 1 ? detail(i, v) : null) ?? (mono.includes(tb.columns[j]) ? codeCell(v, figs.includes(tb.columns[j])) : cell(v, figs.includes(tb.columns[j]), texts.includes(tb.columns[j]))))).join('')}</tr>`).join('');
+  return `<table class="index" data-grid${isPart ? ' data-part="table"' : ''} data-table="${tb.id}" aria-labelledby="${label}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
-/** A sheet part: a label (with a span.count when `count` is given) beside a body. A part that holds a table is `wide`: it runs to the sheet's end, past the measure prose keeps. */
-const part = (id, label, body, { count, wide = false } = {}) => `<section data-part="part"${wide ? ' data-wide' : ''} aria-labelledby="site-${id}"><h2 data-part="label" class="ty t-label t-kicker" id="site-${id}">${esc(label)}${count === undefined ? '' : ` <span class="count">${count}</span>`}</h2><div data-part="body">${body}</div></section>`;
+/** A sheet part: a label (with a bare mono count after it when `count` is given) beside a body. */
+const part = (id, label, body, { count } = {}) => `<section data-part="part" aria-labelledby="site-${id}"><h2 data-part="label" class="ty t-label t-kicker" id="site-${id}">${esc(label)}${count === undefined ? '' : ` <code data-count>${count}</code>`}</h2><div data-part="body">${body}</div></section>`;
 /** A table's part, counted by its rows; the two tables that always hold one row (accessibility, uses) carry no count. */
 const ONE_ROW = ['a11y', 'uses'];
-const tablePart = (tb, cells) => (tb.rows.length ? part(tb.id, TITLES[tb.id], tableHtml(tb, `site-${tb.id}`, cells), { count: ONE_ROW.includes(tb.id) ? undefined : tb.rows.length, wide: true }) : '');
-const head = (kicker, name, summary) => `<header data-part="head"><p class="ty t-label t-kicker">${esc(kicker)}</p><h1 class="ty t-heading" id="site-title" tabindex="-1">${esc(name)}</h1><p data-part="summary">${esc(summary)}</p></header>`;
+const tablePart = (tb, cells) => (tb.rows.length ? part(tb.id, TITLES[tb.id], tableHtml(tb, `site-${tb.id}`, cells), { count: ONE_ROW.includes(tb.id) ? undefined : tb.rows.length }) : '');
+/** The head of a sheet, laid as a part: the sheet number in the label column, then the kicker, the name in the display role and the summary in the body. */
+const head = (sheet, kicker, name, summary, tier = '') => `<header data-part="head"><p data-part="label" class="ty t-label t-kicker">SHEET ${esc(sheet)}</p><div data-part="body"${tier ? ` class="scope tier-${tier}"` : ''}><p class="ty t-label t-kicker">${esc(kicker)}</p><h1 class="ty t-display" id="site-title" tabindex="-1">${esc(name)}</h1><p data-part="summary" class="ty t-title">${rich(summary)}</p></div></header>`;
 /** Markup shown as code, in the story recipe's code part: a scrolling pre, so it is focusable and named. */
 const code = (text, name) => `<pre data-part="code" tabindex="0" aria-label="${esc(name)}">${esc(text)}</pre>`;
-const codes = (name, list) => `<section class="story" aria-label="${esc(name)}">${list.map((c) => code(c.markup, c.title)).join('')}</section>`;
+const codes = (name, list) => `<section class="story" data-ruled aria-label="${esc(name)}">${list.map((c) => code(c.markup, c.title)).join('')}</section>`;
 
 /** Specimens of one example at each size, or each example at one size: `div.specimens > figure[data-part=specimen] > figcaption + div.scope`. Returns the html and the markup of each specimen as written. */
-function specimens(list) {
+function specimens(list, wide = []) {
   const out = [];
-  const figures = list.map(({ markup, size, caption, suffix }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"><figcaption>${esc(caption)}</figcaption><div class="scope" style="font-size: ${size}px" data-specimen>${m}<!--/specimen--></div></figure>`; });
+  const figures = list.map(({ markup, size, caption, suffix }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"${wide.includes(caption) ? ' data-wide' : ''}><figcaption>${esc(caption)}</figcaption><div class="scope" style="font-size: ${size}px" data-specimen>${m}<!--/specimen--></div></figure>`; });
   return { html: `<div class="specimens">${figures.join('')}</div>`, markup: out };
 }
 const atSizes = (markup, prefix) => SIZES.map((size) => ({ markup, size, caption: `${size}px`, suffix: `${prefix}${size}` }));
 const others = (examples) => examples.map((e, i) => ({ markup: e.markup, size: 14, caption: `${e.title}, 14px`, suffix: `e${i + 1}` }));
-const notesPart = (notes) => (notes?.length ? part('notes', 'Notes', `<ul>${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`) : '');
+const notesPart = (notes, label = 'Notes') => (notes?.length ? part('notes', label, `<ul>${notes.map((n) => `<li>${rich(n)}</li>`).join('')}</ul>`) : '');
+/** A manifest's counter-examples as pairs: the markup that breaks a rule, then its fix, each as code under its word. */
+const counterPart = (list) => (list?.length ? part('counter', 'Do and do not', `<section class="story" data-ruled aria-label="Do and do not">${list.map((x) => `<p data-part="lede">${esc(x.title)}. It breaks the rule <code>${esc(x.breaks)}</code>.</p><p data-part="figure">Do not</p>${code(x.markup, `${x.title}, do not`)}<p data-part="figure">Do</p>${code(x.fix, `${x.title}, do`)}`).join('')}</section>`) : '');
+/** What the counter-examples print, in order: each one's markup then its fix. */
+export const counterCodes = (list) => (list ?? []).flatMap((x) => [x.markup, x.fix]);
 
 /** A row's preview (block-index, kit/blocks/index): a template of the entry's live specimen at 14px text, then the Preview button for touch. Its scope names data-specimen after data-preview, so specimensIn and the figure rule do not read it as a specimen. */
 export const PREVIEW_SIZE = 14;
 const previewHtml = (markup, suffix) => (markup == null ? '' : `<template data-part="preview"><div class="scope" data-specimen data-preview style="font-size: ${PREVIEW_SIZE}px">${suffixIds(markup, suffix)}</div></template><ui-button data-part="preview-button" tabindex="-1" size="sm">Preview</ui-button>`);
-/** The index of entries inside block-index, with its search: each row's first cell is its link, its summary and its preview. */
+/** The index of entries inside block-index, with its search: each row's first cell is its link and its preview. A table with no status among its rows has no Status column. */
 function indexHtml(entries, label, { search = 'Filter' } = {}) {
-  const tb = { id: 'index', columns: COLUMNS.index, rows: entries.map((e) => [`${e.name} ${e.summary}`, e.kind, e.status, ...e.counts.map(String)]) };
+  const lite = entries.every((e) => !e.status);
+  const id = lite ? 'index-lite' : 'index';
+  const tb = table(id, entries.map((e) => [e.sheet, e.name, firstSentence(e.summary), ...(lite ? [] : [e.status || ''])]));
   const cells = entries.map((e, i) => [
-    `<td><a href="#${e.path}"><code>${esc(e.name)}</code></a> <span data-part="summary">${esc(e.summary)}</span>${previewHtml(e.preview, `p${i + 1}`)}</td>`,
-    `<td><span class="tag">${esc(e.kind)}</span></td>`,
-    `<td>${e.status ? `<span class="status" data-status="${esc(e.status)}">${esc(e.status)}</span>` : ''}</td>`,
+    undefined,
+    `<td><a href="#${e.path}"><code>${esc(e.name)}</code></a>${previewHtml(e.preview, `p${i + 1}`)}</td>`,
+    undefined,
+    ...(lite ? [] : [`<td>${e.status ? esc(e.status) : '–'}</td>`]),
   ]);
   return { table: tb, html: `<block-index><ui-input data-part="search" type="search" aria-label="${esc(search)}" placeholder="Filter by name or summary"></ui-input>${tableHtml(tb, label, cells, { part: true })}<div class="preview" data-part="preview" popover="manual"></div></block-index>` };
 }
 
-const page = (path, title, kind, id, body, tbs, spec) => ({ path, title: `${title} · Affine UI`, kind, id, tables: tbs, specimens: spec, html: `<article class="sheet" aria-labelledby="site-title">${body}</article>` });
+const page = (path, title, kind, id, sheet, body, tbs, spec, codeList = []) => ({ path, title: `${sheet} ${title} · Affine UI`, kind, id, sheet, tables: tbs, specimens: spec, codes: codeList, html: `<article class="sheet" aria-labelledby="site-title">${body}</article>` });
 
-export function sitePagesFrom({ catalog, components, recipes, blocks, shells, tokens, version }) {
+/** The bar's tabs: a list of links for block-nav-menu, none current (site.js marks the one the route is under). */
+export const tabsHtml = () => `<ul>${TABS.map((t) => `<li><a href="#${t.path}">${esc(t.label)}</a></li>`).join('')}</ul>`;
+
+/** A story's blocks as markup in a `section.story`, with the tables, specimens and codes it holds. */
+function storyBody(story, ctx) {
+  const tbs = [], spec = [], codeList = [];
+  const parts = story.parts.map((p) => {
+    const inner = p.blocks.map((b) => {
+      if (b.lede) return `<p data-part="lede">${rich(b.lede)}</p>`;
+      if (b.p) return `<p>${rich(b.p)}</p>`;
+      if (b.figure) return `<p data-part="figure">${rich(b.figure)}</p>`;
+      if (b.formula) return `<p data-part="formula">${esc(b.formula)}</p>`;
+      if (b.code) { codeList.push(b.code.text); return code(b.code.text, b.code.title); }
+      if (b.specimens) { const s = specimens(b.specimens.map((x, i) => ({ ...x, suffix: `${story.slug}${i}` }))); spec.push(...s.markup); return s.html; }
+      if (b.table) {
+        const m = ctx.components.find((c) => c.id === b.table.component), c = ctx.byTag.get(m.tag);
+        const tb = tables('component', c, { manifest: m }).find((x) => x.id === b.table.id);
+        tbs.push(tb);
+        return tableHtml(tb, `site-${p.id}`);
+      }
+      if (b.live === 'geometry') {
+        const rows = story.live.tokens.map((n) => { const d = ctx.derived.find((x) => x.name === n); return [n, printLine(d.line), figure(ctx.values(n, 14))]; });
+        const tb = table('readout', rows);
+        tbs.push(tb);
+        const cells = rows.map((r) => [undefined, undefined, `<td data-figure data-readout="${r[0]}">${esc(r[2])}</td>`]);
+        return `<div data-live="geometry"><ui-field label="Text size" help="14px"><ui-slider name="live-size" min="10" max="22" value="14" data-live="size"></ui-slider></ui-field><div class="scope" data-live="scope" style="font-size: 14px">${story.live.markup}</div></div>${tableHtml(tb, `site-${p.id}`, cells)}`;
+      }
+      throw new Error(`story ${story.slug}: a block this page does not know`);
+    }).join('');
+    return part(p.id, p.label, `<section class="story scope tier-content" data-ruled aria-label="${esc(p.label)}">${inner}</section>`);
+  });
+  return { html: parts.join(''), tables: tbs, specimens: spec, codes: codeList };
+}
+
+export function sitePagesFrom({ catalog, components, recipes, blocks, shells, tokens, version, news = [], stories = [] }) {
   const values = tokenValues(tokens);
   const byTag = new Map(catalog.components.map((c) => [c.tag, c]));
   const routes = [];
-  const entries = []; // the Home index: one row per page but Home and Components
+  const entries = []; // every page but the layers' own: one row each, in layer then registry order
+  const L = LETTERS;
+  const kindWords = (c) => (c.kinds ?? []).map((k) => KIND_WORDS[k] ?? k).join(', ');
 
-  for (const m of components) {
+  components.forEach((m, n) => {
     const c = byTag.get(m.tag);
     if (!c) throw new Error(`the catalog has no ${m.tag}`);
+    const sheet = sheetNumber(L.components, n + 1);
     const tbs = tables('component', c, { manifest: m });
     const [first, ...rest] = c.examples;
-    const live = specimens(atSizes(first.markup, 's')), more = rest.length ? specimens(others(rest)) : null;
-    const use = `<p>${esc(c.use)}</p>${(c.avoid ?? []).length ? `<ul>${c.avoid.map((a) => `<li>Not when ${esc(a.when)}: use <code>${esc(a.instead)}</code>. ${esc(a.why)}</li>`).join('')}</ul>` : ''}`;
-    const body = head(`Component · ${(c.kinds ?? []).join(', ')}`, m.tag, c.summary) + part('use', 'Use', use) + part('specimens', 'Specimens', live.html) + (more ? part('examples', 'Examples', more.html) : '') + tbs.map((tb) => tablePart(tb)).join('');
-    routes.push(page(`/components/${m.id}`, m.tag, 'component', m.id, body, tbs, [...live.markup, ...(more?.markup ?? [])]));
-    entries.push({ name: m.tag, path: `/components/${m.id}`, summary: c.summary, kind: 'component', status: c.status ?? '', counts: [c.props.length, c.children.length, (m.properties ?? []).length], preview: first.markup });
-  }
-  for (const r of recipes) {
+    const live = specimens(atSizes(first.markup, 's'), WIDE[`/components/${m.id}`]), more = rest.length ? specimens(others(rest), WIDE[`/components/${m.id}`]) : null;
+    const use = `<p>${rich(c.use)}</p>${(c.avoid ?? []).length ? `<ul>${c.avoid.map((a) => `<li>Not when ${rich(a.when)}: use <code>${esc(a.instead)}</code>. ${rich(a.why)}</li>`).join('')}</ul>` : ''}`;
+    const body = head(sheet, `Component · ${kindWords(c)}`, m.tag, c.summary) + part('use', 'Use', use) + part('specimens', 'Specimens', live.html) + part('markup', 'Markup', codes(`${m.tag}, the example`, [{ markup: first.markup, title: 'Example, markup' }])) + counterPart(m.counterExamples) + (more ? part('examples', 'Examples', more.html) : '') + tbs.map((tb) => tablePart(tb)).join('') + notesPart(m.behaviour, 'Behaviour');
+    routes.push(page(`/components/${m.id}`, m.tag, 'component', m.id, sheet, body, tbs, [...live.markup, ...(more?.markup ?? [])], [first.markup, ...counterCodes(m.counterExamples)]));
+    entries.push({ name: m.tag, path: `/components/${m.id}`, summary: c.summary, kind: 'component', status: c.status ?? '', sheet, layer: 'components', preview: first.markup });
+  });
+  recipes.forEach((r, n) => {
+    const sheet = sheetNumber(L.recipes, n + 1);
     const tbs = tables('recipe', r);
     const all = [{ title: 'Example', markup: r.example }, ...(r.examples ?? [])];
     // A recipe on a native dialog is shown as code: its example is written open, and an open dialog sits over the page.
     const asCode = r.element === 'dialog';
-    const live = asCode ? null : specimens(atSizes(r.example, 's')), more = !asCode && all.length > 1 ? specimens(others(all.slice(1))) : null;
-    const shown = asCode ? part('example', 'Example', codes(`${r.selector}, the example`, all.map((e) => ({ markup: e.markup, title: `${e.title}, markup` })))) : part('specimens', 'Specimens', live.html) + (more ? part('examples', 'Examples', more.html) : '');
-    const body = head(`Recipe · ${r.element}`, r.selector, r.summary) + shown + tbs.map((tb) => tablePart(tb)).join('') + notesPart(r.notes);
-    routes.push(page(`/recipes/${r.id}`, r.selector, 'recipe', r.id, body, tbs, asCode ? [] : [...live.markup, ...(more?.markup ?? [])]));
-    entries.push({ name: r.selector, path: `/recipes/${r.id}`, summary: r.summary, kind: 'recipe', status: '', counts: [0, r.children.length, r.properties.length], preview: asCode ? null : r.example });
-  }
-  for (const [kind, list, folder] of [['block', blocks, 'blocks'], ['shell', shells, 'shells']]) {
-    for (const b of list) {
+    const live = asCode ? null : specimens(atSizes(r.example, 's'), WIDE[`/recipes/${r.id}`]), more = !asCode && all.length > 1 ? specimens(others(all.slice(1)), WIDE[`/recipes/${r.id}`]) : null;
+    const shown = asCode ? part('example', 'Example', codes(`${r.selector}, the example`, all.map((e) => ({ markup: e.markup, title: `${e.title}, markup` })))) : part('specimens', 'Specimens', live.html) + part('markup', 'Markup', codes(`${r.selector}, the example`, [{ markup: r.example, title: 'Example, markup' }])) + (more ? part('examples', 'Examples', more.html) : '');
+    const body = head(sheet, `Recipe · ${r.element}`, r.selector, r.summary) + shown + tbs.map((tb) => tablePart(tb)).join('') + notesPart(r.notes);
+    routes.push(page(`/recipes/${r.id}`, r.selector, 'recipe', r.id, sheet, body, tbs, asCode ? [] : [...live.markup, ...(more?.markup ?? [])], asCode ? all.map((e) => e.markup) : [r.example]));
+    entries.push({ name: r.selector, path: `/recipes/${r.id}`, summary: r.summary, kind: 'recipe', status: '', sheet, layer: 'recipes', preview: asCode ? null : r.example });
+  });
+  for (const [kind, list, folder, letter] of [['block', blocks, 'blocks', L.blocks], ['shell', shells, 'shells', L.shells]]) {
+    list.forEach((b, n) => {
+      const sheet = sheetNumber(letter, n + 1);
       const tbs = tables(kind, b);
-      // A block is shown as code: block-jig holds one per page and looks its parts up by id in the document.
-      const live = kind === 'shell' ? specimens(atSizes(b.example, 's')) : null;
-      const shown = live ? part('specimens', 'Specimens', live.html) : part('example', 'Example', codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }]));
-      const body = head(`${kind === 'block' ? 'Block' : 'Shell'}${b.level ? ` · ${b.level}` : ''}`, b.tag, b.summary) + shown + tbs.map((tb) => tablePart(tb)).join('') + notesPart(b.notes);
-      routes.push(page(`/${folder}/${b.id}`, b.tag, kind, b.id, body, tbs, live ? live.markup : []));
-      entries.push({ name: b.tag, path: `/${folder}/${b.id}`, summary: b.summary, kind, status: b.status ?? '', counts: [b.props.length, b.regions.length, b.properties.length], preview: live ? b.example : null });
-    }
+      // A block is a live specimen, except the two in NOT_LIVE (site/copy.mjs), which are shown as code.
+      const live = NOT_LIVE[b.id] ? null : specimens(atSizes(b.example, 's'));
+      const shown = live ? part('specimens', 'Specimens', live.html) + part('markup', 'Markup', codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }])) : part('example', 'Example', codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }]));
+      const body = head(sheet, `${kind === 'block' ? 'Block' : 'Shell'}${b.level ? ` · ${b.level}` : ''}`, b.tag, b.summary) + shown + tbs.map((tb) => tablePart(tb)).join('') + notesPart(b.notes);
+      routes.push(page(`/${folder}/${b.id}`, b.tag, kind, b.id, sheet, body, tbs, live ? live.markup : [], [b.example]));
+      entries.push({ name: b.tag, path: `/${folder}/${b.id}`, summary: b.summary, kind, status: b.status ?? '', sheet, layer: folder, preview: kind === 'shell' ? b.example : null });
+    });
   }
-  for (const g of tokens) {
+  tokens.forEach((g, n) => {
+    const sheet = sheetNumber(L.tokens, n + 1);
     const tbs = tables('tokens', g, { values });
-    const body = head('Token group', g.title, g.summary) + tbs.map((tb) => tablePart(tb)).join('');
-    routes.push(page(`/tokens/${g.id}`, g.title, 'tokens', g.id, body, tbs, []));
-    entries.push({ name: g.title, path: `/tokens/${g.id}`, summary: g.summary, kind: 'token group', status: '', counts: [g.constants.length, 0, g.derived.length] });
-  }
+    const body = head(sheet, 'Token group', g.title, g.summary) + tbs.map((tb) => tablePart(tb)).join('');
+    routes.push(page(`/tokens/${g.id}`, g.title, 'tokens', g.id, sheet, body, tbs, []));
+    entries.push({ name: g.title, path: `/tokens/${g.id}`, summary: g.summary, kind: 'token group', status: '', sheet, layer: 'tokens', preview: null });
+  });
 
-  // Home: the index of everything, sorted by name, then the story of the control group.
-  entries.sort((a, b) => a.name.localeCompare(b.name, 'en'));
-  const index = indexHtml(entries, 'site-index');
+  // Stories: one sheet each, in a reading measure, then their index.
+  const ctx = { components, byTag, values, derived: tokens.flatMap((g) => g.derived) };
+  stories.forEach((st, n) => {
+    const sheet = sheetNumber(L.stories, n + 1);
+    const b = storyBody(st, ctx);
+    routes.push(page(`/stories/${st.slug}`, st.title, 'story', st.slug, sheet, head(sheet, 'Story', st.title, st.summary) + b.html, b.tables, b.specimens, b.codes));
+  });
+  const storyRows = table('stories', stories.map((st, i) => [sheetNumber(L.stories, i + 1), st.title, firstSentence(st.summary)]));
+  const storyCells = stories.map((st) => [undefined, `<td><a href="#/stories/${st.slug}">${esc(st.title)}</a></td>`]);
+  const layerPage = (path, letter, name, summary, index) => routes.push(page(path, name, 'grid', '', sheetNumber(letter, 0), head(sheetNumber(letter, 0), `Affine UI ${version}`, name, summary) + part('index', 'Index', index.html, { count: index.table.rows.length }), [index.table], []));
+  const of = (...layers) => entries.filter((e) => layers.includes(e.layer));
+  const idx = { components: indexHtml(of('components'), 'site-index'), recipes: indexHtml(of('recipes'), 'site-index'), blocks: indexHtml(of('blocks', 'shells'), 'site-index'), tokens: indexHtml(of('tokens'), 'site-index') };
+  layerPage('/components', L.components, 'Components', `The ${components.length} components of the kit.`, idx.components);
+  layerPage('/recipes', L.recipes, 'Recipes', `The ${recipes.length} recipes of the kit: markup and a stylesheet on a native element.`, idx.recipes);
+  layerPage('/blocks', L.blocks, 'Blocks and shells', `The ${blocks.length} blocks and ${shells.length} shells of the kit: elements that compose components, and the frame of a page.`, idx.blocks);
+  layerPage('/tokens', L.tokens, 'Tokens', `The ${tokens.length} token groups of the system.`, idx.tokens);
+  routes.push(page('/stories', 'Stories', 'grid', '', sheetNumber(L.stories, 0), head(sheetNumber(L.stories, 0), `Affine UI ${version}`, 'Stories', `The ${stories.length} stories: short arguments with live specimens.`) + part('index', 'Index', tableHtml(storyRows, 'site-index', storyCells), { count: stories.length }), [storyRows], []));
+
+  // Home: the rule, the layers, the start, the news and the index of everything.
+  const everything = entries; // already in layer then registry order
+  const index = indexHtml(everything, 'site-index');
   const control = tokens.find((g) => g.id === 'control');
   const height = control?.derived.find((d) => d.name === '--control-height');
   const button = byTag.get('ui-button');
-  let story = '', storySpecimens = [];
+  let rule = '', ruleSpecimens = [];
   if (control && height && button) {
     const fig = specimens(atSizes(button.examples[0].markup, 'h'));
-    storySpecimens = fig.markup;
+    ruleSpecimens = fig.markup;
     const letter = /^(\w+) =/.exec(height.note ?? '')?.[1] ?? 'H';
-    story = part('story', 'Story', `<section class="story" aria-label="${esc(control.title)}"><p data-part="lede">${esc(control.summary)}</p>${fig.html}<p data-part="figure">ui-button at ${SIZES.join(', ')}px text: one control height each</p><p data-part="formula">${esc(`${letter} = ${printLine(height.line)}`)}</p>${code(`${height.name}: ${height.formula};`, `${height.name}, the formula`)}</section>`);
+    const heights = SIZES.map((F) => figure(values(height.name, F)));
+    rule = part('rule', 'The rule', `<section class="story" data-ruled aria-label="${esc(control.title)}"><p data-part="lede">${esc(control.summary)}</p>${fig.html}<p data-part="figure">ui-button at ${SIZES.join(', ')}px text: one control height each, ${heights.join(', ')}px</p><p data-part="formula">${esc(`${letter} = ${printLine(height.line)}`)}</p>${code(`${height.name}: ${height.formula};`, `${height.name}, the formula`)}</section>`);
   }
-  const homeBody = head(`Affine UI ${version}`, 'Everything', 'Every component, recipe, block, shell and token group, each a page generated from its manifest.') + part('index', TITLES.index, index.html, { count: index.table.rows.length, wide: true }) + story;
-  routes.unshift(page('/', 'Home', 'home', '', homeBody, [index.table], storySpecimens));
-
-  // The components, as an index of their own inside block-index (it wires a table only), in registry order.
-  const grid = indexHtml(entries.filter((e) => e.kind === 'component').sort((a, b) => components.findIndex((m) => m.tag === a.name) - components.findIndex((m) => m.tag === b.name)), 'site-grid');
-  routes.splice(1, 0, page('/components', 'Components', 'grid', '', head(`Affine UI ${version}`, 'Components', `The ${components.length} components of the kit.`) + part('grid', 'All', grid.html, { count: components.length, wide: true }), [grid.table], []));
+  const counts = { tokens: tokens.length, components: components.length, recipes: recipes.length, blocks: blocks.length + shells.length };
+  const layerList = [['Tokens', '/tokens', 'tokens', 'token groups'], ['Components', '/components', 'components', 'components'], ['Recipes', '/recipes', 'recipes', 'recipes'], ['Blocks and shells', '/blocks', 'blocks', 'blocks and shells']];
+  const layersTable = table('layers', layerList.map(([label, , key, noun]) => [label, LAYERS[key], `${counts[key]} ${noun}`]));
+  const layers = part('layers', 'Layers', tableHtml(layersTable, 'site-layers', layerList.map(([label, path]) => [`<td><a href="#${path}">${esc(label)}</a></td>`])));
+  const start = stories.find((s) => s.slug === 'start');
+  const startCode = start?.parts.flatMap((p) => p.blocks).find((b) => b.code?.files)?.code;
+  const startPart = startCode ? part('start', 'Start', `<p>Link the token files, then one stylesheet and one define file for each component, and write the tag. <a href="#/stories/start">${esc(start.title)}</a> goes through it.</p><section class="story" data-ruled aria-label="Start">${code(startCode.text, startCode.title)}</section>`) : '';
+  const newsTable = table('news', news.map((n) => [n.version, n.what]));
+  const newsPart = news.length ? part('news', 'New', tableHtml(newsTable, 'site-news'), { count: news.length }) : '';
+  const homeBody = head(sheetNumber(L.home, 0), `Affine UI ${version}`, 'Affine', LEDE, 'brand') + rule + layers + startPart + newsPart + part('index', 'Index', index.html, { count: index.table.rows.length });
+  routes.unshift(page('/', 'Home', 'home', '', sheetNumber(L.home, 0), homeBody, [layersTable, newsTable, index.table].filter((t) => t.rows.length), ruleSpecimens, [...(rule ? [`${height.name}: ${height.formula};`] : []), ...(startCode ? [startCode.text] : [])]));
   return { routes };
 }
 

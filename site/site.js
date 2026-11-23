@@ -34,6 +34,16 @@ document.querySelector('block-trigger-handle')?.append(Object.assign(document.cr
 const main = /** @type {HTMLElement} */ (document.getElementById('page'));
 let shown = /** @type {string | null} */ (null);
 
+// The bar's tab the route is under carries aria-current="page": the first segment of the path, with the shells under Blocks (the pairs are site/copy.mjs's TABS, written into each link's href).
+const UNDER = { shells: 'blocks' };
+/** @param {string} path */
+function current(path) {
+  const section = path === '/' ? '/' : `/${UNDER[path.split('/')[1]] ?? path.split('/')[1]}`;
+  for (const a of document.querySelectorAll('block-nav-menu a[href]')) {
+    if (a.getAttribute('href') === `#${section}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+}
+
 function route(focus = true, first = false) {
   const hash = location.hash;
   if (!first && hash && hash !== '#' && !hash.startsWith('#/')) return;
@@ -43,6 +53,7 @@ function route(focus = true, first = false) {
   if (!tpl || tpl.dataset.route === shown) return;
   shown = tpl.dataset.route ?? null;
   main.replaceChildren(tpl.content.cloneNode(true));
+  current(tpl.dataset.route ?? '/');
   document.title = tpl.dataset.title ?? document.title;
   window.scrollTo(0, 0);
   if (focus) /** @type {HTMLElement | null} */ (main.querySelector('h1'))?.focus();
@@ -50,6 +61,32 @@ function route(focus = true, first = false) {
 
 addEventListener('hashchange', () => route(true));
 route(false, true);
+
+// ---- the live geometry story (site/stories/every-length.mjs): the slider sets the text size of its scope and each read-out is the token as the browser resolves it there ----
+/** @param {Element} scope @param {string} name the token's value in px, read as the browser computes it: a margin of var(name), or of the name times 1px for a unitless one */
+function read(scope, name) {
+  const probe = document.createElement('i');
+  probe.style.cssText = 'position:absolute;visibility:hidden';
+  scope.append(probe);
+  try {
+    probe.style.marginLeft = `var(${name})`;
+    const a = parseFloat(getComputedStyle(probe).marginLeft);
+    probe.style.marginLeft = `calc(var(${name}) * 1px)`;
+    const b = parseFloat(getComputedStyle(probe).marginLeft);
+    return a !== 0 ? a : b;
+  } finally { probe.remove(); }
+}
+main.addEventListener('input', (e) => {
+  const slider = /** @type {any} */ (e.target instanceof Element ? e.target.closest('ui-slider[data-live="size"]') : null);
+  if (!slider) return;
+  const live = slider.closest('[data-live="geometry"]');
+  const scope = live?.querySelector('[data-live="scope"]');
+  if (!scope) return;
+  const F = Number(slider.value);
+  scope.style.fontSize = `${F}px`;
+  slider.closest('ui-field')?.setAttribute('help', `${F}px`);
+  for (const td of main.querySelectorAll('[data-readout]')) td.textContent = String(Number(read(scope, /** @type {string} */ (td.getAttribute('data-readout'))).toFixed(4)));
+});
 
 // ---- the trigger's panel (site/index.html): theme and text size, stored; "Show everything" and "Tune" open the dialogs outside the panel ----
 const KEY = 'affine-ui-site';
@@ -78,6 +115,10 @@ const size = (v) => { if (v === BASE) root.style.removeProperty('font-size'); el
 const saved = stored();
 const start = { theme: theme(saved.theme), size: size(within(saved.size, 10, 22, BASE)) };
 if (el('theme')) { el('theme').value = start.theme; el('theme').addEventListener('change', () => store({ theme: theme(el('theme').value) })); }
+/** @param {boolean} on */
+const grid = (on) => { if (on) root.setAttribute('data-grid', ''); else root.removeAttribute('data-grid'); return on; };
+grid(stored().grid === true);
+if (el('grid')) { el('grid').checked = stored().grid === true; el('grid').addEventListener('change', () => store({ grid: grid(!!el('grid').checked) })); }
 if (el('size')) { el('size').value = start.size; el('size').addEventListener('input', () => store({ size: size(within(el('size').value, 10, 22, BASE)) })); }
 
 // "Show everything": the Home index inside a modal dialog, cloned from Home's template on the first open so one source holds the rows.
