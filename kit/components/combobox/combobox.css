@@ -1,0 +1,46 @@
+/* <ui-combobox>: a text box, as ui-input's, and the author's list of ui-option rows, which opens under it in the top layer.
+   Source of this component's look. Contract: combobox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
+   The text part's own rules are in ../text/text.css, the rows' in ../option/option.css. The list is placed by CSS anchor positioning
+   (../../core/popup.js states what it must carry): under the box at its start edge, at least as wide, above it when it does not fit below.
+   Its padding is one margin inside the border, so a row's text, one margin in, lines up with the box's text, two margins in. */
+@layer kit {
+  /* tokens */
+  ui-combobox {
+    --_combobox-height: var(--combobox-height, var(--control-height, 2.375em));
+    --_combobox-padding-inline: var(--combobox-padding-inline, var(--inset, 0.375em));
+    --_combobox-border-width: var(--combobox-border-width, var(--border, 1px));
+    --_combobox-border-color: var(--combobox-border-color, var(--color-edge, lightgray));
+    --_combobox-radius: var(--combobox-radius, var(--control-radius, 0.625em));
+    --_combobox-bg: var(--combobox-bg, var(--color-paper, whitesmoke));
+    --_combobox-fg: var(--combobox-fg, var(--color-ink, black));
+    --_combobox-focus-ring: var(--combobox-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_combobox-focus-offset: var(--combobox-focus-offset, 2px);
+    --_combobox-text-padding-inline: var(--combobox-text-padding-inline, var(--margin, 0.4375em));
+    --_combobox-placeholder-fg: var(--combobox-placeholder-fg, var(--color-muted, dimgray));
+    --_combobox-user-invalid-border-color: var(--combobox-user-invalid-border-color, var(--color-bad, crimson));
+    --_combobox-disabled-opacity: var(--combobox-disabled-opacity, 0.45);
+    --_combobox-list-offset: var(--combobox-list-offset, var(--margin, 0.4375em));
+    --_combobox-list-padding: var(--combobox-list-padding, var(--inset, 0.375em));
+    --_combobox-list-max-height: var(--combobox-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));
+    --_combobox-list-border-color: var(--combobox-list-border-color, var(--color-edge, lightgray));
+    --_combobox-list-radius: var(--combobox-list-radius, var(--control-radius, 0.625em));
+    --_combobox-list-bg: var(--combobox-list-bg, var(--color-paper, whitesmoke));
+    --_combobox-list-fg: var(--combobox-list-fg, var(--color-ink, black));
+  }
+  ui-combobox { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: var(--_combobox-padding-inline);
+    border: var(--_combobox-border-width) solid var(--_combobox-border-color); border-radius: var(--_combobox-radius); background: var(--_combobox-bg); color: var(--_combobox-fg); cursor: text; }
+  ui-combobox[hidden], ui-combobox > [hidden] { display: none !important; }
+  ui-combobox > [data-part="text"] { padding-inline: var(--_combobox-text-padding-inline); }
+  ui-combobox:state(empty) > [data-part="text"]::before { color: var(--_combobox-placeholder-fg); }
+  ui-combobox:focus-within { outline: var(--_combobox-focus-ring); outline-offset: var(--_combobox-focus-offset); }
+  ui-combobox:state(user-invalid) { border-color: var(--_combobox-user-invalid-border-color); }
+  ui-combobox:state(disabled) { opacity: var(--_combobox-disabled-opacity); cursor: default; }
+
+  /* The list: closed, and before the element has made it a popover, it is not drawn. No inset or margin is auto (popup.js). */
+  ui-combobox > [data-part="list"]:not(:popover-open) { display: none; }
+  ui-combobox > [data-part="list"] { box-sizing: border-box; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-block;
+    inset: 0; margin: 0; margin-top: var(--_combobox-list-offset); width: max-content; height: max-content; min-width: anchor-size(width); max-width: 100vw;
+    max-height: var(--_combobox-list-max-height); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_combobox-list-padding);
+    padding: var(--_combobox-list-padding); border: var(--_combobox-border-width) solid var(--_combobox-list-border-color); border-radius: var(--_combobox-list-radius);
+    background: var(--_combobox-list-bg); color: var(--_combobox-list-fg); cursor: default; -webkit-user-select: none; user-select: none; }
+}

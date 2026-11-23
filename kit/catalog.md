@@ -49,7 +49,7 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | `list` | author | option | many |  |
 |  |  | `value` | element |  |  |  |
 |  |  | `chevron` | element |  |  |  |
-| `ui-option` | option, part | (unmarked) | author | text, icon | many | ui-select > [data-part=list]; ui-listbox; under ui-select or ui-listbox |
+| `ui-option` | option, part | (unmarked) | author | text, icon | many | ui-select > [data-part=list]; ui-listbox; ui-combobox > [data-part=list]; under ui-select or ui-listbox or ui-combobox |
 | `ui-number` | form-control, control | (unmarked) | author | icon | optional, first |  |
 |  |  | `unit` | element | text | many |  |
 |  |  | `text` | element |  |  |  |
@@ -90,6 +90,9 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-tab` | option, control | (unmarked) | author | text, icon | many | ui-tabs > [data-part=list]; under ui-tabs |
 | `ui-tab-panel` | part | (unmarked) | author | anything |  | ui-tabs; under ui-tabs |
 | `ui-listbox` | form-control, control | (unmarked) | author | option, div | many |  |
+| `ui-combobox` | form-control, control | `list` | author | option, div | many |  |
+|  |  | `text` | element | nothing | many |  |
+| `ui-toggle-group` | group | (unmarked) | author | action | many |  |
 | `ui-tree` | control | (unmarked) | author | option | many |  |
 | `ui-tree-item` | option, control | `toggle` | element |  |  | ui-tree; under ui-tree |
 |  |  | (unmarked) | author | text, icon | many |  |
@@ -388,7 +391,8 @@ Inside:
 - unmarked, by author: The label: text, optionally with one leading ui-icon. A select shows this text in its box when the option is chosen; typeahead in either list matches it.
 - Sits only inside `ui-select > [data-part=list]`.
 - Sits only inside `ui-listbox`.
-- Sits under `ui-select` or `ui-listbox` (SelectContext).
+- Sits only inside `ui-combobox > [data-part=list]`.
+- Sits under `ui-select` or `ui-listbox` or `ui-combobox` (SelectContext).
 
 States: `selected` The list's value names it: in a select the first of two options with the same value, in a listbox both. Its text is weight 500; a select shows it in its box, a listbox gives the row its selected ground. (the list's value: in a select a pick, a write, or, with no value and no placeholder, being the first enabled option; in a listbox a key, a click, a write or the value attribute); `active` It is the option the list names as active, the one aria-activedescendant points at: in a select the row is tinted, in a listbox it is ringed. (in a select only while the list is open: opening starts on the chosen option, or on none, then the keys or a pointer moving over it; in a listbox only while it has focus: focus starts on the selected option, else the first, then the keys or a click); `disabled` Cannot be picked or made active; its text is muted. (the disabled attribute).
 
@@ -1339,6 +1343,82 @@ Options in groups:
 
 ```html
 <ui-listbox name="city" aria-label="City"><div role="group" aria-label="Europe"><ui-option value="ams">Amsterdam</ui-option><ui-option value="ber">Berlin</ui-option></div><div role="group" aria-label="Asia"><ui-option value="tyo">Tokyo</ui-option></div></ui-listbox>
+```
+
+### ui-combobox
+
+form-control, control; experimental. A text box with a list of suggestions: typing filters the ui-option rows the author wrote, which open under the box, and choosing one writes its value into the text. The value is the text, as in ui-input.
+
+Use: Free text with suggestions: a value the person may type or choose from a list that is too long to scan, filtered as they type.
+
+Load: `kit/components/text/text.css`, `kit/components/combobox/combobox.css`, then `kit/components/combobox/combobox.define.js`.
+
+Attributes:
+- `name` string, id. The key the text is submitted under.
+- `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
+- `required` boolean, state. Empty text is valueMissing.
+- `value` string, config. The value attribute: the text until value is written, and what a form reset returns to.
+- `readonly` boolean, state. Not editable: the list still opens and the keys move in it, and a choice only closes it. Still focusable and submitted.
+- `placeholder` string, content. Shown, muted, while the text is empty.
+- `maxlength` number, config, default `Infinity`. Typing and paste stop at it.
+- `minlength` number, config, default `0`. Too short only after the user has edited the text.
+
+Inside:
+- `data-part="list"`, by author: A div marked data-part="list" holding the ui-option elements, directly or in a div with role group. The element gives it role listbox, an id, the element's own name and popover="manual", and shows it under the box while open. It writes `hidden` on the options the filter leaves out and takes off only its own. Nothing is moved or copied.
+- `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role combobox with aria-autocomplete="list", aria-expanded, aria-controls and aria-activedescendant, the name and every aria attribute. Created at the end.
+- On each option inside: Hides the options the filter leaves out, marks as selected the options whose value is the text, and names the active option with aria-activedescendant and :state(active) while the list is open.
+
+Events: `beforechange` Before each new text, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition, Escape clearing a closed list), `item-press` (a click on an option, Enter on the active option) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the text stays; a refused choice leaves the list closed. A composition step cannot be cancelled. Never for a property write, a form reset or the list opening or closing. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` On each user edit, a choice, an Escape that clears, `setValue()` or `clear()`. `change` A choice of an option changed the text; or the user commits (blur, Enter on a closed list) after editing, as in ui-input.
+
+States: `disabled` Takes no input, never opens and is dimmed. (the disabled attribute, or a disabled fieldset above); `invalid` The text breaks a constraint (required, minlength, maxlength), or a script set a custom message. (set by the element from its value, or by a script's setCustomValidity()); `user-invalid` Invalid and the person has been told: its border takes the bad colour. (set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()); `empty` The text is empty: the placeholder shows. (set by the element from its value); `open` The list is showing under the box. (typing that leaves an option shown, Down, Up or Alt+Down, a press in the box, or the open property; closed by a choice, Escape, Alt+Up, a press outside, focus leaving, typing that leaves no option shown, or open = false).
+
+Accessibility: role combobox (on the text part, with aria-autocomplete="list", aria-expanded, aria-controls and aria-activedescendant); the list is a listbox named from the element's own name. A ui-field around it, a label element for its id, or aria-label on the element. Keys: Typing filters the options to those whose text starts with the text, opens the list on them and leaves no option active; Down and Up open the list on the first or the last shown option, then move the active option, wrapping; disabled options are skipped; Alt+Down opens the list with no option active; Alt+Up closes it; Enter chooses the active option: its value becomes the text and the list closes; Escape closes an open list and keeps the text; on a closed list it clears the text; Left, Right, Home and End move the caret and leave no option active. Pattern: [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
+Rule `needs-name`: A combobox needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element.
+
+Example:
+
+```html
+<ui-combobox name="city" aria-label="City" placeholder="Type a city" required><div data-part="list"><ui-option>Amsterdam</ui-option><ui-option>Berlin</ui-option><ui-option>Bern</ui-option><ui-option>Copenhagen</ui-option></div></ui-combobox>
+```
+
+Named by a ui-field, with a disabled option and options in groups:
+
+```html
+<ui-field label="Airport"><ui-combobox name="airport"><div data-part="list"><div role="group" aria-label="Netherlands"><ui-option>Amsterdam</ui-option><ui-option disabled>Eindhoven</ui-option></div><div role="group" aria-label="Germany"><ui-option>Berlin</ui-option></div></div></ui-combobox></ui-field>
+```
+
+### ui-toggle-group
+
+group; experimental. A set of toggle buttons: the ui-button elements the author writes inside it are pressed by value, one or many, and it is one tab stop with the arrow keys moving among them.
+
+Use: A choice of one or many among a few options that act at once, shown as buttons in a row: text alignment, a view mode, formatting.
+
+Load: `kit/components/toggle-group/toggle-group.css`, then `kit/components/toggle-group/toggle-group.define.js`.
+
+Attributes:
+- `value` string, config. The value attribute: the one value pressed until the first write, and again whenever the attribute changes. Without it nothing is pressed.
+- `multiple` boolean, config. Many buttons may be pressed: a press toggles one, and the change key is `values`.
+- `disabled` boolean, state. Every button in it is disabled: the group writes disabled on each that has none and takes off only its own.
+
+Inside:
+- unmarked, by author: ui-button elements, at any depth, each with a value attribute (else its text is its value) and text or an aria-label. The group writes aria-pressed on each; nothing is moved or copied.
+- On each action inside: Writes aria-pressed on every ui-button inside, writes their tabindex (one tab stop), and writes disabled on them while the group is disabled.
+
+Events: `beforechange` Before each new selection from a press or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`: key `value` (a string) in single mode, `values` (a frozen array, in button order) in multiple mode; reason `press` (a click, Enter or Space on a button) or `imperative` (`setValue()`, `setValues()`). Cancel it to refuse: the selection and aria-pressed stay. Never for a property write, the value attribute or buttons coming and going. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` A press or an action changed the selection. `change` A press or an action changed the selection.
+
+Accessibility: role group (on the element); each ui-button keeps role button and gets aria-pressed. aria-label on the element, or a ui-field around it. Keys: Right and Left move focus to the next and the previous button, wrapping; Home and End to the first and the last; disabled buttons are skipped; Space or Enter presses the focused button: in single mode it alone is pressed, and pressing it again releases it; in multiple mode it toggles. Pattern: [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/).
+Rule `needs-name`: A toggle group has no name of its own: give it aria-label, or put it in a ui-field with a label.
+
+Example:
+
+```html
+<ui-toggle-group aria-label="Align" value="l"><ui-button value="l">Left</ui-button><ui-button value="c">Center</ui-button><ui-button value="r">Right</ui-button></ui-toggle-group>
+```
+
+Many pressed, with icon buttons and a disabled one:
+
+```html
+<ui-toggle-group aria-label="Text style" multiple value="b"><ui-button value="b" aria-label="Bold"><ui-icon name="text-b"></ui-icon></ui-button><ui-button value="i" aria-label="Italic"><ui-icon name="text-italic"></ui-icon></ui-button><ui-button value="u" aria-label="Underline" disabled><ui-icon name="text-underline"></ui-icon></ui-button></ui-toggle-group>
 ```
 
 ### ui-tree
