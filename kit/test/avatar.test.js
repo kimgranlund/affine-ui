@@ -1,0 +1,114 @@
+// Tests of ui-avatar (kit/components/avatar), of the displays family (docs/loops/parity/plan.md, F6).
+// Every expected length is a probe of its token, not a literal. Images are data URIs: nothing goes to the network.
+import '../components/avatar/avatar.define.js';
+import { eq, test, mount, stage } from './harness.js';
+
+const GOOD = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='teal'/%3E%3C/svg%3E";
+const BAD = 'data:image/png;base64,AAAA';
+const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+const partOf = (el, name) => el.querySelector(`:scope > [data-part="${name}"]`);
+const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.width * 100) / 100, Math.round(r.height * 100) / 100]; };
+/** Waits for the image part's load or error, then for the element. */
+const arrived = async (el) => {
+  const img = partOf(el, 'image');
+  if (img && !img.complete) await new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); });
+  await new Promise((r) => setTimeout(r));
+  await el.settled;
+};
+/** What a person meets: the state, the image's box and the fallback's box. */
+const shown = (el) => [el.matches(':state(fallback)'), box(partOf(el, 'image') ?? el.ownerDocument.createElement('i')), box(partOf(el, 'fallback'))];
+const markup = (size, src) => `<ui-avatar ${size ? `size="${size}" ` : ''}aria-label="Kim Ba">${src ? `<img data-part="image" src="${src}" alt="">` : ''}<span data-part="fallback">KB</span></ui-avatar>`;
+
+await test('ui-avatar geometry at 10, 14 and 22px: md one control tall, sm one slot, a circle, the fallback centred in the body and label sizes', async () => {
+  for (const f of [10, 14, 22]) {
+    const wrap = await mount(`<div class="scope" style="font-size:${f}px">${markup('', '')}${markup('sm', '')}</div>`);
+    const [md, sm] = wrap.children;
+    const H = token(wrap, '--control-height'), S = token(wrap, '--nested-height');
+    near(md.getBoundingClientRect().width, H, `${f}px: md width`); near(md.getBoundingClientRect().height, H, `${f}px: md height`);
+    near(sm.getBoundingClientRect().width, S, `${f}px: sm width`); near(sm.getBoundingClientRect().height, S, `${f}px: sm height`);
+    eq([getComputedStyle(md).borderTopLeftRadius, getComputedStyle(sm).borderBottomRightRadius], ['50%', '50%'], `${f}px: a circle`);
+    near(parseFloat(getComputedStyle(partOf(md, 'fallback')).fontSize), token(wrap, '--text-body'), `${f}px: md fallback in the body size`);
+    near(parseFloat(getComputedStyle(partOf(sm, 'fallback')).fontSize), token(wrap, '--text-label'), `${f}px: sm fallback in the label size`);
+    for (const el of [md, sm]) {
+      const o = el.getBoundingClientRect(), t = partOf(el, 'fallback').getBoundingClientRect();
+      near(t.left - o.left, o.right - t.right, `${f}px: fallback centred across`);
+      near(t.top - o.top, o.bottom - t.bottom, `${f}px: fallback centred down`);
+    }
+  }
+});
+
+await test('ui-avatar: shows its image once loaded, and its fallback with no image or a broken one, at both sizes; it is an img named by aria-label', async () => {
+  for (const size of ['', 'sm']) {
+    const wrap = await mount(`<div class="scope" style="font-size:14px">${markup(size, '')}${markup(size, GOOD)}${markup(size, BAD)}</div>`);
+    const [none, good, bad] = wrap.children;
+    await arrived(good); await arrived(bad);
+    const side = token(wrap, size ? '--nested-height' : '--control-height');
+    eq(none.matches(':state(fallback)'), true, `${size || 'md'}: first, no image: the fallback state`);
+    eq([shown(none)[1], shown(none)[2][0] > 0], [[0, 0], true], `${size || 'md'}: no image, the fallback is drawn`);
+    const [state, img, fb] = shown(good);
+    eq([state, fb], [false, [0, 0]], `${size || 'md'}: a loaded image: no fallback state, the fallback not drawn`);
+    near(img[0], side, `${size || 'md'}: the image fills the box across`); near(img[1], side, `${size || 'md'}: and down`);
+    eq([shown(bad)[0], shown(bad)[1], shown(bad)[2][0] > 0], [true, [0, 0], true], `${size || 'md'}: a broken image: the fallback, the image not drawn`);
+    eq([good.internals.role, good.getAttribute('aria-label')], ['img', 'Kim Ba'], 'role img, named by aria-label');
+  }
+});
+
+await test('ui-avatar: the state follows the image: a src that fails turns the fallback on, one that loads turns it off', async () => {
+  const el = await mount(markup('', GOOD));
+  await arrived(el);
+  eq(el.matches(':state(fallback)'), false, 'first: loaded');
+  // The event is awaited, not `complete`: an engine may keep the old image complete until the new src fails.
+  // Firefox may still deliver the first src's load after the element connected, so each step waits for the event it expects.
+  const next = (src, type) => { const img = partOf(el, 'image'); const p = new Promise((r) => img.addEventListener(type, r, { once: true })); img.src = src; return p.then(() => el.settled); };
+  await next(BAD, 'error');
+  eq(el.matches(':state(fallback)'), true, 'a failing src: the fallback');
+  await next(GOOD, 'load');
+  eq(el.matches(':state(fallback)'), false, 'a src that loads: the image again');
+});
+
+await test('ui-avatar: an image that loaded before the element connected is drawn at once', async () => {
+  const holder = document.createElement('div');
+  holder.innerHTML = `<img data-part="image" src="${GOOD}" alt=""><span data-part="fallback">KB</span>`;
+  const img = holder.firstElementChild;
+  await new Promise((r) => { if (img.complete) r(); else img.addEventListener('load', r, { once: true }); });
+  const el = document.createElement('ui-avatar');
+  el.setAttribute('aria-label', 'Kim Ba');
+  el.append(...holder.childNodes);
+  eq([img.complete, img.naturalWidth > 0], [true, true], 'first: the image has loaded, and no load event will come again');
+  stage.replaceChildren(el);
+  await el.settled;
+  eq(el.matches(':state(fallback)'), false, 'connected: not the fallback, read from complete and naturalWidth');
+});
+
+await test('ui-avatar: hidden hides the element, and a hidden image part stays hidden while loaded', async () => {
+  const wrap = await mount(`<div>${markup('', GOOD)}</div>`);
+  const el = wrap.firstElementChild;
+  await arrived(el);
+  const img = partOf(el, 'image');
+  eq([box(el)[0] > 0, box(img)[0] > 0], [true, true], 'first: both drawn');
+  img.hidden = true;
+  eq(box(img), [0, 0], 'a hidden image part is not drawn, though the state shows images');
+  el.hidden = true;
+  eq(box(el), [0, 0], 'a hidden avatar is not drawn');
+});
+
+// The same avatar in a frame at 16px, with the token files and without: the fallbacks equal the tokens there.
+const abs = (path) => new URL(path, import.meta.url).href;
+const frameOf = async (tokens) => {
+  const links = [...(tokens ? ['geometry', 'color', 'motion'].map((n) => `../../tokens/tokens.${n}.css`).concat('../../tokens/reset.css') : []), '../components/avatar/avatar.css'].map((h) => `<link rel="stylesheet" href="${abs(h)}">`).join('');
+  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<script type="module" src="${abs('../components/avatar/avatar.define.js')}"></script><body style="margin:0;font-size:16px"><div class="scope" style="font-size:16px">${markup('', '')}${markup('sm', '')}</div>` });
+  f.style.cssText = 'width:400px;height:200px;border:0;display:block';
+  await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
+  const d = f.contentDocument, w = f.contentWindow;
+  await w.customElements.whenDefined('ui-avatar');
+  const out = [...d.querySelectorAll('ui-avatar')].map((el) => { const r = el.getBoundingClientRect(); const fb = el.querySelector('[data-part="fallback"]'); return [r.width, r.height, parseFloat(w.getComputedStyle(fb).fontSize)]; });
+  f.remove();
+  return out;
+};
+await test('ui-avatar: at 16px both sizes and their fallback text measure the same with the token files and without', async () => {
+  stage.replaceChildren();
+  const withTokens = await frameOf(true), without = await frameOf(false);
+  eq(withTokens, [[38, 38, 16], [24, 24, 14]], 'first: with the tokens, md 38 square in 16px text, sm 24 in 14px text');
+  eq(without, withTokens, 'without the tokens: the same, so no em fallback resolves over the fallback part\'s own font size');
+});

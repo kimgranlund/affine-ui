@@ -25,6 +25,8 @@ import popoverManifest from './popover/popover.manifest.ts';
 // menus: imports begin
 import menuManifest from './menu/menu.manifest.ts';
 import menuItemManifest from './menu-item/menu-item.manifest.ts';
+import contextMenuManifest from './context-menu/context-menu.manifest.ts';
+import menubarManifest from './menubar/menubar.manifest.ts';
 // menus: imports end
 
 // disclosure-views: imports begin
@@ -41,6 +43,9 @@ import treeItemManifest from './tree-item/tree-item.manifest.ts';
 // structures: imports end
 
 // displays: imports begin
+import avatarManifest from './avatar/avatar.manifest.ts';
+import progressManifest from './progress/progress.manifest.ts';
+import splitterManifest from './splitter/splitter.manifest.ts';
 // displays: imports end
 
 export const components = [
@@ -71,6 +76,8 @@ export const components = [
   // menus: begin
   menuManifest,
   menuItemManifest,
+  contextMenuManifest,
+  menubarManifest,
   // menus: end
 
   // disclosure-views: begin
@@ -87,6 +94,9 @@ export const components = [
   // structures: end
 
   // displays: begin
+  avatarManifest,
+  progressManifest,
+  splitterManifest,
   // displays: end
 
 ];

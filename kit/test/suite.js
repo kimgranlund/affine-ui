@@ -17,8 +17,9 @@ export const FILES = [
   'tree', 'tree-item',
   'popover',
   'disclosure',
-  'menu', 'menu-item',
+  'menu', 'menu-item', 'context-menu', 'menubar',
   'recipe-preview', 'block-index',
+  'avatar', 'progress', 'splitter',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));
