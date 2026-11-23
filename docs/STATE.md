@@ -44,7 +44,7 @@ Last updated 2026-11-23. Update this file at the end of a session: move finished
 - **`settled` and garbage collection outside Chromium.** The forced-GC probes ran in Chromium only, and are not in `check`: its GC line never reads `settled`.
 - **Bundlers other than esbuild** against the `exports` and `sideEffects` of `package.json`.
 - **The engine versions `Promise.withResolvers` needs** (Chrome 119, Firefox 121, Safari 17.4) are from memory. Every element's `settled` uses it.
-- **Icons from the CDN.** `check` answers icon requests itself. Whether a published artifact's page may fetch from jsDelivr is not known.
+- **Icons from the CDN.** `check` answers icon requests itself. A published artifact's frame does not let a page fetch from jsDelivr (seen on the demo, 2026-11-23): the demo, its shell page, the site and the jig register the icons they draw and load none (`docs/loops/demo-icons/result.md`). A page that relies on the kit's default source (D21) shows blank icons when published that way. An icon a script creates after load is not seen by the demo's blank-icon line.
 - **Colour contrast.** Machine-checked for the pairs the colour manifest lists; a pair the kit draws and the list lacks is unseen (some are under "Known gaps"). The demo's links read accent 11, which nothing measures.
 - **Tier multipliers** (Content ×1.5, Brand ×2) were judged on three small examples, not on real pages.
 - **The agent bridge on the demo** (`kit/test/agent-demo.test.js`): one modal dialog is read correctly; two not nested in each other are not ordered by top layer, and `subscribe` still reports changes on an unreachable control (`docs/loops/agent-demo/result.md`).
