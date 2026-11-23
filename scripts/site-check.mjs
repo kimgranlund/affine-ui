@@ -489,7 +489,7 @@ export const SPAN_TWIN = {
 };
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a recipe, a block, the shell, a token group and each story. */
 export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/recipes/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start'];
-export const GRID_WIDTHS = [380, 600, 768, 820, 1024, 1280, 1600, 2000];
+export const GRID_WIDTHS = [320, 380, 600, 768, 820, 1024, 1280, 1600, 2000];
 
 /** The page's twelve columns, computed from the live sheet and checked against what a person sees: in the page. For every route it returns `{ path, bad, n, parts }`: the places where something does not start or end where the grid says (tolerance 1/16px), how many elements it measured and in how many parts.
  *  It walks every text-bearing block of a part (labels, paragraphs, list items, code, every cell of a table, each figure's caption and exhibit), measures the left edge of the TEXT (a Range), and asserts the column line it expects: a label on line 1, a body block on line 3 beside the label or line 1 folded under it, a table's nth column on the line its span says in that layout (`twin`), a figure on its span's first line. A table is a column grid while its box (the body's columns) is at least its own min-inline-size and scrolls inside its body below that; the walk asserts which. */
@@ -520,6 +520,31 @@ export const gridWalk = async ({ paths, twin, heads }) => {
     else { const bcs = getComputedStyle(barEl); if (Math.abs(bar.left + parseFloat(bcs.paddingLeft) - (lines[0] + inset)) > TOL || Math.abs(bar.right - parseFloat(bcs.paddingRight) - (lines[cols] - inset)) > TOL) say(`the bar's items run ${bar.left + parseFloat(bcs.paddingLeft)}..${bar.right - parseFloat(bcs.paddingRight)}, not the first column line + ${inset} (${lines[0] + inset}) to the last column's end - ${inset} (${lines[cols] - inset})`); }
     const vw = document.documentElement.clientWidth, left = px('var(--site-left)'), right = px('var(--site-right)');
     if (Math.abs(lines[0] + inset - left) > TOL || Math.abs(lines[cols] - inset - (vw - right)) > TOL) say(`the sheet's text edges run ${lines[0] + inset}..${lines[cols] - inset}, the page padding gives ${left}..${vw - right}`);
+    { // the page's padding is the grid's two steps (tokens/grid): the slot from 72 text sizes up, the gutter (floored at half a slot) below it, equal on every side of main and read live, and no tier multiplies it
+      const mcs = getComputedStyle(document.querySelector('shell-app > main')), rootF = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const slot = px('var(--slot)'), compactWant = Math.max(px('var(--grid-gutter)'), slot / 2), want = vw < 72 * rootF ? compactWant : slot, step = vw < 72 * rootF ? 'compact' : 'regular';
+      const ins0 = px('var(--grid-inset)'), pads = [parseFloat(mcs.paddingLeft) + ins0, parseFloat(mcs.paddingRight) + ins0, parseFloat(mcs.paddingTop)];
+      if (pads.some((v) => Math.abs(v - want) > TOL)) say(`the page's padding (left, right, top) is ${pads.join(', ')}px, the ${step} step is ${want}px (the slot ${slot}px; the gutter ${px('var(--grid-gutter)')}px)`);
+      const hcs = getComputedStyle(document.querySelector('shell-app > header')); // one padding for the header and the main, the same properties: the bar and the sheet sit on one box model
+      if (hcs.paddingInlineStart !== mcs.paddingInlineStart || hcs.paddingInlineEnd !== mcs.paddingInlineEnd || Math.abs(parseFloat(mcs.paddingInlineStart) + ins0 - want) > TOL) say(`the header's inline padding is ${hcs.paddingInlineStart} / ${hcs.paddingInlineEnd}, the main's ${mcs.paddingInlineStart} / ${mcs.paddingInlineEnd}, the ${step} step less the inset is ${want - ins0}px`);
+      if (Math.abs(left - want) > TOL || Math.abs(right - want) > TOL) say(`--site-left and --site-right are ${left} and ${right}px, the ${step} step is ${want}px`);
+      const bi = document.querySelector('.site-bar > a'), bv = document.querySelector('.site-bar > .site-version'), bn = document.querySelector('.site-bar > block-nav-menu');
+      if (bi && Math.abs(bi.getBoundingClientRect().left - want) > TOL) say(`the bar's first item starts at ${bi.getBoundingClientRect().left}, the page padding is ${want}px: it does not share the sheet's text edge`);
+      if (step === 'compact' && bi && bv && bn) { // the wordmark and the version share a line, the tabs are one line below, scrolled inside themselves, and the page scrolls sideways at no width
+        const A = bi.getBoundingClientRect(), V = bv.getBoundingClientRect(), N = bn.getBoundingClientRect();
+        if (Math.abs(A.top - V.top) > A.height / 2 || V.right > vw - want + TOL) say(`the wordmark (${A.top}) and the version (${V.top}..${V.right}) are not on one line at the page's edge`);
+        if (N.top < A.bottom - 1 || N.height > 2 * px('var(--control-height)')) say(`the tabs are not one line under the wordmark (top ${N.top}, height ${N.height})`);
+        if (barEl.scrollWidth > barEl.clientWidth + 1 || document.documentElement.scrollWidth > vw) say(`something other than the tab row scrolls sideways: the bar ${barEl.scrollWidth}/${barEl.clientWidth}, the page ${document.documentElement.scrollWidth}/${vw}`);
+        const cur = bn.querySelector('a[aria-current="page"]');
+        if (cur) { const c = cur.getBoundingClientRect(); if (c.left < N.left - 1 || c.right > N.right + 1) say(`the current tab (${c.left}..${c.right}) is out of the tab row (${N.left}..${N.right})`); }
+      }
+      if (step === 'compact') { // a tier on the page's scope must not reach the edge
+        document.body.classList.add('tier-content'); await frame();
+        const t = getComputedStyle(document.querySelector('shell-app > main')), tw = Math.max(px('var(--grid-gutter)'), px('var(--slot)') / 2);
+        if (Math.abs(parseFloat(t.paddingLeft) + px('var(--grid-inset)') - tw) > TOL) say(`under a content tier the compact padding is ${t.paddingLeft} + the inset, not ${tw}px: a tier multiplies the page's edge`);
+        document.body.classList.remove('tier-content'); await frame();
+      }
+    }
     if (barEl) { const bcs = getComputedStyle(barEl), l = bar.left + parseFloat(bcs.backgroundPositionX), rr = l + bar.width - cut(bcs.backgroundSize); if (Math.abs(l - (lines[0] + inset)) > TOL || Math.abs(rr - (lines[cols] - inset)) > TOL) say(`the bar's rule runs ${l}..${rr}, not ${lines[0] + inset}..${lines[cols] - inset}`); }
     let n = 0, partsSeen = 0;
     const figmin = px('var(--shell-sidebar-width)');
@@ -700,8 +725,8 @@ export const fitWalk = async ({ paths }) => {
   return out;
 };
 
-/** The floating trigger rests clear of content (docs/loops/site-faults, item 5), in the page: for each of its eight places, scrolled to the top and to the bottom, the handle's box meets no table cell, specimen, code block, link or control of the sheet.
- *  The two centre places, top and bottom, float over what scrolls under them, so each is tried only at the end of the page it has room at (top at the top, bottom at the bottom): the page keeps a band there. Returns the sentences that are wrong. */
+/** The floating trigger rests clear of content (docs/loops/site-faults, item 5; L-003 changed it), in the page: for each place on the bottom edge scrolled to the bottom, and each on the top edge scrolled to the top, the handle's box meets no table cell, specimen, code block, link or control of the sheet.
+ *  The page's padding is the same on both sides (L-003): the trigger no longer has a strip beside the page, so a place on a side floats over what scrolls under it and is not tried; the page keeps room at the foot and the head of one control and a gutter. Returns the sentences that are wrong. */
 export const restWalk = async ({ path, places }) => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const trigger = document.querySelector('block-trigger');
@@ -714,7 +739,8 @@ export const restWalk = async ({ path, places }) => {
     trigger.place = place; // a script's write: nothing is stored, and site.js follows the attribute
     await frame(); await frame();
     for (const end of ['top', 'bottom']) {
-      if ((place === 'top' && end === 'bottom') || (place === 'bottom' && end === 'top')) continue;
+      // the page keeps room at the foot (a bottom place) or the head (a top place) only: a side place floats over what scrolls under it
+      if ((end === 'bottom') !== place.includes('bottom') || (end === 'top') !== place.includes('top')) continue;
       window.scrollTo(0, end === 'top' ? 0 : document.documentElement.scrollHeight);
       await frame(); await frame();
       const h = handle.getBoundingClientRect();
@@ -1198,7 +1224,7 @@ async function siteWiring({ open, base, name, check }) {
     check(!bad.length, `${name}: site: a code sample's Copy button puts the printed text on the clipboard and says Copied${name === 'chromium' ? ' (the system clipboard read back)' : ''}, says Copy failed where the clipboard is refused, and throws nothing`, `${bad.join(' | ')}. The button is made by code() in site/pages.mjs and wired by the click listener in site/site.js`);
   });
 
-  // m. the trigger rests clear of content in each of its eight places, at 380, 1280 and 2000px, at the top and the bottom of the page
+  // m. the trigger rests clear of content at 380, 1280 and 2000px, at the top and the bottom of the page
   await line('the trigger rests clear of content', async () => {
     const o = await fresh(); const bad = [];
     const PLACES = ['top-left', 'top', 'top-right', 'right', 'bottom-right', 'bottom', 'bottom-left', 'left'];
@@ -1207,6 +1233,6 @@ async function siteWiring({ open, base, name, check }) {
       for (const path of ['/components/button', '/tokens/control']) for (const m of await o.page.evaluate(restWalk, { path, places: PLACES })) bad.push(`${path} at ${width}px: ${m}`);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: at 380, 1280 and 2000px the floating trigger, in each of its eight places and at the top and the bottom of a component sheet and a token sheet, covers no table cell, specimen, code block, link or control (top and bottom centre only at the end of the page they have room at)`, `${bad.length} covered, first: ${bad.slice(0, 3).join(' | ')}. site/site.css reserves room from data-rest, which site/site.js writes from the trigger's place`);
+    check(!bad.length, `${name}: site: at 380, 1280 and 2000px the floating trigger, on the bottom edge at the foot of the page and on the top edge at its head, on a component sheet and a token sheet, covers no table cell, specimen, code block, link or control (a place on a side floats over the page)`, `${bad.length} covered, first: ${bad.slice(0, 3).join(' | ')}. site/site.css reserves room from data-rest, which site/site.js writes from the trigger's place`);
   });
 }

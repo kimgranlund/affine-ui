@@ -61,6 +61,9 @@ function current(path) {
   for (const a of document.querySelectorAll('block-nav-menu a[href]')) {
     if (a.getAttribute('href') === `#${section}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  // Compact, the tabs are one line that scrolls inside itself (site.css): the current one is brought into it, by the nav's own scroll, not the page's.
+  const nav = document.querySelector('block-nav-menu'), tab = nav?.querySelector('a[aria-current="page"]');
+  if (nav && tab) { const n = nav.getBoundingClientRect(), t = tab.getBoundingClientRect(); if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft += t.left - n.left - (n.width - t.width) / 2; }
 }
 
 function route(focus = true, first = false) {

@@ -34,22 +34,25 @@
   /* It scrolls inside itself; its padding, given back by the margin, keeps the focus ring of the search and the rows inside the scroll box, which would cut it. */
   dialog.site-everything > block-index { display: block; min-block-size: 0; overflow: auto; padding: var(--margin); margin: calc(-1 * var(--margin)); }
   /* The bar and its rule sit on the sheet's edges: the shell's header keeps no padding and no rule of its own, the bar has the page margin each side, pads its row by the grid inset, and has an ink rule between (its full width), as the sheet's parts have the line colour between theirs. */
-  /* Room for the floating trigger (kit/blocks/trigger): it rests one inset in from the edges, one control square, so where it rests the page keeps that and a gutter free, and it covers no content.
-     site.js writes data-rest on the root from the trigger's place: the sides it rests on ("left", "right", "top", "bottom"; a corner has two). A side it rests on takes the reserve where the page margin is less; the bar, the sheet and the grid overlay take the same, so they share their edges.
-     The centre places (top, bottom) cannot be cleared along the page: the content passes under them as it scrolls, so they have room only at the ends of the page: a band under the trigger above the bar, a band at the foot. */
-  html { --site-reserve: calc(var(--region-padding) + var(--control-height) + var(--grid-gutter)); --site-left: var(--page-margin); --site-right: var(--page-margin); }
-  html[data-rest~="left"] { --site-left: max(var(--page-margin), var(--site-reserve)); }
-  html[data-rest~="right"] { --site-right: max(var(--page-margin), var(--site-reserve)); }
-  shell-app > main { padding-left: var(--site-left); padding-right: var(--site-right); }
-  /* The page's text edge is the page margin (or the trigger's reserve), on each side: the columns reach one inset past it, so the first column's text and the rules start on it and the last column's end less its inset is on the other. --site-left and --site-right keep their meaning: where text starts and ends. */
+  /* The page's padding is the grid's two steps (tokens/grid), the same on all four sides of main: the slot where a sheet's label sits beside its body, one gutter below that. The switch is the sheet's fold: a container query at 72 text sizes (the sheet's own is on its part, sheet.css), on the page, whose em is the root's. No tier reaches it: both tokens are read on the body, which no tier scopes. The two queries differ by the page's own padding (6F - 34, 50px at 14px text): a sheet folds a little above where the page goes compact, and the limit is the sheet's (it follows only while the label's least width and span are at their defaults).
+     The rules sit on the body, not the root, since a container query styles what is inside the container. */
+  html { container: site-page / inline-size; }
+  body { --site-margin: var(--grid-margin-regular); --site-left: var(--site-margin); --site-right: var(--site-margin); }
+  @container site-page (width < 72em) { body { --site-margin: var(--grid-margin-compact); } }
+  /* The header and the main take one padding, once: the page's, on the inline sides. The header's block padding is zero, the one difference: its height is the shell's token (--shell-header-height) and the bar fills it; main's block padding is the page's. Inside either, the article and the bar are the content box, whose columns start one inset before the text edge. */
+  shell-app > :is(header, main) { padding-inline: calc(var(--site-margin) - var(--grid-inset)); }  /* the page padding less the inset: the twelve columns start one inset before the text edge, so the first column's text lands on the page padding, and no margin gives the inset back */
+  shell-app > header { padding-block: 0; }
+  shell-app > main { padding-block: var(--site-margin); }
+  /* The floating trigger (kit/blocks/trigger) adds nothing to the inline padding, so the page is symmetric: it floats over what is behind it while the page scrolls, and the page keeps room at the foot (or, where it rests on the top edge, at the head under the bar) of one control and a gutter, so scrolled to the end the last row clears it. site.js writes data-rest on the root from the trigger's place. */
+  html[data-rest~="bottom"] shell-app > main { padding-bottom: calc(var(--site-margin) + var(--control-height) + var(--grid-gutter)); }
+  html[data-rest~="top"] shell-app > main { padding-top: calc(var(--site-margin) + var(--control-height) + var(--grid-gutter)); }
+  /* The page's text edge is the page padding, on each side: the columns reach one inset past it, so the first column's text and the rules start on it and the last column's end less its inset is on the other. --site-left and --site-right keep their meaning: where text starts and ends. */
   /* The sheet's inset is the page's: a story is a scope of its own text size (a tier), where --grid-inset is another length, so the page hands the index and specimens recipes the page's inset, the table's least width and the figure's least width, resolved here, and their cells and figures pad to the columns' lines whatever scope they sit in. */
-  main#page > article { margin-inline: calc(-1 * var(--grid-inset)); --recipe-index-inset: var(--grid-inset); --recipe-specimens-inset: var(--grid-inset); --recipe-index-min-width: calc(2 * var(--shell-sidebar-width)); --recipe-specimens-figure-min: var(--shell-sidebar-width); }
+  main#page > article { --recipe-index-inset: var(--grid-inset); --recipe-specimens-inset: var(--grid-inset); --recipe-index-min-width: calc(2 * var(--shell-sidebar-width)); --recipe-specimens-figure-min: var(--shell-sidebar-width); }
   /* An exhibit is a scope of its own: what it holds (a nested sheet, a row of specimens) pads by its own inset, not the page's. */
   main#page [data-specimen] { --recipe-index-inset: initial; --recipe-specimens-inset: initial; --recipe-index-min-width: initial; --recipe-specimens-figure-min: initial; }
-  html[data-rest="bottom"] shell-app > main { padding-bottom: max(var(--page-margin), var(--site-reserve)); }
-  html[data-rest="top"] shell-app > header { padding-top: var(--site-reserve); }
-  shell-app > header { padding-inline: 0; border-block-end: 0; }
-  .site-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); padding-inline: var(--grid-inset); padding-block-end: var(--border); margin-left: calc(var(--site-left) - var(--grid-inset)); margin-right: calc(var(--site-right) - var(--grid-inset)); background: linear-gradient(var(--color-ink), var(--color-ink)) no-repeat var(--grid-inset) 100% / calc(100% - 2 * var(--grid-inset)) var(--border); overflow-wrap: anywhere; }
+  shell-app > header { border-block-end: 0; }
+  .site-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); padding-inline: var(--grid-inset); padding-block-end: var(--border); background: linear-gradient(var(--color-ink), var(--color-ink)) no-repeat var(--grid-inset) 100% / calc(100% - 2 * var(--grid-inset)) var(--border); overflow-wrap: anywhere; }
   /* The tabs are plain words between hairlines: no corner, no ground; the current one is underlined in ink. */
   .site-bar { --block-nav-menu-link-radius: 0px; --block-nav-menu-current-bg: transparent; --block-nav-menu-hover-bg: transparent; --block-nav-menu-gap: 0px; }
   .site-bar block-nav-menu li + li { border-inline-start: var(--border) solid var(--color-line); }
@@ -59,6 +62,12 @@
   .site-bar > :is(a, .site-version) { white-space: nowrap; }
   .site-bar > block-nav-menu { flex: 1 1 auto; min-width: 0; }
   .site-bar > .site-version { margin-inline-start: auto; color: var(--color-faint); font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
+  /* Compact: the wordmark and the version share the first line, the tabs are one line of their own below, scrolled inside themselves (no wrap, so no hairline at a line's end). The links' focus ring is inside their box (offset -2px), so the scroller's clip leaves it whole. */
+  @container site-page (width < 72em) {
+    .site-bar > block-nav-menu { order: 2; flex: 1 0 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .site-bar > block-nav-menu > :is(ul, ol) { flex-wrap: nowrap; inline-size: max-content; }
+    .site-bar > .site-version { order: 1; }
+  }
   /* The twelve columns, over the page when "Show grid" is on: the page margin each side, no gap, each column a share of what is left (tokens/grid), drawn as one hairline of the edge role at each of the thirteen column lines. */
   .site-grid { display: none; }
   html[data-grid] .site-grid { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: 0; padding-left: calc(var(--site-left) - var(--grid-inset)); padding-right: calc(var(--site-right) - var(--grid-inset)); pointer-events: none; }

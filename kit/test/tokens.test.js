@@ -101,6 +101,22 @@ await test('tokens: the grid gutter and the grid inset (half of it, M) are whole
   eq([at(10, '--grid-inset'), at(14, '--grid-inset'), at(22, '--grid-inset')], ['1px', '5px', '13px'], 'the inset is M: half a gutter, F - 9');
 });
 
+await test('tokens: the page padding steps: regular is the slot, compact the gutter floored at half a slot, and no tier multiplies either', async () => {
+  const at = (f, token, cls = 'scope') => {
+    const el = stage.appendChild(document.createElement('div'));
+    el.className = cls;
+    el.style.fontSize = f + 'px';
+    const i = el.appendChild(document.createElement('i'));
+    i.style.cssText = 'display:block;width:var(' + token + ')';
+    const w = getComputedStyle(i).width;
+    el.remove();
+    return w;
+  };
+  eq([10, 14, 22].map((f) => at(f, '--grid-margin-regular')), ['12px', '20px', '36px'], 'regular: S = 2F - 8');
+  eq([10, 14, 22].map((f) => at(f, '--grid-margin-compact')), ['6px', '10px', '26px'], 'compact: 2M, not under half a slot (6px at F = 10, where 2M is 2px)');
+  for (const tier of ['tier-content', 'tier-brand']) eq([at(14, '--grid-margin-regular', 'scope ' + tier), at(14, '--grid-margin-compact', 'scope ' + tier)], ['20px', '10px'], tier + ' leaves the page padding alone');
+});
+
 // A host may wrap a page in a document of its own whose reset paints the body (a published artifact's frame does: body { background: #fff; color: #000 }).
 // The page base must win on the body too, or the page shows the host's ground and text colour under the kit's dark surfaces.
 await test('tokens: the page base paints the body over a host reset that set its background and colour', async () => {

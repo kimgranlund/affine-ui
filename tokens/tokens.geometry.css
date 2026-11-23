@@ -199,7 +199,7 @@ ui-tier { display: block; }
   --shell-dock-width: calc(var(--shell-sidebar-width) + var(--shell-measure) + 2 * var(--page-margin));  /* the page width at which the sidebar docks beside the content */
 }
 
-/* Grid: The page's twelve columns: how many, the gutter (2M) and the inset a placed element pads itself by (M, half a gutter). The columns have no gap. A column's width is not here: it is a share of the width the page has.
+/* Grid: The page's twelve columns: how many, the gutter (2M), the inset a placed element pads itself by (M, half a gutter) and the page's edge padding in its two steps. The columns have no gap. A column's width is not here: it is a share of the width the page has.
    Source of truth for this group. Manifest: grid.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   --grid-columns: 12;
@@ -209,4 +209,6 @@ ui-tier { display: block; }
 :root, .scope, ui-tier {
   --grid-gutter: calc(var(--grid-gutter-factor) * var(--margin));
   --grid-inset: calc(var(--grid-gutter) / 2);  /* half a gutter, M: two neighbours' insets make one gutter */
+  --grid-margin-regular: var(--slot);  /* the page's edge padding where a sheet's label sits beside its body: S, no tier multiplies it (the user's word of 2026-11-23, "reduce page padding"; the amount is the orchestrator's) */
+  --grid-margin-compact: max(var(--grid-gutter), calc(var(--slot) / 2));  /* the edge padding below that width: one gutter, 2M, floored at half a slot so that at 10px text it is 6px, not the 2px of M's floor (a 2px focus ring and the trigger need room); no tier multiplies it */
 }

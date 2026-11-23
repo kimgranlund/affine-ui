@@ -1,5 +1,5 @@
 {
-  "next": 5,
+  "next": 11,
   "green": 0,
   "layers": [
     {
@@ -65,8 +65,16 @@
       "after": [
         "L-001"
       ],
-      "state": "queued",
-      "asked": "2026-11-23T17:46:05Z"
+      "state": "done",
+      "asked": "2026-11-23T17:46:05Z",
+      "base": "41d084a",
+      "started": "2026-11-23T19:04:33Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-23T19:21:54Z",
+      "checked": "static",
+      "commit": "1467b3f"
     },
     {
       "id": "L-004",
@@ -84,6 +92,105 @@
       ],
       "state": "queued",
       "asked": "2026-11-23T17:46:05Z"
+    },
+    {
+      "id": "L-005",
+      "slug": "no-negative-margins-in-the-page-recipes",
+      "title": "No negative margins in the page recipes",
+      "files": [
+        "kit/recipes",
+        "site",
+        "scripts/site-check.mjs",
+        "kit/test"
+      ],
+      "after": [
+        "L-003"
+      ],
+      "state": "dropped",
+      "asked": "2026-11-23T19:07:59Z",
+      "note": "widened to the whole kit by the user"
+    },
+    {
+      "id": "L-006",
+      "slug": "no-negative-margins-anywhere-in-the-kit",
+      "title": "No negative margins anywhere in the kit",
+      "files": [
+        "kit",
+        "tokens",
+        "site",
+        "demo",
+        "jig",
+        "scripts/site-check.mjs",
+        "scripts/check.mjs"
+      ],
+      "after": [
+        "L-003"
+      ],
+      "state": "queued",
+      "asked": "2026-11-23T19:08:56Z"
+    },
+    {
+      "id": "L-007",
+      "slug": "row-rules-one-step-up",
+      "title": "Row rules one step up",
+      "files": [
+        "kit/recipes",
+        "scripts/site-check.mjs",
+        "kit/test"
+      ],
+      "after": [
+        "L-003"
+      ],
+      "state": "queued",
+      "asked": "2026-11-23T19:11:38Z"
+    },
+    {
+      "id": "L-008",
+      "slug": "record-the-answers-of-2026-11-23",
+      "title": "Record the answers of 2026-11-23",
+      "files": [
+        "docs"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-11-23T19:11:39Z"
+    },
+    {
+      "id": "L-009",
+      "slug": "rename-recipe-to-pattern-a-prop-s-role-t",
+      "title": "Rename recipe to pattern, a prop's role to purpose",
+      "files": [
+        "kit",
+        "scripts",
+        "site",
+        "demo",
+        "jig",
+        "docs",
+        "tokens",
+        "package.json",
+        "CLAUDE.md",
+        ".claude"
+      ],
+      "after": [
+        "L-006"
+      ],
+      "state": "queued",
+      "asked": "2026-11-23T19:11:39Z"
+    },
+    {
+      "id": "L-010",
+      "slug": "the-top-bar-as-drawn-in-the-specimen",
+      "title": "The top bar as drawn in the specimen",
+      "files": [
+        "site",
+        "kit/blocks/nav-menu",
+        "scripts/site-check.mjs"
+      ],
+      "after": [
+        "L-003"
+      ],
+      "state": "queued",
+      "asked": "2026-11-23T19:17:28Z"
     }
   ]
 }
