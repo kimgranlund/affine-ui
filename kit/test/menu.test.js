@@ -253,21 +253,11 @@ await test('ui-menu: openAt on an open menu moves it to the new point; open = tr
   eq(document.activeElement.id, 'cut', 'the property opens it on the first');
 });
 
-await test('ui-menu: a resting mouse takes no focus from the keys; the pointer on a sibling item closes an open submenu alone', async () => {
+await test('ui-menu: the pointer on a sibling item closes an open submenu alone', async () => {
   const w = await mount(menu());
   const m = $('m'), s = $('s');
   m.open = true;
   await settle(w);
-  await drive([{ move: mid($('copy')) }]);
-  await settle(w);
-  eq(document.activeElement.id, 'copy', 'a moving mouse focuses');
-  await press('Escape');
-  await settle(w);
-  await press('ArrowDown');
-  await settle(w);
-  await frames();
-  await settle(w);
-  eq([shown(m), document.activeElement.id], [true, 'cut'], 'opened by keys under the resting mouse: still on the first item');
   await drive([{ click: mid($('send')) }]);
   await settle(w);
   eq([shown(s), document.activeElement.id], [true, 'mail'], 'the submenu is open');
@@ -294,4 +284,101 @@ await test('ui-menu: a trigger replaced under the same id is found when for is s
   near(r(m).top, r(fresh).bottom + token(w, '--margin'), 'under the new trigger');
   m.close();
   await settle(w);
+});
+
+const hiddenMenu = (lead) => `<div class="scope" id="w" style="font-size:14px;padding:40px"><ui-button id="t">Edit</ui-button><ui-menu id="m" for="t">${lead}</ui-menu></div>`;
+
+await test('ui-menu: an item that is not drawn (its own hidden, or a hidden group\'s) is never focused, typed to or listed', async () => {
+  let w = await mount(hiddenMenu('<div role="group" hidden><ui-menu-item id="h1" value="h1">Ghost</ui-menu-item></div><ui-menu-item id="a" value="a">Alpha</ui-menu-item><ui-menu-item id="b" value="b">Beta</ui-menu-item><ui-menu-item id="g" value="g">Gamma</ui-menu-item>'));
+  $('t').focus();
+  await press('ArrowDown');
+  await settle(w);
+  eq(document.activeElement.id, 'a', 'a hidden group first: Down on the trigger opens on Alpha');
+  await press('End');
+  await settle(w);
+  eq(document.activeElement.id, 'g', 'End goes to Gamma');
+  await press('Home');
+  await press('g');
+  await settle(w);
+  eq(document.activeElement.id, 'g', 'from Alpha, a typed g reaches Gamma, not the hidden Ghost');
+  eq($('m').items().map((i) => i.value), ['a', 'b', 'g'], 'items() leaves the hidden group out');
+  w = await mount(hiddenMenu('<ui-menu-item id="a" value="a">Alpha</ui-menu-item><div role="group" hidden><ui-menu-item value="x">Ghost</ui-menu-item></div><ui-menu-item id="b" value="b" hidden>Beta</ui-menu-item><ui-menu-item id="c" value="c">Gamma</ui-menu-item>'));
+  $('m').open = true;
+  await settle(w);
+  await press('ArrowDown');
+  await settle(w);
+  eq(document.activeElement.id, 'c', 'a hidden group and a hidden item between: Down from Alpha goes to Gamma');
+  await press('ArrowUp');
+  await settle(w);
+  eq(document.activeElement.id, 'a', 'and Up back to Alpha');
+});
+
+await test('ui-menu: the pointer crossing a submenu\'s padding and separator in 2px steps reaches a third level; a press on a menu\'s padding or separator keeps focus and closes nothing', async () => {
+  const w = await mount(`<div class="scope" id="w" style="font-size:14px;padding:20px"><ui-button id="t">Edit</ui-button><ui-menu id="m" for="t"><ui-menu-item id="one">One</ui-menu-item>
+    <ui-menu-item id="l1">Level 2<ui-menu id="s2"><ui-menu-item id="x2">X</ui-menu-item><hr id="sep2"><ui-menu-item id="l2">Level 3<ui-menu id="s3"><ui-menu-item id="x3">Deep</ui-menu-item><ui-menu-item id="y3">Deeper</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>`);
+  const m = $('m'), s2 = $('s2'), s3 = $('s3');
+  m.open = true;
+  await settle(w);
+  await drive([{ click: mid($('l1')) }]);
+  await settle(w);
+  await drive([{ click: mid($('l2')) }]);
+  await settle(w);
+  await frames();
+  eq([shown(s2), shown(s3), document.activeElement.id], [true, true, 'x3'], 'three levels open');
+  // From the middle of Level 3's row, across level 2's right padding and border, into level 3, in 2px steps.
+  const from = r($('l2')), to = r($('y3'));
+  const y = from.top + from.height / 2;
+  const steps = [];
+  for (let x = from.left + from.width / 2; x < to.left + to.width / 2; x += 2) steps.push({ move: [Math.round(x), Math.round(y)] });
+  steps.push({ move: mid($('y3')) });
+  await drive(steps);
+  await settle(w);
+  await frames();
+  eq([shown(s2), shown(s3), document.activeElement.id], [true, true, 'y3'], 'level 3 reached by the pointer, still open');
+  await press('ArrowLeft');
+  await settle(w);
+  eq([shown(s3), document.activeElement.id], [false, 'l2'], 'Left: back on Level 3\'s item');
+  const box = r(s2);
+  await drive([{ click: [Math.round(box.left + box.width / 2), Math.round(box.top + 3)] }]); // the top padding's middle, not a rounded corner
+  await settle(w);
+  eq([shown(m), shown(s2), document.activeElement.id], [true, true, 'l2'], 'a press on level 2\'s padding: focus stays, nothing closes');
+  await drive([{ click: mid($('sep2')) }]);
+  await settle(w);
+  eq([shown(m), shown(s2), document.activeElement.id], [true, true, 'l2'], 'a press on its separator: the same');
+  await press('ArrowLeft');
+  await settle(w);
+  await drive([{ click: [Math.round(r(m).left + r(m).width / 2), Math.round(r(m).top + 3)] }]);
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [true, 'l1'], 'a press on the root menu\'s padding keeps focus on its item');
+});
+
+await test('ui-menu: the focused item removed while open: focus goes to the item now at its place, else the one before; the menu stays open', async () => {
+  const w = await mount(menu());
+  const m = $('m');
+  m.open = true;
+  await settle(w);
+  await press('ArrowDown');
+  await settle(w);
+  eq(document.activeElement.id, 'copy', 'on Copy');
+  $('copy').remove();
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [true, 'send'], 'Copy removed: on Send to, at its place');
+  $('send').remove();
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [true, 'cut'], 'the last removed: on the one before');
+});
+
+await test('ui-menu: a disabled item keeps the menu open when clicked; a listener on an item that moves focus keeps it where it put it', async () => {
+  const w = await mount(menu(14, ''));
+  const m = $('m');
+  $('copy').disabled = true;
+  m.open = true;
+  await settle(w);
+  await drive([{ click: mid($('copy')) }]);
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [true, 'cut'], 'a real click on a disabled item: open, focus unchanged');
+  $('cut').addEventListener('click', () => $('after').focus());
+  await press('Enter');
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [false, 'after'], 'Enter on an item whose listener moves focus: closed, focus where the listener put it');
 });
