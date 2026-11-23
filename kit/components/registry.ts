@@ -18,6 +18,24 @@ import cardManifest from './card/card.manifest.ts';
 import joinManifest from './join/join.manifest.ts';
 import tierManifest from './tier/tier.manifest.ts';
 
+// overlays: imports begin
+// overlays: imports end
+
+// menus: imports begin
+// menus: imports end
+
+// disclosure-views: imports begin
+// disclosure-views: imports end
+
+// lists-pickers: imports begin
+// lists-pickers: imports end
+
+// structures: imports begin
+// structures: imports end
+
+// displays: imports begin
+// displays: imports end
+
 export const components = [
   iconManifest,
   buttonManifest,
@@ -37,6 +55,26 @@ export const components = [
   cardManifest,
   joinManifest,
   tierManifest,
+
+  // One section per lane of the parity goal (docs/loops/parity/plan.md): a lane writes only between its own two lines, so lanes never touch.
+  // overlays: begin
+  // overlays: end
+
+  // menus: begin
+  // menus: end
+
+  // disclosure-views: begin
+  // disclosure-views: end
+
+  // lists-pickers: begin
+  // lists-pickers: end
+
+  // structures: begin
+  // structures: end
+
+  // displays: begin
+  // displays: end
+
 ];
 
 export default components;

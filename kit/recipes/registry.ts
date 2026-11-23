@@ -2,8 +2,28 @@
 import type { RecipeManifest } from '../manifest.ts';
 import dialog from './dialog/dialog.manifest.ts';
 
+// recipes-pages: imports begin
+// recipes-pages: imports end
+
+// recipes-rest: imports begin
+// recipes-rest: imports end
+
+// overlays: imports begin
+// overlays: imports end
+
 export const recipes: RecipeManifest[] = [
   dialog,
+
+  // One section per lane of the parity goal (docs/loops/parity/plan.md): a lane writes only between its own two lines, so lanes never touch.
+  // recipes-pages: begin
+  // recipes-pages: end
+
+  // recipes-rest: begin
+  // recipes-rest: end
+
+  // overlays: begin
+  // overlays: end
+
 ];
 
 export default recipes;
