@@ -33,7 +33,8 @@ const log = (where, row) => { const f = join(where, 'docs/loops', slug, 'log.md'
 if (cmd === 'now') { console.log(now()); process.exit(0); }
 if (cmd === 'land') {
   ensureNext();
-  if (git(['status', '--porcelain']).stdout.trim()) die('main has uncommitted changes (another session\'s, or yours): land when it is clean. The queue goes on in loop/next meanwhile');
+  // Untracked files on main are left alone: a fast-forward refuses by itself if it would overwrite one.
+  if (git(['status', '--porcelain', '--untracked-files=no']).stdout.trim()) die('main has uncommitted changes to tracked files (another session\'s, or yours): land when it is clean. The queue goes on in loop/next meanwhile');
   if (git(['status', '--porcelain'], next).stdout.split('\n').some((l) => l && !l.endsWith('node_modules'))) die('loop/next has uncommitted changes');
   if (git(['merge-base', '--is-ancestor', 'main', 'loop/next']).status) { const m = git(['merge', '--no-ff', 'main', '-m', 'Merge main into loop/next\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>'], next); if (m.status) die(`main and loop/next conflict: resolve in ${next}, commit, and land again.\n${m.stdout}`); const s0 = run('npm', ['run', 'check:static'], next, true); if (s0.status) die('after taking main in, the static check is red in loop/next: run the full check there'); }
   const undo = git(['rev-parse', '--short', 'main']).stdout.trim();
