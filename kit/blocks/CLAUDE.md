@@ -17,7 +17,7 @@ registry.ts                         every block
 - Read `<id>/<id>.manifest.ts`: `regions` (the `data-part` children you write, and which are required), `uses`, `private`, `props`, `example`.
 - Import `kit/blocks/<id>/<id>.define.js` only: it defines every component the block uses and its private components.
 - Link the CSS of each component in `uses.components` and each recipe in `uses.recipes`, then each private component's CSS, then `<id>/<id>.css`. `check` fails a page under `demo/` that misses one or links the block's own first.
-- Never import from `<id>/components/`: it is private. `check` fails a page under `demo`, `jig` or `kit/test` that does, by a script file, a module script or an `src`.
+- Never import from `<id>/components/`: it is private. `check` fails a page under `demo`, `jig` or `kit/test` that does, by a script file, a module or classic script, or an `src`.
 
 ## Author a block
 
@@ -29,4 +29,4 @@ registry.ts                         every block
 6. A private component is tagged `block-<id>-<c>`, with properties `--block-<id>-<c>-<role>`. Its define file imports `define` from `../../../../core/element.js`. Its class follows a component's rules: no `var(--`, no `px` above 2. A second user means promoting it to `kit/components`.
 7. Test it in `kit/test/block-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only block-<id>` runs that file, its props line and its headless line, and those of its private components.
 
-`check` prints one line per block for the manifest, class, define file and stylesheet, one for `uses`, and one per private component.
+`check` prints one line per block for the manifest, class, define file and stylesheet, one for `uses`, one for the tags its class writes, and one per private component.
