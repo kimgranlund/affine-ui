@@ -1185,7 +1185,7 @@ Inside:
 - unmarked, by author: The member ui-disclosure elements, each with its summary (inside a heading, for the outline) and its panel. Only direct children are members: a disclosure inside a member's panel is that member's content.
 - On each group inside: Unless multiple, closes every other member when one opens, by removing its open attribute, which fires nothing on the members it closes; at connect, when multiple turns off and when members are added, the first open member stays open..
 
-Accessibility: role none. None of its own: each member is a group named by its summary.
+Accessibility: role none. None of its own: each member is a group named by its summary. Keys: Enter and Space on a member's summary open it and close the member that was open. Pattern: [Accordion](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/).
 
 Example:
 
@@ -1293,7 +1293,7 @@ Inside:
 
 States: `shown` Its tab is selected and it is drawn; every other panel is hidden. (the tabs element's selected tab).
 
-Accessibility: role tabpanel (on the element). Its tab, through aria-labelledby, which the tabs element writes.
+Accessibility: role tabpanel (on the element). Its tab, through aria-labelledby, which the tabs element writes. Pattern: [Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/).
 
 Example:
 

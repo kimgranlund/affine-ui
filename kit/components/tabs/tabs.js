@@ -10,7 +10,9 @@
  *
  * Parts, all the author's: a [data-part=list] child, which gets role="tablist" (unless it has a role) and the element's name,
  * holding the ui-tab elements; then the ui-tab-panel elements, direct children. A panel belongs to the tab with its `value`.
- * Tabs and panels of a ui-tabs nested in a panel are never this one's.
+ * Tabs and panels of a ui-tabs nested in a panel are never this one's. The list may arrive after connect or be replaced: it takes
+ * the role and the name then, and a replaced one gives them back. A tab's and a panel's `value` and `disabled` are read from their
+ * attributes, which a property write reflects, so a member the page has not defined yet counts and its upgrade changes nothing.
  * A tab is drawn when neither it nor anything between it and the list is `hidden`. Only drawn tabs are focused, selected or
  * reached by a key; a disabled tab (or every tab, while the element is disabled) is skipped and never selected.
  *
@@ -52,6 +54,12 @@ const attr = (el, name, value) => {
   if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
 };
 
+/** A tab's or panel's value, read from the attribute: a member the page has not defined yet has no property, and a property write reflects. @param {Element} el */
+const valueOf = (el) => el.getAttribute('value') ?? '';
+
+/** Whether a tab carries `disabled`, from the attribute, for the same reason. @param {Element} el */
+const disabledOf = (el) => el.hasAttribute('disabled');
+
 /** A tab's label: its text. @param {Element} tab */
 const labelOf = (tab) => (tab.textContent ?? '').trim();
 
@@ -88,7 +96,7 @@ export class UITabs extends UIElement {
   }
 
   /** @param {any} tab */
-  #off(tab) { return !!tab.disabled || !!(/** @type {any} */ (this)).disabled; }
+  #off(tab) { return disabledOf(tab) || !!(/** @type {any} */ (this)).disabled; }
 
   /** The panels of this element, direct children. @returns {HTMLElement[]} */
   #panels() { this.#tick.value; return /** @type {HTMLElement[]} */ ([...this.querySelectorAll(':scope > ui-tab-panel')]); }
@@ -96,83 +104,96 @@ export class UITabs extends UIElement {
   /** The selected tab, by the rule in the header. Reads signals, so an effect or computed that calls it follows it. @returns {HTMLElement | null} */
   #selected() {
     const raw = this.prop('value').value;
-    const on = this.#drawn().filter((t) => !(/** @type {any} */ (t)).disabled);
-    return on.find((t) => /** @type {any} */ (t).value === raw) ?? on[0] ?? null;
+    const on = this.#drawn().filter((t) => !disabledOf(t));
+    return on.find((t) => valueOf(t) === raw) ?? on[0] ?? null;
   }
 
   /** The selected tab's value, or what was written when no tab is selected. */
-  get value() { const s = this.#selected(); return s ? /** @type {any} */ (s).value : this.prop('value').value; }
+  get value() { const s = this.#selected(); return s ? valueOf(s) : this.prop('value').value; }
   set value(value) { this._write('value', value); }
 
   /** The tabs, for an agent: [{ value, label, disabled }], drawn ones only. */
   items() {
-    return this.#drawn().map((t) => ({ value: /** @type {any} */ (t).value, label: labelOf(t), ...(/** @type {any} */ (t).disabled ? { disabled: true } : {}) }));
+    return this.#drawn().map((t) => ({ value: valueOf(t), label: labelOf(t), ...(disabledOf(t) ? { disabled: true } : {}) }));
   }
 
   /** An action: selects the drawn, enabled tab with this value, reason `imperative`. @param {string} value @returns {boolean} True if the value changed. */
   select(value) {
-    if (/** @type {any} */ (this).disabled || !this.#drawn().some((t) => /** @type {any} */ (t).value === String(value) && !this.#off(t))) return false;
+    if (/** @type {any} */ (this).disabled || !this.#drawn().some((t) => valueOf(t) === String(value) && !this.#off(t))) return false;
     return this.proposeChange('value', String(value), { reason: 'imperative' });
   }
 
   /** An action: selects the drawn, enabled tab whose value, or else whose label, is this. @param {string} valueOrLabel @returns {boolean} True if the value changed. */
   setValue(valueOrLabel) {
     const text = String(valueOrLabel), on = this.#drawn().filter((t) => !this.#off(t));
-    const hit = on.find((t) => /** @type {any} */ (t).value === text) ?? on.find((t) => labelOf(t) === text);
-    return hit ? this.select(/** @type {any} */ (hit).value) : false;
+    const hit = on.find((t) => valueOf(t) === text) ?? on.find((t) => labelOf(t) === text);
+    return hit ? this.select(valueOf(hit)) : false;
   }
 
   connected() {
     const self = /** @type {any} */ (this);
-    const list = this.list;
+
+    // The list is the tablist, named as the element is: aria-labelledby or aria-label copied, unless the author named the list.
+    // The list may arrive after connect, or be replaced: the observer below runs `claim` at each change, which takes a list
+    // that has none of ours and gives back what it wrote on the one it had.
+    /** @type {{ list: HTMLElement, role: boolean, name: boolean } | null} */
+    let mine = null;
+    const copy = () => {
+      if (!mine?.name) return;
+      attr(mine.list, 'aria-labelledby', this.getAttribute('aria-labelledby'));
+      attr(mine.list, 'aria-label', this.getAttribute('aria-labelledby') ? null : this.getAttribute('aria-label'));
+    };
+    const release = () => {
+      if (!mine) return;
+      if (mine.role) mine.list.removeAttribute('role');
+      if (mine.name) { mine.list.removeAttribute('aria-label'); mine.list.removeAttribute('aria-labelledby'); }
+      mine = null;
+    };
+    const claim = () => {
+      const list = this.list;
+      if (mine && mine.list === list) return;
+      release();
+      if (!list) return;
+      const role = !list.hasAttribute('role');
+      if (role) list.setAttribute('role', 'tablist');
+      mine = { list, role, name: !list.hasAttribute('aria-label') && !list.hasAttribute('aria-labelledby') };
+      copy();
+    };
+
     this.use((/** @type {HTMLElement} */ root) => {
-      const observer = new MutationObserver(() => { this.#tick.value++; });
+      const observer = new MutationObserver(() => { this.#tick.value++; claim(); });
       observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'value', 'disabled', 'data-part'] });
-      return () => observer.disconnect();
+      const named = new MutationObserver(copy);
+      named.observe(root, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
+      claim();
+      return () => { observer.disconnect(); named.disconnect(); release(); };
     });
     const selected = this.computed(() => this.#selected());
     const shown = this.computed(() => {
       const s = selected.value;
-      return s ? this.#panels().find((p) => /** @type {any} */ (p).value === /** @type {any} */ (s).value) ?? null : null;
+      return s ? this.#panels().find((p) => valueOf(p) === valueOf(s)) ?? null : null;
     });
     this.provide(TabsContext, { selected, shown, disabled: this.computed(() => !!self.disabled) });
     this.effect(() => { this.state('disabled', !!self.disabled); });
-    if (!list) return;
-
-    // The list is the tablist, named as the element is: aria-labelledby or aria-label copied, unless the author named the list.
-    if (!list.hasAttribute('role')) list.setAttribute('role', 'tablist');
-    const named = list.hasAttribute('aria-label') || list.hasAttribute('aria-labelledby');
-    if (!named) {
-      const copy = () => {
-        attr(list, 'aria-labelledby', this.getAttribute('aria-labelledby'));
-        attr(list, 'aria-label', this.getAttribute('aria-labelledby') ? null : this.getAttribute('aria-label'));
-      };
-      copy();
-      this.use(() => {
-        const o = new MutationObserver(copy);
-        o.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
-        return () => { o.disconnect(); list.removeAttribute('aria-label'); list.removeAttribute('aria-labelledby'); };
-      });
-    }
 
     // Each tab controls its panel, and each panel is labelled by its tab: ids are made where there are none.
     this.effect(() => {
       const panels = this.#panels();
       for (const t of this.#all()) {
-        const p = panels.find((x) => /** @type {any} */ (x).value === /** @type {any} */ (t).value) ?? null;
+        const p = panels.find((x) => valueOf(x) === valueOf(t)) ?? null;
         if (p && !t.id) t.id = `ui-tab-${++made}`;
         if (p && !p.id) p.id = `ui-tab-panel-${++made}`;
         attr(t, 'aria-controls', p ? p.id : null);
       }
       for (const p of panels) {
-        const t = this.#all().find((x) => /** @type {any} */ (x).value === /** @type {any} */ (p).value) ?? null;
+        const t = this.#all().find((x) => valueOf(x) === valueOf(p)) ?? null;
         if (t && !t.id) t.id = `ui-tab-${++made}`;
         attr(p, 'aria-labelledby', t ? t.id : null);
       }
     });
 
     // Every way the selected tab changes shows it inside the list.
-    this.effect(() => { const s = selected.value; if (s) reveal(list, s); });
+    this.effect(() => { const s = selected.value; const list = this.list; if (s && list) reveal(list, s); });
 
     this.use(roving, {
       items: () => this.#drawn(),
@@ -180,7 +201,7 @@ export class UITabs extends UIElement {
       disabled: (/** @type {HTMLElement} */ t) => this.#off(t),
       active: { get: () => selected.value },
       onMove: (/** @type {HTMLElement} */ t, /** @type {KeyboardEvent} */ event) => {
-        this.proposeChange('value', /** @type {any} */ (t).value, { reason: 'list-navigation', event });
+        this.proposeChange('value', valueOf(t), { reason: 'list-navigation', event });
       },
     });
 
@@ -200,7 +221,7 @@ export class UITabs extends UIElement {
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       const t = tabOf(event);
       if (!t || this.#off(t)) return;
-      this.proposeChange('value', /** @type {any} */ (t).value, { reason: 'item-press', event });
+      this.proposeChange('value', valueOf(t), { reason: 'item-press', event });
     });
   }
 }

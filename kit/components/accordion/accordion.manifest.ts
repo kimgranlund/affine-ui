@@ -3,6 +3,8 @@ import { defineComponent } from '../../manifest.ts';
 const member = (title: string, text: string, open = false) => `<ui-disclosure${open ? ' open' : ''}><h3><span data-part="summary">${title}</span></h3><div data-part="panel"><p>${text}</p></div></ui-disclosure>`;
 const example = `<ui-accordion>${member('Shipping', 'Orders leave the warehouse within two days.', true)}${member('Returns', 'Return any item within thirty days.')}${member('Warranty', 'Two years on every part.')}</ui-accordion>`;
 
+const first = 'ui-disclosure:nth-child(1) [data-part="summary"]', second = 'ui-disclosure:nth-child(2) [data-part="summary"]';
+
 /** <ui-accordion>. Authoring and consuming rules: ../../CLAUDE.md */
 export default defineComponent({
   id: "accordion",
@@ -34,7 +36,13 @@ export default defineComponent({
   a11y: {
     role: null,
     name: "None of its own: each member is a group named by its summary.",
-    keys: [],
+    keys: ["Enter and Space on a member's summary open it and close the member that was open"],
+    pattern: { name: "Accordion", url: "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/" },
+    tabStops: 3,
+    keymap: [
+      { says: "Enter and Space on a member's summary open it and close the member that was open", start: second, keys: ["Enter"], expect: { attrs: { [second]: { "aria-expanded": "true" }, [first]: { "aria-expanded": "false" } }, changes: 1 } },
+      { says: "Enter and Space on a member's summary open it and close the member that was open", start: second, keys: ["Space"], expect: { attrs: { [second]: { "aria-expanded": "true" }, [first]: { "aria-expanded": "false" } }, changes: 1 } },
+    ],
   },
   example,
   examples: [
@@ -48,6 +56,7 @@ export default defineComponent({
     "Each member keeps its own keys, events and change path (ui-disclosure's manifest): its beforechange, input and change bubble through the accordion; read event.target. The accordion fires none of its own.",
     "A member opened through its change path closes the others after its beforechange is approved and before its input reaches the accordion or the member; a refused one closes nothing.",
     "A member opened by a property write or its attribute closes the others when the accordion's settled resolves.",
+    "The accordion has no key of its own: the keymap rows are the members' Enter and Space (ui-disclosure's), run in an accordion to prove the other member closes. It takes no focus itself, so Tab stops are the summaries (three in the example).",
     "The APG pattern's optional Down, Up, Home and End between summaries are not built: Tab moves between them.",
   ],
 });

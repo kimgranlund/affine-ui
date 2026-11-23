@@ -3483,7 +3483,14 @@
       "a11y": {
         "role": null,
         "name": "None of its own: each member is a group named by its summary.",
-        "keys": []
+        "keys": [
+          "Enter and Space on a member's summary open it and close the member that was open"
+        ],
+        "pattern": {
+          "name": "Accordion",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/"
+        },
+        "tabStops": 3
       },
       "rules": [],
       "examples": [
@@ -3765,7 +3772,12 @@
       "a11y": {
         "role": "tabpanel (on the element)",
         "name": "Its tab, through aria-labelledby, which the tabs element writes.",
-        "keys": []
+        "keys": [],
+        "pattern": {
+          "name": "Tabs",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+        },
+        "tabStops": 2
       },
       "rules": [],
       "examples": [

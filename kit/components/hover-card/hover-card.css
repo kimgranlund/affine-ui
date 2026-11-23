@@ -1,8 +1,7 @@
 /* <ui-hover-card>: a card of more about its trigger (a person, a link, a row), in the top layer, anchored to the trigger by CSS (kit/core/popup.js states what this file must carry).
    Source of this component's look. Contract: hover-card.manifest.ts. A page links this file; see kit/CLAUDE.md.
-   A sibling of ui-popover (its token block, look, closed rule and placement rules), with ui-tooltip's hover bridge: a transparent ring one
-   offset wide around it (::before), on every side, so it holds when it flips. The ring needs overflow visible, so the card does not scroll:
-   unlike the popover it has no height cap. */
+   A sibling of ui-popover (its token block, look, caps, closed rule and placement rules). Its hover bridge is in hover-card.js, from the
+   pointer's place: no box covers what is inside, which the pointer presses. */
 
 @layer kit {
   /* tokens */
@@ -15,16 +14,15 @@
     --_hover-card-fg: var(--hover-card-fg, var(--color-ink, black));
     --_hover-card-offset: var(--hover-card-offset, var(--margin, 0.4375em));
     --_hover-card-max-width: var(--hover-card-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
+    --_hover-card-max-height: var(--hover-card-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
   }
   /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
   ui-hover-card:not(:popover-open), ui-hover-card[hidden] { display: none !important; }
   /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). */
   ui-hover-card { box-sizing: border-box; display: block; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-block;
-    inset: 0; margin: 0; margin-top: var(--_hover-card-offset); width: max-content; height: max-content; max-width: var(--_hover-card-max-width); overflow: visible;
+    inset: 0; margin: 0; margin-top: var(--_hover-card-offset); width: max-content; height: max-content; max-width: var(--_hover-card-max-width); max-height: var(--_hover-card-max-height); overflow: auto;
     padding: var(--_hover-card-padding); border: var(--_hover-card-border-width) solid var(--_hover-card-border-color);
     border-radius: var(--_hover-card-radius); background: var(--_hover-card-bg); color: var(--_hover-card-fg); }
-  /* The bridge: one offset beyond the border on every side, hit as the card, drawn as nothing. */
-  ui-hover-card::before { content: ""; position: absolute; inset: calc(-1 * (var(--_hover-card-offset) + var(--_hover-card-border-width))); }
   ui-hover-card[side="above"] { position-area: top span-right; margin-top: 0; margin-bottom: var(--_hover-card-offset); }
   /* start and end are left and right: position-area takes physical keywords only at the floor, so right to left is not mirrored. */
   ui-hover-card[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-right: var(--_hover-card-offset); }
