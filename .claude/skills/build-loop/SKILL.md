@@ -32,7 +32,7 @@ Pick the agent by the work: a `builder` for a pattern or a mechanical lane; for 
 2. When a lane reports, `node scripts/loop.mjs gate <slug> "<message>"`: build, full check, and a commit only if it is green (exit 0, no `skip`, the same passes in Firefox and WebKit, one more in Chromium). A red gate goes back to the lane's agent with the lines.
 3. Fold the result file into `docs/STATE.md` and the registries in the lane, gate again if you changed more than docs, then `node scripts/loop.mjs finish <slug>`: it merges with the undo point, rebuilds and removes the lane. Merge at the user's word; a standing word for the session counts. Never push.
 4. Look, for what a page shows: the demo and the jig in the browser pane, both colour schemes, the console. Say it is one Chromium engine and your own eye.
-5. The next lane in the queue merges `main` first and gates on the merged tree.
+5. A lane behind the queue takes `loop/next` in with `node scripts/loop.mjs sync <slug>`, then gates on the merged tree: `finish` refuses a lane that does not hold the current `loop/next`, or whose tip is not its last green gate.
 
 ## Review, by risk, never waited on
 
