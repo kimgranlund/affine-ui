@@ -1,0 +1,33 @@
+/* <dialog class="drawer">: the drawer recipe. A dialog on the inline-end edge of the viewport, the full height of it, as wide as its content (its width is not chosen; it stops --page-margin short of the other edge).
+   Padded --dialog-padding from each outer edge (the start border included), its children --surface-padding apart, square, with a border on its inline-start edge only. Opened by openDialog (kit/core/dialog.js), as a dialog is.
+   Source of this recipe's look. Contract: drawer.manifest.ts. A page links this file after the CSS of the components inside it; see kit/recipes/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  dialog.drawer {
+    --_recipe-drawer-padding: var(--recipe-drawer-padding, var(--dialog-padding, 2.375em));
+    --_recipe-drawer-padding-start: var(--recipe-drawer-padding-start, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
+    --_recipe-drawer-gap: var(--recipe-drawer-gap, var(--surface-padding, 1.5em));
+    --_recipe-drawer-border-width: var(--recipe-drawer-border-width, var(--border, 1px));
+    --_recipe-drawer-border-color: var(--recipe-drawer-border-color, var(--color-edge, lightgray));
+    --_recipe-drawer-bg: var(--recipe-drawer-bg, var(--color-bench, white));
+    --_recipe-drawer-fg: var(--recipe-drawer-fg, var(--color-ink, black));
+    --_recipe-drawer-heading-font-size: var(--recipe-drawer-heading-font-size, var(--text-title, 1.125em));
+    --_recipe-drawer-heading-line-height: var(--recipe-drawer-heading-line-height, var(--line-title, calc(26em / 18)));
+    --_recipe-drawer-heading-font-weight: var(--recipe-drawer-heading-font-weight, 600);
+    --_recipe-drawer-description-fg: var(--recipe-drawer-description-fg, var(--color-muted, dimgray));
+    --_recipe-drawer-actions-gap: var(--recipe-drawer-actions-gap, var(--row-gap, 0.875em));
+    --_recipe-drawer-inset: var(--recipe-drawer-inset, var(--page-margin, 2.375em));
+  }
+  dialog.drawer { box-sizing: border-box; position: fixed; inset-block: 0; inset-inline: auto 0; width: max-content; height: auto; min-width: 0; margin: 0; overflow: auto;
+    max-width: calc(100% - var(--_recipe-drawer-inset)); max-height: none; padding: var(--_recipe-drawer-padding); padding-inline-start: var(--_recipe-drawer-padding-start);
+    border: 0; border-inline-start: var(--_recipe-drawer-border-width) solid var(--_recipe-drawer-border-color); border-radius: 0;
+    background: var(--_recipe-drawer-bg); color: var(--_recipe-drawer-fg); }
+  dialog.drawer[open] { display: flex; flex-direction: column; gap: var(--_recipe-drawer-gap); }
+  dialog.drawer[hidden], dialog.drawer > [hidden] { display: none !important; }
+  dialog.drawer > * { margin-block: 0; }
+  dialog.drawer > [data-part="heading"] { display: block; margin: 0; font-size: var(--_recipe-drawer-heading-font-size); line-height: var(--_recipe-drawer-heading-line-height); font-weight: var(--_recipe-drawer-heading-font-weight); }
+  dialog.drawer > [data-part="description"] { margin: 0; color: var(--_recipe-drawer-description-fg); }
+  dialog.drawer > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: calc(-1 * var(--_recipe-drawer-gap)); }
+  dialog.drawer > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: var(--_recipe-drawer-actions-gap); }
+}

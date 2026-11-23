@@ -6,6 +6,14 @@ import dialog from './dialog/dialog.manifest.ts';
 // recipes-pages: imports end
 
 // recipes-rest: imports begin
+import skeleton from './skeleton/skeleton.manifest.ts';
+import alert from './alert/alert.manifest.ts';
+import breadcrumb from './breadcrumb/breadcrumb.manifest.ts';
+import pagination from './pagination/pagination.manifest.ts';
+import item from './item/item.manifest.ts';
+import empty from './empty/empty.manifest.ts';
+import form from './form/form.manifest.ts';
+import drawer from './drawer/drawer.manifest.ts';
 // recipes-rest: imports end
 
 // overlays: imports begin
@@ -19,6 +27,14 @@ export const recipes: RecipeManifest[] = [
   // recipes-pages: end
 
   // recipes-rest: begin
+  skeleton,
+  alert,
+  breadcrumb,
+  pagination,
+  item,
+  empty,
+  form,
+  drawer,
   // recipes-rest: end
 
   // overlays: begin
