@@ -7,6 +7,8 @@ export const FILES = [
   'field-group', 'button', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
   'recipe-dialog', 'shell-app', 'block-jig',
   'change', 'beforechange', 'agent', 'agent-demo',
+  'recipe-table', 'recipe-badge', 'recipe-kbd', 'recipe-separator',
+  'popup-anchor',
   'roving', 'typeahead',
 ];
 const only = new URLSearchParams(location.search).get('only');
