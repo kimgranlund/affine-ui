@@ -2,7 +2,7 @@
    A part folds to label-above-body when it is no wider than the fold (label column + gutter + measure) with no media query: the label's flex basis is
    clamp(label, (fold - 100% + 1px) * 99999, 100%), so it is the label column when the part is at least 1px wider than the fold and the whole line when it is not.
    The label takes the text size of its part (--recipe-sheet-label-font-size), so an em fallback resolves the same on the part, the label and the body whatever element the label is (an h2's own size would scale it).
-   The body is at most one measure and scrolls sideways inside itself; it bleeds out by one part padding above and below and one gutter at its start, and pads itself by the same, so the scroll box does not clip a focus ring (its end side does not bleed: the sheet's edge is there). Source of this recipe's look. Contract: sheet.manifest.ts.
+   The body is at most one measure (a part marked data-wide: the rest of the sheet) and scrolls sideways inside itself; it bleeds out by one part padding above and below and one gutter at its start, and pads itself by the same, so the scroll box does not clip a focus ring (its end side does not bleed: the sheet's edge is there). Source of this recipe's look. Contract: sheet.manifest.ts.
    A page links this file after the CSS of the components inside it; see kit/recipes/CLAUDE.md. */
 
 @layer kit {
@@ -28,5 +28,7 @@
   article.sheet > [data-part="part"] > [data-part="body"] { box-sizing: border-box; min-width: 0; margin: 0; flex: 1 1 calc(var(--_recipe-sheet-measure) + var(--_recipe-sheet-gutter)); max-width: calc(var(--_recipe-sheet-measure) + var(--_recipe-sheet-gutter)); overflow-x: auto;
     margin-block: calc(-1 * var(--_recipe-sheet-part-padding)); padding-block: var(--_recipe-sheet-part-padding);
     margin-inline-start: calc(-1 * var(--_recipe-sheet-gutter)); padding-inline-start: var(--_recipe-sheet-gutter); }
+  /* A wide part (a table of many columns) keeps the label column and the fold, and its body runs to the sheet's end instead of stopping at one measure. */
+  article.sheet > [data-part="part"][data-wide] > [data-part="body"] { max-width: none; }
   article.sheet[hidden], article.sheet [data-part][hidden] { display: none; }
 }

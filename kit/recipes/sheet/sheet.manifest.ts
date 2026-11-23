@@ -12,7 +12,7 @@ export default defineRecipe({
   children: [
     { part: "head", by: "author", what: "Optional, first: the sheet's title and a lede. Full width, padded above and below. Mark a line of lede text inside it data-part=\"summary\" for the muted colour." },
     { part: "summary", by: "author", what: "Inside the head: a line of lede text, in the muted colour. A summary in a body is not coloured." },
-    { part: "part", by: "author", what: "Many, direct children of the sheet. Each holds a label and a body, in that order." },
+    { part: "part", by: "author", what: "Many, direct children of the sheet. Each holds a label and a body, in that order. Mark one data-wide when its body is a table of many columns: the label column and the fold stay, and the body runs to the end of the sheet instead of stopping at one measure." },
     { part: "label", by: "author", what: "Inside a part, first: the part's name. One label column wide beside the body, the whole line above it." },
     { part: "body", by: "author", what: "Inside a part, after the label: the content. At most one measure wide; what is wider (a table, a code sample) scrolls sideways inside it." },
   ],
@@ -38,5 +38,6 @@ export default defineRecipe({
     "A hidden sheet, part, label or body takes no space.",
     "The body bleeds out by one part padding above and below and one gutter at its start, and pads itself by the same, so it scrolls without cutting a focus ring; its box is that much larger than its content, and its end side does not bleed.",
     "The sheet sets no width and no inline padding: the page or the shell gives it its width and its margin.",
+    "Prose stays in one measure; a part marked data-wide (an index of many columns) uses the whole sheet beside its label, and still scrolls inside its body when the table is wider than that.",
   ],
 });
