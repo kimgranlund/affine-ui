@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, recipes, blocks, shells, privateComponents, elementsFrom, recipeItemsFrom } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
-import { kindsOf, catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart } from './lib.mjs';
+import { kindsOf, catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, onTheTable } from './lib.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 
 const fails = [];
@@ -1036,13 +1036,15 @@ function schemaProblems(m, ctx) {
   }
   return p;
 }
-/** Each example and each fix passes the validator; each counter-example fails with exactly its rule. */
+/** Each example and each fix passes the validator and draws no `accepts` advice (a manifest's own markup holds only what it accepts); each counter-example fails with exactly its rule. */
 function exampleProblems(m, cat) {
   const p = [];
   const say = (r) => r.errors.map((e) => `${e.id} (${e.at}: ${e.message})`).join('; ');
+  const unaccepted = (r) => r.advice.filter((a) => a.id === 'accepts').map((a) => `${a.at}: ${a.message}`).join('; ');
   for (const [title, markup] of [['example', m.example], ...(m.examples ?? []).map((e) => [`example "${e.title}"`, e.markup])]) {
     const r = validate(markup, cat, { fragment: true });
     if (r.errors.length) p.push(`its ${title} fails: ${say(r)}`);
+    if (unaccepted(r)) p.push(`its ${title} holds what its parts do not accept (accepts advice): ${unaccepted(r)}`);
   }
   for (const x of m.counterExamples ?? []) {
     const r = validate(x.markup, cat);
@@ -1050,6 +1052,7 @@ function exampleProblems(m, cat) {
     if (ids.length !== 1 || ids[0] !== x.breaks) p.push(`counter-example "${x.title}" fails with ${ids.join(', ') || 'nothing'}, not ${x.breaks} alone${r.errors.length ? `: ${say(r)}` : ''}`);
     const f = validate(x.fix, cat);
     if (f.errors.length) p.push(`the fix of counter-example "${x.title}" fails: ${say(f)}`);
+    if (unaccepted(f)) p.push(`the fix of counter-example "${x.title}" holds what its parts do not accept (accepts advice): ${unaccepted(f)}`);
   }
   return p;
 }
@@ -1098,12 +1101,14 @@ const fixtureComponents = [
   fx('input', ['form-control', 'control'], { base: 'UITextElement', props: [str('name', 'id'), str('placeholder'), { name: 'maxlength', type: 'number', default: -1, role: 'config' }, bool('disabled')], children: [part('', 'author', ['icon', 'text', 'action', 'form-control']), part('text', 'element', [])], rules: ['needs-name', 'nests-small-controls'] }),
   fx('select', ['form-control', 'control'], { base: 'UIFormElement', provides: ['SelectContext'], props: [str('name', 'id'), str('placeholder')], children: [part('', 'author', ['icon'], { count: 'optional', order: 'first' }), part('list', 'author', ['option']), part('value', 'element'), part('chevron', 'element')], rules: ['needs-name'] }),
   fx('option', ['option', 'part'], { consumes: ['SelectContext'], within: ['ui-select > [data-part=list]'], props: [str('value', 'id'), bool('disabled')], children: [part('', 'author', ['text', 'icon'])], rules: ['needs-text'] }),
-  { ...fx('card', ['surface'], { props: [str('heading')], children: [part('heading', 'element', ['text']), part('description', 'author', ['text']), part('', 'author'), part('actions', 'author', ['action'])] }),
+  { ...fx('card', ['surface'], { props: [str('heading')], children: [part('heading', 'element', ['text']), part('description', 'author', ['text']), part('', 'author'), part('actions', 'author', ['action', 'a'])] }),
     counterExamples: [{ title: 'An input among the actions', markup: '<ui-card heading="x"><div data-part="actions"><ui-input aria-label="E"></ui-input></div></ui-card>', breaks: 'accepts', fix: '<ui-card heading="x"><ui-input aria-label="E"></ui-input><div data-part="actions"><ui-button>Go</ui-button></div></ui-card>' }] },
   fx('join', ['group'], { children: [part('', 'author', ['form-control'])], rules: ['join-needs-joinable'] }),
   fx('radio-group', ['group', 'form-control'], { base: 'UIFormElement', provides: ['RadioContext'], props: [str('name', 'id'), str('value', 'state')], children: [part('', 'author', ['option', 'group'])], rules: ['needs-name'] }),
   fx('radio', ['option', 'control'], { consumes: ['RadioContext'], props: [{ ...str('value', 'id'), required: true }, bool('disabled')], children: [part('mark', 'element'), part('', 'author', ['text', 'icon'])], rules: ['needs-text'] }),
   fx('beta', ['surface'], { status: 'experimental' }),
+  fx('checkbox', ['form-control', 'control'], { base: 'UIToggleElement', props: [str('name', 'id'), bool('disabled')], children: [part('mark', 'element'), part('', 'author', ['text', 'icon'])], rules: ['needs-text'] }),
+  fx('pair', ['surface'], { children: [part('', 'author', ['action'], { count: 'one', order: 'last' }), part('body', 'author', ['text'])] }), // fixture only: count one, order last
 ];
 const fixtureCss = { button: 'ui-button { border-radius: VAR( --radius-start, 1px); }', input: 'ui-input { border-radius: var(--radius-start, 1px) var(--radius-end); }', select: '/* var(--radius-start) */ ui-select { color: red; }' };
 const fixtureCatalog = (comps = fixtureComponents) => catalogFrom({ components: comps, choices: kitChoices, kinds: KINDS, version: '0.0.0', css: (m) => fixtureCss[m.id] ?? '' });
@@ -1117,6 +1122,10 @@ const PARSER_FORMS = [
   ['> inside quotes', '<ui-button aria-label="a > b">x</ui-button>', [['ui-button', [['aria-label', 'a > b']], ['x']]]],
   ['a <p> closed by a <div>', '<ui-card><p data-part="description">a<div>b</div></ui-card>', [['ui-card', [], [['p', [['data-part', 'description']], ['a']], ['div', [], ['b']]]]]],
   ['a duplicate attribute', '<ui-button variant="quiet" variant="primary">x</ui-button>', [['ui-button', [['variant', 'quiet']], ['x']]]],
+  ['an svg of the author\'s own, self-closed and camel-cased', '<ui-icon><svg viewBox="0 0 256 256"><path d="M0 0h256v256z"/><linearGradient id="g"></linearGradient></svg></ui-icon>', [['ui-icon', [], [['svg', [['viewBox', '0 0 256 256']], [['path', [['d', 'M0 0h256v256z']], []], ['linearGradient', [['id', 'g']], []]]]]]]],
+  ['li, dt, dd and option with their end tags left out', '<ul><li>a<li>b</ul><dl><dt>x<dd>y</dl><select><option>a<option>b</select>', [['ul', [], [['li', [], ['a']], ['li', [], ['b']]]], ['dl', [], [['dt', [], ['x']], ['dd', [], ['y']]]], ['select', [], [['option', [], ['a']], ['option', [], ['b']]]]]],
+  ['a <p> left open at its parent\'s end', '<ui-card><ul><li>a</ul><p>text</ui-card>', [['ui-card', [], [['ul', [], [['li', [], ['a']]]], ['p', [], ['text']]]]]],
+  ['a table, its tbody left out', '<table><tr><td>a<td>b</table>', [['table', [], [['tbody', [], [['tr', [], [['td', [], ['a']], ['td', [], ['b']]]]]]]]]],
 ];
 {
   const cat = fixtureCatalog();
@@ -1167,6 +1176,45 @@ const PARSER_FORMS = [
     ['experimental', '<ui-beta></ui-beta>', D, [], ['experimental']],
     ...PARSER_FORMS.filter(([w]) => !/duplicate|closed by/.test(w)).map(([w, markup]) => [`parser: ${w}`, markup, D, []]),
     ['parser: an upper-case enum is still checked', '<UI-BUTTON VARIANT="big">Save</UI-BUTTON>', D, ['enum-value']], ['parser: an unquoted enum is still checked', '<ui-button variant=big>Save</ui-button>', D, ['enum-value']],
+    // the parser: what the browser accepts is no error; a <p> left open is advice until something lands inside it by mistake
+    ['parse: a <p> left open at its parent\'s end is advice', '<ui-card><p>text</ui-card>', D, [], { exact: ['parse'] }],
+    ['parse: content after an end tag the browser ignored', '<ui-card><p>text</ui-card><ui-button>Go</ui-button>', D, ['parse']],
+    ['parse: an end tag ignored because a <div> is open', '<ui-button><div>x</ui-button>', D, ['parse']],
+    ['parse: an HTML tag inside an svg ends it', '<ui-icon><svg><p>x</p></svg></ui-icon>', D, ['parse']],
+    ['parse: a table is no error, a cell outside one is advice', '<ui-card><table><thead><tr><th>h<tbody><tr><td>a</table></ui-card><td>x</td>', D, [], ['parse']],
+    // the review of 2026-11-23: the kit's own markup
+    ['nests-small-controls: an icon is no control', '<ui-input aria-label="E"><ui-icon name="x"></ui-icon></ui-input>', D, []],
+    ['field-needs-label: a field with no control, a row of actions', '<ui-field><div class="bar"><ui-button type="submit">Save</ui-button></div></ui-field>', D, []],
+    ['needs-text: a checkbox named by aria-label', '<ui-checkbox aria-label="Exact"></ui-checkbox>', D, []], ['needs-text: a checkbox with neither', '<ui-checkbox></ui-checkbox>', D, ['needs-text']],
+    ['needs-text: an option is its text alone', '<ui-select aria-label="R"><div data-part="list"><ui-option value="a" aria-label="A"></ui-option></div></ui-select>', D, ['needs-text']],
+    ['needs-text: a radio is its text alone', '<ui-radio-group name="p" aria-label="P"><ui-radio value="a" aria-label="A"></ui-radio></ui-radio-group>', D, ['needs-text']],
+    ['needs-text: in a fragment too', '<ui-option value="eu"> </ui-option>', F, ['needs-text']],
+    ['unknown-attribute: what a text control mirrors', '<ui-input aria-label="x" inputmode="numeric" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="true"></ui-input>', D, []],
+    ['unknown-attribute: HTML globals, and form on a form control', '<ui-button form="f" popovertarget="m" translate="no" accesskey="s" draggable="false" popover part="p">Go</ui-button>', D, []],
+    ['unknown-attribute: form on what is no form control', '<ui-card form="f"></ui-card>', D, ['unknown-attribute']],
+    ['accepts: a button in a button through a span', '<ui-button><span><ui-button>in</ui-button></span>out</ui-button>', D, ['accepts']],
+    ['accepts: a link in a button through a span', '<ui-button><span><a href="/x">in</a></span>out</ui-button>', D, ['accepts']],
+    ['nests-small-controls: through a span', '<ui-input aria-label="q"><span><ui-button>Go</ui-button></span></ui-input>', D, ['nests-small-controls']],
+    ['icon-only-needs-name: through a span', '<ui-button><span><ui-icon name="trash"></ui-icon></span></ui-button>', D, ['icon-only-needs-name']],
+    ['nested-interactive: a ui-button in a native a', '<a href="/x"><ui-button>in</ui-button></a>', D, ['nested-interactive']],
+    ['nested-interactive: a ui-button in a native button, through a span', '<button><span><ui-button>in</ui-button></span></button>', D, ['nested-interactive']],
+    ['nested-interactive: green, a label holds its control', '<label>Name <ui-input name="n"></ui-input></label>', D, []],
+    ['accepts: a link among a card\'s actions', '<ui-card><div data-part="actions"><a href="/x">More</a><ui-button>Go</ui-button></div></ui-card>', D, []],
+    // each line below holds a branch the cases above leave free
+    ['count: none of one', '<ui-pair></ui-pair>', D, ['count']], ['count: two of one', '<ui-pair><ui-button>a</ui-button><ui-button>b</ui-button></ui-pair>', D, ['count']],
+    ['order: last, green', '<ui-pair><span data-part="body">x</span><ui-button>a</ui-button></ui-pair>', D, [], { exact: [] }], ['order: last', '<ui-pair><ui-button>a</ui-button><span data-part="body">x</span></ui-pair>', D, [], ['order']],
+    ['created-part: a created element that is no part', '<ui-card heading="x"><span data-created>x</span></ui-card>', U, ['created-part']],
+    ['accepts: text in a part that accepts text is no advice', '<ui-card heading="x"><span data-part="description">Some <b>bold</b> text</span></ui-card>', D, [], { exact: [] }],
+    ['needs-name: green by aria-labelledby', '<ui-input aria-labelledby="l"></ui-input>', D, []],
+    ['needs-name: a field names its first control only', '<ui-field label="x"><ui-input name="a"></ui-input><ui-input name="b"></ui-input></ui-field>', D, ['field-one-control', 'needs-name']],
+    ['field-one-control: a hidden input and a button are no control', '<ui-field label="x"><input type="hidden" name="t"><ui-input name="a"></ui-input><ui-button>Go</ui-button></ui-field>', D, []],
+    ['native-control: not reported beside accepts', '<ui-button><input>x</ui-button>', D, ['accepts']],
+    ['native-control: in a group that is a form control', '<ui-radio-group name="p" aria-label="P"><span><input></span></ui-radio-group>', D, ['native-control']],
+    ['within: a part of that name under another tag', '<ui-card><div data-part="list"><ui-option value="a">A</ui-option></div></ui-card>', D, ['unknown-part', 'within']],
+    ['accepts: a native a is interactive', '<ui-button><a href="/x">x</a></ui-button>', D, ['accepts']],
+    ['accepts: kind option is interactive', '<ui-button><ui-option value="a">A</ui-option></ui-button>', F, ['accepts']],
+    ['number-value: empty', '<ui-input maxlength="" aria-label="N"></ui-input>', D, ['number-value']],
+    ['accepts: no part "" on the schema accepts nothing unmarked', '<ui-beta><ui-button>x</ui-button></ui-beta>', D, ['accepts']],
   ];
   const faults = [];
   for (const [what, markup, mode, want, wantAdvice = []] of cases) {
@@ -1174,6 +1222,7 @@ const PARSER_FORMS = [
     try { r = validate(markup, cat, mode); } catch (e) { faults.push(`${what}: threw ${line1(e)}`); continue; }
     const ids = [...new Set(r.errors.map((e) => e.id))].sort();
     if (JSON.stringify(ids) !== JSON.stringify([...want].sort())) faults.push(`${what}: expected errors [${want.join(', ')}], got [${ids.join(', ')}]${r.errors.length ? ` (${r.errors.map((e) => e.message).join(' | ')})` : ''}`);
+    if (!Array.isArray(wantAdvice)) { if (JSON.stringify(r.advice.map((x) => x.id)) !== JSON.stringify(wantAdvice.exact)) faults.push(`${what}: expected advice exactly [${wantAdvice.exact.join(', ')}], got [${r.advice.map((x) => `${x.id}: ${x.message}`).join(' | ')}]`); continue; }
     for (const a of wantAdvice) if (!r.advice.some((x) => x.id === a)) faults.push(`${what}: expected advice ${a}, got [${r.advice.map((x) => x.id).join(', ')}]`);
   }
   {
@@ -1183,11 +1232,51 @@ const PARSER_FORMS = [
     for (const [markup, owner] of [['<ui-input aria-label="Q"><ui-button>Go</ui-button></ui-input>', 'ui-input'], ['<ui-join><ui-select aria-label="R"><div data-part="list"><ui-option>A</ui-option></div></ui-select></ui-join>', 'ui-join']]) { const e = validate(markup, cat).errors[0]; if (e?.tag !== owner) faults.push(`${e?.id}: owned by ${e?.tag}, expected ${owner}`); }
   }
   for (const [what, markup, want] of PARSER_FORMS) { const got = markupTree(parseMarkup(markup).nodes); if (JSON.stringify(got) !== JSON.stringify(want)) faults.push(`parser, ${what}: ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`); }
+  {
+    // A manifest's own markup holds only what its parts accept: a button whose accepts lost `icon` fails on its example's icon, which is advice and no error.
+    const narrow = fixtureCatalog(fixtureComponents.map((m) => (m.id === 'button' ? { ...m, children: [part('', 'author', ['text']), part('submit', 'element')] } : m)));
+    const button = { ...fixtureComponents.find((m) => m.id === 'button'), example: '<ui-button><ui-icon name="x"></ui-icon>Save</ui-button>' };
+    if (!exampleProblems(button, narrow).some((x) => x.includes('accepts advice'))) faults.push('a manifest example that draws accepts advice passes its examples line');
+    if (exampleProblems(button, cat).length) faults.push(`a manifest example that draws no advice fails its examples line: ${exampleProblems(button, cat).join('; ')}`);
+    const withFix = { ...button, counterExamples: [{ title: 'x', markup: '<ui-button colour="red">x</ui-button>', breaks: 'unknown-attribute', fix: '<ui-button><div>x</div></ui-button>' }] };
+    if (!exampleProblems(withFix, cat).some((x) => x.includes('accepts advice'))) faults.push('a counter-example fix that draws accepts advice passes its examples line');
+  }
   const j = cat.components.filter((c) => c.joinable).map((c) => c.tag).join(', ');
   if (j !== 'ui-button, ui-input') faults.push(`joinable: ${j}, expected ui-button, ui-input (VAR( in upper case counts, a commented-out read does not)`);
   const need = cat.components.find((c) => c.tag === 'ui-option').needs;
   if (JSON.stringify(need) !== JSON.stringify([{ context: 'SelectContext', from: ['ui-select'] }])) faults.push(`needs of ui-option: ${JSON.stringify(need)}`);
   check(!faults.length, 'schema: the validator catches each fault in its fixtures', faults.join('; '));
+}
+{
+  // The kit's own markup through the validator on the catalog as it will be: a manifest not on the schema yet takes its row of THE TABLE (onTheTable, scripts/lib.mjs); once all are on it, this is the real catalog.
+  // The validator does not look inside a block or shell tag, so each one's content is validated again as a fragment. A page with no kit element inspected fails, so the line cannot pass by reading nothing.
+  const cat = onTheTable(kitCatalog);
+  const left = kitCatalog.components.filter((c) => c.legacy).length;
+  const RAWTEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes']);
+  const VOIDS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+  const esc = (t) => t.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+  const serial = (nodes, parent) => nodes.map((n) => (n.type === 'text' ? (RAWTEXT.has(parent) ? n.text : esc(n.text)) : n.type === 'comment' ? `<!--${n.text}-->`
+    : `<${n.tag}${n.attrs.map((a) => ` ${a.name}="${a.value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"`).join('')}>${VOIDS.has(n.tag) ? '' : `${serial(n.children, n.tag)}</${n.tag}>`}`)).join('');
+  const faults = [], seen = new Map();
+  const run = (where, page, markup, mode) => {
+    const r = validate(markup, cat, mode);
+    for (const e of r.errors) faults.push(`${where}: ${e.id} ${e.at}: ${e.message}`);
+    const walk = (nodes) => { for (const n of nodes) if (n.type === 'element') { if (/^(block|shell)-/.test(n.tag)) run(`${where} inside <${n.tag}> (line ${n.line}, as a fragment)`, page, serial(n.children, n.tag), { fragment: true }); else { if (n.tag.startsWith('ui-')) seen.set(page, (seen.get(page) ?? 0) + 1); walk(n.children); } } };
+    walk(parseMarkup(markup).nodes);
+  };
+  for (const file of ['demo/index.html', 'demo/shell.html', 'jig/jig.src.html']) {
+    const html = await read(file).catch(() => '');
+    const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1];
+    if (body === undefined) { faults.push(`${file}: no <body>`); continue; }
+    run(file, file, body, {});
+  }
+  for (const m of list) for (const [title, markup] of [['example', m.example], ...(m.examples ?? []).map((e) => [`example "${e.title}"`, e.markup])]) run(`kit/${m.id} ${title}`, 'manifests', markup, { fragment: true });
+  const { cases: kitCases } = await import(at('kit/test/cases.js'));
+  const extra = [...new Set(list.flatMap((m) => kitCases(m).map((c) => c.html)))];
+  for (const markup of extra) run(`kit/test/cases.js "${markup.slice(0, 60)}"`, 'kit/test/cases.js', markup, { fragment: true });
+  for (const page of ['demo/index.html', 'demo/shell.html', 'jig/jig.src.html', 'manifests', 'kit/test/cases.js']) if (!seen.get(page)) faults.push(`${page}: no kit element was inspected`);
+  check(!faults.length, `schema: the kit's own pages (demo, shell, jig), every manifest example and kit/test/cases.js pass the validator on the catalog as migrated (${left ? `THE TABLE for the ${left} manifests not on the schema yet` : 'every manifest on the schema'})`,
+    `${faults.slice(0, 8).join('; ')}${faults.length > 8 ? `; and ${faults.length - 8} more` : ''}: a rule that refuses the kit's own markup is wrong, or the markup is; npm run validate -- --fresh <file> shows one page (on the catalog as it is)`);
 }
 {
   // The manifest checks proved on one fixture manifest on the schema (a button) in the fixture catalog: it passes as written, and each fault prints its own problem.
@@ -1269,13 +1358,13 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
   check((await read('kit/catalog.json').catch(() => '')) === json, 'kit/catalog.json is current', 'run `npm run build`');
   check((await read('kit/catalog.md').catch(() => '')) === md, 'kit/catalog.md is current', 'run `npm run build`');
   const leaks = [];
-  const keys = (o, path) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note'].includes(k)) leaks.push(`kit/catalog.json has ${path}${k}`); keys(v, `${path}${k}.`); } };
+  const keys = (o, path) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note'].includes(k) && !(k === 'note' && /^components\.\d+\.props\.\d+\.$/.test(path))) leaks.push(`kit/catalog.json has ${path}${k}`); keys(v, `${path}${k}.`); } };
   keys(JSON.parse(json), '');
   for (const m of list) {
     const values = [...(m.notes ?? []), ...(m.behaviour ?? []), ...m.tokens, ...m.properties.map((x) => x.name), m.file, m.class]; // not a prop's note: a valueNote may say the same
     for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (text.includes(v)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
   }
-  check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, tokens, properties, file or class of any manifest (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
+  check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, tokens, properties, file or class of any manifest, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
 }
 {
   try {
