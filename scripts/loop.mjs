@@ -4,6 +4,7 @@
 // where other sessions may have uncommitted work; `land` moves main up to it when main is clean.
 //   node scripts/loop.mjs start <slug>            make the lane from main, link node_modules, open its log
 //   node scripts/loop.mjs gate <slug> "<message>" in the lane: build, full check, and commit only if it is green
+//   node scripts/loop.mjs checkpoint <slug> "<message>"  commit with no gate, for a review of a lane that is red on purpose between steps
 //   node scripts/loop.mjs review <slug>           make a detached review worktree at the lane's tip and mark the review out
 //   node scripts/loop.mjs reported <slug>         mark the review back (its worktree is removed)
 //   node scripts/loop.mjs finish <slug>           merge into the queue's branch, loop/next, rebuild, static check, remove the lane
@@ -63,6 +64,15 @@ if (cmd === 'start') {
   const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');
   if (files.length) { git(['add', '--', ...files], lane); const k = git(['commit', '-m', `${message}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr); }
   console.log(`green: ${summary}; committed ${files.length} files at ${git(['rev-parse', '--short', 'HEAD'], lane).stdout.trim()}`);
+} else if (cmd === 'checkpoint') {
+  // A commit with no gate, for a lane that is red on purpose between steps (a guard line that later steps turn green) and needs a review of what it has.
+  if (!existsSync(lane)) die(`no lane ${slug}`);
+  if (!message) die('give the commit message');
+  const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');
+  if (!files.length) die('nothing to commit');
+  log(lane, ['checkpoint', 'committed without a gate']);
+  git(['add', '--', ...files, `docs/loops/${slug}/log.md`], lane); const k = git(['commit', '-m', `${message} (checkpoint, not gated)\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr);
+  console.log(`checkpoint at ${git(['rev-parse', '--short', 'HEAD'], lane).stdout.trim()}: ${files.length} files, NOT gated`);
 } else if (cmd === 'review') {
   if (existsSync(reviewAt)) die(`${reviewAt} exists`);
   ensureNext(); const tip = existsSync(lane) ? `loop/${slug}` : 'loop/next';
@@ -93,4 +103,4 @@ if (cmd === 'start') {
   rmSync(join(lane, 'node_modules'), { force: true }); git(['worktree', 'remove', '--force', lane]); git(['branch', '-d', `loop/${slug}`]);
   console.log(`merged into loop/next at ${git(['rev-parse', '--short', 'loop/next']).stdout.trim()} (was ${undo}); static check ${s.status ? 'RED' : 'green'}${dirty.length ? '; generated files rebuilt and committed' : ''}; run the full check in loop/next before landing if another lane merged since this one's gate${existsSync(marker) ? `; a review of ${slug} is still out in its own worktree, which is kept` : ''}`);
   if (s.status) process.exit(1);
-} else die('commands: start, gate, review, reported, finish, land, now');
+} else die('commands: start, gate, checkpoint, review, reported, finish, land, now');
