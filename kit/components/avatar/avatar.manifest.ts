@@ -1,0 +1,61 @@
+import { defineComponent } from '../../manifest.ts';
+
+/** <ui-avatar>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "avatar",
+  tag: "ui-avatar",
+  class: "UIAvatar",
+  base: "UIElement",
+  file: "avatar.js",
+  css: "avatar.css",
+  kinds: ["part"],
+  summary: "A picture of a person or a thing in a circle one control tall, with fallback text shown while the image is missing, loading or broken.",
+  use: "A person, a team or an account beside its name or on its own: in a list row, a header, a comment, a menu.",
+  status: "experimental",
+  props: [
+    { name: "size", type: "enum", default: "md", values: ["sm", "md"], note: "md is one control tall (H), sm one slot (S, the nested height).", role: "config", valueNotes: {
+      sm: "Inside a control or a dense row, beside text of the body size: one slot square, the fallback in the label size.",
+      md: "The usual size, on a row beside a control: one control tall, the fallback in the body size.",
+    } },
+  ],
+  children: [
+    { part: "image", by: "author", what: "An <img data-part=\"image\"> with alt=\"\": the element's own name is the one read. Shown once it has loaded; hidden in the fallback state." },
+    { part: "fallback", by: "author", what: "A span marked data-part=\"fallback\" with short text (initials, one short word), shown while the image is missing, loading or broken.", accepts: ["text"] },
+  ],
+  effects: [],
+  events: [],
+  states: [
+    { name: "fallback", means: "No image is drawn: the fallback text is shown and the image part hidden.", reach: "no image part, one that is not an img, one not yet loaded, or one whose load failed" },
+  ],
+  provides: [],
+  consumes: [],
+  tokens: ["--control-height", "--nested-height", "--text-body", "--text-label"],
+  colors: ["--color-ink", "--color-track"],
+  properties: [
+    { name: "--avatar-size", default: "var(--control-height, 2.375em)", note: "The side at size md." },
+    { name: "--avatar-sm-size", default: "var(--nested-height, 1.5em)", note: "The side at size sm." },
+    { name: "--avatar-radius", default: "50%", note: "A circle. A length gives a rounded square." },
+    { name: "--avatar-bg", default: "var(--color-track, gainsboro)", note: "Behind the fallback, and behind an image with transparent parts." },
+    { name: "--avatar-fg", default: "var(--color-ink, black)", note: "The fallback text." },
+    { name: "--avatar-font-size", default: "var(--text-body, 1em)", note: "The fallback text at size md; set on the fallback part, so the box's own lengths do not follow it." },
+    { name: "--avatar-sm-font-size", default: "var(--text-label, 0.875em)", note: "The fallback text at size sm." },
+  ],
+  a11y: { role: "img (on the element)", name: "aria-label on the element (or aria-labelledby): the person's or thing's name. The image's alt and the fallback's text are not read: an img role's content is presentational.", keys: [] },
+  example: "<ui-avatar aria-label=\"Kim Ba\"><span data-part=\"fallback\">KB</span></ui-avatar>",
+  examples: [
+    { title: "With an image, the fallback shown until it loads", markup: "<ui-avatar aria-label=\"Kim Ba\"><img data-part=\"image\" src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='teal'/%3E%3C/svg%3E\" alt=\"\"><span data-part=\"fallback\">KB</span></ui-avatar>" },
+    { title: "One slot tall, inside a dense row", markup: "<ui-avatar size=\"sm\" aria-label=\"Design team\"><span data-part=\"fallback\">D</span></ui-avatar>" },
+  ],
+  rules: [
+    { id: "needs-name", text: "An avatar needs a name: give it aria-label or aria-labelledby with the person's or thing's name. The fallback text is not its name." },
+  ],
+  counterExamples: [
+    { title: "An avatar with only initials, and no name", markup: "<ui-avatar><span data-part=\"fallback\">KB</span></ui-avatar>", breaks: "needs-name", fix: "<ui-avatar aria-label=\"Kim Ba\"><span data-part=\"fallback\">KB</span></ui-avatar>" },
+  ],
+  behaviour: [
+    "The state follows the image's load and error events, heard in the capture phase on the element. When the element connects, an image that is already complete counts as drawn only if it has a natural width, so an svg with no width and height that loaded before the element was defined shows the fallback until it loads again.",
+    "A change of the image's src is seen when its load or error event arrives; until then the avatar keeps what it showed.",
+    "The parts are found when the element connects: an image added later is not watched until it connects again.",
+    "The image fills the box and is cropped to it (object-fit: cover).",
+  ],
+});

@@ -41,6 +41,9 @@ import treeItemManifest from './tree-item/tree-item.manifest.ts';
 // structures: imports end
 
 // displays: imports begin
+import avatarManifest from './avatar/avatar.manifest.ts';
+import progressManifest from './progress/progress.manifest.ts';
+import splitterManifest from './splitter/splitter.manifest.ts';
 // displays: imports end
 
 export const components = [
@@ -87,6 +90,9 @@ export const components = [
   // structures: end
 
   // displays: begin
+  avatarManifest,
+  progressManifest,
+  splitterManifest,
   // displays: end
 
 ];
