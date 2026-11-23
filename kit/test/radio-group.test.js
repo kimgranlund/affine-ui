@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { eq, test, form, data, key } from './harness.js';
+import { eq, test, form, data, key, mount, px, iconSizes, r2 } from './harness.js';
 
 await test('ui-radio-group: radios find the group by context, one tab stop, arrows move and select', async () => {
   const f = await form('<ui-radio-group name="plan" value="team"><div><ui-radio value="free">Free</ui-radio></div><ui-radio value="team">Team</ui-radio><ui-radio value="org">Org</ui-radio></ui-radio-group>');
@@ -15,4 +15,19 @@ await test('ui-radio-group: radios find the group by context, one tab stop, arro
   key(team, ' ');
   await settled();
   eq(data(f), { plan: 'team' }, 'Space selects');
+});
+
+await test('ui-radio and ui-radio-group: size sm, md and lg at 10, 14 and 22px; a group\'s size reaches its radios by a rule, a radio\'s own wins', async () => {
+  const read = (el) => { const mark = el.querySelector('[data-part="mark"]'), r = mark.getBoundingClientRect(); return [r2(r.width), r2(r.height), r2(parseFloat(getComputedStyle(mark, '::before').width)), px(mark, 'marginTop'), r2(el.getBoundingClientRect().height)]; };
+  for (const F of [10, 14, 22]) {
+    const icon = await iconSizes(F);
+    const want = (m) => [m, m, r2(m / 2 - 1), r2((icon.slot - m) / 2), icon.slot];
+    const row = await mount(`<div class="scope" style="font-size:${F}px"><ui-radio-group value="a" aria-label="Own"><ui-radio value="a" size="sm"></ui-radio><ui-radio value="b"></ui-radio><ui-radio value="c" size="md"></ui-radio><ui-radio value="d" size="lg"></ui-radio></ui-radio-group>`
+      + `<ui-radio-group value="a" aria-label="Small" size="sm"><ui-radio value="a"></ui-radio><div><ui-radio value="b"></ui-radio></div><ui-radio value="c" size="md"></ui-radio><ui-radio value="d" size="lg"></ui-radio></ui-radio-group>`
+      + `<ui-radio-group value="a" aria-label="Medium" size="md"><ui-radio value="a"></ui-radio><ui-radio value="b" size="sm"></ui-radio><ui-radio value="c" size="lg"></ui-radio></ui-radio-group></div>`);
+    const [own, small, medium] = [...row.children].map((g) => [...g.querySelectorAll('ui-radio')].map(read));
+    eq(own, [want(icon.sm), want(icon.lg), want(icon.md), want(icon.lg)], `${F}px: a radio's own size: mark, dot (half the mark − a border), margin and row, for sm, none, md and lg`);
+    eq(small, [want(icon.sm), want(icon.sm), want(icon.md), want(icon.lg)], `${F}px: in a group of size sm, a radio with none (also one level down) is sm; md and lg keep their own`);
+    eq(medium, [want(icon.md), want(icon.sm), want(icon.lg)], `${F}px: in a group of size md, a radio with none is md; sm and lg keep their own`);
+  }
 });

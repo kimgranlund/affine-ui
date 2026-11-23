@@ -35,7 +35,7 @@ export default defineComponent({
     { name: "pattern", type: "string", default: "", note: "A regular expression the whole value must match.", role: "config" },
   ],
   children: [
-    { part: "", by: "author", what: "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\" or a ui-switch.", accepts: ["icon", "text", "action", "form-control"], count: "many" },
+    { part: "", by: "author", what: "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\" or a ui-switch size=\"sm\".", accepts: ["icon", "text", "action", "form-control"], count: "many" },
     { part: "text", by: "element", what: "The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute. Created at the end; write <span data-part=\"text\"></span> where it belongs to put children after it.", accepts: [] },
   ],
   effects: [],
@@ -53,7 +53,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--inset", "--margin", "--mark", "--nested-height", "--nested-radius", "--slot", "--text-label"],
+  tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--inset", "--margin", "--mark-sm", "--nested-height", "--nested-radius", "--slot", "--text-label"],
   colors: ["--color-bad", "--color-bench", "--color-edge", "--color-ink", "--color-line", "--color-muted", "--color-paper"],
   properties: [
     { name: "--input-height", default: "var(--control-height, 2.375em)" },
@@ -68,7 +68,7 @@ export default defineComponent({
     { name: "--input-text-padding-inline", default: "var(--margin, 0.4375em)" },
     { name: "--input-placeholder-fg", default: "var(--color-muted, dimgray)" },
     { name: "--input-icon-fg", default: "var(--color-muted, dimgray)" },
-    { name: "--input-switch-margin", default: "calc((var(--slot, 1.5em) - var(--mark, 1.125em)) / 2)" },
+    { name: "--input-switch-margin", default: "calc((var(--slot, 1.5em) - var(--mark-sm, 1em)) / 2)", note: "The space after a nested ui-switch size=\"sm\": half of what its track leaves of the slot, so it sits as an icon in its box. A switch of the default size fills the slot and takes none." },
     { name: "--input-kbd-height", default: "var(--nested-height, calc(24em / 14))" },
     { name: "--input-kbd-padding-inline", default: "var(--margin, 0.5em)" },
     { name: "--input-kbd-border-color", default: "var(--color-line, gainsboro)" },
@@ -86,14 +86,16 @@ export default defineComponent({
   examples: [
     { title: "An input with an icon, named by aria-label", markup: "<ui-input name=\"q\" type=\"search\" aria-label=\"Search\"><ui-icon name=\"magnifying-glass\"></ui-icon></ui-input>" },
     { title: "An input with a small button nested inside", markup: "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button size=\"sm\">Paste</ui-button></ui-input>" },
+    { title: "An input with a small switch nested inside", markup: "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch size=\"sm\" aria-label=\"Match case\"></ui-switch></ui-input>" },
   ],
   rules: [
     { id: "needs-name", text: "A text control needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element." },
-    { id: "nests-small-controls", text: "A ui-button written inside an input is small: set size=\"sm\". A ui-switch inside one takes no size." },
+    { id: "nests-small-controls", text: "A ui-button, ui-switch or ui-checkbox written inside an input is small: set size=\"sm\" (a switch's track and a checkbox's box are then one text size tall)." },
   ],
   counterExamples: [
     { title: "An input with no name", markup: "<ui-input name=\"email\"></ui-input>", breaks: "needs-name", fix: "<ui-input name=\"email\" aria-label=\"Work email\"></ui-input>" },
     { title: "A button inside an input that is not small", markup: "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button>Paste</ui-button></ui-input>", breaks: "nests-small-controls", fix: "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button size=\"sm\">Paste</ui-button></ui-input>" },
+    { title: "A switch inside an input that is not small", markup: "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch aria-label=\"Match case\"></ui-switch></ui-input>", breaks: "nests-small-controls", fix: "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch size=\"sm\" aria-label=\"Match case\"></ui-switch></ui-input>" },
   ],
   behaviour: [
     "The element is the form control and has no role of its own; the text part is the textbox. aria-label, aria-labelledby, aria-describedby, inputmode, enterkeyhint, autocapitalize, autocorrect and spellcheck written on the element are copied to the part.",

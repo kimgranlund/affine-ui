@@ -289,7 +289,8 @@ const walk = (opts) => async ({ paths, probe, size }) => {
           const read = (v) => { el.style.marginLeft = v; return parseFloat(getComputedStyle(el).marginLeft); };
           const a = read(`var(${row[0]})`), b = read(`calc(var(${row[0]}) * 1px)`);
           const v = a !== 0 ? a : b;
-          if (Math.abs(v - parseFloat(fig)) > 0.01) r.probes.push(`${row[0]} at ${F}: printed ${fig}, the token is ${v}`);
+          if (Math.abs(v - parseFloat(fig)) > 1 / 64 + 0.001) r.probes.push( // WebKit lays out in 1/64 px
+          `${row[0]} at ${F}: printed ${fig}, the token is ${v}`);
         }
         scope.remove();
       }

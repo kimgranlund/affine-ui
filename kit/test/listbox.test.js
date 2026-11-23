@@ -137,12 +137,15 @@ await test('ui-listbox: a refused beforechange leaves the selection, and the act
   el.focus();
   await keys('ArrowDown');
   eq([seen, el.value, selected(el), active(el), log], [[['value', 'us', 'eu', 'list-navigation']], 'eu', ['eu'], 'us', []], 'single');
-  const m = await mount(`<ui-listbox aria-label="T" multiple>${opts([['a', 'A'], ['b', 'B']])}</ui-listbox>`);
+  // Three options: a refused Shift move still moves the active option, so the second lands on c, not back on b.
+  const m = await mount(`<ui-listbox aria-label="T" multiple>${opts([['a', 'A'], ['b', 'B'], ['c', 'C']])}</ui-listbox>`);
   const heard = [];
   m.addEventListener(BEFORECHANGE, (e) => { heard.push([e.detail.key, e.detail.value, e.detail.reason]); e.preventDefault(); });
   m.focus();
-  await keys('Space', 'Shift+ArrowDown', 'Control+a');
-  eq([heard, m.values], [[['values', ['a'], 'item-press'], ['values', ['a', 'b'], 'list-navigation'], ['values', ['a', 'b'], 'list-navigation']], []], 'multiple');
+  await keys('Space', 'Shift+ArrowDown');
+  eq([active(m), m.values], ['b', []], 'multiple: a refused Shift+Down moves the active option and selects nothing');
+  await keys('Shift+ArrowDown', 'Control+a');
+  eq([heard, m.values, active(m), selected(m)], [[['values', ['a'], 'item-press'], ['values', ['a', 'b'], 'list-navigation'], ['values', ['b', 'c'], 'list-navigation'], ['values', ['a', 'b', 'c'], 'list-navigation']], [], 'c', []], 'multiple');
 });
 
 await test('ui-listbox: form value, required and reset', async () => {
@@ -242,5 +245,117 @@ await test('ui-listbox: a ui-field names it', async () => {
   await f.querySelector('ui-field').settled;
   const ids = (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
   eq(ids.map((id) => document.getElementById(id)?.textContent.trim()).join(' '), 'Region', 'its name, by aria-labelledby');
+});
+
+
+// Review fixes (docs/loops/listbox-fix): the first press, an option with an empty value, options in a hidden group, a reconnect,
+// and the lines no test guarded (Cmd+A, a held Space, typed keys never extending).
+const LETTERS = 'abcdefghijklmnopqrstuvwxy'.split('').map((c) => [c, c.toUpperCase()]);
+// drive() has no wheel step: the list is scrolled by script, which leaves it as a wheel does (scrolled, unfocused). WebKit off screen
+// may hit-test a press against the scroll it had before (the press lands on the listbox, not a row) until the pointer moves over it.
+const wheel = async (el, dy) => { el.scrollTop = dy; await wait(400); await drive([{ move: [1, 1] }, { move: mid(el) }]); await wait(100); };
+
+for (const multiple of [false, true]) {
+  const mode = multiple ? 'multiple' : 'single';
+  await test(`ui-listbox: ${mode} mode, the first real click into an unfocused, scrolled listbox lands on the row clicked`, async () => {
+    const root = await mount(`<div class="scope" style="font-size:14px"><ui-listbox id="a" aria-label="A"${multiple ? ' multiple' : ''}>${opts(LETTERS)}</ui-listbox><ui-listbox id="b" aria-label="B" value="y"${multiple ? ' multiple' : ''}>${opts(LETTERS)}</ui-listbox></div>`);
+    const a = root.querySelector('#a'), b = root.querySelector('#b');
+    await wheel(a, 400);
+    const top = a.scrollTop, q = [...a.querySelectorAll('ui-option')].find((o) => { const r = o.getBoundingClientRect(), box = a.getBoundingClientRect(); return r.top >= box.top && r.bottom <= box.bottom && r.top > box.top + 40; });
+    eq([top > 0, !!q, document.activeElement === a], [true, true, false], 'wheeled, a row in view, no focus yet');
+    const log = [];
+    for (const t of ['pointerdown', 'mousedown', 'focusin', 'mouseup', 'click']) a.addEventListener(t, (e) => log.push(`${t}:${e.target.localName}${e.target.getAttribute?.('value') ?? ''}:${a.scrollTop}`), true);
+    // WebKit's own hit test (elementFromPoint, before any kit code runs) can miss a row of a list scrolled by script: it finds the
+    // listbox at the row's centre after the suite's earlier files have run. There the press cannot be placed on the row, so this half
+    // is asserted only where the engine's hit test finds it; Chromium and Firefox must find it. The unscrolled half below runs everywhere.
+    const hit = document.elementFromPoint(...mid(q)), webkit = !/Chrome|Firefox/.test(navigator.userAgent);
+    if (!webkit) eq(hit === q, true, 'the engine hit-tests the row');
+    await drive([{ click: mid(q) }]);
+    if (hit === q) eq([selected(a), active(a), a.scrollTop === top], [[q.getAttribute('value')], q.getAttribute('value'), true], `the clicked row is selected and active, and the list did not scroll (${log.join(' ')})`);
+    else eq(a.scrollTop, top, 'WebKit, the press landing on the listbox: the list did not scroll');
+  });
+  await test(`ui-listbox: ${mode} mode, the first real click into an unfocused listbox whose selected row is out of view lands on the row clicked`, async () => {
+    const root = await mount(`<div class="scope" style="font-size:14px"><ui-listbox id="b" aria-label="B" value="y"${multiple ? ' multiple' : ''}>${opts(LETTERS)}</ui-listbox></div>`);
+    const b = root.querySelector('#b');
+    // The selected row y is out of view at the start: a click on c must not reveal y first.
+    eq([b.scrollTop, document.activeElement === b], [0, false], 'b starts at the top, unfocused');
+    await drive([{ click: mid(b.querySelector('[value="c"]')) }]);
+    eq([selected(b), active(b), b.scrollTop], [multiple ? ['c', 'y'] : ['c'], 'c', 0], 'b: c is selected, the list did not scroll to y');
+  });
+}
+
+await test('ui-listbox: focus by Tab reveals the active row', async () => {
+  const root = await mount(`<div class="scope" style="font-size:14px"><span tabindex="0" id="before">.</span><ui-listbox aria-label="L" value="y">${opts(LETTERS)}</ui-listbox></div>`);
+  const el = root.querySelector('ui-listbox');
+  root.querySelector('#before').focus();
+  eq(el.scrollTop, 0, 'at the top before');
+  await keys('Tab');
+  const box = el.getBoundingClientRect(), y = el.querySelector('[value="y"]').getBoundingClientRect();
+  eq([document.activeElement === el, active(el), el.scrollTop > 0, y.top >= box.top && y.bottom <= box.bottom], [true, 'y', true, true], 'Tab: y is active and in view');
+});
+
+await test('ui-listbox: an option with an empty value is selected by a key, a click and the attribute, as in ui-select', async () => {
+  const empty = [['', 'None'], ['a', 'A'], ['b', 'B']];
+  const f = await form(`<ui-listbox id="k" name="k" aria-label="K" value="a" required>${opts(empty)}</ui-listbox><ui-listbox id="c" name="c" aria-label="C" value="b">${opts(empty)}</ui-listbox><ui-listbox id="t" name="t" aria-label="T" value="">${opts(empty)}</ui-listbox><ui-listbox id="n" name="n" aria-label="N">${opts(empty)}</ui-listbox>`);
+  const [k, c, t, n] = ['k', 'c', 't', 'n'].map((id) => f.querySelector('#' + id));
+  const log = changes(k);
+  eq([selected(t), t.value, t.values, selected(n), n.values], [[''], '', [''], [], []], 'the attribute value="" selects it; without the attribute nothing is selected');
+  k.focus();
+  await keys('ArrowUp');
+  await k.settled;
+  eq([selected(k), k.value, k.values, log, new FormData(f).getAll('k'), k.validity.valueMissing], [[''], '', [''], ['""'], [''], true], 'Up onto it: selected, value \'\', submitted as \'\', and required reads it as missing, as a select does');
+  await drive([{ click: mid(c.querySelector('ui-option')) }]);
+  await c.settled;
+  eq([selected(c), c.values], [[''], ['']], 'a click selects it');
+  // From nothing selected the value already reads '': moving onto it selects it with no event, as a select's pick of it does.
+  const heard = changes(n);
+  n.focus();
+  await keys('Space');
+  await n.settled;
+  eq([selected(n), n.values, heard], [[''], [''], []], 'Space on it from none: selected, nothing fired');
+});
+
+await test('ui-listbox: options in a hidden group are never active, never selected by a key, and not in items()', async () => {
+  const el = await mount(`<ui-listbox aria-label="L" value="a"><ui-option value="a">A</ui-option><div role="group" aria-label="G" hidden><ui-option value="b">B</ui-option><ui-option value="c">C</ui-option></div><ui-option value="d">D</ui-option></ui-listbox>`);
+  el.focus();
+  await keys('ArrowDown');
+  eq([active(el), el.value], ['d', 'd'], 'Down passes the hidden group');
+  await keys('b');
+  eq(active(el), 'd', 'typeahead does not reach it');
+  await keys('ArrowUp');
+  eq([active(el), el.items().map((i) => i.value)], ['a', ['a', 'd']], 'Up passes it, and items() leaves it out');
+  el.querySelector('[role="group"]').hidden = false;
+  await el.settled;
+  await keys('ArrowDown');
+  eq(active(el), 'b', 'shown again, it is reached');
+});
+
+await test('ui-listbox: removed while focused and appended again, it shows no active option', async () => {
+  const root = await mount(`<div><ui-listbox aria-label="L" value="b">${opts([['a', 'A'], ['b', 'B']])}</ui-listbox></div>`);
+  const el = root.querySelector('ui-listbox');
+  el.focus();
+  await el.settled;
+  eq(active(el), 'b', 'focused: b is active');
+  el.remove();
+  root.append(el);
+  await el.settled;
+  eq([document.activeElement === el, active(el), el.hasAttribute('aria-activedescendant')], [false, null, false], 'back, unfocused: nothing active');
+});
+
+await test('ui-listbox: Cmd+A selects all in multiple mode, a held Space acts once, and typed keys never extend', async () => {
+  const el = await mount(`<ui-listbox aria-label="T" multiple>${opts([['a', 'Anchovies'], ['b', 'Basil'], ['c', 'Capers']])}</ui-listbox>`);
+  el.focus();
+  await keys('Meta+a');
+  eq(selected(el), ['a', 'b', 'c'], 'Cmd+A');
+  el.values = [];
+  await el.settled;
+  // Held: the second keydown is a repeat. Two keydowns, so a repeat that toggled would end where it began.
+  await drive([{ keydown: 'Space' }, { keydown: 'Space' }, { keyup: 'Space' }]);
+  await el.settled;
+  eq(selected(el), ['a'], 'a held Space toggles once');
+  el.values = [];
+  await el.settled;
+  await keys('Shift+C');
+  eq([active(el), selected(el)], ['c', []], 'a typed capital (Shift held) moves and selects nothing');
 });
 

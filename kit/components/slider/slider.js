@@ -49,6 +49,7 @@ export class UISlider extends UIFormElement {
     min: { type: Number, default: 0 },
     max: { type: Number, default: 100 },
     step: { type: Number, default: 1 },
+    size: { type: String, values: ['sm', 'md', 'lg'], default: 'lg' },
   };
   static resets = [];
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). A drag is reported once, at its change. */

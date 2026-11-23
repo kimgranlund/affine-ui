@@ -1,4 +1,4 @@
-/* <ui-option>: one row of a ui-select's list, one control tall, its text one margin in.
+/* <ui-option>: one row of a ui-select's list or of a ui-listbox, one control tall, its text one margin in.
    Source of this component's look. Contract: option.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {

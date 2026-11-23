@@ -25,8 +25,8 @@ import { UIElement } from '../../core/element.js';
 import { disclosure } from '../../core/disclosure.js';
 import { press, tabStop } from '../shared.js';
 
-// Phosphor caret-down, regular (MIT). Wave 0 of the parity plan moves it into ../icon/marks.js as CARET_DOWN; until then it lives here.
-const CARET_DOWN = 'M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z';
+// Phosphor caret-down, bold (MIT; @phosphor-icons/core 2.1.1 assets/bold/caret-down-bold.svg). Wave 0 of the parity plan moves it into ../icon/marks.js as CARET_DOWN; until then it lives here.
+const CARET_DOWN = 'M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z';
 
 let made = 0;
 
