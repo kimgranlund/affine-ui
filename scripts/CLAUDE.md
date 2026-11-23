@@ -7,6 +7,7 @@ lib.mjs         how the generated files are made; build and check share it, so t
 validate.mjs    checks markup against kit/catalog.json (npm run validate), for check and by hand
 serve.mjs       a static server for the demo, the tests and the jig, whose root `/` is the site generated from the source at each request; it builds kit/test/kit.iife.js (every define file, in memory, once per server, on the first request) for kit/test/parse.html and sandboxed frames
 loop.mjs        the build-loop's bookkeeping (.claude/CLAUDE.md); its header lists the commands
+stack.mjs       the layer stack: small sequential layers in the one tree the dev server serves, a queue and a folder per layer in docs/loops/stack/; its header lists the commands
 ```
 
 ## Consume
