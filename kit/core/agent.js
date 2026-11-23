@@ -176,7 +176,7 @@ const textOf = (el) => {
 };
 
 /** The listed roles whose name comes from their content (ARIA 1.2); radio and option are never listed. */
-const BY_CONTENT = new Set(['button', 'checkbox', 'switch']);
+const BY_CONTENT = new Set(['button', 'checkbox', 'switch', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'treeitem']);
 
 /** The element's accessible name, as far as the kit's elements need it. @param {Element} el @returns {string} */
 const nameOf = (el) => {

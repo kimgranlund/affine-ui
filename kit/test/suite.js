@@ -5,12 +5,13 @@ import { results } from './harness.js';
 export const FILES = [
   'templates', 'jsx', 'element', 'context', 'input', 'text', 'select', 'switch', 'tokens', 'fonts', 'checkbox', 'radio-group', 'field',
   'field-group', 'button', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
-  'recipe-dialog', 'shell-app', 'block-jig',
+  'recipe-dialog', 'shell-app', 'block-jig', 'block-trigger',
   'change', 'beforechange', 'agent', 'agent-demo',
   'recipe-table', 'recipe-badge', 'recipe-kbd', 'recipe-separator', 'recipe-sheet',
   'popup-anchor',
   'roving', 'typeahead',
   'disclosure-core', 'dismiss', 'live',
+  'conformance',
   'recipe-alert', 'recipe-breadcrumb', 'recipe-pagination', 'recipe-item', 'recipe-empty', 'recipe-form', 'recipe-skeleton', 'recipe-drawer',
   'disclosure',
 ];
