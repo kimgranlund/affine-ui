@@ -197,7 +197,7 @@ export function catalogFrom({ components: comps, choices, kinds, version, css })
       ...pick(m, ['within', 'effects']),
       events: m.events.map((e) => pick(e, ['name', 'when', 'detail', 'value'])),
       states: m.states.map((s) => pick(s, ['name', 'means', 'reach'])),
-      a11y: m.a11y,
+      a11y: pick(m.a11y, ['role', 'name', 'keys', 'pattern', 'tabStops']), // not the keymap's rows: they are check's, and a model writes markup from keys
       rules: (m.rules ?? []).map((r) => pick(r, ['id', 'text'])),
       examples: [{ title: 'Example', markup: m.example }, ...(m.examples ?? []).map((e) => pick(e, ['title', 'markup']))],
       needs: m.consumes.map((context) => ({ context, from: comps.filter((o) => o.provides.includes(context)).map((o) => o.tag) })),
@@ -258,7 +258,7 @@ export async function catalogText(cat) {
     if (m.joinable) L.push('- Joinable: it may sit in `ui-join`.');
     if (m.events.length) L.push('', 'Events: ' + m.events.map((e) => `${code(e.name)} ${cell(e.when)}${e.value ? ` Value: ${code(e.value)}.` : ''}${e.detail ? ` Detail: ${code(e.detail)}.` : ''}`).join(' '));
     if (m.states.length) L.push('', 'States: ' + m.states.map((s) => `${code(s.name)} ${cell(s.means)} (${cell(s.reach)})`).join('; ') + '.');
-    L.push('', `Accessibility: role ${m.a11y.role ?? 'none'}. ${cell(m.a11y.name)}${m.a11y.keys.length ? ` Keys: ${m.a11y.keys.map(cell).join('; ')}.` : ''}`);
+    L.push('', `Accessibility: role ${m.a11y.role ?? 'none'}. ${cell(m.a11y.name)}${m.a11y.keys.length ? ` Keys: ${m.a11y.keys.map(cell).join('; ')}.` : ''}${m.a11y.pattern ? ` Pattern: [${cell(m.a11y.pattern.name)}](${m.a11y.pattern.url}).` : ''}`);
     for (const r of m.rules) L.push(`Rule ${code(r.id)}: ${cell(r.text)}`);
     for (const e of m.examples) L.push('', `${e.title}:`, '', '```html', e.markup, '```');
     L.push('');
