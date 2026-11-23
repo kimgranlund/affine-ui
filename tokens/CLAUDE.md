@@ -15,7 +15,7 @@ fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono
 tokens.palettes.css        GENERATED, optional: every scale of color/source/radix-hct.dtcg.json. Never edit.
 ```
 
-Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `color`, `motion`. The geometry is explained in `docs/model.md`.
+Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`, `color`, `motion`. The geometry is explained in `docs/model.md`.
 
 ## Consume
 

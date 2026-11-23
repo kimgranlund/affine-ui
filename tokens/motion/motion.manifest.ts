@@ -8,7 +8,7 @@ export default defineTokens({
   files: ["motion.css"],
   constants: [
     { name: "--motion-duration", default: "0.12s", note: "the length of a state change" },
-    { name: "--motion-easing", default: "ease" },
+    { name: "--motion-easing", default: "ease", note: "one easing for every transition: the browser's own ease" },
   ],
   derived: [
   ],

@@ -32,10 +32,11 @@ export const choices: Choice[] = [
   },
   {
     id: 'number',
-    question: 'The person enters digits. Is it a quantity?',
+    question: 'The person enters digits. What are they?',
     options: [
       { when: 'A quantity that can be stepped up and down', use: 'ui-number' },
-      { when: 'An identifier made of digits: a code, a phone number, a card number', use: 'ui-input' },
+      { when: 'An identifier made of digits: a phone number, a card number, an account number', use: 'ui-input' },
+      { when: 'A short code the person copies from a message: a verification code, a PIN', use: 'ui-otp' },
     ],
   },
   {

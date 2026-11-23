@@ -12,7 +12,7 @@ export default defineComponent({
   summary: "A value box: a unit, a number the user types, and arrow keys that step it inside min and max.",
   use: "A quantity the person types or steps with the arrow keys, inside min and max.",
   avoid: [
-    { when: "An identifier made of digits: a code, a phone number, a card number", instead: "ui-input", why: "It is a spinbutton: the arrow keys step the value, and text that is not a number makes it invalid, so the form is not submitted; an identifier is text, not a quantity." },
+    { when: "An identifier made of digits: a phone number, a card number, an account number", instead: "ui-input", why: "It is a spinbutton: the arrow keys step the value, and text that is not a number makes it invalid, so the form is not submitted; an identifier is text, not a quantity." },
   ],
   status: "stable",
   props: [

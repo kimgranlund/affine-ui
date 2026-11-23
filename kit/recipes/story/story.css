@@ -22,6 +22,8 @@
     --_recipe-story-code-border-width: var(--recipe-story-code-border-width, var(--border, 1px));
     --_recipe-story-code-border-color: var(--recipe-story-code-border-color, var(--color-edge, lightgray));
     --_recipe-story-code-bg: var(--recipe-story-code-bg, var(--color-bench, white));
+    --_recipe-story-ruled-bg: var(--recipe-story-ruled-bg, transparent);
+    --_recipe-story-ruled-color: var(--recipe-story-ruled-color, var(--color-line, gainsboro));
   }
   section.story { box-sizing: border-box; display: grid; gap: var(--_recipe-story-gap); min-width: 0; }
   section.story > [data-part] { min-width: 0; margin: 0; }
@@ -32,5 +34,8 @@
   section.story > [data-part="code"] { box-sizing: border-box; padding: var(--_recipe-story-code-padding); overflow-x: auto; white-space: pre;
     border: var(--_recipe-story-code-border-width) solid var(--_recipe-story-code-border-color); border-radius: var(--_recipe-story-code-radius); background: var(--_recipe-story-code-bg);
     font-family: var(--_recipe-story-code-font); font-size: var(--_recipe-story-code-font-size); }
+  /* Ruled (data-ruled): code is mono between two rules of the line colour, padded one surface padding above and below and none at its sides, wrapping, with no box, bench or corner; a formula has no rule at its start. Nothing else is drawn. */
+  section.story[data-ruled] > [data-part="code"] { padding-inline: 0; border-width: var(--_recipe-story-code-border-width) 0; border-color: var(--_recipe-story-ruled-color); border-radius: 0; background: var(--_recipe-story-ruled-bg); white-space: pre-wrap; overflow-wrap: anywhere; }
+  section.story[data-ruled] > [data-part="formula"] { padding-inline-start: 0; border-inline-start-width: 0; }
   section.story[hidden], section.story > [data-part][hidden] { display: none; }
 }

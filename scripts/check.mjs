@@ -1332,9 +1332,12 @@ function schemaProblems(m, ctx) {
   for (const e of m.examples ?? []) { keysIn(e, ['title', 'markup'], 'an example'); if (!str(e.title) || !str(e.markup)) p.push('an example with no title or markup'); }
   for (const a of m.avoid ?? []) {
     keysIn(a, ['when', 'instead', 'why'], 'an avoid');
-    const choice = ctx.choices.find((ch) => ch.options.some((o) => o.use === a.instead));
-    if (!choice) p.push(`avoid "${a.when}": instead "${a.instead}" is the use of no option in kit/choices.ts`);
-    else if (!choice.options.some((o) => o.use === m.tag || o.use.startsWith(m.tag + ' '))) p.push(`avoid "${a.when}": the choice ${choice.id} has no option for ${m.tag}`);
+    if (a.instead === m.tag) { p.push(`avoid "${a.when}": instead is ${m.tag} itself`); continue; }
+    // Every choice that holds the instead; the avoid stands when one of them also has an option for this tag (an option can sit in several choices: ui-select, ui-tabs).
+    const holding = ctx.choices.filter((ch) => ch.options.some((o) => o.use === a.instead));
+    const forTag = (ch) => ch.options.some((o) => o.use === m.tag || o.use.startsWith(m.tag + ' '));
+    if (!holding.length) p.push(`avoid "${a.when}": instead "${a.instead}" is the use of no option in kit/choices.ts`);
+    else if (!holding.some(forTag)) p.push(holding.length === 1 ? `avoid "${a.when}": the choice ${holding[0].id} has no option for ${m.tag}` : `avoid "${a.when}": no choice that holds ${a.instead} (${holding.map((ch) => ch.id).join(', ')}) has an option for ${m.tag}`);
   }
   return p;
 }
@@ -1461,6 +1464,7 @@ const PARSER_FORMS = [
     ['created-part: not upgraded', '<ui-card heading="x"><p data-part="description" data-created>d</p></ui-card>', D, []],
     ['icon-only-needs-name', '<ui-button><ui-icon name="trash"></ui-icon></ui-button>', D, ['icon-only-needs-name']], ['icon-only-needs-name: green', '<ui-button aria-label="Delete"><ui-icon name="trash"></ui-icon></ui-button>', D, []],
     ['needs-name', '<ui-input name="email"></ui-input>', D, ['needs-name']], ['needs-name: as a fragment', '<ui-input name="email"></ui-input>', F, []],
+    ['needs-name: green when hidden from the accessibility tree', '<ui-input name="x" aria-hidden="true"></ui-input>', D, []], ['needs-name: aria-hidden="false" hides nothing', '<ui-input name="x" aria-hidden="false"></ui-input>', D, ['needs-name']],
     ['needs-name: green by field, label for and aria-label', '<ui-field label="Email"><ui-input name="e"></ui-input></ui-field><label for="q">Q</label><ui-input id="q"></ui-input><ui-input aria-label="R"></ui-input>', D, []],
     ['needs-text', `<ui-select aria-label="Region"><div data-part="list"><ui-option value="eu"> </ui-option></div></ui-select>`, D, ['needs-text']], ['needs-text: green', `<ui-select aria-label="Region">${opt}</ui-select>`, D, []],
     ['field-needs-label', '<ui-field><ui-input name="e"></ui-input></ui-field>', D, ['field-needs-label']], ['field-needs-label: green with its own label', '<ui-field><label data-part="label">Email</label><ui-input name="e"></ui-input></ui-field>', D, []],
@@ -1682,7 +1686,9 @@ const PARSER_FORMS = [
     ['a failing fix', (m) => { m.counterExamples[0].fix = '<ui-button><ui-icon name="trash"></ui-icon></ui-button>'; }, 'the fix of counter-example "An icon button with no name" fails'],
     ['a failing example', (m) => { m.examples[0].markup = '<ui-button variant="huge">x</ui-button>'; }, 'its example "Icon only" fails: enum-value'],
     ['an avoid with no matching choice', (m) => { m.avoid[0].instead = 'a link'; }, 'instead "a link" is the use of no option in kit/choices.ts'],
+    ['an avoid that names its own tag', (m) => { m.avoid[0].instead = 'ui-button'; }, 'instead is ui-button itself'],
     ['an avoid whose choice has no option for the tag', (m) => { m.avoid[0].instead = 'ui-switch'; }, 'the choice on-off has no option for ui-button'],
+    ['an avoid whose several choices have no option for the tag', (m) => { m.avoid[0].instead = 'ui-select'; }, 'no choice that holds ui-select (one-of, menu-or-select, type-or-pick, list-in-view) has an option for ui-button'],
     ['notes beside behaviour', (m) => { m.notes = ['x']; }, 'notes: they move'],
     ['an unknown key', (m) => { m.colour = 'red'; }, 'the unknown key colour'],
     ['an unknown key in a part', (m) => { m.children[0].accept = ['text']; }, 'part "" has the unknown key accept'],
@@ -1714,7 +1720,9 @@ const PARSER_FORMS = [
     ['a drive whose attrs are not text', (m) => { m.states[0].drive = { attrs: { disabled: true } }; }, 'drive.attrs is not { attribute: text }'],
   ];
   const problems = [];
-  for (const [what, make] of [['the fixture', good], ['the fixture outside the frozen 18 with a keymap', goodConf]]) { const clean = run(make()); if (clean.length) problems.push(`${what} itself fails: ${clean.join(' | ')}`); }
+  // An instead held by several choices resolves to one that also has the tag: ui-tooltip is in over-the-page first, which has no ui-button, and in icon-words, which has one.
+  const goodTwoChoices = () => { const m = good(); m.avoid.push({ when: 'The words describe a button that already has a name', instead: 'ui-tooltip', why: 'A description is read after the name.' }); return m; };
+  for (const [what, make] of [['the fixture', good], ['the fixture outside the frozen 18 with a keymap', goodConf], ['the fixture with an avoid whose instead is in two choices, the second with its tag', goodTwoChoices]]) { const clean = run(make()); if (clean.length) problems.push(`${what} itself fails: ${clean.join(' | ')}`); }
   for (const [what, change, want, make = good] of faults) {
     const m = make();
     let ss = sheets;
@@ -2317,6 +2325,76 @@ if (!process.argv.includes('--static')) {
         if (after.errors.length) problems.push(`${what}, after upgrade: ${after.errors.map((e) => `${e.id} (${e.at}: ${e.message})`).join('; ')} in ${got.upgraded.slice(0, 300)}`);
       }
       check(!problems.length, `${name}: ${m.tag} examples run`, `${problems.join('; ')}. Each example, each examples[].markup and each counter-example's fix is mounted in a <form>, settled, parsed by both, and its upgraded markup validated (scripts/validate.mjs, upgraded mode): an attribute the element writes on itself that is no prop widens the global list in validate.mjs, never a manifest`);
+    }
+    if (named({ layer: 'components', id: 'spinner' })) {
+      // Reduced motion stays with each component: a spinner's ring turns, and with the preference on it holds still. "Turns" is read from the running animation, not from a name:
+      // one animation on the ring, running, whose keyframes rotate; "still" is no animation at all.
+      const ringMotion = () => page.evaluate(async (define) => {
+        if (!customElements.get('ui-spinner')) await import(new URL('/' + define, location.href).href);
+        const s = document.createElement('ui-spinner'); s.setAttribute('aria-label', 'Saving'); document.body.append(s);
+        await s.settled;
+        const anims = document.getAnimations().filter((a) => a.effect?.target === s && a.effect?.pseudoElement === '::before');
+        const out = { name: getComputedStyle(s, '::before').animationName, running: anims.filter((a) => a.playState === 'running').length, rotates: anims.some((a) => a.effect.getKeyframes().some((k) => /rotate|matrix/.test(String(k.transform)))) };
+        s.remove(); return out;
+      }, defineOf['ui-spinner']).catch((e) => ({ error: `threw ${first(e)}` }));
+      const turning = await ringMotion();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const still = await ringMotion();
+      await page.emulateMedia({ reducedMotion: null });
+      check(turning.running === 1 && turning.rotates === true && still.running === 0 && still.name === 'none', `${name}: ui-spinner: its ring turns, and holds still under prefers-reduced-motion`, `with no preference the ring has ${JSON.stringify(turning)}, with reduce ${JSON.stringify(still)}: one running animation whose keyframes rotate, and then none, are wanted. The @keyframes ui-spinner-turn or the @media (prefers-reduced-motion: reduce) rule in kit/components/spinner/spinner.css is lost, or the ring no longer turns`);
+      // The ring is drawn: a ring one track thick in the circle of its square, nothing in the centre, nothing in the corners of the square or outside it, at rest and at an eighth of a turn,
+      // read from a screenshot of the page (a computed style cannot say what a mask paints). Also under forced colours, where a background-image may be dropped.
+      const shotRing = async (size, turn, forced) => {
+        const marks = await page.evaluate(async ({ define, size, turn }) => {
+          if (!customElements.get('ui-spinner')) await import(new URL('/' + define, location.href).href);
+          document.getElementById('spinner-shot')?.remove();
+          const wrap = document.createElement('div'); wrap.id = 'spinner-shot';
+          wrap.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:300px;z-index:2147483647;background:white';
+          wrap.innerHTML = `<div class="scope" style="position:absolute;left:100px;top:100px;font-size:54px"><ui-spinner ${size ? `size="${size}"` : ''} aria-label="Saving"></ui-spinner></div>`;
+          document.body.append(wrap);
+          const el = wrap.querySelector('ui-spinner'); await el.settled;
+          const anim = document.getAnimations().find((a) => a.effect?.target === el && a.effect?.pseudoElement === '::before');
+          if (anim) { anim.pause(); anim.currentTime = turn * parseFloat(getComputedStyle(el, '::before').animationDuration) * 1000; }
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const box = el.getBoundingClientRect(), st = getComputedStyle(el, '::before');
+          return { cx: box.left + box.width / 2, cy: box.top + box.height / 2, h: parseFloat(st.width) / 2, boxH: box.width / 2, animated: !!anim, forced: matchMedia('(forced-colors: active)').matches };
+        }, { define: defineOf['ui-spinner'], size, turn }).catch((e) => ({ error: `threw ${first(e)}` }));
+        if (marks.error) return [marks.error];
+        const png = (await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 300 } })).toString('base64');
+        const got = await page.evaluate(async ({ png, m }) => {
+          const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+          const cv = new OffscreenCanvas(300, 300), cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+          const px = (x, y) => cx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
+          const g = px(5, 5), off = (x, y) => { const p = px(x, y); return Math.max(Math.abs(p[0] - g[0]), Math.abs(p[1] - g[1]), Math.abs(p[2] - g[2])); };
+          const w = parseFloat(getComputedStyle(document.querySelector('#spinner-shot ui-spinner'), '::before').getPropertyValue('width'));
+          const mid = m.h - 3; // 3px inside the ring's outer edge: on the ring, whatever its thickness (the thinnest is 2px at 14px text; here 54px text, 9px)
+          const rows = [];
+          for (const [what, x, y, want] of [
+            ['the centre', m.cx, m.cy, false],
+            ['the ring, to the right', m.cx + mid, m.cy, true], ['the ring, below', m.cx, m.cy + mid, true], ['the ring, to the left', m.cx - mid, m.cy, true], ['the ring, above', m.cx, m.cy - mid, true],
+            ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [`3px inside the corner of the ring's square (${i < 0 ? 'left' : 'right'}, ${j < 0 ? 'top' : 'bottom'})`, m.cx + i * (m.h - 3), m.cy + j * (m.h - 3), false]),
+            ...[[0, -1], [1, 0], [0, 1], [-1, 0]].map(([i, j]) => [`10px outside the box (${['above', 'right', 'below', 'left'][[[0, -1], [1, 0], [0, 1], [-1, 0]].findIndex(([a, b]) => a === i && b === j)]})`, m.cx + i * (m.boxH + 10), m.cy + j * (m.boxH + 10), false]),
+            ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [`10px outside the box's corner (${i < 0 ? 'left' : 'right'}, ${j < 0 ? 'top' : 'bottom'})`, m.cx + i * (m.boxH + 10), m.cy + j * (m.boxH + 10), false]),
+          ]) { const d = off(x, y); if ((d > 12) !== want) rows.push(`${what} is ${want ? 'not painted' : 'painted'} (${Math.round(x)},${Math.round(y)}: ${d} from the ground)`); }
+          document.getElementById('spinner-shot')?.remove();
+          return rows;
+        }, { png, m: marks }).catch((e) => [`threw ${first(e)}`]);
+        return got;
+      };
+      for (const size of [null, 'md', 'sm']) {
+        for (const turn of [0, 1 / 8]) {
+          const rows = await shotRing(size, turn);
+          check(!rows.length, `${name}: ui-spinner${size ? ` size ${size}` : ''}: a ring, painted inside its circle only, at ${turn ? 'an eighth of a turn' : 'rest'}`, `${rows.join('; ')}. The mask in kit/components/spinner/spinner.css must cut the conic ground to a ring one track thick with a transparent stop at the circle's edge, so the corners of the square stay clear`);
+        }
+      }
+      // Under forced colours the ring still draws (the browser may drop a background-image there): only where the engine honours the emulation.
+      await page.emulateMedia({ forcedColors: 'active' }).catch(() => {});
+      const isForced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches).catch(() => false);
+      if (isForced) {
+        const rows = await shotRing(null, 0);
+        check(!rows.length, `${name}: ui-spinner: under forced colours the ring is still drawn`, `${rows.join('; ')}. kit/components/spinner/spinner.css needs a @media (forced-colors: active) rule that draws the ring in system colours`);
+      } else console.log(`note  ${name}: forced colours cannot be emulated here, so the spinner's forced-colours ring is not tested`);
+      await page.emulateMedia({ forcedColors: null }).catch(() => {});
     }
     if (!partial) {
     // Reduced motion stays with each component: with the preference on, a switch's track has no transition.

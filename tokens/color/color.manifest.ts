@@ -42,7 +42,7 @@ export default defineTokens({
     { name: "--color-tint", default: "var(--accent-5)", note: "dark: accent-5; fallback: paleturquoise" },
     { name: "--color-bad", default: "light-dark(#7b0011, #ffbebb)", note: "source: light red 11 | dark red 11; fallback: crimson" },
     { name: "--color-track", default: "var(--neutral-4)", note: "dark: neutral-4; fallback: gainsboro" },
-    { name: "--font-body", default: "\"Inter\", \"Segoe UI\", system-ui, sans-serif" },
+    { name: "--font-body", default: "\"Inter\", \"Segoe UI\", system-ui, sans-serif", note: "the body face: Inter first, then the system faces, so a page without fonts.css still reads" },
     { name: "--font-display", default: "\"Inter\", \"Segoe UI\", system-ui, sans-serif", note: "equals --font-body until tokens/fonts.css is loaded" },
     { name: "--focus-ring", default: "2px solid var(--accent-8)", note: "fallback: 2px solid deepskyblue" },
   ],

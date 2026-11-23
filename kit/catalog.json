@@ -58,15 +58,19 @@
     },
     {
       "id": "number",
-      "question": "The person enters digits. Is it a quantity?",
+      "question": "The person enters digits. What are they?",
       "options": [
         {
           "when": "A quantity that can be stepped up and down",
           "use": "ui-number"
         },
         {
-          "when": "An identifier made of digits: a code, a phone number, a card number",
+          "when": "An identifier made of digits: a phone number, a card number, an account number",
           "use": "ui-input"
+        },
+        {
+          "when": "A short code the person copies from a message: a verification code, a PIN",
+          "use": "ui-otp"
         }
       ]
     },
@@ -1350,12 +1354,17 @@
       "base": "UITextElement",
       "status": "stable",
       "summary": "A single-line text control and its box: icons, affixes and nested controls sit inside it, around a text part the element creates.",
-      "use": "A single line of text the person types: a name, an email address, a URL, a search, or an identifier made of digits (a code, a phone number, a card number).",
+      "use": "A single line of text the person types: a name, an email address, a URL, a search, or an identifier made of digits (a phone number, a card number).",
       "avoid": [
         {
           "when": "A quantity that can be stepped up and down",
           "instead": "ui-number",
           "why": "It has no step, min or max: the arrow keys do not change its value and it does not check that the text is a number."
+        },
+        {
+          "when": "A short code the person copies from a message, a verification code or a PIN",
+          "instead": "ui-otp",
+          "why": "It shows no slots: the person cannot see how many characters the code has or which one they are on."
         }
       ],
       "load": {
@@ -1861,7 +1870,7 @@
       "use": "A quantity the person types or steps with the arrow keys, inside min and max.",
       "avoid": [
         {
-          "when": "An identifier made of digits: a code, a phone number, a card number",
+          "when": "An identifier made of digits: a phone number, a card number, an account number",
           "instead": "ui-input",
           "why": "It is a spinbutton: the arrow keys step the value, and text that is not a number makes it invalid, so the form is not submitted; an identifier is text, not a quantity."
         }
@@ -3456,6 +3465,13 @@
       "status": "experimental",
       "summary": "A tooltip: a short text that describes its trigger, shown beside it in the top layer while the pointer is over it or it has focus.",
       "use": "A short description of a control whose own name is not enough: the keyboard shortcut of a button, what an icon button does in a few words. Never the only name of a control (give it aria-label), and never anything a person must press.",
+      "avoid": [
+        {
+          "when": "The words are the control's only name",
+          "instead": "ui-button aria-label=\"…\"",
+          "why": "A tooltip is a description, read after the name, and a touch screen never shows it on hover: a control named only by one has no name."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/tooltip/tooltip.css"
@@ -3676,6 +3692,13 @@
       "status": "experimental",
       "summary": "A menu of actions, opened by its trigger (a menu button), at the end of an item as a submenu, or at a point. The element is the menu: a popover in the top layer, placed by CSS anchor positioning, with focus on its items while it is open.",
       "use": "A short list of actions or settings behind one button, a submenu of an item, or a menu opened at a point by a script (a context menu).",
+      "avoid": [
+        {
+          "when": "Picking sets one value of a form, and the box then shows the chosen option",
+          "instead": "ui-select",
+          "why": "A menu keeps no value and submits nothing: each item runs an action or changes a setting at once."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/menu/menu.css"
@@ -4298,6 +4321,13 @@
       "status": "experimental",
       "summary": "A row of ui-tab over the ui-tab-panel of the selected one, one tab stop: the WAI-ARIA tabs pattern, with automatic activation.",
       "use": "Several views of one subject, one shown at a time, where a person switches between them often: the sections of a settings page, the formats of one result.",
+      "avoid": [
+        {
+          "when": "The pick is one answer, held as a value of a form, and shows no panel of its own",
+          "instead": "ui-radio-group",
+          "why": "Tabs hold no form value: each tab shows its panel, and the rest are hidden."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/tabs/tabs.css"
@@ -4710,6 +4740,13 @@
       "status": "experimental",
       "summary": "A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.",
       "use": "A choice of one or many among a list that should stay in view, at most eight rows tall before it scrolls.",
+      "avoid": [
+        {
+          "when": "Space is short, or only the chosen option needs to show until the person opens the list",
+          "instead": "ui-select",
+          "why": "A listbox stays open on the page, up to eight rows tall."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/listbox/listbox.css"
@@ -4863,6 +4900,13 @@
       "status": "experimental",
       "summary": "A text box with a list of suggestions: typing filters the ui-option rows the author wrote, which open under the box, and choosing one writes its value into the text. The value is the text, as in ui-input.",
       "use": "Free text with suggestions: a value the person may type or choose from a list that is too long to scan, filtered as they type.",
+      "avoid": [
+        {
+          "when": "The person may pick only one of the listed options, and never type a value of their own",
+          "instead": "ui-select",
+          "why": "A combobox takes any text typed, so a value outside the list can be submitted."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/text/text.css",
@@ -5049,6 +5093,13 @@
       "status": "experimental",
       "summary": "A set of toggle buttons: the ui-button elements the author writes inside it are pressed by value, one or many, and it is one tab stop with the arrow keys moving among them.",
       "use": "A choice of one or many among a few options that act at once, shown as buttons in a row: text alignment, a view mode, formatting.",
+      "avoid": [
+        {
+          "when": "The pick is one answer, held as a value of a form",
+          "instead": "ui-radio-group",
+          "why": "A toggle group holds no form value: its buttons act at once and are read as pressed or not, not as one answer to a question."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/toggle-group/toggle-group.css"
@@ -6422,6 +6473,76 @@
       ],
       "needs": [],
       "joinable": false
+    },
+    {
+      "tag": "ui-spinner",
+      "kinds": [
+        "part"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A busy mark: a ring in a slot-square box, as an icon's, that turns, in the track colour with a quarter in the accent, one range track thick.",
+      "use": "A small mark that work is going on, in a row, beside a word or in a card, where a bar would not fit and the share done is not shown.",
+      "load": {
+        "css": [
+          "kit/components/spinner/spinner.css"
+        ],
+        "define": "kit/components/spinner/spinner.define.js"
+      },
+      "props": [
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "valueNotes": {
+            "sm": "The ring is F across (the small icon), one small range track thick.",
+            "md": "The ring is between F and S across (the middle icon), one middle range track thick.",
+            "lg": "The default: the ring fills the slot (S across), one range track thick."
+          },
+          "default": "lg",
+          "role": "config",
+          "note": "The ring is an icon's drawing: F, between F and S, or S. The box stays one slot square, so only lg, the default, fills it."
+        }
+      ],
+      "children": [],
+      "effects": [],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": "progressbar (on the element, through ElementInternals, with no value: an indeterminate progress bar)",
+        "name": "aria-label or aria-labelledby on the element: what is going on (\"Saving\", \"Loading results\"). Beside a text that already says it, aria-hidden=\"true\" instead: no name, and the bar is not read twice.",
+        "keys": []
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A spinner needs a name: give it aria-label or aria-labelledby saying what is going on, or aria-hidden=\"true\" when a text beside it already says it."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-spinner aria-label=\"Saving\"></ui-spinner>"
+        },
+        {
+          "title": "Size md",
+          "markup": "<ui-spinner size=\"md\" aria-label=\"Loading results\"></ui-spinner>"
+        },
+        {
+          "title": "Size sm",
+          "markup": "<ui-spinner size=\"sm\" aria-label=\"Checking\"></ui-spinner>"
+        },
+        {
+          "title": "Decorative, beside a text that says it",
+          "markup": "<p><ui-spinner size=\"sm\" aria-hidden=\"true\"></ui-spinner> Saving the draft</p>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
     }
   ],
   "corrections": {
@@ -6886,6 +7007,15 @@
           "title": "A splitter with no name",
           "markup": "<ui-splitter><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>",
           "fix": "<ui-splitter aria-label=\"Sidebar\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
+        }
+      ]
+    },
+    "ui-spinner": {
+      "needs-name": [
+        {
+          "title": "A spinner with no name",
+          "markup": "<ui-spinner></ui-spinner>",
+          "fix": "<ui-spinner aria-label=\"Saving\"></ui-spinner>"
         }
       ]
     }

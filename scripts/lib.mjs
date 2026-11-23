@@ -382,7 +382,9 @@ export async function demoHtml() {
 // ---- the site (site/CLAUDE.md): site/dist/site.html, one file with a template per page, generated from the registries and manifests by site/pages.mjs ----
 /** Everything the site's pages are made from, read from the registries; the catalog is built in memory, so a manifest change reaches the site on the same build. */
 export async function siteData() {
-  return { catalog: await catalog(), components: await components(), recipes: await recipes(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version };
+  const { news } = await import('../site/news.mjs');
+  const { stories } = await import('../site/stories/registry.mjs');
+  return { catalog: await catalog(), components: await components(), recipes: await recipes(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories };
 }
 /** The site's pages as data and HTML: `{ routes }` (site/pages.mjs). */
 export async function sitePages(data) {
@@ -416,7 +418,7 @@ export async function siteJig() {
 }
 /** site/dist/site.html: site/index.html with its marks filled. `pages` defaults to the repo's; check builds a fixture site through the same function with its own pages. */
 export async function siteHtml({ pages, assets, version } = {}) {
-  const { templatesHtml } = await import('../site/pages.mjs');
+  const { templatesHtml, tabsHtml } = await import('../site/pages.mjs');
   const { entry, styles, jig } = assets ?? await siteAssets();
   const p = pages ?? await sitePages();
   const v = version ?? JSON.parse(await read('package.json')).version;
@@ -426,6 +428,7 @@ export async function siteHtml({ pages, assets, version } = {}) {
   let out = await read('site/index.html');
   out = fill(out, '<!--STYLES-->', styles);
   out = fill(out, '<!--PAGES-->', templates);
+  out = fill(out, '<!--TABS-->', tabsHtml());
   out = fill(out, '/*ENTRY*/', entry);
   out = fill(out, '__VERSION__', v);
   out = fill(out, '__JIG__', jig ?? '');

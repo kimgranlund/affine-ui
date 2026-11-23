@@ -23,6 +23,7 @@ export const FILES = [
   'recipe-preview', 'block-index', 'block-command', 'block-nav-menu',
   'carousel',
   'avatar', 'progress', 'splitter',
+  'spinner',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));

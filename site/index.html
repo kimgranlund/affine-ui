@@ -10,13 +10,14 @@
 <shell-app>
   <header>
     <div class="site-bar">
-      <a href="#/" class="ty t-title">Affine UI</a>
-      <nav aria-label="Site"><a href="#/components">Components</a></nav>
+      <a href="#/" class="ty t-title">Affine</a>
+      <block-nav-menu aria-label="Site"><!--TABS--></block-nav-menu>
       <span class="ty t-label t-kicker">__VERSION__</span>
     </div>
   </header>
   <main id="page"></main>
 </shell-app>
+<div class="site-grid" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
 <!-- The trigger (kit/blocks/trigger): its panel holds the page's controls. The two dialogs sit outside the panel, so opening one closes the panel and its close puts focus back on the handle. -->
 <block-trigger>
   <block-trigger-handle data-part="handle" aria-label="Open the settings"></block-trigger-handle>
@@ -24,6 +25,7 @@
     <ui-stack>
       <ui-field label="Theme"><ui-select name="theme" data-site="theme"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select></ui-field>
       <ui-field label="Text size" help="14px"><ui-slider name="text-size" min="10" max="22" value="14" data-site="size"></ui-slider></ui-field>
+      <ui-field label="Show grid"><ui-switch name="grid" data-site="grid"></ui-switch></ui-field>
       <ui-button data-site="everything">Show everything</ui-button>
       <ui-button data-site="tune">Tune</ui-button>
     </ui-stack>
