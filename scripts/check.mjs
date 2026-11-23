@@ -2038,6 +2038,13 @@ if (!process.argv.includes('--static')) {
   if (!engines) { console.log('cannot run the browser checks: Playwright is not installed (npm install, then npx playwright install)'); process.exit(fails.length ? 1 : 2); }
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}`;
+  // The server's root is the site, generated from the source at each request (scripts/serve.mjs): the same text the build writes.
+  {
+    const root = await fetch(`${base}/`).then(async (r) => ({ status: r.status, type: r.headers.get('content-type') ?? '', body: await r.text() })).catch((error) => ({ status: 0, type: '', body: String(error) }));
+    const built = (await diskFs.read('site/dist/site.html')) ?? '';
+    check(root.status === 200 && /^text\/html/.test(root.type) && root.body === built, 'serve: the root answers with the site, generated from the source',
+      root.status !== 200 ? `GET / answered ${root.status}: ${root.body.slice(0, 300)}` : root.body === built ? `its content type is "${root.type}"` : 'GET / differs from site/dist/site.html: run `npm run build`, or freshSite() in scripts/serve.mjs no longer calls what the build calls');
+  }
   let ran = 0;
   const report = check;
   for (const name of ['chromium', 'firefox', 'webkit']) {
