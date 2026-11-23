@@ -62,7 +62,8 @@ if (cmd === 'add') {
   for (const id of l.after) if (find(q, id).state !== 'done') die(`${l.id} comes after ${id}, which is ${find(q, id).state}`);
   const clash = q.layers.find((o) => o.state === 'active' && overlap(o.files, l.files));
   if (clash) die(`${clash.id} is active on paths that overlap (${clash.files.join(', ')}): finish it first, or narrow a scope`);
-  l.state = 'active'; l.base = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); l.started = now(); write(q); log(l, `started at ${l.base}`);
+  // What was already changed or untracked when the layer started is not the layer's: `done` leaves it alone (someone's own file, another session's edit).
+  l.state = 'active'; l.base = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); l.started = now(); l.before = changed().filter((path) => !under(path, 'docs/loops/stack')); write(q); log(l, `started at ${l.base}`);
   console.log(`${l.id} active; it may touch ${l.files.join(', ')}`);
 } else if (cmd === 'done') {
   const q = read(); const l = find(q, rest[0]);
@@ -75,6 +76,7 @@ if (cmd === 'add') {
   const others = q.layers.filter((o) => o.state === 'active' && o.id !== l.id);
   const mine = [], stray = [];
   for (const path of changed()) {
+    if ((l.before ?? []).includes(path) && !inScope(path, l.files)) continue;
     // The stack's own records (the queue, every layer's brief and log) go in with whichever layer finishes next.
     if (under(path, 'docs/loops/stack') || inScope(path, l.files) || GENERATED.some((g) => g.test(path))) mine.push(path);
     else if (others.some((o) => inScope(path, o.files))) continue;
