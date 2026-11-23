@@ -30,6 +30,62 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 - No: the form is short and familiar, and a placeholder or an icon says what goes in: `ui-field layout="hidden"`
 - Yes, in every other case: `ui-field`
 
+**A button opens a list. What does picking from it do?** (menu-or-select)
+
+- It runs an action or changes a setting, and no value of a form is kept: `ui-menu`
+- It sets one value of a form, and the box then shows the chosen option: `ui-select`
+
+**The person chooses a value from a list under a box. May they type it?** (type-or-pick)
+
+- Yes: they may type a value of their own, or the list is too long to scan and is filtered as they type: `ui-combobox`
+- No: they pick one of the listed options and only those: `ui-select`
+
+**The person picks from a list. Should the list stay in view?** (list-in-view)
+
+- Yes: it stays on the page, at most eight rows tall before it scrolls, and one or many may be picked: `ui-listbox`
+- No: the box shows only the chosen option and the list opens under it: `ui-select`
+
+**The person picks among a few options, all in view. What does the pick do?** (few-in-view)
+
+- It is one answer, held as a value of the form: `ui-radio-group`
+- It acts at once on something on the page, one or many pressed: text alignment, a view mode, formatting: `ui-toggle-group`
+- It shows the panel of content that belongs to that option, one panel at a time: `ui-tabs`
+
+**Content is split into sections the person opens or switches between. How many, and how are they read?** (sections)
+
+- One section they may open or skip: details under a summary line, an optional part of a form: `ui-disclosure`
+- Several sections of one page, opened one at a time: questions and answers, settings grouped by topic: `ui-accordion`
+- Several views of one subject, one shown at a time, that they switch between often: `ui-tabs`
+
+**Content is shown one piece at a time. What are the pieces?** (one-at-a-time)
+
+- A few slides of one subject (photos, steps, cards) the person moves along, and not content they must all see: `ui-carousel`
+- Views of one subject, each named by its tab, that they switch between often: `ui-tabs`
+
+**Something opens over the page. What does the person do with it?** (over-the-page)
+
+- Reads a short description of a control whose own name is not enough, and presses nothing in it: `ui-tooltip`
+- Gets a preview by pointing at a name, a link or a row, of what is also reachable on the page it leads to: `ui-hover-card`
+- Works in place with content and controls opened from a button, without leaving the page: `ui-popover`
+- Answers or finishes a task, with the rest of the page shut until they close it: `a native <dialog class="dialog">`
+
+**A button shows only an icon. Are the words it needs its name or a description?** (icon-words)
+
+- Its name: what the button is, which every icon button needs: `ui-button aria-label="…"`
+- A description beside the name it already has: its keyboard shortcut, what it does in a few words: `ui-tooltip`
+
+**Data sits in rows or in levels. How does the person work with it?** (rows)
+
+- They read it in rows and columns, and no cell holds a control: `a native <table class="table">`
+- They move cell by cell from the keyboard, or its cells hold controls: `ui-grid`
+- Its rows nest and open level by level, with columns beside the hierarchy: `ui-treegrid`
+- A hierarchy with no columns, opened level by level, from which they pick one item: `ui-tree`
+
+**The person gives a calendar date. Where is the month shown?** (date)
+
+- In a popup under a box they may also type the date in, as one value of a form: `ui-date-picker`
+- On the page itself, always in view; it holds no value of a form, so the page reads it: `ui-calendar`
+
 ## What goes inside what
 
 | Tag | Kinds | Part | By | Accepts | Count | Must sit in |
