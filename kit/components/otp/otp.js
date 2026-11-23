@@ -9,6 +9,7 @@
  * its letter spacing and indent chosen so that character i sits in slot i and the caret sits between slots (otp.css). So the
  * caret, the selection, paste, undo, IME and the keys are the browser's own; nothing here moves a character.
  *
+ * Paste: every white space is dropped before the text is cut to `length` ("123 456" into six slots is 123456; a line break is not a character of the code).
  * Props. length (default 6, whole numbers from 1; anything else reads as 6). maxlength is `length`: typing and paste stop there, and it cannot be
  * set (the property ignores a write; the attribute is not read). minlength, placeholder, required, readonly, disabled, name,
  * value and defaultValue are the base's. The placeholder shows in the empty slots: its character at the slot's place, or
@@ -19,6 +20,8 @@
  * States: disabled, invalid, user-invalid, empty (the base's), and `complete`: the value has `length` characters.
  * Marks on the slots: data-filled, and data-active on the slot the caret is in (or the last slot when the caret is at the end of a full value),
  * only while the text has focus.
+ * Limit: the slots line up for characters of the font's digit width (one `ch`). A glyph of another width (a wide character, an Arabic letter)
+ * shifts the characters after it off their slots, since one text node cannot give every character its own cell.
  * Events: input on each edit and change at the commit, from the change path, key `value` (reasons as ui-input's).
  */
 import { UITextElement } from '../text/text.js';
@@ -34,7 +37,7 @@ export class UIOtp extends UITextElement {
     text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox' } },
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. */
-  static agent = Object.freeze({ component: 'input-otp', key: 'value', state: Object.freeze(['length', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
+  static agent = Object.freeze({ component: 'otp', key: 'value', state: Object.freeze(['length', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
 
   #caret = signal(-1);
   #focused = signal(false);
@@ -96,6 +99,18 @@ export class UIOtp extends UITextElement {
     this.listen(part, 'keyup', () => caret());
     this.listen(part, 'mouseup', () => caret());
     this.listen(part, 'mousedown', () => queueMicrotask(caret));
+    // A paste drops every white space (a code is copied as "123 456" or over two lines) before it is cut to `length`. It is taken before the base's
+    // own paste listener on the part (capture, on the element) and inserted the way the base inserts, so beforechange, input and undo are the base's.
+    this.listen(this, 'paste', (/** @type {ClipboardEvent} */ event) => {
+      if (event.target !== part) return;
+      event.stopPropagation();
+      event.preventDefault();
+      if (!this.editable) return;
+      const text = (event.clipboardData?.getData('text/plain') ?? '').replace(/\s+/g, '');
+      const s = getSelection(), selected = s && s.anchorNode && part.contains(s.anchorNode) ? s.toString().length : 0;
+      const cut = text.slice(0, Math.max(0, this.slots - (self.value.length - selected)));
+      if (cut) document.execCommand('insertText', false, cut);
+    }, { capture: true });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       if (event.target === part) return;
       event.preventDefault();

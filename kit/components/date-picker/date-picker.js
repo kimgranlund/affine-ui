@@ -18,14 +18,17 @@
  *                      with reason `item-press` and the event, then input and change. The calendar's own beforechange is refused and does not leave the
  *                      calendar (this element listens to it), so one change is heard, from this element. A refusal leaves the text.
  * Keys, on the text part:
- *   Down, Alt+Down     open the calendar and move focus to its day (the text's date, else today, clamped to min and max).
+ *   Down, Alt+Down     open the calendar and move focus to its day (the text's date, else today, clamped to min and max). Each open shows that date (calendar.reveal()),
+ *                      not the month the person last moved to.
  *   Alt+Up             close it.
  *   Escape             closes an open calendar (dismissable, ../../core/dismiss.js, taken before any layer outside, and an open modal dialog stays open),
  *                      focus goes to the text. Closed, it does nothing here, so a dialog around the picker takes it.
- *   Enter              as in ui-input (commit, submit), except right after a day was chosen with the key held: the repeats choose and submit nothing.
+ *   Enter              as in ui-input (commit, submit), after closing an open calendar; except right after a day was chosen with the key held: the repeats choose and submit nothing.
+ *   Space              types a space, except right after a day was chosen with the key held: the repeats type nothing.
  * Keys inside the calendar are the calendar's (the date grid); Escape and Alt+Up close it and return to the text. A press in the box opens the calendar and leaves the focus
  * in the text; Down then moves into it. A press outside, or focus leaving the box and the calendar, closes it and moves nothing.
- * Disabled, it never opens. Readonly, it opens and the keys move, and choosing a day only closes it.
+ * Disabled, it never opens. Readonly, the calendar opens disabled: focus stays in the text, its keys and a press on a day do nothing, and Escape, Alt+Up or a press outside closes it.
+ * Tab from the text with the calendar open goes into it: its two month controls and its day are three Tab stops before the next field.
  * `open` is a property and a state, not a change key: writing it opens or closes; it fires no event. The calendar follows the browser's live
  * :popover-open, never event.newState. The calendar leaves the tab order while closed (display: none).
  * No trigger button: the kit has no calendar glyph yet (icon/marks.js), so a press in the box, or Down, opens it.
@@ -53,8 +56,8 @@ export class UIDatePicker extends UITextElement {
   #open = signal(false);
   /** Set by the keys that open the calendar: focus moves into it once it shows. */
   #into = false;
-  /** An Enter chose a day and has not been released: its repeats are swallowed (they would commit and submit from the text). */
-  #held = false;
+  /** The key (Enter or a space) that chose a day and has not been released: its repeats are swallowed (they would commit and submit, or type spaces, in the text). */
+  #held = '';
 
   /** The calendar: the author's marked part, else the one this element creates. @returns {HTMLElement} */
   get calendar() {
@@ -107,7 +110,7 @@ export class UIDatePicker extends UITextElement {
     if (this.isDisabled) return;
     this.#open.value = false;
     this.textPart.focus();
-    if (event?.type === 'keydown' && /** @type {KeyboardEvent} */ (event).key === 'Enter') this.#held = true;
+    if (event?.type === 'keydown' && (/** @type {KeyboardEvent} */ (event).key === 'Enter' || /** @type {KeyboardEvent} */ (event).key === ' ')) this.#held = /** @type {KeyboardEvent} */ (event).key;
     if (!this.editable) return;
     this.proposeText(iso, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: iso } });
   }
@@ -148,6 +151,8 @@ export class UIDatePicker extends UITextElement {
         this.#into = false;
         this.hold(showPopup(cal).catch(() => {}));
         if (!cal.matches(':popover-open')) { release(); this.#open.value = false; return; }
+        // Each open shows the text's date, else today, wherever the person last moved the grid.
+        /** @type {any} */ (cal).reveal?.();
         // showPopover() has run: the calendar is drawn now, so focus moves at once, not at the toggle (a key typed straight after the open must reach the days).
         if (into) this.#focusCalendar();
         const undismiss = dismissable(cal, {
@@ -167,7 +172,8 @@ export class UIDatePicker extends UITextElement {
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       if (event.button !== 0 || this.isDisabled) return;
       const target = /** @type {Node} */ (event.target);
-      if (cal.contains(target)) return;
+      // Readonly, a press on a day (a span that takes focus) must not take it from the text.
+      if (cal.contains(target)) { if (!this.editable) event.preventDefault(); return; }
       if (target !== part) { event.preventDefault(); this.focus(); }
     });
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
@@ -179,15 +185,16 @@ export class UIDatePicker extends UITextElement {
     this.listen(cal, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.altKey && event.key === 'ArrowUp' && this.#open.peek()) { event.preventDefault(); this.#open.value = false; part.focus(); }
     });
-    this.listen(part, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === 'Enter') this.#held = false; });
-    this.listen(this, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === 'Enter') this.#held = false; });
-    this.listen(part, 'blur', () => { this.#held = false; });
+    this.listen(this, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === this.#held) this.#held = ''; });
+    this.listen(part, 'blur', () => { this.#held = ''; });
     this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.defaultPrevented || this.isDisabled || event.isComposing || event.keyCode === 229) return;
       if (event.ctrlKey || event.metaKey) return;
       this.#live();
       const open = this.#open.peek(), key = event.key;
-      if (key === 'Enter' && this.#held) { event.preventDefault(); return; }
+      if ((key === 'Enter' || key === ' ') && this.#held === key) { event.preventDefault(); return; }
+      // Enter commits and submits from the text: the calendar is closed first, so a form is not left behind with it open.
+      if (key === 'Enter' && open && !event.altKey) this.#open.value = false;
       if (event.altKey) {
         if (key === 'ArrowDown') { event.preventDefault(); this.#show(true); }
         else if (key === 'ArrowUp' && open) { event.preventDefault(); this.#open.value = false; }
