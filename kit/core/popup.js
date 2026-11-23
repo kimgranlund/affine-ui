@@ -16,12 +16,15 @@
  *   - release() puts back what was there: the popup's inline `position-anchor` (or none), and, when no popup uses the
  *     anchor any more, its inline `anchor-name` (or none). It never writes `none`. Calling it twice does nothing.
  *   - It does not open the popup or read layout, so it may run before or after showPopup.
+  - The anchor must be connected when it is anchored: a disconnected one has no computed names to keep.
  * showPopup(popup) → Promise<void>, hidePopup(popup) → Promise<void>
  *   - Call showPopover() or hidePopover() and resolve at the next `toggle` of the popup. They resolve at once when there
  *     is nothing to wait for: it was already in that state, or a `beforetoggle` listener cancelled the show. A show and
  *     a hide in one task fire one coalesced `toggle`, which settles both. Read `:popover-open` for the state after.
- *   - They reject with the browser's error: a NotSupportedError when the element has no popover attribute, an
- *     InvalidStateError when it is not in a document.
+ *   - If the popup has left the state by the next microtask (a hide right after a show, or its `popover` attribute
+ *     removed in the same task), they resolve then to undefined with no toggle awaited: Firefox fires none.
+ *   - showPopup rejects with the browser's error: a NotSupportedError when the element has no popover attribute, an
+ *     InvalidStateError when it is not in a document. hidePopup resolves at once on both, since neither is open.
  * onToggle(popup, (open, event) => void) → off
  *   - Calls back at every `toggle` of the popup, with open = event.newState === 'open': the kit's own show and hide, and
  *     the browser's light dismiss of a popover="auto" (a press outside, Escape). off() stops it.
@@ -31,18 +34,24 @@
  *                                             both let the popup overflow the viewport. No block-/inline- keywords.
  *   position-try-fallbacks: flip-block;       above when it overflows below. flip-block mirrors the margins too.
  *   inset: 0; margin: 0; margin-top: <gap>;   no `auto` inset or margin: the UA sheet's margin auto is resolved to 0 by
- *                                             position-area only after the floor (Chrome 143). The gap is a token.
+ *                                             position-area not from Chrome 130 to 142, nor in Firefox 147 or Safari 26.
+ *                                             The gap is a token.
  *   width: max-content; max-width: <cap>; max-height: <cap>;   lengths from tokens. It flips only when its margin box
  *                                             overflows the area: a cap of calc(100% - <gap>) never does, so never flips.
  *                                             It is not `place`'s "more room above": it flips when the box does not fit
- *                                             below and does fit above, else it stays below and overflows.
+ *                                             below and does fit above; when it fits neither it is not flipped: it slides
+ *                                             back into the viewport and covers its anchor, and taller than the viewport
+ *                                             the engines differ.
  *   min-width: anchor-size(width);            allowed (to match the anchor's width); anchor-size() in an inset or a
  *                                             margin is not (Chrome 132).
  * Not to be used, as later than the floor: anchor-scope, showPopover({ source }), popover="hint", position-visibility,
  * position-try-order, flip-x and flip-y, position-anchor: none or normal. Names are unique, so no anchor-scope is needed.
+ * Right to left is not settled: under dir="rtl" the engines place the popup differently (one run), so a family that
+ * supports RTL tests its own placement.
  * An anchor under a transform or zoom is placed as if untransformed in Firefox and below Chrome 144 and Safari 27.
  * The popup must be a popover (in the top layer), so any element of the document may be its anchor; it need not be a
- * child of it. A popover="auto" closes on a press on its own anchor (no invoker at the floor); a component handles that.
+ * child of it. Under an open modal dialog the popup must be inside the dialog, or it is inert.
+ * A popover="auto" closes on a press on its own anchor (no invoker at the floor); a component handles that.
  */
 
 let count = 0;
@@ -105,7 +114,8 @@ async function toggleTo(popup, open) {
     stop = () => { popup.removeEventListener('toggle', resolve); resolve(undefined); };
   });
   try { open ? popup.showPopover() : popup.hidePopover(); } catch (error) { stop(); throw error; }
-  if (popup.matches(':popover-open') !== open) stop(); // a cancelled beforetoggle: no toggle will come
+  await null; // a cancelled beforetoggle, a hide after a show, a removed popover attribute: no toggle will come (Firefox fires none)
+  if (popup.matches(':popover-open') !== open || !popup.hasAttribute('popover')) stop();
   await toggled;
 }
 
