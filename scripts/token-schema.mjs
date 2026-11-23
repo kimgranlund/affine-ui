@@ -22,8 +22,17 @@ export function roleSizes(F, tier = 1) {
 export const guideOf = (group) => new Map((group.guidance ?? []).flatMap((g) => g.tokens.map((t) => [t, g])));
 
 /**
- * The envelope of every group: a valid `system`; `layers` from the stack, in order; `guidance` that names the group's tokens once each, in a layer the group declares;
- * in the type and colour groups every token has guidance and a semantic one has `what` and `use`; an `avoid.instead` is a token of the same system; `decision` and `question` exist.
+ * The tokens whose `what` and `use` are held by name, in the geometry and motion groups, whose other tokens may go without guidance (the type and colour groups hold every token).
+ * Deleting one entry's sentences, or the entry, fails the line.
+ */
+export const GUIDED_BY_NAME = ['--control-height', '--slot', '--margin', '--gutter', '--border', '--row-gap', '--control-radius', '--nested-radius', '--surface-radius', '--dialog-radius', '--page-margin', '--motion-duration', '--motion-easing'];
+
+/**
+ * The envelope of every group: a valid `system`; `layers` declared, from the stack, in order, with every layer its tokens need (see below); `guidance` that names the group's tokens once each, in a layer the group declares;
+ * in the type and colour groups every token has guidance and a semantic one has `what` and `use`; an `avoid.instead` is a token of the same system; an `on` is a token of the group; `decision` and `question` exist;
+ * the tokens of GUIDED_BY_NAME have `what` and `use`.
+ * The layers a group must declare: `implementation` always (every group is read by components' own properties); `semantic` when it has derived entries, roles or a constant guided as semantic;
+ * `primitive` when it has a constant not guided as semantic, and in the colour system always (its scales, in tokens.palettes.css). `avoid` is optional: a semantic token may have none (no when-not-to has been written).
  * `schema` is { SYSTEMS, LAYERS, TOKEN_KINDS } from tokens/manifest.ts; `decisions` the D ids of docs/decisions.md; `open` the open Q ids.
  */
 export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { decisions = [], open = [] } = {}) {
@@ -34,8 +43,14 @@ export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { 
   for (const g of groups) {
     const at = `tokens/${g.id}`;
     if (!SYSTEMS.includes(g.system)) { out.push(`${at}: system is ${JSON.stringify(g.system)}, not one of ${SYSTEMS.join(', ')}`); continue; }
-    const layers = g.layers ?? [];
+    if (!Array.isArray(g.layers) || !g.layers.length) { out.push(`${at}: declares no layers: every group declares its stack (${LAYERS.join(', ')}) in \`layers\``); continue; }
+    const layers = g.layers;
     const ids = layers.map((l) => l.id);
+    const guided = guideOf(g);
+    const need = ['implementation'];
+    if (g.derived.length || g.roles?.length || g.constants.some((c) => guided.get(c.name)?.layer === 'semantic')) need.push('semantic');
+    if (g.system === 'color' || g.constants.some((c) => guided.get(c.name)?.layer !== 'semantic')) need.push('primitive');
+    for (const id of need) if (!ids.includes(id)) out.push(`${at}: declares no ${id} layer, which its tokens need (it declares ${ids.join(', ') || 'none'})`);
     for (const l of layers) {
       if (!LAYERS.includes(l.id)) out.push(`${at}: layer ${JSON.stringify(l.id)} is not one of ${LAYERS.join(', ')}`);
       if (!l.name || !l.what) out.push(`${at}: layer ${l.id} needs a name and a what`);
@@ -55,22 +70,38 @@ export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { 
       if (guide.kind !== undefined && !TOKEN_KINDS.includes(guide.kind)) out.push(`${at}: ${label}: kind ${JSON.stringify(guide.kind)} is not one of tokens/manifest.ts TOKEN_KINDS`);
       if (guide.scales !== undefined && !['F', 'viewport', 'fixed', 'none'].includes(guide.scales)) out.push(`${at}: ${label}: scales is F, viewport, fixed or none`);
       if (['type', 'color'].includes(g.system) && guide.layer === 'semantic' && !(guide.what?.trim() && guide.use?.trim())) out.push(`${at}: ${label}: a semantic token of the ${g.system} system needs what and use`);
+      for (const o of guide.on ?? []) if (!mine.has(o)) out.push(`${at}: ${label}: on names ${o}, which is not a token of the group`);
       for (const a of guide.avoid ?? []) if (!bySystem.get(g.system).has(a.instead)) out.push(`${at}: ${label}: avoid names ${a.instead} instead, which is no token of the ${g.system} system`);
       if (guide.decision !== undefined && !decisions.includes(guide.decision)) out.push(`${at}: ${label}: decision ${guide.decision} is not in docs/decisions.md`);
       if (guide.question !== undefined && !open.includes(guide.question)) out.push(`${at}: ${label}: question ${guide.question} is not open in docs/STATE.md`);
     }
+    for (const name of GUIDED_BY_NAME) if (mine.has(name)) { const gd = guided.get(name); if (!(gd?.what?.trim() && gd?.use?.trim())) out.push(`${at}: ${name} needs a guidance entry with what and use`); }
     if (['type', 'color'].includes(g.system)) { const missing = [...mine].filter((n) => !seen.has(n)); if (missing.length) out.push(`${at}: no guidance for ${missing.join(', ')}: in the ${g.system} system every token has a layer`); }
   }
+  const all = new Set(groups.flatMap(names));
+  for (const name of GUIDED_BY_NAME) if (!all.has(name)) out.push(`GUIDED_BY_NAME names ${name}, which is no token of any group`);
   return out;
 }
 
 /**
  * Colour: every `pairs` entry is a pair of `contrast` that names the token as fg or ground, and every pair is listed by its fg and its ground; both are roles (or the ring);
  * every role and the ring take part in a pair; the ground of each pair a token is the fg of is in its `on`.
+ * With `css` (color.css): the roles are the ones the stylesheet declares, both ways, and each custom property has the kind its name says
+ * (`--color-*` a role, `--focus-ring` the ring, `--neutral-n` and `--accent-n` an alias, `--font-*` a face); a name of another shape is held to having guidance only.
  */
-export function colourPairProblems(group) {
+export function colourPairProblems(group, css) {
   const out = [];
   const guide = guideOf(group);
+  if (css !== undefined) {
+    const declared = [...new Set([...stripComments(css).matchAll(/(?:^|[;{}\s])(--[\w-]+)\s*:/g)].map((m) => m[1]))];
+    const kindOf = (n) => (/^--color-/.test(n) ? 'role' : n === '--focus-ring' ? 'ring' : /^--(neutral|accent)-\d+$/.test(n) ? 'alias' : /^--font-/.test(n) ? 'face' : null);
+    for (const n of declared) {
+      const g = guide.get(n), want = kindOf(n);
+      if (!g) out.push(`${n}: color.css declares it and the manifest has no guidance for it`);
+      else if (want && g.kind !== want) out.push(`${n}: color.css declares it as ${want} (by its name), the manifest says kind ${g.kind}`);
+    }
+    for (const [t, g] of guide) if (['role', 'ring'].includes(g.kind) && !declared.includes(t)) out.push(`${t}: the manifest has it as a ${g.kind}; color.css does not declare it`);
+  }
   const key = (p) => `${p.fg} on ${p.ground}`;
   const pairs = new Map((group.contrast ?? []).map((p) => [key(p), p]));
   for (const [t, g] of guide) {
@@ -108,7 +139,9 @@ export const typeClasses = (css) => [...new Set([...stripComments(css).matchAll(
 /**
  * Type: roles and modifiers are the `.t-*` classes of type-roles.css, both ways; a role's size is a derived entry whose line it repeats; weight, tracking and face are what
  * type-roles.css and fonts.css set; its sizes at 14px are the model's; a modifier's `sets` is its class's declarations; each face's stack is the one its file declares,
- * its weights the ones fonts.css imports, and its usedBy the roles and modifiers that render in it with fonts.css. `css` is { roles, fonts, reset } (stylesheet texts), `body` the --font-body default.
+ * its weights the ones fonts.css imports, and its usedBy the roles and modifiers that render in it with fonts.css; a role's size token is the one its class's `--_s` reads, its `lineHeight` is what `.ty` sets,
+ * and a face's `declaredIn` file declares its token (or, with none, its family). A role's or modifier's `elements` is judgement: no stylesheet says where a class is used.
+ * `css` is { roles, fonts, reset, color } (stylesheet texts), `body` the --font-body default.
  */
 export function typeRoleProblems(group, css, body) {
   const out = [];
@@ -121,6 +154,8 @@ export function typeRoleProblems(group, css, body) {
   const faceByToken = new Map(faces.filter((f) => f.token).map((f) => [f.token, f.id]));
   const faceOf = (cls, fallback) => { const v = /^var\(\s*(--[\w-]+)/.exec(fonts[cls]?.['font-family'] ?? '')?.[1]; return v ? faceByToken.get(v) ?? `a face of ${v}` : fallback; };
   const bodyFace = faceByToken.get('--font-body');
+  const ty = /(?:^|[}\s])\.ty\s*\{([^{}]*)\}/.exec(stripComments(css.roles))?.[1] ?? '';
+  const tyLine = /line-height\s*:\s*calc\(\s*var\(--_s\)\s*\+\s*var\(--leading\)\s*\)\s*(;|$)/.test(ty);
   for (const r of roles) {
     const d = group.derived.find((x) => x.name === r.size?.token);
     if (!d) out.push(`${r.id}: its size ${r.size?.token} is not a derived entry`);
@@ -128,6 +163,10 @@ export function typeRoleProblems(group, css, body) {
     const w = plain[r.class]?.['font-weight'] ?? '400', wf = fonts[r.class]?.['font-weight'] ?? w;
     if (r.weight?.plain !== w || r.weight?.fonts !== wf) out.push(`${r.id}: weight ${JSON.stringify(r.weight)}, the stylesheets give ${w} without fonts.css and ${wf} with it`);
     if ((r.tracking ?? null) !== (plain[r.class]?.['letter-spacing'] ?? null)) out.push(`${r.id}: tracking ${r.tracking ?? 'none'}, type-roles.css sets ${plain[r.class]?.['letter-spacing'] ?? 'none'}`);
+    const reads = /^var\(\s*(--[\w-]+)\s*\)$/.exec(plain[r.class]?.['--_s'] ?? '')?.[1];
+    if (r.size?.token !== reads) out.push(`${r.id}: its size token is ${r.size?.token}, type-roles.css has .${r.class} read ${reads ?? 'none'} in --_s`);
+    const made = tyLine && !plain[r.class]?.['line-height'] ? 'size + leading' : null;
+    if (r.lineHeight !== made) out.push(`${r.id}: lineHeight ${JSON.stringify(r.lineHeight)}, type-roles.css makes ${JSON.stringify(made)} (\`.ty\` sets calc(var(--_s) + var(--leading)) and the class sets no line height)`);
     if (r.face?.plain !== bodyFace || r.face?.fonts !== faceOf(r.class, bodyFace)) out.push(`${r.id}: face ${JSON.stringify(r.face)}, the stylesheets give ${bodyFace} without fonts.css and ${faceOf(r.class, bodyFace)} with it`);
     for (const [k, F] of [['sm', 12], ['md', 14], ['lg', 16]]) if (r.sizes?.[k] !== roleSizes(F)[r.id]) out.push(`${r.id}: ${k} at 14px is ${r.sizes?.[k]}, the model gives ${roleSizes(F)[r.id]}`);
     for (const a of r.avoid ?? []) if (![...roles, ...mods].some((x) => x.id === a.instead)) out.push(`${r.id}: avoid names ${a.instead} instead, which is no role or modifier`);
@@ -143,7 +182,11 @@ export function typeRoleProblems(group, css, body) {
   const rootDecl = (text, name) => new RegExp(`${name}\\s*:\\s*([^;]+);`).exec(stripComments(text))?.[1].trim();
   const imported = /@import url\("([^"]+)"\)/.exec(css.fonts)?.[1] ?? '';
   const weightsOf = (family) => { const m = new RegExp(`family=${family.replaceAll(' ', '\\+')}:wght@([\\d;]+)`).exec(imported); return m ? m[1].split(';').map(Number) : []; };
+  const fileOf = { 'tokens/color/color.css': css.color, 'tokens/fonts.css': css.fonts, 'tokens/reset.css': css.reset };
   for (const f of faces) {
+    const file = fileOf[f.declaredIn];
+    if (file === undefined) out.push(`face ${f.id}: declaredIn ${f.declaredIn} is not a file the check reads (${Object.keys(fileOf).join(', ')})`);
+    else if (f.token ? !new RegExp(`(^|[;{}\\s])${f.token}\\s*:`).test(stripComments(file)) : !stripComments(file).includes(f.family)) out.push(`face ${f.id}: ${f.declaredIn} does not declare ${f.token ?? f.family}`);
     const declared = f.token === '--font-body' ? body : f.token ? rootDecl(css.fonts, f.token) : /var\(--font-body,\s*([^)]+)\)/.exec(css.reset)?.[1].trim();
     if (f.family !== declared) out.push(`face ${f.id}: family ${f.family}, its file declares ${declared}`);
     const first = /^"?([^",]+)/.exec(f.family)?.[1];
@@ -154,11 +197,22 @@ export function typeRoleProblems(group, css, body) {
   return out;
 }
 
-/** Component stylesheets that read a colour alias or a scale step: [file, name][]. `files` is [path, text][], `steps` every name of tokens.palettes.css. */
+/** A CSS escape in a name, decoded: `\61 ccent` is `accent`, `\-` is `-`. */
+const unescape = (css) => css.replace(/\\([0-9a-fA-F]{1,6})\s?|\\([^\n])/g, (_, hex, ch) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16) || 0xfffd, 0x10ffff)) : ch));
+
+/**
+ * Kit stylesheets (components, recipes, blocks and shells) that read or set a colour alias or a scale step: [file, name, 'reads' | 'sets'][]. `files` is [path, text][], `steps` every name of tokens.palettes.css.
+ * A CSS escape in the name is decoded first. Pages (demo/, site/) are not held to this: they may read an alias.
+ */
 export function aliasReads(files, steps) {
   const step = new Set(steps);
   const out = [];
-  for (const [f, text] of files) for (const m of stripComments(text).matchAll(/var\(\s*(--[\w-]+)/gi)) { const n = m[1].toLowerCase(); if (/^--(neutral|accent)-\d+$/.test(n) || step.has(n)) out.push([f, n]); }
+  const isAlias = (n) => /^--(neutral|accent)-\d+$/.test(n) || step.has(n);
+  for (const [f, text] of files) {
+    const css = unescape(stripComments(text));
+    for (const m of css.matchAll(/var\(\s*(--[\w-]+)/gi)) { const n = m[1].toLowerCase(); if (isAlias(n)) out.push([f, n, 'reads']); }
+    for (const m of css.matchAll(/(?:^|[;{}\s])(--[\w-]+)\s*:/g)) { const n = m[1].toLowerCase(); if (isAlias(n)) out.push([f, n, 'sets']); }
+  }
   return out;
 }
 
@@ -166,8 +220,9 @@ const KEYS = ['id', 'prefLabel', 'altLabel', 'hiddenLabel', 'definition', 'scope
 const norm = (s) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 /**
  * docs/vocabulary.json is well formed: known keys; ids unique and lowercase-hyphenated; a definition, a declared scheme and evidence on each; every link names an id;
- * no label accepted (prefLabel or altLabel) by two concepts, and no retired label equal to another's accepted one; every evidence path exists, and its line is in the file.
- * `lines(path)` is the number of lines of a file, or null when it does not exist.
+ * no label accepted (prefLabel or altLabel) by two concepts, and no retired label equal to another's accepted one; `replacedBy` names a concept;
+ * every evidence path exists, its line is in the file, and that line shows the term (its text holds the prefLabel, an altLabel or a retired label, in any case).
+ * `lines(path)` is the lines of a file, or null when it does not exist.
  */
 export function vocabularyProblems(doc, lines) {
   const out = [];
@@ -187,10 +242,15 @@ export function vocabularyProblems(doc, lines) {
     for (const e of c.evidence ?? []) {
       const [, path, line] = /^([^:\s]+)(?::(\d+))?$/.exec(e) ?? [];
       if (!path) { out.push(`${c.id}: evidence "${e}" is not a path or path:line`); continue; }
-      const n = lines(path);
-      if (n === null) out.push(`${c.id}: evidence ${path} does not exist`);
-      else if (line && +line > n) out.push(`${c.id}: evidence ${e}: the file has ${n} lines`);
+      const text = lines(path);
+      if (text === null) out.push(`${c.id}: evidence ${path} does not exist`);
+      else if (line && +line > text.length) out.push(`${c.id}: evidence ${e}: the file has ${text.length} lines`);
+      else if (line) {
+        const labels = [c.prefLabel, ...(c.altLabel ?? []), ...(c.hiddenLabel ?? [])].filter(Boolean).map((l) => l.toLowerCase());
+        if (!labels.some((l) => text[+line - 1].toLowerCase().includes(l))) out.push(`${c.id}: evidence ${e}: that line shows none of ${labels.map((l) => `"${l}"`).join(', ')}`);
+      }
     }
+    for (const id of [].concat(c.replacedBy ?? [])) if (!ids.includes(id)) out.push(`${c.id}: replacedBy names ${id}, which is no concept`);
     if (c.rename && !(c.rename.status === 'in use, to be renamed' && c.rename.from && c.rename.to && c.rename.touches?.every((t) => t.query && t.pattern && Number.isInteger(t.total)))) out.push(`${c.id}: a rename needs status "in use, to be renamed", from, to and touches with query, pattern and total`);
   }
   for (const c of cs) for (const l of c.hiddenLabel ?? []) { const owner = accepted.get(norm(l)); if (owner && owner !== c.id) out.push(`${c.id}: the retired label "${l}" is accepted by ${owner}`); }
@@ -201,6 +261,21 @@ export function vocabularyProblems(doc, lines) {
  * Every field and closed value a concept's `schema` names is in the schema file it names: `Type.field` is a field of `export type Type` there (or `Type` alone, the type), and each value is a quoted literal of the file.
  * `texts` maps tokens/manifest.ts and kit/manifest.ts to their text.
  */
+/**
+ * A rename's totals against a recount. `counted` is `countRenames()` of scripts/rename-counts.mjs: query → { pattern, total, files, byFolder }.
+ * A touch whose query is unknown, whose pattern is not the query's, or whose figures differ fails, and the message carries the new figures to write.
+ */
+export function renameDrift(doc, counted) {
+  const out = [];
+  for (const c of doc?.concepts ?? []) for (const t of c.rename?.touches ?? []) {
+    const now = counted[t.query];
+    if (!now) { out.push(`${c.id}: rename query "${t.query}" is none of scripts/rename-counts.mjs`); continue; }
+    if (t.pattern !== now.pattern) out.push(`${c.id}: "${t.query}" has pattern ${t.pattern}, the query's is ${now.pattern}`);
+    if (t.total !== now.total || t.files !== now.files || JSON.stringify(t.byFolder) !== JSON.stringify(now.byFolder)) out.push(`${c.id}: "${t.query}" counts have moved: the file says ${t.total} in ${t.files} files, the tree has ${now.total} in ${now.files} files, ${JSON.stringify(now.byFolder)}`);
+  }
+  return out;
+}
+
 export function vocabularyClosure(doc, texts) {
   const out = [];
   for (const c of doc?.concepts ?? []) for (const s of c.schema ?? []) {

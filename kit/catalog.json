@@ -395,7 +395,7 @@
           "span"
         ],
         "what": "The heading of a card or a dialog: the body size plus 2px.",
-        "use": "A card's, dialog's, drawer's or alert's heading, and the name of a block of controls (a form layout).",
+        "use": "A heading outside a kit part is `class=\"ty t-title\"` at a card's or dialog's size; `ui-card` and the dialog, drawer and alert recipes already set their heading part to it. It also names a block of controls (a form layout).",
         "avoid": [
           {
             "when": "a heading between sections of a prose page",
@@ -571,7 +571,7 @@
         "usedBy": [
           "kicker"
         ],
-        "what": "The mono face: the kicker, a number's text and a mono textarea; `--font-mono` is declared in no token file.",
+        "what": "The mono face: the kicker, and whatever reads `--font-mono` (a number's text, a mono textarea, the OTP, six recipes); `--font-mono` is declared in no token file.",
         "use": "With `fonts.css` it is IBM Plex Mono; without it a component reads `--font-mono` with its own monospace fallback, and a page may set its own."
       },
       {

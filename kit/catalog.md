@@ -190,7 +190,7 @@ Set a role on text with `class="ty t-<role>"`, and `sm` or `lg` beside it for th
 | Display | `class="ty t-display"` | tier × (4F - 26) | 22, 30, 38 | 600, 800 | The name of a page or a brand statement, once per page. With `fonts.css` it is Inter Tight 800 in every tier. Not for the heading of a card or a dialog: Title. Not for a second large line on the same page: Heading. |
 | Heading | `class="ty t-heading"` | 2F - 8 | 18, 20, 24 | 600 | Headings of a page to read (a guide, an article), under its Display: `<h2 class="ty t-heading">`. Not for the heading of a card or a dialog: Title. Not for a reference sheet: Label. |
 | Sub-heading | `class="ty t-subheading"` | 2F - 10 | 16, 18, 22 | 600 | The second level of headings on a page to read. Not for the heading of a card or a dialog: Title. Not for a reference sheet: Label. |
-| Title | `class="ty t-title"` | F + 2 | 14, 16, 18 | 600 | A card's, dialog's, drawer's or alert's heading, and the name of a block of controls (a form layout). Not for a heading between sections of a prose page: Sub-heading. |
+| Title | `class="ty t-title"` | F + 2 | 14, 16, 18 | 600 | A heading outside a kit part is `class="ty t-title"` at a card's or dialog's size; `ui-card` and the dialog, drawer and alert recipes already set their heading part to it. It also names a block of controls (a form layout). Not for a heading between sections of a prose page: Sub-heading. |
 | Body | `class="ty t-body"` | F | 12, 14, 16 | 400 | Paragraphs and the text of a row. Not for a label, help text or text inside a control: Label. |
 | Label | `class="ty t-label"` | F - 2 | 10, 12, 14 | 400 | Labels, help text and text in nested controls, and the labels of a reference sheet. The kicker sits on it. Not for running text: Body. |
 
