@@ -8,6 +8,7 @@
     --_recipe-table-border-width: var(--recipe-table-border-width, var(--border, 1px));
     --_recipe-table-border-color: var(--recipe-table-border-color, var(--color-line, gainsboro));
     --_recipe-table-padding-block: var(--recipe-table-padding-block, var(--margin, 0.4375em));
+    --_recipe-table-line-height: var(--recipe-table-line-height, var(--line-body, 1.5em));
     --_recipe-table-padding-inline: var(--recipe-table-padding-inline, var(--text-edge, 0.875em));
     --_recipe-table-fg: var(--recipe-table-fg, var(--color-ink, black));
     --_recipe-table-head-fg: var(--recipe-table-head-fg, var(--color-muted, dimgray));
@@ -21,7 +22,7 @@
   }
   table.table { width: 100%; border-collapse: collapse; border-spacing: 0; color: var(--_recipe-table-fg); }
   table.table > caption { caption-side: top; text-align: start; padding: 0 0 var(--_recipe-table-caption-gap); color: var(--_recipe-table-caption-fg); }
-  table.table :is(th, td) { padding: var(--_recipe-table-padding-block) var(--_recipe-table-padding-inline); text-align: start; vertical-align: middle;
+  table.table :is(th, td) { line-height: var(--_recipe-table-line-height); padding: var(--_recipe-table-padding-block) var(--_recipe-table-padding-inline); text-align: start; vertical-align: middle;
     border: 0 solid var(--_recipe-table-border-color); border-bottom-width: var(--_recipe-table-border-width); }
   table.table th { color: var(--_recipe-table-head-fg); font-weight: var(--_recipe-table-head-font-weight); }
   table.table :is(th, td)[data-figure] { text-align: end; }

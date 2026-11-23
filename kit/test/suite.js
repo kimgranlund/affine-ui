@@ -7,9 +7,11 @@ export const FILES = [
   'field-group', 'button', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
   'recipe-dialog', 'shell-app', 'block-jig',
   'change', 'beforechange', 'agent', 'agent-demo',
-  'recipe-table', 'recipe-badge', 'recipe-kbd', 'recipe-separator',
+  'recipe-table', 'recipe-badge', 'recipe-kbd', 'recipe-separator', 'recipe-sheet',
   'popup-anchor',
   'roving', 'typeahead',
+  'disclosure-core', 'dismiss', 'live',
+  'recipe-alert', 'recipe-breadcrumb', 'recipe-pagination', 'recipe-item', 'recipe-empty', 'recipe-form', 'recipe-skeleton', 'recipe-drawer',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));

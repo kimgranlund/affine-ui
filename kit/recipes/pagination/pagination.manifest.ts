@@ -1,0 +1,43 @@
+import { defineRecipe } from '../../manifest.ts';
+
+/** <nav class="pagination">. Authoring and consuming rules: ../CLAUDE.md */
+export default defineRecipe({
+  id: "pagination",
+  summary: "Page links: a nav holding a list of links or buttons, one of them the current page, previous and next ones that may be disabled.",
+  element: "nav",
+  selector: "nav.pagination",
+  css: "pagination.css",
+  script: null,
+  exports: [],
+  children: [
+    { part: "", by: "author", what: "A ul of li, each holding an a or a button (or a span for a gap marker); the current one has aria-current=\"page\", a disabled one aria-disabled=\"true\"." },
+  ],
+  tokens: ["--gutter","--control-height","--text-edge","--border","--control-radius"],
+  colors: ["--color-ink","--color-track","--color-edge","--color-muted"],
+  properties: [
+    { name: "--recipe-pagination-gap", default: "var(--gutter, 0.4375em)" },
+    { name: "--recipe-pagination-height", default: "var(--control-height, 2.375em)" },
+    { name: "--recipe-pagination-padding", default: "calc(var(--text-edge, 0.875em) - var(--border, 1px))" },
+    { name: "--recipe-pagination-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--recipe-pagination-border-width", default: "var(--border, 1px)" },
+    { name: "--recipe-pagination-border-color", default: "transparent" },
+    { name: "--recipe-pagination-bg", default: "transparent" },
+    { name: "--recipe-pagination-fg", default: "var(--color-ink, black)" },
+    { name: "--recipe-pagination-hover-bg", default: "var(--color-track, gainsboro)" },
+    { name: "--recipe-pagination-current-bg", default: "var(--color-track, gainsboro)" },
+    { name: "--recipe-pagination-current-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--recipe-pagination-disabled-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--recipe-pagination-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
+    { name: "--recipe-pagination-focus-offset", default: "2px" },
+  ],
+  a11y: { role: "navigation", name: "From aria-label on the nav (\"Pagination\").", keys: ["Tab (the browser's: each link or button is a stop)","Enter (the browser's: follows a link or presses a button)"] },
+  example: "<nav class=\"pagination\" aria-label=\"Pagination\"><ul><li><a href=\"#p1\" aria-label=\"Previous page\" aria-disabled=\"true\">&lt;</a></li><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li><li><span aria-hidden=\"true\">...</span></li><li><a href=\"#p9\">9</a></li><li><a href=\"#p2\" aria-label=\"Next page\">&gt;</a></li></ul></nav>",
+  examples: [
+    { title: "A page under the pointer", markup: "<nav class=\"pagination\" aria-label=\"Pagination\"><ul><li><a href=\"#p1\" aria-label=\"Previous page\" aria-disabled=\"true\">&lt;</a></li><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li><li><span aria-hidden=\"true\">...</span></li><li><a href=\"#p9\">9</a></li><li><a href=\"#p2\" aria-label=\"Next page\">&gt;</a></li></ul></nav>", state: "hover" },
+    { title: "A page with keyboard focus", markup: "<nav class=\"pagination\" aria-label=\"Pagination\"><ul><li><a href=\"#p1\" aria-label=\"Previous page\" aria-disabled=\"true\">&lt;</a></li><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li><li><span aria-hidden=\"true\">...</span></li><li><a href=\"#p9\">9</a></li><li><a href=\"#p2\" aria-label=\"Next page\">&gt;</a></li></ul></nav>", state: "focus-visible" },
+  ],
+  notes: [
+    "A disabled link keeps aria-disabled and is muted; the recipe has no script, so the page stops its click.",
+    "A span in the list is a gap marker: not a stop, not hoverable."
+  ],
+});

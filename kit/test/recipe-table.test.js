@@ -47,7 +47,20 @@ for (const f of [10, 14, 22]) {
     near(parseFloat(up.marginLeft), token(w, '--gutter'), 'caret gap');
     // a badge in a row fits its cell
     const b = $('b').getBoundingClientRect(), cell = $('c2').getBoundingClientRect();
-    eq([b.top >= cell.top, b.bottom <= cell.bottom], [true, true], 'badge inside its cell');
+    // engines place a collapsed border's half in the cell differently, so the two gaps may differ by the rule's width and no more
+    const above = b.top - cell.top - parseFloat(getComputedStyle($('c2')).paddingTop), below = cell.bottom - b.bottom - parseFloat(getComputedStyle($('c2')).paddingBottom);
+    eq(Math.abs(above - below) <= token(w, '--border') + 0.02, true, `badge centred in its cell (gaps ${above} and ${below})`);
+  });
+}
+
+for (const f of [10, 14, 22]) {
+  await test(`recipe table at ${f}px: every body row, with a badge or not, is --line-body plus two --margin plus the rule; the same in a .scope as the line of that scope`, async () => {
+    await mount(markup(f));
+    const w = $('w'), want = token(w, '--line-body') + 2 * token(w, '--margin') + token(w, '--border');
+    const rows = [...document.querySelectorAll('#t tbody tr')].map((r) => r.getBoundingClientRect().height);
+    near(rows[0], want, 'row with a badge');
+    near(rows[1], want, 'text row');
+    near(parseFloat(getComputedStyle($('c1')).lineHeight), token(w, '--line-body'), 'cell line height');
   });
 }
 

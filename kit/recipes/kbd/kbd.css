@@ -14,9 +14,10 @@
     --_recipe-kbd-fg: var(--recipe-kbd-fg, var(--color-muted, dimgray));
     --_recipe-kbd-font-size: var(--recipe-kbd-font-size, var(--text-label, 0.875em));
     --_recipe-kbd-font-weight: var(--recipe-kbd-font-weight, 500);
+    --_recipe-kbd-line-box: var(--recipe-kbd-line-box, var(--line-body, calc(24em / 14)));
   }
-  kbd.kbd { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: middle; white-space: nowrap;
-    height: var(--_recipe-kbd-height); padding-inline: var(--_recipe-kbd-padding-inline);
+  kbd.kbd { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: top; white-space: nowrap;
+    height: var(--_recipe-kbd-height); margin-block: calc((var(--_recipe-kbd-line-box) - var(--_recipe-kbd-height)) / 2); padding-inline: var(--_recipe-kbd-padding-inline);
     border: var(--_recipe-kbd-border-width) solid var(--_recipe-kbd-border-color); border-radius: var(--_recipe-kbd-radius);
     background: var(--_recipe-kbd-bg); color: var(--_recipe-kbd-fg); font: inherit; font-size: var(--_recipe-kbd-font-size); font-weight: var(--_recipe-kbd-font-weight); }
 }

@@ -148,6 +148,8 @@ export type RecipeManifest = {
   properties: { name: string; default: string; note?: string }[];
   a11y: { role: string | null; name: string; keys: string[] };
   example: string;
+  /** More examples: each variant or state a property belongs to. The reach lines mount each as a case and drive it into `state`, so a property no example shows fails `npm run check`. */
+  examples?: { title: string; markup: string; state?: 'hover' | 'focus-visible' }[];
   notes: string[];
 };
 

@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, recipes, blocks, shells, privateComponents, elementsFrom, recipeItemsFrom } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, recipes, blocks, shells, privateComponents, elementsFrom, recipeItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart } from './lib.mjs';
@@ -111,37 +111,48 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
 // ---- component properties: the rules a stylesheet with `properties` keeps (kit/CLAUDE.md, docs/model.md "Fallbacks without the tokens") ----
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const squash = (v) => v.replace(/\s+/g, ' ').trim();
-/** Every rule of a stylesheet, comments already stripped: its selector and declarations, at-rules entered (@layer, @media), not their preludes. */
+/** Splits a selector list at its top-level commas. */
+const selectorList = (sel) => { const parts = []; let d = 0, s = 0; for (let k = 0; k <= sel.length; k++) { const ch = sel[k]; if (ch === '(' || ch === '[') d++; else if (ch === ')' || ch === ']') d--; if ((ch === ',' && !d) || k === sel.length) { parts.push(sel.slice(s, k).trim()); s = k + 1; } } return parts; };
+/** A nested selector resolved against its parent, as the browser reads it: `&` is the parent (`:is(…)` for a list), and a selector without `&` is a descendant of it. */
+const nestSelector = (parent, sel) => {
+  if (parent === null) return sel;
+  const p = selectorList(parent).length > 1 ? `:is(${parent})` : parent;
+  return selectorList(sel).map((s) => (s.includes('&') ? s.replaceAll('&', p) : `${p} ${s}`)).join(', ');
+};
+/**
+ * Every rule of a stylesheet, comments already stripped: its selector and declarations, at-rules entered (@layer, @media), not their preludes.
+ * A rule nested in a style rule is a rule of its own, its selector resolved against its parent (CSS nesting), and an at-rule nested in one keeps the parent's selector.
+ * `@property --x { … }` is a rule whose selector is `@property --x`: it registers the name, so the block rules read it as a declaration of it.
+ */
 function cssRules(css) {
   const out = [];
-  const walk = (text) => {
-    let i = 0;
-    while (i < text.length) {
-      const open = text.indexOf('{', i);
-      if (open < 0) break;
-      const selector = squash(text.slice(i, open).replace(/^[\s;}]+/, ''));
-      let depth = 1, j = open + 1;
-      while (j < text.length && depth) { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; j++; }
-      const body = text.slice(open + 1, j - 1);
-      if (selector.startsWith('@')) walk(body);
-      else {
-        const decls = [];
-        let depthP = 0, start = 0;
-        for (let k = 0; k <= body.length; k++) {
-          const ch = body[k];
-          if (ch === '(') depthP++; else if (ch === ')') depthP--;
-          if ((ch === ';' && !depthP) || k === body.length) {
-            const d = body.slice(start, k), colon = d.indexOf(':');
-            if (colon > 0) decls.push([d.slice(0, colon).trim(), squash(d.slice(colon + 1))]);
-            start = k + 1;
-          }
-        }
-        out.push({ selector, decls });
+  /** One block's body: its declarations (when `collect`), and every nested block walked. `parent` is the style rule it is inside, null at the top. */
+  const walk = (text, parent, collect) => {
+    const decls = [];
+    let depthP = 0, start = 0, k = 0;
+    while (k <= text.length) {
+      const ch = text[k];
+      if (ch === '(') depthP++; else if (ch === ')') depthP--;
+      if (ch === '{' && !depthP) {
+        const prelude = squash(text.slice(start, k).replace(/^[\s;}]+/, ''));
+        let depth = 1, j = k + 1;
+        while (j < text.length && depth) { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; j++; }
+        const body = text.slice(k + 1, j - 1);
+        if (/^@property\b/i.test(prelude)) { const name = prelude.slice(9).trim(); out.push({ selector: `@property ${name}`, property: name, decls: walk(body, null, true) }); }
+        else if (prelude.startsWith('@')) { const inner = walk(body, parent, parent !== null); if (inner.length) out.push({ selector: parent, decls: inner }); }
+        else { const own = { selector: nestSelector(parent, prelude), decls: [] }; out.push(own); own.decls = walk(body, own.selector, true); }
+        k = j; start = j; continue;
       }
-      i = j;
+      if ((ch === ';' && !depthP) || k === text.length) {
+        const d = text.slice(start, k), colon = d.indexOf(':');
+        if (collect && colon > 0) decls.push([d.slice(0, colon).trim(), squash(d.slice(colon + 1))]);
+        start = k + 1;
+      }
+      k++;
     }
+    return decls;
   };
-  walk(css);
+  walk(css, null, false);
   return out;
 }
 /** The one reader of var(): every var() in a text, nested ones too, in any case, with white space or line breaks after `var(` and around the name (comments are stripped by the caller). Its name, its fallback (null when it has none) and its whole text. */
@@ -170,7 +181,10 @@ function fallbackProblem(v) {
 // ---- the token block (kit/CLAUDE.md, Properties; docs/decisions.md D25): every stylesheet of a component with properties holds `/* tokens */` and keeps these rules ----
 const channels = new Set(['--pn', '--rows', '--popup-x', '--popup-y', '--popup-width', '--popup-space', '--radius-start', '--radius-end', '--tw', '--th', '--at']);
 const lookProps = new Set(['color', 'background', 'background-color', 'border-color', 'outline', 'outline-offset', 'opacity', 'font-weight', 'font-size', 'font-family', 'line-height', 'letter-spacing', 'text-transform', 'border-radius']);
-const emIn = (value) => /(?<![\w-])\d*\.?\d+em\b/.test(value);
+/** An em length in a value: any sign, case or exponent (`-1em`, `1EM`, `5e-1em`, `.5em`), not a name that holds the letters (`--gap-1em`) and not rem. */
+const emIn = (value) => /(?<![\w.-])[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?em(?![\w-])/i.test(value);
+/** The channels a styling rule may declare, by stylesheet: join.css sets the two radii its members read, the slider's own rule its three. */
+const CHANNEL_HOMES = 'only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css, --tw, --th and --at on ui-slider itself';
 /**
  * The problems of one component whose own stylesheet holds the marker. `own` and `base` are `{ file, raw }` (raw: comments kept); `all` is every component stylesheet in the same shape; `ids` every component id.
  * Rule letters are the plan's (docs/loops/token-blocks/plan.md, S2): first (a), one per line (b), public names (c), private names (d), what rules read (e) and declare (f), defaults (g), look literals (h), base files (i), manifest (j).
@@ -209,26 +223,29 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
   const join = /(^|\/)join\.css$/.test(file);
   const rules = cssRules(stripComments(raw)).slice(1);
   const publics = new Set([...pub.map((p) => p.name), ...(c.properties ?? []).map((p) => p.name)]);
-  for (const r of rules) for (const [name, value] of r.decls) {
+  // An @property rule registers its name (with an initial value): the block rules read it as a declaration of that name, in a rule of its own.
+  const ruleDecls = (r) => (r.property ? [[r.property, r.decls.map(([k, v]) => `${k}: ${v}`).join('; ')]] : r.decls);
+  for (const r of rules) for (const [name, value] of ruleDecls(r)) {
     const at = `${file}: \`${r.selector} { ${name}: ${value} }\``;
     if (name.startsWith('--')) {
       const channel = (join && ['--radius-start', '--radius-end'].includes(name)) || (c.id === 'slider' && r.selector === c.tag && ['--tw', '--th', '--at'].includes(name));
       if (publics.has(name)) problems.push(`${at} declares the public name ${name}: the kit never declares one, only the block reads it`);
       else if (name.startsWith(priv)) problems.push(`${at} declares ${name} outside the block`);
-      else if (!channel) problems.push(`${at} declares a custom property: only the block does, and the channels ${[...channels].join(', ')} keep theirs`);
+      else if (!channel || r.property) problems.push(`${at} declares a custom property: ${CHANNEL_HOMES}`);
+      if (r.property) continue;
     }
     for (const v of varCalls(value)) if (!ok(v.name)) problems.push(`${at} reads ${isTok(v.name) ? 'the token ' : publics.has(v.name) ? 'the public name ' : ''}${v.name}${v.name.startsWith('--_') ? ', which the block does not declare' : ''}: a rule reads only the block's private names and the channels`);
     if (lookProps.has(name.toLowerCase()) && !/^(inherit|currentcolor|none|0)$/i.test(value) && !varCalls(value).some((v) => ok(v.name))) problems.push(`${at} is a look literal: give it a token in the block`);
     if (emIn(value)) problems.push(`${at} holds an em outside a block line: a length reads a token, with its fallback`);
   }
-  for (const f of base) for (const r of cssRules(stripComments(f.raw))) for (const [name, value] of r.decls) {
+  for (const f of base) for (const r of cssRules(stripComments(f.raw))) for (const [name, value] of ruleDecls(r)) {
     if (name.startsWith('--')) problems.push(`${f.file}: a base file declares ${name}: its components' blocks do`);
     if (varCalls(value).length) problems.push(`${f.file}: a base file reads var() in \`${name}: ${value}\`: its components' blocks do`);
     if (emIn(value)) problems.push(`${f.file}: \`${name}: ${value}\` holds an em outside a block line`);
   }
   for (const f of all) {
     if (f.file === file || base.some((b) => b.file === f.file)) continue;
-    for (const r of cssRules(stripComments(f.raw))) for (const [name] of r.decls) {
+    for (const r of cssRules(stripComments(f.raw))) for (const [name] of ruleDecls(r)) {
       if (publics.has(name)) problems.push(`${f.file} declares the public name ${name} of ${c.tag}: the kit never declares one`);
       else if (isMine(name)) problems.push(`${f.file} declares ${name}, a private name of ${c.tag}: only its block does`);
     }
@@ -295,12 +312,51 @@ async function specifiersOf(code, file) {
     .catch((e) => { throw new Error(`${file}: ${(e.errors ?? [])[0]?.text ?? line1(e)}`); });
   return seen;
 }
+/**
+ * The text of every string literal and every static piece of a template literal in a script, read from esbuild's output (comments gone, quotes settled, and with minifySyntax adjacent literals
+ * joined: "<ui-" + "button>" is one string). A small tokenizer walks it: strings, templates with their ${} holes (walked as code), regular expressions (after an operator or a keyword), code.
+ */
+async function stringsOf(code) {
+  if (!esb) throw new Error('esbuild is not installed: run `npm install`');
+  const out = (await esb.transform(code, { minifyWhitespace: true, minifySyntax: true, legalComments: 'none', format: 'esm', loader: 'js' })).code;
+  const strings = [];
+  let i = 0, prev = '';
+  const regexAfter = (p) => p === '' || /[(,=:[!&|?{};+\-*%<>~^]$/.test(p) || /(?:^|[^\w$])(?:return|typeof|case|do|else|in|of|new|delete|void|throw|instanceof|yield|await)$/.test(p);
+  const quoted = (q) => { let t = ''; i++; while (i < out.length && out[i] !== q) { if (out[i] === '\\') { t += out[i + 1]; i += 2; } else t += out[i++]; } i++; return t; };
+  const template = () => {
+    let t = ''; i++;
+    while (i < out.length && out[i] !== '`') {
+      if (out[i] === '\\') { t += out[i + 1]; i += 2; }
+      else if (out[i] === '$' && out[i + 1] === '{') { strings.push(t); t = ''; i += 2; code_(1); }
+      else t += out[i++];
+    }
+    i++; strings.push(t);
+  };
+  function code_(depth) {
+    while (i < out.length) {
+      const ch = out[i];
+      if (ch === '"' || ch === "'") { strings.push(quoted(ch)); prev = 'x'; }
+      else if (ch === '`') { template(); prev = 'x'; }
+      else if (ch === '/' && regexAfter(prev)) { i++; let cls = false; while (i < out.length && (cls || out[i] !== '/')) { if (out[i] === '\\') i++; else if (out[i] === '[') cls = true; else if (out[i] === ']') cls = false; i++; } i++; while (/[a-z]/i.test(out[i] ?? '')) i++; prev = 'x'; }
+      else if (ch === '{') { depth && depth++; prev += ch; i++; }
+      else if (ch === '}') { if (depth && --depth === 0) { i++; return; } prev += ch; i++; }
+      else { if (!/\s/.test(ch)) prev = (prev + ch).slice(-12); i++; }
+    }
+  }
+  code_(0);
+  return strings;
+}
+/** The ui-, block- and shell- tags a script writes as markup: an opening `<tag` inside one of its strings. A selector string ('#x ui-button') writes nothing. */
+const tagsWritten = async (code) => [...new Set((await stringsOf(code)).flatMap((t) => [...t.matchAll(/<((?:ui|block|shell)-[a-z][a-z0-9-]*)/gi)].map((m) => m[1].toLowerCase())))].sort();
 /** The script elements of a page, its comments removed first: any case, any spacing around `=`, any quotes. */
 function scriptsOf(html) {
   const out = [];
   for (const m of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     const attrs = Object.fromEntries([...m[1].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? '']));
-    out.push({ src: attrs.src ?? null, module: (attrs.type ?? '').trim().toLowerCase() === 'module', body: m[2] });
+    const type = (attrs.type ?? '').trim().toLowerCase();
+    // The browser runs a script whose type is empty or a JavaScript MIME type as a classic script; any other type (application/json, importmap, text/template) is data.
+    const classic = type === '' || /^(?:text|application)\/(?:x-)?(?:java|ecma)script$|^text\/(?:jscript|livescript)$|^text\/javascript1\.[0-5]$/.test(type);
+    out.push({ src: attrs.src ?? null, module: type === 'module', classic, body: m[2] });
   }
   return out;
 }
@@ -394,16 +450,20 @@ async function layerLines(fs, data) {
   // the registries
   {
     const problems = [];
-    const folders = async (dir) => { const out = []; for (const d of await fs.dirs(dir)) if ((await fs.files(`${dir}/${d}`)).includes(`${d}.manifest.ts`)) out.push(d); return out; };
+    // A folder in a layer without its manifest is no item the rules see (no tag, no stylesheet, no define file read), so it fails on its own.
+    const folders = async (dir) => { const out = []; for (const d of await fs.dirs(dir)) if ((await fs.files(`${dir}/${d}`)).includes(`${d}.manifest.ts`)) out.push(d); else problems.push(`${dir}/${d} has no ${d}.manifest.ts: every folder under kit/recipes, kit/blocks, kit/shells and their components/ is an item, and no rule reads one without its manifest; add the manifest and list it in ${dir}/registry.ts, or move the folder out of the kit`); return out; };
+    const noDefault = (path) => `${path} has no default export: a list exported only by name reads as empty; end it with \`export default <list>;\``;
     for (const [layer, list] of [['recipes', data.recipes], ['blocks', data.blocks], ['shells', data.shells]]) {
       const have = await folders(`kit/${layer}`);
-      if (!same(list.map((m) => m.id), have)) problems.push(`kit/${layer}/registry.ts and its folders differ: ${diff(list.map((m) => m.id), have)} (first: the registry; second: the folders)`);
+      if ((data.noDefault ?? []).includes(`kit/${layer}/registry.ts`)) problems.push(noDefault(`kit/${layer}/registry.ts`));
+      else if (!same(list.map((m) => m.id), have)) problems.push(`kit/${layer}/registry.ts and its folders differ: ${diff(list.map((m) => m.id), have)} (first: the registry; second: the folders)`);
     }
     for (const layer of ['blocks', 'shells']) for (const owner of await fs.dirs(`kit/${layer}`)) {
       const dir = `kit/${layer}/${owner}/components`;
       const have = await folders(dir), p = data.private.find((x) => x.layer === layer && x.owner === owner), m = data[layer].find((b) => b.id === owner);
       if (!have.length && !p) continue;
       if (!p || p.list === null) { problems.push(`${dir} has no registry.ts: list its components there`); continue; }
+      if (p.noDefault) { problems.push(noDefault(`${dir}/registry.ts`)); continue; }
       if (!same(p.list.map((c) => c.id), have)) problems.push(`${dir}/registry.ts and its folders differ: ${diff(p.list.map((c) => c.id), have)} (first: the registry; second: the folders)`);
       if (m && !same(m.private ?? [], p.list.map((c) => c.id))) problems.push(`kit/${layer}/${owner}: the manifest's private and ${dir}/registry.ts differ: ${diff(m.private ?? [], p.list.map((c) => c.id))}`);
     }
@@ -451,6 +511,14 @@ async function layerLines(fs, data) {
       }
     } catch (error) { usesBad.push(`${e.define} does not bundle: ${line1(error)}`); }
     line(!usesBad.length, `${e.dir}: uses and private equal what ${m.id}.define.js bundles`, usesBad);
+    // the tags its class writes as markup: each is in uses, or one of its private components, or itself. A tag built from a variable is seen only by the browser line on a page that runs it.
+    {
+      const bad = [];
+      const allowed = new Set([m.tag, ...(m.uses?.components ?? []).map((id) => data.components.find((c) => c.id === id)?.tag).filter(Boolean), ...items.filter((p) => p.owner === `${e.layer}/${m.id}`).map((p) => p.tag)]);
+      try { for (const t of await tagsWritten((await fs.read(e.file)) ?? '')) if (!allowed.has(t)) bad.push(`${m.file} writes <${t}>, which is not in uses.components${(m.private ?? []).length ? ' or private' : ''}: add its id to uses and its define file to ${m.id}.define.js`); }
+      catch (error) { bad.push(`could not read ${e.file}: ${line1(error)}`); }
+      line(!bad.length, `${e.dir}: every ui- tag ${m.file} writes as markup is in uses (a tag joined from a variable is seen only in the browser)`, bad);
+    }
   }
   // recipes
   for (const r of recipeList) {
@@ -478,7 +546,7 @@ async function layerLines(fs, data) {
         const specs = [];
         // An src is a URL: a bare name is relative to the page, as ./ is. An import specifier is not (a bare name is a package).
         const url = (src) => (src.startsWith('/') || src.startsWith('.') || /^\w+:/.test(src) ? src : './' + src);
-        if (f.endsWith('.html')) for (const s of scriptsOf(text)) { if (s.src) specs.push([s.src, url(s.src)]); if (s.module && !s.src) for (const x of await specifiersOf(s.body, f)) specs.push([x, x]); }
+        if (f.endsWith('.html')) for (const s of scriptsOf(text)) { if (s.src) specs.push([s.src, url(s.src)]); if ((s.module || s.classic) && !s.src) for (const x of await specifiersOf(s.body, f)) specs.push([x, x]); }
         else for (const x of await specifiersOf(text, f)) specs.push([x, x]);
         for (const [shown, spec] of specs) { const to = landsAt(f, spec); if (privateAt(to)) problems.push(`${f} imports ${shown}, a private component of kit/${to.split('/').slice(1, 3).join('/')}: import its owner's define file`); }
       } catch (error) { problems.push(`could not read ${f}: ${line1(error)}`); }
@@ -545,7 +613,8 @@ async function linkPages(fs) {
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
 const list = await components();
-const layerData = { components: list, recipes: await recipes(), blocks: await blocks(), shells: await shells(), private: await privateComponents() };
+const layerData = { components: list, recipes: await recipes(), blocks: await blocks(), shells: await shells(), private: await privateComponents(),
+  noDefault: (await Promise.all(['recipes', 'blocks', 'shells'].map(async (l) => (await registryLacksDefault(`kit/${l}/registry.ts`) ? `kit/${l}/registry.ts` : null)))).filter(Boolean) };
 const layerSheets = [...elementsFrom(layerData).filter((e) => e.layer !== 'components'), ...recipeItemsFrom(layerData.recipes)].map((x) => x.css.at(-1));
 const folders = await manifestFolders('kit/components');
 check(same(list.map((c) => c.id), folders), 'kit/components/registry.ts lists every component folder', diff(list.map((c) => c.id), folders));
@@ -637,7 +706,7 @@ for (const c of list) {
     ['a private name declared outside the block', { edit: swap('ui-box[hidden]', 'ui-box:hover { --_box-gap: 1px; }\n  ui-box[hidden]') }, 'declares --_box-gap outside the block'],
     ['another stylesheet declares its private name', { all: [sibling, { file: 'x/x.css', raw: '@layer kit { ui-x { --_box-extra: 1px; } }' }] }, 'a private name of ui-box'],
     ['another stylesheet declares its public name', { all: [sibling, { file: 'x/x.css', raw: '@layer kit { ui-x { --box-gap: 1px; } }' }] }, 'declares the public name --box-gap of ui-box'],
-    ['a channel declared in a styling rule', { edit: swap('ui-box[hidden]', 'ui-box:hover { --tw: 1px; }\n  ui-box[hidden]') }, 'declares a custom property'],
+    ['a channel declared in a styling rule', { edit: swap('ui-box[hidden]', 'ui-box:hover { --tw: 1px; }\n  ui-box[hidden]') }, 'declares a custom property: only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css, --tw, --th and --at on ui-slider itself'],
     ['the manifest out of order', { properties: [props[1], props[0], ...props.slice(2)] }, 'in a different order'],
     ['the manifest with a wrong default', { properties: props.map((p) => (p.name === '--box-weight' ? { ...p, default: '600' } : p)) }, '--box-weight falls back to 500'],
     ['the manifest with an extra name', { properties: [...props, { name: '--box-extra', default: '1' }] }, 'only in the second: --box-extra'],
@@ -649,8 +718,18 @@ for (const c of list) {
     ['a wrong colour fallback', { edit: swap('var(--color-bench, white)', 'var(--color-bench, black)') }, '--color-bench falls back to black'],
     ['an em outside a block line', { edit: swap('padding: var(--_box-pad)', 'padding: 0.5em') }, 'holds an em outside a block line'],
     ['a commented-out block line', { edit: swap('--_box-weight: var(--box-weight, 500);', '/* --_box-weight: var(--box-weight, 500); */') }, 'only in the second: --box-weight'],
+    ...['-1em', '1EM', '5e-1em', '+.5Em'].map((v) => [`an em outside a block line as ${v}`, { edit: swap('padding: var(--_box-pad)', `margin: ${v}; padding: var(--_box-pad)`) }, 'holds an em outside a block line']),
+    ['a nested rule reads a token', { edit: swap('ui-box[hidden] {', 'ui-box:hover { & > span { color: var(--margin, 0.4375em); } }\n  ui-box[hidden] {') }, '`ui-box:hover > span { color: var(--margin, 0.4375em) }` reads the token --margin'],
+    ['a nested rule without & holds a look literal', { edit: swap('ui-box[hidden] {', 'ui-box { span { opacity: 0.3; } }\n  ui-box[hidden] {') }, '`ui-box span { opacity: 0.3 }` is a look literal'],
+    ['a nested @media in a styling rule reads a token', { edit: swap('ui-box[hidden] {', 'ui-box:hover { @media (min-width: 1px) { gap: var(--margin, 0.4375em); } }\n  ui-box[hidden] {') }, '`ui-box:hover { gap: var(--margin, 0.4375em) }` reads the token --margin'],
+    ['@property registers a private name outside the block', { edit: swap('ui-box[hidden] {', "@property --_box-gap { syntax: '<length>'; inherits: true; initial-value: 0px; }\n  ui-box[hidden] {") }, 'declares --_box-gap outside the block'],
+    ['@property registers a public name', { edit: swap('ui-box[hidden] {', "@property --box-gap { syntax: '<length>'; inherits: true; initial-value: 0px; }\n  ui-box[hidden] {") }, 'declares the public name --box-gap'],
+    ['@property registers a channel', { edit: swap('ui-box[hidden] {', "@property --tw { syntax: '<length>'; inherits: true; initial-value: 0px; }\n  ui-box[hidden] {") }, 'declares a custom property: only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css'],
+    ['another stylesheet registers its public name by @property', { all: [sibling, { file: 'x/x.css', raw: "@layer kit { @property --box-gap { syntax: '*'; inherits: true; } }" }] }, 'declares the public name --box-gap of ui-box'],
   ];
   const faults = [];
+  // emIn itself: what is an em and what is not
+  for (const [v, want] of [['-1em', true], ['1EM', true], ['5e-1em', true], ['.5em', true], ['calc(2em - 1px)', true], ['1rem', false], ['var(--gap-1em)', false], ['--x-2em', false], ['1.5', false], ['1em5', false]]) if (emIn(v) !== want) faults.push(`emIn(${JSON.stringify(v)}) is ${!want}, expected ${want}`);
   const clean = blockProblems(make());
   if (clean.length) faults.push(`the fixture itself fails: ${clean.join('; ')}`);
   for (const [what, m, want] of mutations) {
@@ -659,6 +738,46 @@ for (const c of list) {
     if (!got.some((p) => p.includes(want))) faults.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
   }
   check(!faults.length, 'kit: the token-block rules catch each fault in their fixtures', faults.join('; '));
+}
+// kit/test/suite.js runs the files it lists, in its order; a test file on disk it does not list runs nowhere. Its FILES are read by running the module itself (bundled by esbuild with
+// harness.js stubbed and no test file in reach, under ?only= so it imports none), not by matching its text; both ways are compared.
+async function suiteListProblems(text, onDisk) {
+  if (!esb) return ['esbuild is not installed: run `npm install`'];
+  if (!emptyDir) { emptyDir = await realpath(await mkdtemp(join(tmpdir(), 'affine-specs-'))); process.on('exit', () => rmSync(emptyDir, { recursive: true, force: true })); }
+  let files;
+  const saved = Object.fromEntries(['window', 'document', 'location'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  try {
+    const r = await esb.build({ stdin: { contents: text, sourcefile: 'suite.js', resolveDir: emptyDir, loader: 'js' }, bundle: true, write: false, format: 'esm', logLevel: 'silent',
+      plugins: [{ name: 'suite', setup(b) { b.onResolve({ filter: /.*/ }, (a) => (a.path === './harness.js' ? { path: 'harness', namespace: 'stub' } : { path: a.path, external: true })); b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'export const results = [];', loader: 'js' })); } }] });
+    Object.assign(globalThis, { window: {}, document: { body: { append() {} }, createElement: () => ({}) } });
+    Object.defineProperty(globalThis, 'location', { value: { search: '?only=' }, configurable: true, writable: true });
+    files = (await import('data:text/javascript,' + encodeURIComponent(r.outputFiles[0].text))).FILES;
+  } catch (error) { return [`kit/test/suite.js does not run in Node with harness.js stubbed: ${line1(error)}`]; }
+  finally { for (const [k, d] of Object.entries(saved)) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } }
+  if (!Array.isArray(files)) return ['kit/test/suite.js exports no FILES list'];
+  const p = [];
+  for (const f of onDisk) if (!files.includes(f)) p.push(`kit/test/${f}.test.js is not in FILES in kit/test/suite.js, so it runs nowhere: add it`);
+  for (const f of files) if (!onDisk.includes(f)) p.push(`kit/test/suite.js lists ${f}, and kit/test/${f}.test.js does not exist`);
+  for (const f of new Set(files)) if (files.indexOf(f) !== files.lastIndexOf(f)) p.push(`kit/test/suite.js lists ${f} twice`);
+  return p;
+}
+{
+  const onDisk = (await readdir(at('kit/test'))).filter((f) => f.endsWith('.test.js')).map((f) => f.slice(0, -'.test.js'.length));
+  const text = await read('kit/test/suite.js');
+  const problems = await suiteListProblems(text, onDisk);
+  check(!problems.length, 'kit/test/suite.js lists every kit/test/*.test.js, once, and nothing else', problems.join('; '));
+  // proved on a fixed suite of the same shape: it passes as written; a file left out, one only in a comment, one listed twice, a list that names a missing file each print their problem
+  const fixture = (files) => `import { results } from './harness.js';\nexport const FILES = [\n  ${files},\n];\nconst only = new URLSearchParams(location.search).get('only');\nconst wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));\nfor (const f of wanted) await import(\`./\${f}.test.js\`);\nwindow.suiteFiles = FILES;\nwindow.results = results;\n`;
+  const disk = ['a', 'b'];
+  const faults = [];
+  const clean = await suiteListProblems(fixture("'a', 'b'"), disk);
+  if (clean.length) faults.push(`the fixture itself fails: ${clean.join(' | ')}`);
+  for (const [files, d, want] of [["'a', 'b'", [...disk, 'ghost'], 'kit/test/ghost.test.js is not in FILES'], ["'a'", disk, 'kit/test/b.test.js is not in FILES'], ["'a', /* 'b', */", disk, 'kit/test/b.test.js is not in FILES'],
+    ["'a', 'b'", ['a'], 'lists b, and kit/test/b.test.js does not exist'], ["'a', 'b', 'b'", disk, 'lists b twice']]) {
+    const got = await suiteListProblems(fixture(files), d);
+    if (!got.some((g) => g.includes(want))) faults.push(`expected "${want}", got ${got.join(' | ') || 'nothing'}`);
+  }
+  check(!faults.length, 'kit: the suite-list line catches each fault in its fixtures', faults.join('; '));
 }
 const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mjs')], { encoding: 'utf8' });
 check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | '));
@@ -777,21 +896,46 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
 
 // The change path: no component, recipe, block or shell makes its own input or change event; it goes through UIElement.proposeChange or announce (kit/core/element.js).
 // esbuild strips the comments and settles spacing and quotes first, so a commented-out form counts for nothing and a spaced or quoted one is still found.
+/** The forms in one file's code (esbuild's minified output) that make an event of their own, or that hide which event they make: each is a problem. */
+function ownEventForms(code) {
+  const own = [];
+  if (/new (?:[\w$]+\.)*InputEvent\(/.test(code)) own.push('new InputEvent(');
+  for (const m of code.matchAll(/new (?:[\w$]+\.)*((?:Custom)?Event)\((["'`])(input|change)\2/g)) own.push(`new ${m[1]}('${m[3]}')`);
+  // An event whose type is not a literal (a helper such as fire(el, type), a variable, a template with a hole) may be input or change: the guard cannot tell, so it is refused.
+  for (const m of code.matchAll(/new (?:[\w$]+\.)*((?:Custom|Input)?Event)\((?!(["'])[^"'`]*\2|`[^`$]*`)([^,)]{0,40})/g)) own.push(`new ${m[1]}(${m[3]}…), a type not written as a literal`);
+  for (const m of code.matchAll(/\bemit\((["'`])(input|change)\1/g)) own.push(`emit('${m[2]}')`);
+  // The old DOM way: createEvent and initEvent, whatever the type.
+  if (/\.createEvent\(/.test(code)) own.push('document.createEvent(');
+  if (/\.initEvent\(/.test(code)) own.push('initEvent(');
+  for (const m of code.matchAll(/import\{([^}]*)\}from"[^"]*\/shared\.js"/g)) if (m[1].split(',').some((n) => n.trim().split(' ')[0] === 'commit')) own.push('commit from shared.js');
+  if (/import\*as [\w$]+ ?from"[^"]*\/shared\.js"/.test(code) && /[\w$]\.commit\(/.test(code)) own.push('commit through a namespace import of shared.js');
+  // A dynamic import of shared.js hides which names it takes: import it statically.
+  if (/\bimport\((["'`])[^"'`]*\/shared\.js\1\)/.test(code)) own.push('a dynamic import() of shared.js');
+  return [...new Set(own)];
+}
+const minified = async (es, text) => (await es.transform(text, { minifyWhitespace: true, legalComments: 'none', format: 'esm' })).code;
 {
   const es = await esbuild();
   const walk = async (dir) => { let out = []; for (const e of await readdir(at(dir), { withFileTypes: true }).catch(() => [])) out = out.concat(e.isDirectory() ? await walk(`${dir}/${e.name}`) : /\.m?js$/.test(e.name) ? [`${dir}/${e.name}`] : []); return out; };
   const problems = [];
   for (const dir of ['kit/components', 'kit/recipes', 'kit/blocks', 'kit/shells']) for (const file of await walk(dir)) {
-    const code = (await es.transform(await read(file), { minifyWhitespace: true, legalComments: 'none', format: 'esm' })).code;
-    const own = [];
-    if (/new (?:[\w$]+\.)*InputEvent\(/.test(code)) own.push('new InputEvent(');
-    for (const m of code.matchAll(/new (?:[\w$]+\.)*((?:Custom)?Event)\((["'`])(input|change)\2/g)) own.push(`new ${m[1]}('${m[3]}')`);
-    for (const m of code.matchAll(/\bemit\((["'`])(input|change)\1/g)) own.push(`emit('${m[2]}')`);
-    for (const m of code.matchAll(/import\{([^}]*)\}from"[^"]*\/shared\.js"/g)) if (m[1].split(',').some((n) => n.trim().split(' ')[0] === 'commit')) own.push('commit from shared.js');
-    if (/import\*as [\w$]+ ?from"[^"]*\/shared\.js"/.test(code) && /[\w$]\.commit\(/.test(code)) own.push('commit through a namespace import of shared.js');
-    if (own.length) problems.push(`${file}: ${[...new Set(own)].join(', ')}`);
+    const own = ownEventForms(await minified(es, await read(file)));
+    if (own.length) problems.push(`${file}: ${own.join(', ')}`);
   }
-  check(!problems.length, 'no component, recipe, block or shell fires its own input or change event: each goes through proposeChange or announce (kit/core/element.js)', problems.join('; ') + '. Propose a new value with this.proposeChange(key, value, { reason, event }), re-announce an approved one with this.announce(type)');
+  check(!problems.length, 'no component, recipe, block or shell fires its own input or change event: each goes through proposeChange or announce (kit/core/element.js)', problems.join('; ') + '. Propose a new value with this.proposeChange(key, value, { reason, event }), re-announce an approved one with this.announce(type). The guard reads each file alone: it does not see a helper imported from kit/core that fires an event, an event built elsewhere and passed to dispatchEvent, or a constructor reached by a computed name (window[\'Ev\' + \'ent\'], Reflect.construct)');
+  // The guard proved on fixtures: each form below must be caught, each green one must not.
+  const forms = [
+    ["el.dispatchEvent(new Event('change', { bubbles: true }));", 'new Event'], ['el.dispatchEvent(new CustomEvent( "input" ));', 'new CustomEvent'], ['el.dispatchEvent(new window.InputEvent("input"));', 'new InputEvent('],
+    ["const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true })); fire(this, 'change');", 'a type not written as a literal'], ['el.dispatchEvent(new CustomEvent(`${kind}`));', 'a type not written as a literal'],
+    ["const e = document.createEvent('Event'); e.initEvent('change', true, false); el.dispatchEvent(e);", 'document.createEvent('], ["e.initEvent('input', true, false);", 'initEvent('],
+    ["const { commit } = await import('../shared.js'); commit(this);", 'a dynamic import() of shared.js'], ["import('../shared.js').then((m) => m.commit(this));", 'a dynamic import() of shared.js'],
+    ["import { place, commit as c } from '../shared.js'; c(this);", 'commit from shared.js'], ["import * as s from '../shared.js'; s.commit(this);", 'commit through a namespace import'], ["this.emit( 'change' );", "emit('change')"],
+  ];
+  const green = ["el.dispatchEvent(new Event('toggle'));", "// el.dispatchEvent(new Event('change'));", "/* new Event(type) */ const t = 'x';", "import { place } from '../shared.js'; place(this);", "const m = await import('./other.js');", "el.dispatchEvent(new CustomEvent('ui-open', { detail: 1 }));"];
+  const faults = [];
+  for (const [code, want] of forms) { const got = ownEventForms(await minified(es, code)); if (!got.some((g) => g.includes(want))) faults.push(`${JSON.stringify(code)}: expected "${want}", got ${got.join(' | ') || 'nothing'}`); }
+  for (const code of green) { const got = ownEventForms(await minified(es, code)); if (got.length) faults.push(`${JSON.stringify(code)} is no own event and was caught: ${got.join(' | ')}`); }
+  check(!faults.length, 'kit: the change-path guard catches each form in its fixtures', faults.join('; '));
 }
 
 // ---- layers: recipes, blocks and shells (docs/loops/layers/plan.md, L1), from their registries; then each rule proved on a fixture ----
@@ -809,7 +953,7 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     'kit/recipes/note/note.manifest.ts': 'export default {};\n',
     'kit/recipes/note/note.css': '/* a fixture */\n@layer kit {\n  /* tokens */\n  aside.note {\n    --_recipe-note-gap: var(--recipe-note-gap, var(--gutter, 0.4375em));\n  }\n  aside.note { display: grid; gap: var(--_recipe-note-gap); }\n  aside.note > [data-part="title"] { font-weight: inherit; }\n}\n',
     'kit/blocks/x/x.manifest.ts': 'export default {};\n',
-    'kit/blocks/x/x.js': "import { UIElement } from '../../core/element.js';\nimport { openNote } from '../../core/note.js';\n// import '../../components/card/card.define.js';\nconst probe = 'var(--margin) 3px'; // a block may read and print token values\nexport class BlockX extends UIElement { connected() { openNote(this); return probe; } }\n",
+    'kit/blocks/x/x.js': "import { UIElement } from '../../core/element.js';\nimport { openNote } from '../../core/note.js';\n// import '../../components/card/card.define.js';\nconst probe = 'var(--margin) 3px'; // a block may read and print token values\nconst sel = '#x ui-card, ui-card[open]'; const ok = '<ui-button>Go</ui-button>'; // '<ui-card>' in a comment writes nothing\nconst re = /<ui-card>/g;\nexport class BlockX extends UIElement { connected() { openNote(this); return probe; } }\n",
     'kit/blocks/x/x.define.js': "// @ts-check\n/** Registers <block-x>. */\nimport { define } from '../../core/element.js';\nimport '../../components/button/button.define.js';\nimport { BlockX } from './x.js';\ndefine('block-x', BlockX);\n",
     'kit/blocks/x/x.css': '@layer kit {\n  block-x { display: contents; } /* 3px */\n}\n',
     'kit/blocks/x/CLAUDE.md': lines(60),
@@ -825,7 +969,8 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     'demo/y.html': '<!doctype html>\n<link rel="stylesheet" href="../kit/components/button/button.css">\n<link rel="stylesheet" href="../kit/recipes/note/note.css">\n<link rel="stylesheet" href="../kit/blocks/x/x.css">\n<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n<link rel="stylesheet" href="../kit/shells/y/y.css">\n'
       + '<shell-y><shell-y-bar></shell-y-bar><main><block-x><aside class="note"></aside></block-x></main></shell-y>\n'
       + '<!-- <script type="module" src="../kit/shells/y/components/bar/bar.define.js"></script> -->\n<script type="module" src="./y.js"></script>\n'
-      + "<script type=\"module\">\n  import '../kit/shells/y/y.define.js';\n  // import '../kit/shells/y/components/bar/bar.define.js';\n</script>\n",
+      + "<script type=\"module\">\n  import '../kit/shells/y/y.define.js';\n  // import '../kit/shells/y/components/bar/bar.define.js';\n</script>\n"
+      + '<script type="application/json">{"not": "import(\'../kit/shells/y/components/bar/bar.define.js\')"}</script>\n<script>/* import(\'../kit/shells/y/components/bar/bar.define.js\') */ window.x = 1;</script>\n',
     'demo/y.js': "import '../kit/blocks/x/x.define.js';\n// import '../kit/shells/y/components/bar/bar.js';\n",
     'node_modules/pkg/CLAUDE.md': lines(61),
     '.claude/worktrees/other/kit/CLAUDE.md': lines(61),
@@ -853,10 +998,15 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
   const html = 'demo/y.html', priv = "'../kit/shells/y/components/bar/bar.define.js'";
   // [what, change to the files, change to the registries, a part of the problem it must print]
   const faults = [
+    ['a block folder with a shadow-root class and a ui- define file but no manifest', (m) => { m['kit/blocks/z/z.js'] = "export class Z extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }); } }\n"; m['kit/blocks/z/z.define.js'] = "import { Z } from './z.js';\ncustomElements.define('ui-z', Z);\n"; }, null, 'kit/blocks/z has no z.manifest.ts'],
+    ['a recipe folder with only a stylesheet', add('kit/recipes/z/z.css', '@layer kit { z { color: red; } }\n'), null, 'kit/recipes/z has no z.manifest.ts'],
+    ['a private folder with no manifest', add('kit/shells/y/components/qux/qux.js', 'export class Qux extends HTMLElement {}\n'), null, 'kit/shells/y/components/qux has no qux.manifest.ts'],
     ['an unlisted block folder', add('kit/blocks/z/z.manifest.ts', ''), null, 'kit/blocks/registry.ts and its folders differ: only in the first: none; only in the second: z'],
     ['an unlisted recipe folder', add('kit/recipes/z/z.manifest.ts', ''), null, 'kit/recipes/registry.ts and its folders differ'],
     ['an unlisted private folder', add('kit/shells/y/components/baz/baz.manifest.ts', ''), null, 'kit/shells/y/components/registry.ts and its folders differ'],
     ['a private folder with no registry', null, (d) => { d.private[0].list = null; }, 'kit/shells/y/components has no registry.ts'],
+    ['a private registry.ts with a named export only', null, (d) => { d.private[0].list = []; d.private[0].noDefault = true; }, 'kit/shells/y/components/registry.ts has no default export'],
+    ['a layer registry.ts with a named export only', null, (d) => { d.blocks = []; d.noDefault = ['kit/blocks/registry.ts']; }, 'kit/blocks/registry.ts has no default export'],
     ['a ui- tag on a block', null, (d) => { d.blocks[0].tag = 'ui-x'; }, 'tag is ui-x, expected block-x'],
     ['a private component tagged without its owner', null, (d) => { d.private[0].list[0].tag = 'shell-bar'; }, 'tag is shell-bar, expected shell-y-bar'],
     ['a define file that registers two tags', edit('kit/blocks/x/x.define.js', "define('block-x', BlockX);", "define('block-x', BlockX);\ndefine('block-x2', BlockX);"), null, 'kit/blocks/x/x.define.js is missing or is not exactly'],
@@ -866,13 +1016,20 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     ['uses naming a component its define file does not bundle', null, (d) => { d.blocks[0].uses.components.push('card'); }, 'only in the first: none; only in the second: card (first: what kit/blocks/x/x.define.js bundles'],
     ['uses naming a component that does not exist', null, (d) => { d.blocks[0].uses.components.push('nope'); }, 'uses names the component nope'],
     ['uses not naming a recipe whose script is bundled', null, (d) => { d.blocks[0].uses.recipes = []; }, 'bundles kit/core/note.js, the script of the recipe note, and uses does not name it'],
+    ...[['a string', "'<ui-card heading=\"x\"></ui-card>'"], ['a template', '`<ui-card heading="${1}">`'], ['two joined strings', "'<ui-' + 'card>'"], ['upper case', "'<UI-CARD>'"], ['a string after a regex', "/\"/.test('x') && '<ui-card>'"]]
+      .map(([how, lit]) => [`a block class writing a tag its uses lack, as ${how}`, edit('kit/blocks/x/x.js', "const probe = 'var(--margin) 3px';", `const probe = 'var(--margin) 3px'; const more = ${lit};`), null, 'x.js writes <ui-card>, which is not in uses.components']),
+    ['uses naming a recipe whose script the define file does not bundle', edit('kit/blocks/x/x.js', "import { openNote } from '../../core/note.js';\n", "// import { openNote } from '../../core/note.js';\nconst openNote = (el) => el;\n"), null, 'uses names the recipe note and kit/blocks/x/x.define.js does not bundle its script kit/core/note.js'],
+    ['private naming a component the define file does not bundle', edit('kit/shells/y/y.define.js', "import './components/bar/bar.define.js';\n", ''), null, 'private: only in the first: none; only in the second: bar (first: what kit/shells/y/y.define.js bundles'],
+    ['private naming a component whose define file only a comment imports', edit('kit/shells/y/y.define.js', "import './components/bar/bar.define.js';\n", "// import './components/bar/bar.define.js';\n"), null, 'private: only in the first: none; only in the second: bar (first: what kit/shells/y/y.define.js bundles'],
     ['private not naming a private component its define file bundles', null, (d) => { d.shells[0].private = []; }, "the manifest's private and kit/shells/y/components/registry.ts differ"],
     ['a recipe script missing an export', null, (d) => { d.recipes[0].exports.push({ name: 'closeNote', signature: '' }); }, 'kit/core/note.js does not export closeNote'],
     ['a recipe selector that is not its element', null, (d) => { d.recipes[0].selector = 'div.note'; }, 'selector div.note does not start at its element aside'],
     ['a recipe rule that does not start at its selector', edit('kit/recipes/note/note.css', 'aside.note > [data-part', 'aside.notes > [data-part'), null, 'the selector `aside.notes > [data-part="title"]` does not start at aside.note'],
     ['a recipe token block with a component stem', edit('kit/recipes/note/note.css', '--_recipe-note-gap: var(--recipe-note-gap,', '--_note-gap: var(--note-gap,'), null, 'is not a private name of recipe-note'],
     ...[['src', `<script type="module" src=${priv}></script>`], ['src in upper case', `<SCRIPT TYPE="MODULE" SRC=${priv}></SCRIPT>`], ['src with spaces', `<script type = "module" src = ${priv} ></script>`], ['src unquoted', '<script src=../kit/shells/y/components/bar/bar.define.js></script>'],
-      ['an inline import', `<script type="module">import ${priv};</script>`], ['an inline import()', `<script type="module">await import(${priv});</script>`]]
+      ['an inline import', `<script type="module">import ${priv};</script>`], ['an inline import()', `<script type="module">await import(${priv});</script>`],
+      ['a classic inline script\'s import()', `<script>import(${priv}).then(() => {});</script>`], ['a classic inline script of type text/javascript', `<script type="text/javascript">window.addEventListener('load', () => import(${priv}));</script>`],
+      ['a classic inline script in upper case', `<SCRIPT TYPE="TEXT/JAVASCRIPT">import(${priv});</SCRIPT>`]]
       .map(([how, tag]) => [`a page html importing a private folder by ${how}`, edit(html, '<script type="module" src="./y.js">', `${tag}\n<script type="module" src="./y.js">`), null, 'demo/y.html imports ../kit/shells/y/components/bar/bar.define.js, a private component of kit/shells/y']),
     ['a page script importing a private folder', edit('demo/y.js', "// import '../kit/shells/y/components/bar/bar.js'", "import '../kit/shells/y/components/bar/bar.js'"), null, 'demo/y.js imports ../kit/shells/y/components/bar/bar.js'],
     ['a test file importing a private folder by the package', add('kit/test/y.test.js', "import 'affine-ui/shells/y/components/bar/bar.js';\n"), null, 'kit/test/y.test.js imports affine-ui/shells/y/components/bar/bar.js'],
@@ -908,6 +1065,9 @@ const { KINDS } = await import(at('kit/manifest.ts'));
 const kitChoices = (await import(at('kit/choices.ts'))).default;
 const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary', 'use', 'avoid', 'status', 'props', 'children', 'within', 'effects', 'events', 'states', 'provides', 'consumes', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'behaviour'];
 const FORMS = ['UIFormElement', 'UITextElement', 'UIToggleElement'];
+/** The kinds an ARIA role implies, and the roles a kind needs (a11y.role's first word; none is a manifest with no role). */
+const ROLE_KINDS = { button: ['action', 'control'], link: ['action'], textbox: ['control'], combobox: ['control'], spinbutton: ['control'], slider: ['control'], checkbox: ['control'], switch: ['control'], radio: ['option', 'control'], option: ['option'], radiogroup: ['group'], group: ['group'] };
+const KIND_ROLES = { action: ['button', 'link'], control: ['button', 'textbox', 'combobox', 'spinbutton', 'slider', 'checkbox', 'switch', 'radio'], option: ['option', 'radio'] };
 /** Split a selector list or a complex selector at a character outside brackets, parentheses and strings. */
 function splitTop(s, test) {
   const out = [];
@@ -970,6 +1130,18 @@ function schemaProblems(m, ctx) {
     if (new Set(m.kinds).size !== m.kinds.length) p.push('kinds names a kind twice');
     if (FORMS.includes(m.base) && !m.kinds.includes('form-control')) p.push(`its base ${m.base} is a form base, and kinds lacks form-control`);
     if (!FORMS.includes(m.base) && m.kinds.includes('form-control')) p.push(`form-control in kinds, and its base ${m.base} is not a form base`);
+  }
+  // kinds against the role the manifest states (a11y.role, first word): the validator's accepts, its interactive test and the native-control lines read kinds, so a kind a role implies must be there, and a kind no role backs must not.
+  if (Array.isArray(m.kinds)) {
+    const role = /^[a-z]+/.exec(m.a11y?.role ?? '')?.[0] ?? null;
+    const implied = ROLE_KINDS[role] ?? [];
+    for (const k of implied) if (!m.kinds.includes(k)) p.push(`a11y.role is ${role} and kinds lacks ${k}: a ${role} is ${implied.join(' and ')} (the validator's accepts and interactive tests read kinds; the table is ROLE_KINDS in scripts/check.mjs)`);
+    for (const [k, roles] of Object.entries(KIND_ROLES)) if (m.kinds.includes(k) && !roles.includes(role)) p.push(`${k} in kinds, and a11y.role is ${role ?? 'none'}: ${k} needs a role of ${roles.join(', ')} (KIND_ROLES in scripts/check.mjs; a new role such as menuitem or tab goes in that table and ROLE_KINDS)`);
+  }
+  // A prop's role, where its type or name settles it (the catalog a model reads shows it): an enum is config, name is id, a form state is state, defaultValue is config.
+  for (const pr of m.props ?? []) {
+    const want = pr.type === 'enum' ? 'config' : pr.name === 'name' ? 'id' : ['disabled', 'required', 'checked', 'readonly'].includes(pr.name) ? 'state' : pr.name === 'defaultValue' ? 'config' : null;
+    if (want && pr.role !== undefined && pr.role !== want) p.push(`prop ${pr.name} has the role ${pr.role}, and ${pr.type === 'enum' ? 'an enum' : pr.name} is ${want}`);
   }
   if (!str(m.use)) p.push('use is missing: say when to choose it');
   if (!['stable', 'experimental'].includes(m.status)) p.push('status is not stable or experimental');
@@ -1324,6 +1496,13 @@ const PARSER_FORMS = [
     ['a stray valueNotes key', prop('variant', (p) => ({ ...p, valueNotes: { ...p.valueNotes, loud: 'x' } })), 'valueNotes and values differ: only in the first: loud'],
     ['an enum with no valueNotes', prop('size', (p) => { delete p.valueNotes; return p; }), 'prop size: valueNotes and values differ'],
     ['a prop with no role', prop('name', (p) => { delete p.role; return p; }), 'prop name has no role'],
+    ['a button without action in kinds', (m) => { m.kinds = ['form-control', 'control']; }, 'a11y.role is button and kinds lacks action'],
+    ['a button without control in kinds', (m) => { m.kinds = ['action', 'form-control']; }, 'a11y.role is button and kinds lacks control'],
+    ['action in kinds with no role', (m) => { m.a11y = { ...m.a11y, role: null }; }, 'action in kinds, and a11y.role is none'],
+    ['option in kinds on a button', (m) => { m.kinds = [...m.kinds, 'option']; }, 'option in kinds, and a11y.role is button'],
+    ['an enum prop with the role content', prop('variant', (p) => ({ ...p, role: 'content' })), 'prop variant has the role content, and an enum is config'],
+    ['name with the role config', prop('name', (p) => ({ ...p, role: 'config' })), 'prop name has the role config, and name is id'],
+    ['disabled with the role config', prop('disabled', (p) => ({ ...p, role: 'config' })), 'prop disabled has the role config, and disabled is state'],
     ['an unimplemented rule', (m) => { m.rules.push({ id: 'needs-love', text: 'x' }); }, 'rule needs-love: the validator does not implement it'],
     ['a rule that takes a built-in id', (m) => { m.rules.push({ id: 'enum-value', text: 'x' }); }, 'takes the id of a built-in error'],
     ['a rule with no counter-example', (m) => { m.rules.push({ id: 'needs-name', text: 'x' }); }, 'no counter-example trips rule needs-name'],
@@ -1382,11 +1561,16 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
     const bundle = await jigBundle();
     const have = new Set(bundle.ids);
     const src = await read('jig/jig.src.html');
-    const used = elementsFrom(layerData).filter((c) => new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(src));
+    const inSrc = elementsFrom(layerData).filter((c) => new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(src));
+    // and the tags the class of each block or shell on the page writes as markup into it (the canvas of block-jig), read from its strings
+    const written = [];
+    for (const b of inSrc.filter((c) => c.layer === 'blocks' || c.layer === 'shells')) written.push(...await tagsWritten(await read(b.file)));
+    const used = elementsFrom(layerData).filter((c) => inSrc.includes(c) || written.includes(c.tag));
     const missing = used.filter((c) => !have.has(c.key)).map((c) => c.tag);
+    const unknown = written.filter((t) => !elementsFrom(layerData).some((c) => c.tag === t));
     const exported = bundle.exports.includes('registerIcons');
-    check(!missing.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', missing.length ? `the jig's bundle has no define file for ${missing.join(', ')}: add the define file to jig/kit.js, '../kit/components/<id>/<id>.define.js' (or a block's or shell's), (a comment does not import)` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
-  } catch (error) { check(false, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', `the bundle does not build: ${error.message}`); }
+    check(!missing.length && !unknown.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses and kit/blocks/jig/jig.js writes', missing.length || unknown.length ? `the jig's bundle has no define file for ${[...missing, ...unknown].join(', ')}${unknown.length ? ` (${unknown.join(', ')}: no registry holds it)` : ''}: add the component to the block's uses and its define file to the block's define file, or a page's own to jig/kit.js (a comment does not import)` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
+  } catch (error) { check(false, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses and kit/blocks/jig/jig.js writes', `the bundle does not build: ${error.message}`); }
 }
 
 // ---- agents: the three roles and the loop that runs them point at things that exist ----
@@ -1987,7 +2171,10 @@ if (!process.argv.includes('--static')) {
     await page.goto(`${base}/jig/dist/jig.html`);
     await page.waitForFunction(() => window.jig, null, { timeout: 15000 }).catch(() => {});
     const jig = await page.evaluate(async () => {
-      if (!window.jig) return { loaded: false };
+      // The tags on the page that are not defined, and whether block-jig is, read first: a jig whose block never ran has no window.jig, and the line must still name block-jig.
+      const tagsOn = (root) => [...new Set([...root.querySelectorAll('*')].map((e) => e.localName).filter((t) => /^(ui|block|shell)-/.test(t)))];
+      const defined = () => ({ undefinedTags: tagsOn(document).filter((t) => !customElements.get(t)), blockJig: !!customElements.get('block-jig') && !!document.querySelector('block-jig') });
+      if (!window.jig) return { loaded: false, ...defined() };
       const out = { loaded: true, kind: document.querySelector('[data-jig]')?.getAttribute('data-jig'), canvas: !!document.querySelector('[data-jig-canvas]'), constants: document.querySelectorAll('[data-jig-constant]').length, notNumber: [...document.querySelectorAll('[data-jig-constant]')].filter((e) => e.localName !== 'ui-number').map((e) => `${e.localName}${e.getAttribute('data-part') ? '[data-part=' + e.getAttribute('data-part') + ']' : ''} (${e.getAttribute('data-jig-constant')})`) };
       out.clean = window.jig.changeSet().changes.length === 0;
       out.sha = /^[0-9a-f]{64}$/.test(window.jig.changeSet().base.sha256);
@@ -1999,9 +2186,19 @@ if (!process.argv.includes('--static')) {
       const button = document.querySelector('#nest-card ui-button');
       out.control = button ? button.getBoundingClientRect().height : 0;
       out.voided = [...document.querySelectorAll('.host, .scope, ui-tier')].filter((el) => !getComputedStyle(el).getPropertyValue('--control-height')).map((el) => el.id || el.className || el.localName);
+      // Again after it has run (its canvas written, three sizes solved), and the ui- tags inside block-jig.
+      Object.assign(out, defined());
+      out.inBlock = tagsOn(document.querySelector('block-jig') ?? document.createElement('div')).filter((t) => t.startsWith('ui-'));
       document.querySelector('[data-jig-constant]')?.focus();
       return out;
     });
+    {
+      const jm = layerData.blocks.find((b) => b.id === 'jig');
+      const usesTags = (jm?.uses?.components ?? []).map((id) => `ui-${id}`);
+      const outside = (jig.inBlock ?? []).filter((t) => !usesTags.includes(t));
+      check(jig.loaded && jig.blockJig && !(jig.undefinedTags ?? []).length && !outside.length, `${name}: the built jig defines block-jig and every ui-, block- and shell- tag on it after it has run, and each ui- tag inside block-jig is in its uses`,
+        [!jig.loaded && 'the jig did not load (window.jig never set)', !jig.blockJig && 'block-jig is not defined on jig/dist/jig.html, or the page holds none: jig/kit.js imports kit/blocks/jig/jig.define.js', jig.undefinedTags?.length && `not defined: ${jig.undefinedTags.join(', ')}`, outside.length && `inside block-jig and not in kit/blocks/jig/jig.manifest.ts uses: ${outside.join(', ')}`].filter(Boolean).join(' | ') + '. Add the component to uses and its define file to kit/blocks/jig/jig.define.js, then npm run build');
+    }
     check(jig.loaded && !errors.length, `${name}: the jig loads with no error`, errors.join(' | '));
     check(!iconsAsked.length, `${name}: the jig asks the network for no icon`, iconsAsked.join(' | '));
     if (jig.loaded) {
@@ -2201,13 +2398,24 @@ if (!process.argv.includes('--static')) {
       }
       await rp.bringToFront();
       const reachOf = [];
-      for (const c of list.filter((m) => m.properties?.length && (!only || only.has(m.id)))) {
-        const block = (await Promise.all(cssFiles(c).map((f) => read('kit/components', f).catch(() => '')))).slice(-1).some((t) => t.includes('/* tokens */'));
+      const reachStart = Date.now();
+      // Every item with properties: the components, then the private components, blocks and shells (each with the CSS of what it uses, its private components' and its own, as the headless line links them), then the recipes, whose root is their selector.
+      const reachItems = [...layerEls, ...layerRecipes].filter((x) => x.m.properties?.length && named(x)).map((x) => {
+        const deps = x.layer === 'blocks' || x.layer === 'shells' ? [...(x.m.uses?.components ?? []).flatMap((id) => layerEls.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(x.m.uses?.recipes ?? []).flatMap((id) => layerRecipes.find((r) => r.id === id)?.css ?? []), ...layerEls.filter((p) => p.owner === `${x.layer}/${x.id}`).flatMap((p) => p.css)] : [];
+        return { x, tag: x.tag ?? x.key, root: x.tag ?? x.m.selector, css: x.layer === 'components' ? [] : [...new Set([...deps, ...x.css])], own: x.css.at(-1) };
+      });
+      for (const item of reachItems) {
+        const c = item.x.m;
+        const block = ((await read(item.own).catch(() => '')) ?? '').includes('/* tokens */');
+        const tagsIn = [...new Set([...(item.x.tag ? [item.x.tag] : []), ...[...[c.example ?? '', ...(c.examples ?? []).map((e) => e.markup)].join(' ').matchAll(/<((?:ui|block|shell)-[a-z-]+)/g)].map((m) => m[1])])].filter((t) => defineOf[t]);
         let res;
         const end = await bounded((async () => {
           res = await rp.evaluate(async (c) => {
             const now = () => performance.now();
             const paint = await import('/kit/test/cases.js'), icon = await import('/kit/components/icon/icon.js');
+            // A layer item: its stylesheets linked (once, after the page's own) and the define files of its tag and of every tag in its example imported.
+            for (const f of c.css) if (![...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => l.href === new URL(`/${f}`, location.href).href)) { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `/${f}` }); l.dataset.reach = f; document.head.append(l); await new Promise((r) => { l.onload = r; l.onerror = r; }); }
+            for (const d of c.defines) await import(`/${d}`);
             icon.registerIcons(paint.standIns([c])); icon.setIconSource(null);
             const settle = async (host) => { await Promise.all([...host.querySelectorAll('*')].map((e) => e.settled)); for (let n = 0; n < 3; n++) await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 20)); }; // 20 ms on the clock: a chain of 0 ms timers can end with no other timer fired, and a moving page then reads as still
             const out = { inline: {}, wrap: {}, tried: [], drivers: [], unsteady: [], cases: 0, ms: { waits: 0, inline: 0, wrap: 0 } };
@@ -2224,6 +2432,9 @@ if (!process.argv.includes('--static')) {
                 wrap.innerHTML = k.html;
                 await settle(host);
                 const root = wrap.querySelector(k.root);
+                if (!root) { out.drivers.push(`${c.tag}: its example has no ${k.root}`); continue; }
+                // The example's own inline custom properties on the root (the App Shell's --shell-app-min-height) move to the host: unsetting a name on the root would delete them, and they would shadow the wrapper's.
+                for (const n of [...root.style].filter((n) => n.startsWith('--'))) { host.style.setProperty(n, root.style.getPropertyValue(n)); root.style.removeProperty(n); }
                 for (const [a, v] of Object.entries(k.attrs)) root.setAttribute(a, v);
                 try { await paint.apply(k, root, { drive: window.drive, host: wrap }); } catch (e) { out.drivers.push(String(e.message ?? e)); continue; }
                 // The base holds still: two snapshots a settle apart are equal, in at most three settles.
@@ -2258,21 +2469,22 @@ if (!process.argv.includes('--static')) {
               }
             }
             return out;
-          }, { id: c.id, tag: c.tag, props: c.props, example: c.example, names: c.properties.map((p) => ({ name: p.name, value: sentinel(p.name) })) }).catch((e) => ({ error: first(e) }));
+          }, { id: c.id, tag: item.tag, root: item.root, props: c.props ?? [], example: c.example, examples: item.x.layer === 'components' ? [] : (c.examples ?? []), css: item.css, defines: tagsIn.filter((t) => item.x.layer !== 'components' || t !== item.x.tag).map((t) => defineOf[t]), names: c.properties.map((p) => ({ name: p.name, value: sentinel(p.name) })) }).catch((e) => ({ error: first(e) }));
         })(), REACH_BOUND_MS);
         if (end === TIMED_OUT || end?.error) {
           abandoned = true;
-          report(false, `${name}: the reach lines timed out at ${c.tag} after ${REACH_BOUND_MS / 1000}s`, `${end === TIMED_OUT ? `measuring ${c.tag} did not finish` : first(end.error)}: a state driver or a settle never returned. The ${name} browser was closed and the other engines ran. ${rerrors.join(' | ')}`);
+          report(false, `${name}: the reach lines timed out at ${item.tag} after ${REACH_BOUND_MS / 1000}s`, `${end === TIMED_OUT ? `measuring ${item.tag} did not finish` : first(end.error)}: a state driver or a settle never returned. The ${name} browser was closed and the other engines ran. ${rerrors.join(' | ')}`);
           await closeBrowser(browser);
           break reach;
         }
-        reachOf.push({ c, block, res });
+        reachOf.push({ c: { ...c, tag: item.tag }, block, res });
       }
+      console.log(`time  ${name}: the reach lines measured ${reachItems.length} items in ${((Date.now() - reachStart) / 1000).toFixed(1)}s`);
       const said = (r) => (r.res.error ? `${r.c.tag}: ${r.res.error}` : null);
       const inlineBad = reachOf.flatMap((r) => { if (said(r)) return [said(r)]; const left = Object.entries(r.res.inline).filter(([, ok]) => !ok).map(([n]) => n); return left.length ? [`${left.join(', ')} on ${r.c.tag} (cases tried: ${r.res.tried.join(', ') || 'none'})`] : []; });
-      check(!inlineBad.length, `${name}: every listed property restyles its component, set on the element`, `no case's computed style or box changed when ${inlineBad.join('; ')}: the stylesheet does not read the property, or no case in kit/test/cases.js puts the component in the state that reads it`);
+      check(!inlineBad.length, `${name}: every listed property restyles its component, recipe, block or shell, set on the element`, `no case's computed style or box changed when ${inlineBad.join('; ')} was set: the stylesheet does not read the property, or no case in kit/test/cases.js (a layer item's: its manifest example) puts it in the state that reads it`);
       const wrapBad = reachOf.flatMap((r) => said(r) ? [said(r)] : Object.entries(r.res.wrap).filter(([, ok]) => ok !== r.block).map(([n, ok]) => `${n} ${ok ? 'reaches' : 'does not reach'} ${r.c.tag}, whose stylesheet ${r.block ? 'has' : 'has no'} token block`));
-      check(!wrapBad.length, `${name}: every listed property set on an ancestor reaches its component`, `${wrapBad.slice(0, 6).join('; ')}${wrapBad.length > 6 ? `; and ${wrapBad.length - 6} more` : ''}`);
+      check(!wrapBad.length, `${name}: every listed property set on an ancestor reaches its component, recipe, block or shell`, `${wrapBad.slice(0, 6).join('; ')}${wrapBad.length > 6 ? `; and ${wrapBad.length - 6} more` : ''}`);
       const stateBad = reachOf.flatMap((r) => [...(r.res.drivers || []), ...(r.res.unsteady || []).map((n) => `${r.c.tag}: ${n} did not hold still`)]);
       check(!stateBad.length, `${name}: each case reaches its state and holds still`, `${[...new Set(stateBad)].slice(0, 6).join('; ')}: a driver in kit/test/cases.js did not produce the :state(), :focus-visible or :popover-open it claims, or a case's computed style kept changing with nothing set`);
       await rp.close();

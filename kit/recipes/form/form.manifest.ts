@@ -1,0 +1,32 @@
+import { defineRecipe } from '../../manifest.ts';
+
+/** <form class="form">. Authoring and consuming rules: ../CLAUDE.md */
+export default defineRecipe({
+  id: "form",
+  summary: "A form laid out as a column: fields and field groups a group-gap apart, an optional error summary, the actions last.",
+  element: "form",
+  selector: "form.form",
+  css: "form.css",
+  script: null,
+  exports: [],
+  children: [
+    { part: "", by: "author", what: "ui-field and ui-field-group elements, in a column." },
+    { part: "error", by: "author", what: "A p marked data-part=\"error\", with role=\"alert\", after the fields. Optional; its text is the bad colour." },
+    { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row (one of them type=\"submit\")." },
+  ],
+  tokens: ["--group-gap","--row-gap"],
+  colors: ["--color-bad"],
+  properties: [
+    { name: "--recipe-form-gap", default: "var(--group-gap, 1.1875em)" },
+    { name: "--recipe-form-actions-gap", default: "var(--row-gap, 0.875em)" },
+    { name: "--recipe-form-error-fg", default: "var(--color-bad, crimson)" },
+  ],
+  a11y: { role: "form", name: "From aria-label or aria-labelledby; without one it is not a landmark.", keys: ["Enter (the browser's: submits from a text control)"] },
+  example: "<form class=\"form\" aria-label=\"Sign in\"><ui-field label=\"Email\"><ui-input name=\"email\" type=\"email\"></ui-input></ui-field><div data-part=\"actions\"><ui-button type=\"submit\" variant=\"primary\">Sign in</ui-button></div></form>",
+  examples: [
+    { title: "With an error summary", markup: "<form class=\"form\" aria-label=\"Sign in\"><ui-field label=\"Email\"><ui-input name=\"email\" type=\"email\"></ui-input></ui-field><p data-part=\"error\" role=\"alert\">The email or the password is wrong.</p><div data-part=\"actions\"><ui-button type=\"submit\" variant=\"primary\">Sign in</ui-button></div></form>" },
+  ],
+  notes: [
+    "The label layout of the fields is ui-field-group's; this recipe only spaces them."
+  ],
+});

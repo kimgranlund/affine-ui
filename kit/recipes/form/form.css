@@ -1,0 +1,16 @@
+/* <form class="form">: the form recipe. A column of fields and field groups --group-gap apart, an optional error summary in the bad colour, and the actions in a row last.
+   Source of this recipe's look. Contract: form.manifest.ts. A page links this file after the CSS of the components inside it; see kit/recipes/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  form.form {
+    --_recipe-form-gap: var(--recipe-form-gap, var(--group-gap, 1.1875em));
+    --_recipe-form-actions-gap: var(--recipe-form-actions-gap, var(--row-gap, 0.875em));
+    --_recipe-form-error-fg: var(--recipe-form-error-fg, var(--color-bad, crimson));
+  }
+  form.form { display: flex; flex-direction: column; gap: var(--_recipe-form-gap); min-width: 0; }
+  form.form[hidden] { display: none !important; }
+  form.form > * { margin-block: 0; }
+  form.form > [data-part="error"] { margin: 0; color: var(--_recipe-form-error-fg); }
+  form.form > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: var(--_recipe-form-actions-gap); }
+}
