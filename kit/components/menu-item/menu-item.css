@@ -1,0 +1,33 @@
+/* <ui-menu-item>: one row of a ui-menu, one control tall, its text one margin in, as a ui-option's.
+   Source of this component's look. Contract: menu-item.manifest.ts. A page links this file, after menu.css; see kit/CLAUDE.md. */
+
+/* A checkbox or radio item shows its mark, a slot-sized box at the start with an md glyph (a tick, a dot), so its text sits a slot and a
+   gutter further in; a plain item has no mark. An item that holds a submenu ends in a chevron box of the same size. The focused row, and the
+   row whose submenu is open, take the tint. */
+@layer kit {
+  /* tokens */
+  ui-menu-item {
+    --_menu-item-height: var(--menu-item-height, var(--control-height, 2.375em));
+    --_menu-item-gap: var(--menu-item-gap, var(--gutter, 0.4375em));
+    --_menu-item-padding-inline: var(--menu-item-padding-inline, var(--margin, 0.4375em));
+    --_menu-item-radius: var(--menu-item-radius, var(--nested-radius, 0.1875em));
+    --_menu-item-fg: var(--menu-item-fg, var(--color-ink, black));
+    --_menu-item-active-bg: var(--menu-item-active-bg, var(--color-tint, paleturquoise));
+    --_menu-item-disabled-fg: var(--menu-item-disabled-fg, var(--color-muted, dimgray));
+    --_menu-item-mark-size: var(--menu-item-mark-size, var(--slot, 1.5em));
+    --_menu-item-glyph-size: var(--menu-item-glyph-size, var(--icon-md, 1.25em));
+    --_menu-item-chevron-fg: var(--menu-item-chevron-fg, var(--color-muted, dimgray));
+  }
+  ui-menu-item {
+    box-sizing: border-box; display: flex; align-items: center; gap: var(--_menu-item-gap); height: var(--_menu-item-height); padding-inline: var(--_menu-item-padding-inline);
+    border-radius: var(--_menu-item-radius); color: var(--_menu-item-fg); white-space: nowrap; cursor: pointer; outline: none; -webkit-user-select: none; user-select: none; }
+  ui-menu-item[hidden], ui-menu-item > [hidden] { display: none !important; }
+  ui-menu-item > ui-icon { flex: none; }
+  ui-menu-item > [data-part="mark"], ui-menu-item > [data-part="chevron"] { display: grid; place-items: center; flex: none; width: var(--_menu-item-mark-size); height: var(--_menu-item-mark-size); }
+  ui-menu-item > [data-part="mark"] > svg, ui-menu-item > [data-part="chevron"] > svg { width: var(--_menu-item-glyph-size); height: var(--_menu-item-glyph-size); fill: currentColor; }
+  ui-menu-item:not([type="checkbox"], [type="radio"]) > [data-part="mark"] { display: none; }
+  ui-menu-item:not(:state(checked)) > [data-part="mark"] > svg { visibility: hidden; }
+  ui-menu-item > [data-part="chevron"] { margin-inline-start: auto; color: var(--_menu-item-chevron-fg); }
+  ui-menu-item:state(active), ui-menu-item:state(expanded) { background: var(--_menu-item-active-bg); }
+  ui-menu-item:state(disabled) { color: var(--_menu-item-disabled-fg); cursor: default; }
+}

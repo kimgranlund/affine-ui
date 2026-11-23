@@ -1,0 +1,120 @@
+import { defineComponent } from '../../manifest.ts';
+
+/** The lines of a11y.keys: each is the `says` of keymap rows, which npm run check drives in three engines. */
+const KEYS = [
+  "Down and Up move the active option one, Page Down and Page Up ten, Home and End to the ends; none wrap. In single mode the option moved to is selected",
+  "Space selects the active option in single mode and toggles it in multiple mode",
+  "A typed character moves to the first option whose text starts with it; in single mode it is selected",
+  "Multiple: the moving keys move the active option and select nothing; Shift with a moving key selects every enabled option from the active one to where it lands",
+  "Multiple: Ctrl+A selects every enabled option",
+  "Disabled options are skipped",
+];
+
+const one = (value: string) => `<ui-listbox aria-label="Region"${value ? ` value="${value}"` : ''}><ui-option value="eu">Europe</ui-option><ui-option value="us">United States</ui-option><ui-option value="ca">Canada</ui-option></ui-listbox>`;
+const many = '<ui-listbox aria-label="Toppings" multiple><ui-option value="a">Anchovies</ui-option><ui-option value="b">Basil</ui-option><ui-option value="c">Capers</ui-option><ui-option value="d">Dill</ui-option></ui-listbox>';
+const twelve = `<ui-listbox aria-label="Letter">${'abcdefghijkl'.split('').map((c) => `<ui-option value="${c}">${c.toUpperCase()}</ui-option>`).join('')}</ui-listbox>`;
+const sel = (v: string) => `ui-option[value="${v}"]:state(selected)`;
+
+/** <ui-listbox>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "listbox",
+  tag: "ui-listbox",
+  class: "UIListbox",
+  base: "UIFormElement",
+  file: "listbox.js",
+  css: "listbox.css",
+  kinds: ["form-control"],
+  summary: "A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.",
+  use: "A choice of one or many among a list that should stay in view, at most eight rows tall before it scrolls.",
+  status: "experimental",
+  props: [
+    { name: "name", type: "string", default: "", note: "The key the value is submitted under; in multiple mode each selected value is one entry under it.", role: "id" },
+    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
+    { name: "required", type: "boolean", default: false, note: "No option selected is valueMissing.", role: "state" },
+    { name: "value", type: "string", default: "", attribute: false, note: "A property only: the first selected value in option order, or '' when none is selected. In multiple mode read `values`, the array of every selected value. Writing it selects the options with that value alone and fires no event.", role: "state" },
+    { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the one value selected until the first write, again at a form reset and whenever the attribute changes. Without it nothing is selected.", role: "config" },
+    { name: "multiple", type: "boolean", default: false, note: "Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`.", role: "config" },
+  ],
+  children: [
+    { part: "", by: "author", what: "ui-option elements, at any depth: directly, or in a div with role group and its own aria-label. Nothing is moved or copied; an option with the hidden attribute is left out of the keys and the value.", accepts: ["option", "div"], count: "many" },
+  ],
+  effects: [
+    { on: "option", does: "Marks the options whose value is selected, and names the active option with aria-activedescendant and :state(active) while the listbox has focus" },
+  ],
+  events: [
+    { name: "beforechange", when: "Before each new selection from a key, a click or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`: key `value` (a string) in single mode, `values` (a frozen array, in option order) in multiple mode; reason `list-navigation` (a moving or typed key in single mode, Shift with a moving key or Ctrl+A in multiple), `item-press` (Space, a click) or `imperative` (`setValue()`, `setValues()`). Cancel it to refuse: the selection stays and the active option still moves. Never for a property write, a form reset, the value attribute or options coming and going.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
+    { name: "input", when: "A key, a click or an action changed the selection." },
+    { name: "change", when: "A key, a click or an action changed the selection." },
+  ],
+  states: [
+    { name: "disabled", means: "Takes no key and no click; it is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },
+    { name: "invalid", means: "The value is invalid: required and nothing selected, or a custom message is set.", reach: "set by the element itself, from its value" },
+    { name: "user-invalid", means: "Invalid and the person has been told: the border takes the bad colour.", reach: "set by the element itself, after a change, a failed submit or a script's checkValidity()" },
+  ],
+  provides: ["SelectContext"],
+  consumes: [],
+  tokens: ["--border", "--control-height", "--control-radius", "--inset", "--margin"],
+  colors: ["--color-bad", "--color-edge", "--color-ink", "--color-paper", "--color-tint"],
+  properties: [
+    { name: "--listbox-border-width", default: "var(--border, 1px)" },
+    { name: "--listbox-border-color", default: "var(--color-edge, lightgray)", note: "The default state; user-invalid has --listbox-user-invalid-border-color." },
+    { name: "--listbox-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--listbox-padding", default: "var(--inset, 0.375em)", note: "Inside the border, so a row's text, one margin in, sits one margin plus one margin from the outer edge, as in a select's list." },
+    { name: "--listbox-max-height", default: "calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em))", note: "Eight rows, the select's list's cap: past it the listbox scrolls." },
+    { name: "--listbox-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--listbox-fg", default: "var(--color-ink, black)" },
+    { name: "--listbox-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
+    { name: "--listbox-focus-offset", default: "2px" },
+    { name: "--listbox-selected-bg", default: "var(--color-tint, paleturquoise)", note: "The ground of a selected option." },
+    { name: "--listbox-active-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "The outline of the active option, inside its row; the option's own active tint is taken away here." },
+    { name: "--listbox-active-ring-offset", default: "-2px" },
+    { name: "--listbox-user-invalid-border-color", default: "var(--color-bad, crimson)" },
+    { name: "--listbox-disabled-opacity", default: "0.45", note: "While disabled." },
+  ],
+  a11y: { role: "listbox (on the element, with a tab stop, aria-activedescendant, aria-multiselectable and aria-required)", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: KEYS,
+    pattern: { name: "Listbox", url: "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/" },
+    tabStops: 1,
+    keymap: [
+      { says: KEYS[0], markup: one('us'), start: "tab", keys: ["ArrowDown"], expect: { focus: "ui-listbox", active: 'ui-option[value="ca"]', states: { [sel('ca')]: true, [sel('us')]: false }, changes: 1 } },
+      { says: KEYS[0], markup: one('us'), start: "tab", keys: ["ArrowUp"], expect: { active: 'ui-option[value="eu"]', states: { [sel('eu')]: true }, changes: 1 } },
+      { says: KEYS[0], markup: one('us'), start: "tab", keys: ["Home"], expect: { active: 'ui-option[value="eu"]', states: { [sel('eu')]: true }, changes: 1 } },
+      { says: KEYS[0], markup: one('us'), start: "tab", keys: ["End"], expect: { active: 'ui-option[value="ca"]', states: { [sel('ca')]: true }, changes: 1 } },
+      { says: KEYS[0], markup: one('ca'), start: "tab", before: ["ArrowUp"], keys: ["ArrowDown", "ArrowDown"], expect: { active: 'ui-option[value="ca"]', states: { [sel('ca')]: true }, changes: 1 } },
+      { says: KEYS[0], markup: twelve, start: "tab", keys: ["PageDown"], expect: { active: 'ui-option[value="k"]', states: { [sel('k')]: true }, changes: 1 } },
+      { says: KEYS[0], markup: twelve, start: "tab", before: ["End"], keys: ["PageUp"], expect: { active: 'ui-option[value="b"]', states: { [sel('b')]: true }, changes: 1 } },
+      { says: KEYS[1], markup: one(''), start: "tab", keys: ["Space"], expect: { active: 'ui-option[value="eu"]', states: { [sel('eu')]: true }, changes: 1 } },
+      { says: KEYS[1], markup: many, start: "tab", before: ["ArrowDown"], keys: ["Space"], expect: { active: 'ui-option[value="b"]', states: { [sel('b')]: true, [sel('a')]: false }, changes: 1 } },
+      { says: KEYS[1], markup: many, start: "tab", before: ["Space"], keys: ["Space"], expect: { states: { [sel('a')]: false }, changes: 1 } },
+      { says: KEYS[2], markup: one('eu'), start: "tab", keys: ["c"], expect: { active: 'ui-option[value="ca"]', states: { [sel('ca')]: true }, changes: 1 } },
+      { says: KEYS[2], markup: many, start: "tab", keys: ["c"], expect: { active: 'ui-option[value="c"]', states: { 'ui-option:state(selected)': false }, changes: 0 } },
+      { says: KEYS[3], markup: many, start: "tab", keys: ["ArrowDown", "ArrowDown"], expect: { active: 'ui-option[value="c"]', states: { 'ui-option:state(selected)': false }, changes: 0 } },
+      { says: KEYS[3], markup: many, start: "tab", keys: ["Shift+ArrowDown"], expect: { active: 'ui-option[value="b"]', states: { [sel('a')]: true, [sel('b')]: true, [sel('c')]: false }, changes: 1 } },
+      { says: KEYS[3], markup: many, start: "tab", before: ["ArrowDown"], keys: ["Shift+End"], expect: { active: 'ui-option[value="d"]', states: { [sel('a')]: false, [sel('b')]: true, [sel('d')]: true }, changes: 1 } },
+      { says: KEYS[4], markup: many, start: "tab", keys: ["Control+a"], expect: { states: { 'ui-option:not(:state(selected))': false }, changes: 1 } },
+      { says: KEYS[5], markup: '<ui-listbox aria-label="Region" value="eu"><ui-option value="eu">Europe</ui-option><ui-option value="us" disabled>United States</ui-option><ui-option value="ca">Canada</ui-option></ui-listbox>', start: "tab", keys: ["ArrowDown"], expect: { active: 'ui-option[value="ca"]', states: { [sel('ca')]: true }, changes: 1 } },
+    ],
+  },
+  example: "<ui-listbox name=\"region\" aria-label=\"Region\" value=\"us\"><ui-option value=\"eu\">Europe</ui-option><ui-option value=\"us\">United States</ui-option><ui-option value=\"ca\">Canada</ui-option></ui-listbox>",
+  examples: [
+    { title: "Many selected, with a disabled option", markup: "<ui-listbox name=\"toppings\" aria-label=\"Toppings\" multiple><ui-option value=\"a\">Anchovies</ui-option><ui-option value=\"b\">Basil</ui-option><ui-option value=\"c\" disabled>Capers</ui-option></ui-listbox>" },
+    { title: "Options in groups", markup: "<ui-listbox name=\"city\" aria-label=\"City\"><div role=\"group\" aria-label=\"Europe\"><ui-option value=\"ams\">Amsterdam</ui-option><ui-option value=\"ber\">Berlin</ui-option></div><div role=\"group\" aria-label=\"Asia\"><ui-option value=\"tyo\">Tokyo</ui-option></div></ui-listbox>" },
+  ],
+  rules: [
+    { id: "needs-name", text: "A listbox has no name of its own: put it in a ui-field with a label, or give it aria-label." },
+  ],
+  counterExamples: [
+    { title: "A listbox with no name", markup: "<ui-listbox name=\"region\"><ui-option value=\"eu\">Europe</ui-option></ui-listbox>", breaks: "needs-name", fix: "<ui-listbox name=\"region\" aria-label=\"Region\"><ui-option value=\"eu\">Europe</ui-option></ui-listbox>" },
+  ],
+  behaviour: [
+    "Selection is by value: `values` is the values of the selected options in option order, each once, a frozen array; `value` is its first, or ''. A value no option has is kept and not read: an option that arrives later with it is selected, and one that leaves takes its value out of what `values` reads until it comes back. Two options with one value are selected together. Single mode reads only the first selected value in option order.",
+    "The value attribute names one value, in both modes; to start with many selected, write `values`. A change of the attribute, and a form reset, put the selection back to it; writing `value` or `values` fires no event.",
+    "The form gets the value in single mode and one entry per selected value under `name` in multiple mode; nothing when none is selected. Required and nothing selected is valueMissing.",
+    "Actions for a script or an agent: `setValue(valueOrLabel)` selects that one option (a value first, then a label ignoring case); `setValues(list)` selects the options a list names, leaving out disabled and unknown ones (in single mode the first). Both go through the change path with reason `imperative` and return true only if the selection changed. `items()` returns `[{ value, label, disabled? }]`. The static agent's key is `value`; in multiple mode an agent reads `values`, listed under its state.",
+    "Focus stays on the element. On focus the active option is the first selected enabled option, else the first enabled one; it is shown (ringed, :state(active)) only while the listbox has focus. A click selects (single) or toggles (multiple) the clicked option and makes it active; hovering moves nothing. A refused change leaves the selection and the active option where the key moved it.",
+    "Shift with an arrow, Page, Home or End selects every enabled option from the active one to where it lands, the two ends included, and keeps what was selected. Ctrl+A (or Cmd+A) selects every enabled option and keeps the disabled ones that were. Typed keys never extend.",
+    "Typeahead matches the start of an option's text, ignoring case, from the first option; the same character again steps on from the active one; the string resets 500 ms after the last key, and Space belongs to it while it lives, so a letter then Space neither selects nor toggles. A held Space acts once. (These sentences need a timer or a held key, which a keymap row cannot hold.)",
+    "Options may be added, removed, hidden, relabelled or disabled at any time: the keys and the value follow. An active option that leaves or becomes disabled is dropped, and the next key starts from the first. The listbox scrolls itself, never the page, to show the active option.",
+    "Geometry: rows are one control tall (ui-option's own) inside one margin of padding, the border counted, so the listbox is n control heights plus two margins tall, capped at eight rows (8H + 2M) where it scrolls. It has the control's corner, a border and no shadow. A selected row has the tint ground; the active row is ringed inside its row with the focus ring, and the listbox draws the focus ring outside when it is focused by the keyboard.",
+    "A disabled listbox, its own or a fieldset's, takes no key, no click and no focus by a press, and shows no active option.",
+  ],
+});

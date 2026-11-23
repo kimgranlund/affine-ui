@@ -12,6 +12,7 @@ tokens.color.css           GENERATED: the color group. Never edit.
 tokens.motion.css          GENERATED: the motion group. Never edit.
 reset.css                  SOURCE: the page base (font, background, colour, body line height); loads alone
 fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono from Google Fonts and wires type roles to them
+tokens.palettes.css        GENERATED, optional: every scale of color/source/radix-hct.dtcg.json. Never edit.
 ```
 
 Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `color`, `motion`. The geometry is explained in `docs/model.md`.
@@ -19,8 +20,8 @@ Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `color
 ## Consume
 
 - A page links `tokens.geometry.css`, `tokens.color.css`, `tokens.motion.css` and `reset.css`, in that order, and each component's CSS file (see `kit/CLAUDE.md`). They then work anywhere on it. Each token file loads alone: every `var()` in them has a fallback or names a property of its own file. A colour fallback is the name in the colour manifest's `note`.
-- **Colour.** The defaults are Radix Slate and Sky in light, Sand and Blue in dark (`color/color.manifest.ts`, D26). To change one, remap an alias on `:root` for both modes at once, in a rule after `tokens.color.css`: `:root { --accent-9: light-dark(#e5484d, #ff6369); }`. `data-theme="light"` or `"dark"` on the root forces a mode.
-- For another Radix scale, link its file from the pinned package for light and copy its 12 dark values: Radix's dark files apply only under its own `.dark` class.
+- **Colour.** The defaults are slate and sky in light, sand and blue in dark, from `color/source/radix-hct.dtcg.json` (`color/color.manifest.ts`). To change one, remap an alias on `:root` for both modes at once, in a rule after `tokens.color.css`: `:root { --accent-9: light-dark(#e5484d, #ff6369); }`. `data-theme="light"` or `"dark"` on the root forces a mode.
+- **Another scale:** link the optional `tokens.palettes.css` after `tokens.color.css`; each of the 31 scales is `--<scale>-1`…`12` and `-a1`…`a12` per mode, and `-050`…`950`. Then remap: `:root { --accent-9: var(--violet-9); }`. The JSON is the build's input only; edit neither it nor the CSS.
 - **Faces:** link `tokens/fonts.css` after the token files for display headings and kickers in their own faces. Without it nothing changes, even with a page's own `--font-mono` (declared in no token file). With it: Inter is imported, display, heading and subheading take Inter Tight, Display takes weight 800 (`type-roles.css` keeps 600), the kicker, number text and mono textarea take IBM Plex Mono. Only it reads `--font-display`.
 - **Resize a region:** give an element the class `scope` and a font size. Every derived token re-resolves for it.
 - **Set a kind of page:** wrap it in `<ui-tier tier="content">` (or `brand`), or add `class="scope tier-content"`.
