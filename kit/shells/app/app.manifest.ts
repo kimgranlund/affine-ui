@@ -53,6 +53,6 @@ export default defineShell({
     "The sidebar and main touch with no gap: the sidebar's own end border is the only line between them.",
     "Docking is a clamp on the first column, not a query and not a script: above the breakpoint the column is the docked width, at the breakpoint and below it is the rail. The breakpoint is the shell's own width against --shell-dock-width, which follows the tier's page margin.",
     "In the rail the sidebar stays full height with no toggle and nothing off canvas; a descendant marked data-rail=\"hide\" is hidden visually and keeps its accessible name (shell-app-sidebar).",
-    "The shell is a grid: without a sidebar it has one column; without a header main fills the one row.",
+    "The shell is a grid: without a sidebar it has one column; without a header main sits at the top of the one row, as tall as its content.",
   ],
 });
