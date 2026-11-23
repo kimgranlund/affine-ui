@@ -510,6 +510,42 @@ async function budgetLines(fs, maxLines, maxWords) {
   return out;
 }
 
+/** Every negative margin in the files given ({ file, text }): a margin declaration whose value has a negative number, a product or quotient by one,
+ *  or reads, as a whole component or through a chain of var() fallbacks, a custom property declared with one. CSS from stylesheets, <style> blocks and
+ *  style attributes (also inside a script's strings); comments stripped. A subtraction (`calc(a - b)`) is not read: no text can say it is negative. */
+function negativeMarginProblems(files) {
+  const css = [];
+  for (const { file, text } of files) {
+    if (file.endsWith('.css')) css.push({ file, text: stripComments(text) });
+    if (/\.(html|m?js)$/.test(file)) {
+      for (const m of text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) css.push({ file, text: stripComments(m[1]) });
+      for (const m of text.matchAll(/\bstyle\s*=\s*\\?(["'])([\s\S]*?)\\?\1/gi)) css.push({ file, text: `x{${m[2]}}` });
+    }
+  }
+  const decls = [];
+  for (const { file, text } of css) for (const m of text.matchAll(/(?<![\w-])(--[\w-]+|margin(?:-[a-z]+)*)\s*:\s*([^;{}]*)/gi)) decls.push({ file, name: m[1].startsWith('--') ? m[1] : m[1].toLowerCase(), value: m[2].trim().replace(/\s*!important$/i, '') });
+  const negative = (v) => /(^|[\s(,])-(\d|\.\d)/.test(v) || /[*/]\s*-\s*(\d|\.\d|var\(|calc\()/i.test(v) || /(^|[\s(,*/])-(var|calc)\(/i.test(v);
+  const byName = new Map();
+  for (const d of decls) if (d.name.startsWith('--')) { if (!byName.has(d.name)) byName.set(d.name, []); byName.get(d.name).push(d); }
+  /** Whether a value is negative itself or through the aliases it is: `var(--a, fallback)` as a whole is --a's declarations or the fallback. */
+  const reaches = (value, seen = new Set()) => {
+    if (negative(value)) return value;
+    const alias = /^var\(\s*(--[\w-]+)\s*(?:,\s*([\s\S]*))?\)$/i.exec(value.trim());
+    if (!alias) return null;
+    const [, name, fallback] = alias;
+    if (!seen.has(name)) { seen.add(name); for (const d of byName.get(name) ?? []) { const r = reaches(d.value, seen); if (r) return `${name}: ${r}`; } }
+    return fallback ? reaches(fallback, seen) : null;
+  };
+  /** A value's top-level components (a shorthand's lengths). */
+  const parts = (v) => { const out = []; let d = 0, s = ''; for (const ch of v) { if (ch === '(') d++; else if (ch === ')') d--; if (/\s/.test(ch) && !d) { if (s) out.push(s); s = ''; } else s += ch; } if (s) out.push(s); return out; };
+  const problems = [];
+  for (const d of decls) {
+    if (d.name.startsWith('--')) continue;
+    for (const p of parts(d.value)) { const r = reaches(p); if (r) { problems.push(`${d.file}: \`${d.name}: ${d.value}\` is negative${r === p ? '' : ` (${r})`}`); break; } }
+  }
+  return problems;
+}
+
 /** What is wrong with a layer stylesheet's shape: a rule outside `@layer kit`, a selector that does not start at `start`, a px above 2 (any case). Comments are stripped first. */
 function sheetShapeProblems(file, raw, start) {
   const text = stripComments(raw), problems = [];
@@ -1058,6 +1094,39 @@ const minified = async (es, text) => (await es.transform(text, { minifyWhitespac
   for (const [code, want] of forms) { const got = ownEventForms(await minified(es, code)); if (!got.some((g) => g.includes(want))) faults.push(`${JSON.stringify(code)}: expected "${want}", got ${got.join(' | ') || 'nothing'}`); }
   for (const code of green) { const got = ownEventForms(await minified(es, code)); if (got.length) faults.push(`${JSON.stringify(code)} is no own event and was caught: ${got.join(' | ')}`); }
   check(!faults.length, 'kit: the change-path guard catches each form in its fixtures', faults.join('; '));
+}
+
+// ---- no negative margin (D42): a length that must be given back is padding on the side that needs it ----
+{
+  // Every source stylesheet, every page's <style> and style attribute, and every style attribute a script writes, under kit, tokens, site, demo and jig; not a generated file.
+  const generated = (f) => /(^|\/)dist\//.test(f) || /^tokens\/tokens\.[\w-]+\.css$/.test(f) || /^kit\/catalog\./.test(f) || /^kit\/test\/kit\.iife\.js$/.test(f);
+  const walk = async (dir) => { let out = []; for (const e of await readdir(at(dir), { withFileTypes: true }).catch(() => [])) { if (e.name === 'node_modules') continue; out = out.concat(e.isDirectory() ? await walk(`${dir}/${e.name}`) : /\.(css|html|m?js)$/.test(e.name) ? [`${dir}/${e.name}`] : []); } return out; };
+  const files = [];
+  for (const dir of ['kit', 'tokens', 'site', 'demo', 'jig']) for (const f of await walk(dir)) if (!generated(f)) files.push({ file: f, text: await read(f) });
+  check(!negativeMarginProblems(files).length, 'kit: no negative margin in a source stylesheet, a page\'s <style> or style attribute, or a custom property a margin reads (kit, tokens, site, demo, jig; D42)',
+    negativeMarginProblems(files).slice(0, 8).join('; ') + '. A length that must be given back is padding on the side that needs it, or a margin on what is placed: see docs/loops/stack/L-006-no-negative-margins-anywhere-in-the-kit/result.md');
+  // Each form must bite alone, and the formula constants must pass.
+  const bites = [
+    ['margin: -1px', 'a.css', 'x { margin: -1px; }'],
+    ['margin-top: calc(-1 * var(--x))', 'a.css', 'x { margin-top: calc(-1 * var(--x)); }'],
+    ['calc(var(--x) / -2)', 'a.css', 'x { margin-block: calc(var(--x) / -2); }'],
+    ['a custom property a margin reads', 'a.css', 'x { --foo-margin: calc(-1 * var(--m)); } x > y { margin-inline: 0 var(--foo-margin); }'],
+    ['the fallback of a property a margin reads', 'a.css', 'x { --_x-pull: var(--x-pull, calc(-1 * var(--m))); } x { margin-inline: var(--_x-pull); }'],
+    ['upper case and spaced', 'a.css', 'x { MARGIN-LEFT :  CALC( -0.5EM ); }'],
+    ['a page\'s <style>', 'p.html', '<style>.a { margin-inline-start: -4px }</style><p class="a">x</p>'],
+    ['a style attribute', 'p.html', '<p style="margin-top:-2px">x</p>'],
+    ['a style attribute a script writes', 'a.js', "el.innerHTML = '<span style=\"margin-bottom: calc(var(--g) * -1)\">';"],
+  ];
+  const quiet = [
+    ['the formula constant --margin-offset', 'a.css', ':root { --margin-offset: -1px; } :root { --margin: max(calc(var(--mg) * (var(--slot) - var(--F) + var(--margin-offset))), var(--border)); } x { margin-inline-start: var(--margin); }'],
+    ['a commented-out one', 'a.css', '/* x { margin: -1px; } */ x { margin: 0; }'],
+    ['a negative custom property no margin reads', 'a.css', 'x { --tilt: -1deg; transform: rotate(var(--tilt)); margin: 0 var(--gap); }'],
+    ['a subtraction', 'a.css', 'x { margin-top: calc(var(--a) - 1px); }'],
+  ];
+  const faults = [];
+  for (const [what, file, text] of bites) if (!negativeMarginProblems([{ file, text }]).length) faults.push(`${what}: not caught`);
+  for (const [what, file, text] of quiet) { const got = negativeMarginProblems([{ file, text }]); if (got.length) faults.push(`${what}: caught, ${got[0]}`); }
+  check(!faults.length, `kit: the negative-margin line catches each form in its fixtures and passes the formula constants (${bites.length} + ${quiet.length} fixtures)`, faults.join('; '));
 }
 
 // ---- layers: recipes, blocks and shells (docs/loops/layers/plan.md, L1), from their registries; then each rule proved on a fixture ----

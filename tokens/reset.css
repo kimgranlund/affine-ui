@@ -5,5 +5,5 @@
 body { background: var(--color-paper, whitesmoke); color: var(--color-ink, black); }
 /* On body, not the root: an element that declares --F cannot take its line height from a token (Firefox reads it as a cycle and voids the tokens). */
 body { line-height: var(--line-body, 1.5em); }
-/* The kit's live regions (kit/core/live.js): in the accessibility tree, not drawn. */
-[data-kit-live] { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The kit's live regions (kit/core/live.js): in the accessibility tree, not drawn; one pixel at the start corner of what contains it, so it adds no scroll extent. */
+[data-kit-live] { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 1px; block-size: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

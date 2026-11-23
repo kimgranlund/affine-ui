@@ -22,8 +22,7 @@
   ui-treegrid > table > * > tr > :is(td, th):focus-visible { outline: var(--_treegrid-focus-ring); outline-offset: var(--_treegrid-focus-offset); }
   ui-treegrid > table > tbody > tr[data-folded] { display: none; }
   ui-treegrid > table > tbody > tr > :first-child::before { content: ""; display: inline-block; vertical-align: middle;
-    width: var(--_treegrid-caret-size); height: var(--_treegrid-caret-size);
-    margin-block: calc(var(--_treegrid-caret-size) / -2); /* a margin box of no height: the caret never makes the line, so the row, taller */
+    width: var(--_treegrid-caret-size); height: 0; /* a box of no height on the line's middle: the caret never makes the line, so the row, taller; it is drawn by its outline (below) */
     margin-inline: var(--_treegrid-caret-inset) calc(var(--_treegrid-caret-inset) + var(--_treegrid-gap)); }
   ui-treegrid > table > tbody > tr[data-level="2"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 1 + var(--_treegrid-caret-inset)); }
   ui-treegrid > table > tbody > tr[data-level="3"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 2 + var(--_treegrid-caret-inset)); }
@@ -32,7 +31,9 @@
   ui-treegrid > table > tbody > tr[data-level="6"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 5 + var(--_treegrid-caret-inset)); }
   ui-treegrid > table > tbody > tr[data-level="7"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 6 + var(--_treegrid-caret-inset)); }
   ui-treegrid > table > tbody > tr[data-level="8"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 7 + var(--_treegrid-caret-inset)); }
-  ui-treegrid > table > tbody > tr[aria-expanded] > :first-child::before { background: var(--_treegrid-caret-color); clip-path: polygon(37.5% 25%, 68.75% 50%, 37.5% 75%); }
+  /* The caret is a caret-size square centred on the box's middle: the outline, half a caret wide, paints it, and the clip leaves the triangle. */
+  ui-treegrid > table > tbody > tr[aria-expanded] > :first-child::before { outline: calc(var(--_treegrid-caret-size) / 2) solid var(--_treegrid-caret-color);
+    clip-path: polygon(37.5% calc(var(--_treegrid-caret-size) / -4), 68.75% 0, 37.5% calc(var(--_treegrid-caret-size) / 4)); }
   ui-treegrid > table > tbody > tr[aria-expanded="false"] > :first-child:dir(rtl)::before { transform: scaleX(-1); }
   ui-treegrid > table > tbody > tr[aria-expanded="true"] > :first-child::before { transform: rotate(var(--_treegrid-expanded-caret-rotate)); }
 }

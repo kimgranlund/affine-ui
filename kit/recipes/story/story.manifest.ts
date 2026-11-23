@@ -44,7 +44,7 @@ export default defineRecipe({
     { name: "--recipe-story-ruled-color", default: "var(--color-line, gainsboro)", note: "The two rules of the ruled variant's code (data-ruled on the section)." },
     { name: "--recipe-story-copy-size", default: "var(--control-height, calc(38em / 14))", note: "The room a sample keeps free for its copy button at the code's first line: a float this tall and three times as wide." },
     { name: "--recipe-story-side-min", default: "var(--shell-sidebar-width, 17em)", note: "The least width of a pair's side: two sides sit side by side only while each is at least this wide." },
-    { name: "--recipe-story-pair-inset", default: "var(--grid-inset, 0.4375em)", note: "What a pair gives back of the box it is in (a negative margin) and pads each side by." },
+    { name: "--recipe-story-pair-inset", default: "var(--grid-inset, 0.4375em)", note: "What each side of a pair pads itself by at each inline side; the pair spans the box it is in." },
   ],
   a11y: { role: null, name: "A section has no name of its own: give it aria-label or aria-labelledby.", keys: [] },
   example: "<section class=\"story\" aria-label=\"Example\"><p data-part=\"lede\">Every length is a line of the font size.</p><p data-part=\"formula\">H = 4F - 26</p><p data-part=\"figure\">H at three sizes.</p><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">const h = (f) => 4 * f - 26;</pre></section>",

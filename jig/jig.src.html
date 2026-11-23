@@ -37,9 +37,12 @@
 .host .t-kicker { color: var(--muted); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
 .host .textblock { display: flex; flex-direction: column; min-width: 0; }
 /* Reading text: paragraphs a group gap apart, a section gap above each new heading, lines kept to a readable measure. */
-.host .prose { display: flex; flex-direction: column; gap: var(--group-gap); max-inline-size: 36em; min-width: 0; }
+.host .prose { display: flex; flex-direction: column; max-inline-size: 36em; min-width: 0; }
+/* Margins, not a gap: a group gap above each child after the first, a section gap above a heading (less a group gap when it opens the prose), a field gap under one. */
+.host .prose > * + * { margin-top: var(--group-gap); }
 .host .prose > .t-subheading { margin-top: calc(var(--section-gap) - var(--group-gap)); }
-.host .prose > .t-subheading + * { margin-top: calc(var(--field-gap) - var(--group-gap)); }
+.host .prose > * + .t-subheading { margin-top: var(--section-gap); }
+.host .prose > .t-subheading + * { margin-top: var(--field-gap); }
 .host .hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--surface-padding); min-width: 0; }
 .host .hero > .textblock { gap: var(--row-gap); }
 .host .feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(12em, 1fr)); gap: var(--surface-padding); min-width: 0; }
@@ -53,7 +56,10 @@
 .host .feat { display: flex; flex-direction: column; gap: var(--field-gap); }
 .host .feat strong { display: block; font-size: var(--text-title); line-height: var(--line-title); font-weight: 600; }
 .host .feat p { margin: 0; color: var(--muted); }
-.host .feat ui-icon { margin-bottom: var(--group-gap); margin-left: calc(-1 * var(--margin)); color: var(--accent); }
+/* The icon's box sits one margin before the text's edge: the card pads its start one margin less and the text takes that margin back as its own. */
+.host .feats > ui-card { padding-inline-start: calc(var(--surface-padding) - var(--border) - var(--margin)); }
+.host .feat > :not(ui-icon) { margin-inline-start: var(--margin); }
+.host .feat ui-icon { margin-bottom: var(--group-gap); color: var(--accent); }
 .host .hero ui-join { width: 100%; max-inline-size: 30em; }
 .host .side-head ui-icon { color: var(--muted); }
 .host .rail ui-button { display: flex; }
@@ -172,9 +178,11 @@ body.jig-off .jig { overflow: hidden; }
 body.jig-off .jig-body, body.jig-off .jig-head h1, body.jig-off .jig-head p { display: none; }
 body.jig-off .jig-top { justify-content: center; }
 .jig-head p { margin: 0; color: var(--muted); }
-.group { display: flex; flex-direction: column; gap: var(--group-gap); min-width: 0; }
+.group { display: flex; flex-direction: column; min-width: 0; }
+/* Margins, not a gap: a group gap above each drawn child after a drawn one, a field gap under the heading. */
+.group > :not([hidden]) ~ * { margin-top: var(--group-gap); }
 .group > p { margin: 0; font-size: var(--text-label); color: var(--muted); }
-.group > h2 + * { margin-top: calc(var(--field-gap) - var(--group-gap)); }
+.group > h2:not([hidden]) + * { margin-top: var(--field-gap); }
 .ctx { display: grid; grid-template-columns: calc(3 * var(--control-height)) minmax(0, 1fr) calc(1.5 * var(--control-height)); align-items: center; gap: var(--group-gap) var(--text-edge); }
 .ctx > label, .ctx > .cl { font-weight: 500; }
 .ctx output { font-family: var(--mono); font-size: var(--text-label); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -198,14 +206,16 @@ body.jig-off .jig-top { justify-content: center; }
 .k .reason { grid-column: 1 / 4; }
 
 /* A group of constants: fields one group gap apart, and one group gap either side of the rule above it. */
-.kgroup { display: flex; flex-direction: column; gap: var(--group-gap); border-top: var(--border) solid var(--line); margin-top: var(--group-gap); padding-top: var(--group-gap); }
+.kgroup { display: flex; flex-direction: column; border-top: var(--border) solid var(--line); margin-top: var(--group-gap); padding-top: var(--group-gap); }
 #constants > .kgroup:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
 .kg-title { font-size: var(--text-label); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); }
 details.tune { border-top: var(--border) solid var(--line); margin-top: var(--group-gap); padding-top: var(--group-gap); }
 details.tune > summary { cursor: pointer; font-size: var(--text-label); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); min-height: var(--control-height); display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--text-edge); }
 details.tune > summary span { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
 details.tune > .kgroup:first-of-type { border-top: 0; margin-top: 0; }
-.kg-note { margin: calc(var(--field-gap) - var(--group-gap)) 0 0; font-size: var(--text-label); line-height: 1.4; color: var(--muted); }
+.kgroup > :not([hidden]) ~ * { margin-top: var(--group-gap); }
+.kgroup > .kg-title + .kg-note { margin-top: var(--field-gap); }
+.kg-note { margin-inline: 0; margin-bottom: 0; font-size: var(--text-label); line-height: 1.4; color: var(--muted); }
 #derived { display: flex; flex-direction: column; gap: var(--group-gap); }
 #derived .k + .k { padding-top: var(--group-gap); border-top: var(--border) solid var(--line); }
 .solve { display: grid; grid-template-columns: minmax(0, 1fr) calc(3 * var(--control-height)); gap: var(--text-edge); align-items: center; }
@@ -246,8 +256,9 @@ pre.json { margin: var(--field-gap) 0 0; padding: var(--inset) var(--text-pad); 
 /* ---------- canvas ---------- */
 .stage { overflow: auto; padding: 22px 26px 60px; display: flex; flex-direction: column; gap: 30px; min-width: 0; }
 .host { position: relative; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); font-size: 16px; }
-.tabs button { font: 500 0.9rem var(--body); padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); cursor: pointer; }
+/* The row's line is its last pixel, drawn as a ground under the tabs, so the current tab's 2px underline covers it with no overlap. */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; background: linear-gradient(var(--line), var(--line)) no-repeat left bottom / 100% 1px; font-size: 16px; }
+.tabs button { font: 500 0.9rem var(--body); padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
 .panel { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
 /* An inactive panel stays laid out, off screen, so the checks can still measure what is in it. */
@@ -299,7 +310,8 @@ tbody tr:last-child > * { border-bottom: 0; }
 thead th { font: 600 0.76rem var(--body); color: var(--muted); white-space: nowrap; }
 tbody th { font: 500 0.8rem var(--mono); white-space: nowrap; }
 td .cell { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.go { font: 0.74rem var(--mono); color: var(--muted); background: none; border: 0; padding: 2px 4px; margin-left: -4px; border-radius: 4px; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
+th[scope="row"]:has(> .go) { padding-left: 8px; } /* the cell's 12px less the button's own 4px, so its text is on the column's */
+.go { font: 0.74rem var(--mono); color: var(--muted); background: none; border: 0; padding: 2px 4px; border-radius: 4px; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .go:hover { background: var(--tint); color: var(--ink); }
 tr.here > * { background: var(--tint); }
 td.num { font: 0.84rem var(--mono); font-variant-numeric: tabular-nums; }

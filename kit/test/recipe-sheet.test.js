@@ -19,7 +19,9 @@ const token = (at, name) => { const i = document.createElement('i'); i.style.css
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const box = (id) => $(id).getBoundingClientRect();
-// The body bleeds out into its part's padding and pads itself by the same, plus the grid inset, (a scroll box clips a focus ring): its content box is where the text is.
+// The label pads itself by the inset at its sides and the part padding above (and below, beside its body); the body pads itself by the part padding above and below and
+// nothing at its sides, and what it holds pads itself by the inset (D42: no margin gives a length back). Where the text is: a label's content box, and the first thing a body holds.
+const text = (id) => $(id).firstElementChild.getBoundingClientRect();
 const cbox = (id) => { const r = box(id), c = getComputedStyle($(id)), [l, t, rt, b] = ['Left', 'Top', 'Right', 'Bottom'].map((k) => parseFloat(c[`padding${k}`]) + parseFloat(c[`border${k}Width`]));
   return { left: r.left + l, top: r.top + t, right: r.right - rt, bottom: r.bottom - b, width: r.width - l - rt, height: r.height - t - b }; };
 // The grid from the tokens alone: the columns have no gap and a column is a twelfth of the sheet's width W; what is placed on it pads itself by the inset. The fold is where two columns are 12F.
@@ -36,28 +38,30 @@ for (const f of [10, 14, 22]) {
     near(box('s').width, WIDE, 'the sheet has no maximum width');
     near(box('l1').width, g.label, 'label width: two columns');
     near(cbox('l1').left - box('s').left, g.i, 'the label text starts one inset inside the first column line');
-    near(cbox('b1').left - box('l1').right, g.i, 'no gap: the body text starts one inset inside the third column line');
-    near(cbox('b1').width, g.body - 2 * g.i, 'the body is ten columns less its inset at each side');
-    near(cbox('b1').left - box('s').left, 2 * g.c + g.i, 'the body text starts one inset inside the third column line');
+    near(text('b1').left - box('l1').right, g.i, 'no gap: the body text starts one inset inside the third column line');
+    near(box('b1').width, g.body, 'the body is ten columns, box to box');
+    near(box('b1').left - box('l1').right, 0, 'the body starts on the third column line');
+    near(text('b1').left - box('s').left, 2 * g.c + g.i, 'the body text starts one inset inside the third column line');
+    near(cbox('l1').top, cbox('b1').top, 'the label\'s content and the body\'s start on one line, one part padding down');
     near(box('b1').right, box('s').right, 'the body ends on the last column line');
     eq(g.i > 0, true, 'the inset is a length');
     eq(box('pr').width <= token(w, '--shell-measure') + 0.02, true, 'prose keeps to one measure');
     await widthTo(f, 1.5 * WIDE);
-    near(cbox('b1').width, grid($('w'), 1.5 * WIDE).body - 2 * grid($('w'), 1.5 * WIDE).i, 'at 3000px the columns are wider');
+    near(box('b1').width, grid($('w'), 1.5 * WIDE).body, 'at 3000px the columns are wider');
   });
 
   await test(`recipe sheet at ${f}px: a head with a label is laid as a part, on the same two and ten columns`, async () => {
     await mount(markup(f, `${WIDE}px`, { label: true }));
     const g = grid($('w'), WIDE);
     near(box('hl').width, g.label, 'head label width');
-    near(cbox('hb').left - box('s').left, 2 * g.c + g.i, 'the head body text starts one inset inside the third column line');
-    near(cbox('hb').width, g.body - 2 * g.i, 'the head body is ten columns less its inset at each side');
+    near(text('hb').left - box('s').left, 2 * g.c + g.i, 'the head body text starts one inset inside the third column line');
+    near(box('hb').width, g.body, 'the head body is ten columns');
     eq(getComputedStyle($('sum')).color, role($('w'), '--color-muted'), 'the head summary is muted');
   });
 
   await test(`recipe sheet at ${f}px: beside at the fold (72F), above a pixel under it and at half, with no media query`, async () => {
     const T = await pageOf(f);
-    const state = () => ({ beside: Math.abs(box('l1').top - cbox('b1').top) < 0.02 && cbox('b1').left >= box('l1').right - 0.02, above: cbox('b1').top >= box('l1').bottom - 0.02 && Math.abs(cbox('b1').left - box('l1').left - token($('w'), '--grid-inset')) < 0.02 });
+    const state = () => ({ beside: Math.abs(cbox('l1').top - cbox('b1').top) < 0.02 && text('b1').left >= box('l1').right - 0.02, above: cbox('b1').top >= box('l1').bottom - 0.02 && Math.abs(text('b1').left - box('l1').left - token($('w'), '--grid-inset')) < 0.02 });
     await widthTo(f, T);
     eq(state().beside, true, 'beside at the fold');
     near(box('l1').width, 12 * f, 'at the fold the label is 12F wide');
@@ -66,7 +70,8 @@ for (const f of [10, 14, 22]) {
     near(box('l1').width, box('p1').width, 'a folded label takes the whole line');
     await widthTo(f, T / 2);
     eq(state().above, true, 'above at half');
-    near(cbox('b1').width, box('p1').width - 2 * token($('w'), '--grid-inset'), 'a folded body fits the part, less its inset at each side');
+    near(box('b1').width, box('p1').width, 'a folded body is the part\'s width');
+    near(parseFloat(getComputedStyle($('l1')).paddingBottom), 0, 'a folded label has no padding below: its body\'s padding is the gap');
     await widthTo(f, 2 * T);
     eq(state().beside, true, 'beside again wider than the fold');
     let media = 0, containers = 0;
@@ -109,8 +114,12 @@ for (const f of [10, 14, 22]) {
       eq(q.borderTopStyle, 'solid', `${id} rule is drawn`);
       eq(parseFloat(at(id).borderBottomWidth) + parseFloat(at(id).borderLeftWidth) + parseFloat(at(id).borderRightWidth), 0, `${id} has no other rule`);
     }
-    near(parseFloat(at('p2').paddingTop), token(w, '--surface-padding'), 'part padding above');
-    near(parseFloat(at('p2').paddingBottom), token(w, '--surface-padding'), 'part padding below');
+    near(parseFloat(at('p2').paddingTop) + parseFloat(at('p2').paddingBottom), 0, 'a part laid label and body has no block padding of its own');
+    near(parseFloat(at('l2').paddingTop), token(w, '--surface-padding'), 'part padding above, on the label');
+    near(parseFloat(at('l2').paddingBottom), token(w, '--surface-padding'), 'part padding below, on the label beside its body');
+    near(parseFloat(at('b2').paddingTop), token(w, '--surface-padding'), 'part padding above, on the body');
+    near(parseFloat(at('b2').paddingBottom), token(w, '--surface-padding'), 'part padding below, on the body');
+    near(box('b2').height, box('p2').height - token(w, '--border'), 'the body is the part\'s height under its rule: its scroll box reaches the part\'s padding');
     eq(at('s').boxShadow, 'none', 'no shadow');
     near(box('p2').top - box('p1').bottom, 0, 'parts touch: the rule is the border of the next');
   });
@@ -150,14 +159,14 @@ await test('recipe sheet: a public --recipe-sheet-* property on an ancestor reac
   await mount(markup(14, '480px', { extra: '--recipe-sheet-columns:6;--recipe-sheet-inset:20px;--recipe-sheet-label-span:1;--recipe-sheet-label-min:40px;--recipe-sheet-measure:100px;--recipe-sheet-rule-width:2px;--recipe-sheet-rule-color:rgb(1, 2, 3);--recipe-sheet-part-padding:10px;--recipe-sheet-summary-fg:rgb(4, 5, 6)' }));
   const p = getComputedStyle($('p2'));
   const c = 480 / 6;
-  near(box('l1').width, c, 'a label of one column of six'); near(cbox('b1').left - box('l1').right, 20, 'the inset'); near(cbox('b1').width, 5 * c - 2 * 20, 'a body of five columns less the inset of 20 each side');
-  eq([box('pr').width, p.borderTopWidth, getComputedStyle($('p2'), '::before').borderTopColor, p.paddingTop, getComputedStyle($('sum')).color],
+  near(box('l1').width, c, 'a label of one column of six'); near(text('b1').left - box('l1').right, 20, 'the inset'); near(box('b1').width, 5 * c, 'a body of five columns');
+  eq([box('pr').width, p.borderTopWidth, getComputedStyle($('p2'), '::before').borderTopColor, getComputedStyle($('l2')).paddingTop, getComputedStyle($('sum')).color],
     [100, '2px', 'rgb(1, 2, 3)', '10px', 'rgb(4, 5, 6)'], 'properties: a measure of 100, a rule, a part padding, a summary colour')
   // the fold follows label-min: one column is 40px at 6 * 40 = 240
   $('s').style.width = '239px';
   eq(cbox('b1').top >= box('l1').bottom - 0.02, true, 'above under the custom fold');
   $('s').style.width = '240px';
-  eq(Math.abs(cbox('b1').top - box('l1').top) < 0.02, true, 'beside at the custom fold');
+  eq(Math.abs(cbox('b1').top - cbox('l1').top) < 0.02, true, 'beside at the custom fold');
 });
 
 // A frame holding a sheet, with the token files or without them; the sheet's scope is 16px either way.
@@ -168,7 +177,8 @@ const frameOf = async (label, { tokens, width }) => {
   f.style.cssText = 'width:2200px;height:400px;border:0;display:block';
   await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
   const d = f.contentDocument, b = (id) => d.getElementById(id).getBoundingClientRect();
-  return { label: () => b('l1'), body: () => b('b1'), sheet: () => b('s'), bodyContentTop: () => b('b1').top + parseFloat(f.contentWindow.getComputedStyle(d.getElementById('b1')).paddingTop), bleed: () => parseFloat(f.contentWindow.getComputedStyle(d.getElementById('b1')).paddingLeft), width: (w) => { d.getElementById('s').style.width = `${w}px`; } };
+  const padTop = (id) => parseFloat(f.contentWindow.getComputedStyle(d.getElementById(id)).paddingTop);
+  return { label: () => b('l1'), body: () => b('b1'), sheet: () => b('s'), labelContentTop: () => b('l1').top + padTop('l1'), bodyContentTop: () => b('b1').top + padTop('b1'), text: () => d.getElementById('b1').firstElementChild.getBoundingClientRect(), width: (w) => { d.getElementById('s').style.width = `${w}px`; } };
 };
 
 await test('recipe sheet: hidden hides the sheet, a part, a label and a body', async () => {
@@ -187,16 +197,18 @@ await test('recipe sheet: hidden hides the sheet, a part, a label and a body', a
 });
 
 for (const f of [10, 14, 22]) {
-  await test(`recipe sheet at ${f}px: a control flush at the start of a body keeps its focus ring: the scroll box does not clip it`, async () => {
+  // The body pads nothing at its sides (D42): the room at its start is the inset the control pads itself by. It holds a ring (4px) from 14px text on; at 10px the inset is
+  // 1px and the ring's start is cut by the scroll box, a pick of L-006 (its result.md). Above, the body's own part padding holds it at every size.
+  await test(`recipe sheet at ${f}px: a control flush at the start of a body keeps its focus ring above, and at its start where the inset holds it`, async () => {
     const page = await pageOf(f);
     const ring = 4; // a 2px ring one 2px offset out
     for (const [state, width] of [['beside', 2 * WIDE], ['folded', page / 2]]) {
       await mount(markup(f, `${width}px`));
       $('b1').innerHTML = '<ui-button id="c" style="outline:2px solid;outline-offset:2px">Go</ui-button><p>After</p>';
       await settled();
-      const c = $('c').getBoundingClientRect(), clip = box('b1');
-      eq([c.left - ring >= clip.left - 0.02, c.top - ring >= clip.top - 0.02], [true, true], `${state}: the ring's start and top edges are inside the scroll box (control ${c.left},${c.top}; box ${clip.left},${clip.top})`);
-      near(cbox('b1').left, state === 'beside' ? box('l1').right + token($('w'), '--grid-inset') : box('l1').left + token($('w'), '--grid-inset'), `${state}: the content has not moved`);
+      const c = $('c').getBoundingClientRect(), clip = box('b1'), inset = token($('w'), '--grid-inset');
+      eq([inset < ring || c.left - ring >= clip.left - 0.02, c.top - ring >= clip.top - 0.02], [true, true], `${state}: the ring's start (inset ${inset}) and top edges are inside the scroll box (control ${c.left},${c.top}; box ${clip.left},${clip.top})`);
+      near(c.left, state === 'beside' ? box('l1').right + inset : box('l1').left + inset, `${state}: the control has not moved: one inset inside its column line`);
     }
     await mount(markup(f, '380px', { wide: true }));
     eq([getComputedStyle($('b1')).overflowX, $('b1').scrollWidth > $('b1').clientWidth], ['auto', true], 'the body still scrolls a wide table sideways');
@@ -227,9 +239,9 @@ for (const label of ['h2', 'h3', 'div']) {
     const wide = {}, edge = {};
     for (const tokens of [true, false]) {
       const fr = await frameOf(label, { tokens, width: 2000 });
-      wide[tokens] = [fr.label().width, fr.body().left - fr.label().right + fr.bleed(), fr.body().width - fr.bleed(), fr.sheet().width];
+      wide[tokens] = [fr.label().width, fr.text().left - fr.label().right, fr.body().width, fr.sheet().width];
       const fold = 72 * 16;
-      const beside = (w) => { fr.width(w); return Math.abs(fr.label().top - fr.bodyContentTop()) < 0.02; };
+      const beside = (w) => { fr.width(w); return Math.abs(fr.labelContentTop() - fr.bodyContentTop()) < 0.02; };
       edge[tokens] = [beside(fold - 1), beside(fold)];
       stage.replaceChildren();
     }

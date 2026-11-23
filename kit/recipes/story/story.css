@@ -51,7 +51,7 @@
   section.story [data-part="sample"] > [data-part="code"]::before { content: ""; float: inline-end; inline-size: calc(3 * var(--_recipe-story-copy-size)); block-size: var(--_recipe-story-copy-size); }
   /* The Copy button of a code part with no sample sits under it, at the inline end. */
   section.story > [data-part="copy"] { justify-self: end; }
-  /* A pair (Do not, Do) is two sides, each a figure and a sample, each at least a sidebar wide: side by side while two of them fit the pair's width, else one under the other (the clamp is a switch, not a media query). Each side pads itself one inset (the sheet gives the body's inset back, so the pair spans it box to box), so its text starts one inset inside a column line. The label is not cut from its code by a rule. */
+  /* A pair (Do not, Do) is two sides, each a figure and a sample, each at least a sidebar wide: side by side while two of them fit the pair's width, else one under the other (the clamp is a switch, not a media query). Each side pads itself one inset (the pair is one of the sheet body's whole-column kinds and spans it box to box), so its text starts one inset inside a column line. The label is not cut from its code by a rule. */
   section.story > [data-part="pair"] { display: flex; flex-wrap: wrap; row-gap: var(--_recipe-story-gap); }
   section.story > [data-part="pair"] > [data-part="side"] { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; row-gap: var(--_recipe-story-gap); min-width: 0; padding-inline: var(--_recipe-story-pair-inset);
     flex: 0 0 clamp(50%, calc((var(--_recipe-story-side-min) - 50%) * 99999), 100%); }

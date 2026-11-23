@@ -290,7 +290,7 @@ Inside:
 
 Events: `click` On activation by pointer, Enter or Space. A disabled button fires none.
 
-States: `disabled` Takes no activation and fires no click; it is dimmed. (the disabled attribute, or a disabled fieldset above).
+States: `disabled` Takes no activation and fires no click; it is dimmed. (the disabled attribute, or a disabled fieldset above); `icon-start` The first child in its row (text that is not white space, or an element neither hidden nor placed out of flow) is a ui-icon: that side pads one margin less. (a ui-icon written before the label, or alone); `icon-end` The last child in its row, the submit part aside, is a ui-icon: that side pads one margin less. (a ui-icon written after the label, or alone).
 
 Accessibility: role button (on the element). Its text, or aria-label on the element. aria-pressed, aria-expanded and aria-haspopup go on the element too. Keys: Enter and Space activate.
 Rule `icon-only-needs-name`: An icon and no text makes an icon button: give it aria-label.
@@ -944,7 +944,7 @@ A link in the actions:
 
 ### ui-join
 
-group; stable. Joins controls in a row: they overlap by the border and keep only the outer corners.
+group; stable. Joins controls in a row: they share one border at each joint and keep only the outer corners.
 
 Use: Controls that act as one: an input and the button that sends it.
 
@@ -952,7 +952,7 @@ Load: `kit/components/join/join.css`, then `kit/components/join/join.define.js`.
 
 Inside:
 - unmarked, by author: ui-input and ui-button elements.
-- On each form-control inside: Joined in a row: each overlaps its neighbour by the border, and only the row's two outer ends stay round, through --radius-start and --radius-end.
+- On each form-control inside: Joined in a row: each but the last drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end.
 
 Accessibility: role none. None.
 Rule `join-needs-joinable`: Only controls whose stylesheet reads --radius-start can be joined: ui-input and ui-button; ui-number and ui-select keep their own corners.

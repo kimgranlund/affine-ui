@@ -20,7 +20,7 @@ export default defineRecipe({
   colors: ["--color-edge", "--color-faint", "--color-ink", "--color-muted", "--color-quiet"],
   properties: [
     { name: "--recipe-sheet-columns", default: "var(--grid-columns, 12)", note: "The number of columns of the page." },
-    { name: "--recipe-sheet-inset", default: "var(--grid-inset, 0.4375em)", note: "What a label, a body's content and a head pads itself by at each inline side: M. The columns have no gap." },
+    { name: "--recipe-sheet-inset", default: "var(--grid-inset, 0.4375em)", note: "What a label, a head and what a body holds pad themselves by at each inline side: M. The columns have no gap." },
     { name: "--recipe-sheet-label-span", default: "2", note: "The columns of the label; the body has the rest. A count, not a length." },
     { name: "--recipe-sheet-label-min", default: "calc(12 * var(--F, 1em))", note: "The least a label may be wide: 12F holds the longest label of the site, ACCESSIBILITY, and the count beside it. A label that would be narrower folds above its body, so the fold is the width at which two columns are this wide (12F x 12 / 2 = 72F). An input, named here once." },
     { name: "--recipe-sheet-measure", default: "var(--shell-measure, 44em)", note: "The most a paragraph or a list in a body is wide: 44F." },
@@ -49,7 +49,7 @@ export default defineRecipe({
     "The fold compares the part's own width, so a sheet inside a narrow region folds at the region's width, not the viewport's.",
     "The rule between parts is the whole structure: no box, no shadow. It is the part's top border room with the line drawn in it by a ::before, inset by --grid-inset at each end. The first child has no rule above it; every later child has one.",
     "A hidden sheet, part, label or body takes no space.",
-    "The body bleeds out by one part padding above and below and at its start, and pads itself by the same (and the inset at each inline side), so it scrolls without cutting a focus ring; its box is that much larger than its content, and its end side does not bleed.",
+    "A part laid label and body has no block padding of its own: the label and the body carry the part padding, so the body's scroll box is the part's height and does not cut a focus ring above or below. The body pads nothing at its sides: what it holds pads itself by --grid-inset (a margin), and a table on the grid, a row of specimens, an index block and a story span it box to box. No margin is negative.",
     "Folded, the body is the whole twelve columns, not ten, so what a body holds on columns has a second set: a table's headings carry data-span (of ten, beside) and data-span-folded (of twelve), and a row of specimens is four columns a figure instead of 3 + 3 + 4 of ten (the specimens recipe's own rule, in the same query). The switch is one container query on the part, `@container sheet-part (width < 72em)`, the label's fold written as a width in the part's own text size: it follows the label only while --recipe-sheet-label-min, -columns and -label-span are their defaults (12F, 12 and 2). The part is an inline-size container, so a descendant's cqw is the part's width.",
     "A table narrower than its least width (the index recipe's --recipe-index-min-width, two sidebars) stops being a column grid: it keeps that width and scrolls inside the body, so its columns are twelfths of the table, not of the sheet.",
     "The sheet sets no width and no inline padding: the page or the shell gives it its margin. Every body is the ten columns; there is no wide variant.",

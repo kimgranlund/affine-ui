@@ -23,11 +23,13 @@
     max-width: calc(100% - var(--_recipe-drawer-inset)); max-height: none; padding: var(--_recipe-drawer-padding); padding-inline-start: var(--_recipe-drawer-padding-start);
     border: 0; border-inline-start: var(--_recipe-drawer-border-width) solid var(--_recipe-drawer-border-color); border-radius: 0;
     background: var(--_recipe-drawer-bg); color: var(--_recipe-drawer-fg); }
-  dialog.drawer[open] { display: flex; flex-direction: column; gap: var(--_recipe-drawer-gap); }
+  dialog.drawer[open] { display: flex; flex-direction: column; }
   dialog.drawer[hidden], dialog.drawer > [hidden] { display: none !important; }
   dialog.drawer > * { margin-block: 0; }
   dialog.drawer > [data-part="heading"] { display: block; margin: 0; font-size: var(--_recipe-drawer-heading-font-size); line-height: var(--_recipe-drawer-heading-line-height); font-weight: var(--_recipe-drawer-heading-font-weight); }
   dialog.drawer > [data-part="description"] { margin: 0; color: var(--_recipe-drawer-description-fg); }
-  dialog.drawer > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: calc(-1 * var(--_recipe-drawer-gap)); }
   dialog.drawer > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: var(--_recipe-drawer-actions-gap); }
+  /* The children are one gap apart by a margin on each drawn child after a drawn one, not a flex gap, so the description takes none: it sits right under the heading. Important, as a gap was immune: a margin a part or a page's unlayered rule sets (`.ty { margin: 0 }`, `p { margin: 0 }`) does not undo it; restyle it by the gap property. A popover or a dialog inside is placed by itself: it takes no margin and counts as no child. */
+  dialog.drawer > :not([hidden], [popover], dialog) ~ :not([popover], dialog) { margin-top: var(--_recipe-drawer-gap) !important; }
+  dialog.drawer > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: 0 !important; }
 }

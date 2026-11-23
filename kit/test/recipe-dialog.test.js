@@ -1,6 +1,7 @@
 // Tests of the dialog recipe (kit/recipes/dialog) and openDialog (kit/core/dialog.js). Lane L2, dialog-recipe, of docs/loops/layers/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only.
 import { openDialog } from '../core/dialog.js';
+import '../components/hover-card/hover-card.define.js';
 import { settled } from '../core/signals.js';
 import { stage, eq, test, mount, drive, mid, listOf, press, selectKit, until, task, color } from './harness.js';
 
@@ -257,3 +258,12 @@ await test('openDialog: a dialog removed while open fires no close, and resolves
 });
 
 stage.replaceChildren();
+
+// D42: a card spaces its children by a margin (important, as a gap was immune), so a dialog or a popover written inside one must take none: it is placed by itself.
+await test('recipe dialog: opened modal from inside a ui-card, after another child, it sits where one opened outside sits', async () => {
+  const inner = '<h2 data-part="heading">Delete?</h2><p data-part="description">It cannot be undone.</p><form method="dialog" data-part="actions"><ui-button type="submit" value="ok">OK</ui-button></form>';
+  await mount(`<div class="scope" style="font-size:14px"><ui-card heading="Card"><p data-part="description">Text.</p><ui-button>Open</ui-button><dialog class="dialog" id="in" aria-label="In">${inner}</dialog><ui-hover-card id="hc">Card</ui-hover-card></ui-card><dialog class="dialog" id="out" aria-label="Out">${inner}</dialog><ui-hover-card id="hc2">Card</ui-hover-card></div>`);
+  const place = (id) => { $(id).showModal(); const r = $(id).getBoundingClientRect(), m = getComputedStyle($(id)).marginTop; $(id).close(); return [Math.round(r.top * 64) / 64, Math.round(r.left * 64) / 64, m]; };
+  eq(place('in'), place('out'), 'the same place and margin inside a card as outside one');
+  eq(getComputedStyle($('hc')).marginTop, getComputedStyle($('hc2')).marginTop, 'a popover inside a card takes no gap: its margin is its own');
+});

@@ -29,7 +29,7 @@ A recipe's script, if it has one, lives in `kit/core/` (the dialog's is `kit/cor
 8. A manifest may list `examples` (title, markup, optional `state` of `hover` or `focus-visible`): the reach lines mount each as a case, so a property that only a variant or a state reads needs an example that shows it.
 9. Test it in `kit/test/recipe-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only recipe-<id>` runs that file and its headless line.
 10. A rule that sets `display` on the root or a part beats the UA's `[hidden]`: end with `<selector>[hidden], <selector> > [data-part][hidden] { display: none }` (`sheet.css` reaches every part) and test a hidden root and part: display `none`, height 0.
-11. A part that scrolls clips a focus ring at its edge. Bleed it into room that already exists and pad it by the same (`margin: -X; padding: X`, X a private name, no new length), never on a side with no room; its tests read the content box, with a ringed control flush at the start, and fail with the bleed removed.
+11. A part that scrolls clips a focus ring at its edge. Give its box the room: its neighbours pad themselves, so it reaches the container's edge and pads itself by the same (the sheet's body, the App Shell's sidebar body); no negative margin (D42, `check` fails on one). Its tests put a ringed control flush at the start and read where the text is.
 12. The headless line renders one host 600px wide, so a fold or a column that depends on width needs a frame test of its own, with and without the token files (`frameOf` in `kit/test/recipe-sheet.test.js`).
 
 Rules `check` holds (`scripts/check.mjs`, section layers):

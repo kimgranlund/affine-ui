@@ -20,6 +20,7 @@ export default defineRecipe({
   properties: [
     { name: "--recipe-empty-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))" },
     { name: "--recipe-empty-gap", default: "var(--surface-padding, 1.5em)" },
+    { name: "--recipe-empty-heading-gap", default: "var(--surface-padding, calc(24em / 18))", note: "Above the heading when a part (the media) comes before it: the gap, as a property of its own since the heading sets its own text size (its fallback is written over that size). A page that sets --recipe-empty-gap sets this too." },
     { name: "--recipe-empty-radius", default: "var(--surface-radius, 1.0625em)" },
     { name: "--recipe-empty-border-width", default: "var(--border, 1px)" },
     { name: "--recipe-empty-border-color", default: "var(--color-line, gainsboro)" },

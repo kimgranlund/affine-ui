@@ -23,11 +23,13 @@
     max-width: calc(100% - 2 * var(--_recipe-dialog-inset)); max-height: calc(100% - 2 * var(--_recipe-dialog-inset));
     padding: var(--_recipe-dialog-padding); border: var(--_recipe-dialog-border-width) solid var(--_recipe-dialog-border-color);
     border-radius: var(--_recipe-dialog-radius); background: var(--_recipe-dialog-bg); color: var(--_recipe-dialog-fg); }
-  dialog.dialog[open] { display: flex; flex-direction: column; gap: var(--_recipe-dialog-gap); }
+  dialog.dialog[open] { display: flex; flex-direction: column; }
   dialog.dialog[hidden], dialog.dialog > [hidden] { display: none !important; }
-  dialog.dialog > * { margin-block: 0; } /* the gap spaces the children; a p's own margins would add to it */
+  dialog.dialog > * { margin-block: 0; } /* the margin rule at the end spaces the children; a p's own margins would add to it */
   dialog.dialog > [data-part="heading"] { display: block; margin: 0; font-size: var(--_recipe-dialog-heading-font-size); line-height: var(--_recipe-dialog-heading-line-height); font-weight: var(--_recipe-dialog-heading-font-weight); }
   dialog.dialog > [data-part="description"] { margin: 0; color: var(--_recipe-dialog-description-fg); }
-  dialog.dialog > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: calc(-1 * var(--_recipe-dialog-gap)); }
   dialog.dialog > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: var(--_recipe-dialog-actions-gap); }
+  /* The children are one gap apart by a margin on each drawn child after a drawn one, not a flex gap, so the description takes none: it sits right under the heading. Important, as a gap was immune: a margin a part or a page's unlayered rule sets (`.ty { margin: 0 }`, `p { margin: 0 }`) does not undo it; restyle it by the gap property. A popover or a dialog inside is placed by itself: it takes no margin and counts as no child. */
+  dialog.dialog > :not([hidden], [popover], dialog) ~ :not([popover], dialog) { margin-top: var(--_recipe-dialog-gap) !important; }
+  dialog.dialog > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: 0 !important; }
 }

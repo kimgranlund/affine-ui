@@ -45,6 +45,8 @@ export default defineComponent({
   ],
   states: [
     { name: "disabled", means: "Takes no activation and fires no click; it is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },
+    { name: "icon-start", means: "The first child in its row (text that is not white space, or an element neither hidden nor placed out of flow) is a ui-icon: that side pads one margin less.", reach: "a ui-icon written before the label, or alone" },
+    { name: "icon-end", means: "The last child in its row, the submit part aside, is a ui-icon: that side pads one margin less.", reach: "a ui-icon written after the label, or alone" },
   ],
   provides: [],
   consumes: [],
@@ -53,8 +55,8 @@ export default defineComponent({
   properties: [
     { name: "--button-height", default: "var(--control-height, 2.375em)" },
     { name: "--button-padding-inline", default: "calc(var(--text-edge, 0.875em) - var(--border, 1px))" },
-    { name: "--button-gap", default: "calc(var(--gutter, 0.4375em) + var(--margin, 0.4375em))" },
-    { name: "--button-icon-margin", default: "calc(-1 * var(--margin, 0.4375em))", note: "The pull of an icon directly inside, on each side of its box." },
+    { name: "--button-gap", default: "var(--gutter, 0.4375em)" },
+    { name: "--button-icon-padding-inline", default: "calc(var(--_button-padding-inline) - var(--margin, 0.4375em))", note: "The padding on a side whose first or last child is a ui-icon: one margin less than the text's, so the icon's box sits one margin from the edge." },
     { name: "--button-radius", default: "var(--control-radius, 0.625em)", note: "In a ui-join an md button takes every corner from --radius-start and --radius-end, so this has no effect at any corner there; a small button reads --button-sm-radius, which a join does not override." },
     { name: "--button-border-width", default: "var(--border, 1px)" },
     { name: "--button-border-color", default: "var(--color-edge, lightgray)" },
@@ -74,9 +76,9 @@ export default defineComponent({
     { name: "--button-quiet-pressed-fg", default: "var(--color-ink, black)" },
     { name: "--button-sm-height", default: "var(--nested-height, calc(24em / 14))", note: "Size sm: its height, side padding, gap and corner radius." },
     { name: "--button-sm-padding-inline", default: "var(--margin, 0.5em)" },
-    { name: "--button-sm-gap", default: "calc(var(--gutter, 0.5em) / 2 + var(--margin, 0.5em))" },
+    { name: "--button-sm-gap", default: "calc(var(--gutter, 0.5em) / 2)" },
     { name: "--button-sm-radius", default: "var(--nested-radius, calc(3em / 14))" },
-    { name: "--button-sm-icon-margin", default: "calc(-1 * var(--margin, 0.5em))", note: "Size sm: an icon directly inside takes this margin and the two sizes below, set by the button on the icon's box and glyph." },
+    { name: "--button-sm-icon-padding-inline", default: "calc(var(--_button-sm-padding-inline) - var(--margin, 0.5em))", note: "Size sm: the padding on a side that holds an icon; an icon directly inside takes the two sizes below, set by the button on the icon's box and glyph." },
     { name: "--button-sm-icon-box-size", default: "var(--nested-height, calc(24em / 14))" },
     { name: "--button-sm-icon-glyph-size", default: "var(--text-label, 1em)" },
     { name: "--button-font-weight", default: "500" },
@@ -98,6 +100,6 @@ export default defineComponent({
   ],
   behaviour: [
     "A toggle button: set aria-pressed on the element.",
-    "The padding assumes its icons are ui-icon elements written directly inside it.",
+    "The padding assumes its icons are ui-icon elements written directly inside it: the element marks a side whose first or last child in its row is one, when its children change and a frame after it is resized, so nothing tells the edges apart before its script runs.",
   ],
 });

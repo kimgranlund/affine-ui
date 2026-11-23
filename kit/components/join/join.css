@@ -1,17 +1,17 @@
-/* <ui-join>: controls in a row that overlap by the border; only the outer corners are round.
+/* <ui-join>: controls in a row that share one border at each joint: every control but the last drops its end border, so the
+   next one's start border is the joint, as wide as one border, and paints its state (focus, pressed, primary); only the outer corners are round.
    Source of this component's look. Contract: join.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   ui-join {
     --_join-radius: var(--join-radius, var(--control-radius, 0.625em));
-    --_join-overlap: var(--join-overlap, calc(-1 * var(--border, 1px)));
   }
   ui-join { display: flex; min-width: 0; }
   ui-join[hidden] { display: none !important; }
   ui-join > * { --radius-start: 0px; --radius-end: 0px; }
   ui-join > :first-child { --radius-start: var(--_join-radius); }
   ui-join > :last-child { --radius-end: var(--_join-radius); }
-  ui-join > :not(:first-child) { margin-inline-start: var(--_join-overlap); }
+  ui-join > :not(:last-child) { border-inline-end-width: 0; }
   ui-join > :is(ui-input, ui-number) { flex: 1 1 auto; }
 }

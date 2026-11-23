@@ -27,8 +27,8 @@
      The switch is a clamp with no media query and no number to choose: reach = clamp(0, (3 columns - 9H) * 99999, 3 columns), a registered length, so 3 columns from a part of 36H on (1080px at 14px text, more at 22) and 0 below. Below it the preview opens in flow, in a row under its row (kit/blocks/index). The headings take whole columns of that unit (a share of a narrower table would not be whole); the prose column takes what is left. */
   block-index { --site-column: calc(100cqw / 12); --site-field: calc(3 * var(--site-column)); --site-reach: clamp(0px, calc((var(--site-field) - 9 * var(--control-height)) * 99999), var(--site-field)); }
   dialog.site-everything { container: site-everything / inline-size; }
-  dialog.site-everything > block-index { --site-column: calc(100cqw / 10); }
-  main#page block-index > table.index[data-grid] { inline-size: calc(100% + 2 * var(--grid-inset) - var(--site-reach)); }
+  dialog.site-everything > block-index { --site-column: calc((100cqw - 2 * var(--margin)) / 10); }  /* the dialog's content box less the margin its other parts take as their own (below): the index's own width */
+  main#page block-index > table.index[data-grid] { inline-size: calc(100% - var(--site-reach)); }
   dialog.site-everything block-index > table.index[data-grid] { inline-size: calc(100% - var(--site-reach)); }
   block-index > table.index[data-grid] > thead > tr > th[data-prose] { inline-size: auto; }
   block-index > table.index[data-grid] > thead > tr > th[data-span="1"]:not([data-prose]) { inline-size: var(--site-column); }
@@ -46,8 +46,12 @@
   dialog.site-tune > iframe { flex: 1 1 auto; box-sizing: border-box; inline-size: 100%; min-block-size: 0; border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); }
   /* "Show everything": the index is as wide as the dialog lets it be; a wide table scrolls inside the index recipe's own box. */
   dialog.site-everything[open] { inline-size: 100%; }
-  /* It scrolls inside itself; its padding, given back by the margin, keeps the focus ring of the search and the rows inside the scroll box, which would cut it. */
-  dialog.site-everything > block-index { display: block; min-block-size: 0; overflow: auto; padding: var(--margin); margin: calc(-1 * var(--margin)); }
+  /* It scrolls inside itself; its padding keeps the focus ring of the search and the rows inside the scroll box, which would cut it. The room is the dialog's: the dialog pads one margin less, its other parts take that margin back as their own, and the gap is one margin less (the dialog recipe's default, the surface padding, less the margin: the index's room above and below), so every part stays where the dialog's padding and gap put it. */
+  dialog.site-everything { --recipe-dialog-padding: calc(var(--dialog-padding) - var(--border) - var(--margin)); --recipe-dialog-gap: calc(var(--surface-padding) - var(--margin)); }
+  dialog.site-everything > * { margin-inline: var(--margin); }
+  dialog.site-everything > :first-child { margin-block-start: var(--margin); }
+  dialog.site-everything > :last-child { margin-block-end: var(--margin); }
+  dialog.site-everything > block-index { display: block; min-block-size: 0; overflow: auto; padding: var(--margin); margin-inline: 0; }
   /* The bar and its rule sit on the sheet's edges: the shell's header keeps no padding and no rule of its own, the bar has the page margin each side, pads its row by the grid inset, and has an ink rule between (its full width), as the sheet's parts have the line colour between theirs. */
   /* The page's padding is the grid's two steps (tokens/grid), the same on all four sides of main: the slot where a sheet's label sits beside its body, one gutter below that. The switch is the sheet's fold: a container query at 72 text sizes (the sheet's own is on its part, sheet.css), on the page, whose em is the root's. No tier reaches it: both tokens are read on the body, which no tier scopes. The two queries differ by the page's own padding (6F - 34, 50px at 14px text): a sheet folds a little above where the page goes compact, and the limit is the sheet's (it follows only while the label's least width and span are at their defaults).
      The rules sit on the body, not the root, since a container query styles what is inside the container. */
