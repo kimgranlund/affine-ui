@@ -36,6 +36,10 @@ const later = (ms = 0) => new Promise((r) => win.setTimeout(r, ms));
 // Every kit tag the demo uses is defined, then the frame's own settle.
 for (const tag of ['ui-input', 'ui-select', 'ui-slider', 'ui-radio-group', 'ui-button']) await win.customElements.whenDefined(tag);
 for (let n = 0; n < 3; n++) await later();
+// The sections the demo gained after this test was written (menus, overlays, views, pickers, dates, structures, displays, the palette) and its navigation
+// hold kinds this file's tables (ACTIONS, KEYED, OPERABLE) do not describe; their agent descriptors have their own tests (kit/test/beforechange/). They are taken out of the
+// frame's copy, so this file still reads what it was written for: the original controls and the dialog.
+for (const el of doc.querySelectorAll('header block-nav-menu, #menus, #overlays, #views, #pickers, #dates, #structures, #displays, #command')) el.remove();
 const { createAgent } = await win.eval(`import(${JSON.stringify(new URL('/kit/core/agent.js', location.href).href)})`);
 const agent = createAgent({ root: doc });
 
