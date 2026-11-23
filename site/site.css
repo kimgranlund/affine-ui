@@ -1,6 +1,8 @@
 /* The site's own rules (site/CLAUDE.md): only what no recipe owns. In the layer `site`, after `kit`, so it beats the kit and loses to any unlayered rule.
    It styles no recipe class (.sheet, .index, .tag, .status, .count, .grid, .story, .specimens): the recipe lanes own those. No length literal. */
 @layer site {
+  /* The page has no margin of its own: its edges are the page margin, as the grid overlay draws them (the browser's 8px body margin would shift the sheet from it). */
+  body { margin: 0; }
   /* The shell paints the paper; it takes the ink with it. reset.css colours :root, and a published artifact's frame sets `body { color: #000 }`, which every page would inherit: in dark, ink-less text on the dark paper. */
   shell-app { color: var(--color-ink); }
   /* A link is ink and underlined: the browser's own blue and purple belong to no scheme of the kit, and the sheet keeps its one accent for marks (no colour role is measured for link text). Not inside a specimen: `@layer site` beats `@layer kit`, and a recipe colours its own links (breadcrumb). */
@@ -21,7 +23,7 @@
   /* The index leaves room beside its rows for a row's preview (9H, kit/recipes/preview, and one --margin to it), so a preview opens beside its row and not over the rows;
      where that room would leave the index narrower than a sidebar and a measure (--shell-sidebar-width, the Name column's least width, and --shell-measure for the rest: the table's least width is 43F to 52F at 10 to 22px text, under 60F + 16),
      the index takes the whole width and a preview folds. The second term is the switch: huge below the threshold, negative above it. */
-  main#page block-index, dialog.site-everything > block-index {
+  dialog.site-everything > block-index {
     max-inline-size: max(calc(100% - 9 * var(--control-height) - var(--margin)), calc((var(--shell-sidebar-width) + var(--shell-measure) + 9 * var(--control-height) + var(--margin) - 100%) * 999));
   }
   /* "Tune": the jig fills the dialog, which the dialog recipe keeps one inset from each edge of the viewport. */
@@ -31,5 +33,22 @@
   dialog.site-everything[open] { inline-size: 100%; }
   /* It scrolls inside itself; its padding, given back by the margin, keeps the focus ring of the search and the rows inside the scroll box, which would cut it. */
   dialog.site-everything > block-index { display: block; min-block-size: 0; overflow: auto; padding: var(--margin); margin: calc(-1 * var(--margin)); }
-  .site-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--row-gap); overflow-wrap: anywhere; }
+  /* The bar and its rule sit on the sheet's edges: the shell's header keeps no padding and no rule of its own, the bar has the page margin each side and an ink rule between, as the sheet's parts have the line colour between theirs. */
+  shell-app > header { padding-inline: 0; border-block-end: 0; }
+  .site-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); margin-inline: var(--page-margin); border-block-end: var(--border) solid var(--color-ink); overflow-wrap: anywhere; }
+  /* The tabs are plain words between hairlines: no corner, no ground; the current one is underlined in ink. */
+  .site-bar { --block-nav-menu-link-radius: 0px; --block-nav-menu-current-bg: transparent; --block-nav-menu-hover-bg: transparent; --block-nav-menu-gap: 0px; }
+  .site-bar block-nav-menu li + li { border-inline-start: var(--border) solid var(--color-line); }
+  .site-bar block-nav-menu a[href][aria-current="page"] { text-decoration: underline; text-decoration-thickness: var(--border); text-underline-offset: var(--margin); }
+  .site-bar > :is(a, .t-kicker) { white-space: nowrap; }
+  .site-bar > block-nav-menu { flex: 1 1 auto; min-width: 0; }
+  .site-bar > .t-kicker { margin-inline-start: auto; font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
+  /* The twelve columns, over the page when "Show grid" is on: the page margin each side, a gutter between, each column a share of what is left (tokens/grid). */
+  .site-grid { display: none; }
+  html[data-grid] .site-grid { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: var(--grid-gutter); padding-inline: var(--page-margin); pointer-events: none; }
+  .site-grid > span { border-inline: var(--border) solid var(--color-edge); }
+  /* A sheet's label is mono capitals: the kicker role. A count is bare mono text after its label. */
+  main#page [data-part="label"] code { font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
+  /* The live scope of the geometry story: a region at the slider's size, ruled like a specimen. */
+  [data-live="scope"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); padding-block: var(--surface-padding); }
 }

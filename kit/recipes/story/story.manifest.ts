@@ -16,7 +16,7 @@ export default defineRecipe({
     { part: "code", by: "author", what: "Many. A pre, or an element with white-space preserved, on the bench: a line of the edge colour, the surface radius, scrolling sideways. Give a scrolling one tabindex=\"0\" and a name." },
   ],
   tokens: ["--border", "--shell-measure", "--surface-padding", "--surface-radius", "--text-heading", "--text-label", "--text-title"],
-  colors: ["--color-accent", "--color-bench", "--color-edge", "--color-muted"],
+  colors: ["--color-accent", "--color-bench", "--color-edge", "--color-line", "--color-muted"],
   properties: [
     { name: "--recipe-story-gap", default: "var(--surface-padding, 1.5em)" },
     { name: "--recipe-story-lede-font-size", default: "var(--text-title, 1.125em)" },
@@ -35,10 +35,16 @@ export default defineRecipe({
     { name: "--recipe-story-code-border-width", default: "var(--border, 1px)" },
     { name: "--recipe-story-code-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--recipe-story-code-bg", default: "var(--color-bench, white)" },
+    { name: "--recipe-story-ruled-bg", default: "transparent", note: "The ground of the ruled variant's code: none." },
+    { name: "--recipe-story-ruled-color", default: "var(--color-line, gainsboro)", note: "The two rules of the ruled variant's code (data-ruled on the section)." },
   ],
   a11y: { role: null, name: "A section has no name of its own: give it aria-label or aria-labelledby.", keys: [] },
   example: "<section class=\"story\" aria-label=\"Example\"><p data-part=\"lede\">Every length is a line of the font size.</p><p data-part=\"formula\">H = 4F - 26</p><p data-part=\"figure\">H at three sizes.</p><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">const h = (f) => 4 * f - 26;</pre></section>",
+  examples: [
+    { title: "Ruled", markup: "<section class=\"story\" data-ruled><p data-part=\"formula\">H = 4F - 26</p><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">--control-height: calc(var(--slot) + 2 * var(--margin));</pre></section>" },
+  ],
   notes: [
+    "Add data-ruled to the section for the page recipes' look: the code between two rules of the line colour with no box, bench or corner, wrapping, and no rule at the formula's start. The default look stays for pages that want the bench.",
     "Parts are direct children and may come in any order.",
     "The formula's rule is the accent: a mark that carries no meaning of its own. The lede and the formula take the colour of the page; only the figure is muted.",
     "A part that sets its own font size writes its length fallbacks over that size at 16px: the lede and the measure over 18, the formula over 24, the code over 14.",

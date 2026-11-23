@@ -1,6 +1,6 @@
 /* <table class="index">: the index recipe, a ruled list of what exists. Every row is one control tall (--control-height) wherever it holds text, a tag or a count: a cell is one body line between a margin above and a margin less a border below, its rule inside its box.
    Cells are padded one text edge at each side and the first and last of a row sit flush, so the text lines up with the sheet's; the head is muted at label size over a rule of the edge colour; a column marked data-figure is end-aligned and its
-   body cells are mono with tabular figures; a sorted heading (aria-sort) is ink with an arrow after it, in ink; a row under the pointer is tinted. A text cell wraps at word boundaries only, so a word longer than its column widens the table (put it in a box that scrolls: a sheet's body); a head cell and a figure cell never wrap; a column whose heading is marked data-prose is at least a sidebar wide. Parts: the caption, the head (thead) and the body (tbody).
+   body cells are mono with tabular figures; a sorted heading (aria-sort) is ink with an arrow after it, in ink; a row that holds a link and is under the pointer is tinted; a row with none is not. A text cell wraps at word boundaries only, so a word longer than its column widens the table (put it in a box that scrolls: a sheet's body); a head cell and a figure cell never wrap; a column whose heading is marked data-prose is at least a sidebar wide. Parts: the caption, the head (thead) and the body (tbody).
    The head cells set their own font size, so their fallbacks are over 14, the label at 16px (as badge.css). Source of this recipe's look. Contract: index.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md. */
 
 @layer kit {
@@ -29,6 +29,10 @@
     --_recipe-index-caption-font-size: var(--recipe-index-caption-font-size, var(--text-label, 0.875em));
     --_recipe-index-caption-gap: var(--recipe-index-caption-gap, var(--row-gap, 1em));
     --_recipe-index-prose-min-width: var(--recipe-index-prose-min-width, var(--shell-sidebar-width, calc(272em / 14)));
+    --_recipe-index-columns: var(--recipe-index-columns, 10);
+    --_recipe-index-gutter: var(--recipe-index-gutter, var(--grid-gutter, 0.875em));
+    --_recipe-index-measure: var(--recipe-index-measure, var(--shell-measure, 44em));
+    --_recipe-index-min-width: var(--recipe-index-min-width, calc(2 * var(--shell-sidebar-width, calc(272em / 14))));
   }
   table.index { box-sizing: border-box; width: 100%; border-collapse: separate; border-spacing: 0; color: var(--_recipe-index-fg); }
   table.index > caption { caption-side: top; text-align: start; padding: 0 0 var(--_recipe-index-caption-gap); color: var(--_recipe-index-caption-fg); font-size: var(--_recipe-index-caption-font-size); }
@@ -52,5 +56,26 @@
   table.index > thead > tr > th:is([aria-sort="ascending"], [aria-sort="descending"])::after { margin-inline-start: var(--_recipe-index-sort-mark-gap); color: var(--_recipe-index-sort-mark-fg); }
   table.index > thead > tr > th[aria-sort="ascending"]::after { content: "\2191" / ""; }
   table.index > thead > tr > th[aria-sort="descending"]::after { content: "\2193" / ""; }
-  table.index > tbody > tr:hover > :is(th, td) { background: var(--_recipe-index-hover-bg); }
+  table.index > tbody > tr:has(a[href]):hover > :is(th, td) { background-color: var(--_recipe-index-hover-bg); }
+  /* On the grid (data-grid): the table is one gutter wider than the box's columns and starts one gutter before them, and each heading says how many columns its column takes (data-span, of --recipe-index-columns), so the columns are whole grid columns
+     (a cell of N columns is N/columns of the table, which is N columns and N gutters: its text, padded one gutter at the start, begins on a column line and ends on one). Layout is fixed, and a table narrower than two sidebars scrolls inside its box.
+     The rule under a cell is a background, so the first cell's can start where the text does and no rule passes the box's first column; a cell's own border is gone. A text span (data-part="text") keeps to one measure. */
+  table.index[data-grid] { table-layout: fixed; inline-size: calc(100% + var(--_recipe-index-gutter)); min-inline-size: var(--_recipe-index-min-width); margin-inline-start: calc(-1 * var(--_recipe-index-gutter)); }
+  table.index[data-grid] :is(th, td), table.index[data-grid] :is(th, td):is(:first-child, :last-child) { padding-inline: var(--_recipe-index-gutter) 0; border-bottom-width: 0; overflow-wrap: anywhere; vertical-align: top;
+    padding-block-end: var(--_recipe-index-padding-block); background: linear-gradient(var(--_recipe-index-line-color), var(--_recipe-index-line-color)) no-repeat 0 100% / 100% var(--_recipe-index-border-width); }
+  table.index[data-grid] > thead > tr > th { padding-block-end: var(--_recipe-index-head-padding-block); background-image: linear-gradient(var(--_recipe-index-head-line-color), var(--_recipe-index-head-line-color)); }
+  table.index[data-grid] :is(th, td):first-child { background-position: 100% 100%; background-size: calc(100% - var(--_recipe-index-gutter)) var(--_recipe-index-border-width); }
+  table.index[data-grid] > thead > tr > th[data-span="1"] { inline-size: calc(1 * 100% / var(--_recipe-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="2"] { inline-size: calc(2 * 100% / var(--_recipe-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="3"] { inline-size: calc(3 * 100% / var(--_recipe-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="4"] { inline-size: calc(4 * 100% / var(--_recipe-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="5"] { inline-size: calc(5 * 100% / var(--_recipe-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="6"] { inline-size: calc(6 * 100% / var(--_recipe-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="7"] { inline-size: calc(7 * 100% / var(--_recipe-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="8"] { inline-size: calc(8 * 100% / var(--_recipe-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="9"] { inline-size: calc(9 * 100% / var(--_recipe-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="10"] { inline-size: 100%; }
+  table.index[data-grid] > thead > tr > th[data-prose] { min-inline-size: 0; }
+  table.index[data-grid] :is(th, td)[data-figure] { white-space: normal; }
+  table.index > tbody > tr > td > [data-part="text"] { display: block; max-inline-size: var(--_recipe-index-measure); }
 }

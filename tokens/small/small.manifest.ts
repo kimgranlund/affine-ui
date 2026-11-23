@@ -10,7 +10,7 @@ export default defineTokens({
     { name: "--mark-corner", default: "0.25", note: "checkbox corner as a share of the mark" },
     { name: "--range-thumb-share", default: "0.5", note: "a range's handle is this share of the mark of its size (the user's rule N)" },
     { name: "--range-track-cut", default: "8px", note: "a range's track is what is left of the mark after this, over the parts below (rule N)" },
-    { name: "--range-track-parts", default: "3" },
+    { name: "--range-track-parts", default: "3", note: "the range's track is a third of the mark, less its cut (the user's rule N, D35)" },
   ],
   derived: [
     { name: "--mark-sm", formula: "var(--icon-sm)", line: "F", note: "a mark is an icon's drawing: sm, md and the default are the icon sizes" },

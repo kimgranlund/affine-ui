@@ -10,9 +10,9 @@ export default defineRecipe({
   script: null,
   exports: [],
   children: [
-    { part: "", by: "author", what: "An optional caption first (muted, label size), a thead of th cells (scope=\"col\"), a tbody of rows. Mark a numeric column's cells data-figure (th and td): end-aligned, and mono with tabular figures in the body. Mark the sorted heading aria-sort=\"ascending\" or \"descending\" (the recipe draws the arrow; the page does the sorting). A body th is a row header, drawn as a td. A cell may hold a span.tag, a span.count or a span.status." },
+    { part: "", by: "author", what: "An optional caption first (muted, label size), a thead of th cells (scope=\"col\"), a tbody of rows. Mark a numeric column's cells data-figure (th and td): end-aligned, and mono with tabular figures in the body. Mark the sorted heading aria-sort=\"ascending\" or \"descending\" (the recipe draws the arrow; the page does the sorting). A body th is a row header, drawn as a td. A cell may hold a span.tag, a span.count or a span.status. On the page's grid: mark the table data-grid and each heading data-span=\"N\" (1 to 10, summing to 10); a cell's prose may sit in a span[data-part=text], kept to one measure." },
   ],
-  tokens: ["--border", "--gutter", "--line-body", "--margin", "--row-gap", "--shell-sidebar-width", "--text-edge", "--text-label"],
+  tokens: ["--border", "--grid-gutter", "--gutter", "--line-body", "--margin", "--row-gap", "--shell-measure", "--shell-sidebar-width", "--text-edge", "--text-label"],
   colors: ["--color-edge", "--color-ink", "--color-line", "--color-muted", "--color-tint"],
   properties: [
     { name: "--recipe-index-border-width", default: "var(--border, 1px)" },
@@ -38,12 +38,17 @@ export default defineRecipe({
     { name: "--recipe-index-caption-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--recipe-index-caption-gap", default: "var(--row-gap, 1em)" },
     { name: "--recipe-index-prose-min-width", default: "var(--shell-sidebar-width, calc(272em / 14))", note: "The least width of a column whose heading is marked data-prose: one sidebar (16F + 16)." },
+    { name: "--recipe-index-columns", default: "10", note: "The columns of the box the table sits in: a heading's data-span is a share of it." },
+    { name: "--recipe-index-gutter", default: "var(--grid-gutter, 0.875em)" },
+    { name: "--recipe-index-measure", default: "var(--shell-measure, 44em)", note: "The widest a text span (data-part=text) in a cell runs." },
+    { name: "--recipe-index-min-width", default: "calc(2 * var(--shell-sidebar-width, calc(272em / 14)))", note: "The least width of a table on the grid: two sidebars; a box narrower than that scrolls it." },
   ],
   a11y: { role: "table", name: "From the caption, or aria-label.", keys: [] },
   example: "<table class=\"index\"><caption>Components</caption><thead><tr><th scope=\"col\" aria-sort=\"ascending\">Name</th><th scope=\"col\">Status</th><th scope=\"col\" data-figure>Props</th></tr></thead><tbody><tr><td><a href=\"#button\">button</a> <span class=\"tag\">ui-button</span></td><td><span class=\"status\" data-status=\"stable\">stable</span></td><td data-figure>12</td></tr><tr><td><a href=\"#select\">select</a></td><td><span class=\"status\" data-status=\"experimental\">experimental</span></td><td data-figure>9</td></tr></tbody></table>",
   examples: [
     { title: "A row under the pointer", markup: "<table class=\"index\"><thead><tr><th scope=\"col\">Name</th><th scope=\"col\" data-figure>Props</th></tr></thead><tbody><tr><td><a href=\"#button\">button</a></td><td data-figure>12</td></tr><tr><td><a href=\"#select\">select</a></td><td data-figure>9</td></tr></tbody></table>", state: "hover" },
     { title: "A column of prose", markup: "<table class=\"index\"><thead><tr><th scope=\"col\">Name</th><th scope=\"col\" data-prose>What</th></tr></thead><tbody><tr><td>button</td><td>An action.</td></tr></tbody></table>" },
+    { title: "On the grid", markup: "<table class=\"index\" data-grid><thead><tr><th scope=\"col\" data-span=\"3\">Name</th><th scope=\"col\" data-span=\"7\" data-prose>What</th></tr></thead><tbody><tr><td>button</td><td><span data-part=\"text\">An action.</span></td></tr></tbody></table>" },
     { title: "Sorted descending", markup: "<table class=\"index\"><thead><tr><th scope=\"col\">Name</th><th scope=\"col\" data-figure aria-sort=\"descending\">Props</th></tr></thead><tbody><tr><td>button</td><td data-figure>12</td></tr><tr><td>select</td><td data-figure>9</td></tr></tbody></table>" },
   ],
   notes: [

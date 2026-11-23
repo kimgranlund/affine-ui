@@ -7,8 +7,8 @@ export default defineTokens({
   summary: "Product, Content and Brand. A tier sets the text size and multiplies the space around content.",
   files: ["tiers.css"],
   constants: [
-    { name: "--tier-content", default: "1.5" },
-    { name: "--tier-brand", default: "2" },
+    { name: "--tier-content", default: "1.5", note: "a content page's spacing is this many times a product page's; judged on three small examples, not on real pages" },
+    { name: "--tier-brand", default: "2", note: "a brand page's spacing is this many times a product page's; judged on three small examples, not on real pages" },
     { name: "--tier-content-text", default: "2px", note: "a content page sets its text this much larger than product" },
     { name: "--tier-brand-text", default: "4px", note: "a brand page sets its text this much larger than product" },
     { name: "--tier", default: "1", note: "the product tier" },

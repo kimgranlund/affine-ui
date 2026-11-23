@@ -7,7 +7,7 @@ export default defineTokens({
   summary: "The lengths of the App Shell: sidebar, collapsed rail, header, content measure and the width at which the sidebar docks.",
   files: ["shell.css"],
   constants: [
-    { name: "--shell-sidebar-slope", default: "16" },
+    { name: "--shell-sidebar-slope", default: "16", note: "the sidebar is 16F + 16 wide: sixteen text sizes and one fixed offset (confirmed by the user, 2026-11-23, D33)" },
     { name: "--shell-sidebar-offset", default: "16px", note: "sidebar width = slope * F + offset" },
     { name: "--shell-measure-factor", default: "44", note: "x F: the width of a column of text, about 44 characters wide" },
   ],

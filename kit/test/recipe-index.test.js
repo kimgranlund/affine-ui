@@ -99,6 +99,7 @@ await test('recipe index: a row header in the body is drawn as a cell, not as a 
 
 await test('recipe index: the row under the pointer is tinted --color-tint on every cell, the others are not, and the tint does not move a row', async () => {
   await mount(markup(14, '', { body: '' }));
+  $('c1').innerHTML = '<a href="#x">link</a>'; // a row that is a link is the one a pointer may tint
   const w = $('w'), before = $('r1').getBoundingClientRect().top;
   const r = $('c2').getBoundingClientRect();
   await drive([{ move: [r.x + r.width / 2, r.y + r.height / 2] }]);
@@ -106,6 +107,17 @@ await test('recipe index: the row under the pointer is tinted --color-tint on ev
   eq([css('c1').backgroundColor, css('c2').backgroundColor, css('c3').backgroundColor], [role(w, '--color-tint').replace('rgb(', 'rgb(')].concat([role(w, '--color-tint')], [role(w, '--color-tint')]).slice(0, 3).map((c) => c), 'the hovered row');
   eq([css('c4').backgroundColor, css('h2').backgroundColor], ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'], 'another row and the head are not');
   near($('r1').getBoundingClientRect().top, before, 'the row did not move');
+  await drive([{ move: [0, 0] }]);
+});
+
+await test('recipe index: a row that holds no link is not tinted under the pointer: it is not interactive', async () => {
+  await mount('<div class="scope" id="w" style="font-size:14px"><table class="index"><tbody><tr><td id="n1">plain</td><td id="n2">row</td></tr><tr><td><a href="#x">link</a></td><td id="l2">row</td></tr></tbody></table></div>');
+  for (const [id, tinted] of [['n2', false], ['l2', true]]) {
+    const r = $(id).getBoundingClientRect();
+    await drive([{ move: [r.x + r.width / 2, r.y + r.height / 2] }]);
+    await settled();
+    eq(css(id).backgroundColor === role($('w'), '--color-tint'), tinted, `${id} under the pointer`);
+  }
   await drive([{ move: [0, 0] }]);
 });
 
