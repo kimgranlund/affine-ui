@@ -1,0 +1,127 @@
+// @ts-check
+/**
+ * change.js: the change path's event name and where a change came from. It imports nothing.
+ * The names follow UI SDK's `@stable` types (vercel-labs/ui, foundation/kernel/details.ts); the code is the kit's own.
+ *
+ *   BEFORECHANGE              'beforechange': the event a control fires before each new value (UIElement.proposeChange).
+ *   withSource(source, run)   runs run() as an interaction made with `source` and returns what it returns. Scopes nest:
+ *                             the innermost wins (a pen scope inside an agent scope reads pen), and the outer one is back
+ *                             once run() returns or throws. It covers only
+ *                             what run() does synchronously: wrap again what an action changes after an `await`.
+ *   sourceOf(event?)          the source an event reads as, by itself (no scope):
+ *                             - a trusted pointer or mouse event: its pointerType; a click with none reads the last trusted
+ *                               pointer's type, or `virtual` when it has no detail (assistive technology, Enter on a button);
+ *                             - a trusted KeyboardEvent: `keyboard`; a trusted InputEvent: `keyboard`, except a drop
+ *                               (`insertFromDrop`, `deleteByDrag`), which reads the last trusted pointer's type (`mouse` if none);
+ *                             - an untrusted PointerEvent other than a click, with a pointerType: that type (a script's touch or pen);
+ *                             - an event fired while a trusted key or pointer event is still being dispatched: that event's
+ *                               source, so the click() that press() makes from Space reads `keyboard`;
+ *                             - any other untrusted click: `virtual`;
+ *                             - anything else: `programmatic`. No event is always `programmatic`, even during a dispatch:
+ *                               a handler passes the event it handles.
+ *   resolveSource(reason, event?)  the source a change reports: `agent` when the innermost scope is withSource('agent'), whatever else holds;
+ *                             else `programmatic` for the reason `imperative`; else the event's source, where a
+ *                             `programmatic` one gives way to an enclosing scope; else the scope's source, or `programmatic`.
+ *
+ * Trusted events are watched by capture listeners on the window, added when this module first runs. "Still being
+ * dispatched" is the event's own eventPhase, which the browser sets back to NONE when its dispatch ends.
+ */
+
+export const BEFORECHANGE = 'beforechange';
+
+/**
+ * How the user caused a change: UI SDK's seven values.
+ * @typedef {'mouse' | 'touch' | 'pen' | 'keyboard' | 'virtual' | 'programmatic' | 'agent'} ChangeSource
+ */
+
+/**
+ * Why a value changed: the words of UI SDK's reason vocabulary that the kit's controls report. The kit has none of its own.
+ *   press            a checkbox or a switch pressed
+ *   item-press       a radio clicked or Space on it, a select's option picked
+ *   list-navigation  a radio group's arrow keys
+ *   input-change     typing, paste, drop, composition
+ *   step-key         a number's arrow keys, a slider's keys
+ *   track-press      a press on a slider's track
+ *   drag             a slider dragged
+ *   imperative       an action method called by a script or an agent
+ * @typedef {'press' | 'item-press' | 'list-navigation' | 'input-change' | 'step-key' | 'track-press' | 'drag' | 'imperative'} ChangeReason
+ */
+
+/** @type {ChangeSource | undefined} The source of the enclosing withSource scope. */
+let cause;
+
+/** @type {WeakRef<Event> | null} The last trusted key or pointer event seen; it counts only while it is being dispatched. Weak, so it keeps no removed tree alive. */
+let active = null;
+
+/** @type {ChangeSource | null} The type of the last trusted pointer press. */
+let lastPointer = null;
+
+/** @param {string} type @returns {ChangeSource} */
+const pointerSource = (type) => (type === 'touch' || type === 'pen' || type === 'mouse' ? type : 'mouse');
+
+if (typeof window !== 'undefined') {
+  /** @param {Event} event */
+  const seen = (event) => {
+    if (!event.isTrusted) return;
+    active = new WeakRef(event);
+    if (event.type === 'pointerdown' && 'pointerType' in event && /** @type {PointerEvent} */ (event).pointerType) lastPointer = pointerSource(/** @type {PointerEvent} */ (event).pointerType);
+  };
+  for (const type of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
+    window.addEventListener(type, seen, { capture: true });
+  }
+}
+
+/**
+ * The source a trusted event reads as, or null if it is not an input event. @param {Event} event @returns {ChangeSource | null}
+ */
+const trustedSource = (event) => {
+  if (typeof KeyboardEvent !== 'undefined' && event instanceof KeyboardEvent) return 'keyboard';
+  if (typeof InputEvent !== 'undefined' && event instanceof InputEvent) {
+    return event.inputType === 'insertFromDrop' || event.inputType === 'deleteByDrag' ? lastPointer ?? 'mouse' : 'keyboard';
+  }
+  if (typeof TouchEvent !== 'undefined' && event instanceof TouchEvent) return 'touch';
+  if (event instanceof MouseEvent) {
+    const type = /** @type {PointerEvent} */ (event).pointerType;
+    if (type) return pointerSource(type);
+    if (event.type !== 'click') return lastPointer ?? 'mouse';
+    return event.detail > 0 ? lastPointer ?? 'mouse' : null;
+  }
+  return null;
+};
+
+/** @param {Event} [event] @returns {ChangeSource} */
+export function sourceOf(event) {
+  if (event?.isTrusted) {
+    const own = trustedSource(event);
+    if (own) return own;
+  } else if (event && event.type !== 'click' && typeof PointerEvent !== 'undefined' && event instanceof PointerEvent && event.pointerType) {
+    return pointerSource(event.pointerType);
+  }
+  if (!event) return 'programmatic';
+  const outer = active?.deref();
+  if (outer && outer !== event && outer.eventPhase !== Event.NONE) return trustedSource(outer) ?? 'virtual';
+  if (event.type === 'click') return 'virtual';
+  return 'programmatic';
+}
+
+/** @param {string} reason @param {Event} [event] @returns {ChangeSource} */
+export function resolveSource(reason, event) {
+  if (cause === 'agent') return cause;
+  if (reason === 'imperative') return 'programmatic';
+  if (event) {
+    const source = sourceOf(event);
+    return source === 'programmatic' && cause ? cause : source;
+  }
+  return cause ?? 'programmatic';
+}
+
+/** @template T @param {ChangeSource | undefined} source @param {() => T} run @returns {T} */
+export function withSource(source, run) {
+  const outer = cause;
+  cause = source;
+  try {
+    return run();
+  } finally {
+    cause = outer;
+  }
+}

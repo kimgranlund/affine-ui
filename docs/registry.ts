@@ -9,12 +9,13 @@ export default {
     { file: "loops/README.md", status: "maintained" },
     { file: "manifest-review.md", status: "record", date: "2026-11-22", waitsFor: "the manifest schema goal" },
     { file: "agent-bridge.md", status: "record", date: "2026-11-22", waitsFor: "the agent bridge goal" },
+    { file: "lineage.md", status: "record", date: "2026-11-22", waitsFor: "the user's choice of lineage" },
   ],
   pages: [
     { title: "Affine UI Runs", url: "https://claude.ai/artifact/3J8GqoN3Zk9QkAiyZ7XjAL", kind: "live" },
     { title: "Affine UI Roadmap", url: "https://claude.ai/artifact/WJpxbEedxcvggvV5RKEx4r", kind: "snapshot", asOf: "2026-11-22" },
     { title: "Affine UI Agent System", url: "https://claude.ai/artifact/MvPmv8xzshicFA17j1LrTr", kind: "snapshot", asOf: "2026-11-22" },
-    { title: "Affine UI Components", url: "https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR", kind: "generated", source: "demo/dist/demo.html", published: "a168d0316a08a3b2" },
+    { title: "Affine UI Components", url: "https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR", kind: "generated", source: "demo/dist/demo.html", published: "2ec23a9bb7eaea03" },
     { title: "Affine Geometry Jig", url: "https://claude.ai/artifact/WZAH2ymPoseJqyaB5Wi6DD", kind: "generated", source: "jig/dist/jig.html", published: "" },
   ],
 };

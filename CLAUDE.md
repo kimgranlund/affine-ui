@@ -1,6 +1,7 @@
 # Affine UI
 
 A UI system in which every length is a line of the font size F of its scope: `S = 2F − 8`, `H = 4F − 26`. Nothing is rounded.
+Two principles (D27 in `docs/decisions.md`): the codebase is the context, and the design system is derived mathematically; a value that is not derived is an input, named once with its reason.
 Three parts, one source of truth each: **tokens** (the system), **kit** (light-DOM web components that read the tokens, one CSS file each), **jig** (a live panel that tunes the tokens against the kit).
 
 ## Commands
