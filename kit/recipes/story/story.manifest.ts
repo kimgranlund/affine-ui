@@ -1,0 +1,46 @@
+import { defineRecipe } from '../../manifest.ts';
+
+/** <section class="story">. Authoring and consuming rules: ../CLAUDE.md */
+export default defineRecipe({
+  id: "story",
+  summary: "A short argument: a lede at title size and at most one measure wide, a muted figure caption, a formula in mono with an accent rule at its start, and code on the bench that scrolls sideways. One surface padding between parts.",
+  element: "section",
+  selector: "section.story",
+  css: "story.css",
+  script: null,
+  exports: [],
+  children: [
+    { part: "lede", by: "author", what: "Optional. The opening sentence or two, at title size, at most one measure wide." },
+    { part: "figure", by: "author", what: "Many. A caption for what is beside it: muted, label size." },
+    { part: "formula", by: "author", what: "Many. A formula or an equation in the mono face at heading size, a rule of the accent at its start." },
+    { part: "code", by: "author", what: "Many. A pre, or an element with white-space preserved, on the bench: a line of the edge colour, the surface radius, scrolling sideways. Give a scrolling one tabindex=\"0\" and a name." },
+  ],
+  tokens: ["--border", "--shell-measure", "--surface-padding", "--surface-radius", "--text-heading", "--text-label", "--text-title"],
+  colors: ["--color-accent", "--color-bench", "--color-edge", "--color-muted"],
+  properties: [
+    { name: "--recipe-story-gap", default: "var(--surface-padding, 1.5em)" },
+    { name: "--recipe-story-lede-font-size", default: "var(--text-title, 1.125em)" },
+    { name: "--recipe-story-lede-measure", default: "var(--shell-measure, calc(704em / 18))" },
+    { name: "--recipe-story-figure-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--recipe-story-figure-font-size", default: "var(--text-label, 0.875em)" },
+    { name: "--recipe-story-formula-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
+    { name: "--recipe-story-formula-font-size", default: "var(--text-heading, 1.5em)" },
+    { name: "--recipe-story-formula-padding", default: "var(--surface-padding, 1em)" },
+    { name: "--recipe-story-formula-rule-width", default: "var(--border, 1px)" },
+    { name: "--recipe-story-formula-rule-color", default: "var(--color-accent, skyblue)" },
+    { name: "--recipe-story-code-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
+    { name: "--recipe-story-code-font-size", default: "var(--text-label, 0.875em)" },
+    { name: "--recipe-story-code-padding", default: "var(--surface-padding, calc(24em / 14))" },
+    { name: "--recipe-story-code-radius", default: "var(--surface-radius, calc(17em / 14))" },
+    { name: "--recipe-story-code-border-width", default: "var(--border, 1px)" },
+    { name: "--recipe-story-code-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--recipe-story-code-bg", default: "var(--color-bench, white)" },
+  ],
+  a11y: { role: null, name: "A section has no name of its own: give it aria-label or aria-labelledby.", keys: [] },
+  example: "<section class=\"story\" aria-label=\"Example\"><p data-part=\"lede\">Every length is a line of the font size.</p><p data-part=\"formula\">H = 4F - 26</p><p data-part=\"figure\">H at three sizes.</p><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">const h = (f) => 4 * f - 26;</pre></section>",
+  notes: [
+    "Parts are direct children and may come in any order.",
+    "The formula's rule is the accent: a mark that carries no meaning of its own. The lede and the formula take the colour of the page; only the figure is muted.",
+    "A part that sets its own font size writes its length fallbacks over that size at 16px: the lede and the measure over 18, the formula over 24, the code over 14.",
+  ],
+});

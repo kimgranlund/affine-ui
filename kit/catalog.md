@@ -70,7 +70,16 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | `actions` | author | action, a | many |  |
 | `ui-join` | group | (unmarked) | author | form-control | many |  |
 | `ui-tier` | page | (unmarked) | author | anything | many |  |
+| `ui-popover` | surface | (unmarked) | author | anything |  |  |
+| `ui-disclosure` | group | `summary` | author | text, icon | many |  |
+|  |  | (unmarked) | author | h1, h2, h3, h4, h5, h6 | optional, first |  |
+|  |  | `caret` | element |  |  |  |
+|  |  | `panel` | author | anything |  |  |
 | `ui-listbox` | form-control | (unmarked) | author | option, div | many |  |
+| `ui-tree` | group | (unmarked) | author | part | many |  |
+| `ui-tree-item` | part | `toggle` | element |  |  | ui-tree; under ui-tree |
+|  |  | (unmarked) | author | text, icon | many |  |
+|  |  | `group` | author | part | many, last |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -808,6 +817,89 @@ A brand page:
 <ui-tier tier="brand"><ui-card heading="Welcome"></ui-card></ui-tier>
 ```
 
+### ui-popover
+
+surface; experimental. A popover: a non-modal dialog that opens beside its trigger, in the top layer, and closes on Escape, a press outside or focus leaving it.
+
+Use: Content and controls a person opens from a button and works with in place, without leaving the page: share options, a small filter form, details of a row.
+
+Load: `kit/components/popover/popover.css`, then `kit/components/popover/popover.define.js`.
+
+Attributes:
+- `for` string, id, required. The id of its trigger, in the same document. The popover is anchored to it, and a click on it opens and closes the popover.
+- `side` enum, config, default `below`: `below` (Under the trigger, its start edge at the trigger's: the usual place, for a button in a toolbar or a row.), `above` (Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.), `start` (Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.), `end` (Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left.). Where it opens beside the trigger; it flips to the other side when it does not fit.
+
+Inside:
+- unmarked, by author: Its content: text, a heading (name it with aria-labelledby) and controls. The first focusable element inside takes focus when it opens.
+- On everything inside: Shows what is inside in the top layer, beside the trigger, while open; the first focusable element takes focus when it opens.
+
+Events: `beforetoggle` The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false. `toggle` The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same.
+
+States: `open` It is showing beside its trigger. (a click on the trigger (Enter or Space on it), or the open property; closed by a click on the trigger, Escape, a press outside, focus leaving it, another auto popover opening, the open property or close()).
+
+Accessibility: role dialog (on the element, not modal); the trigger gets aria-expanded, aria-controls and aria-haspopup="dialog". aria-label on the element, or aria-labelledby naming a heading inside it. Keys: Enter or Space on the trigger opens it and moves focus to the first focusable element inside; Escape closes it and returns focus to the trigger; Tab moves through it; focus leaving it closes it. Pattern: [Disclosure (Show/Hide)](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/).
+Rule `needs-name`: A popover is a dialog and needs a name: give it aria-label, or aria-labelledby naming a heading inside it.
+
+Example:
+
+```html
+<ui-button id="share">Share</ui-button><ui-popover for="share" aria-label="Share"><p>Anyone with the link can view.</p><ui-button id="share-copy">Copy link</ui-button></ui-popover>
+```
+
+Above its trigger, named by a heading inside:
+
+```html
+<ui-button id="reply">Reply</ui-button><ui-popover for="reply" side="above" aria-labelledby="reply-title"><strong id="reply-title">Quick reply</strong><ui-input name="reply" aria-label="Message"></ui-input></ui-popover>
+```
+
+### ui-disclosure
+
+group; experimental. A summary that shows and hides a panel: the WAI-ARIA disclosure pattern. The summary is the button; the panel is hidden while closed.
+
+Use: One section of content the person may open or skip: details under a summary line, an optional part of a form, a long note.
+
+Load: `kit/components/disclosure/disclosure.css`, then `kit/components/disclosure/disclosure.define.js`.
+
+Attributes:
+- `open` boolean, state. True while the panel is shown. A press or an action changes it through beforechange; a property write changes it silently.
+- `disabled` boolean, state. The summary takes no press and no action and reads aria-disabled; a span summary also loses the tab stop the element gave it, while a native button, or a summary with the author's own tabindex, keeps its tab stop; the panel stays as it is.
+
+Inside:
+- `data-part="summary"`, by author: The button: a span (or a native button) marked data-part="summary", first, or inside a heading that is first. It gets role button (a span), a tab stop, aria-expanded and aria-controls.
+- unmarked, by author: A heading (h1 to h6) that holds the summary, when the section needs one in the outline. It gives structure, not size: the summary's text stays at the body size, whatever the heading's level, and keeps the heading's weight.
+- `data-part="caret"`, by element: A span created first, holding a caret-down svg (Phosphor), aria-hidden. It lies over the start of the summary's row, takes no press, and points to the inline end while closed and down while open.
+- `data-part="panel"`, by author: The content it shows and hides, after the summary. The element writes its hidden attribute.
+
+Events: `beforechange` Before each new value from a press or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `open`, reason `press` (a click, Enter, Space on the summary) or `imperative` (`setOpen()`, `toggle()`). Cancel it to refuse: `open`, aria-expanded and the panel stay as they were, and no input or change fires. Never for a property write. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When the person opens or closes it, or `setOpen()`, `toggle()` or an agent's action does. `change` When the person opens or closes it, or `setOpen()`, `toggle()` or an agent's action does.
+
+States: `open` The panel is shown and the caret points down. (the open attribute or property, a press on the summary, setOpen() or toggle()); `disabled` The summary takes no press and is dimmed. (the disabled attribute or property).
+
+Accessibility: role group (on the element), named by the summary through aria-labelledby. The element is named by the summary's text (aria-labelledby), unless the author wrote aria-label or aria-labelledby on it. The summary is a button named by its text. Keys: Enter and Space on the summary open and close the panel. Pattern: [Disclosure (Show/Hide)](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/).
+
+Example:
+
+```html
+<ui-disclosure><span data-part="summary">Shipping details</span><div data-part="panel"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure>
+```
+
+Open from the start:
+
+```html
+<ui-disclosure open><span data-part="summary">Shipping details</span><div data-part="panel"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure>
+```
+
+The summary inside a heading:
+
+```html
+<ui-disclosure><h3><span data-part="summary">Returns</span></h3><div data-part="panel"><p>Return any item within thirty days.</p></div></ui-disclosure>
+```
+
+A native button as the summary:
+
+```html
+<ui-disclosure><button type="button" data-part="summary">More options</button><div data-part="panel"><p>Advanced settings.</p></div></ui-disclosure>
+```
+
 ### ui-listbox
 
 form-control; experimental. A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.
@@ -850,4 +942,77 @@ Options in groups:
 
 ```html
 <ui-listbox name="city" aria-label="City"><div role="group" aria-label="Europe"><ui-option value="ams">Amsterdam</ui-option><ui-option value="ber">Berlin</ui-option></div><div role="group" aria-label="Asia"><ui-option value="tyo">Tokyo</ui-option></div></ui-listbox>
+```
+
+### ui-tree
+
+group; experimental. A hierarchy of ui-tree-item, one tab stop, from which one item is selected: the APG tree view, single-select.
+
+Use: A hierarchy a person opens level by level and picks one item from: files, a table of contents, nested categories.
+
+Load: `kit/components/tree/tree.css`, then `kit/components/tree/tree.define.js`.
+
+Attributes:
+- `value` string, state. The value of the selected item; empty selects none.
+- `disabled` boolean, state. No tab stop; nothing moves, opens or selects, and every item reads as disabled.
+
+Inside:
+- unmarked, by author: The top-level ui-tree-item elements; their children sit in each item's group part.
+- On each part inside: Writes aria-level, aria-setsize and aria-posinset on every item, selects the item whose value equals its own, and makes one item active (aria-activedescendant on the tree, :state(active) on the item).
+
+Events: `beforechange` Before each new value from a gesture or an action. `detail: { key, value, previous, reason, source, event }`, reason `item-press` (Enter, Space or a click) or `imperative` (select, setValue). Cancel it to refuse: the value stays and the active item stays where the key or click moved it. An item's own beforechange for `expanded` also bubbles through the tree: read event.target. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When an item is selected, by a person, select(), setValue() or an agent; also, bubbling from an item, when one opens or closes. `change` As input.
+
+States: `disabled` Takes no key or click; every item reads as disabled. (the disabled attribute).
+
+Accessibility: role tree (on the element). aria-label or aria-labelledby on the element. Keys: Down and Up move to the next and previous visible item; Home and End move to the first and last visible item; Right opens a closed item, or moves to its first child; Left closes an open item, or moves to its parent; Enter and Space select the active item; A letter moves to the next visible item whose label starts with it. Pattern: [Tree View](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
+Rule `needs-name`: A tree has no name of its own: give it aria-label or aria-labelledby.
+
+Example:
+
+```html
+<ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item><ui-tree-item value="license">License</ui-tree-item></ui-tree>
+```
+
+A tree with an open item and a disabled item:
+
+```html
+<ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs" expanded>Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item><ui-tree-item value="license" disabled>License</ui-tree-item></ui-tree>
+```
+
+### ui-tree-item
+
+part; experimental. One item of a ui-tree: a row with its label, and, when it is a parent, its child items in a group part shown while it is expanded.
+
+Use: An item in a ui-tree; it is a parent when it holds a group part of further items.
+
+Load: `kit/components/tree-item/tree-item.css`, then `kit/components/tree-item/tree-item.define.js`.
+
+Attributes:
+- `value` string, id, required. What the tree's value becomes when this item is selected. It is selected while the tree's value equals it.
+- `expanded` boolean, state. A parent's group is shown. On a leaf it has no effect.
+- `disabled` boolean, state. Skipped by the keys, never selected or opened, and drawn in the muted colour; its child items are not disabled.
+
+Inside:
+- `data-part="toggle"`, by element: A slot-sized box at the start: a caret on a parent, empty on a leaf. A click on it opens or closes the item.
+- unmarked, by author: The label.
+- `data-part="group"`, by author: The child items; the element gives it role group when it has none.
+- Sits only inside `ui-tree`.
+- Sits under `ui-tree` (TreeContext).
+
+Events: `beforechange` Before `expanded` changes from a gesture or an action, with reason `press` (the tree's Right or Left, a click on the toggle part) or `imperative` (toggle, expand, collapse). Cancel it to refuse. It bubbles through its parent items and the tree. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When it opens or closes, from a person, an action or an agent. `change` As input.
+
+States: `expanded` A parent that is open: its group is shown and its caret turned. (the expanded attribute, the tree's Right and Left, or a click on the toggle part); `selected` The tree's value equals its value: the row takes the tint. (the tree's value: Enter, Space or a click on the row, or the value written); `active` The tree's active item, which aria-activedescendant names; with the tree's visible focus, its row has the focus ring. (the tree's keys, a click, or the tree's selected item); `disabled` Skipped by the keys and never selected or opened; drawn in the muted colour. (the disabled attribute, or a disabled tree).
+
+Accessibility: role treeitem (on the element). Its label text. Keys: Right opens it when it is closed; Left closes it when it is open. Pattern: [Tree View](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
+
+Example:
+
+```html
+<ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item></ui-tree>
+```
+
+An open parent, with a disabled child:
+
+```html
+<ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs" expanded>Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api" disabled>API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item></ui-tree>
 ```

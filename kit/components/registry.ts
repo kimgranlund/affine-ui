@@ -19,12 +19,14 @@ import joinManifest from './join/join.manifest.ts';
 import tierManifest from './tier/tier.manifest.ts';
 
 // overlays: imports begin
+import popoverManifest from './popover/popover.manifest.ts';
 // overlays: imports end
 
 // menus: imports begin
 // menus: imports end
 
 // disclosure-views: imports begin
+import disclosureManifest from './disclosure/disclosure.manifest.ts';
 // disclosure-views: imports end
 
 // lists-pickers: imports begin
@@ -32,6 +34,8 @@ import listboxManifest from './listbox/listbox.manifest.ts';
 // lists-pickers: imports end
 
 // structures: imports begin
+import treeManifest from './tree/tree.manifest.ts';
+import treeItemManifest from './tree-item/tree-item.manifest.ts';
 // structures: imports end
 
 // displays: imports begin
@@ -59,12 +63,14 @@ export const components = [
 
   // One section per lane of the parity goal (docs/loops/parity/plan.md): a lane writes only between its own two lines, so lanes never touch.
   // overlays: begin
+  popoverManifest,
   // overlays: end
 
   // menus: begin
   // menus: end
 
   // disclosure-views: begin
+  disclosureManifest,
   // disclosure-views: end
 
   // lists-pickers: begin
@@ -72,6 +78,8 @@ export const components = [
   // lists-pickers: end
 
   // structures: begin
+  treeManifest,
+  treeItemManifest,
   // structures: end
 
   // displays: begin

@@ -26,7 +26,8 @@
   window.report = () => {
     let storage = 'ok';
     try { void localStorage.length; } catch (e) { storage = e.name; }
-    parent.postMessage({ trigger: { defined: !!customElements.get('block-trigger'), place: trigger.place, shown: trigger.shown, open: trigger.matches(':popover-open'), storage, errors } }, '*');
+    parent.postMessage({ trigger: { defined: !!customElements.get('block-trigger'), place: trigger.place, shown: trigger.shown, open: trigger.matches(':popover-open'), storage, errors, handle: (({ left, top, width, height }) => ({ left, top, width, height }))(document.querySelector('block-trigger-handle').getBoundingClientRect()) } }, '*');
   };
+  addEventListener('message', (e) => { if (e.data === 'report') report(); });
   customElements.whenDefined('block-trigger').then(() => setTimeout(report));
 </script>

@@ -2438,6 +2438,252 @@
       "joinable": false
     },
     {
+      "tag": "ui-popover",
+      "kinds": [
+        "surface"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A popover: a non-modal dialog that opens beside its trigger, in the top layer, and closes on Escape, a press outside or focus leaving it.",
+      "use": "Content and controls a person opens from a button and works with in place, without leaving the page: share options, a small filter form, details of a row.",
+      "load": {
+        "css": [
+          "kit/components/popover/popover.css"
+        ],
+        "define": "kit/components/popover/popover.define.js"
+      },
+      "props": [
+        {
+          "name": "for",
+          "type": "string",
+          "default": "",
+          "role": "id",
+          "required": true,
+          "note": "The id of its trigger, in the same document. The popover is anchored to it, and a click on it opens and closes the popover."
+        },
+        {
+          "name": "open",
+          "attribute": false,
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange; it also follows the browser's own dismissals."
+        },
+        {
+          "name": "side",
+          "type": "enum",
+          "values": [
+            "below",
+            "above",
+            "start",
+            "end"
+          ],
+          "valueNotes": {
+            "below": "Under the trigger, its start edge at the trigger's: the usual place, for a button in a toolbar or a row.",
+            "above": "Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.",
+            "start": "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
+            "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left."
+          },
+          "default": "below",
+          "role": "config",
+          "note": "Where it opens beside the trigger; it flips to the other side when it does not fit."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Its content: text, a heading (name it with aria-labelledby) and controls. The first focusable element inside takes focus when it opens."
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "Shows what is inside in the top layer, beside the trigger, while open; the first focusable element takes focus when it opens"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforetoggle",
+          "when": "The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false."
+        },
+        {
+          "name": "toggle",
+          "when": "The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same."
+        }
+      ],
+      "states": [
+        {
+          "name": "open",
+          "means": "It is showing beside its trigger.",
+          "reach": "a click on the trigger (Enter or Space on it), or the open property; closed by a click on the trigger, Escape, a press outside, focus leaving it, another auto popover opening, the open property or close()"
+        }
+      ],
+      "a11y": {
+        "role": "dialog (on the element, not modal); the trigger gets aria-expanded, aria-controls and aria-haspopup=\"dialog\"",
+        "name": "aria-label on the element, or aria-labelledby naming a heading inside it.",
+        "keys": [
+          "Enter or Space on the trigger opens it and moves focus to the first focusable element inside",
+          "Escape closes it and returns focus to the trigger",
+          "Tab moves through it; focus leaving it closes it"
+        ],
+        "pattern": {
+          "name": "Disclosure (Show/Hide)",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A popover is a dialog and needs a name: give it aria-label, or aria-labelledby naming a heading inside it."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><p>Anyone with the link can view.</p><ui-button id=\"share-copy\">Copy link</ui-button></ui-popover>"
+        },
+        {
+          "title": "Above its trigger, named by a heading inside",
+          "markup": "<ui-button id=\"reply\">Reply</ui-button><ui-popover for=\"reply\" side=\"above\" aria-labelledby=\"reply-title\"><strong id=\"reply-title\">Quick reply</strong><ui-input name=\"reply\" aria-label=\"Message\"></ui-input></ui-popover>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-disclosure",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A summary that shows and hides a panel: the WAI-ARIA disclosure pattern. The summary is the button; the panel is hidden while closed.",
+      "use": "One section of content the person may open or skip: details under a summary line, an optional part of a form, a long note.",
+      "load": {
+        "css": [
+          "kit/components/disclosure/disclosure.css"
+        ],
+        "define": "kit/components/disclosure/disclosure.define.js"
+      },
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "True while the panel is shown. A press or an action changes it through beforechange; a property write changes it silently."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "The summary takes no press and no action and reads aria-disabled; a span summary also loses the tab stop the element gave it, while a native button, or a summary with the author's own tabindex, keeps its tab stop; the panel stays as it is."
+        }
+      ],
+      "children": [
+        {
+          "part": "summary",
+          "by": "author",
+          "what": "The button: a span (or a native button) marked data-part=\"summary\", first, or inside a heading that is first. It gets role button (a span), a tab stop, aria-expanded and aria-controls.",
+          "accepts": [
+            "text",
+            "icon"
+          ],
+          "count": "many"
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "A heading (h1 to h6) that holds the summary, when the section needs one in the outline. It gives structure, not size: the summary's text stays at the body size, whatever the heading's level, and keeps the heading's weight.",
+          "accepts": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ],
+          "count": "optional",
+          "order": "first"
+        },
+        {
+          "part": "caret",
+          "by": "element",
+          "what": "A span created first, holding a caret-down svg (Phosphor), aria-hidden. It lies over the start of the summary's row, takes no press, and points to the inline end while closed and down while open."
+        },
+        {
+          "part": "panel",
+          "by": "author",
+          "what": "The content it shows and hides, after the summary. The element writes its hidden attribute."
+        }
+      ],
+      "effects": [],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new value from a press or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `open`, reason `press` (a click, Enter, Space on the summary) or `imperative` (`setOpen()`, `toggle()`). Cancel it to refuse: `open`, aria-expanded and the panel stay as they were, and no input or change fires. Never for a property write.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "When the person opens or closes it, or `setOpen()`, `toggle()` or an agent's action does."
+        },
+        {
+          "name": "change",
+          "when": "When the person opens or closes it, or `setOpen()`, `toggle()` or an agent's action does."
+        }
+      ],
+      "states": [
+        {
+          "name": "open",
+          "means": "The panel is shown and the caret points down.",
+          "reach": "the open attribute or property, a press on the summary, setOpen() or toggle()"
+        },
+        {
+          "name": "disabled",
+          "means": "The summary takes no press and is dimmed.",
+          "reach": "the disabled attribute or property"
+        }
+      ],
+      "a11y": {
+        "role": "group (on the element), named by the summary through aria-labelledby",
+        "name": "The element is named by the summary's text (aria-labelledby), unless the author wrote aria-label or aria-labelledby on it. The summary is a button named by its text.",
+        "keys": [
+          "Enter and Space on the summary open and close the panel"
+        ],
+        "pattern": {
+          "name": "Disclosure (Show/Hide)",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/"
+        },
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-disclosure><span data-part=\"summary\">Shipping details</span><div data-part=\"panel\"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure>"
+        },
+        {
+          "title": "Open from the start",
+          "markup": "<ui-disclosure open><span data-part=\"summary\">Shipping details</span><div data-part=\"panel\"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure>"
+        },
+        {
+          "title": "The summary inside a heading",
+          "markup": "<ui-disclosure><h3><span data-part=\"summary\">Returns</span></h3><div data-part=\"panel\"><p>Return any item within thirty days.</p></div></ui-disclosure>"
+        },
+        {
+          "title": "A native button as the summary",
+          "markup": "<ui-disclosure><button type=\"button\" data-part=\"summary\">More options</button><div data-part=\"panel\"><p>Advanced settings.</p></div></ui-disclosure>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
       "tag": "ui-listbox",
       "kinds": [
         "form-control"
@@ -2587,6 +2833,255 @@
         }
       ],
       "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-tree",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A hierarchy of ui-tree-item, one tab stop, from which one item is selected: the APG tree view, single-select.",
+      "use": "A hierarchy a person opens level by level and picks one item from: files, a table of contents, nested categories.",
+      "load": {
+        "css": [
+          "kit/components/tree/tree.css"
+        ],
+        "define": "kit/components/tree/tree.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "default": "",
+          "role": "state",
+          "note": "The value of the selected item; empty selects none."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "No tab stop; nothing moves, opens or selects, and every item reads as disabled."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "The top-level ui-tree-item elements; their children sit in each item's group part.",
+          "accepts": [
+            "part"
+          ],
+          "count": "many"
+        }
+      ],
+      "effects": [
+        {
+          "on": "part",
+          "does": "Writes aria-level, aria-setsize and aria-posinset on every item, selects the item whose value equals its own, and makes one item active (aria-activedescendant on the tree, :state(active) on the item)"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new value from a gesture or an action. `detail: { key, value, previous, reason, source, event }`, reason `item-press` (Enter, Space or a click) or `imperative` (select, setValue). Cancel it to refuse: the value stays and the active item stays where the key or click moved it. An item's own beforechange for `expanded` also bubbles through the tree: read event.target.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "When an item is selected, by a person, select(), setValue() or an agent; also, bubbling from an item, when one opens or closes."
+        },
+        {
+          "name": "change",
+          "when": "As input."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled",
+          "means": "Takes no key or click; every item reads as disabled.",
+          "reach": "the disabled attribute"
+        }
+      ],
+      "a11y": {
+        "role": "tree (on the element)",
+        "name": "aria-label or aria-labelledby on the element.",
+        "keys": [
+          "Down and Up move to the next and previous visible item",
+          "Home and End move to the first and last visible item",
+          "Right opens a closed item, or moves to its first child",
+          "Left closes an open item, or moves to its parent",
+          "Enter and Space select the active item",
+          "A letter moves to the next visible item whose label starts with it"
+        ],
+        "pattern": {
+          "name": "Tree View",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A tree has no name of its own: give it aria-label or aria-labelledby."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\">Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\">API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item><ui-tree-item value=\"license\">License</ui-tree-item></ui-tree>"
+        },
+        {
+          "title": "A tree with an open item and a disabled item",
+          "markup": "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\" expanded>Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\">API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item><ui-tree-item value=\"license\" disabled>License</ui-tree-item></ui-tree>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-tree-item",
+      "kinds": [
+        "part"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "One item of a ui-tree: a row with its label, and, when it is a parent, its child items in a group part shown while it is expanded.",
+      "use": "An item in a ui-tree; it is a parent when it holds a group part of further items.",
+      "load": {
+        "css": [
+          "kit/components/tree-item/tree-item.css"
+        ],
+        "define": "kit/components/tree-item/tree-item.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "default": "",
+          "role": "id",
+          "required": true,
+          "note": "What the tree's value becomes when this item is selected. It is selected while the tree's value equals it."
+        },
+        {
+          "name": "expanded",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "A parent's group is shown. On a leaf it has no effect."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "Skipped by the keys, never selected or opened, and drawn in the muted colour; its child items are not disabled."
+        }
+      ],
+      "children": [
+        {
+          "part": "toggle",
+          "by": "element",
+          "what": "A slot-sized box at the start: a caret on a parent, empty on a leaf. A click on it opens or closes the item."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "The label.",
+          "accepts": [
+            "text",
+            "icon"
+          ],
+          "count": "many"
+        },
+        {
+          "part": "group",
+          "by": "author",
+          "what": "The child items; the element gives it role group when it has none.",
+          "accepts": [
+            "part"
+          ],
+          "count": "many",
+          "order": "last"
+        }
+      ],
+      "within": [
+        "ui-tree"
+      ],
+      "effects": [],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before `expanded` changes from a gesture or an action, with reason `press` (the tree's Right or Left, a click on the toggle part) or `imperative` (toggle, expand, collapse). Cancel it to refuse. It bubbles through its parent items and the tree.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "When it opens or closes, from a person, an action or an agent."
+        },
+        {
+          "name": "change",
+          "when": "As input."
+        }
+      ],
+      "states": [
+        {
+          "name": "expanded",
+          "means": "A parent that is open: its group is shown and its caret turned.",
+          "reach": "the expanded attribute, the tree's Right and Left, or a click on the toggle part"
+        },
+        {
+          "name": "selected",
+          "means": "The tree's value equals its value: the row takes the tint.",
+          "reach": "the tree's value: Enter, Space or a click on the row, or the value written"
+        },
+        {
+          "name": "active",
+          "means": "The tree's active item, which aria-activedescendant names; with the tree's visible focus, its row has the focus ring.",
+          "reach": "the tree's keys, a click, or the tree's selected item"
+        },
+        {
+          "name": "disabled",
+          "means": "Skipped by the keys and never selected or opened; drawn in the muted colour.",
+          "reach": "the disabled attribute, or a disabled tree"
+        }
+      ],
+      "a11y": {
+        "role": "treeitem (on the element)",
+        "name": "Its label text.",
+        "keys": [
+          "Right opens it when it is closed",
+          "Left closes it when it is open"
+        ],
+        "pattern": {
+          "name": "Tree View",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/"
+        },
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\">Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\">API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item></ui-tree>"
+        },
+        {
+          "title": "An open parent, with a disabled child",
+          "markup": "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\" expanded>Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\" disabled>API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item></ui-tree>"
+        }
+      ],
+      "needs": [
+        {
+          "context": "TreeContext",
+          "from": [
+            "ui-tree"
+          ]
+        }
+      ],
       "joinable": false
     }
   ],
@@ -2781,12 +3276,55 @@
         }
       ]
     },
+    "ui-popover": {
+      "needs-name": [
+        {
+          "title": "A popover with no name",
+          "markup": "<ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\"><p>Anyone with the link can view.</p></ui-popover>",
+          "fix": "<ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>"
+        }
+      ],
+      "missing-prop": [
+        {
+          "title": "A popover with no trigger",
+          "markup": "<ui-popover aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>",
+          "fix": "<ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>"
+        }
+      ]
+    },
+    "ui-disclosure": {
+      "accepts": [
+        {
+          "title": "A link inside the summary",
+          "markup": "<ui-disclosure><span data-part=\"summary\">Shipping, <a href=\"/rates\">see rates</a></span><div data-part=\"panel\"><p>Two days.</p></div></ui-disclosure>",
+          "fix": "<ui-disclosure><span data-part=\"summary\">Shipping</span><div data-part=\"panel\"><p>Two days. <a href=\"/rates\">See rates</a>.</p></div></ui-disclosure>"
+        }
+      ]
+    },
     "ui-listbox": {
       "needs-name": [
         {
           "title": "A listbox with no name",
           "markup": "<ui-listbox name=\"region\"><ui-option value=\"eu\">Europe</ui-option></ui-listbox>",
           "fix": "<ui-listbox name=\"region\" aria-label=\"Region\"><ui-option value=\"eu\">Europe</ui-option></ui-listbox>"
+        }
+      ]
+    },
+    "ui-tree": {
+      "needs-name": [
+        {
+          "title": "A tree with no name",
+          "markup": "<ui-tree><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>",
+          "fix": "<ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>"
+        }
+      ]
+    },
+    "ui-tree-item": {
+      "within": [
+        {
+          "title": "A tree item outside a tree",
+          "markup": "<ui-tree-item value=\"a\">A</ui-tree-item>",
+          "fix": "<ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>"
         }
       ]
     }

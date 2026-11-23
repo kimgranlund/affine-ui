@@ -106,13 +106,13 @@ export class BlockTrigger extends UIElement {
       win.addEventListener('pointerup', (/** @type {PointerEvent} */ up) => {
         if (up.pointerId !== down.pointerId) return;
         end();
-        if (!dragging) return;
+        if (!dragging) { this.#dodge(); return; } // the press kept #dodge from running: the handle may have taken focus from what it covered
         this.#swallow = true;
         setTimeout(() => { this.#swallow = false; });
         const root = doc.documentElement;
         this.#move(snap(up.clientX, up.clientY, root.clientWidth, root.clientHeight), 'pointer');
       }, { signal: off.signal });
-      win.addEventListener('pointercancel', (/** @type {PointerEvent} */ e) => { if (e.pointerId === down.pointerId) end(); }, { signal: off.signal });
+      win.addEventListener('pointercancel', (/** @type {PointerEvent} */ e) => { if (e.pointerId === down.pointerId) { end(); this.#dodge(); } }, { signal: off.signal });
     });
     // The click a drag ends with is not an activation.
     this.listen(this, 'click', (/** @type {MouseEvent} */ e) => { if (!this.#swallow) return; this.#swallow = false; e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true });
@@ -121,7 +121,7 @@ export class BlockTrigger extends UIElement {
       const handle = /** @type {any} */ (this.#handle);
       if (!handle || e.target !== handle || !handle.held) return;
       const step = KEYS[/** @type {keyof typeof KEYS} */ (e.key)];
-      if (step) { e.preventDefault(); this.#keyFrom ??= /** @type {Place} */ (this.place); this.#move(stepFrom(/** @type {Place} */ (this.place), step), 'keyboard'); }
+      if (step) { e.preventDefault(); this.#keyFrom ??= this.shown; this.#move(stepFrom(this.shown, step), 'keyboard'); }
       else if (e.key === 'Escape' && this.#keyFrom) { e.preventDefault(); this.#move(this.#keyFrom, 'keyboard'); }
     });
     this.listen(this, 'keyup', (/** @type {KeyboardEvent} */ e) => { if (e.key === ' ') this.#keyFrom = null; });
@@ -130,6 +130,12 @@ export class BlockTrigger extends UIElement {
     this.listen(doc, 'focusin', () => this.#dodge());
     // Focus that leaves to nothing fires no focusin: look again a task later, after any focusin of the same move.
     this.listen(doc, 'focusout', () => { setTimeout(() => { if (this.isConnected) this.#dodge(); }); });
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // A move to another parent in one task hides the popover and does not run connected() again: show it again.
+    try { if (this.isConnected && this.hasAttribute('popover') && !this.matches(':popover-open')) this.showPopover(); } catch { /* not in a document that shows popovers */ }
   }
 
   disconnected() { this.#press?.off.abort(); this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); }

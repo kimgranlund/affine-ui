@@ -8,13 +8,13 @@ import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, recipes, blocks, shells, privateComponents, elementsFrom, recipeItemsFrom, registryLacksDefault } from './lib.mjs';
+import { join } from 'node:path';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, recipes, blocks, shells, privateComponents, elementsFrom, recipeItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart } from './lib.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
+import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
 
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, recipe-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -50,7 +50,7 @@ for (const kind of ['geometry', 'color', 'motion']) check((await read(`tokens/to
 // Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
 const colorGroup = groups.find((g) => g.id === 'color');
 const fallbackOf = Object.fromEntries(colorGroup.constants.map((c) => [c.name, /fallback: ([^;]+)/.exec(c.note ?? '')?.[1].trim()]));
-for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.css', 'reset.css']) {
+for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.css', 'reset.css', 'tokens.palettes.css']) {
   const css = (await read('tokens', file).catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
   const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g), ...css.matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
   const bare = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]))].filter((n) => !own.has(n));
@@ -58,21 +58,33 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
 }
 
-// The colour aliases and the bad role are @radix-ui/colors, as the manifest rule says: the installed package is the exact devDependency, and each hex equals its file's (sRGB block only).
+// The colour aliases and the bad role are the source file's, as the manifest rule says (tokens/color/source/radix-hct.dtcg.json, read by scripts/lib.mjs), in color.css and in the manifest.
 {
-  const pin = JSON.parse(await read('package.json')).devDependencies?.['@radix-ui/colors'];
-  let problems = [], dir = null;
-  try { dir = dirname(createRequire(import.meta.url).resolve('@radix-ui/colors/package.json')); } catch { problems.push('@radix-ui/colors is not installed: run `npm install`'); }
-  if (dir) {
-    const version = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')).version;
-    if (version !== pin || !colorGroup.rules.some((r) => r.includes(`@radix-ui/colors\` ${pin},`))) problems.push(`installed ${version}, package.json pins ${pin}, and the colour manifest's rule must name that version`);
-    const hexOf = async (file, n) => { const css = (await readFile(join(dir, file + '.css'), 'utf8').catch(() => '')); return new RegExp(`--[a-z-]+-${n}:\\s*(#[0-9a-f]+);`).exec(css.slice(0, css.indexOf('}')))?.[1]; };
-    const want = {};
-    for (const [alias, l, d] of [['neutral', 'slate', 'sand-dark'], ['accent', 'sky', 'blue-dark']]) for (let n = 1; n <= 12; n++) want[`--${alias}-${n}`] = `light-dark(${await hexOf(l, n)}, ${await hexOf(d, n)})`;
-    want['--color-bad'] = `light-dark(${await hexOf('red', 11)}, ${await hexOf('red-dark', 11)})`;
-    for (const [name, value] of Object.entries(want)) { const got = colorGroup.constants.find((c) => c.name === name)?.default; if (got !== value) problems.push(`${name} is ${got}, the package says ${value}`); }
+  const problems = [];
+  let want = {};
+  try { want = colorDefaults(await colorSource()); } catch (e) { problems.push(`${colorSourcePath} cannot be read: ${e.message}`); }
+  const css = await read('tokens/color/color.css');
+  for (const [name, value] of Object.entries(want)) {
+    const inCss = new RegExp(`^\\s*${name}:\\s*([^;]+);`, 'm').exec(css)?.[1].trim();
+    const inManifest = colorGroup.constants.find((c) => c.name === name)?.default;
+    if (/undefined/.test(value)) problems.push(`${name}: the source lacks a step (${value})`);
+    if (inCss !== value) problems.push(`${name} is ${inCss} in color.css, the source says ${value}`);
+    if (inManifest !== value) problems.push(`${name} is ${inManifest} in the manifest, the source says ${value}`);
   }
-  check(!problems.length, 'tokens/color: every alias and the bad role equal @radix-ui/colors 3.0.0, light and dark', problems.slice(0, 4).join('; '));
+  if (!colorGroup.rules.some((r) => r.includes(colorSourcePath))) problems.push(`the colour manifest's rules must name ${colorSourcePath}`);
+  check(!problems.length && Object.keys(want).length === 25, `tokens/color: every alias and the bad role equal ${colorSourcePath}, light and dark`, problems.slice(0, 4).join('; '));
+}
+// tokens/tokens.palettes.css: optional, generated from the same source, every scale with 12 steps, 12 alpha steps and the 050 to 950 ramp. Its "loads alone" line is above.
+{
+  let built = null, why = '';
+  try { built = await paletteFile(); } catch (e) { why = e.message; }
+  check(built !== null && (await read('tokens/tokens.palettes.css').catch(() => '')) === built, 'tokens/tokens.palettes.css is current', why ? `it does not build: ${why}` : 'run `npm run build`');
+  if (built !== null) {
+    const src = await colorSource();
+    const scales = Object.keys(src.light), names = [...built.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
+    const want = scales.flatMap((s) => [...Array.from({ length: 12 }, (_, i) => `--${s}-${i + 1}`), ...Array.from({ length: 12 }, (_, i) => `--${s}-a${i + 1}`), ...['050', ...Array.from({ length: 18 }, (_, i) => String(100 + 50 * i))].map((k) => `--${s}-${k}`)]);
+    check(scales.length === 31 && same(names, want), `tokens/tokens.palettes.css holds the ${scales.length} scales of the source: 1 to 12, a1 to a12 and 050 to 950 each (${names.length} names)`, diff(names, want).slice(0, 300));
+  }
 }
 // Contrast (scripts/contrast.mjs): the colour manifest's pairs by APCA Lc in both schemes; the WCAG ratio is printed and never fails.
 {
@@ -92,7 +104,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   }
   if (colorGroup.constants.some((c) => c.name === '--font-mono')) declared.push('tokens/color/color.manifest.ts');
   const reads = [];
-  for (const dir of ['tokens', 'kit/components', 'demo', 'jig']) {
+  for (const dir of ['tokens', 'kit/components', 'demo', 'jig', 'site']) {
     for (const f of await readdir(at(dir), { recursive: true })) {
       if (/(^|\/)(dist|node_modules)\//.test(f) || !/\.(css|html|js)$/.test(f) || `${dir}/${f}` === 'tokens/fonts.css') continue;
       if (/var\(\s*--font-display/.test(await read(dir, f))) reads.push(`${dir}/${f}`);
@@ -538,7 +550,7 @@ async function layerLines(fs, data) {
     const problems = [];
     const pageFiles = [];
     const walk = async (dir) => { for (const f of await fs.files(dir)) if (/\.(html|m?js)$/.test(f)) pageFiles.push(`${dir}/${f}`); for (const d of await fs.dirs(dir)) if (d !== 'dist' && d !== 'node_modules') await walk(`${dir}/${d}`); };
-    for (const dir of ['demo', 'jig', 'kit/test']) await walk(dir);
+    for (const dir of ['demo', 'jig', 'kit/test', 'site']) await walk(dir);
     const privateAt = (p) => /^kit\/(blocks|shells)\/[^/]+\/components\//.test(p ?? '');
     for (const f of pageFiles) {
       const text = (await fs.read(f)) ?? '';
@@ -793,7 +805,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
     return out;
   };
   const files = [];
-  for (const dir of ['kit', 'demo', 'jig', 'scripts', 'tokens']) files.push(...await walk(dir));
+  for (const dir of ['kit', 'demo', 'jig', 'scripts', 'tokens', 'site']) files.push(...await walk(dir));
   const barrel = (spec) => /(^|\/)index\.[cm]?js$/.test(spec) || /(^|\/)(core|components)\/?$/.test(spec);
   const problems = files.filter((f) => f.startsWith('kit/') && barrel(f)).map((f) => `${f} exists`);
   for (const f of files.filter((f) => /\.(m?js|html)$/.test(f))) {
@@ -808,7 +820,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
   // Layers, lowest first. Found by esbuild (it parses, so a comment or a string is no import); a plugin records every specifier and resolves it here: ./ and ../, /kit/..., and a bare package name through `exports`.
   // Every repo-local target has a rank or is listed. Pages (demo, jig, kit/test) rank above shells. A listed file belongs to no layer and ranks below all: it may import only listed files.
   const listed = ['kit/manifest.ts'];
-  const rank = (f) => listed.includes(f) ? -1 : f.startsWith('tokens/') ? 0 : f.startsWith('kit/core/') ? 1 : f.startsWith('kit/components/') ? 2 : /^kit\/(recipes|blocks)\//.test(f) ? 3 : f.startsWith('kit/shells/') ? 4 : /^(demo|jig|kit\/test)\//.test(f) ? 5 : null; // null: in no layer
+  const rank = (f) => listed.includes(f) ? -1 : f.startsWith('tokens/') ? 0 : f.startsWith('kit/core/') ? 1 : f.startsWith('kit/components/') ? 2 : /^kit\/(recipes|blocks)\//.test(f) ? 3 : f.startsWith('kit/shells/') ? 4 : /^(demo|jig|kit\/test|site)\//.test(f) ? 5 : null; // null: in no layer
   const walk = async (dir) => {
     const out = [];
     let entries = [];
@@ -1067,7 +1079,8 @@ const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary
 const FORMS = ['UIFormElement', 'UITextElement', 'UIToggleElement'];
 /** The kinds an ARIA role implies, and the roles a kind needs (a11y.role's first word; none is a manifest with no role). */
 const ROLE_KINDS = { button: ['action', 'control'], link: ['action'], textbox: ['control'], combobox: ['control'], spinbutton: ['control'], slider: ['control'], checkbox: ['control'], switch: ['control'], radio: ['option', 'control'], option: ['option'], radiogroup: ['group'], group: ['group'] };
-const KIND_ROLES = { action: ['button', 'link'], control: ['button', 'textbox', 'combobox', 'spinbutton', 'slider', 'checkbox', 'switch', 'radio'], option: ['option', 'radio'] };
+const KIND_ROLES = { action: ['button', 'link'], control: ['button', 'textbox', 'combobox', 'spinbutton', 'slider', 'checkbox', 'switch', 'radio', 'listbox', 'menu', 'menubar', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tablist', 'tab', 'tree', 'treeitem', 'grid', 'treegrid', 'separator'],
+  option: ['option', 'radio', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tab', 'treeitem'] };
 /** Split a selector list or a complex selector at a character outside brackets, parentheses and strings. */
 function splitTop(s, test) {
   const out = [];
@@ -1726,6 +1739,10 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
 }
 
 // ---- agents: the three roles and the loop that runs them point at things that exist ----
+// site: site/dist/site.html is current, every registry entry has a page, its tables equal the manifests, its specimens validate (scripts/site-check.mjs)
+section('site');
+await siteStatic({ check });
+
 section('agents');
 {
   const exists = (path) => readFile(at(path)).then(() => true, () => readdir(at(path)).then(() => true, () => false));
@@ -1974,8 +1991,8 @@ let only = null, onlyFiles = [];
 if (partial) {
   const files = (await readdir(at('kit/test'))).filter((f) => f.endsWith('.test.js')).map((f) => f.slice(0, -'.test.js'.length));
   const keys = [...elementsFrom(layerData).filter((e) => e.layer !== 'components').map((e) => e.key), ...recipeItemsFrom(layerData.recipes).map((r) => r.key)];
-  const unknown = onlyArg.filter((n) => !files.includes(n) && !list.some((c) => c.id === n) && !keys.includes(n) && n !== 'pages');
-  if (!onlyArg.length || unknown.length) { console.log(`--only ${onlyArg.join(',')}: ${onlyArg.length ? `unknown ${unknown.join(', ')}` : 'names nothing'}. A name is a component id (kit/components/registry.ts), a block's, shell's or private component's tag, recipe-<id>, a file kit/test/<name>.test.js, or pages (the demo and the jig).`); process.exit(2); }
+  const unknown = onlyArg.filter((n) => !files.includes(n) && !list.some((c) => c.id === n) && !keys.includes(n) && n !== 'pages' && n !== 'site');
+  if (!onlyArg.length || unknown.length) { console.log(`--only ${onlyArg.join(',')}: ${onlyArg.length ? `unknown ${unknown.join(', ')}` : 'names nothing'}. A name is a component id (kit/components/registry.ts), a block's, shell's or private component's tag, recipe-<id>, a file kit/test/<name>.test.js, pages (the demo and the jig), or site.`); process.exit(2); }
   only = new Set(onlyArg);
   onlyFiles = onlyArg.filter((n) => files.includes(n));
 }
@@ -2255,7 +2272,8 @@ if (!process.argv.includes('--static')) {
     // The colour scheme: no attribute follows the OS preference, and data-theme forces one whatever the OS says. Paper is the root's background, accent a primary button's.
     {
       const read = () => page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.querySelector('ui-button[variant="primary"]')).backgroundColor]);
-      const slateSky = ['rgb(249, 249, 251)', 'rgb(124, 226, 254)'], sandBlue = ['rgb(17, 17, 16)', 'rgb(0, 144, 255)'];
+      const src = await colorSource(), rgbOf = (m, sc, n) => { const h = src[m][sc][n].$value.hex; return `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ')})`; };
+      const slateSky = [rgbOf('light', 'slate', 2), rgbOf('light', 'sky', 9)], sandBlue = [rgbOf('dark', 'sand', 1), rgbOf('dark', 'blue', 9)]; // paper and accent, from the source file
       const got = [];
       try {
         for (const [scheme, theme, want, label] of [['light', null, slateSky, 'light media'], ['dark', null, sandBlue, 'dark media'], ['dark', 'light', slateSky, 'data-theme light under dark media'], ['light', 'dark', sandBlue, 'data-theme dark under light media']]) {
@@ -2265,7 +2283,7 @@ if (!process.argv.includes('--static')) {
           if (now.join() !== want.join()) got.push(`${label}: ${now.join(' / ')}, expected ${want.join(' / ')}`);
         }
       } finally { await page.emulateMedia({ colorScheme: null }); await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
-      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme`, got.join(' | ') + ' (paper and accent of Slate and Sky in light, Sand and Blue in dark: tokens/color/color.css)');
+      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme`, got.join(' | ') + ' (paper and accent of slate and sky in light, sand and blue in dark, from tokens/color/source/radix-hct.dtcg.json: tokens/color/color.css)');
     }
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {
@@ -2710,6 +2728,13 @@ if (!process.argv.includes('--static')) {
       console.log(`time  ${name}: the conformance lines ran ${items.reduce((n, m) => n + m.a11y.keymap.length, 0)} rows of ${items.length} components in ${((Date.now() - confStart) / 1000).toFixed(1)}s`);
       if (ccdp) await ccdp.detach();
       await cp.close();
+    }
+    // site: every page of site/dist/site.html and the heavy fixture (scripts/site-check.mjs), bounded on its own
+    if (!abandoned && (!partial || only.has('site'))) {
+      const SITE_BOUND_MS = 120000;
+      const siteEnd = await bounded(siteBrowser({ context, base, name, check }), SITE_BOUND_MS);
+      if (siteEnd?.error) { abandoned = true; report(false, `${name}: the site failed: ${first(siteEnd.error)}`, `a call on /site/dist/site.html or the heavy fixture threw (scripts/site-check.mjs). The ${name} browser was closed and the other engines ran.`); }
+      else if (siteEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the site timed out after ${SITE_BOUND_MS / 1000}s`, `/site/dist/site.html or the heavy fixture did not finish in ${SITE_BOUND_MS / 1000}s: a page hangs, or a settled never resolves. Open the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
     }
     await closeBrowser(browser);
   }
