@@ -6,7 +6,7 @@
 export type TokenConstant = {
   /** The custom property, with its leading dashes. */
   name: string;
-  /** The value in the stylesheet. A constant is a literal: a number, a px length, a time or an easing keyword. In the colour group also a hex pair `light-dark(a, b)`, or `light-dark()` or `var()` of two aliases. */
+  /** The value in the stylesheet. A constant is a literal: a number, a px length, a time or an easing keyword. In the colour group also `light-dark(a, b)` of two literals or of two aliases, or a `var()` of one alias. */
   default: string;
   note?: string;
 };
