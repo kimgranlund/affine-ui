@@ -1,0 +1,109 @@
+import { defineComponent } from '../../manifest.ts';
+
+/** The lines of a11y.keys: each is the `says` of keymap rows, which npm run check drives in three engines. */
+const KEYS = [
+  "On the trigger: Enter, Space or Down opens the menu on its first item; Up opens it on the last",
+  "Open: Up and Down move to the previous and next item and wrap; Home and End go to the first and the last; a typed character moves to an item that starts with it; disabled items are skipped",
+  "Enter on an item activates it and closes the menu, focus back on the trigger",
+  "Escape closes the menu, focus back on the trigger",
+  "Tab closes the menu, and focus moves on from the trigger",
+];
+
+const three = (id: string, extra = '') => `<div><ui-button id="${id}">Edit</ui-button><ui-menu for="${id}"><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy"${extra}>Copy</ui-menu-item><ui-menu-item value="paste">Paste</ui-menu-item></ui-menu></div>`;
+const M = three('k-edit');
+const D = three('k-edit', ' disabled');
+const at = (v: string) => `ui-menu-item[value="${v}"]`;
+const open = { "ui-menu:state(open)": true };
+const shut = { "ui-menu:state(open)": false };
+
+/** <ui-menu>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "menu",
+  tag: "ui-menu",
+  class: "UIMenu",
+  base: "UIElement",
+  file: "menu.js",
+  css: "menu.css",
+  kinds: ["surface"],
+  summary: "A menu of actions, opened by its trigger (a menu button), at the end of an item as a submenu, or at a point. The element is the menu: a popover in the top layer, placed by CSS anchor positioning, with focus on its items while it is open.",
+  use: "A short list of actions or settings behind one button, a submenu of an item, or a menu opened at a point by a script (a context menu).",
+  status: "experimental",
+  props: [
+    { name: "for", type: "string", default: "", note: "The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt().", role: "id" },
+    { name: "side", type: "enum", default: "below", values: ["below", "end"], note: "Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end.", role: "config",
+      valueNotes: { below: "Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.", end: "At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit. A submenu." } },
+  ],
+  children: [
+    { part: "", by: "author", what: "ui-menu-item rows, hr separators and div role=group holding rows. A group's radio items are one set.", accepts: ["part", "hr", "div"], count: "many" },
+  ],
+  effects: [
+    { on: "part", does: "Moves focus among its own items (not a submenu's) with the arrow keys, Home, End, typeahead and the pointer; a click on one that holds no submenu closes the menu" },
+  ],
+  events: [
+    { name: "beforetoggle", when: "The platform's, as for any popover: before it shows and hides." },
+    { name: "toggle", when: "The platform's, after it showed or hid." },
+  ],
+  states: [
+    { name: "open", means: "The menu is showing.", reach: "its trigger activated, Down or Up on it, setOpen(true), openAt() or the open property; closed by an item's click, Escape, Tab, a press outside, focus leaving, setOpen(false) or close()", drive: { keys: ["ArrowDown"] } },
+    { name: "end", means: "It opens at the end of its trigger, as a submenu does.", reach: "side=\"end\", or no side attribute on a menu inside a ui-menu-item" },
+    { name: "point", means: "It was opened at a point by openAt() and has no anchor.", reach: "openAt(x, y), until it closes" },
+  ],
+  provides: [],
+  consumes: [],
+  tokens: ["--border", "--control-radius", "--inset", "--margin", "--page-margin"],
+  colors: ["--color-edge", "--color-ink", "--color-line", "--color-paper"],
+  properties: [
+    { name: "--menu-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the menu, below." },
+    { name: "--menu-padding", default: "var(--inset, 0.375em)", note: "Inside the border; also a separator's block margin, and with the border how far a submenu sits from its item." },
+    { name: "--menu-border-width", default: "var(--border, 1px)", note: "The border, and a separator's thickness." },
+    { name: "--menu-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--menu-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--menu-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--menu-fg", default: "var(--color-ink, black)" },
+    { name: "--menu-max-width", default: "calc(100vw - 2 * var(--page-margin, 2.375em))", note: "Its width is its content's until the popup widths are chosen." },
+    { name: "--menu-max-height", default: "calc(100vh - 2 * var(--page-margin, 2.375em))", note: "Taller than this it scrolls." },
+    { name: "--menu-separator-color", default: "var(--color-line, gainsboro)" },
+  ],
+  a11y: { role: "menu (on the element, labelled by its trigger); its trigger gets aria-haspopup=menu, aria-expanded and aria-controls", name: "aria-labelledby its trigger, written by the element unless the author named the menu.", keys: KEYS,
+    pattern: { name: "Menu Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/" },
+    tabStops: 1,
+    keymap: [
+      { says: KEYS[0], markup: M, start: "tab", keys: ["Enter"], expect: { focus: at("cut"), active: at("cut"), states: open, attrs: { "ui-button": { "aria-expanded": "true" } }, changes: 0 } },
+      { says: KEYS[0], markup: M, start: "tab", keys: ["Space"], expect: { focus: at("cut"), states: open, attrs: { "ui-button": { "aria-expanded": "true" } } } },
+      { says: KEYS[0], markup: M, start: "tab", keys: ["ArrowDown"], expect: { focus: at("cut"), states: open } },
+      { says: KEYS[0], markup: M, start: "tab", keys: ["ArrowUp"], expect: { focus: at("paste"), active: at("paste"), states: open } },
+      { says: KEYS[1], markup: M, start: "tab", before: ["Enter"], keys: ["ArrowDown"], expect: { focus: at("copy"), active: at("copy"), states: open } },
+      { says: KEYS[1], markup: M, start: "tab", before: ["ArrowUp"], keys: ["ArrowDown"], expect: { focus: at("cut"), states: open } },
+      { says: KEYS[1], markup: M, start: "tab", before: ["Enter"], keys: ["ArrowUp"], expect: { focus: at("paste"), states: open } },
+      { says: KEYS[1], markup: M, start: "tab", before: ["Enter"], keys: ["End"], expect: { focus: at("paste"), states: open } },
+      { says: KEYS[1], markup: M, start: "tab", before: ["ArrowUp"], keys: ["Home"], expect: { focus: at("cut"), states: open } },
+      { says: KEYS[1], markup: M, start: "tab", before: ["Enter"], keys: ["p"], expect: { focus: at("paste"), states: open } },
+      { says: KEYS[1], markup: D, start: "tab", before: ["Enter"], keys: ["ArrowDown"], expect: { focus: at("paste"), states: open } },
+      { says: KEYS[2], markup: M, start: "tab", before: ["Enter", "ArrowDown"], keys: ["Enter"], expect: { focus: "ui-button", states: shut, attrs: { "ui-button": { "aria-expanded": "false" } }, changes: 0 } },
+      { says: KEYS[3], markup: M, start: "tab", before: ["Enter", "ArrowDown"], keys: ["Escape"], expect: { focus: "ui-button", states: shut, attrs: { "ui-button": { "aria-expanded": "false" } } } },
+      { says: KEYS[4], markup: M, start: "tab", before: ["Enter"], keys: ["Tab"], expect: { focus: "next", states: shut } },
+    ],
+  },
+  example: "<div><ui-button id=\"edit-menu\">Edit</ui-button><ui-menu for=\"edit-menu\"><ui-menu-item value=\"cut\">Cut</ui-menu-item><ui-menu-item value=\"copy\">Copy</ui-menu-item><hr><ui-menu-item value=\"paste\">Paste</ui-menu-item></ui-menu></div>",
+  examples: [
+    { title: "A disabled item and a group", markup: "<div><ui-button id=\"file-menu\">File</ui-button><ui-menu for=\"file-menu\"><ui-menu-item value=\"new\">New</ui-menu-item><ui-menu-item value=\"save\" disabled>Save</ui-menu-item><div role=\"group\" aria-label=\"Export\"><ui-menu-item value=\"pdf\">PDF</ui-menu-item><ui-menu-item value=\"png\">PNG</ui-menu-item></div></ui-menu></div>" },
+    { title: "A submenu", markup: "<div><ui-button id=\"share-menu\">Share</ui-button><ui-menu for=\"share-menu\"><ui-menu-item value=\"link\">Copy link</ui-menu-item><ui-menu-item>Send to<ui-menu><ui-menu-item value=\"mail\">Mail</ui-menu-item><ui-menu-item value=\"chat\">Chat</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>" },
+  ],
+  rules: [],
+  counterExamples: [
+    { title: "A button in a menu", markup: "<ui-menu><ui-button>Copy</ui-button></ui-menu>", breaks: "accepts", fix: "<ui-menu><ui-menu-item>Copy</ui-menu-item></ui-menu>" },
+  ],
+  behaviour: [
+    "It is popover=\"auto\": opening it closes another auto popover that is not its ancestor, and a submenu, a DOM child of its parent, keeps the parent open. Its trigger may be any element of the document with an id; under an open modal dialog the menu must be inside the dialog, or it is inert.",
+    "Opening it, by its trigger, the open property, setOpen(true) or openAt(), puts focus on its first enabled item (its last for Up on the trigger). One of its items always holds focus while it is open; the focused item is :state(active). A pointer moving over an enabled item focuses it; a press on its padding or a separator keeps focus where it is.",
+    "A mouse press on the trigger of an open menu closes it: the browser's light dismiss closes it at the release and the click that follows does not open it again (measured with a mouse; a touch tap is not).", "A mouse that has not moved (the menu opened under a resting pointer) does not take focus from the keys.",
+    "A click on an enabled item that holds no submenu (a real one, or Enter's) closes the menu and every menu it sits in, focus on the outermost menu's trigger, after the item's own click listeners; a listener that prevents the click keeps it open. Space on a checkbox or radio item clicks it and keeps it open. A disabled item does nothing and keeps it open.",
+    "Escape is heard on the menu as it bubbles, not on the window: a control inside that handles its own Escape keeps it. The menu prevents it, so an open modal dialog stays open, and closes only itself: a submenu goes back to its item, a menu to its trigger, and one opened by openAt() to what held focus before.",
+    "Tab and Shift+Tab close every open menu of the chain: focus goes to the outermost trigger, and the key moves focus on from there, not from the menu's place in the document.",
+    "A press outside, or focus going outside the menu, its trigger and its open submenus, closes it and moves no focus (core/dismiss.js, with escape off; the browser's own light dismiss of an auto popover too).",
+    "Right on an item that holds a submenu, or Enter, Space or a click on it, opens the submenu on its first item; Left or Escape in the submenu closes it with focus on that item. A pointer only focuses an item with a submenu: it opens on a click, not on hover (no timing input is chosen).",
+    "openAt(x, y) opens it at that point in viewport coordinates through --popup-x and --popup-y, slid back inside the viewport when it would overflow, with no anchor, under :state(point).",
+    "Below its trigger one margin away, the start edges level, above when it does not fit (position-area bottom span-right, flip-block). A submenu at the end of its item, its border against the outside of the parent's border and its first row level with the item; at the start side when it does not fit (flip-inline). Not mirrored in right-to-left: the areas are physical.",
+    "`open` is a property, not a prop: whether the menu is showing. Setting it true opens it under its trigger with focus on the first item (nothing while the trigger is disabled), false closes it; it is state, not a change key, and fires no beforechange, input or change. It has no disabled prop: a disabled trigger (:disabled, a disabled fieldset, aria-disabled=true) opens nothing.",
+  ],
+});

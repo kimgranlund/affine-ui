@@ -23,6 +23,8 @@ import popoverManifest from './popover/popover.manifest.ts';
 // overlays: imports end
 
 // menus: imports begin
+import menuManifest from './menu/menu.manifest.ts';
+import menuItemManifest from './menu-item/menu-item.manifest.ts';
 // menus: imports end
 
 // disclosure-views: imports begin
@@ -67,6 +69,8 @@ export const components = [
   // overlays: end
 
   // menus: begin
+  menuManifest,
+  menuItemManifest,
   // menus: end
 
   // disclosure-views: begin
