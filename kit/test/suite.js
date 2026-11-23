@@ -11,6 +11,7 @@ export const FILES = [
   'popup-anchor',
   'roving', 'typeahead',
   'change', 'beforechange', 'agent', 'agent-demo', 'disclosure-core',
+  'change', 'beforechange', 'agent', 'agent-demo', 'dismiss',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));
