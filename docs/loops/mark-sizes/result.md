@@ -2,7 +2,7 @@
 
 Status: record. 0.32.0. The lane's own result; the run's log is `log.md`.
 
-**Decision (the user's, 2026-11-22, for D-next):** a checkbox's, radio's and switch's mark is an icon's drawing: `size` sm, md or lg is `--icon-sm`, `--icon-md`, `--icon-lg`, and with no size it is lg, the slot. A range follows rule N at the same three sizes, accent-filled; a switch's knob is white; the kit's own glyphs are Phosphor bold. **D21, for you:** "ui-icon loads a name from Phosphor's bold weight (`assets/bold/<name>-bold.svg`)": NOT built, see the end.
+**Decision (the user's, 2026-11-22, for D-next):** a checkbox's, radio's and switch's mark is an icon's drawing: `size` sm, md or lg is `--icon-sm`, `--icon-md`, `--icon-lg`, and with no size it is lg, the slot. A range follows rule N at the same three sizes, accent-filled; a switch's knob is white; the kit's own glyphs are Phosphor bold. **D21, for you:** "ui-icon loads a name from Phosphor's bold weight (`assets/bold/<name>-bold.svg`)": built: `icon.js` loads `<name>-bold.svg`, and the check and the site tolerance were changed by the orchestrator; only the jig's own glyphs were still regular, and `docs/loops/sizes-fix/result.md` makes them bold.
 
 ## Tokens (`tokens/small/`), lines in F, at 10 · 14 · 22
 
@@ -28,16 +28,15 @@ Gone: `--mark-step`. New constants (rule N, named inputs): `--range-thumb-share`
 ## Picks beyond the brief
 - A switch or checkbox nested in `ui-input` must be `size="sm"`: the validator's `nests-small-controls` now demands it. The input's rule, an example and a counter-example say so. An unsized (default) switch in an input still fits: track S tall, M from top, bottom and end, at 10, 14 and 22 (tested); it takes no margin, an sm one takes (S − F)/2.
 - `cases.js`: a switch at sm and md, checked; a small slider in a 16px scope (in the 17px reach host the sm track is 3px, the sentinel). `harness.js` gained `iconSizes` and `r2`; `kit/test/icons.js` holds the three bold paths.
-- The jig: the Mark dial is gone (`importSet` refuses `/mark/step`, read in the code, not run); read-outs Mark sm, md, lg; `lines(v)` mark = S; P7 compares md with S (bites when the blend goes above 1, by arithmetic); a row of the three sizes on the canvas.
+- The jig: the Mark dial is gone (`importSet` of `/mark/step` was run by the reviewer and returns `["/mark/step: no such constant here"]`, applying nothing); read-outs Mark sm, md, lg; `lines(v)` mark = S; P7 compares md with S (bites when the blend goes above 1, by arithmetic); a row of the three sizes on the canvas.
 
 ## Half pixels and measurements
 - Every default (lg) mark is whole at every F. md is a half pixel at odd F (15.5 at 13); its centring margin (F − 8)/4 is 1.5 at 14; its corner 4.25, radio dot 7.5, switch radius 8.5 at 14. md at 13px: layout 15.5 box at x 16.25 in all engines; painted 16 wide crisp at scale 1 in all three; at scale 2 Chromium 16, WebKit 15, Firefox 15.5 with a grey-spread border.
-- Range: the default track is whole only where F − 8 is a multiple of 3 (2.67 at 12, 4 at 14, 5.33 at 16, 6.67 at 18); the md handle is a half pixel at even F, a quarter at odd F; the handle width sits on its 2px floor at 10px. Default slider, all engines: 14px handle 4 × 10, track 4; 16px handle 6 × 12, track 5.333 (Chromium and WebKit lay it out 5.328); 18px handle 8 × 14, track 6.667 (6.656).
+- Range: the default track is whole only where F − 8 is a multiple of 3 (2.67 at 12, 4 at 14, 5.33 at 16, 6.67 at 18); the md handle is whole where F is a multiple of 4, a half pixel at the other even sizes, a quarter at an odd one; the handle width sits on its 2px floor at 10px. Default slider, all engines: 14px handle 4 × 10, track 4; 16px handle 6 × 12, track 5.333 (Chromium and WebKit lay it out 5.328); 18px handle 8 × 14, track 6.667 (6.656).
 - Contrast, APCA Lc (WCAG): accent on track 9.1 (1.21) light, −38.8 (4.41) dark; on paper 19.1 / −42.1; on bench 20.8 / −41.4. White knob on track −12.7 light, −104.1 dark; on accent −25.6 light, −64.6 dark. The colour manifest's bench/track and bench/accent knob pairs should become white on track and white on accent (bench measures −10.8, −23.7 light; 0.0, 43.3 dark). Not added: tokens/color is another lane's.
 
 ## Not done, blocked on scripts/
-- `scripts/site-check.mjs:203`: tolerance 0.01 fails WebKit's 1/64 layout for `--range-track-sm` at 22 (4.6667 vs 4.65625); it needs `> 1 / 64`. The only red line in my partial run.
-- ui-icon's bold source: `scripts/check.mjs:2257` pins `/assets/regular/<name>.svg`; it must accept `/assets/bold/<name>-bold.svg`. PHOSPHOR, the manifest and the jig's own glyphs stay regular until then.
+- Both items above were done by the orchestrator after this lane; nothing is left blocked on `scripts/`.
 
 ## Guide sentence (proposed, kit/CLAUDE.md)
 "When a variant changes a length others derive from, give it its own property for each: a styling rule may not redeclare a private name."

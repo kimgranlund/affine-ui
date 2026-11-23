@@ -680,7 +680,7 @@
         {
           "part": "",
           "by": "author",
-          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\" or a ui-switch size=\"sm\".",
+          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button, ui-switch or ui-checkbox, each size=\"sm\".",
           "accepts": [
             "icon",
             "text",
@@ -2166,7 +2166,7 @@
           },
           "default": "lg",
           "role": "config",
-          "note": "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins. The row stays one slot tall, so only lg, the default, fills it."
+          "note": "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, lg included. The row stays one slot tall, so only lg, the default, fills it."
         }
       ],
       "children": [
@@ -2198,6 +2198,11 @@
           "name": "disabled",
           "means": "Takes no click or Space; it is dimmed and takes no pointer events.",
           "reach": "the disabled attribute, or a disabled radio group above"
+        },
+        {
+          "name": "sized",
+          "means": "The radio has a size of its own, by attribute or by a property write (also of lg, the default): its group's size does not reach it.",
+          "reach": "a size attribute, or a write to the size property; removing the attribute clears it"
         }
       ],
       "a11y": {
