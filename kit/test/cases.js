@@ -2,7 +2,8 @@
 // Used by docs/loops/token-blocks/paint.mjs, which renders two trees with it and compares them. The module reads nothing from a tree
 // (it imports nothing), so the same file serves both; a page passes in what the tree provides.
 //
-//   cases(manifest)                      the cases of one component: its example, each boolean on and each enum value, each crossed
+//   cases(manifest)                      the cases of one component, recipe, block, shell or private component (a recipe passes `root`, its selector, for a tag
+//                                        it lacks; STATES and EXTRA hold ui- components only): its example, each boolean on and each enum value, each crossed
 //                                        with the states that apply to it (STATES below). No cross product of two props. Then its fixed
 //                                        extra cases (EXTRA below): markup the example lacks, a part or a chosen, focused radio. The
 //                                        reach lines of scripts/check.mjs and `paint` both read them, so each is drawn by both.
@@ -48,26 +49,28 @@ const EXTRA = {
 const optionList = (example) => `<ui-option value="us">United States</ui-option>${example}`;
 
 export function cases(manifest) {
+  const component = /^ui-/.test(manifest.tag ?? ''); // STATES and EXTRA are by component id: a layer item that shares an id (a block's private `card`) takes none of them
+  const root = manifest.root ?? manifest.tag;
   const flag = (p) => ({ [attrOf(p)]: '' });
   const variants = [
     { label: 'default', attrs: {} },
-    ...manifest.props.filter((p) => p.type === 'boolean' && p.attribute !== false).map((p) => ({ label: attrOf(p), attrs: flag(p) })),
-    ...manifest.props.filter((p) => p.type === 'enum' && p.attribute !== false).flatMap((p) => (p.values || []).map((v) => ({ label: `${attrOf(p)}=${v}`, attrs: { [attrOf(p)]: v } }))),
+    ...(manifest.props ?? []).filter((p) => p.type === 'boolean' && p.attribute !== false).map((p) => ({ label: attrOf(p), attrs: flag(p) })),
+    ...(manifest.props ?? []).filter((p) => p.type === 'enum' && p.attribute !== false).flatMap((p) => (p.values || []).map((v) => ({ label: `${attrOf(p)}=${v}`, attrs: { [attrOf(p)]: v } }))),
   ];
-  const own = STATES[manifest.id] ?? [];
+  const own = (component && STATES[manifest.id]) || [];
   const out = [];
   for (const v of variants) {
     const disabled = 'disabled' in v.attrs;
     const readonly = 'readonly' in v.attrs;
-    const states = ALWAYS_IN_A_STATE.has(manifest.id) ? [] : [null];
+    const states = component && ALWAYS_IN_A_STATE.has(manifest.id) ? [] : [null];
     for (const s of own) {
       if (disabled && (manifest.id === 'option' ? s !== 'open' : NEEDS_INTERACTION.has(s))) continue;
       if (readonly && s === 'user-invalid') continue; // a read-only control is never invalid
       states.push(s);
     }
     for (const s of states) {
-      const c = { id: manifest.id, tag: manifest.tag, name: s ? `${v.label} · ${s}` : v.label, attrs: v.attrs, state: s, html: manifest.example, root: manifest.tag };
-      if (manifest.id === 'option') {
+      const c = { id: manifest.id, tag: manifest.tag ?? root, name: s ? `${v.label} · ${s}` : v.label, attrs: v.attrs, state: s, html: manifest.example, root };
+      if (component && manifest.id === 'option') {
         // The option sits in an opened select. The first option is the chosen one at mount; the root is the second. For `selected` the
         // driver picks the root with the keys, so the claim cannot hold unless it ran.
         c.html = `<ui-select aria-label="Region"><div data-part="list">${optionList(manifest.example)}</div></ui-select>`;
@@ -76,7 +79,9 @@ export function cases(manifest) {
       out.push(c);
     }
   }
-  for (const e of EXTRA[manifest.id] ?? []) out.push({ id: manifest.id, tag: manifest.tag, attrs: {}, state: null, root: manifest.tag, ...e });
+  for (const e of (component && EXTRA[manifest.id]) || []) out.push({ id: manifest.id, tag: manifest.tag, attrs: {}, state: null, root, ...e });
+  // A layer item's other examples are its variants and states: each is a case, driven into `state` (hover, focus-visible) when it names one.
+  if (!component) for (const e of manifest.examples ?? []) out.push({ id: manifest.id, tag: manifest.tag ?? root, attrs: {}, state: e.state ?? null, root, name: `example · ${e.title}${e.state ? ` · ${e.state}` : ''}`, html: e.markup });
   return out;
 }
 
@@ -94,6 +99,12 @@ async function tab(host, drive) {
   before.focus();
   await drive([{ press: 'Tab' }]);
   await later(host);
+  // WebKit's Tab passes over a link (macOS: links take Option+Tab), so a host whose first stop is a link is still unfocused: go again with the modifier.
+  if (!host.contains(host.ownerDocument.activeElement)) {
+    before.focus();
+    await drive([{ press: 'Alt+Tab' }]);
+    await later(host);
+  }
 }
 
 /** The root in a form that has run a failed submit, `invalid` cancelled (the suite's way: no bubble, no focus move). */
@@ -110,7 +121,16 @@ async function failSubmit(host, root, clear) {
   await later(host);
 }
 
+let hovered = false; // the pointer rests where a hover case left it: the next case moves it away first
 const drivers = {
+  // The pointer over the first link or button that can be pressed, or over the root.
+  hover: async (c, root, host, drive) => {
+    const t = host.querySelector('a[href]:not([aria-disabled="true"]):not([aria-current]), button:not([disabled])') ?? root;
+    t.scrollIntoView({ block: 'center' });
+    const r = t.getBoundingClientRect();
+    hovered = true;
+    await drive([{ move: [r.x + r.width / 2, r.y + r.height / 2] }]);
+  },
   pressed: async (c, root) => { root.setAttribute('aria-pressed', 'true'); },
   'user-invalid': (c, root, host) => failSubmit(host, root, true),
   invalid: (c, root, host) => failSubmit(host, root, false),
@@ -123,6 +143,7 @@ const drivers = {
 
 /** What each state says about itself. Independent of the drivers: a driver that does nothing fails here. */
 const claims = {
+  hover: (root) => root.matches(':hover') || !!root.querySelector(':hover'),
   pressed: (root) => root.matches('[aria-pressed="true"]'),
   'user-invalid': (root) => root.matches(':state(user-invalid)'),
   invalid: (root) => root.matches(':state(invalid)'),
@@ -134,6 +155,7 @@ const claims = {
 
 export async function apply(c, root, { drive, host = root.parentElement }) {
   if (c.state === 'open' && c.id === 'option') root = root.closest('ui-select');
+  if (hovered && c.state !== 'hover') { hovered = false; await drive([{ move: [0, 0] }]); }
   if (c.state) {
     await drivers[c.state]?.(c, root, host, drive);
     await later(host);
@@ -170,6 +192,6 @@ export function snapshot(host) {
 /** A stand-in path for every icon name a manifest example uses (a plain square), so a glyph exists and has the same box in both trees. */
 export function standIns(manifests) {
   const out = {};
-  for (const m of manifests) for (const [, name] of [m.example ?? '', ...(EXTRA[m.id] ?? []).map((e) => e.html)].join('\n').matchAll(/<ui-icon\b[^>]*\bname="([^"]+)"/g)) out[name] = 'M32,32H224V224H32Z';
+  for (const m of manifests) for (const [, name] of [m.example ?? '', ...((/^ui-/.test(m.tag ?? '') && EXTRA[m.id]) || []).map((e) => e.html)].join('\n').matchAll(/<ui-icon\b[^>]*\bname="([^"]+)"/g)) out[name] = 'M32,32H224V224H32Z';
   return out;
 }

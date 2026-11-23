@@ -23,6 +23,9 @@ export default defineRecipe({
   ],
   a11y: { role: "form", name: "From aria-label or aria-labelledby; without one it is not a landmark.", keys: ["Enter (the browser's: submits from a text control)"] },
   example: "<form class=\"form\" aria-label=\"Sign in\"><ui-field label=\"Email\"><ui-input name=\"email\" type=\"email\"></ui-input></ui-field><div data-part=\"actions\"><ui-button type=\"submit\" variant=\"primary\">Sign in</ui-button></div></form>",
+  examples: [
+    { title: "With an error summary", markup: "<form class=\"form\" aria-label=\"Sign in\"><ui-field label=\"Email\"><ui-input name=\"email\" type=\"email\"></ui-input></ui-field><p data-part=\"error\" role=\"alert\">The email or the password is wrong.</p><div data-part=\"actions\"><ui-button type=\"submit\" variant=\"primary\">Sign in</ui-button></div></form>" },
+  ],
   notes: [
     "The label layout of the fields is ui-field-group's; this recipe only spaces them."
   ],

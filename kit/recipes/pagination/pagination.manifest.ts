@@ -32,6 +32,10 @@ export default defineRecipe({
   ],
   a11y: { role: "navigation", name: "From aria-label on the nav (\"Pagination\").", keys: ["Tab (the browser's: each link or button is a stop)","Enter (the browser's: follows a link or presses a button)"] },
   example: "<nav class=\"pagination\" aria-label=\"Pagination\"><ul><li><a href=\"#p1\" aria-label=\"Previous page\" aria-disabled=\"true\">&lt;</a></li><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li><li><span aria-hidden=\"true\">...</span></li><li><a href=\"#p9\">9</a></li><li><a href=\"#p2\" aria-label=\"Next page\">&gt;</a></li></ul></nav>",
+  examples: [
+    { title: "A page under the pointer", markup: "<nav class=\"pagination\" aria-label=\"Pagination\"><ul><li><a href=\"#p1\" aria-label=\"Previous page\" aria-disabled=\"true\">&lt;</a></li><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li><li><span aria-hidden=\"true\">...</span></li><li><a href=\"#p9\">9</a></li><li><a href=\"#p2\" aria-label=\"Next page\">&gt;</a></li></ul></nav>", state: "hover" },
+    { title: "A page with keyboard focus", markup: "<nav class=\"pagination\" aria-label=\"Pagination\"><ul><li><a href=\"#p1\" aria-label=\"Previous page\" aria-disabled=\"true\">&lt;</a></li><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li><li><span aria-hidden=\"true\">...</span></li><li><a href=\"#p9\">9</a></li><li><a href=\"#p2\" aria-label=\"Next page\">&gt;</a></li></ul></nav>", state: "focus-visible" },
+  ],
   notes: [
     "A disabled link keeps aria-disabled and is muted; the recipe has no script, so the page stops its click.",
     "A span in the list is a gap marker: not a stop, not hoverable."

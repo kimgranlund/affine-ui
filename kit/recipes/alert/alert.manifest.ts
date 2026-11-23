@@ -34,6 +34,9 @@ export default defineRecipe({
   ],
   a11y: { role: "alert", name: "Its own text. Write role=\"alert\" for an urgent message, role=\"status\" for a polite one; neither takes focus.", keys: [] },
   example: "<div class=\"alert\" role=\"status\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">Saved</h3><p data-part=\"description\">Your changes are in.</p></div></div>",
+  examples: [
+    { title: "Bad", markup: "<div class=\"alert\" data-tone=\"bad\" role=\"alert\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">Not saved</h3><p data-part=\"description\">The server did not answer.</p></div></div>" },
+  ],
   notes: [
     "An alert has the neutral look and data-tone=\"bad\" only: status colours (success, warning, info) beyond the 11 roles are the user's to choose (docs/loops/parity/plan.md, For the register).",
     "The role is the author's: an alert that is on the page when it loads is not announced; one added later is."
