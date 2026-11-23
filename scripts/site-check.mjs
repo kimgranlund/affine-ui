@@ -806,9 +806,9 @@ export const hierarchyWalk = async ({ paths, extent }) => {
     parts.slice(1).forEach((p) => ys.push(['a part rule', p.getBoundingClientRect().top]));
     for (const t of tables) {
       const th = t.querySelector('thead th'), rows = [...t.tBodies].flatMap((b) => [...b.rows]);
-      if (th && rgb(getComputedStyle(th).backgroundImage) !== line) say(`${t.dataset.table}: the rule under the head is ${rgb(getComputedStyle(th).backgroundImage)}, the line role is ${line}`);
+      if (th && rgb(getComputedStyle(th).backgroundImage) !== edge) say(`${t.dataset.table}: the rule under the head is ${rgb(getComputedStyle(th).backgroundImage)}, the edge role is ${edge}`);
       const td = rows[0]?.querySelector('td');
-      if (td && rows.length > 1 && rgb(getComputedStyle(td).backgroundImage) !== track) say(`${t.dataset.table}: a row's rule is ${rgb(getComputedStyle(td).backgroundImage)}, the track role is ${track}`);
+      if (td && rows.length > 1 && rgb(getComputedStyle(td).backgroundImage) !== line) say(`${t.dataset.table}: a row's rule is ${rgb(getComputedStyle(td).backgroundImage)}, the line role is ${line}`);
       const lastCell = rows.at(-1)?.querySelector('td, th');
       if (lastCell && getComputedStyle(lastCell).backgroundImage !== 'none') say(`${t.dataset.table}: the last row draws a rule`);
       if (th) ys.push(['a head rule', th.getBoundingClientRect().bottom]);
