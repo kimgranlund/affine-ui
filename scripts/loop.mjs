@@ -64,6 +64,7 @@ if (cmd === 'start') {
   log(lane, ['gate', `green: ${summary}`]);
   const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');
   if (files.length) { git(['add', '--', ...files], lane); const k = git(['commit', '-m', `${message}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr); }
+  writeFileSync(join(main, '.claude/worktrees', `.gate-${slug}`), git(['rev-parse', 'HEAD'], lane).stdout.trim()); // finish merges only this commit
   console.log(`green: ${summary}; committed ${files.length} files at ${git(['rev-parse', '--short', 'HEAD'], lane).stdout.trim()}`);
 } else if (cmd === 'sync') {
   // Take loop/next into the lane. A conflict in generated files only is settled by taking theirs and rebuilding; any other conflict is left for a person.
@@ -107,6 +108,9 @@ if (cmd === 'start') {
   if (git(['status', '--porcelain'], lane).stdout.split('\n').some((l) => l && !l.endsWith('node_modules') && !l.endsWith(`docs/loops/${slug}/log.md`))) die('the lane has uncommitted changes: gate it first'); // its own log is committed below
   ensureNext();
   if (git(['status', '--porcelain'], next).stdout.split('\n').some((l) => l && !l.endsWith('node_modules'))) die('loop/next has uncommitted changes');
+  const gated = existsSync(join(main, '.claude/worktrees', `.gate-${slug}`)) ? readFileSync(join(main, '.claude/worktrees', `.gate-${slug}`), 'utf8').trim() : '';
+  if (gated !== git(['rev-parse', 'HEAD'], lane).stdout.trim()) die(`the lane's tip is not the commit its last green gate made (${gated.slice(0, 7) || 'never gated'}): gate it again; a sync or a checkpoint after a gate needs a new gate`);
+  if (git(['merge-base', '--is-ancestor', 'loop/next', `loop/${slug}`]).status) die('loop/next has moved since this lane last took it in: sync, then gate, then finish');
   log(lane, ['finish', 'merged into loop/next']);
   const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');
   git(['add', '--', ...files], lane); git(['commit', '-m', `Loop ${slug}: the log\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane);
