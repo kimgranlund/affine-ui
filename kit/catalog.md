@@ -34,37 +34,37 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 
 | Tag | Kinds | Part | By | Accepts | Count | Must sit in |
 |---|---|---|---|---|---|---|
-| `ui-icon` | icon, part | `glyph` | element | not stated |  |  |
+| `ui-icon` | icon, part | `glyph` | element |  |  |  |
 |  |  | (unmarked) | author | not stated |  |  |
 | `ui-button` | action, form-control, control | (unmarked) | author | text, icon | many |  |
-|  |  | `submit` | element | anything |  |  |
-| `ui-field` | field | `label` | element | not stated |  |  |
+|  |  | `submit` | element |  |  |  |
+| `ui-field` | field | `label` | element |  |  |  |
 |  |  | (unmarked) | author | not stated |  |  |
-|  |  | `help` | element | not stated |  |  |
-| `ui-field-group` | group | `heading` | element | not stated |  |  |
+|  |  | `help` | element |  |  |  |
+| `ui-field-group` | group | `heading` | element |  |  |  |
 |  |  | (unmarked) | author | not stated |  |  |
 | `ui-input` | form-control, control | (unmarked) | author | not stated |  |  |
-|  |  | `text` | element | not stated |  |  |
+|  |  | `text` | element |  |  |  |
 | `ui-select` | form-control, control | (unmarked) | author | not stated |  |  |
 |  |  | `list` | author | not stated |  |  |
-|  |  | `value` | element | not stated |  |  |
-|  |  | `chevron` | element | not stated |  |  |
+|  |  | `value` | element |  |  |  |
+|  |  | `chevron` | element |  |  |  |
 | `ui-option` | option, part | (unmarked) | author | not stated |  | under ui-select |
 | `ui-number` | form-control, control | (unmarked) | author | not stated |  |  |
-|  |  | `unit` | element | not stated |  |  |
-|  |  | `text` | element | not stated |  |  |
-| `ui-textarea` | form-control, control | `text` | element | not stated |  |  |
-| `ui-slider` | form-control, control | `track` | element | not stated |  |  |
-|  |  | `thumb` | element | not stated |  |  |
-| `ui-checkbox` | form-control, control | `mark` | element | not stated |  |  |
+|  |  | `unit` | element |  |  |  |
+|  |  | `text` | element |  |  |  |
+| `ui-textarea` | form-control, control | `text` | element |  |  |  |
+| `ui-slider` | form-control, control | `track` | element |  |  |  |
+|  |  | `thumb` | element |  |  |  |
+| `ui-checkbox` | form-control, control | `mark` | element |  |  |  |
 |  |  | (unmarked) | author | not stated |  |  |
-| `ui-switch` | form-control, control | `track` | element | not stated |  |  |
+| `ui-switch` | form-control, control | `track` | element |  |  |  |
 |  |  | (unmarked) | author | not stated |  |  |
 | `ui-radio-group` | group, form-control | (unmarked) | author | not stated |  |  |
-| `ui-radio` | option, control | `mark` | element | not stated |  | under ui-radio-group |
+| `ui-radio` | option, control | `mark` | element |  |  | under ui-radio-group |
 |  |  | (unmarked) | author | not stated |  |  |
 | `ui-stack` | group | (unmarked) | author | not stated |  |  |
-| `ui-card` | surface | `heading` | element | not stated |  |  |
+| `ui-card` | surface | `heading` | element |  |  |  |
 |  |  | `description` | author | not stated |  |  |
 |  |  | (unmarked) | author | not stated |  |  |
 |  |  | `actions` | author | not stated |  |  |
@@ -82,8 +82,8 @@ icon, part. One icon in a slot-sized box. A name is a Phosphor icon name, loaded
 Load: `kit/components/icon/icon.css`, then `kit/components/icon/icon.define.js`.
 
 Attributes:
-- `name` string
-- `size` enum, default `md`: `sm`, `md`, `lg`
+- `name` string. A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone.
+- `size` enum, default `md`: `sm`, `md`, `lg`. The glyph: F, between F and S, or S. The box is always S.
 
 Inside:
 - `data-part="glyph"`, by element: The svg it draws a registered icon in.
@@ -107,13 +107,13 @@ Avoid when Activating it takes the person somewhere: another page, a section, a 
 Load: `kit/components/button/button.css`, then `kit/components/button/button.define.js`.
 
 Attributes:
-- `name` string, id
-- `value` string, id
-- `disabled` boolean, state
-- `required` boolean, state
+- `name` string, id. The key the value is submitted under.
+- `value` string, id. Submitted with the name when this button submits the form.
+- `disabled` boolean, state. The property stays false when a fieldset above is disabled: read isDisabled, which is true in both cases.
+- `required` boolean, state. No effect on a button: it holds no value.
 - `variant` enum, config, default `default`: `default` (Any action that is not the main one, beside a primary or alone: the bench ground, an edge border and ink text.), `primary` (The one main action of a form, card or dialog; at most one per group: the accent ground and border.), `quiet` (A secondary action that should not draw the eye, or an icon-only tool: no ground and no border.)
-- `type` enum, config, default `button`: `button` (An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.), `submit` (The action that sends a form: activation submits the form it sits inside, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.), `reset` (Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names.)
-- `size` enum, config, default `md`: `md` (A button on its own, in a row of controls or a form: one control tall.), `sm` (Inside another control or a dense toolbar: a nested control, one slot tall.)
+- `type` enum, config, default `button`: `button` (An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.), `submit` (The action that sends a form: activation submits the form it sits inside, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.), `reset` (Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names.). What activation does to the form.
+- `size` enum, config, default `md`: `md` (A button on its own, in a row of controls or a form: one control tall.), `sm` (Inside another control or a dense toolbar: a nested control, one slot tall.). sm is a nested control, one slot tall, for the inside of an input.
 
 Inside:
 - unmarked, by author: The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label.
@@ -154,7 +154,7 @@ Load: `kit/components/field/field.css`, then `kit/components/field/field.define.
 Attributes:
 - `label` string
 - `help` string
-- `layout` enum, default `auto`: `auto`, `stacked`, `inline`, `hidden`
+- `layout` enum, default `auto`: `auto`, `stacked`, `inline`, `hidden`. Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked.
 
 Inside:
 - `data-part="label"`, by element: A label element with the label text, before the control. An author may write their own instead.
@@ -178,8 +178,8 @@ group. A titled group of fields under a rule. Sets the label layout of every ui-
 Load: `kit/components/field-group/field-group.css`, then `kit/components/field-group/field-group.define.js`.
 
 Attributes:
-- `heading` string
-- `layout` enum, default `stacked`: `stacked`, `inline`, `hidden`
+- `heading` string. The title. Without one there is no rule, and the group has no name.
+- `layout` enum, default `stacked`: `stacked`, `inline`, `hidden`. Where its fields put their labels: above, beside, or out of sight. A field's own layout wins.
 
 Inside:
 - `data-part="heading"`, by element: The title, before the fields, set as a kicker: label size, capitals, muted.
@@ -200,16 +200,16 @@ form-control, control. A single-line text control and its box: icons, affixes an
 Load: `kit/components/text/text.css`, `kit/components/input/input.css`, then `kit/components/input/input.define.js`.
 
 Attributes:
-- `name` string
-- `disabled` boolean
+- `name` string. The key the value is submitted under.
+- `disabled` boolean. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean
-- `value` string
-- `readonly` boolean
-- `placeholder` string
-- `maxlength` number, default `Infinity`
-- `minlength` number, default `0`
-- `type` enum, default `text`: `text`, `email`, `url`, `tel`, `search`
-- `pattern` string
+- `value` string. The value attribute: what the box shows until value is written, and what a form reset returns to.
+- `readonly` boolean. Not editable, still focusable and still submitted.
+- `placeholder` string. Shown, muted, while the value is empty.
+- `maxlength` number, default `Infinity`. Typing and paste stop at it.
+- `minlength` number, default `0`. Too short only after the user has edited the value.
+- `type` enum, default `text`: `text`, `email`, `url`, `tel`, `search`. Sets the keyboard hint and spell checking; email and url also check the value.
+- `pattern` string. A regular expression the whole value must match.
 
 Inside:
 - unmarked, by author: Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size="sm" or a ui-switch.
@@ -235,11 +235,11 @@ form-control, control. A select. The element is the control: a box with an optio
 Load: `kit/components/select/select.css`, then `kit/components/select/select.define.js`.
 
 Attributes:
-- `name` string
-- `disabled` boolean
-- `required` boolean
-- `value` string
-- `placeholder` string
+- `name` string. The key the value is submitted under.
+- `disabled` boolean. Also true when a fieldset above is disabled: read isDisabled.
+- `required` boolean. An empty value is valueMissing.
+- `value` string. The value attribute: the value of the option that has it when the select first has options, and again at a form reset or when the attribute changes. When no option has it, the placeholder or the first enabled option is chosen instead, and an option that has it after the choice is made (during parsing, after it ends) does not take the value over.
+- `placeholder` string. Shown, muted, while no option is chosen. With it, the value starts empty instead of the first option's.
 
 Inside:
 - unmarked, by author: Before the list: one ui-icon, which says what kind of value it is.
@@ -266,8 +266,8 @@ option, part. One choice in the list of a ui-select. Selected is whether it is t
 Load: `kit/components/option/option.css`, then `kit/components/option/option.define.js`.
 
 Attributes:
-- `value` string
-- `disabled` boolean
+- `value` string. What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value="" for an empty value.
+- `disabled` boolean. Cannot be picked or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen and then disabled stays chosen.
 
 Inside:
 - unmarked, by author: The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen.
@@ -290,18 +290,18 @@ form-control, control. A value box: a unit, a number the user types, and arrow k
 Load: `kit/components/text/text.css`, `kit/components/number/number.css`, then `kit/components/number/number.define.js`.
 
 Attributes:
-- `name` string
-- `disabled` boolean
+- `name` string. The key the value is submitted under.
+- `disabled` boolean. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean
-- `value` string
-- `readonly` boolean
-- `placeholder` string
-- `maxlength` number, default `Infinity`
-- `minlength` number, default `0`
+- `value` string. The value attribute: what the box shows until value is written, and what a form reset returns to.
+- `readonly` boolean. Not editable and not stepped, still focusable and still submitted.
+- `placeholder` string. Shown, muted, while the value is empty.
+- `maxlength` number, default `Infinity`. Typing and paste stop at it.
+- `minlength` number, default `0`. Too short only after the user has edited the value.
 - `min` number, default `-Infinity`
 - `max` number, default `Infinity`
 - `step` number, default `1`
-- `unit` string
+- `unit` string. Shown before the number, hidden from assistive technology: say it in the name.
 
 Inside:
 - unmarked, by author: Before the number: one ui-icon, in place of a unit. Its box sits one margin from the edge.
@@ -327,16 +327,16 @@ form-control, control. A multi-line text control: the element is the form contro
 Load: `kit/components/text/text.css`, `kit/components/textarea/textarea.css`, then `kit/components/textarea/textarea.define.js`.
 
 Attributes:
-- `name` string
-- `disabled` boolean
+- `name` string. The key the value is submitted under.
+- `disabled` boolean. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean
-- `value` string
-- `readonly` boolean
-- `placeholder` string
-- `maxlength` number, default `Infinity`
-- `minlength` number, default `0`
-- `mono` boolean
-- `rows` number, default `2`
+- `value` string. The value attribute: what the box shows until value is written, and what a form reset returns to.
+- `readonly` boolean. Not editable, still focusable and still submitted.
+- `placeholder` string. Shown, muted, while the value is empty.
+- `maxlength` number, default `Infinity`. Typing and paste stop at it. A line break counts as one.
+- `minlength` number, default `0`. Too short only after the user has edited the value.
+- `mono` boolean. Monospace, at the label size.
+- `rows` number, default `2`. The box is at least this many lines tall (and at least two controls). The script writes it to the CSS as --rows.
 
 Inside:
 - `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role textbox, aria-multiline, the name and every aria attribute. Created at the end.
@@ -360,10 +360,10 @@ form-control, control. A slider. The element is the control: it draws a thick tr
 Load: `kit/components/slider/slider.css`, then `kit/components/slider/slider.define.js`.
 
 Attributes:
-- `name` string
-- `disabled` boolean
-- `required` boolean
-- `value` string
+- `name` string. The key the value is submitted under.
+- `disabled` boolean. Also true when a fieldset above is disabled: read isDisabled.
+- `required` boolean. No effect: a slider always has a value.
+- `value` string. The value attribute: what the slider shows until value is written, and what a form reset returns to.
 - `min` number, default `0`
 - `max` number, default `100`
 - `step` number, default `1`
@@ -391,9 +391,9 @@ form-control, control. A checkbox. The element is the control; its children are 
 Load: `kit/components/toggle/toggle.css`, `kit/components/checkbox/checkbox.css`, then `kit/components/checkbox/checkbox.define.js`.
 
 Attributes:
-- `name` string
-- `value` string, default `on`
-- `disabled` boolean
+- `name` string. The key the value is submitted under.
+- `value` string, default `on`. Submitted with the name while checked.
+- `disabled` boolean. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean
 - `checked` boolean
 
@@ -420,9 +420,9 @@ form-control, control. A switch. The element is the control; its children are it
 Load: `kit/components/toggle/toggle.css`, `kit/components/switch/switch.css`, then `kit/components/switch/switch.define.js`.
 
 Attributes:
-- `name` string
-- `value` string, default `on`
-- `disabled` boolean
+- `name` string. The key the value is submitted under.
+- `value` string, default `on`. Submitted with the name while on.
+- `disabled` boolean. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean
 - `checked` boolean
 
@@ -449,9 +449,9 @@ group, form-control. Holds one value for the radios inside it, at any depth, and
 Load: `kit/components/radio-group/radio-group.css`, then `kit/components/radio-group/radio-group.define.js`.
 
 Attributes:
-- `name` string
-- `value` string
-- `disabled` boolean
+- `name` string. The key the value is submitted under.
+- `value` string. The value. A string, as in a native control.
+- `disabled` boolean. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean
 
 Inside:

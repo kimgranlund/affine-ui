@@ -5,78 +5,163 @@
 //   reads the file (or stdin for -) and kit/catalog.json, or with --fresh the manifests in memory. Prints one `error <id>` or `advice <id>` line each, with a `fix:` line
 //   from the catalog's corrections when a counter-example of that tag broke the same rule. Exit 0: no error. 1: an error. 2: it could not run (no input, no catalog).
 //
-// parse(markup) → { nodes, errors }: a fragment parser for the HTML the kit is written in. Tags and attribute names in lower case, entities decoded (the five XML ones, &nbsp; and
-//   numeric references; any other is left as written), the first of two equal attributes kept, `<br>` and the other void tags, raw text in script and style, a textarea's text,
-//   a <p> closed by a block as the browser closes it. It recovers as the browser does where it can and reports `parse`: an unclosed tag (closed at the end), an end tag that closes
-//   nothing (dropped) or closes an open ancestor (everything inside it closed), a self-closed custom element (left open), a duplicate attribute. A table is not modelled: `parse`.
-//   The check compares its tree with each engine's <template> parse (`tree`), so a form it reads differently is red there.
+// parse(markup) → { nodes, errors, notes }: a fragment parser for the HTML the kit is written in, read as a <template> reads it. Tags and attribute names in lower case (in an svg, the
+//   browser's camel case: viewBox, linearGradient), entities decoded (the five XML ones, &nbsp; and numeric references as the browser maps them; any other is left as written), the
+//   first of two equal attributes kept, `<br>` and the other void tags, raw text in script, style, xmp, iframe, noembed and noframes, a textarea's and a title's text. It closes what
+//   the browser closes without a word: a <p> at a block, an <li>, <dt>, <dd>, <option> or <optgroup> at the next one or at its parent's end, any of those at the end of input; it
+//   adds a table's tbody and tr and closes a cell at the next. Inside an svg or a math an element may close itself (<path/>). It reports `parse` and recovers as the browser does:
+//   an unclosed tag (closed at the end), an end tag that closes nothing (dropped) or closes an open ancestor (everything inside it closed), an end tag the browser ignores because a
+//   <div> or another special element is open in its element, a self-closed element that is not void (left open), custom or not, outside svg and math, an HTML tag that ends an svg,
+//   a nested <a>, <button> or <form>, a heading in a heading, a duplicate attribute. `notes` are advice `parse`: an end tag ignored while a <p> or <li> is open in its element when
+//   nothing lands inside after it (if something does, it is an error), and what it does not model (text or an element moved out of a table, a cell outside one, template, noscript,
+//   html, head and body).
+//   The check compares its tree with each engine's <template> parse (`tree`), so a form in the parser forms or in a manifest's examples that it reads differently is red there; other
+//   forms are not compared.
 // validate(markup, catalog, { fragment, upgraded }) → { errors, advice }, each { id, tag, at, message }.
-//   Errors (fail check): parse, unknown-tag (a ui-* tag the catalog lacks), unknown-attribute (on a kit element: not a prop and not id class style title lang dir hidden tabindex inert
-//   autofocus role aria-* data-*; every on* is one), enum-value, boolean-value ("" or the attribute's own name), number-value, missing-prop (a prop marked required),
-//   unknown-part, part-twice, accepts (interactive content a part does not accept), count, within, context (not reported where `within` already is), native-control (a native
-//   input, select, textarea or button inside a kit element that is not layout-only; not where `accepts` already is), created-part (upgraded mode only: a data-created element whose
-//   part its kit parent does not declare by "element"), and the seven named rules in RULES, applied to the tags whose manifest lists them.
-//   Advice (does not fail): content that is not interactive and not accepted (`accepts`), a broken `order`, a data-part under an element that is not a kit element (`stray-part`),
-//   a block or shell tag (`layer-tag`: the validator does not look inside it), an experimental component (`experimental`).
+//   Errors (fail check): parse, unknown-tag (a ui-* tag the catalog lacks), unknown-attribute (on a kit element: not a prop and not one of GLOBAL, aria-* or data-*, nor `form` on
+//   one of kind form-control; every on* is one), enum-value, boolean-value ("" or the attribute's own name), number-value, missing-prop (a prop marked required),
+//   unknown-part, part-twice, accepts (interactive content a part does not accept: a direct child, or, in an interactive kit element, one held at any depth by elements that are
+//   neither kit elements nor interactive), count, within, context (not reported where `within` already is), native-control (a native input, select, textarea or button inside a kit
+//   element that is not layout-only; not where `accepts` or `nested-interactive` already is), nested-interactive (interactive content in a native <a> or <button>, at any depth through
+//   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), and the seven named rules
+//   in RULES, applied to the tags whose manifest lists them. Of those, nests-small-controls and icon-only-needs-name look through the same wrappers; needs-text takes aria-label as
+//   the name of any tag but one of kind option (ui-option, ui-radio: their text alone); field-needs-label applies to a field that holds a control.
+//   Advice (does not fail): parse (above), content that is not interactive and not accepted (`accepts`), a broken `order`, a data-part under an element that is not a kit element
+//   (`stray-part`), a block or shell tag (`layer-tag`: the validator does not look inside it), an experimental component (`experimental`).
 //   Interactive: a kit element of kind action, form-control, control or option, or a native a button details embed iframe input label select textarea.
 //   accepts: kinds, `text` (text and PHRASING) or native tags; a kind wins over a native tag of the same name (`option`). It applies to the direct children: the unmarked ones for
 //   part "", the part element's for a named part. A schema manifest with no part "" accepts nothing unmarked; one off the schema (`legacy` in the catalog) accepts anything.
 //   Modes: a fragment (fragment: true, for `example` and `examples`) may be placed anywhere, so an upward check (within, context, a name) that reaches its root passes. A document
 //   (the default: counter-examples, fixes, generated markup) is all there is. upgraded: the markup is a live element's innerHTML after upgrade, created parts included.
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
-const RAW = new Set(['script', 'style']);
+const RAW = new Set(['script', 'style', 'xmp', 'iframe', 'noembed', 'noframes']);
 const RCDATA = new Set(['textarea', 'title']);
-const NOT_MODELLED = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'caption', 'colgroup']);
-// A start tag of one of these closes an open <p> (HTML's "close a p element"); a scope boundary stops the search.
-const CLOSES_P = new Set(['address', 'article', 'aside', 'blockquote', 'details', 'dialog', 'div', 'dl', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'main', 'menu', 'nav', 'ol', 'p', 'pre', 'section', 'summary', 'ul']);
-const SCOPE = new Set(['button', 'html', 'table', 'td', 'th', 'caption', 'marquee', 'object', 'applet', 'template']);
+// A start tag of one of these closes an open <p> in button scope (HTML's "close a p element").
+const CLOSES_P = new Set(['address', 'article', 'aside', 'blockquote', 'center', 'details', 'dialog', 'dir', 'div', 'dl', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr', 'listing', 'main', 'menu', 'nav', 'ol', 'p', 'pre', 'search', 'section', 'summary', 'table', 'ul', 'li', 'dd', 'dt']);
+// HTML's scopes: "in scope" stops at these; button scope adds button, list item scope ol and ul, table scope is html, table and template alone.
+const SCOPE = new Set(['applet', 'caption', 'html', 'table', 'td', 'th', 'marquee', 'object', 'template']);
+const BUTTON_SCOPE = new Set([...SCOPE, 'button']), LIST_SCOPE = new Set([...SCOPE, 'ol', 'ul']), TABLE_SCOPE = new Set(['html', 'table', 'template']);
+// The special category: an end tag of another element stops at one of these and is ignored.
+const SPECIAL = new Set(['address', 'applet', 'area', 'article', 'aside', 'base', 'basefont', 'bgsound', 'blockquote', 'body', 'br', 'button', 'caption', 'center', 'col', 'colgroup', 'dd', 'details', 'dir', 'div', 'dl', 'dt', 'embed', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'frame', 'frameset',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'header', 'hgroup', 'hr', 'html', 'iframe', 'img', 'input', 'keygen', 'li', 'link', 'listing', 'main', 'marquee', 'menu', 'meta', 'nav', 'noembed', 'noframes', 'noscript', 'object', 'ol', 'p', 'param', 'plaintext', 'pre', 'script', 'search', 'section', 'select', 'source',
+  'style', 'summary', 'table', 'tbody', 'td', 'template', 'textarea', 'tfoot', 'th', 'thead', 'title', 'tr', 'track', 'ul', 'wbr', 'xmp']);
+// Elements whose end tag may be left out: closed without a word at a parent's end tag and at the end (HTML's "generate implied end tags", and the end of input).
+const IMPLIED = new Set(['dd', 'dt', 'li', 'optgroup', 'option', 'p', 'rb', 'rp', 'rt', 'rtc']);
+const TABLE_PARTS = new Set(['caption', 'colgroup', 'tbody', 'thead', 'tfoot', 'tr', 'td', 'th']);
+const SECTIONS = new Set(['tbody', 'thead', 'tfoot']), TABLE_CONTEXT = new Set(['table', 'tbody', 'thead', 'tfoot', 'tr']);
+const BLOCK_END = new Set(['address', 'article', 'aside', 'blockquote', 'button', 'center', 'details', 'dialog', 'dir', 'div', 'dl', 'fieldset', 'figcaption', 'figure', 'footer', 'header', 'hgroup', 'listing', 'main', 'menu', 'nav', 'ol', 'pre', 'search', 'section', 'summary', 'ul']);
+const HEADINGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+// Foreign content (svg, math): the browser's case for SVG element and attribute names (checked against the three engines), and the HTML tags that end an svg or a math.
+const SVG_TAGS = new Map('altGlyph altGlyphDef altGlyphItem animateColor animateMotion animateTransform clipPath feBlend feColorMatrix feComponentTransfer feComposite feConvolveMatrix feDiffuseLighting feDisplacementMap feDistantLight feDropShadow feFlood feFuncA feFuncB feFuncG feFuncR feGaussianBlur feImage feMerge feMergeNode feMorphology feOffset fePointLight feSpecularLighting feSpotLight feTile feTurbulence foreignObject glyphRef linearGradient radialGradient textPath'.split(' ').map((t) => [t.toLowerCase(), t]));
+const SVG_ATTRS = new Map('attributeName attributeType baseFrequency baseProfile calcMode clipPathUnits diffuseConstant edgeMode filterUnits glyphRef gradientTransform gradientUnits kernelMatrix kernelUnitLength keyPoints keySplines keyTimes lengthAdjust limitingConeAngle markerHeight markerUnits markerWidth maskContentUnits maskUnits numOctaves pathLength patternContentUnits patternTransform patternUnits pointsAtX pointsAtY pointsAtZ preserveAlpha preserveAspectRatio primitiveUnits refX refY repeatCount repeatDur requiredExtensions requiredFeatures specularConstant specularExponent spreadMethod startOffset stdDeviation stitchTiles surfaceScale systemLanguage tableValues targetX targetY textLength viewBox viewTarget xChannelSelector yChannelSelector zoomAndPan'.split(' ').map((t) => [t.toLowerCase(), t]));
+const BREAKOUT = new Set(['b', 'big', 'blockquote', 'body', 'br', 'center', 'code', 'dd', 'div', 'dl', 'dt', 'em', 'embed', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'hr', 'i', 'img', 'li', 'listing', 'menu', 'meta', 'nobr', 'ol', 'p', 'pre', 'ruby', 's', 'small', 'span', 'strong', 'strike', 'sub', 'sup', 'table', 'tt', 'u', 'ul', 'var']);
+// Inside these foreign elements the content is HTML again.
+const HTML_POINT = (el) => (el.ns === 'svg' && ['foreignObject', 'desc', 'title'].includes(el.tag)) || (el.ns === 'math' && ['mi', 'mo', 'mn', 'ms', 'mtext', 'annotation-xml'].includes(el.tag));
+// Numeric references the browser maps (HTML's table for 0x80–0x9F); a surrogate, 0 or one past U+10FFFF is U+FFFD.
+const C1 = { 0x80: 0x20ac, 0x82: 0x201a, 0x83: 0x192, 0x84: 0x201e, 0x85: 0x2026, 0x86: 0x2020, 0x87: 0x2021, 0x88: 0x2c6, 0x89: 0x2030, 0x8a: 0x160, 0x8b: 0x2039, 0x8c: 0x152, 0x8e: 0x17d, 0x91: 0x2018, 0x92: 0x2019, 0x93: 0x201c, 0x94: 0x201d, 0x95: 0x2022, 0x96: 0x2013, 0x97: 0x2014, 0x98: 0x2dc, 0x99: 0x2122, 0x9a: 0x161, 0x9b: 0x203a, 0x9c: 0x153, 0x9e: 0x17e, 0x9f: 0x178 };
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 export const PHRASING = ['abbr', 'b', 'bdi', 'bdo', 'br', 'cite', 'code', 'data', 'dfn', 'em', 'i', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr'];
 const PHRASE = new Set(PHRASING);
 const INTERACTIVE_KINDS = ['action', 'form-control', 'control', 'option'];
 const INTERACTIVE_TAGS = new Set(['a', 'button', 'details', 'embed', 'iframe', 'input', 'label', 'select', 'textarea']);
 const NATIVE_CONTROLS = new Set(['input', 'select', 'textarea', 'button']);
-const GLOBAL = new Set(['id', 'class', 'style', 'title', 'lang', 'dir', 'hidden', 'tabindex', 'inert', 'autofocus', 'role']);
+// HTML's global attributes the kit's pages may write (text controls mirror inputmode, enterkeyhint, autocapitalize, autocorrect and spellcheck to their text part), and popovertarget, which the platform reads on a button.
+const GLOBAL = new Set(['id', 'class', 'style', 'title', 'lang', 'dir', 'hidden', 'tabindex', 'inert', 'accesskey', 'translate', 'draggable', 'popover', 'popovertarget', 'part', 'inputmode', 'enterkeyhint', 'autocapitalize', 'autocorrect', 'spellcheck', 'autofocus', 'role']);
+// On a form-associated element (kind form-control), the platform honours `form`.
+const FORM_GLOBAL = new Set(['form']);
+// Native interactive elements that may not hold interactive content (a label may hold its control; details holds anything).
+const NATIVE_HOLDERS = new Set(['a', 'button']);
 /** The rules a manifest may list by id. */
 export const RULES = ['icon-only-needs-name', 'needs-name', 'needs-text', 'field-needs-label', 'field-one-control', 'nests-small-controls', 'join-needs-joinable'];
 /** The errors every markup is checked for; a manifest's rule may not take one of these ids, a counter-example may break one. */
-export const BUILT_IN = ['parse', 'unknown-tag', 'unknown-attribute', 'enum-value', 'boolean-value', 'number-value', 'missing-prop', 'unknown-part', 'part-twice', 'accepts', 'count', 'within', 'context', 'native-control', 'created-part'];
-export const ADVICE = ['accepts', 'order', 'stray-part', 'layer-tag', 'experimental'];
+export const BUILT_IN = ['parse', 'unknown-tag', 'unknown-attribute', 'enum-value', 'boolean-value', 'number-value', 'missing-prop', 'unknown-part', 'part-twice', 'accepts', 'count', 'within', 'context', 'native-control', 'nested-interactive', 'created-part'];
+export const ADVICE = ['parse', 'accepts', 'order', 'stray-part', 'layer-tag', 'experimental'];
 /** A kit element may sit around a page's own native control when its kinds are these. */
 export const layoutOnly = (kinds) => kinds.some((k) => ['field', 'group', 'surface', 'page'].includes(k)) && !kinds.some((k) => ['control', 'form-control', 'part', 'option'].includes(k));
 
 /** Entities as the browser decodes them, for the forms the kit writes. */
 export const decode = (s) => s.replace(/&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, (m, n) => {
-  if (n[0] === '#') { const cp = n[1] === 'x' || n[1] === 'X' ? parseInt(n.slice(2), 16) : parseInt(n.slice(1), 10); return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : '�'; }
+  if (n[0] === '#') { const cp = n[1] === 'x' || n[1] === 'X' ? parseInt(n.slice(2), 16) : parseInt(n.slice(1), 10); return cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(C1[cp] ?? cp) : '�'; }
   return ENTITIES[n] ?? m;
 });
 
 export function parse(input) {
   const src = String(input).replace(/\r\n?/g, '\n');
-  const errors = [];
-  const root = { type: 'root', tag: null, attrs: [], children: [], parent: null };
+  const errors = [], notes = [];
+  const root = { type: 'root', tag: null, ns: 'html', attrs: [], children: [], parent: null };
   const stack = [root];
   const top = () => stack[stack.length - 1];
   const lineAt = (i) => src.slice(0, i).split('\n').length;
   const fail = (i, message, tag = null) => errors.push({ id: 'parse', tag, at: `line ${lineAt(i)}`, message });
+  const note = (i, message, tag = null) => notes.push({ id: 'parse', tag, at: `line ${lineAt(i)}`, message });
+  const html = (e, set) => e.ns === 'html' && set.has(e.tag);
+  const foreign = () => top().ns !== 'html' && !HTML_POINT(top());
+  const tableContext = () => html(top(), TABLE_CONTEXT);
+  // An end tag the browser ignored because a <p>, <li>, <dd> or <dt> was still open inside its element: harmless when nothing more lands inside, an error when something does.
+  const ignored = [];
+  const landed = (i) => { for (const g of ignored) if (!g.reported && stack.includes(g.el)) { g.reported = true; fail(i, `</${g.el.tag}> (line ${g.line}) was ignored: a <${g.blocker}> was open inside it, so the browser puts what follows inside the <${g.blocker}>; close the <${g.blocker}> first`, g.el.tag); } };
   const addText = (text, i) => {
     if (!text) return;
+    if (text.trim()) { landed(i); if (tableContext()) note(i, `text directly in <${top().tag}>: the browser moves it before the table; the validator does not model this`, top().tag); }
     const parent = top(), last = parent.children.at(-1);
     if (last?.type === 'text') last.text += text; else parent.children.push({ type: 'text', text, parent, line: lineAt(i) });
   };
+  const insert = (tag, attrs, i, ns = 'html') => { landed(i); const el = { type: 'element', ns, tag, attrs, children: [], parent: top(), line: lineAt(i) }; top().children.push(el); return el; };
+  // The index of the nearest open element that `match` takes, or -1 when a boundary of `scope` comes first.
+  const inScope = (match, scope) => {
+    for (let k = stack.length - 1; k > 0; k--) { const e = stack[k]; if (e.ns === 'html' && match(e)) return k; if (e.ns === 'html' ? scope.has(e.tag) : HTML_POINT(e)) return -1; }
+    return -1;
+  };
+  const last = (tag) => { for (let k = stack.length - 1; k > 0; k--) if (stack[k].ns === 'html' && stack[k].tag === tag) return k; return -1; };
+  // Close everything above k (k stays open): an element whose end tag may be left out goes without a word, any other is a `parse` error.
+  const popAbove = (k, i, say, silent = IMPLIED) => {
+    const bad = stack.slice(k + 1).filter((e) => !html(e, silent) && !e.endIgnored);
+    if (bad.length) fail(i, say(bad.map((e) => `<${e.tag}>`).join(', ')), bad.at(-1).tag);
+    stack.length = k + 1;
+  };
+  const close = (k, i, say, silent) => { popAbove(k, i, say, silent); stack.length = k; };
+  const TABLE_SILENT = new Set([...IMPLIED, ...TABLE_PARTS]);
   const closeP = (i, tag) => {
-    for (let k = stack.length - 1; k > 0; k--) {
-      const t = stack[k].tag;
-      if (t === 'p') { if (k !== stack.length - 1) fail(i, `<${tag}> closes the open <p>, and with it ${stack.slice(k + 1).map((e) => `<${e.tag}>`).join(', ')}`, tag); stack.length = k; return; }
-      if (SCOPE.has(t)) return;
+    const k = inScope((e) => e.tag === 'p', BUTTON_SCOPE);
+    if (k >= 0) close(k, i, (bad) => `<${tag}> closes the open <p>, and with it ${bad}`);
+  };
+  const endTag = (tag, at) => {
+    const notClosed = (bad) => `${bad} not closed before </${tag}>`;
+    if (top().ns !== 'html') {
+      for (let k = stack.length - 1; k > 0 && stack[k].ns !== 'html'; k--) if (stack[k].tag.toLowerCase() === tag) return close(k, at, notClosed, new Set());
     }
+    if (tag === 'br') { fail(at, '</br> is read as <br>', 'br'); if (stack.length > 1) insert('br', [], at); return; }
+    let k = null, silent = IMPLIED;
+    if (tag === 'p') {
+      k = inScope((e) => e.tag === 'p', BUTTON_SCOPE);
+      if (k < 0) { fail(at, '</p> with no open <p>: the browser adds an empty one', 'p'); if (stack.length > 1) insert('p', [], at); return; }
+    } else if (tag === 'li') k = inScope((e) => e.tag === 'li', LIST_SCOPE);
+    else if (tag === 'dd' || tag === 'dt') k = inScope((e) => e.tag === tag, SCOPE);
+    else if (HEADINGS.has(tag)) k = inScope((e) => HEADINGS.has(e.tag), SCOPE);
+    else if (BLOCK_END.has(tag) || tag === 'form') k = inScope((e) => e.tag === tag, SCOPE);
+    else if (tag === 'table' || TABLE_PARTS.has(tag)) { k = inScope((e) => e.tag === tag, TABLE_SCOPE); silent = TABLE_SILENT; }
+    if (k !== null) { if (k < 0) fail(at, `</${tag}> closes nothing`, tag); else close(k, at, notClosed, silent); return; }
+    // any other end tag: the nearest open element of that name, unless a special element (a <div>, a <p>…) comes first, which makes the browser ignore it
+    for (let j = stack.length - 1; j > 0; j--) {
+      const e = stack[j];
+      if (e.ns === 'html' && e.tag === tag) return close(j, at, notClosed);
+      if (html(e, SPECIAL)) {
+        const t = last(tag);
+        if (t < 0) break;
+        const inside = stack.slice(t + 1).filter((x) => !x.endIgnored);
+        if (inside.every((x) => html(x, IMPLIED))) { stack[t].endIgnored = true; ignored.push({ el: stack[t], blocker: inside.at(-1).tag, line: lineAt(at) }); }
+        else fail(at, `</${tag}> is ignored: ${inside.filter((x) => !html(x, IMPLIED)).map((x) => `<${x.tag}>`).join(', ')} is open inside it; close it first`, tag);
+        return;
+      }
+    }
+    fail(at, `</${tag}> closes nothing`, tag);
   };
   let i = 0;
   while (i < src.length) {
     const lt = src.indexOf('<', i);
     if (lt < 0) { addText(decode(src.slice(i)), i); break; }
     const next = src[lt + 1] ?? '';
-    if (!/[a-zA-Z/!]/.test(next)) { addText(decode(src.slice(i, lt + 1)), i); i = lt + 1; continue; }
+    if (!/[a-zA-Z/!?]/.test(next)) { addText(decode(src.slice(i, lt + 1)), i); i = lt + 1; continue; }
     if (lt > i) addText(decode(src.slice(i, lt)), i);
     i = lt;
     if (src.startsWith('<!--', i)) {
@@ -86,33 +171,30 @@ export function parse(input) {
       i = end < 0 ? src.length : end + 3;
       continue;
     }
-    if (next === '!') {
+    if (foreign() && src.startsWith('<![CDATA[', i)) {
+      const end = src.indexOf(']]>', i + 9);
+      addText(src.slice(i + 9, end < 0 ? src.length : end), i);
+      i = end < 0 ? src.length : end + 3;
+      continue;
+    }
+    if (next === '!' || next === '?') {
       const end = src.indexOf('>', i);
-      const body = src.slice(i + 2, end < 0 ? src.length : end);
-      if (!/^doctype\b/i.test(body)) { fail(i, `<!${body}> is not a comment or a doctype`); top().children.push({ type: 'comment', text: body, parent: top(), line: lineAt(i) }); }
+      const body = src.slice(i + (next === '!' ? 2 : 1), end < 0 ? src.length : end);
+      if (next === '?' || !/^doctype\b/i.test(body)) { fail(i, `<${next === '!' ? '!' : ''}${body}> is not a comment or a doctype`); top().children.push({ type: 'comment', text: body, parent: top(), line: lineAt(i) }); }
       i = end < 0 ? src.length : end + 1;
       continue;
     }
     if (next === '/') {
       const m = /^<\/([a-zA-Z][^\s/>]*)[^>]*>/.exec(src.slice(i));
       if (!m) { fail(i, 'an end tag with no name'); const end = src.indexOf('>', i); i = end < 0 ? src.length : end + 1; continue; }
-      const tag = m[1].toLowerCase();
       i += m[0].length;
-      let k = stack.length - 1;
-      while (k > 0 && stack[k].tag !== tag) k--;
-      if (k === 0) {
-        if (tag === 'p') { fail(i - m[0].length, '</p> with no open <p>: the browser adds an empty one', 'p'); top().children.push({ type: 'element', tag: 'p', attrs: [], children: [], parent: top(), line: lineAt(i) }); }
-        else fail(i - m[0].length, `</${tag}> closes nothing`, tag);
-        continue;
-      }
-      if (k !== stack.length - 1) fail(i - m[0].length, `${stack.slice(k + 1).map((e) => `<${e.tag}>`).join(', ')} not closed before </${tag}>`, stack.at(-1).tag);
-      stack.length = k;
+      endTag(m[1].toLowerCase(), i - m[0].length);
       continue;
     }
     // a start tag
     const start = i;
     const nameMatch = /^<([a-zA-Z][^\s/>]*)/.exec(src.slice(i));
-    const tag = nameMatch[1].toLowerCase();
+    let tag = nameMatch[1].toLowerCase();
     i += nameMatch[0].length;
     const attrs = [];
     let selfClosed = false, ended = false;
@@ -146,10 +228,52 @@ export function parse(input) {
       else attrs.push({ name, value: decode(value) });
     }
     if (!ended) { fail(start, `<${tag} is not closed by >`, tag); break; }
-    if (NOT_MODELLED.has(tag)) fail(start, `<${tag}>: the validator does not model table markup; the browser may reorder it`, tag);
+    // foreign content: an HTML tag of BREAKOUT ends the svg or math; any other tag is an element of its namespace, with the browser's case, and may close itself
+    if (foreign() && (BREAKOUT.has(tag) || (tag === 'font' && attrs.some((a) => ['color', 'face', 'size'].includes(a.name))))) {
+      fail(start, `<${tag}> inside <${top().tag}>: the browser ends the ${top().ns} there`, tag);
+      while (stack.length > 1 && top().ns !== 'html' && !HTML_POINT(top())) stack.pop();
+    }
+    if (foreign() || tag === 'svg' || tag === 'math') {
+      if (tableContext()) note(start, `<${tag}> directly in <${top().tag}>: the browser moves it before the table; the validator does not model this`, tag);
+      const ns = foreign() ? top().ns : tag;
+      const el = insert(ns === 'svg' ? SVG_TAGS.get(tag) ?? tag : tag, attrs.map((a) => ({ name: ns === 'svg' ? SVG_ATTRS.get(a.name) ?? a.name : ns === 'math' && a.name === 'definitionurl' ? 'definitionURL' : a.name, value: a.value })), start, ns);
+      if (!selfClosed) stack.push(el);
+      continue;
+    }
+    if (tag === 'image') { fail(start, '<image> is read as <img>', tag); tag = 'img'; }
+    // tables: the browser adds the tbody and tr a row or a cell needs, and closes an open cell, row or section
+    const t = inScope((e) => e.tag === 'table', TABLE_SCOPE);
+    if (TABLE_PARTS.has(tag) || tag === 'col') {
+      if (t < 0) note(start, `<${tag}> outside a <table>: the browser drops the tag; the validator does not model this`, tag);
+      else {
+        const near = (set) => { for (let k = stack.length - 1; k > t; k--) if (html(stack[k], set)) return k; return -1; };
+        const say = (bad) => `${bad} not closed before <${tag}>`;
+        const synth = (name) => { const el = insert(name, [], start); stack.push(el); };
+        const toSection = () => { const s = near(SECTIONS); if (s >= 0) popAbove(s, start, say, TABLE_SILENT); else { popAbove(t, start, say, TABLE_SILENT); synth('tbody'); } };
+        if (tag === 'tr') toSection();
+        else if (tag === 'td' || tag === 'th') { const r = near(new Set(['tr'])); if (r >= 0) popAbove(r, start, say, TABLE_SILENT); else { toSection(); synth('tr'); } }
+        else if (tag === 'col') { const c = near(new Set(['colgroup'])); if (c >= 0) popAbove(c, start, say, TABLE_SILENT); else { popAbove(t, start, say, TABLE_SILENT); synth('colgroup'); } }
+        else popAbove(t, start, say, TABLE_SILENT);
+      }
+    } else if (tableContext() && !['script', 'style', 'template', 'form', 'input'].includes(tag)) note(start, `<${tag}> directly in <${top().tag}>: the browser moves it before the table; the validator does not model this`, tag);
+    if (tag === 'li' || tag === 'dd' || tag === 'dt') {
+      const same = tag === 'li' ? ['li'] : ['dd', 'dt'];
+      for (let k = stack.length - 1; k > 0; k--) {
+        const e = stack[k];
+        if (e.ns === 'html' && same.includes(e.tag)) { close(k, start, (bad) => `${bad} not closed before <${tag}>`); break; }
+        if (html(e, SPECIAL) && !['address', 'div', 'p'].includes(e.tag)) break;
+      }
+    }
     if (CLOSES_P.has(tag)) closeP(start, tag);
-    const el = { type: 'element', tag, attrs, children: [], parent: top(), line: lineAt(start) };
-    top().children.push(el);
+    if (HEADINGS.has(tag) && html(top(), HEADINGS)) { fail(start, `<${tag}> inside <${top().tag}>: the browser closes the <${top().tag}>`, tag); stack.pop(); }
+    if (tag === 'button') { const k = inScope((e) => e.tag === 'button', SCOPE); if (k >= 0) { fail(start, '<button> inside <button>: the browser closes the first', tag); stack.length = k; } }
+    if (tag === 'a') { const k = last('a'); if (k >= 0) { fail(start, '<a> inside <a>: the browser closes the first', tag); stack.length = k; } }
+    if ((tag === 'option' || tag === 'optgroup') && html(top(), new Set(['option']))) stack.pop();
+    if (tag === 'optgroup' && html(top(), new Set(['optgroup']))) stack.pop();
+    if (tag === 'form' && last('form') >= 0) { fail(start, '<form> inside <form>: the browser drops the inner one', tag); continue; }
+    if (tag === 'html' || tag === 'head' || tag === 'body') note(start, `<${tag}>: the validator reads a fragment, where the browser drops this tag; it does not model this`, tag);
+    if (tag === 'template' || tag === 'noscript') note(start, `<${tag}>: the validator reads its content as children; the browser ${tag === 'template' ? 'keeps it apart' : 'may read it as text'}, so the validator does not model this`, tag);
+    const el = insert(tag, attrs, start);
     if (VOID.has(tag)) continue;
     if (selfClosed) fail(start, `<${tag}/>: a ${tag.includes('-') ? 'custom ' : ''}element cannot close itself; write <${tag}></${tag}>`, tag);
     if (RAW.has(tag) || RCDATA.has(tag)) {
@@ -165,8 +289,10 @@ export function parse(input) {
     stack.push(el);
     if (tag === 'pre' && src[i] === '\n') i++;
   }
-  for (const el of stack.slice(1).reverse()) fail(src.length, `<${el.tag}> (line ${el.line}) is not closed`, el.tag);
-  return { nodes: root.children, errors, root };
+  for (const g of ignored) if (!g.reported) note(src.length, `</${g.el.tag}> (line ${g.line}) is ignored by the browser while the <${g.blocker}> inside it is open. Nothing follows, so the tree is the same; still, close the <${g.blocker}> before it`, g.el.tag);
+  const EOF_OK = new Set([...IMPLIED, 'tbody', 'thead', 'tfoot', 'tr', 'td', 'th']);
+  for (const el of stack.slice(1).reverse()) if (!html(el, EOF_OK) && !el.endIgnored) fail(src.length, `<${el.tag}> (line ${el.line}) is not closed`, el.tag);
+  return { nodes: root.children, errors, notes, root };
 }
 
 /** A parse as plain data, for the parity line: an element is [tag, [[name, value]…], children], a text node its text, a comment { comment }. */
@@ -180,8 +306,8 @@ const elementsOf = (node) => node.children.filter((n) => n.type === 'element');
 function* walk(node) { for (const n of node.children) if (n.type === 'element') { yield n; yield* walk(n); } }
 
 export function validate(markup, catalog, { fragment = false, upgraded = false } = {}) {
-  const { errors: parseErrors, root } = parse(markup);
-  const errors = [...parseErrors], advice = [];
+  const { errors: parseErrors, notes, root } = parse(markup);
+  const errors = [...parseErrors], advice = [...notes];
   const byTag = new Map(catalog.components.map((c) => [c.tag, c]));
   const kindSet = new Set(catalog.kinds);
   const kit = (n) => (n?.type === 'element' ? byTag.get(n.tag) ?? null : null);
@@ -202,6 +328,13 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     if (n.type !== 'element') return false;
     if (kindSet.has(token)) return kindsOf(n).includes(token);
     return !n.tag.includes('-') && n.tag === token;
+  };
+  // What n holds as if they were its children: each kit element and each native interactive element in its unmarked content, reached through elements that are neither (a <span>, a <div>).
+  const reached = (n, marked = false) => {
+    const out = [];
+    const go = (node, first) => { for (const x of elementsOf(node)) { if (created(x) || (first && !marked && has(x, 'data-part'))) continue; if (kit(x) || interactive(x)) out.push(x); else go(x, false); } };
+    go(n, true);
+    return out;
   };
   const named = (n) => !!(attr(n, 'aria-label')?.trim() || attr(n, 'aria-labelledby')?.trim());
   // A field's control: the first native input (not hidden), select or textarea, or the first form-associated element that is not an action, outside any field nested in it.
@@ -225,7 +358,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
   const rules = {
     'icon-only-needs-name': (n, c) => {
       const unmarked = n.children.filter((x) => !blank(x) && !(x.type === 'element' && has(x, 'data-part')));
-      if (unmarked.some((x) => kit(x)?.kinds.includes('icon')) && !unmarked.map(textOf).join('').trim() && !named(n)) mark('icon-only-needs-name', n, `${n.tag} holds an icon and no text: give it aria-label`);
+      if (reached(n).some((x) => kit(x)?.kinds.includes('icon')) && !unmarked.map(textOf).join('').trim() && !named(n)) mark('icon-only-needs-name', n, `${n.tag} holds an icon and no text: give it aria-label`);
     },
     'needs-name': (n) => {
       if (named(n) || (attr(n, 'id') && labelled.has(attr(n, 'id')))) return;
@@ -235,14 +368,16 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       }
       if (!fragment) mark('needs-name', n, `${n.tag} has no name: put it in a ui-field with a label, or give it aria-label or aria-labelledby (a placeholder or a title is not a name)`);
     },
-    'needs-text': (n) => { if (!textOf(n).trim()) mark('needs-text', n, `${n.tag} has no text: write its text inside it`); },
+    // An option (kind option: ui-option, ui-radio) is named by its text alone; any other tag with this rule (a checkbox, a switch) also by aria-label on the element, as their manifests say.
+    'needs-text': (n) => { if (!textOf(n).trim() && (kindsOf(n).includes('option') || !attr(n, 'aria-label')?.trim())) mark('needs-text', n, `${n.tag} has no text: write its text inside it${kindsOf(n).includes('option') ? '' : ', or give it aria-label'}`); },
     'field-needs-label': (n) => {
       const part = elementsOf(n).find((x) => attr(x, 'data-part') === 'label');
-      if (!attr(n, 'label')?.trim() && !(part && textOf(part).trim())) mark('field-needs-label', n, `${n.tag} has no label: set label (with layout="hidden" to hide it), never a placeholder in its place`);
+      if (controlsIn(n).length && !attr(n, 'label')?.trim() && !(part && textOf(part).trim())) mark('field-needs-label', n, `${n.tag} has no label: set label (with layout="hidden" to hide it), never a placeholder in its place`);
     },
     'field-one-control': (n) => { const cs = controlsIn(n); if (cs.length > 1) mark('field-one-control', n, `${n.tag} holds ${cs.length} controls (${cs.map((x) => x.tag).join(', ')}): a field names one; give each its own field`); },
     'nests-small-controls': (n) => {
-      for (const x of elementsOf(n)) {
+      for (const x of reached(n)) {
+        if (!interactive(x)) continue;
         const size = kit(x)?.props.find((p) => p.name === 'size' && p.type === 'enum' && p.values?.includes('sm'));
         if (size && attr(x, size.attribute || 'size') !== 'sm') mark('nests-small-controls', x, `${x.tag} inside ${n.tag} must be small: set size="sm"`, n.tag);
       }
@@ -273,7 +408,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     for (const a of n.attrs) {
       const p = c.props.find((p) => p.attribute !== false && (p.attribute || kebab(p.name)) === a.name);
       if (!p) {
-        if (!(GLOBAL.has(a.name) || a.name.startsWith('aria-') || a.name.startsWith('data-'))) err('unknown-attribute', n, a.name.startsWith('on') ? `${a.name}: an event handler attribute; add a listener in script` : `${a.name} is not a prop of ${n.tag} and not a global attribute`);
+        if (!(GLOBAL.has(a.name) || (FORM_GLOBAL.has(a.name) && c.kinds.includes('form-control')) || a.name.startsWith('aria-') || a.name.startsWith('data-'))) err('unknown-attribute', n, a.name.startsWith('on') ? `${a.name}: an event handler attribute; add a listener in script` : `${a.name} is not a prop of ${n.tag} and not a global attribute`);
         continue;
       }
       if (p.type === 'enum' && !p.values.includes(a.value)) err('enum-value', n, `${a.name}="${a.value}" is not one of ${p.values.join(', ')}`);
@@ -306,8 +441,15 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
         for (const x of pool) {
           if (x.type === 'element' && x.tag.startsWith('ui-') && !kit(x)) continue;
           if (x.type === 'element' && created(x)) continue;
-          if (ch.accepts.some((t) => matches(x, t))) { hit.push(x); continue; }
           const where = ch.part === '' ? n.tag : `${n.tag}'s ${ch.part}`;
+          // In an interactive kit element, a wrapper that is neither a kit element nor interactive (a <span>) hides nothing: what it holds is judged as the part's own content.
+          if (x.type === 'element' && !kit(x) && !interactive(x) && interactive(n)) {
+            for (const d of reached(x, true)) {
+              if (!interactive(d) || NATIVE_CONTROLS.has(d.tag) || ch.accepts.some((t) => matches(d, t))) continue;
+              mark('accepts', d, `<${d.tag}> inside <${x.tag}> in ${where}, which accepts ${ch.accepts.length ? ch.accepts.join(', ') : 'nothing'}: a wrapper does not change what nests`, n.tag);
+            }
+          }
+          if (ch.accepts.some((t) => matches(x, t))) { hit.push(x); continue; }
           const what = x.type === 'text' ? `the text "${x.text.trim().slice(0, 20)}"` : `<${x.tag}>`;
           const said = `${what} in ${where}, which accepts ${ch.accepts.length ? ch.accepts.join(', ') : 'nothing'}`;
           if (interactive(x)) mark('accepts', x, said, n.tag); else advice.push({ id: 'accepts', tag: n.tag, at: x.type === 'text' ? `line ${x.line}` : at(x), message: said });
@@ -331,9 +473,14 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     }
     for (const r of c.rules ?? []) rules[r.id]?.(n, c);
   }
+  // interactive content in a native <a> or <button>, at any depth through elements that are not kit elements
+  for (const n of elements) {
+    if (kit(n) || !NATIVE_HOLDERS.has(n.tag) || created(n)) continue;
+    for (const d of reached(n, true)) if (interactive(d)) mark('nested-interactive', d, `<${d.tag}> inside a native <${n.tag}>: interactive content does not nest; ${n.tag === 'a' ? 'put the link beside it' : 'make it one control'}`);
+  }
   // native controls: a page's own sits only in layout-only kit elements
   for (const n of elements) {
-    if (!NATIVE_CONTROLS.has(n.tag) || flaggedWith(n, 'accepts')) continue;
+    if (!NATIVE_CONTROLS.has(n.tag) || flaggedWith(n, 'accepts') || flaggedWith(n, 'nested-interactive')) continue;
     const parent = kit(n.parent);
     if (created(n) && parent?.children.some((ch) => ch.part === attr(n, 'data-part') && ch.by === 'element')) continue;
     const holder = [...ancestors(n)].find((a) => kit(a) && !layoutOnly(kindsOf(a)));

@@ -104,7 +104,8 @@
         {
           "name": "name",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone."
         },
         {
           "name": "size",
@@ -114,7 +115,8 @@
             "md",
             "lg"
           ],
-          "default": "md"
+          "default": "md",
+          "note": "The glyph: F, between F and S, or S. The box is always S."
         }
       ],
       "children": [
@@ -176,25 +178,29 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id"
+          "role": "id",
+          "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "id"
+          "role": "id",
+          "note": "Submitted with the name when this button submits the form."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state"
+          "role": "state",
+          "note": "The property stays false when a fieldset above is disabled: read isDisabled, which is true in both cases."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state"
+          "role": "state",
+          "note": "No effect on a button: it holds no value."
         },
         {
           "name": "variant",
@@ -226,7 +232,8 @@
             "reset": "Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names."
           },
           "default": "button",
-          "role": "config"
+          "role": "config",
+          "note": "What activation does to the form."
         },
         {
           "name": "size",
@@ -240,7 +247,8 @@
             "sm": "Inside another control or a dense toolbar: a nested control, one slot tall."
           },
           "default": "md",
-          "role": "config"
+          "role": "config",
+          "note": "sm is a nested control, one slot tall, for the inside of an input."
         }
       ],
       "children": [
@@ -337,7 +345,8 @@
             "inline",
             "hidden"
           ],
-          "default": "auto"
+          "default": "auto",
+          "note": "Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked."
         }
       ],
       "children": [
@@ -396,7 +405,8 @@
         {
           "name": "heading",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The title. Without one there is no rule, and the group has no name."
         },
         {
           "name": "layout",
@@ -406,7 +416,8 @@
             "inline",
             "hidden"
           ],
-          "default": "stacked"
+          "default": "stacked",
+          "note": "Where its fields put their labels: above, beside, or out of sight. A field's own layout wins."
         }
       ],
       "children": [
@@ -458,12 +469,14 @@
         {
           "name": "name",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
@@ -474,33 +487,39 @@
           "name": "value",
           "attribute": false,
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "A property only: it is never written to the DOM. Writing it fires no event."
         },
         {
           "name": "defaultValue",
           "attribute": "value",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The value attribute: what the box shows until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Not editable, still focusable and still submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "Shown, muted, while the value is empty."
         },
         {
           "name": "maxlength",
           "type": "number",
-          "default": "Infinity"
+          "default": "Infinity",
+          "note": "Typing and paste stop at it."
         },
         {
           "name": "minlength",
           "type": "number",
-          "default": 0
+          "default": 0,
+          "note": "Too short only after the user has edited the value."
         },
         {
           "name": "type",
@@ -512,12 +531,14 @@
             "tel",
             "search"
           ],
-          "default": "text"
+          "default": "text",
+          "note": "Sets the keyboard hint and spell checking; email and url also check the value."
         },
         {
           "name": "pattern",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "A regular expression the whole value must match."
         }
       ],
       "children": [
@@ -600,34 +621,40 @@
         {
           "name": "name",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "An empty value is valueMissing."
         },
         {
           "name": "value",
           "attribute": false,
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "A property only, never written to the DOM: the value of the one chosen option, or '' when none is chosen; with no options yet, what was written, else the value attribute. Which option is chosen changes only at the moments below, from the time the choice is made: when the select first has options (while the document is still being parsed the choice is not made until parsing is done, and `settled` waits for that, and until then the value is read live against the options so far, so a script that adds, prepends or disables an option meanwhile changes it: the first one with the value attribute's value, else none with a placeholder, else the first enabled one), by a pick, by a write (the first option with that value, else none with a placeholder, else the first enabled one), by a form reset or a change of the value attribute's text (that takes effect at once, so a write or pick after it in the same task wins; the choice is then made as for the first options: for a reset at once, against the list as it is; for the attribute, settled when `settled` resolves (the select's observer has delivered by then), so list changes made synchronously after the attribute change are seen together with it and a change after an await is not, and at once, against the list as it is, for a select that is out of the document after having been connected (one never connected reads live until it first has options); setting the attribute to the text it already has is no change), and when the chosen option leaves the list or its own value changes (none with a placeholder, else the first enabled one then, never a disabled one). Writing it fires no event."
         },
         {
           "name": "defaultValue",
           "attribute": "value",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The value attribute: the value of the option that has it when the select first has options, and again at a form reset or when the attribute changes. When no option has it, the placeholder or the first enabled option is chosen instead, and an option that has it after the choice is made (during parsing, after it ends) does not take the value over."
         },
         {
           "name": "placeholder",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "Shown, muted, while no option is chosen. With it, the value starts empty instead of the first option's."
         }
       ],
       "children": [
@@ -722,12 +749,14 @@
         {
           "name": "value",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value=\"\" for an empty value."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Cannot be picked or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen and then disabled stays chosen."
         }
       ],
       "children": [
@@ -793,12 +822,14 @@
         {
           "name": "name",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
@@ -809,33 +840,39 @@
           "name": "value",
           "attribute": false,
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The number as text. A property only: it is never written to the DOM. Writing it fires no event."
         },
         {
           "name": "defaultValue",
           "attribute": "value",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The value attribute: what the box shows until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Not editable and not stepped, still focusable and still submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "Shown, muted, while the value is empty."
         },
         {
           "name": "maxlength",
           "type": "number",
-          "default": "Infinity"
+          "default": "Infinity",
+          "note": "Typing and paste stop at it."
         },
         {
           "name": "minlength",
           "type": "number",
-          "default": 0
+          "default": 0,
+          "note": "Too short only after the user has edited the value."
         },
         {
           "name": "min",
@@ -855,7 +892,8 @@
         {
           "name": "unit",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "Shown before the number, hidden from assistive technology: say it in the name."
         }
       ],
       "children": [
@@ -951,12 +989,14 @@
         {
           "name": "name",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
@@ -967,43 +1007,51 @@
           "name": "value",
           "attribute": false,
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The text, each line break one \"\\n\". A property only: it is never written to the DOM. Writing it fires no event."
         },
         {
           "name": "defaultValue",
           "attribute": "value",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The value attribute: what the box shows until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Not editable, still focusable and still submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "Shown, muted, while the value is empty."
         },
         {
           "name": "maxlength",
           "type": "number",
-          "default": "Infinity"
+          "default": "Infinity",
+          "note": "Typing and paste stop at it. A line break counts as one."
         },
         {
           "name": "minlength",
           "type": "number",
-          "default": 0
+          "default": 0,
+          "note": "Too short only after the user has edited the value."
         },
         {
           "name": "mono",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Monospace, at the label size."
         },
         {
           "name": "rows",
           "type": "number",
-          "default": 2
+          "default": 2,
+          "note": "The box is at least this many lines tall (and at least two controls). The script writes it to the CSS as --rows."
         }
       ],
       "children": [
@@ -1081,29 +1129,34 @@
         {
           "name": "name",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "No effect: a slider always has a value."
         },
         {
           "name": "value",
           "attribute": false,
           "type": "string",
-          "default": "50"
+          "default": "50",
+          "note": "A property only, never written to the DOM: the written value snapped to a step from min and held inside min and max (a value between two steps rounds up). Written text that is not a plain decimal number (spaces, hex, words) reads as the middle, not as the value attribute. Writing '' is writing nothing: it reads as the value attribute. An absent value attribute, or one that is not a plain decimal number, reads as the middle. Writing it fires no event."
         },
         {
           "name": "defaultValue",
           "attribute": "value",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The value attribute: what the slider shows until value is written, and what a form reset returns to."
         },
         {
           "name": "min",
@@ -1197,17 +1250,20 @@
         {
           "name": "name",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
-          "default": "on"
+          "default": "on",
+          "note": "Submitted with the name while checked."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
@@ -1297,17 +1353,20 @@
         {
           "name": "name",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
-          "default": "on"
+          "default": "on",
+          "note": "Submitted with the name while on."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
@@ -1396,17 +1455,20 @@
         {
           "name": "name",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
-          "default": ""
+          "default": "",
+          "note": "The value. A string, as in a native control."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
