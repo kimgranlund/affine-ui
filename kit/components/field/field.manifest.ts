@@ -19,7 +19,7 @@ export default defineComponent({
     { name: "label", type: "string", default: "", note: "The label text. Without it and without a label part the field has no name for its control.", role: "content" },
     { name: "help", type: "string", default: "", note: "The help text under the control. While the control is invalid and the person has been told, its message is shown in its place.", role: "content" },
     { name: "layout", type: "enum", default: "auto", values: ["auto", "stacked", "inline", "hidden"], note: "Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked.", role: "config", valueNotes: {
-      auto: "A field inside a ui-field-group that sets the layout for all its fields; alone it is stacked.",
+      auto: "The default: the field takes the layout of the ui-field-group around it, else stacked. Leaving the attribute out does the same.",
       stacked: "A label above its control: the usual form, and the one for a long label or a narrow space.",
       inline: "A label beside its control, in a column shared by every field, so the controls line up: a settings form of short labels.",
       hidden: "A short, familiar form where a placeholder or an icon says what goes in: the label is clipped out of sight and still names the control.",
@@ -27,11 +27,11 @@ export default defineComponent({
   ],
   children: [
     { part: "label", by: "element", what: "A label element with the label text, before the control. An author may write their own instead.", accepts: ["text"] },
-    { part: "", by: "author", what: "One form control. Or, with no label, a row of actions: in the inline layout it lines up with the controls.", accepts: ["form-control", "input", "select", "textarea", "action"], count: "many" },
+    { part: "", by: "author", what: "One form control. Or, with no label, a row of actions: in the inline layout it lines up with the controls.", accepts: ["form-control", "input", "select", "textarea", "action", "group"], count: "many" },
     { part: "help", by: "element", what: "The help text, after the control, aria-live. An author may write their own instead.", accepts: ["text"] },
   ],
   effects: [
-    { on: "form-control", does: "Names the control with its label and describes it with its help; while the control is invalid and the person has been told, shows its validation message in place of the help." },
+    { on: "form-control", does: "Names the control with its label and describes it with its help; while the control is invalid and the person has been told, shows its validation message in place of the help" },
   ],
   events: [],
   states: [
@@ -66,7 +66,7 @@ export default defineComponent({
   ],
   counterExamples: [
     { title: "A control with no label", markup: "<ui-field><ui-input name=\"email\"></ui-input></ui-field>", breaks: "field-needs-label", fix: "<ui-field label=\"Work email\"><ui-input name=\"email\"></ui-input></ui-field>" },
-    { title: "Two controls in one field", markup: "<ui-field label=\"Name\"><ui-input name=\"first\"></ui-input><ui-input name=\"last\"></ui-input></ui-field>", breaks: "field-one-control", fix: "<ui-field label=\"First name\"><ui-input name=\"first\"></ui-input></ui-field><ui-field label=\"Last name\"><ui-input name=\"last\"></ui-input></ui-field>" },
+    { title: "Two controls in one field", markup: "<ui-field label=\"Name\"><ui-input name=\"first\"></ui-input><ui-input name=\"last\" aria-label=\"Last name\"></ui-input></ui-field>", breaks: "field-one-control", fix: "<ui-field label=\"First name\"><ui-input name=\"first\"></ui-input></ui-field><ui-field label=\"Last name\"><ui-input name=\"last\"></ui-input></ui-field>" },
   ],
   behaviour: [
     "The control is the first native input (not hidden), select or textarea inside, or the first form-associated element that is not a ui-button, outside any field nested in it.",

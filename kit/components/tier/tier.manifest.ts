@@ -14,7 +14,7 @@ export default defineComponent({
   status: "stable",
   props: [
     { name: "tier", type: "enum", default: "product", values: ["product", "content", "brand"], role: "config", valueNotes: {
-      product: "An app screen of controls and forms: the base text size and space.",
+      product: "An app screen of controls and forms: the base space, and no change to the text size. Inside another tier it resets the space but not the text size; text steps add up when tiers nest.",
       content: "A page to read: text a little larger, and one and a half times the space around content.",
       brand: "A page that presents the product: text larger still, and twice the space around content.",
     } },
@@ -23,7 +23,7 @@ export default defineComponent({
     { part: "", by: "author", what: "The page, or a part of it.", count: "many" },
   ],
   effects: [
-    { on: "*", does: "Sets the text size and the space for what is inside it." },
+    { on: "*", does: "Sets the text size and the space for what is inside it" },
   ],
   events: [
   ],

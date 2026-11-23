@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.30.0",
+  "version": "0.31.0",
   "kinds": [
     "form-control",
     "action",
@@ -380,7 +380,7 @@
             "hidden"
           ],
           "valueNotes": {
-            "auto": "A field inside a ui-field-group that sets the layout for all its fields; alone it is stacked.",
+            "auto": "The default: the field takes the layout of the ui-field-group around it, else stacked. Leaving the attribute out does the same.",
             "stacked": "A label above its control: the usual form, and the one for a long label or a narrow space.",
             "inline": "A label beside its control, in a column shared by every field, so the controls line up: a settings form of short labels.",
             "hidden": "A short, familiar form where a placeholder or an icon says what goes in: the label is clipped out of sight and still names the control."
@@ -408,7 +408,8 @@
             "input",
             "select",
             "textarea",
-            "action"
+            "action",
+            "group"
           ],
           "count": "many"
         },
@@ -424,7 +425,7 @@
       "effects": [
         {
           "on": "form-control",
-          "does": "Names the control with its label and describes it with its help; while the control is invalid and the person has been told, shows its validation message in place of the help."
+          "does": "Names the control with its label and describes it with its help; while the control is invalid and the person has been told, shows its validation message in place of the help"
         }
       ],
       "events": [],
@@ -533,7 +534,7 @@
       "effects": [
         {
           "on": "field",
-          "does": "Sets the label layout of each ui-field inside that has no layout of its own, by the layout attribute through field.css."
+          "does": "Sets the label layout of each ui-field inside that has no layout attribute, through field.css. An inline or hidden group reaches the fields of a group nested in it too: the inner group's stacked does not undo it"
         }
       ],
       "events": [],
@@ -564,7 +565,16 @@
         "control"
       ],
       "base": "UITextElement",
+      "status": "stable",
       "summary": "A single-line text control and its box: icons, affixes and nested controls sit inside it, around a text part the element creates.",
+      "use": "A single line of text the person types: a name, an email address, a URL, a search, or an identifier made of digits (a code, a phone number, a card number).",
+      "avoid": [
+        {
+          "when": "A quantity that can be stepped up and down",
+          "instead": "ui-number",
+          "why": "It has no step, min or max: the arrow keys do not change its value and it does not check that the text is a number."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/text/text.css",
@@ -577,24 +587,28 @@
           "name": "name",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state"
         },
         {
           "name": "value",
           "attribute": false,
           "type": "string",
           "default": "",
+          "role": "state",
           "note": "A property only: it is never written to the DOM. Writing it fires no event."
         },
         {
@@ -602,30 +616,35 @@
           "attribute": "value",
           "type": "string",
           "default": "",
+          "role": "config",
           "note": "The value attribute: what the box shows until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Not editable, still focusable and still submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
+          "role": "content",
           "note": "Shown, muted, while the value is empty."
         },
         {
           "name": "maxlength",
           "type": "number",
           "default": "Infinity",
+          "role": "config",
           "note": "Typing and paste stop at it."
         },
         {
           "name": "minlength",
           "type": "number",
           "default": 0,
+          "role": "config",
           "note": "Too short only after the user has edited the value."
         },
         {
@@ -638,13 +657,22 @@
             "tel",
             "search"
           ],
+          "valueNotes": {
+            "text": "Free text that is not one of the others: a name, a title, a city.",
+            "email": "An email address: the value must be a valid address, and the keyboard hint is for email.",
+            "url": "A web address: the value must be a valid URL, and the keyboard hint is for a URL.",
+            "tel": "A phone number: the keyboard hint is a telephone pad; the value is not checked.",
+            "search": "A search query: the keyboard hint is for search; the value is not checked."
+          },
           "default": "text",
+          "role": "config",
           "note": "Sets the keyboard hint and spell checking; email and url also check the value."
         },
         {
           "name": "pattern",
           "type": "string",
           "default": "",
+          "role": "config",
           "note": "A regular expression the whole value must match."
         }
       ],
@@ -652,14 +680,23 @@
         {
           "part": "",
           "by": "author",
-          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\" or a ui-switch."
+          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\" or a ui-switch.",
+          "accepts": [
+            "icon",
+            "text",
+            "action",
+            "form-control"
+          ],
+          "count": "many"
         },
         {
           "part": "text",
           "by": "element",
-          "what": "The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute. Created at the end; write <span data-part=\"text\"></span> where it belongs to put children after it."
+          "what": "The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute. Created at the end; write <span data-part=\"text\"></span> where it belongs to put children after it.",
+          "accepts": []
         }
       ],
+      "effects": [],
       "events": [
         {
           "name": "input",
@@ -671,7 +708,9 @@
         },
         {
           "name": "beforechange",
-          "when": "Before each new value from a gesture or an action, after `beforeinput`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value."
+          "when": "Before each new value from a gesture or an action, after `beforeinput`, before the `input` or `change` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
         },
         {
           "name": "beforeinput",
@@ -680,16 +719,24 @@
       ],
       "states": [
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Takes no input and is dimmed; its element children other than the text part are inert.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
         },
         {
-          "name": "invalid"
+          "name": "invalid",
+          "means": "The value breaks a constraint of the control (required, length, type, pattern, range).",
+          "reach": "set by the element from its value, not by the page"
         },
         {
-          "name": "user-invalid"
+          "name": "user-invalid",
+          "means": "Invalid and the person has been told (after a commit that followed an edit, or a failed submit): its border takes the bad colour.",
+          "reach": "set by the element, not by the page"
         },
         {
-          "name": "empty"
+          "name": "empty",
+          "means": "The value is empty: the placeholder shows.",
+          "reach": "set by the element from its value, not by the page"
         }
       ],
       "a11y": {
@@ -699,16 +746,32 @@
           "Enter submits the form, as in any native input"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A text control needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element."
+        },
+        {
+          "id": "nests-small-controls",
+          "text": "A ui-button or ui-switch written inside an input is small: set size=\"sm\"."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-input name=\"email\" type=\"email\" placeholder=\"Work email\" required><ui-icon name=\"envelope-simple\"></ui-icon></ui-input>"
+        },
+        {
+          "title": "An input with an icon, named by aria-label",
+          "markup": "<ui-input name=\"q\" type=\"search\" aria-label=\"Search\"><ui-icon name=\"magnifying-glass\"></ui-icon></ui-input>"
+        },
+        {
+          "title": "An input with a small button nested inside",
+          "markup": "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button size=\"sm\">Paste</ui-button></ui-input>"
         }
       ],
       "needs": [],
-      "joinable": true,
-      "legacy": true
+      "joinable": true
     },
     {
       "tag": "ui-select",
@@ -717,7 +780,16 @@
         "control"
       ],
       "base": "UIFormElement",
+      "status": "stable",
       "summary": "A select. The element is the control: a box with an optional icon, the chosen option's text and a chevron, and a list the author writes that opens under it. It takes part in a form itself.",
+      "use": "One choice among many options, or where space is short: the box shows only the chosen option and the list opens under it.",
+      "avoid": [
+        {
+          "when": "A few options, and all of them should be visible at once",
+          "instead": "ui-radio-group",
+          "why": "The list is shut until the box is pressed, so the box shows only the chosen option; a radio group draws every choice."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/select/select.css"
@@ -729,18 +801,21 @@
           "name": "name",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "An empty value is valueMissing."
         },
         {
@@ -748,19 +823,22 @@
           "attribute": false,
           "type": "string",
           "default": "",
-          "note": "A property only, never written to the DOM: the value of the one chosen option, or '' when none is chosen; with no options yet, what was written, else the value attribute. Which option is chosen changes only at the moments below, from the time the choice is made: when the select first has options (while the document is still being parsed the choice is not made until parsing is done, and `settled` waits for that, and until then the value is read live against the options so far, so a script that adds, prepends or disables an option meanwhile changes it: the first one with the value attribute's value, else none with a placeholder, else the first enabled one), by a pick, by a write (the first option with that value, else none with a placeholder, else the first enabled one), by a form reset or a change of the value attribute's text (that takes effect at once, so a write or pick after it in the same task wins; the choice is then made as for the first options: for a reset at once, against the list as it is; for the attribute, settled when `settled` resolves (the select's observer has delivered by then), so list changes made synchronously after the attribute change are seen together with it and a change after an await is not, and at once, against the list as it is, for a select that is out of the document after having been connected (one never connected reads live until it first has options); setting the attribute to the text it already has is no change), and when the chosen option leaves the list or its own value changes (none with a placeholder, else the first enabled one then, never a disabled one). Writing it fires no event."
+          "role": "state",
+          "note": "A property only, never written to the DOM: the value of the one chosen option, or '' when none is chosen. Writing it fires no event. The moments at which the choice is made are under behaviour."
         },
         {
           "name": "defaultValue",
           "attribute": "value",
           "type": "string",
           "default": "",
+          "role": "config",
           "note": "The value attribute: the value of the option that has it when the select first has options, and again at a form reset or when the attribute changes. When no option has it, the placeholder or the first enabled option is chosen instead, and an option that has it after the choice is made (during parsing, after it ends) does not take the value over."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
+          "role": "content",
           "note": "Shown, muted, while no option is chosen. With it, the value starts empty instead of the first option's."
         }
       ],
@@ -768,12 +846,21 @@
         {
           "part": "",
           "by": "author",
-          "what": "Before the list: one ui-icon, which says what kind of value it is."
+          "what": "Before the list: one ui-icon, which says what kind of value it is.",
+          "accepts": [
+            "icon"
+          ],
+          "count": "optional",
+          "order": "first"
         },
         {
           "part": "list",
           "by": "author",
-          "what": "A div marked data-part=\"list\" holding the ui-option elements, at any depth. The element gives it role listbox, an id and popover=\"manual\", and shows it under the box while open. Nothing in it is moved or copied."
+          "what": "A div marked data-part=\"list\" holding the ui-option elements, at any depth. The element gives it role listbox, an id and popover=\"manual\", and shows it under the box while open. Nothing in it is moved or copied.",
+          "accepts": [
+            "option"
+          ],
+          "count": "many"
         },
         {
           "part": "value",
@@ -786,10 +873,18 @@
           "what": "A span holding a caret-up-down svg (Phosphor), at the end, aria-hidden. An author may write their own instead."
         }
       ],
+      "effects": [
+        {
+          "on": "option",
+          "does": "Shows the chosen option's text in the box, and names the active option with aria-activedescendant while the list is open"
+        }
+      ],
       "events": [
         {
           "name": "beforechange",
-          "when": "Before each new value from a pick or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (a click on an option, a release over one, Enter, Space, Alt+Up or Tab on the open list) or `imperative` (`setValue()`); `detail.value` is the value the property will read. Cancel it to refuse the pick: `value` stays, the list still closes as after any pick, and no input or change fires. An allowed pick closes the list before input and change, so their listeners may open it again. Never for a property write, a form reset, the choice settling when options arrive or leave, `setOpen()` or `close()`; `open` is not a change key."
+          "when": "Before each new value from a pick or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (a click on an option, a release over one, Enter, Space, Alt+Up or Tab on the open list) or `imperative` (`setValue()`); `detail.value` is the value the property will read. Cancel it to refuse the pick: `value` stays, the list still closes as after any pick, and no input or change fires. An allowed pick closes the list before input and change, so their listeners may open it again. Never for a property write, a form reset, the choice settling when options arrive or leave, `setOpen()` or `close()`; `open` is not a change key.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
         },
         {
           "name": "input",
@@ -802,19 +897,29 @@
       ],
       "states": [
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Does not open and takes no pick; it is dimmed.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
         },
         {
-          "name": "invalid"
+          "name": "invalid",
+          "means": "The value is invalid: required and empty, or a custom message is set.",
+          "reach": "set by the element itself, from its value"
         },
         {
-          "name": "user-invalid"
+          "name": "user-invalid",
+          "means": "Invalid and the person has been told: the box's border takes the bad colour.",
+          "reach": "set by the element itself, after a change or a failed submit"
         },
         {
-          "name": "open"
+          "name": "open",
+          "means": "The list is showing under the box.",
+          "reach": "a press on the box, a key, or setOpen(); closed by a pick, Escape, a press outside, or focus leaving"
         },
         {
-          "name": "placeholder"
+          "name": "placeholder",
+          "means": "No option is chosen: the box shows the placeholder, muted.",
+          "reach": "set by the element itself, while no option is chosen"
         }
       ],
       "a11y": {
@@ -827,16 +932,28 @@
           "A held Enter or Space acts once, on the press; held arrows, Page keys and letters repeat"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A select has no name of its own: put it in a ui-field with a label, or give it aria-label."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-select name=\"region\" placeholder=\"Choose a region\" required><ui-icon name=\"globe\"></ui-icon><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option><ui-option value=\"us\">United States</ui-option></div></ui-select>"
+        },
+        {
+          "title": "A chosen value, with a disabled option and an icon on the box",
+          "markup": "<ui-select name=\"plan\" aria-label=\"Plan\" value=\"team\"><ui-icon name=\"globe\"></ui-icon><div data-part=\"list\"><ui-option value=\"free\">Free</ui-option><ui-option value=\"team\">Team</ui-option><ui-option value=\"corp\" disabled>Enterprise</ui-option></div></ui-select>"
+        },
+        {
+          "title": "Named by a ui-field",
+          "markup": "<ui-field label=\"Region\"><ui-select name=\"region\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option><ui-option value=\"us\">United States</ui-option></div></ui-select></ui-field>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-option",
@@ -891,12 +1008,12 @@
         {
           "name": "selected",
           "means": "It is the option the select's value names, the first of two with the same value: its text is weight 500 and the select shows it in its box.",
-          "reach": "the select's value: a pick, or the select's value written"
+          "reach": "the select's value: a pick, the select's value written, or, with no value and no placeholder, being the first enabled option"
         },
         {
           "name": "active",
           "means": "It is the option the select names as active, the one aria-activedescendant points at: the row is tinted.",
-          "reach": "the select's keyboard, or a pointer moving over it"
+          "reach": "only while the list is open: opening starts on the chosen option, then the select's keys or a pointer moving over it"
         },
         {
           "name": "disabled",
@@ -944,7 +1061,16 @@
         "control"
       ],
       "base": "UITextElement",
+      "status": "stable",
       "summary": "A value box: a unit, a number the user types, and arrow keys that step it inside min and max.",
+      "use": "A quantity the person types or steps with the arrow keys, inside min and max.",
+      "avoid": [
+        {
+          "when": "An identifier made of digits: a code, a phone number, a card number",
+          "instead": "ui-input",
+          "why": "It is a spinbutton: the arrow keys step it and a value that is not a number is refused, which an identifier is not."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/text/text.css",
@@ -957,24 +1083,28 @@
           "name": "name",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state"
         },
         {
           "name": "value",
           "attribute": false,
           "type": "string",
           "default": "",
+          "role": "state",
           "note": "The number as text. A property only: it is never written to the DOM. Writing it fires no event."
         },
         {
@@ -982,51 +1112,60 @@
           "attribute": "value",
           "type": "string",
           "default": "",
+          "role": "config",
           "note": "The value attribute: what the box shows until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Not editable and not stepped, still focusable and still submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
+          "role": "content",
           "note": "Shown, muted, while the value is empty."
         },
         {
           "name": "maxlength",
           "type": "number",
           "default": "Infinity",
+          "role": "config",
           "note": "Typing and paste stop at it."
         },
         {
           "name": "minlength",
           "type": "number",
           "default": 0,
+          "role": "config",
           "note": "Too short only after the user has edited the value."
         },
         {
           "name": "min",
           "type": "number",
-          "default": "-Infinity"
+          "default": "-Infinity",
+          "role": "config"
         },
         {
           "name": "max",
           "type": "number",
-          "default": "Infinity"
+          "default": "Infinity",
+          "role": "config"
         },
         {
           "name": "step",
           "type": "number",
-          "default": 1
+          "default": 1,
+          "role": "config"
         },
         {
           "name": "unit",
           "type": "string",
           "default": "",
+          "role": "content",
           "note": "Shown before the number, hidden from assistive technology: say it in the name."
         }
       ],
@@ -1034,12 +1173,20 @@
         {
           "part": "",
           "by": "author",
-          "what": "Before the number: one ui-icon, in place of a unit. Its box sits one margin from the edge."
+          "what": "Before the number: one ui-icon, in place of a unit. Its box sits one margin from the edge.",
+          "accepts": [
+            "icon"
+          ],
+          "count": "optional",
+          "order": "first"
         },
         {
           "part": "unit",
           "by": "element",
-          "what": "The unit, at the start."
+          "what": "The unit, at the start.",
+          "accepts": [
+            "text"
+          ]
         },
         {
           "part": "text",
@@ -1047,6 +1194,7 @@
           "what": "The span that is typed into: contenteditable plaintext-only, role spinbutton, inputmode decimal, aria-valuenow, aria-valuemin, aria-valuemax, the name and every aria attribute. Created at the end."
         }
       ],
+      "effects": [],
       "events": [
         {
           "name": "step",
@@ -1062,7 +1210,9 @@
         },
         {
           "name": "beforechange",
-          "when": "Before each new value from a gesture or an action, after `beforeinput` and `step`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition), `step-key` (an arrow key) or `imperative` (`setValue()`, `clear()`, `increment()`, `decrement()`, `stepBy()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value."
+          "when": "Before each new value from a gesture or an action, after `beforeinput` and `step`, before the `input` or `change` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition), `step-key` (an arrow key) or `imperative` (`setValue()`, `clear()`, `increment()`, `decrement()`, `stepBy()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
         },
         {
           "name": "beforeinput",
@@ -1071,16 +1221,24 @@
       ],
       "states": [
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Takes no input and is dimmed; its element children other than the text part are inert.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
         },
         {
-          "name": "invalid"
+          "name": "invalid",
+          "means": "The value breaks a constraint of the control (required, length, type, pattern, range).",
+          "reach": "set by the element from its value, not by the page"
         },
         {
-          "name": "user-invalid"
+          "name": "user-invalid",
+          "means": "Invalid and the person has been told (after a commit that followed an edit, or a failed submit): its border takes the bad colour.",
+          "reach": "set by the element, not by the page"
         },
         {
-          "name": "empty"
+          "name": "empty",
+          "means": "The value is empty: the placeholder shows.",
+          "reach": "set by the element from its value, not by the page"
         }
       ],
       "a11y": {
@@ -1093,16 +1251,28 @@
           "Enter submits the form"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A text control needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-number min=\"0\" max=\"4\" step=\"0.5\" unit=\"×F\" name=\"slope\" value=\"2\" aria-label=\"Slot slope (×F)\"></ui-number>"
+        },
+        {
+          "title": "A number with a unit",
+          "markup": "<ui-number name=\"width\" unit=\"px\" min=\"0\" max=\"100\" value=\"12\" aria-label=\"Width (px)\"></ui-number>"
+        },
+        {
+          "title": "A number with an icon in place of a unit",
+          "markup": "<ui-number name=\"size\" step=\"0.5\" aria-label=\"Size\"><ui-icon name=\"ruler\"></ui-icon></ui-number>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-textarea",
@@ -1111,7 +1281,9 @@
         "control"
       ],
       "base": "UITextElement",
+      "status": "stable",
       "summary": "A multi-line text control: the element is the form control and the box, and the text part is typed into.",
+      "use": "More than one line of text the person types: a note, a message, a description.",
       "load": {
         "css": [
           "kit/components/text/text.css",
@@ -1124,24 +1296,28 @@
           "name": "name",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state"
         },
         {
           "name": "value",
           "attribute": false,
           "type": "string",
           "default": "",
+          "role": "state",
           "note": "The text, each line break one \"\\n\". A property only: it is never written to the DOM. Writing it fires no event."
         },
         {
@@ -1149,42 +1325,49 @@
           "attribute": "value",
           "type": "string",
           "default": "",
+          "role": "config",
           "note": "The value attribute: what the box shows until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Not editable, still focusable and still submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
+          "role": "content",
           "note": "Shown, muted, while the value is empty."
         },
         {
           "name": "maxlength",
           "type": "number",
           "default": "Infinity",
+          "role": "config",
           "note": "Typing and paste stop at it. A line break counts as one."
         },
         {
           "name": "minlength",
           "type": "number",
           "default": 0,
+          "role": "config",
           "note": "Too short only after the user has edited the value."
         },
         {
           "name": "mono",
           "type": "boolean",
           "default": false,
+          "role": "config",
           "note": "Monospace, at the label size."
         },
         {
           "name": "rows",
           "type": "number",
           "default": 2,
+          "role": "config",
           "note": "The box is at least this many lines tall (and at least two controls). The script writes it to the CSS as --rows."
         }
       ],
@@ -1195,6 +1378,7 @@
           "what": "The span that is typed into: contenteditable plaintext-only, role textbox, aria-multiline, the name and every aria attribute. Created at the end."
         }
       ],
+      "effects": [],
       "events": [
         {
           "name": "input",
@@ -1206,7 +1390,9 @@
         },
         {
           "name": "beforechange",
-          "when": "Before each new value from a gesture or an action, after `beforeinput`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value."
+          "when": "Before each new value from a gesture or an action, after `beforeinput`, before the `input` or `change` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
         },
         {
           "name": "beforeinput",
@@ -1215,16 +1401,24 @@
       ],
       "states": [
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Takes no input and is dimmed; its element children other than the text part are inert.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
         },
         {
-          "name": "invalid"
+          "name": "invalid",
+          "means": "The value breaks a constraint of the control (required, length, type, pattern, range).",
+          "reach": "set by the element from its value, not by the page"
         },
         {
-          "name": "user-invalid"
+          "name": "user-invalid",
+          "means": "Invalid and the person has been told (after a commit that followed an edit, or a failed submit): its border takes the bad colour.",
+          "reach": "set by the element, not by the page"
         },
         {
-          "name": "empty"
+          "name": "empty",
+          "means": "The value is empty: the placeholder shows.",
+          "reach": "set by the element from its value, not by the page"
         }
       ],
       "a11y": {
@@ -1234,16 +1428,28 @@
           "Enter inserts a line break and never submits the form"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A text control needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-textarea name=\"note\" rows=\"3\" placeholder=\"Why\" aria-label=\"Note\"></ui-textarea>"
+        },
+        {
+          "title": "A textarea of five lines, named by aria-label",
+          "markup": "<ui-textarea name=\"note\" rows=\"5\" aria-label=\"Note\"></ui-textarea>"
+        },
+        {
+          "title": "A monospace textarea",
+          "markup": "<ui-textarea name=\"snippet\" mono aria-label=\"Snippet\"></ui-textarea>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-slider",
@@ -1252,7 +1458,9 @@
         "control"
       ],
       "base": "UIFormElement",
+      "status": "stable",
       "summary": "A slider. The element is the control: it draws a thick track that breaks around a tall thumb, and takes part in a form itself.",
+      "use": "A number the person sets by dragging within a range, where the exact figure matters less than the position: volume, size, a threshold.",
       "load": {
         "css": [
           "kit/components/slider/slider.css"
@@ -1264,18 +1472,21 @@
           "name": "name",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "No effect: a slider always has a value."
         },
         {
@@ -1283,6 +1494,7 @@
           "attribute": false,
           "type": "string",
           "default": "50",
+          "role": "state",
           "note": "A property only, never written to the DOM: the written value snapped to a step from min and held inside min and max (a value between two steps rounds up). Written text that is not a plain decimal number (spaces, hex, words) reads as the middle, not as the value attribute. Writing '' is writing nothing: it reads as the value attribute. An absent value attribute, or one that is not a plain decimal number, reads as the middle. Writing it fires no event."
         },
         {
@@ -1290,22 +1502,26 @@
           "attribute": "value",
           "type": "string",
           "default": "",
+          "role": "config",
           "note": "The value attribute: what the slider shows until value is written, and what a form reset returns to."
         },
         {
           "name": "min",
           "type": "number",
-          "default": 0
+          "default": 0,
+          "role": "config"
         },
         {
           "name": "max",
           "type": "number",
-          "default": 100
+          "default": 100,
+          "role": "config"
         },
         {
           "name": "step",
           "type": "number",
-          "default": 1
+          "default": 1,
+          "role": "config"
         }
       ],
       "children": [
@@ -1320,10 +1536,13 @@
           "what": "The pill thumb, at the end, aria-hidden."
         }
       ],
+      "effects": [],
       "events": [
         {
           "name": "beforechange",
-          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped value the property will read. Reason `step-key` (a key), `track-press` (the press that jumps the thumb), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused press or move leaves the thumb where it is and the drag carries on, and the release fires change only if the press or an allowed move left the value other than it was at the press. The restore after a pointercancel is not cancelable. Never for a property write, a form reset, or the release's change."
+          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped value the property will read. Reason `step-key` (a key), `track-press` (the press that jumps the thumb), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused press or move leaves the thumb where it is and the drag carries on, and the release fires change only if the press or an allowed move left the value other than it was at the press. The restore after a pointercancel is not cancelable. Never for a property write, a form reset, or the release's change.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
         },
         {
           "name": "input",
@@ -1336,34 +1555,52 @@
       ],
       "states": [
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Takes no input, ends a drag in progress and is dimmed.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
         },
         {
-          "name": "invalid"
+          "name": "invalid",
+          "means": "A script set a custom message: a slider always has a value, so required alone never makes it invalid.",
+          "reach": "set by the element itself, not by the page"
         },
         {
-          "name": "user-invalid"
+          "name": "user-invalid",
+          "means": "The slider is invalid and the person has been told: after a change or a failed submit.",
+          "reach": "set by the element itself, not by the page"
         }
       ],
       "a11y": {
         "role": "slider (on the element, with aria-valuenow, aria-valuemin and aria-valuemax)",
-        "name": "A label for its id, or aria-label on the element.",
+        "name": "A ui-field around it, a label for its id, or aria-label on the element.",
         "keys": [
           "Right and Up one step more, Left and Down one less",
           "Page Up and Page Down ten steps",
           "Home and End to min and max"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A slider needs a name: put it in a ui-field with a label, or give it aria-label or aria-labelledby."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-slider name=\"size\" min=\"10\" max=\"22\" value=\"14\" aria-label=\"Font size\"></ui-slider>"
+        },
+        {
+          "title": "In a field: the field names it",
+          "markup": "<ui-field label=\"Volume\"><ui-slider name=\"volume\"></ui-slider></ui-field>"
+        },
+        {
+          "title": "A coarser step",
+          "markup": "<ui-slider name=\"level\" min=\"0\" max=\"10\" step=\"2\" value=\"4\" aria-label=\"Level\"></ui-slider>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-checkbox",
@@ -1372,7 +1609,16 @@
         "control"
       ],
       "base": "UIToggleElement",
+      "status": "stable",
       "summary": "A checkbox. The element is the control; its children are its label.",
+      "use": "A yes or no the person gives with a form: accept the terms, tick an item, opt in. Its value is read when the form is submitted.",
+      "avoid": [
+        {
+          "when": "At once, as it changes",
+          "instead": "ui-switch",
+          "why": "A checkbox has the checkbox role and is a value of the form, announced as checked or not checked; a setting that is on or off as it changes has the switch role."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/toggle/toggle.css",
@@ -1385,29 +1631,35 @@
           "name": "name",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
           "default": "on",
+          "role": "id",
           "note": "Submitted with the name while checked."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state",
+          "note": "While set, the checkbox is invalid until it is checked: the form is not submitted and the message reads \"Please turn this on to continue.\"."
         },
         {
           "name": "checked",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state"
         }
       ],
       "children": [
@@ -1419,13 +1671,21 @@
         {
           "part": "",
           "by": "author",
-          "what": "The label."
+          "what": "The label.",
+          "accepts": [
+            "text",
+            "icon"
+          ],
+          "count": "many"
         }
       ],
+      "effects": [],
       "events": [
         {
           "name": "beforechange",
-          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `checked`, reason `press` (a click, Space) or `imperative` (`setChecked()`, `toggle()`). Cancel it to refuse the change; `checked` and aria-checked stay as they were, and no input or change fires. Never for a property write or a form reset."
+          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `checked`, reason `press` (a click, Space) or `imperative` (`setChecked()`, `toggle()`). Cancel it to refuse the change; `checked` and aria-checked stay as they were, and no input or change fires. Never for a property write or a form reset.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
         },
         {
           "name": "input",
@@ -1438,16 +1698,24 @@
       ],
       "states": [
         {
-          "name": "checked"
+          "name": "checked",
+          "means": "The box is ticked: the mark takes the accent ground and the value is submitted.",
+          "reach": "the checked attribute, or the person's press"
         },
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Takes no press and is dimmed.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
         },
         {
-          "name": "invalid"
+          "name": "invalid",
+          "means": "The checkbox is required and not checked, or a script set a custom message.",
+          "reach": "set by the element itself, not by the page"
         },
         {
-          "name": "user-invalid"
+          "name": "user-invalid",
+          "means": "The checkbox is invalid and the person has been told: after a change or a failed submit.",
+          "reach": "set by the element itself, not by the page"
         }
       ],
       "a11y": {
@@ -1457,16 +1725,28 @@
           "Space toggles"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-text",
+          "text": "A checkbox needs a name: write its label inside it, or give it aria-label."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-checkbox name=\"updates\" checked>Email me updates</ui-checkbox>"
+        },
+        {
+          "title": "Required: the form is not submitted until it is checked",
+          "markup": "<ui-checkbox name=\"terms\" required>I agree to the terms</ui-checkbox>"
+        },
+        {
+          "title": "No visible text: aria-label names it",
+          "markup": "<ui-checkbox name=\"mute\" aria-label=\"Mute\"></ui-checkbox>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-switch",
@@ -1475,7 +1755,16 @@
         "control"
       ],
       "base": "UIToggleElement",
+      "status": "stable",
       "summary": "A switch. The element is the control; its children are its label.",
+      "use": "A setting the person turns on or off: public profile, notifications, dark mode.",
+      "avoid": [
+        {
+          "when": "When the form is submitted",
+          "instead": "ui-checkbox",
+          "why": "A switch has the switch role and is announced as on or off, a setting; a choice that is one value of a form read at submit has the checkbox role."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/toggle/toggle.css",
@@ -1488,29 +1777,36 @@
           "name": "name",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
           "default": "on",
+          "role": "id",
           "note": "Submitted with the name while on."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state",
+          "note": "While set, the switch is invalid until it is on: the form is not submitted and the message reads \"Please turn this on to continue.\"."
         },
         {
           "name": "checked",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state",
+          "note": "True while the switch is on."
         }
       ],
       "children": [
@@ -1522,13 +1818,21 @@
         {
           "part": "",
           "by": "author",
-          "what": "The label."
+          "what": "The label.",
+          "accepts": [
+            "text",
+            "icon"
+          ],
+          "count": "many"
         }
       ],
+      "effects": [],
       "events": [
         {
           "name": "beforechange",
-          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `checked`, reason `press` (a click, Space, Enter) or `imperative` (`setChecked()`, `toggle()`). Cancel it to refuse the change; `checked` and aria-checked stay as they were, and no input or change fires. Never for a property write or a form reset."
+          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `checked`, reason `press` (a click, Space, Enter) or `imperative` (`setChecked()`, `toggle()`). Cancel it to refuse the change; `checked` and aria-checked stay as they were, and no input or change fires. Never for a property write or a form reset.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
         },
         {
           "name": "input",
@@ -1541,16 +1845,24 @@
       ],
       "states": [
         {
-          "name": "checked"
+          "name": "checked",
+          "means": "The switch is on: the track takes the accent ground, the thumb moves across and the value is submitted.",
+          "reach": "the checked attribute, or the person's press"
         },
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Takes no press and is dimmed.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
         },
         {
-          "name": "invalid"
+          "name": "invalid",
+          "means": "The switch is required and off, or a script set a custom message.",
+          "reach": "set by the element itself, not by the page"
         },
         {
-          "name": "user-invalid"
+          "name": "user-invalid",
+          "means": "The switch is invalid and the person has been told: after a change or a failed submit.",
+          "reach": "set by the element itself, not by the page"
         }
       ],
       "a11y": {
@@ -1560,16 +1872,28 @@
           "Space and Enter toggle"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-text",
+          "text": "A switch needs a name: write its label inside it, or give it aria-label."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-switch name=\"public\">Public profile</ui-switch>"
+        },
+        {
+          "title": "On from the start",
+          "markup": "<ui-switch name=\"notify\" checked>Notifications</ui-switch>"
+        },
+        {
+          "title": "No visible text: aria-label names it",
+          "markup": "<ui-switch name=\"dark\" aria-label=\"Dark mode\"></ui-switch>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-radio-group",
@@ -1578,7 +1902,16 @@
         "form-control"
       ],
       "base": "UIFormElement",
+      "status": "stable",
       "summary": "Holds one value for the radios inside it, at any depth, and is one tab stop.",
+      "use": "One choice among a few, all visible at once: the radios sit in a column inside it.",
+      "avoid": [
+        {
+          "when": "Many options, or space is short",
+          "instead": "ui-select",
+          "why": "Every radio is drawn at once, in a column, so many take much room; a select shows only the chosen option until it is opened."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/radio-group/radio-group.css"
@@ -1590,37 +1923,54 @@
           "name": "name",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
           "default": "",
+          "role": "state",
           "note": "The value. A string, as in a native control."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state"
         }
       ],
       "children": [
         {
           "part": "",
           "by": "author",
-          "what": "ui-radio elements, at any depth."
+          "what": "ui-radio elements, at any depth.",
+          "accepts": [
+            "option",
+            "group"
+          ],
+          "count": "many"
+        }
+      ],
+      "effects": [
+        {
+          "on": "option",
+          "does": "Checks the radio whose value equals its own, and makes the checked one, or the first when none is checked, the group's one tab stop"
         }
       ],
       "events": [
         {
           "name": "beforechange",
-          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, with reason `item-press` (a radio's click or Space), `list-navigation` (an arrow key) or `imperative` (an action). Cancel it to refuse the change: the value stays, and focus stays where an arrow key moved it. Never for a property write or a form reset."
+          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, with reason `item-press` (a radio's click or Space), `list-navigation` (an arrow key) or `imperative` (an action). Cancel it to refuse the change: the value stays, and focus stays where an arrow key moved it. Never for a property write or a form reset.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
         },
         {
           "name": "input",
@@ -1633,13 +1983,19 @@
       ],
       "states": [
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Takes no change and disables every radio in it.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
         },
         {
-          "name": "invalid"
+          "name": "invalid",
+          "means": "The value is invalid: required and empty, or a custom message is set.",
+          "reach": "set by the element itself, from its value"
         },
         {
-          "name": "user-invalid"
+          "name": "user-invalid",
+          "means": "Invalid and the person has been told.",
+          "reach": "set by the element itself, after a change or a failed submit"
         }
       ],
       "a11y": {
@@ -1649,16 +2005,24 @@
           "Arrow keys move and select"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A radio group has no name of its own: put it in a ui-field with a label, or give it aria-label."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-radio-group name=\"plan\" value=\"team\" aria-label=\"Plan\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio></ui-radio-group>"
+        },
+        {
+          "title": "A group with a disabled radio, named by a ui-field",
+          "markup": "<ui-field label=\"Plan\"><ui-radio-group name=\"plan\" value=\"team\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"corp\" disabled>Enterprise</ui-radio></ui-radio-group></ui-field>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-radio",
@@ -1800,7 +2164,7 @@
           "type": "boolean",
           "default": false,
           "role": "config",
-          "note": "A row that wraps, its children centred on the cross axis; a gap value wins over its row gap."
+          "note": "A row that wraps, its children centred on the cross axis. Its gap is the row gap unless gap is set to a value other than group; gap=\"group\" on a row is still the row gap."
         }
       ],
       "children": [
@@ -1869,7 +2233,7 @@
           ],
           "valueNotes": {
             "card": "A surface in the page: the surface padding and radius, a line border.",
-            "dialog": "The box of a dialog: the larger dialog padding and radius, an edge border. It is the box only: no focus trap, no backdrop."
+            "dialog": "A dialog-sized surface drawn in the page: the larger dialog padding and radius, an edge border. It is a box only: no focus trap, no backdrop. For a dialog that opens, use the dialog recipe (dialog class=\"dialog\"), which has this look itself."
           },
           "default": "card",
           "role": "config"
@@ -1889,7 +2253,8 @@
           "by": "author",
           "what": "A p marked data-part=\"description\", right under the heading.",
           "accepts": [
-            "text"
+            "text",
+            "a"
           ]
         },
         {
@@ -1964,7 +2329,7 @@
       "effects": [
         {
           "on": "form-control",
-          "does": "Joined in a row: each overlaps its neighbour by the border and keeps only the outer corners round, through --radius-start and --radius-end."
+          "does": "Joined in a row: each overlaps its neighbour by the border, and only the row's two outer ends stay round, through --radius-start and --radius-end"
         }
       ],
       "events": [],
@@ -2018,7 +2383,7 @@
             "brand"
           ],
           "valueNotes": {
-            "product": "An app screen of controls and forms: the base text size and space.",
+            "product": "An app screen of controls and forms: the base space, and no change to the text size. Inside another tier it resets the space but not the text size; text steps add up when tiers nest.",
             "content": "A page to read: text a little larger, and one and a half times the space around content.",
             "brand": "A page that presents the product: text larger still, and twice the space around content."
           },
@@ -2037,7 +2402,7 @@
       "effects": [
         {
           "on": "*",
-          "does": "Sets the text size and the space for what is inside it."
+          "does": "Sets the text size and the space for what is inside it"
         }
       ],
       "events": [],
@@ -2092,7 +2457,7 @@
       "field-one-control": [
         {
           "title": "Two controls in one field",
-          "markup": "<ui-field label=\"Name\"><ui-input name=\"first\"></ui-input><ui-input name=\"last\"></ui-input></ui-field>",
+          "markup": "<ui-field label=\"Name\"><ui-input name=\"first\"></ui-input><ui-input name=\"last\" aria-label=\"Last name\"></ui-input></ui-field>",
           "fix": "<ui-field label=\"First name\"><ui-input name=\"first\"></ui-input></ui-field><ui-field label=\"Last name\"><ui-input name=\"last\"></ui-input></ui-field>"
         }
       ]
@@ -2103,6 +2468,31 @@
           "title": "A layout that is not one of the three",
           "markup": "<ui-field-group heading=\"Sign in\" layout=\"beside\"><ui-field label=\"Username\"><ui-input name=\"user\"></ui-input></ui-field></ui-field-group>",
           "fix": "<ui-field-group heading=\"Sign in\" layout=\"inline\"><ui-field label=\"Username\"><ui-input name=\"user\"></ui-input></ui-field></ui-field-group>"
+        }
+      ]
+    },
+    "ui-input": {
+      "needs-name": [
+        {
+          "title": "An input with no name",
+          "markup": "<ui-input name=\"email\"></ui-input>",
+          "fix": "<ui-input name=\"email\" aria-label=\"Work email\"></ui-input>"
+        }
+      ],
+      "nests-small-controls": [
+        {
+          "title": "A button inside an input that is not small",
+          "markup": "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button>Paste</ui-button></ui-input>",
+          "fix": "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button size=\"sm\">Paste</ui-button></ui-input>"
+        }
+      ]
+    },
+    "ui-select": {
+      "needs-name": [
+        {
+          "title": "A select with no name",
+          "markup": "<ui-select name=\"region\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option></div></ui-select>",
+          "fix": "<ui-select name=\"region\" aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option></div></ui-select>"
         }
       ]
     },
@@ -2119,6 +2509,60 @@
           "title": "An option with no text",
           "markup": "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\"></ui-option></div></ui-select>",
           "fix": "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option></div></ui-select>"
+        }
+      ]
+    },
+    "ui-number": {
+      "needs-name": [
+        {
+          "title": "A number with no name",
+          "markup": "<ui-number name=\"width\" unit=\"px\"></ui-number>",
+          "fix": "<ui-number name=\"width\" unit=\"px\" aria-label=\"Width (px)\"></ui-number>"
+        }
+      ]
+    },
+    "ui-textarea": {
+      "needs-name": [
+        {
+          "title": "A textarea with no name",
+          "markup": "<ui-textarea name=\"note\" placeholder=\"Why\"></ui-textarea>",
+          "fix": "<ui-textarea name=\"note\" placeholder=\"Why\" aria-label=\"Note\"></ui-textarea>"
+        }
+      ]
+    },
+    "ui-slider": {
+      "needs-name": [
+        {
+          "title": "A slider with no name",
+          "markup": "<ui-slider name=\"size\" min=\"10\" max=\"22\" value=\"14\"></ui-slider>",
+          "fix": "<ui-slider name=\"size\" min=\"10\" max=\"22\" value=\"14\" aria-label=\"Font size\"></ui-slider>"
+        }
+      ]
+    },
+    "ui-checkbox": {
+      "needs-text": [
+        {
+          "title": "A checkbox with no label",
+          "markup": "<ui-checkbox name=\"updates\"></ui-checkbox>",
+          "fix": "<ui-checkbox name=\"updates\">Email me updates</ui-checkbox>"
+        }
+      ]
+    },
+    "ui-switch": {
+      "needs-text": [
+        {
+          "title": "A switch with no label",
+          "markup": "<ui-switch name=\"public\"></ui-switch>",
+          "fix": "<ui-switch name=\"public\">Public profile</ui-switch>"
+        }
+      ]
+    },
+    "ui-radio-group": {
+      "needs-name": [
+        {
+          "title": "A radio group with no name",
+          "markup": "<ui-radio-group name=\"plan\"><ui-radio value=\"free\">Free</ui-radio></ui-radio-group>",
+          "fix": "<ui-radio-group name=\"plan\" aria-label=\"Plan\"><ui-radio value=\"free\">Free</ui-radio></ui-radio-group>"
         }
       ]
     },

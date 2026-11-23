@@ -26,7 +26,7 @@ export default defineComponent({
     { part: "", by: "author", what: "ui-field elements, and bare controls that name themselves.", accepts: ["field", "form-control", "group"], count: "many" },
   ],
   effects: [
-    { on: "field", does: "Sets the label layout of each ui-field inside that has no layout of its own, by the layout attribute through field.css." },
+    { on: "field", does: "Sets the label layout of each ui-field inside that has no layout attribute, through field.css. An inline or hidden group reaches the fields of a group nested in it too: the inner group's stacked does not undo it" },
   ],
   events: [],
   states: [],

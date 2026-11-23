@@ -1,6 +1,6 @@
 {
   "name": "affine-ui",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "private": true,
   "description": "A UI system where every length is a line of the font size: tokens, a web components kit, and a jig that tunes them.",
   "type": "module",
@@ -17,7 +17,8 @@
     "./tokens.geometry.css": "./tokens/tokens.geometry.css",
     "./tokens.color.css": "./tokens/tokens.color.css",
     "./tokens.motion.css": "./tokens/tokens.motion.css",
-    "./fonts.css": "./tokens/fonts.css"
+    "./fonts.css": "./tokens/fonts.css",
+    "./catalog.json": "./kit/catalog.json"
   },
   "sideEffects": [
     "./kit/**/*.define.js",

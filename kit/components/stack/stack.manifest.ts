@@ -21,7 +21,7 @@ export default defineComponent({
       section: "Sections of a page, or a heading that starts a new section of text.",
       page: "The largest space: the parts of a whole page, as wide as the page margin.",
     } },
-    { name: "row", type: "boolean", default: false, note: "A row that wraps, its children centred on the cross axis; a gap value wins over its row gap.", role: "config" },
+    { name: "row", type: "boolean", default: false, note: "A row that wraps, its children centred on the cross axis. Its gap is the row gap unless gap is set to a value other than group; gap=\"group\" on a row is still the row gap.", role: "config" },
   ],
   children: [
     { part: "", by: "author", what: "Anything.", count: "many" },

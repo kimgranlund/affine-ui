@@ -18,7 +18,7 @@ export default defineComponent({
     { part: "", by: "author", what: "ui-input and ui-button elements.", accepts: ["form-control"], count: "many" },
   ],
   effects: [
-    { on: "form-control", does: "Joined in a row: each overlaps its neighbour by the border and keeps only the outer corners round, through --radius-start and --radius-end." },
+    { on: "form-control", does: "Joined in a row: each overlaps its neighbour by the border, and only the row's two outer ends stay round, through --radius-start and --radius-end" },
   ],
   events: [
   ],

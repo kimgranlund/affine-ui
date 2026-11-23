@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, recipes, blocks, shells, privateComponents, elementsFrom, recipeItemsFrom } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
-import { kindsOf, catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, onTheTable } from './lib.mjs';
+import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart } from './lib.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 
 const fails = [];
@@ -904,11 +904,8 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
 
 // ---- schema: each manifest on the schema of kit/manifest.ts, its examples and counter-examples through scripts/validate.mjs, kit/choices.ts; then each rule proved on a fixture ----
 section('schema');
-/** The levels of 2026-11-22, the last day every manifest had one: a manifest on the schema keeps its level among its kinds. */
-const LEVEL_OF = { icon: 'part', button: 'control', field: 'field', 'field-group': 'group', input: 'control', select: 'control', option: 'part', number: 'control', textarea: 'control', slider: 'control', checkbox: 'control', switch: 'control', 'radio-group': 'group', radio: 'control', stack: 'group', card: 'surface', join: 'group', tier: 'page' };
 const { KINDS } = await import(at('kit/manifest.ts'));
 const kitChoices = (await import(at('kit/choices.ts'))).default;
-const OLD_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'level', 'summary', 'props', 'children', 'events', 'states', 'provides', 'consumes', 'tokens', 'colors', 'properties', 'a11y', 'example', 'notes'];
 const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary', 'use', 'avoid', 'status', 'props', 'children', 'within', 'effects', 'events', 'states', 'provides', 'consumes', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'behaviour'];
 const FORMS = ['UIFormElement', 'UITextElement', 'UIToggleElement'];
 /** Split a selector list or a complex selector at a character outside brackets, parentheses and strings. */
@@ -958,7 +955,7 @@ function selectorStates(selector, inherited, out) {
 }
 const statesIn = (css) => cssRules(stripComments(css)).flatMap((r) => selectorStates(r.selector, [], []));
 const nameOfState = (s) => (typeof s === 'string' ? s : s?.name);
-/** What is wrong with a manifest's shape. ctx: { components (tags and their parts), sheets [{ file, text }], choices }. A manifest with kinds is on the schema; without, it keeps the old shape whole. */
+/** What is wrong with a manifest's shape. ctx: { components (tags and their parts), sheets [{ file, text }], choices }. Every component manifest is on the schema. */
 function schemaProblems(m, ctx) {
   const p = [];
   const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
@@ -966,24 +963,17 @@ function schemaProblems(m, ctx) {
   const keysIn = (o, keys, what) => { for (const k of Object.keys(o ?? {})) if (!keys.includes(k)) p.push(`${what} has the unknown key ${k}`); };
   const declared = new Set((m.states ?? []).map(nameOfState));
   for (const sheet of ctx.sheets) for (const s of statesIn(sheet.text)) if (s.tag === m.tag && !declared.has(s.state)) p.push(`${sheet.file} styles ${m.tag}:state(${s.state}), which states does not declare`);
-  if (!m.kinds) {
-    for (const k of OLD_KEYS) if (!(k in m)) p.push(`off the schema (no kinds) it keeps the old shape whole, and has no ${k}`);
-    for (const k of Object.keys(m)) if (!OLD_KEYS.includes(k)) p.push(NEW_KEYS.includes(k) ? `${k} is a field of the schema: a manifest goes on the schema by adding kinds, with the rest of the schema` : `the unknown key ${k}`);
-    if (LEVEL_OF[m.id] && m.level !== LEVEL_OF[m.id]) p.push(`level is ${m.level}; LEVEL_OF in scripts/check.mjs says ${LEVEL_OF[m.id]}`);
-    if ((m.states ?? []).some((s) => typeof s !== 'string')) p.push('off the schema, states are names');
-    return p;
-  }
-  for (const k of Object.keys(m)) if (!NEW_KEYS.includes(k)) p.push(k === 'level' ? 'level beside kinds: kinds holds it, so delete level' : k === 'notes' ? 'notes on the schema: they move, word for word, into behaviour' : `the unknown key ${k}`);
-  if (!Array.isArray(m.kinds) || !m.kinds.length) p.push('kinds is not a list of kinds');
+  for (const k of Object.keys(m)) if (!NEW_KEYS.includes(k)) p.push(k === 'level' ? 'level: kinds holds it, so delete level' : k === 'notes' ? 'notes: they move, word for word, into behaviour' : `the unknown key ${k}`);
+  if (!Array.isArray(m.kinds) || !m.kinds.length) p.push('kinds is missing or not a list of kinds');
   else {
     for (const k of m.kinds) if (!KINDS.includes(k)) p.push(`the kind ${k} is not one of ${KINDS.join(', ')} (kit/manifest.ts; a new kind is asked of the user)`);
     if (new Set(m.kinds).size !== m.kinds.length) p.push('kinds names a kind twice');
-    if (LEVEL_OF[m.id] && !m.kinds.includes(LEVEL_OF[m.id])) p.push(`kinds lacks ${LEVEL_OF[m.id]}, its level of 2026-11-22`);
     if (FORMS.includes(m.base) && !m.kinds.includes('form-control')) p.push(`its base ${m.base} is a form base, and kinds lacks form-control`);
     if (!FORMS.includes(m.base) && m.kinds.includes('form-control')) p.push(`form-control in kinds, and its base ${m.base} is not a form base`);
   }
   if (!str(m.use)) p.push('use is missing: say when to choose it');
   if (!['stable', 'experimental'].includes(m.status)) p.push('status is not stable or experimental');
+  if (!Array.isArray(m.states)) p.push('states is not a list (an empty list if it has none)');
   if (!Array.isArray(m.behaviour) || m.behaviour.some((b) => typeof b !== 'string')) p.push('behaviour is not a list of sentences');
   if (!Array.isArray(m.effects)) p.push('effects is not a list (an empty list if it does nothing to what is inside)');
   for (const e of m.effects ?? []) { keysIn(e, ['on', 'does'], 'an effect'); if (e.on !== '*' && !KINDS.includes(e.on)) p.push(`an effect on ${e.on}, which is not a kind or *`); if (!str(e.does)) p.push('an effect with no does'); }
@@ -1062,13 +1052,9 @@ for (const file of layerSheets) kitSheets.push({ file, text: await read(file).ca
 const kitCatalog = await catalog();
 for (const m of list) {
   const bad = schemaProblems(m, { components: list, sheets: kitSheets, choices: kitChoices });
-  check(!bad.length, m.kinds ? `kit/${m.id}: the manifest holds to the schema` : `kit/${m.id}: the manifest keeps the old shape whole (no kinds: not on the schema yet)`, bad.join('; '));
+  check(!bad.length, `kit/${m.id}: the manifest holds to the schema`, bad.join('; '));
   const exBad = exampleProblems(m, kitCatalog);
   check(!exBad.length, `kit/${m.id}: its examples pass the validator and each counter-example fails for its rule alone`, `${exBad.join('; ')} (npm run validate -- --fresh <file> prints the same; scripts/validate.mjs's header says what each id means)`);
-}
-{
-  const off = list.filter((m) => !m.kinds).map((m) => m.id);
-  if (off.length) console.log(`advice  ${off.length} manifest${off.length === 1 ? ' is' : 's are'} not on the schema yet: ${off.join(', ')}`);
 }
 {
   const p = [];
@@ -1086,7 +1072,7 @@ for (const m of list) {
   }
   check(!p.length, 'kit/choices.ts: each choice has a question and options that name a kit tag or a native element (each avoid is checked against it in its manifest\'s schema line)', p.join('; '));
 }
-// The validator proved on a fixture catalog, made in memory by catalogFrom from fixture manifests on the schema (THE TABLE's rows, trimmed), so it does not move as the real manifests migrate.
+// The validator proved on a fixture catalog, made in memory by catalogFrom from fixture manifests on the schema (THE TABLE's rows, trimmed), so it does not move as the real manifests change.
 const fx = (id, kinds, o = {}) => ({ id, tag: `ui-${id}`, class: 'X', base: o.base ?? 'UIElement', file: `${id}.js`, css: `${id}.css`, kinds, status: o.status ?? 'stable', summary: id, use: id, props: o.props ?? [], children: o.children ?? [],
   ...(o.within ? { within: o.within } : {}), effects: [], events: [], states: [], provides: o.provides ?? [], consumes: o.consumes ?? [], tokens: [], colors: [], properties: [], a11y: { role: null, name: '', keys: [] },
   example: `<ui-${id}></ui-${id}>`, examples: [], rules: (o.rules ?? []).map((r) => ({ id: r, text: r })), counterExamples: [], behaviour: [] });
@@ -1248,10 +1234,9 @@ const PARSER_FORMS = [
   check(!faults.length, 'schema: the validator catches each fault in its fixtures', faults.join('; '));
 }
 {
-  // The kit's own markup through the validator on the catalog as it will be: a manifest not on the schema yet takes its row of THE TABLE (onTheTable, scripts/lib.mjs); once all are on it, this is the real catalog.
+  // The kit's own markup through the validator on the real catalog.
   // The validator does not look inside a block or shell tag, so each one's content is validated again as a fragment. A page with no kit element inspected fails, so the line cannot pass by reading nothing.
-  const cat = onTheTable(kitCatalog);
-  const left = kitCatalog.components.filter((c) => c.legacy).length;
+  const cat = kitCatalog;
   const RAWTEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes']);
   const VOIDS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
   const esc = (t) => t.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
@@ -1275,8 +1260,32 @@ const PARSER_FORMS = [
   const extra = [...new Set(list.flatMap((m) => kitCases(m).map((c) => c.html)))];
   for (const markup of extra) run(`kit/test/cases.js "${markup.slice(0, 60)}"`, 'kit/test/cases.js', markup, { fragment: true });
   for (const page of ['demo/index.html', 'demo/shell.html', 'jig/jig.src.html', 'manifests', 'kit/test/cases.js']) if (!seen.get(page)) faults.push(`${page}: no kit element was inspected`);
-  check(!faults.length, `schema: the kit's own pages (demo, shell, jig), every manifest example and kit/test/cases.js pass the validator on the catalog as migrated (${left ? `THE TABLE for the ${left} manifests not on the schema yet` : 'every manifest on the schema'})`,
-    `${faults.slice(0, 8).join('; ')}${faults.length > 8 ? `; and ${faults.length - 8} more` : ''}: a rule that refuses the kit's own markup is wrong, or the markup is; npm run validate -- --fresh <file> shows one page (on the catalog as it is)`);
+  check(!faults.length, `schema: the kit's own pages (demo, shell, jig), every manifest example and kit/test/cases.js pass the validator on the real catalog`,
+    `${faults.slice(0, 8).join('; ')}${faults.length > 8 ? `; and ${faults.length - 8} more` : ''}: a rule that refuses the kit's own markup is wrong, or the markup is; npm run validate -- --fresh <file> shows one page`);
+}
+{
+  // The real catalog's own proofs: every named rule is used by a manifest, the user's three cases, and each recipe's examples as documents.
+  const faults = [];
+  const unusedRules = (manifests) => RULES.filter((id) => !manifests.some((m) => (m.rules ?? []).some((r) => r.id === id)));
+  for (const id of unusedRules(list)) faults.push(`the rule ${id} is implemented in scripts/validate.mjs and no manifest lists it: a rule nothing uses is dead code, so list it in a manifest's rules or delete it`);
+  const cases = [
+    ['a button inside a button is an error', '<ui-button><ui-button>Inner</ui-button>Outer</ui-button>', ['accepts'], []],
+    ['a card inside a field is advice', '<ui-field label="Email"><ui-card heading="x"></ui-card><ui-input name="e"></ui-input></ui-field>', [], ['accepts']],
+    ['an option outside a select\'s list is a within error', '<div><ui-option value="eu">Europe</ui-option></div>', ['within'], []],
+  ];
+  for (const [what, markup, errors, advice] of cases) {
+    const r = validate(markup, kitCatalog);
+    const got = [...new Set(r.errors.map((e) => e.id))];
+    if (JSON.stringify(got) !== JSON.stringify(errors)) faults.push(`${what}: errors ${got.join(', ') || 'none'}, expected ${errors.join(', ') || 'none'}`);
+    for (const a of advice) if (!r.advice.some((x) => x.id === a)) faults.push(`${what}: no ${a} advice`);
+  }
+  for (const r of layerData.recipes) {
+    const v = validate(r.example, kitCatalog);
+    for (const e of v.errors) faults.push(`kit/recipes/${r.id} example: ${e.id} ${e.at}: ${e.message}`);
+  }
+  const probe = unusedRules([{ rules: [{ id: 'needs-name' }] }]);
+  if (probe.length !== RULES.length - 1 || probe.includes('needs-name')) faults.push(`the unused-rule test is wrong: ${probe.join(', ')}`);
+  check(!faults.length, `schema: every named rule of the validator is used by a manifest, the three cases (a button in a button, a card in a field, an option outside a select's list) give their results on the real catalog, and each recipe's example passes as a document`, faults.join('; '));
 }
 {
   // The manifest checks proved on one fixture manifest on the schema (a button) in the fixture catalog: it passes as written, and each fault prints its own problem.
@@ -1292,20 +1301,25 @@ const PARSER_FORMS = [
     counterExamples: [{ title: 'An icon button with no name', markup: '<ui-button><ui-icon name="trash"></ui-icon></ui-button>', breaks: 'icon-only-needs-name', fix: '<ui-button aria-label="Delete"><ui-icon name="trash"></ui-icon></ui-button>' }],
     behaviour: ['A toggle button: set aria-pressed on the element.'],
   });
-  const legacy = () => ({ id: 'tier', tag: 'ui-tier', class: 'UITier', base: 'UIElement', file: 'tier.js', css: 'tier.css', level: 'page', summary: 's', props: [], children: [], events: [], states: [], provides: [], consumes: [], tokens: [], colors: [], properties: [], a11y: { role: null, name: '', keys: [] }, example: '<ui-tier></ui-tier>', notes: [] });
   const run = (m, ss = sheets) => {
     const comps = [...fixtureComponents.filter((c) => c.tag !== m.tag), m];
-    return [...schemaProblems(m, { components: comps, sheets: ss, choices: kitChoices }), ...(m.kinds ? exampleProblems(m, fixtureCatalog(comps)) : [])];
+    return [...schemaProblems(m, { components: comps, sheets: ss, choices: kitChoices }), ...(Array.isArray(m.kinds) && Array.isArray(m.states) ? exampleProblems(m, fixtureCatalog(comps)) : [])];
   };
   const prop = (name, f) => (m) => { m.props = m.props.map((p) => (p.name === name ? f({ ...p }) : p)); };
   const sheet = (rule) => [{ file: sheets[0].file, text: sheets[0].text.replace('/* ui-button', `${rule} /* ui-button`) }];
   // [what, change to the manifest (or a sheets list), a part of the problem it must print, the manifest (good unless given)]
   const faults = [
     ['an unknown kind', (m) => { m.kinds.push('widget'); }, 'the kind widget is not one of'],
-    ['level beside kinds', (m) => { m.level = 'control'; }, 'level beside kinds'],
+    ['no kinds', (m) => { delete m.kinds; }, 'kinds is missing or not a list of kinds'],
+    ['level beside kinds', (m) => { m.level = 'control'; }, 'level: kinds holds it'],
+    ['no use', (m) => { delete m.use; }, 'use is missing'],
+    ['no status', (m) => { delete m.status; }, 'status is not stable or experimental'],
+    ['no behaviour', (m) => { delete m.behaviour; }, 'behaviour is not a list of sentences'],
+    ['no effects', (m) => { delete m.effects; }, 'effects is not a list'],
+    ['no rules', (m) => { delete m.rules; }, 'rules is not a list'],
+    ['no states', (m) => { delete m.states; }, 'states is not a list'],
     ['a form base without form-control', (m) => { m.kinds = ['action', 'control']; }, 'is a form base, and kinds lacks form-control'],
     ['form-control on a base that is not a form base', (m) => { m.base = 'UIElement'; }, 'form-control in kinds, and its base UIElement is not a form base'],
-    ['kinds without the level of 2026-11-22', (m) => { m.kinds = ['action', 'form-control']; }, 'kinds lacks control, its level of 2026-11-22'],
     ['a ui- tag in accepts', (m) => { m.children[0].accepts = ['text', 'ui-icon']; }, 'accepts ui-icon: a ui- tag is never in accepts'],
     ['a stray valueNotes key', prop('variant', (p) => ({ ...p, valueNotes: { ...p.valueNotes, loud: 'x' } })), 'valueNotes and values differ: only in the first: loud'],
     ['an enum with no valueNotes', prop('size', (p) => { delete p.valueNotes; return p; }), 'prop size: valueNotes and values differ'],
@@ -1321,7 +1335,7 @@ const PARSER_FORMS = [
     ['a failing example', (m) => { m.examples[0].markup = '<ui-button variant="huge">x</ui-button>'; }, 'its example "Icon only" fails: enum-value'],
     ['an avoid with no matching choice', (m) => { m.avoid[0].instead = 'a link'; }, 'instead "a link" is the use of no option in kit/choices.ts'],
     ['an avoid whose choice has no option for the tag', (m) => { m.avoid[0].instead = 'ui-switch'; }, 'the choice on-off has no option for ui-button'],
-    ['notes beside behaviour', (m) => { m.notes = ['x']; }, 'notes on the schema'],
+    ['notes beside behaviour', (m) => { m.notes = ['x']; }, 'notes: they move'],
     ['an unknown key', (m) => { m.colour = 'red'; }, 'the unknown key colour'],
     ['an unknown key in a part', (m) => { m.children[0].accept = ['text']; }, 'part "" has the unknown key accept'],
     ['a bare-string state on the schema', (m) => { m.states = ['disabled']; }, 'state disabled is not { name, means, reach }'],
@@ -1332,12 +1346,9 @@ const PARSER_FORMS = [
     ['a bad within', (m) => { m.within = ['ui-select >> list']; }, 'within "ui-select >> list" is not <tag>'],
     ['a within on a tag that is no component', (m) => { m.within = ['ui-nope']; }, 'names ui-nope, which is not a kit component'],
     ['a within on a part the tag lacks', (m) => { m.within = ['ui-select > [data-part=menu]']; }, 'ui-select has no part menu'],
-    ['off the schema: a schema field without kinds', (m) => { m.use = 'x'; }, 'use is a field of the schema: a manifest goes on the schema by adding kinds', legacy],
-    ['off the schema: no notes', (m) => { delete m.notes; }, 'keeps the old shape whole, and has no notes', legacy],
-    ['off the schema: a level that is not its level of 2026-11-22', (m) => { m.level = 'group'; }, 'LEVEL_OF in scripts/check.mjs says page', legacy],
   ];
   const problems = [];
-  for (const [what, make] of [['the fixture', good], ['the fixture off the schema', legacy]]) { const clean = run(make()); if (clean.length) problems.push(`${what} itself fails: ${clean.join(' | ')}`); }
+  for (const [what, make] of [['the fixture', good]]) { const clean = run(make()); if (clean.length) problems.push(`${what} itself fails: ${clean.join(' | ')}`); }
   for (const [what, change, want, make = good] of faults) {
     const m = make();
     let ss = sheets;
@@ -1482,7 +1493,7 @@ section('entry files');
 /** A page's own native control may sit in these kit elements and no others: the layout-only ones, from the registry. Layout-only (validate.mjs `layoutOnly`): kinds field, group, surface or page,
  *  and none of control, form-control, part or option; `form-control` follows the base (UIFormElement, UITextElement, UIToggleElement). Derived, so a new component is judged by its manifest. */
 const NATIVE_SELECTOR = 'input, select, textarea, button';
-const LAYOUT_TAGS = new Set(list.filter((c) => layoutOnly(kindsOf(c))).map((c) => c.tag)); // kinds on the schema; off it, kindsOf derives them from level and base (scripts/lib.mjs)
+const LAYOUT_TAGS = new Set(list.filter((c) => layoutOnly(c.kinds)).map((c) => c.tag)); // from each manifest's kinds
 /** The role each text control exposes, on its text part. */
 const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox', 'ui-slider': 'slider', 'ui-select': 'combobox' };
 /** What a page's ui-input, ui-number, ui-textarea, ui-slider and ui-select elements expose as an accessible tree, and the native controls inside any ui-* element (a text control's role is on its text part; a slider and a select are their own role, read from their internals).

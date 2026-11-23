@@ -23,8 +23,8 @@ export default defineComponent({
   effects: [],
   events: [],
   states: [
-    { name: "selected", means: "It is the option the select's value names, the first of two with the same value: its text is weight 500 and the select shows it in its box.", reach: "the select's value: a pick, or the select's value written" },
-    { name: "active", means: "It is the option the select names as active, the one aria-activedescendant points at: the row is tinted.", reach: "the select's keyboard, or a pointer moving over it" },
+    { name: "selected", means: "It is the option the select's value names, the first of two with the same value: its text is weight 500 and the select shows it in its box.", reach: "the select's value: a pick, the select's value written, or, with no value and no placeholder, being the first enabled option" },
+    { name: "active", means: "It is the option the select names as active, the one aria-activedescendant points at: the row is tinted.", reach: "only while the list is open: opening starts on the chosen option, then the select's keys or a pointer moving over it" },
     { name: "disabled", means: "Cannot be picked or made active; its text is muted.", reach: "the disabled attribute" },
   ],
   provides: [],

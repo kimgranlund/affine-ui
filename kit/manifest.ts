@@ -6,9 +6,8 @@
  * `npm run check` fails if a manifest disagrees with its class or its stylesheet on props, defaults, tokens, properties or the tag.
  */
 /**
- * The schema (docs/manifest-review.md, docs/loops/manifest-schema/plan.md). A component manifest is on the schema when it has `kinds`: then `use`, `status`, `behaviour`,
- * `effects`, `rules`, `examples`, at least one counter-example, a `role` on every prop and object `states` are required, and `level`, `notes` and any key not in this file fail `npm run check`.
- * A manifest without `kinds` keeps the old shape whole (`level`, `notes`, string `states`); its kinds are derived from `level` and its base (scripts/lib.mjs, `kindsOf`). The optional marks below are the transition.
+ * The schema (docs/decisions.md D30, docs/loops/manifest-schema/plan.md). Every component manifest holds `kinds`, `use`, `status`, `behaviour`, `effects`, `rules`, `examples`,
+ * at least one counter-example, a `role` on every prop and object `states`; `level`, `notes` and any key not in this file fail `npm run check`.
  * `npm run validate` checks markup against these fields; `npm run build` writes them, without `behaviour`, `tokens`, `properties`, `file` or `class`, to kit/catalog.json and kit/catalog.md.
  */
 /** What a component can be. Adding one is asked of the user. */
@@ -69,19 +68,17 @@ export type ComponentManifest = {
   file: string;
   /** Its stylesheet, beside the class. A page links it, after its base's file. */
   css: string;
-  /** Off the schema only: where it sits in the system's levels. A part lives inside a control. On the schema `kinds` holds it. */
-  level?: 'part' | 'control' | 'field' | 'group' | 'surface' | 'region' | 'page';
   /**
    * What it can be. It holds the old level's value, and `form-control` exactly when the base is UIFormElement, UITextElement or UIToggleElement.
    * Layout-only (a page's own native control may sit in it): `field`, `group`, `surface` or `page`, and none of `control`, `form-control`, `part` or `option`.
    */
-  kinds?: Kind[];
+  kinds: Kind[];
   summary: string;
   /** When to choose it. It may name a native element, a recipe or a block. */
-  use?: string;
+  use: string;
   /** When to choose something else: `instead` is, word for word, the `use` of an option of a choice in kit/choices.ts that also has an option for this tag. */
   avoid?: { when: string; instead: string; why: string }[];
-  status?: 'stable' | 'experimental';
+  status: 'stable' | 'experimental';
   /** Every prop an author can set, inherited ones included. */
   props: Prop[];
   /**
@@ -92,11 +89,11 @@ export type ComponentManifest = {
   /** Only when it cannot work elsewhere: an ancestor must match one, `<tag>` or `<tag> > [data-part=<part>]`. */
   within?: string[];
   /** What it does to what is inside it, by kind (or `*`, everything). */
-  effects?: { on: Kind | '*'; does: string }[];
+  effects: { on: Kind | '*'; does: string }[];
   /** `detail`: the shape of event.detail; `value`: where a listener reads the value. */
   events: { name: string; when: string; detail?: string; value?: string }[];
-  /** Custom states: style with ui-<id>:state(name). Off the schema, bare names. */
-  states: (string | State)[];
+  /** Custom states: style with ui-<id>:state(name). Every :state() a kit stylesheet puts on the tag is one. */
+  states: State[];
   /** Contexts it provides to what is below it, and consumes from what is above. */
   provides: string[];
   consumes: string[];
@@ -114,15 +111,17 @@ export type ComponentManifest = {
   example: string;
   /** More examples (state variants), validated as fragments and mounted in every engine. */
   examples?: { title: string; markup: string }[];
-  rules?: Rule[];
-  counterExamples?: CounterExample[];
-  /** For implementers and reviewers: how it behaves. On the schema it holds what `notes` held. */
-  behaviour?: string[];
-  /** Off the schema only. */
-  notes?: string[];
+  rules: Rule[];
+  /** At least one. */
+  counterExamples: CounterExample[];
+  /** For implementers and reviewers: how it behaves. */
+  behaviour: string[];
 };
 
-export const defineComponent = (manifest: ComponentManifest): ComponentManifest => manifest;
+/** A block's or shell's private component (shell-app-sidebar) keeps a level and notes, like its owner; the validator reads public components only. */
+export type PrivateManifest = Omit<LayerManifest, 'regions' | 'uses' | 'private'>;
+
+export const defineComponent = <T extends ComponentManifest | PrivateManifest>(manifest: T): T => manifest;
 
 /**
  * A recipe: markup and CSS with no element of its own, in kit/recipes/<id>/ as <id>.css and <id>.manifest.ts, listed in kit/recipes/registry.ts.
@@ -157,10 +156,13 @@ export type RecipeManifest = {
  * Its define file imports the define file of each component in `uses` and of each private component, then registers its own tag.
  * Its properties are named --<tag>-<role> (--shell-app-bg), private --_<tag>-<role>.
  */
-export type LayerManifest = Omit<ComponentManifest, 'tag' | 'level'> & {
+export type LayerManifest = Omit<ComponentManifest, 'tag' | 'kinds' | 'use' | 'status' | 'effects' | 'rules' | 'counterExamples' | 'behaviour' | 'states'> & Partial<Pick<ComponentManifest, 'kinds' | 'use' | 'status' | 'effects' | 'rules' | 'counterExamples' | 'behaviour'>> & {
   /** block-<id> or shell-<id>. */
   tag: string;
-  /** A layer manifest keeps its level in this goal; the validator does not look inside a block or a shell. */
+  /** Custom states, as names or as a component's. */
+  states: (string | State)[];
+  /** A layer manifest keeps its level and its notes; the validator does not look inside a block or a shell. */
+  notes: string[];
   level: 'part' | 'control' | 'field' | 'group' | 'surface' | 'region' | 'page';
   /** The data-part children a page fills. */
   regions: { part: string; required: boolean; what: string }[];
