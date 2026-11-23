@@ -13,10 +13,10 @@ export default defineComponent({
   use: "A bordered surface that groups a heading, text, fields and actions on a page, or the box of a dialog.",
   status: "stable",
   props: [
-    { name: "heading", type: "string", default: "", note: "The element creates its heading part from it; empty hides the created part.", role: "content" },
-    { name: "level", type: "enum", default: "card", values: ["card", "dialog"], role: "config", valueNotes: {
+    { name: "heading", type: "string", default: "", note: "The element creates its heading part from it; empty hides the created part.", purpose: "content" },
+    { name: "level", type: "enum", default: "card", values: ["card", "dialog"], purpose: "config", valueNotes: {
       card: "A surface in the page: the surface padding and radius, a line border.",
-      dialog: "A dialog-sized surface drawn in the page: the larger dialog padding and radius, an edge border. It is a box only: no focus trap, no backdrop. For a dialog that opens, use the dialog recipe (dialog class=\"dialog\"), which has this look itself.",
+      dialog: "A dialog-sized surface drawn in the page: the larger dialog padding and radius, an edge border. It is a box only: no focus trap, no backdrop. For a dialog that opens, use the dialog pattern (dialog class=\"dialog\"), which has this look itself.",
     } },
   ],
   children: [

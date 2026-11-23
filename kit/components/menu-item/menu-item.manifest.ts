@@ -29,11 +29,11 @@ export default defineComponent({
   use: "One action or setting in a ui-menu.",
   status: "experimental",
   props: [
-    { name: "type", type: "enum", default: "item", values: ["item", "checkbox", "radio"], note: "Its role.", role: "config",
+    { name: "type", type: "enum", default: "item", values: ["item", "checkbox", "radio"], note: "Its role.", purpose: "config",
       valueNotes: { item: "An action, role menuitem: a page listens for its click.", checkbox: "A setting that is on or off, role menuitemcheckbox: a click flips `checked`.", radio: "One of a set, role menuitemradio: the radio items with the same parent element (the menu, or a div role=group) are the set, and a click checks this one and unchecks the others." } },
-    { name: "checked", type: "boolean", default: false, note: "For a checkbox or radio item: whether it is checked. Changed by a click through the change path (beforechange, then input and change); a property write fires nothing. A plain item ignores it.", role: "state" },
-    { name: "value", type: "string", default: "", note: "What a page tells the items apart by; items() of the menu reports it, or the label when it is empty.", role: "id" },
-    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys and the pointer, a click does nothing and keeps the menu open; muted.", role: "state" },
+    { name: "checked", type: "boolean", default: false, note: "For a checkbox or radio item: whether it is checked. Changed by a click through the change path (beforechange, then input and change); a property write fires nothing. A plain item ignores it.", purpose: "state" },
+    { name: "value", type: "string", default: "", note: "What a page tells the items apart by; items() of the menu reports it, or the label when it is empty.", purpose: "id" },
+    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys and the pointer, a click does nothing and keeps the menu open; muted.", purpose: "state" },
   ],
   within: ["ui-menu", "ui-menubar"],
   children: [
@@ -73,7 +73,7 @@ export default defineComponent({
     { name: "--menu-item-dot-radius", default: "50%" },
   ],
   a11y: { role: "menuitem, menuitemcheckbox or menuitemradio by type (on the element, with aria-checked and aria-disabled through its internals); an item with a submenu gets aria-haspopup=menu, aria-expanded and aria-controls", name: "Its text; an item with a submenu, its own text without the submenu's.", keys: KEYS,
-    pattern: { name: "Menu Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/" },
+    apgPattern: { name: "Menu Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/" },
     tabStops: 1,
     keymap: [
       { says: KEYS[0], markup: V, start: "tab", before: ["Enter"], keys: ["Space"], expect: { focus: at("grid"), states: { [checked("grid")]: true, [top]: true }, changes: 1 } },

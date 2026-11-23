@@ -7,7 +7,7 @@ import { settled } from '../core/signals.js';
 import { createAgent } from '../core/agent.js';
 
 await new Promise((resolve, reject) => {
-  const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../recipes/index/index.css', import.meta.url).href });
+  const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/index/index.css', import.meta.url).href });
   link.addEventListener('load', resolve, { once: true });
   link.addEventListener('error', () => reject(new Error('index.css did not load')), { once: true });
   document.head.append(link);

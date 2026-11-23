@@ -19,7 +19,7 @@ export default defineBlock({
   regions: [
     { part: "", required: true, what: "A ul of li, each a link or a ui-disclosure with a button summary and a ul panel of links." },
   ],
-  uses: { components: ["disclosure"], recipes: [] },
+  uses: { components: ["disclosure"], patterns: [] },
   private: [],
   events: [],
   states: ["open"],

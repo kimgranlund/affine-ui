@@ -28,7 +28,7 @@ export default defineShell({
     { part: "header", required: false, what: "The page's header element, before main." },
     { part: "main", required: true, what: "The page's main element." },
   ],
-  uses: { components: [], recipes: [] },
+  uses: { components: [], patterns: [] },
   private: ["sidebar"],
   properties: [
     { name: "--shell-app-bg", default: "var(--color-paper, whitesmoke)" },

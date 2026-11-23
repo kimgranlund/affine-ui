@@ -15,8 +15,8 @@ export default defineComponent({
   use: "Inside the list part of a ui-tabs, one per panel.",
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "What the tabs element's value becomes when it is selected; its panel is the ui-tab-panel with the same value.", role: "id", required: true },
-    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys, never selected or focused by a click, and dimmed.", role: "state" },
+    { name: "value", type: "string", default: "", note: "What the tabs element's value becomes when it is selected; its panel is the ui-tab-panel with the same value.", purpose: "id", required: true },
+    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys, never selected or focused by a click, and dimmed.", purpose: "state" },
   ],
   children: [
     { part: "", by: "author", what: "Its label.", accepts: ["text", "icon"], count: "many" },
@@ -49,7 +49,7 @@ export default defineComponent({
     role: "tab (on the element), owned by the list part's tablist",
     name: "Its text.",
     keys: ["A tab a key moves to takes the selection and the one tab stop"],
-    pattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
+    apgPattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
     tabStops: 2,
     keymap: [
       { says: "A tab a key moves to takes the selection and the one tab stop", start: "tab", keys: ["ArrowRight"], expect: { attrs: { "ui-tab[value=privacy]": { "aria-selected": "true", tabindex: "0" }, "ui-tab[value=general]": { "aria-selected": "false", tabindex: "-1" } }, states: { "ui-tab[value=privacy]:state(selected)": true, "ui-tab[value=general]:state(selected)": false }, changes: 1 } },

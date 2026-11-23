@@ -1,0 +1,40 @@
+import { definePattern } from '../../manifest.ts';
+
+/** <div class="item">. Authoring and consuming rules: ../CLAUDE.md */
+export default definePattern({
+  id: "item",
+  summary: "A row: media, a title with a description, and actions. One line of text beside an icon makes it a control height; a ui-button in the actions is a control height itself, so the row is taller than one.",
+  element: "div",
+  selector: "div.item",
+  css: "item.css",
+  script: null,
+  exports: [],
+  children: [
+    { part: "media", by: "author", what: "An icon, an avatar or a figure marked data-part=\"media\", first. Optional." },
+    { part: "content", by: "author", what: "A div marked data-part=\"content\" holding the title and the description." },
+    { part: "title", by: "author", what: "Inside the content: an element marked data-part=\"title\"." },
+    { part: "description", by: "author", what: "Inside the content: a p marked data-part=\"description\", under the title. Optional." },
+    { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional." },
+  ],
+  tokens: ["--margin","--border","--text-edge","--gutter","--control-radius","--text-label","--line-label","--row-gap", "--line-body"],
+  colors: ["--color-line","--color-bench","--color-ink","--color-muted"],
+  properties: [
+    { name: "--pattern-item-padding-block", default: "calc(var(--margin, 0.4375em) - var(--border, 1px))" },
+    { name: "--pattern-item-padding-inline", default: "calc(var(--text-edge, 0.875em) - var(--border, 1px))" },
+    { name: "--pattern-item-gap", default: "var(--gutter, 0.4375em)" },
+    { name: "--pattern-item-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--pattern-item-border-width", default: "var(--border, 1px)" },
+    { name: "--pattern-item-border-color", default: "var(--color-line, gainsboro)" },
+    { name: "--pattern-item-bg", default: "var(--color-bench, white)" },
+    { name: "--pattern-item-fg", default: "var(--color-ink, black)" },
+    { name: "--pattern-item-title-line-height", default: "var(--line-body, 1.5em)" },
+    { name: "--pattern-item-title-font-weight", default: "600" },
+    { name: "--pattern-item-description-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--pattern-item-description-font-size", default: "var(--text-label, 0.875em)" },
+    { name: "--pattern-item-description-line-height", default: "var(--line-label, calc(22em / 14))" },
+    { name: "--pattern-item-actions-gap", default: "var(--row-gap, 0.875em)" },
+  ],
+  a11y: { role: null, name: "None. Put it in a list (ul or ol with li) when there are several.", keys: [] },
+  example: "<div class=\"item\"><ui-icon data-part=\"media\" name=\"file\"></ui-icon><div data-part=\"content\"><span data-part=\"title\">Report.pdf</span><p data-part=\"description\">2 pages, edited today</p></div><div data-part=\"actions\"><ui-button aria-label=\"Download report\"><ui-icon name=\"download\"></ui-icon></ui-button></div></div>",
+  notes: [],
+});

@@ -13,9 +13,9 @@ export default defineComponent({
   use: "Content and controls a person opens from a button and works with in place, without leaving the page: share options, a small filter form, details of a row.",
   status: "experimental",
   props: [
-    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The popover is anchored to it, and a click on it opens and closes the popover.", role: "id" },
-    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange; it also follows the browser's own dismissals.", role: "state" },
-    { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", role: "config",
+    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The popover is anchored to it, and a click on it opens and closes the popover.", purpose: "id" },
+    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange; it also follows the browser's own dismissals.", purpose: "state" },
+    { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", purpose: "config",
       valueNotes: {
         below: "Under the trigger, its start edge at the trigger's: the usual place, for a button in a toolbar or a row.",
         above: "Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.",
@@ -59,7 +59,7 @@ export default defineComponent({
       "Escape closes it and returns focus to the trigger",
       "Tab moves through it; focus leaving it closes it",
     ],
-    pattern: { name: "Disclosure (Show/Hide)", url: "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/" },
+    apgPattern: { name: "Disclosure (Show/Hide)", url: "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/" },
     tabStops: 1,
     // Each row wraps the trigger and the popover in a div: the gate's root is the mount's first element, which must be or hold ui-popover,
     // and a popover sits beside its trigger, not inside it. `open` is read by selector, since the root is the div.

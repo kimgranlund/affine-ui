@@ -1,0 +1,12 @@
+/* <hr class="separator">: the separator pattern, a rule in the line colour at the border width. [aria-orientation="vertical"] turns it upright:
+   it takes the height of the row it sits in. Source of this pattern's look. Contract: separator.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  hr.separator {
+    --_pattern-separator-width: var(--pattern-separator-width, var(--border, 1px));
+    --_pattern-separator-color: var(--pattern-separator-color, var(--color-line, gainsboro));
+  }
+  hr.separator { box-sizing: border-box; display: block; margin: 0; border: 0; width: auto; height: var(--_pattern-separator-width); background: var(--_pattern-separator-color); color: inherit; }
+  hr.separator[aria-orientation="vertical"] { display: inline-block; align-self: stretch; width: var(--_pattern-separator-width); height: auto; }
+}

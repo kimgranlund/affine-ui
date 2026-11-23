@@ -26,7 +26,7 @@ export default defineBlock({
   ],
   uses: {
     components: ["button", "card", "checkbox", "field", "icon", "input", "join", "number", "option", "radio", "radio-group", "select", "slider", "stack", "switch", "textarea"],
-    recipes: [],
+    patterns: [],
   },
   private: [],
   events: [],

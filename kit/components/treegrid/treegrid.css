@@ -2,7 +2,7 @@
    caret on a parent, pointing to the inline end while closed and down while open, and nothing on a leaf, then a gutter; each level moves
    it in by a slot and a gutter. A row under a closed parent (data-folded) is not drawn. The focused cell's ring is inside the cell.
    Levels 2 to 8 are indented one step each, by data-level, which the element writes (the level, at most 8): a row deeper than 8 keeps level 8's indent.
-   Source of this component's look. Contract: treegrid.manifest.ts. A page links this file after the table recipe's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: treegrid.manifest.ts. A page links this file after the table pattern's; see kit/CLAUDE.md. */
 
 @layer kit {
   /* tokens */

@@ -1,6 +1,6 @@
 # kit/shells/
 
-A shell is the frame of a page (the App Shell): a light-DOM element whose regions are the page's landmarks, such as a sidebar and the author's `<main>`. It is the highest kit layer: it uses components and recipes; nothing in the kit uses it.
+A shell is the frame of a page (the App Shell): a light-DOM element whose regions are the page's landmarks, such as a sidebar and the author's `<main>`. It is the highest kit layer: it uses components and patterns; nothing in the kit uses it.
 
 ```
 registry.ts                         every shell

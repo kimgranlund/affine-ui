@@ -1,0 +1,23 @@
+/* <kbd class="kbd">: the kbd pattern, a key hint with the values of ui-input's kbd: one nested control tall, a margin at each side, a line border, muted.
+   Source of this pattern's look. Contract: kbd.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
+   Each fallback is over 14, the key's own font size at 16px (as ui-input's kbd). */
+
+@layer kit {
+  /* tokens */
+  kbd.kbd {
+    --_pattern-kbd-height: var(--pattern-kbd-height, var(--nested-height, calc(24em / 14)));
+    --_pattern-kbd-padding-inline: var(--pattern-kbd-padding-inline, var(--margin, 0.5em));
+    --_pattern-kbd-border-width: var(--pattern-kbd-border-width, var(--border, 1px));
+    --_pattern-kbd-border-color: var(--pattern-kbd-border-color, var(--color-line, gainsboro));
+    --_pattern-kbd-radius: var(--pattern-kbd-radius, var(--nested-radius, calc(3em / 14)));
+    --_pattern-kbd-bg: var(--pattern-kbd-bg, var(--color-bench, white));
+    --_pattern-kbd-fg: var(--pattern-kbd-fg, var(--color-muted, dimgray));
+    --_pattern-kbd-font-size: var(--pattern-kbd-font-size, var(--text-label, 0.875em));
+    --_pattern-kbd-font-weight: var(--pattern-kbd-font-weight, 500);
+    --_pattern-kbd-line-box: var(--pattern-kbd-line-box, var(--line-body, calc(24em / 14)));
+  }
+  kbd.kbd { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: top; white-space: nowrap;
+    height: var(--_pattern-kbd-height); margin-block: calc((var(--_pattern-kbd-line-box) - var(--_pattern-kbd-height)) / 2); padding-inline: var(--_pattern-kbd-padding-inline);
+    border: var(--_pattern-kbd-border-width) solid var(--_pattern-kbd-border-color); border-radius: var(--_pattern-kbd-radius);
+    background: var(--_pattern-kbd-bg); color: var(--_pattern-kbd-fg); font: inherit; font-size: var(--_pattern-kbd-font-size); font-weight: var(--_pattern-kbd-font-weight); }
+}

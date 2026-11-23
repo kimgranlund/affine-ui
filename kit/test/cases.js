@@ -4,7 +4,7 @@
 //
 //   FROZEN                               the 18 components built before the conformance gate (kit/manifest.ts, A11y): a list that may only shrink.
 //                                        A component outside it adds each of its `examples` as a case, as a layer item does.
-//   cases(manifest)                      the cases of one component, recipe, block, shell or private component (a recipe passes `root`, its selector, for a tag
+//   cases(manifest)                      the cases of one component, pattern, block, shell or private component (a pattern passes `root`, its selector, for a tag
 //                                        it lacks; STATES and EXTRA hold ui- components only): its example, each boolean on and each enum value, each crossed
 //                                        with the states that apply to it (STATES below). No cross product of two props. Then its fixed
 //                                        extra cases (EXTRA below): markup the example lacks, a part or a chosen, focused radio. The

@@ -20,8 +20,8 @@ export default defineComponent({
   use: "One section of content the person may open or skip: details under a summary line, an optional part of a form, a long note.",
   status: "experimental",
   props: [
-    { name: "open", type: "boolean", default: false, note: "True while the panel is shown. A press or an action changes it through beforechange; a property write changes it silently.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "The summary takes no press and no action and reads aria-disabled; a span summary also loses the tab stop the element gave it, while a native button, or a summary with the author's own tabindex, keeps its tab stop; the panel stays as it is.", role: "state" },
+    { name: "open", type: "boolean", default: false, note: "True while the panel is shown. A press or an action changes it through beforechange; a property write changes it silently.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "The summary takes no press and no action and reads aria-disabled; a span summary also loses the tab stop the element gave it, while a native button, or a summary with the author's own tabindex, keeps its tab stop; the panel stays as it is.", purpose: "state" },
   ],
   children: [
     { part: "summary", by: "author", what: "The button: a span (or a native button) marked data-part=\"summary\", first, or inside a heading that is first. It gets role button (a span), a tab stop, aria-expanded and aria-controls.", accepts: ["text", "icon"], count: "many" },
@@ -69,7 +69,7 @@ export default defineComponent({
     role: "group (on the element), named by the summary through aria-labelledby",
     name: "The element is named by the summary's text (aria-labelledby), unless the author wrote aria-label or aria-labelledby on it. The summary is a button named by its text.",
     keys: ["Enter and Space on the summary open and close the panel"],
-    pattern: { name: "Disclosure (Show/Hide)", url: "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/" },
+    apgPattern: { name: "Disclosure (Show/Hide)", url: "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/" },
     tabStops: 1,
     keymap: [
       { says: "Enter and Space on the summary open and close the panel", start: "tab", keys: ["Enter"], expect: { focus: summary, ...shut } },

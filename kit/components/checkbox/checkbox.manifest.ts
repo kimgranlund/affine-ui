@@ -16,12 +16,12 @@ export default defineComponent({
   ],
   status: "stable",
   props: [
-    { name: "name", type: "string", default: "", note: "The key the value is submitted under.", role: "id" },
-    { name: "value", type: "string", default: "on", note: "Submitted with the name while checked.", role: "id" },
-    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
-    { name: "required", type: "boolean", default: false, note: "While set, the checkbox is invalid until it is checked: the form is not submitted and the message reads \"Please turn this on to continue.\".", role: "state" },
-    { name: "checked", type: "boolean", default: false, role: "state" },
-    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The mark is an icon's drawing: F, between F and S, or S. The row stays one slot tall, so only lg, the default, fills it.", role: "config", valueNotes: {
+    { name: "name", type: "string", default: "", note: "The key the value is submitted under.", purpose: "id" },
+    { name: "value", type: "string", default: "on", note: "Submitted with the name while checked.", purpose: "id" },
+    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", purpose: "state" },
+    { name: "required", type: "boolean", default: false, note: "While set, the checkbox is invalid until it is checked: the form is not submitted and the message reads \"Please turn this on to continue.\".", purpose: "state" },
+    { name: "checked", type: "boolean", default: false, purpose: "state" },
+    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The mark is an icon's drawing: F, between F and S, or S. The row stays one slot tall, so only lg, the default, fills it.", purpose: "config", valueNotes: {
       sm: "A lighter mark for a dense place: a table row, a compact list, beside label-sized text, or nested in an input (its rule asks for it): F.",
       md: "A lighter mark than the default where the box should not fill the slot: a long list of options, a dense form: between F and S.",
       lg: "The default: the box fills its slot as an icon's box does, beside body text in a form or a settings list: S.",

@@ -18,7 +18,7 @@ export default defineComponent({
   use: "Several sections of one page that a person opens one at a time: questions and answers, the steps of a long form, settings grouped by topic.",
   status: "experimental",
   props: [
-    { name: "multiple", type: "boolean", default: false, note: "Any number of members may be open. Off, opening one closes the others.", role: "config" },
+    { name: "multiple", type: "boolean", default: false, note: "Any number of members may be open. Off, opening one closes the others.", purpose: "config" },
   ],
   children: [
     { part: "", by: "author", what: "The member ui-disclosure elements, each with its summary (inside a heading, for the outline) and its panel. Only direct children are members: a disclosure inside a member's panel is that member's content.", accepts: ["group"], count: "many" },
@@ -37,7 +37,7 @@ export default defineComponent({
     role: null,
     name: "None of its own: each member is a group named by its summary.",
     keys: ["Enter and Space on a member's summary open it and close the member that was open"],
-    pattern: { name: "Accordion", url: "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/" },
+    apgPattern: { name: "Accordion", url: "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/" },
     tabStops: 3,
     keymap: [
       { says: "Enter and Space on a member's summary open it and close the member that was open", start: second, keys: ["Enter"], expect: { attrs: { [second]: { "aria-expanded": "true" }, [first]: { "aria-expanded": "false" } }, changes: 1 } },

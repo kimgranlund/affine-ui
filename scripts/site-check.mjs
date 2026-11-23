@@ -1,8 +1,8 @@
 // The site's check lines (site/CLAUDE.md), called from check.mjs: `siteStatic` in the static sections, `siteBrowser` once per engine inside its own bound.
 // The static lines read site/dist/site.html as built and hold it to the manifests by a second derivation written here, not by site/pages.mjs, so a fault in the generator cannot pass for its own expectation.
-// Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a recipe's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on "is current" alone.
+// Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a pattern's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on "is current" alone.
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
-import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, recipeItems } from './lib.mjs';
+import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
 import { LEDE, LAYERS, TABS, NOT_LIVE } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
@@ -12,10 +12,10 @@ const kebab = (name) => name.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase());
 const minus = (s) => String(s ?? '').replace(/ - /g, ' − ');
 const squash = (s) => s.replace(/\s+/g, ' ').trim();
 
-/** Each table's columns, written out here so a change in site/pages.mjs's COLUMNS is a change of the contract the recipe lanes read (docs/loops/pages/plan.md, L2). */
+/** Each table's columns, written out here so a change in site/pages.mjs's COLUMNS is a change of the contract the pattern lanes read (docs/loops/pages/plan.md, L2). */
 export const HEADS = {
   settings: ['Attribute', 'Type', 'Default', 'Note'], parts: ['Part', 'Who writes it', 'Accepts', 'Count', 'Order', 'What'], events: ['Name', 'When'], states: ['Name', 'Means', 'How it happens'],
-  keys: ['Key', 'Does'], properties: ['Name', 'Default', 'Note'], exports: ['Name', 'Signature', 'What'], regions: ['Part', 'Required', 'What'], uses: ['Components', 'Recipes'],
+  keys: ['Key', 'Does'], properties: ['Name', 'Default', 'Note'], exports: ['Name', 'Signature', 'What'], regions: ['Part', 'Required', 'What'], uses: ['Components', 'Patterns'],
   constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
   stories: ['Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'],
 };
@@ -47,7 +47,7 @@ export const said = (key) => { const chord = key.includes('+'); return key.split
 const lower = (t) => (/^(`|ui-)/.test(t) || /^[A-Z][A-Z]/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 
 /** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens. */
-export function expected({ catalog, components, recipes, blocks, shells, tokens, version, news = [], stories = [] }) {
+export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [] }) {
   const out = {};
   const keep = (o) => Object.fromEntries(Object.entries(o).filter(([, rows]) => rows.length).map(([id, rows]) => {
     const from = DROP.includes(id) ? HEADS[id].map((_, j) => j).filter((j) => !rows.every((r) => r[j] === '')) : HEADS[id].map((_, j) => j);
@@ -95,20 +95,20 @@ export function expected({ catalog, components, recipes, blocks, shells, tokens,
     out[`/components/${m.id}`] = { page, tables: keep({ settings: settingsRows, events: eventRows, ...keyed(k), parts: partRows, states: stateRows, properties: propRows }) };
     index.push({ name: m.tag, summary: c.summary, kind: 'component', status: c.status || '', path: `/components/${m.id}`, layer: 'components', preview: c.examples[0].markup });
   });
-  recipes.forEach((r, n) => {
+  patterns.forEach((r, n) => {
     const dialog = r.element === 'dialog';
     once = printOnce(); once('head', r.summary);
     const exportRows = (r.exports || []).map((e) => [e.name, e.signature, e.what || '']), k = a11y(r.a11y), partRows = parts(r.children), propRows = props(r.properties);
     const shown = dialog ? [] : [...atSizes(r.example), ...others(r.examples ?? [])];
     const page = info(r.selector, r.selector, r.summary, { notes: list(r.notes ?? []), a11y: { lines: k.lines, list: k.list }, rules: [], specimens: shown, codes: dialog ? [r.example, ...(r.examples ?? []).map((e) => e.markup)] : [r.example] });
-    out[`/recipes/${r.id}`] = { page, tables: keep({ exports: exportRows, ...keyed(k), parts: partRows, properties: propRows }) };
-    index.push({ name: r.selector, summary: r.summary, kind: 'recipe', status: '', path: `/recipes/${r.id}`, layer: 'recipes', preview: dialog ? null : r.example });
+    out[`/patterns/${r.id}`] = { page, tables: keep({ exports: exportRows, ...keyed(k), parts: partRows, properties: propRows }) };
+    index.push({ name: r.selector, summary: r.summary, kind: 'pattern', status: '', path: `/patterns/${r.id}`, layer: 'patterns', preview: dialog ? null : r.example });
   });
   for (const [kind, folder, items] of [['block', 'blocks', blocks], ['shell', 'shells', shells]]) items.forEach((b, n) => {
     once = printOnce(); once('head', b.summary);
     const settingsRows = settings(b.props), eventRows = events(b.events), k = a11y(b.a11y), regionRows = b.regions.map((r) => [r.part === '' ? 'Its children' : r.part, r.required ? 'yes' : 'no', once('regions', r.what)]), stateRows = states(b.states), propRows = props(b.properties), ruleList = rules(b.rules, []);
     const page = info(b.tag, b.tag, b.summary, { notes: list(b.notes ?? []), a11y: { lines: k.lines, list: k.list }, rules: ruleList, specimens: NOT_LIVE[b.id] ? [] : atSizes(b.example), codes: [b.example] });
-    out[`/${folder}/${b.id}`] = { page, tables: keep({ settings: settingsRows, events: eventRows, ...keyed(k), regions: regionRows, uses: [[b.uses.components.join(', '), b.uses.recipes.join(', ')]], states: stateRows, properties: propRows }) };
+    out[`/${folder}/${b.id}`] = { page, tables: keep({ settings: settingsRows, events: eventRows, ...keyed(k), regions: regionRows, uses: [[b.uses.components.join(', '), b.uses.patterns.join(', ')]], states: stateRows, properties: propRows }) };
     index.push({ name: b.tag, summary: b.summary, kind, status: b.status || '', path: `/${folder}/${b.id}`, layer: folder, preview: kind === 'shell' ? b.example : null });
   });
   tokens.forEach((g, n) => {
@@ -126,7 +126,7 @@ export function expected({ catalog, components, recipes, blocks, shells, tokens,
   const withIndex = (list) => { const t = indexTable(list); return { tables: { [t.id]: t.rows }, links: links(list), previews: previews(list) }; };
   const layerPage = (path, name, summary, list) => { const w = withIndex(list); out[path] = { page: info(name, name, summary, { links: w.links, previews: w.previews }), tables: w.tables }; };
   layerPage('/components', 'Components', LAYERS.components, of('components'));
-  layerPage('/recipes', 'Recipes', LAYERS.recipes, of('recipes'));
+  layerPage('/patterns', 'Patterns', LAYERS.patterns, of('patterns'));
   layerPage('/blocks', 'Blocks and shells', LAYERS.blocks, of('blocks', 'shells'));
   layerPage('/tokens', 'Tokens', LAYERS.tokens, of('tokens'));
   // stories
@@ -143,13 +143,13 @@ export function expected({ catalog, components, recipes, blocks, shells, tokens,
   // home
   const height = tokens.find((g) => g.id === 'control')?.derived.find((d) => d.name === '--control-height');
   const button = catalog.components.find((c) => c.tag === 'ui-button');
-  const homeGroups = [['Components', '/components', ['components']], ['Recipes', '/recipes', ['recipes']], ['Blocks and shells', '/blocks', ['blocks', 'shells']], ['Tokens', '/tokens', ['tokens']], ['Stories', '/stories', ['stories']]].map(([label, path, layers]) => ({ label, path, list: [...index, ...storyEntries].filter((e) => layers.includes(e.layer)) }));
+  const homeGroups = [['Components', '/components', ['components']], ['Patterns', '/patterns', ['patterns']], ['Blocks and shells', '/blocks', ['blocks', 'shells']], ['Tokens', '/tokens', ['tokens']], ['Stories', '/stories', ['stories']]].map(([label, path, layers]) => ({ label, path, list: [...index, ...storyEntries].filter((e) => layers.includes(e.layer)) }));
   const homeList = homeGroups.flatMap((g) => g.list);
   const w = withIndex(homeList);
   w.links = homeGroups.flatMap((g) => [[g.label, g.path], ...g.list.map((e) => [e.name, e.path])]);
-  const counts = [tokens.length, components.length, recipes.length, blocks.length + shells.length];
-  const nouns = ['token groups', 'components', 'recipes', 'blocks and shells'];
-  const layers = [['Tokens', LAYERS.tokens], ['Components', LAYERS.components], ['Recipes', LAYERS.recipes], ['Blocks and shells', LAYERS.blocks]].map(([l, t], i) => [l, t, `${counts[i]} ${nouns[i]}`]);
+  const counts = [tokens.length, components.length, patterns.length, blocks.length + shells.length];
+  const nouns = ['token groups', 'components', 'patterns', 'blocks and shells'];
+  const layers = [['Tokens', LAYERS.tokens], ['Components', LAYERS.components], ['Patterns', LAYERS.patterns], ['Blocks and shells', LAYERS.blocks]].map(([l, t], i) => [l, t, `${counts[i]} ${nouns[i]}`]);
   out['/'] = { page: info('Home', 'Affine', LEDE, { specimens: height && button ? atSizes(button.examples[0].markup) : [], links: w.links, previews: w.previews, heights: height ? SIZES.map((F) => lineAt(height.line, F)) : [], codes: [...(stories.find((x) => x.slug === 'start')?.parts.flatMap((q) => q.blocks).filter((b) => b.code?.files).map((b) => b.code.text).slice(0, 1) ?? [])] }), tables: { layers, ...w.tables, ...(news.length ? { news: news.map((n) => [n.version, n.what]) } : {}) } };
   return out;
 }
@@ -385,14 +385,14 @@ export function assetProblems(html, items) {
 }
 
 /** The static lines: the file is current, and the rules hold on it and bite on each fixture. */
-/** The grid is gutterless (tokens/grid, L-001): no stylesheet sets a gap from a gutter token on the sheet's grid, a specimens row, an index or the overlay, and each recipe that places elements on the sheet reads --grid-inset. `files` maps a path to its text. */
+/** The grid is gutterless (tokens/grid, L-001): no stylesheet sets a gap from a gutter token on the sheet's grid, a specimens row, an index or the overlay, and each pattern that places elements on the sheet reads --grid-inset. `files` maps a path to its text. */
 export const gridProblems = (files) => {
   const out = [];
   for (const [path, css] of Object.entries(files)) {
-    if (!/^(kit\/recipes\/(sheet|index|specimens)\/|site\/site\.css)/.test(path)) continue;
+    if (!/^(kit\/patterns\/(sheet|index|specimens)\/|site\/site\.css)/.test(path)) continue;
     for (const m of css.matchAll(/(?<![\w-])((?:column-|row-)?gap)\s*:\s*([^;}]*)/g)) if (/gutter/.test(m[2])) out.push(`${path} sets ${m[1]}: ${m[2].trim().slice(0, 50)}, a gutter on a grid that has none`);
   }
-  for (const id of ['sheet', 'index', 'specimens']) { const css = files[`kit/recipes/${id}/${id}.css`]; if (css !== undefined && !css.includes('--grid-inset')) out.push(`kit/recipes/${id}/${id}.css places elements on the sheet and does not read --grid-inset`); }
+  for (const id of ['sheet', 'index', 'specimens']) { const css = files[`kit/patterns/${id}/${id}.css`]; if (css !== undefined && !css.includes('--grid-inset')) out.push(`kit/patterns/${id}/${id}.css places elements on the sheet and does not read --grid-inset`); }
   return out;
 };
 
@@ -404,7 +404,7 @@ export async function siteStatic({ check }) {
   const p = siteProblems(built, data);
   const items = [];
   for (const e of await elements()) items.push({ name: e.key, tag: e.tag, css: await Promise.all(e.css.map(async (f) => (await read(f)).trimEnd())) });
-  for (const r of await recipeItems()) items.push({ name: r.key, css: await Promise.all(r.css.map(async (f) => (await read(f)).trimEnd())) });
+  for (const r of await patternItems()) items.push({ name: r.key, css: await Promise.all(r.css.map(async (f) => (await read(f)).trimEnd())) });
   const assets = assetProblems(built, items);
   check(!p.routes.length, `site: every registry entry has a page (${routesOf(built).length} pages)`, `${p.routes.join('; ')}: the generator is site/pages.mjs; a registry entry it skips has no page. Run \`npm run build\``);
   check(!p.tables.length, "site: each page's tables equal their manifests", `${p.tables.slice(0, 6).join('; ')}${p.tables.length > 6 ? `; and ${p.tables.length - 6} more` : ''}. The rows come from the manifests (kit/catalog.json for components); look at tables() in site/pages.mjs, then run \`npm run build\``);
@@ -412,9 +412,9 @@ export async function siteStatic({ check }) {
   check(!assets.length, `site: every registered stylesheet and define file is in the file (${items.length} items)`, `${assets.slice(0, 6).join('; ')}. siteAssets in scripts/lib.mjs builds them from the registries; run \`npm run build\``);
   check(!p.specimens.length, 'site: every specimen passes validate and no id repeats on a page', `${p.specimens.slice(0, 6).join('; ')}: a specimen is a manifest example with its ids suffixed (suffixIds in site/pages.mjs); fix the example in its manifest, or the suffix`);
   const gridFiles = {};
-  for (const f of ['kit/recipes/sheet/sheet.css', 'kit/recipes/index/index.css', 'kit/recipes/specimens/specimens.css', 'site/site.css']) gridFiles[f] = await read(f).catch(() => '');
+  for (const f of ['kit/patterns/sheet/sheet.css', 'kit/patterns/index/index.css', 'kit/patterns/specimens/specimens.css', 'site/site.css']) gridFiles[f] = await read(f).catch(() => '');
   check(!gridProblems(gridFiles).length, 'site: the grid has no gap (no gutter in a gap on the sheet, a specimens row, an index or the overlay) and sheet, index and specimens read --grid-inset', `${gridProblems(gridFiles).join('; ')}. The columns touch (tokens/grid); what is placed on them pads itself by --grid-inset.`);
-  check(gridProblems({ ...gridFiles, 'kit/recipes/sheet/sheet.css': gridFiles['kit/recipes/sheet/sheet.css'] + '\narticle.sheet > [data-part="part"] { column-gap: var(--_recipe-sheet-gutter); }' }).length > 0 && gridProblems({ ...gridFiles, 'kit/recipes/index/index.css': gridFiles['kit/recipes/index/index.css'].replaceAll('--grid-inset', '--x') }).length > 0, 'site: the grid line catches a gutter in a gap and a recipe that does not read --grid-inset', 'gridProblems in scripts/site-check.mjs no longer sees one');
+  check(gridProblems({ ...gridFiles, 'kit/patterns/sheet/sheet.css': gridFiles['kit/patterns/sheet/sheet.css'] + '\narticle.sheet > [data-part="part"] { column-gap: var(--_pattern-sheet-gutter); }' }).length > 0 && gridProblems({ ...gridFiles, 'kit/patterns/index/index.css': gridFiles['kit/patterns/index/index.css'].replaceAll('--grid-inset', '--x') }).length > 0, 'site: the grid line catches a gutter in a gap and a pattern that does not read --grid-inset', 'gridProblems in scripts/site-check.mjs no longer sees one');
   const samples = markupSamples(data);
   const lost = formatProblems(samples);
   check(!lost.length, `site: the formatter is lossless on every markup the pages print (${samples.length} samples: each example, counter-example, block example and story code): the formatted text parses to the same tree up to white space, and formatting it again changes nothing`, `${lost.slice(0, 4).join('; ')}${lost.length > 4 ? `; and ${lost.length - 4} more` : ''}. The formatter is site/format.mjs`);
@@ -469,7 +469,7 @@ export async function siteStatic({ check }) {
   const swapIn = (path, edit) => built.replace(routesOf(built).find((r) => r.path === path).html, (h) => edit(h));
   const stale = structuredClone(data);
   stale.catalog.components.find((c) => c.tag === 'ui-button').props.find((x) => x.name === 'variant').default = 'quiet';
-  const notesRecipe = data.recipes.find((r) => r.notes?.length && r.element !== 'dialog')?.id;
+  const notesPattern = data.patterns.find((r) => r.notes?.length && r.element !== 'dialog')?.id;
   const cut = (id) => new RegExp(`<section data-part="part" aria-labelledby="site-${id}">[\\s\\S]*?</section>`);
   const cases = [
     ['a missing route', built.replace(/<template data-route="\/components\/button"[\s\S]*?<\/template><!--\/route-->/, ''), data, 'routes', 'no page for /components/button'],
@@ -483,7 +483,7 @@ export async function siteStatic({ check }) {
     ['a specimen showing another example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)[\s\S]*?(<!--\/specimen--><\/div><\/figure>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/components/button: specimen 1 shows'],
     ['an index link to #/nowhere', built.replace('href="#/components/button"', 'href="#/nowhere/button"'), data, 'parts', 'a link to #/nowhere/button'],
     ['a kicker back in the head', swapIn('/components/button', (h) => h.replace('<h1 ', '<p class="ty t-label t-kicker">Component · Action</p><h1 ')), data, 'parts', '/components/button: the head holds a paragraph besides the summary'],
-    ['a recipe without its notes', notesRecipe ? swapIn(`/recipes/${notesRecipe}`, (h) => h.replace(cut('notes'), '')) : built, data, 'parts', `/recipes/${notesRecipe}: no Notes part`],
+    ['a pattern without its notes', notesPattern ? swapIn(`/patterns/${notesPattern}`, (h) => h.replace(cut('notes'), '')) : built, data, 'parts', `/patterns/${notesPattern}: no Notes part`],
     ['a row preview showing another example', swapIn('/', (h) => h.replace(/(<template data-part="preview"><div class="scope" data-specimen data-preview style="font-size: 14px">)[\s\S]*?(<\/div><\/template>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/: index row 1'],
     ['a row preview without its Preview button', swapIn('/components', (h) => h.replace(/(<\/div><\/template>)<ui-button data-part="preview-button" tabindex="-1" size="sm">Preview<\/ui-button>/, '$1')), data, 'parts', 'with no Preview button'],
     ['a sheet number back in the head', swapIn('/components/button', (h) => h.replace('<h1 ', '<p data-part="label">SHEET C-02</p><h1 ')), data, 'parts', 'a kicker, a label or a sheet number'],
@@ -512,7 +512,7 @@ export async function siteStatic({ check }) {
     const got = siteProblems(html, d)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a recipe without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a row preview showing another example, a row preview without its button, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a row preview showing another example, a row preview without its button, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -523,7 +523,7 @@ export async function heavySite() {
   const clones = Array.from({ length: 30 }, (_, i) => ({ ...structuredClone(select), id: `select-${i + 1}`, tag: `ui-select-${i + 1}` })); // a tag of its own: pages look a component's catalog entry up by tag
   const heavy = clones[0];
   heavy.summary = Array.from({ length: 60 }, (_, i) => ['choose', 'one', 'value', 'from', 'a', 'list', 'of', 'options'][i % 8]).join(' ') + '.';
-  heavy.props = [...select.props, ...Array.from({ length: Math.max(0, 40 - select.props.length) }, (_, i) => ({ name: `setting${i + 1}`, type: 'string', default: i === 0 ? 'calc(' + 'var(--control-height)+'.repeat(16) + '0px)' : '', role: 'config', note: 'A fixture setting.' }))];
+  heavy.props = [...select.props, ...Array.from({ length: Math.max(0, 40 - select.props.length) }, (_, i) => ({ name: `setting${i + 1}`, type: 'string', default: i === 0 ? 'calc(' + 'var(--control-height)+'.repeat(16) + '0px)' : '', purpose: 'config', note: 'A fixture setting.' }))];
   heavy.properties = Array.from({ length: 26 }, (_, i) => ({ name: `--select-fixture-property-${i + 1}`, default: `var(--control-height, 2.375em)`, note: 'A fixture property.' }));
   const comps = [...data.components, ...clones];
   const { KINDS } = await import('../kit/manifest.ts');
@@ -584,8 +584,8 @@ export const SPAN_TWIN = {
   properties: [[3, 3, 4], [4, 3, 5]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
   derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 6, 1], [3, 7, 2]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
 };
-/** The pages the grid walk visits at every width: Home, the component index, two component sheets, a recipe, a block, the shell, a token group and each story. */
-export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/recipes/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start'];
+/** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
+export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start'];
 export const GRID_WIDTHS = [320, 380, 600, 768, 820, 1024, 1280, 1600, 2000];
 
 /** The page's twelve columns, computed from the live sheet and checked against what a person sees: in the page. For every route it returns `{ path, bad, n, parts }`: the places where something does not start or end where the grid says (tolerance 1/16px), how many elements it measured and in how many parts.
@@ -903,7 +903,7 @@ export const barWalk = async ({ paths }) => {
   return out;
 };
 
-/** The text roles and the rule levels (docs/loops/site-faults, items 6 and 7; the sheet recipe's manifest states both), read as computed in the page, per route: a head is quiet, a name ink, prose muted, a dash faint, a label and a caption quiet, a count faint; a part's rule is the edge role, the rule under a head the line role, a row's the track role, three different colours;
+/** The text roles and the rule levels (docs/loops/site-faults, items 6 and 7; the sheet pattern's manifest states both), read as computed in the page, per route: a head is quiet, a name ink, prose muted, a dash faint, a label and a caption quiet, a count faint; a part's rule is the edge role, the rule under a head the line role, a row's the track role, three different colours;
  *  no rule under a table's last row; no two horizontal rules closer than one row; where the label sits beside the body (extent) a part's rule runs the sheet's whole width and a row's rule only its table's. Returns, per route, the sentences that are wrong and the classes it saw. */
 export const hierarchyWalk = async ({ paths, extent }) => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -1027,7 +1027,7 @@ export async function siteBrowser({ context, base, name, check }) {
   await site.page.setViewportSize({ width: 380, height: 800 });
   const narrowBad = [];
   for (const size of [14, 22]) for (const r of await site.page.evaluate(walk(), { paths, size })) if (!r.rendered) narrowBad.push(`${r.path} at ${size}px: nothing rendered`); else if (r.width > r.client) narrowBad.push(`${r.path} at ${size}px: ${r.width}px wide in ${r.client}${r.wide?.length ? ` (${r.wide.join(', ')})` : ''}`);
-  check(!narrowBad.length, `${name}: no site page scrolls sideways at 380px at 14 and 22px text`, `${narrowBad.slice(0, 6).join(' | ')}. Whatever is wider than the page belongs in a sheet part's body, which scrolls inside itself (kit/recipes/sheet)`);
+  check(!narrowBad.length, `${name}: no site page scrolls sideways at 380px at 14 and 22px text`, `${narrowBad.slice(0, 6).join(' | ')}. Whatever is wider than the page belongs in a sheet part's body, which scrolls inside itself (kit/patterns/sheet)`);
   // 3b. the twelve columns, at every width a person uses: every text-bearing block, cell and figure of a part sits on the column line its layout gives it (gridWalk); every page at 1280 and 2000px, the pages of GRID_PAGES at all of GRID_WIDTHS
   const gridBad = [], tally = { n: 0, parts: 0, pages: 0 };
   await site.page.evaluate(() => document.documentElement.style.removeProperty('font-size')); // the narrow lines left 22px on the root
@@ -1037,7 +1037,7 @@ export async function siteBrowser({ context, base, name, check }) {
     await site.page.setViewportSize({ width, height: 900 });
     for (const r of await site.page.evaluate(gridWalk, { paths: width === 1280 || width === 2000 ? paths : subset, twin: SPAN_TWIN, heads: HEADS })) { tally.n += r.n; tally.parts += r.parts; tally.pages++; for (const m of r.bad) gridBad.push(`${r.path} at ${width}px: ${m}`); }
   }
-  check(!gridBad.length, `${name}: at ${GRID_WIDTHS.join(', ')}px every label, paragraph, list item, code block, table cell and specimen of a part sits on the column line its layout gives it (a label on line 1, a body block on line 3 beside or line 1 folded, a table's columns by their spans in that layout, a figure by its columns), a table or figure box is on two lines, none passes column 12, a table that cannot hold its columns scrolls in its body, and the bar and every part share the sheet's edges (${tally.n} elements in ${tally.parts} parts, ${tally.pages} page views)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 6).join(' | ')}. The grid is tokens/grid and the sheet recipe's columns; a table's columns are data-span and data-span-folded on its headings (kit/recipes/index, SPANS in site/pages.mjs)`);
+  check(!gridBad.length, `${name}: at ${GRID_WIDTHS.join(', ')}px every label, paragraph, list item, code block, table cell and specimen of a part sits on the column line its layout gives it (a label on line 1, a body block on line 3 beside or line 1 folded, a table's columns by their spans in that layout, a figure by its columns), a table or figure box is on two lines, none passes column 12, a table that cannot hold its columns scrolls in its body, and the bar and every part share the sheet's edges (${tally.n} elements in ${tally.parts} parts, ${tally.pages} page views)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 6).join(' | ')}. The grid is tokens/grid and the sheet pattern's columns; a table's columns are data-span and data-span-folded on its headings (kit/patterns/index, SPANS in site/pages.mjs)`);
   // 3b2. the bar and the head (L-010) at 320, 380, 850 and 1340px, on Home, the components page and a component's sheet: one line where the parts fit, all five tabs drawn, one left text edge, the underline on the rule
   const barBad = [];
   for (const width of [320, 380, 850, 1340]) {
@@ -1066,7 +1066,7 @@ export async function siteBrowser({ context, base, name, check }) {
   }
   await site.page.emulateMedia({ colorScheme: null });
   for (const need of ['a table head', 'a row name', 'prose in a cell', 'a part label', 'a specimen caption', 'a paragraph of a body']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
-  check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker quiet; names ink; prose muted), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index recipes' (kit/recipes/sheet/sheet.manifest.ts states the rule)`);
+  check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker quiet; names ink; prose muted), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index patterns' (kit/patterns/sheet/sheet.manifest.ts states the rule)`);
   await site.page.close();
 
   // 4. the heavy fixture, served from memory
@@ -1335,7 +1335,7 @@ async function siteWiring({ open, base, name, check }) {
       if (esc.open || esc.focus !== next.focus) bad.push(`at ${width}px Escape: preview ${esc.open ? 'open' : 'closed'}, focus on ${esc.focus}; expected closed and focus kept on ${next.focus}`);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: at 1280, 1600 and 2000px a mouse resting on a row (the first, a middle and the last of Home, Components and the modal) opens its preview, whose box covers no row, is top-aligned with its row and starts on a column line inside the twelve; at 768 and 380px hover opens nothing, focus opens it in flow below its row, Down replaces it and Escape closes it with focus kept`, `${bad.slice(0, 8).join(' | ')}${bad.length > 8 ? ` | and ${bad.length - 8} more` : ''}. The field is block-index's (kit/blocks/index), the sheet's table width reads its reach (kit/recipes/sheet)`);
+    check(!bad.length, `${name}: site: at 1280, 1600 and 2000px a mouse resting on a row (the first, a middle and the last of Home, Components and the modal) opens its preview, whose box covers no row, is top-aligned with its row and starts on a column line inside the twelve; at 768 and 380px hover opens nothing, focus opens it in flow below its row, Down replaces it and Escape closes it with focus kept`, `${bad.slice(0, 8).join(' | ')}${bad.length > 8 ? ` | and ${bad.length - 8} more` : ''}. The field is block-index's (kit/blocks/index), the sheet's table width reads its reach (kit/patterns/sheet)`);
   });
 
   // g. Tune: the jig opens in the dialog's iframe, from its srcdoc, with an empty change set

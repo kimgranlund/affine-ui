@@ -46,7 +46,7 @@ export default defineComponent({
     { name: "--context-menu-focus-offset", default: "0px" },
   ],
   a11y: { role: null, name: "None of its own: the target is the author's element, named as the author names it; the menu is a ui-menu with no trigger, so it has no name unless the author gives it aria-label.", keys: KEYS,
-    pattern: { name: "Menu and Menubar", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/" },
+    apgPattern: { name: "Menu and Menubar", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/" },
     tabStops: 1,
     keymap: [
       { says: KEYS[0], markup: C, start: "tab", keys: ["Shift+F10"], expect: { focus: at("cut"), active: at("cut"), states: open } },

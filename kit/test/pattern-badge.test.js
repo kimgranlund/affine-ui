@@ -1,0 +1,66 @@
+// Tests of the badge pattern (kit/patterns/badge). Lane L8, recipes-pages, of docs/loops/parity/plan.md.
+// A test loads its own CSS. Every expected length is a probe of its token, not a literal.
+import { stage, eq, test, mount } from './harness.js';
+
+await new Promise((resolve, reject) => {
+  const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/badge/badge.css', import.meta.url).href });
+  link.addEventListener('load', resolve, { once: true });
+  link.addEventListener('error', () => reject(new Error('badge.css did not load')), { once: true });
+  document.head.append(link);
+});
+
+const $ = (id) => document.getElementById(id);
+const markup = (f, extra = '') => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><span class="badge" id="n">Stable</span> <span class="badge" id="a" data-tone="accent">New</span> <span class="badge" id="x" data-tone="bad">Failed</span> <span class="badge" id="c">12</span></div>`;
+const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+
+for (const f of [10, 14, 22]) {
+  await test(`pattern badge at ${f}px: --nested-height tall, --margin at each side, --nested-radius, --text-label, a --border edge; a count is as tall as a word`, async () => {
+    await mount(markup(f));
+    const w = $('w');
+    for (const id of ['n', 'a', 'x', 'c']) {
+      const el = $(id), s = getComputedStyle(el);
+      near(el.getBoundingClientRect().height, token(w, '--nested-height'), `${id} height`);
+      near(parseFloat(s.paddingLeft), token(w, '--margin'), `${id} padding left`);
+      near(parseFloat(s.paddingRight), token(w, '--margin'), `${id} padding right`);
+      near(parseFloat(s.borderTopLeftRadius), token(w, '--nested-radius'), `${id} radius`);
+      near(parseFloat(s.fontSize), token(w, '--text-label'), `${id} font size`);
+      near(parseFloat(s.borderTopWidth), token(w, '--border'), `${id} border`);
+    }
+  });
+}
+
+for (const f of [10, 14, 22]) {
+  await test(`pattern badge at ${f}px: a line that holds one is exactly as tall as a plain line, and it sits in the middle of that line`, async () => {
+    await mount(`<div class="scope" id="w" style="font-size:${f}px"><p id="p" style="margin:0;line-height:var(--line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--line-body)">Some text <span class="badge" id="e">Esc</span> after</p></div>`);
+    const w = $('w'), plain = $('p').getBoundingClientRect(), line = $('q').getBoundingClientRect(), e = $('e').getBoundingClientRect();
+    near(plain.height, token(w, '--line-body'), 'plain line');
+    near(line.height, plain.height, 'line with badge');
+    near(e.top - line.top, line.bottom - e.bottom, 'badge centred in its line');
+  });
+}
+
+for (const scheme of ['light', 'dark']) {
+  await test(`pattern badge in ${scheme}: neutral track and ink, accent tint and ink with an accent edge, bad on bench with a bad edge`, async () => {
+    await mount(markup(14, `color-scheme:${scheme}`));
+    const w = $('w'), s = (id) => { const c = getComputedStyle($(id)); return [c.backgroundColor, c.color, c.borderTopColor]; };
+    const want = {
+      n: ['--color-track', '--color-ink', '--color-line'],
+      a: ['--color-tint', '--color-ink', '--color-accent'],
+      x: ['--color-bench', '--color-bad', '--color-bad'],
+    };
+    for (const id of ['n', 'a', 'x']) eq(s(id), want[id].map((r) => role(w, r)), `${id}: background, text, edge`);
+    const own = s('a')[0];
+    w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
+    eq(role(w, '--color-tint') !== own, true, 'the other scheme has another tint, so this one was read in its own scheme');
+  });
+}
+
+await test('pattern badge: a public --pattern-badge-* property on an ancestor reaches it, a tone one only its tone', async () => {
+  await mount(markup(14, '--pattern-badge-bg:rgb(1, 2, 3);--pattern-badge-height:40px;--pattern-badge-accent-bg:rgb(4, 5, 6)'));
+  eq([getComputedStyle($('n')).backgroundColor, $('n').getBoundingClientRect().height, getComputedStyle($('a')).backgroundColor, getComputedStyle($('x')).backgroundColor],
+    ['rgb(1, 2, 3)', 40, 'rgb(4, 5, 6)', role($('w'), '--color-bench')], 'properties');
+});
+
+stage.replaceChildren();

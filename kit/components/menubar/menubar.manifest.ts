@@ -45,7 +45,7 @@ export default defineComponent({
     { name: "--menubar-gap", default: "0px", note: "Between bar items. 0, so the bar items touch as a menu's rows do: an input, not a derived length." },
   ],
   a11y: { role: "menubar (on the element); each bar item is a menuitem, and each that has a menu gets aria-haspopup=menu, aria-expanded and aria-controls from it", name: "aria-label or aria-labelledby on the element, written by the author.", keys: KEYS,
-    pattern: { name: "Menu and Menubar", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/" },
+    apgPattern: { name: "Menu and Menubar", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/" },
     tabStops: 1,
     keymap: [
       { says: KEYS[0], markup: B, start: "tab", keys: ["ArrowRight"], expect: { focus: at("edit"), active: at("edit"), states: none } },

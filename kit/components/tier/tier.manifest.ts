@@ -13,7 +13,7 @@ export default defineComponent({
   use: "Wrap a page, or a part of it, to say what kind of page it is.",
   status: "stable",
   props: [
-    { name: "tier", type: "enum", default: "product", values: ["product", "content", "brand"], role: "config", valueNotes: {
+    { name: "tier", type: "enum", default: "product", values: ["product", "content", "brand"], purpose: "config", valueNotes: {
       product: "An app screen of controls and forms: the base space, and no change to the text size. Inside another tier it resets the space but not the text size; text steps add up when tiers nest.",
       content: "A page to read: text a little larger, and one and a half times the space around content.",
       brand: "A page that presents the product: text larger still, and twice the space around content.",

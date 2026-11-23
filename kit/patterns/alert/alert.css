@@ -1,0 +1,32 @@
+/* <div class="alert">: the alert pattern. A bordered box with an optional icon and a body of heading and description; neutral, or with data-tone="bad" the bad colour.
+   Status colours beyond the 11 roles are the user's to choose and are not built. Source of this pattern's look. Contract: alert.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  div.alert {
+    --_pattern-alert-padding: var(--pattern-alert-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
+    --_pattern-alert-radius: var(--pattern-alert-radius, var(--surface-radius, 1.0625em));
+    --_pattern-alert-gap: var(--pattern-alert-gap, var(--gutter, 0.4375em));
+    --_pattern-alert-border-width: var(--pattern-alert-border-width, var(--border, 1px));
+    --_pattern-alert-border-color: var(--pattern-alert-border-color, var(--color-line, gainsboro));
+    --_pattern-alert-bg: var(--pattern-alert-bg, var(--color-bench, white));
+    --_pattern-alert-fg: var(--pattern-alert-fg, var(--color-ink, black));
+    --_pattern-alert-heading-font-size: var(--pattern-alert-heading-font-size, var(--text-title, 1.125em));
+    --_pattern-alert-heading-line-height: var(--pattern-alert-heading-line-height, var(--line-title, calc(26em / 18)));
+    --_pattern-alert-heading-font-weight: var(--pattern-alert-heading-font-weight, 600);
+    --_pattern-alert-description-fg: var(--pattern-alert-description-fg, var(--color-muted, dimgray));
+    --_pattern-alert-bad-border-color: var(--pattern-alert-bad-border-color, var(--color-bad, crimson));
+    --_pattern-alert-bad-fg: var(--pattern-alert-bad-fg, var(--color-bad, crimson));
+  }
+  div.alert { box-sizing: border-box; display: flex; align-items: flex-start; column-gap: var(--_pattern-alert-gap); min-width: 0;
+    padding: var(--_pattern-alert-padding); border: var(--_pattern-alert-border-width) solid var(--_pattern-alert-border-color);
+    border-radius: var(--_pattern-alert-radius); background: var(--_pattern-alert-bg); color: var(--_pattern-alert-fg); }
+  div.alert[hidden] { display: none !important; }
+  div.alert > [data-part="icon"] { flex: none; }
+  div.alert > [data-part="body"] { flex: 1; min-width: 0; }
+  div.alert > [data-part="body"] > * { margin-block: 0; }
+  div.alert [data-part="heading"] { display: block; margin: 0; font-size: var(--_pattern-alert-heading-font-size); line-height: var(--_pattern-alert-heading-line-height); font-weight: var(--_pattern-alert-heading-font-weight); }
+  div.alert [data-part="description"] { margin: 0; color: var(--_pattern-alert-description-fg); }
+  div.alert[data-tone="bad"] { border-color: var(--_pattern-alert-bad-border-color); }
+  div.alert[data-tone="bad"] > [data-part="icon"], div.alert[data-tone="bad"] [data-part="heading"] { color: var(--_pattern-alert-bad-fg); }
+}

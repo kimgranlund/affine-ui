@@ -3,7 +3,7 @@
  * <ui-grid aria-label="Builds">
  *   <table class="table"><thead><tr><th>Build</th><th>Branch</th></tr></thead><tbody><tr><td>412</td><td>main</td></tr></tbody></table>
  * </ui-grid>
- * The APG data grid on the author's own <table>, which any table recipe (table.table, table.index) draws: the grid adds no look
+ * The APG data grid on the author's own <table>, which any table pattern (table.table, table.index) draws: the grid adds no look
  * but the focused cell's ring. It holds no value.
  *
  * Roles. The grid writes role="grid" on its table (the `gridRole` getter; ui-treegrid's is "treegrid"), "row" on each row and

@@ -28,11 +28,11 @@ export default defineComponent({
   use: "Choosing a day from a month on the page itself, or inside a date picker's popup.",
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "The chosen day, an ISO date yyyy-mm-dd, or empty. A property and the attribute; a write fires no event. A text that is not a real date is no selection.", role: "state" },
-    { name: "min", type: "string", default: "", note: "The first day that may be chosen, an ISO date; empty for none.", role: "config" },
-    { name: "max", type: "string", default: "", note: "The last day that may be chosen, an ISO date; empty for none.", role: "config" },
-    { name: "weekStart", type: "number", default: 1, attribute: "week-start", note: "The weekday of the first column, 0 Sunday to 6 Saturday. Anything else reads as 1, Monday.", role: "config" },
-    { name: "disabled", type: "boolean", default: false, note: "Nothing can be chosen or moved: the days and the month controls leave the tab order.", role: "state" },
+    { name: "value", type: "string", default: "", note: "The chosen day, an ISO date yyyy-mm-dd, or empty. A property and the attribute; a write fires no event. A text that is not a real date is no selection.", purpose: "state" },
+    { name: "min", type: "string", default: "", note: "The first day that may be chosen, an ISO date; empty for none.", purpose: "config" },
+    { name: "max", type: "string", default: "", note: "The last day that may be chosen, an ISO date; empty for none.", purpose: "config" },
+    { name: "weekStart", type: "number", default: 1, attribute: "week-start", note: "The weekday of the first column, 0 Sunday to 6 Saturday. Anything else reads as 1, Monday.", purpose: "config" },
+    { name: "disabled", type: "boolean", default: false, note: "Nothing can be chosen or moved: the days and the month controls leave the tab order.", purpose: "state" },
   ],
   children: [
     { part: "prev", by: "element", what: "The previous month control: a span with role button, named \"Previous month\". Created first.", accepts: [] },
@@ -78,7 +78,7 @@ export default defineComponent({
     role: "grid (on the created grid part, named by the month title; rows take row, days gridcell, headers columnheader)",
     name: "The month and year name the grid by themselves; the page need give none.",
     keys: KEYS,
-    pattern: { name: "Date Picker Dialog", url: "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/" },
+    apgPattern: { name: "Date Picker Dialog", url: "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/" },
     tabStops: 3,
     keymap: [
       row(KEYS[0], ["ArrowRight"], "2026-11-19"),

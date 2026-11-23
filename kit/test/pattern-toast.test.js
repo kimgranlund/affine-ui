@@ -1,0 +1,262 @@
+// Tests of the toast pattern (kit/patterns/toast, kit/core/toast.js) in the overlays family (docs/loops/parity/plan.md, F1).
+// It loads its own CSS. Every expected length is a probe of its token. Input is trusted (drive).
+import { toast } from '../core/toast.js';
+import { stage, eq, test, mount, drive, mid, press, until, wait, task } from './harness.js';
+
+await new Promise((resolve, reject) => {
+  const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/toast/toast.css', import.meta.url).href });
+  link.addEventListener('load', resolve, { once: true });
+  link.addEventListener('error', () => reject(new Error('toast.css did not load')), { once: true });
+  document.head.append(link);
+});
+
+const $ = (id) => document.getElementById(id);
+const r = (el) => el.getBoundingClientRect();
+const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.05)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+const token = (at, value) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;height:0;width:${value}`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const region = () => /** @type {HTMLElement} */ (document.querySelector('section.toasts'));
+const toasts = () => [...region().querySelectorAll(':scope > [data-part="toast"]')];
+const part = (t, name) => t.querySelector(`:scope > [data-part="${name}"]`);
+const live = (p) => document.querySelector(`[data-kit-live="${p}"]`)?.textContent ?? null;
+/** What a promise has come to so far: its value, or 'pending'. */
+const state = async (p) => { const v = await Promise.race([p, task().then(() => 'pending')]); return v; };
+const page = (f = 14, before = '') => `<div class="scope" id="w" style="font-size:${f}px">${before}<ui-button id="b">Before</ui-button><section class="toasts" aria-label="Notifications"></section></div>`;
+
+for (const f of [10, 14, 22]) {
+  await test(`pattern-toast: geometry at 10, 14 and 22px (${f}px): --page-margin from the bottom right corner; --margin less the border inside, a control-height button, text --text-edge in, the surface radius, a --border edge`, async () => {
+    await mount(page(f));
+    const w = $('w');
+    eq([region().matches(':popover-open'), toasts().length], [false, 0], 'empty and not shown first');
+    const done = toast('Draft saved.', { action: 'Undo' });
+    await frames();
+    const t = toasts()[0], s = getComputedStyle(t), border = token(w, 'var(--border)'), view = document.documentElement;
+    eq([region().matches(':popover-open'), region().getAttribute('popover')], [true, 'manual'], 'a shown manual popover');
+    near(r(region()).right, view.clientWidth - token(w, 'var(--page-margin)'), 'right: one --page-margin in');
+    near(r(region()).bottom, view.clientHeight - token(w, 'var(--page-margin)'), 'bottom: one --page-margin in');
+    near(parseFloat(s.paddingTop), token(w, 'var(--margin)') - border, 'padding');
+    near(r(part(t, 'action')).height, token(w, 'var(--control-height)'), 'button height');
+    const gapTop = r(part(t, 'action')).top - r(t).top, gapBottom = r(t).bottom - r(part(t, 'action')).bottom;
+    near(gapTop, gapBottom, 'the button centred in the row');
+    eq(gapTop >= token(w, 'var(--margin)') - 0.05, true, `the button at least one --margin from the outer edge (${gapTop})`);
+    if (f >= 14) near(gapTop, token(w, 'var(--margin)'), 'where the text line is no taller than a control, exactly one --margin');
+    near(parseFloat(getComputedStyle(part(t, 'content')).paddingLeft) + parseFloat(s.paddingLeft) + border, token(w, 'var(--text-edge)'), 'text --text-edge in');
+    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--surface-radius)'), 'radius');
+    near(parseFloat(s.borderTopWidth), border, 'border');
+    near(parseFloat(getComputedStyle(region()).maxWidth), token(w, 'calc(100vw - 2 * var(--page-margin))'), 'max width');
+    eq(getComputedStyle(t).boxShadow, 'none', 'no shadow');
+    part(t, 'dismiss').click();
+    eq(await done, 'dismiss', 'dismissed');
+  });
+}
+
+await test('pattern-toast: it is announced (polite; assertive with tone bad) and the toast is no live region itself', async () => {
+  await mount(page());
+  const one = toast('Draft saved.');
+  await until(() => live('polite') === 'Draft saved.', 1000);
+  eq([live('polite'), toasts()[0].closest('[aria-live]')], ['Draft saved.', null], 'polite, and the toast not live');
+  const two = toast('Upload failed.', { tone: 'bad' });
+  await until(() => live('assertive') === 'Upload failed.', 1000);
+  eq([live('assertive'), toasts()[1].dataset.tone], ['Upload failed.', 'bad'], 'assertive, data-tone bad');
+  for (const t of toasts()) part(t, 'dismiss').click();
+  eq([await one, await two], ['dismiss', 'dismiss'], 'both dismissed');
+});
+
+await test('pattern-toast: it resolves to action at a click on the action and to dismiss at a click on dismiss, newest last; the region hides when the last goes', async () => {
+  await mount(page());
+  const a = toast('First', { action: 'Undo' }), b = toast('Second', { action: 'Retry' });
+  await frames();
+  eq(toasts().map((t) => part(t, 'content').textContent), ['First', 'Second'], 'newest last');
+  eq([await state(a), await state(b)], ['pending', 'pending'], 'both pending first');
+  await drive([{ click: mid(part(toasts()[1], 'action')) }]);
+  eq([await state(a), await state(b), toasts().length], ['pending', 'action', 1], 'the second resolved to action, the first still there');
+  await drive([{ click: mid(part(toasts()[0], 'dismiss')) }]);
+  eq([await state(a), toasts().length], ['dismiss', 0], 'the first resolved to dismiss');
+  await frames();
+  eq(region().matches(':popover-open'), false, 'empty: hidden');
+});
+
+await test('pattern-toast: with no timeout it stays; with one it resolves to timeout; the time stands still while focus is in it', async () => {
+  await mount(page());
+  await drive([{ move: [5, 5] }]); // the pointer off the corner: over a toast, the time stands still
+  const forever = toast('Stays');
+  const soon = toast('Goes', { timeout: 60 });
+  await wait(250);
+  eq([await state(forever), await state(soon), toasts().length], ['pending', 'timeout', 1], 'no timeout stays, the timeout ended');
+  const held = toast('Held', { timeout: 120, action: 'Undo' });
+  await frames();
+  part(toasts()[1], 'action').focus();
+  await wait(300);
+  eq(await state(held), 'pending', 'focus inside: still there past its time');
+  $('b').focus();
+  await wait(250);
+  eq(await state(held), 'timeout', 'focus left: it ran out');
+  part(toasts()[0], 'dismiss').click();
+  eq(await forever, 'dismiss', 'the first dismissed');
+});
+
+await test('pattern-toast: Escape with focus in a toast dismisses it, and focus goes back to the element that had it before', async () => {
+  await mount(page());
+  const b = $('b');
+  b.focus();
+  const one = toast('Saved', { action: 'Undo' });
+  await frames();
+  await press('Tab');
+  eq(document.activeElement === part(toasts()[0], 'action'), true, 'Tab from the last stop reaches the action');
+  await press('Escape');
+  eq([await state(one), document.activeElement?.id], ['dismiss', 'b'], 'dismissed, focus back on the button before');
+});
+
+await test('pattern-toast: over an open modal dialog it is announced, shown over the dialog, reached by Tab and the pointer, and Escape leaves the dialog open; it goes back when the dialog closes', async () => {
+  await mount(`${page()}<dialog id="d"><ui-button id="in">Inside</ui-button></dialog>`);
+  const d = $('d'), home = region().parentElement;
+  d.showModal();
+  $('in').focus();
+  const one = toast('Saved in the dialog', { action: 'Undo' });
+  await until(() => live('polite') === 'Saved in the dialog', 1000);
+  await frames();
+  eq([region().parentElement === d, region().matches(':popover-open'), live('polite'), document.querySelector('[data-kit-live="polite"]').parentElement === d],
+    [true, true, 'Saved in the dialog', true], 'the region and the live region in the dialog, shown');
+  const act = part(toasts()[0], 'action');
+  eq(document.elementFromPoint(...mid(act)) === act, true, 'the action is hit, not under the dialog');
+  await press('Tab');
+  eq(document.activeElement === act, true, 'Tab from the dialog\'s control reaches the action');
+  await press('Escape');
+  eq([await state(one), d.open, document.activeElement?.id], ['dismiss', true, 'in'], 'Escape: dismissed, the dialog open, focus back inside');
+  const two = toast('Second', { action: 'Retry' });
+  await frames();
+  await drive([{ click: mid(part(toasts()[0], 'action')) }]);
+  eq([await state(two), d.open], ['action', true], 'a click on the action over the dialog: action, the dialog open');
+  const three = toast('Third');
+  await frames();
+  d.close();
+  await until(() => region().parentElement === home, 1000);
+  await frames();
+  eq([region().parentElement === home, region().matches(':popover-open')], [true, true], 'the dialog closed: back where it was written, shown');
+  part(toasts()[0], 'dismiss').click();
+  eq(await three, 'dismiss', 'dismissed');
+});
+
+await test('pattern-toast: a modal dialog that opens while a toast shows takes the region in when focus moves into it', async () => {
+  await mount(`${page()}<dialog id="d"><ui-button id="in">Inside</ui-button></dialog>`);
+  const d = $('d');
+  const one = toast('Shown first', { action: 'Undo' });
+  await frames();
+  eq([region().parentElement === d, region().matches(':popover-open')], [false, true], 'in the page, shown');
+  d.showModal();
+  await until(() => region().parentElement === d, 1000);
+  await frames();
+  const act = part(toasts()[0], 'action');
+  eq([region().parentElement === d, region().matches(':popover-open'), document.elementFromPoint(...mid(act)) === act], [true, true, true], 'moved into the dialog, shown over it');
+  act.click();
+  eq(await one, 'action', 'operable');
+  d.close();
+});
+
+const still = '<div class="scope" style="font-size:14px"><section class="toasts" aria-label="Notifications"><div data-part="toast" id="t"><div data-part="content" id="c">Saved.</div><button type="button" data-part="dismiss" id="x">Dismiss</button></div></section></div>';
+for (const [what, id] of [['a hidden button part', 'x'], ['a hidden content part', 'c'], ['a hidden toast', 't']]) {
+  await test(`pattern-toast: ${what} is not drawn`, async () => {
+    await mount(still);
+    eq(r($(id)).height > 0, true, 'drawn first');
+    $(id).hidden = true;
+    eq([getComputedStyle($(id)).display, r($(id)).height], ['none', 0], 'hidden: display none, no height');
+  });
+}
+
+await test('pattern-toast: a hidden region is not drawn', async () => {
+  await mount(still);
+  eq(r(region()).height > 0, true, 'drawn first');
+  region().hidden = true;
+  eq([getComputedStyle(region()).display, r(region()).height], ['none', 0], 'hidden region: display none');
+});
+
+await test('pattern-toast: the time stands still while the pointer is over the toast, and runs on when it leaves', async () => {
+  await mount(page());
+  await drive([{ move: [5, 5] }]);
+  const one = toast('Held', { timeout: 120 });
+  await frames();
+  await drive([{ move: mid(part(toasts()[0], 'content')) }]);
+  await wait(300);
+  eq(await state(one), 'pending', 'pointer over it: still there past its time');
+  await drive([{ move: [5, 5] }]);
+  await wait(250);
+  eq(await state(one), 'timeout', 'pointer gone: it ran out');
+});
+
+await test('pattern-toast: under dir="rtl" it sits --page-margin from the bottom left corner', async () => {
+  await mount(`<div dir="rtl" class="scope" id="w" style="font-size:14px"><section class="toasts" aria-label="Notifications"></section></div>`);
+  const one = toast('Saved');
+  await frames();
+  const w = $('w');
+  near(r(region()).left, token(w, 'var(--page-margin)'), 'left: one --page-margin in');
+  near(r(region()).bottom, document.documentElement.clientHeight - token(w, 'var(--page-margin)'), 'bottom');
+  part(toasts()[0], 'dismiss').click();
+  eq(await one, 'dismiss', 'dismissed');
+});
+
+await test('pattern-toast: when the element focus came from is gone, focus in a removed toast goes to the next toast', async () => {
+  await mount(page());
+  const a = toast('First', { action: 'Undo' }), b = toast('Second', { action: 'Retry' });
+  await frames();
+  $('b').focus();
+  await press('Tab');
+  eq(document.activeElement === part(toasts()[0], 'action'), true, 'in the first toast');
+  $('b').remove();
+  await press('Escape');
+  eq([await state(a), document.activeElement === part(toasts()[0], 'action'), part(toasts()[0], 'content').textContent], ['dismiss', true, 'Second'], 'focus on the next toast\'s first button');
+  part(toasts()[0], 'dismiss').click();
+  eq(await b, 'dismiss', 'dismissed');
+});
+
+await test('pattern-toast: a bad option rejects with a TypeError, and a page with no section.toasts with an Error', async () => {
+  await mount(page());
+  const why = async (p) => { try { await p; return 'resolved'; } catch (e) { return e.name; } };
+  eq([await why(toast('x', { timeout: -1 })), await why(toast('x', { timeout: /** @type {any} */ ('5') })), await why(toast('x', { tone: /** @type {any} */ ('good') })), await why(toast('x', { action: '' }))],
+    ['TypeError', 'TypeError', 'TypeError', 'TypeError'], 'bad options');
+  eq(toasts().length, 0, 'nothing added');
+  stage.replaceChildren();
+  eq(await why(toast('x')), 'Error', 'no region');
+});
+
+const none = () => {};
+// prep runs before the first toast, so a page's own close listener runs before the region's; now: call toast() in the same task as the loss.
+for (const [what, prep, lose, back, now] of [
+  ['a dialog whose close listener (added before the toast) removes it', (d) => d.addEventListener('close', () => d.remove()), (d) => d.close(), 'home', false],
+  ['an open dialog removed with no close, toast() called in the same task', none, (d) => d.remove(), 'home', true],
+  ['a dialog whose content is rendered again', none, (d) => { d.replaceChildren(Object.assign(document.createElement('ui-button'), { id: 'again', textContent: 'Again' })); }, 'dialog', false],
+]) {
+  await test(`pattern-toast: ${what}: the region comes back (${back === 'home' ? 'where it was written' : 'into the dialog, still open'}), the next toast() works, and the pending toast settles`, async () => {
+    await mount(`${page()}<dialog id="d"><ui-button id="in">Inside</ui-button></dialog>`);
+    const d = $('d'), home = region().parentElement;
+    prep(d);
+    d.showModal();
+    $('in').focus();
+    const first = toast('In the dialog', { action: 'Undo' });
+    await frames();
+    eq([region().parentElement === d, await state(first)], [true, 'pending'], 'moved into the dialog, pending');
+    lose(d);
+    const early = now ? toast('At once', { action: 'Retry' }) : null;
+    await until(() => region()?.isConnected && region().matches(':popover-open'), 1000);
+    await frames();
+    const second = early ?? toast('After', { action: 'Retry' });
+    await frames();
+    eq([region()?.parentElement === (back === 'home' ? home : d), region()?.matches(':popover-open')], [true, true], 'back, shown');
+    eq([toasts().length, await state(second)], [2, 'pending'], 'the first toast still in it, and the next toast() works');
+    await drive([{ click: mid(part(toasts()[0], 'action')) }]);
+    await drive([{ click: mid(part(toasts()[0], 'dismiss')) }]);
+    eq([await state(first), await state(second)], ['action', 'dismiss'], 'both settle');
+    if (d.open) d.close();
+  });
+}
+
+await test('pattern-toast: Tab reaches a toast where the section is written: written before a control, the toast\'s buttons come before it', async () => {
+  await mount('<div class="scope" style="font-size:14px"><ui-button id="b">Before</ui-button><section class="toasts" aria-label="Notifications"></section><ui-button id="after">After</ui-button></div>');
+  const one = toast('Saved', { action: 'Undo' });
+  await frames();
+  $('b').focus();
+  const seen = [];
+  for (let i = 0; i < 3; i++) { await press('Tab'); const a = document.activeElement; seen.push(a?.id || a?.dataset?.part || a?.localName); }
+  eq(seen, ['action', 'dismiss', 'after'], 'before, the toast\'s two buttons, then after');
+  part(toasts()[0], 'dismiss').click();
+  eq(await one, 'dismiss', 'dismissed');
+});

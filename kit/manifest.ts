@@ -1,5 +1,5 @@
 /**
- * The shape of a manifest: a component's (kit/components/<id>/<id>.manifest.ts, and a block's or shell's private one), a recipe's, a block's and a shell's.
+ * The shape of a manifest: a component's (kit/components/<id>/<id>.manifest.ts, and a block's or shell's private one), a pattern's, a block's and a shell's.
  * A manifest is the component's contract with its users: read it instead of the source to use a component.
  * A component is a light-DOM custom element: the element is the control, its children are the author's, and its
  * look is the CSS file beside it.
@@ -7,7 +7,7 @@
  */
 /**
  * The schema (docs/decisions.md D30, docs/loops/manifest-schema/plan.md). Every component manifest holds `kinds`, `use`, `status`, `behaviour`, `effects`, `rules`, `examples`,
- * at least one counter-example, a `role` on every prop and object `states`; `level`, `notes` and any key not in this file fail `npm run check`.
+ * at least one counter-example, a `purpose` on every prop and object `states`; `level`, `notes` and any key not in this file fail `npm run check`.
  * `npm run validate` checks markup against these fields; `npm run build` writes them, without `behaviour`, `tokens`, `properties`, `file` or `class`, to kit/catalog.json and kit/catalog.md.
  */
 /** What a component can be. Adding one is asked of the user. */
@@ -25,7 +25,7 @@ export type Prop = {
   attribute?: string | false;
   note?: string;
   /** What its value is: text a person reads (content), a key or identifier (id), a state the person or the page changes (state), or a setting of the look or behaviour (config). Required on the schema. */
-  role?: 'content' | 'id' | 'state' | 'config';
+  purpose?: 'content' | 'id' | 'state' | 'config';
   /** Markup without it is an error (`missing-prop`). Set only where the element cannot work without it. */
   required?: boolean;
   /** For an enum, on the schema: what each value means, keyed by every value in `values` and no other. */
@@ -77,7 +77,7 @@ export type KeyRow = {
 };
 
 /**
- * What assistive technology meets. `pattern`, `tabStops` and `keymap` are required on a component whose role is interactive, except the 18
+ * What assistive technology meets. `apgPattern`, `tabStops` and `keymap` are required on a component whose role is interactive, except the 18
  * of FROZEN in kit/test/cases.js (a list that may only shrink): the APG pattern page it follows, the Tab stops inside its `example`, and
  * a row for every line of `keys`.
  */
@@ -86,7 +86,7 @@ export type A11y = {
   name: string;
   keys: string[];
   /** The WAI-ARIA APG pattern page, https://www.w3.org/WAI/ARIA/apg/patterns/<name>/, or null for a role no pattern covers. */
-  pattern?: { name: string; url: string } | null;
+  apgPattern?: { name: string; url: string } | null;
   tabStops?: number;
   keymap?: KeyRow[];
 };
@@ -115,7 +115,7 @@ export type ComponentManifest = {
    */
   kinds: Kind[];
   summary: string;
-  /** When to choose it. It may name a native element, a recipe or a block. */
+  /** When to choose it. It may name a native element, a pattern or a block. */
   use: string;
   /** When to choose something else: `instead` is, word for word, the `use` of an option of a choice in kit/choices.ts that also has an option for this tag. */
   avoid?: { when: string; instead: string; why: string }[];
@@ -166,10 +166,10 @@ export const defineComponent = <T extends ComponentManifest>(manifest: T): T => 
 export const definePrivateComponent = <T extends PrivateManifest>(manifest: T): T => manifest;
 
 /**
- * A recipe: markup and CSS with no element of its own, in kit/recipes/<id>/ as <id>.css and <id>.manifest.ts, listed in kit/recipes/registry.ts.
- * Its CSS is in @layer kit and every selector starts at `selector`. Its token block sits on `selector`: public names --recipe-<id>-<role>, private --_recipe-<id>-<role>.
+ * A pattern: markup and CSS with no element of its own, in kit/patterns/<id>/ as <id>.css and <id>.manifest.ts, listed in kit/patterns/registry.ts.
+ * Its CSS is in @layer kit and every selector starts at `selector`. Its token block sits on `selector`: public names --pattern-<id>-<role>, private --_pattern-<id>-<role>.
  */
-export type RecipeManifest = {
+export type PatternManifest = {
   id: string;
   summary: string;
   /** The native element it styles (dialog, table). */
@@ -182,7 +182,7 @@ export type RecipeManifest = {
   script: string | null;
   /** What `script` exports. `npm run check` fails on a name it does not export. */
   exports: { name: string; signature: string; what?: string }[];
-  /** As a component's: part "" is the unmarked children. A recipe creates nothing, so every child is by "author". */
+  /** As a component's: part "" is the unmarked children. A pattern creates nothing, so every child is by "author". */
   children: { part: string; by: 'author'; what: string }[];
   tokens: string[];
   colors: string[];
@@ -210,12 +210,12 @@ export type LayerManifest = Omit<ComponentManifest, 'tag' | 'kinds' | 'use' | 's
   level: 'part' | 'control' | 'field' | 'group' | 'surface' | 'region' | 'page';
   /** The data-part children a page fills. */
   regions: { part: string; required: boolean; what: string }[];
-  /** The components (by id, kit/components) and recipes (by id, kit/recipes) inside it. `npm run check` compares them with what its define file bundles. */
-  uses: { components: string[]; recipes: string[] };
+  /** The components (by id, kit/components) and patterns (by id, kit/patterns) inside it. `npm run check` compares them with what its define file bundles. */
+  uses: { components: string[]; patterns: string[] };
   /** The ids of its own components in <id>/components/, listed in <id>/components/registry.ts. Nothing outside the folder may import them. */
   private: string[];
 };
 
-export const defineRecipe = (manifest: RecipeManifest): RecipeManifest => manifest;
+export const definePattern = (manifest: PatternManifest): PatternManifest => manifest;
 export const defineBlock = (manifest: LayerManifest): LayerManifest => manifest;
 export const defineShell = (manifest: LayerManifest): LayerManifest => manifest;

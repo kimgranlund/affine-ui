@@ -1,0 +1,25 @@
+/* <span class="count">: the count pattern. A number in a pill: the mono face with tabular figures, at least one nested control tall and wide, a radius of half its height, a line of the edge colour, muted.
+   Like the tag, its margin makes its box one body line. Source of this pattern's look. Contract: count.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
+   Each fallback is over 14, the count's own font size at 16px (as badge.css). */
+
+@layer kit {
+  /* tokens */
+  span.count {
+    --_pattern-count-height: var(--pattern-count-height, var(--nested-height, calc(24em / 14)));
+    --_pattern-count-padding-inline: var(--pattern-count-padding-inline, var(--margin, 0.5em));
+    --_pattern-count-font-size: var(--pattern-count-font-size, var(--text-label, 0.875em));
+    --_pattern-count-font: var(--pattern-count-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_pattern-count-line-height: var(--pattern-count-line-height, 1);
+    --_pattern-count-line-box: var(--pattern-count-line-box, var(--line-body, calc(24em / 14)));
+    --_pattern-count-border-width: var(--pattern-count-border-width, var(--border, 1px));
+    --_pattern-count-border-color: var(--pattern-count-border-color, var(--color-edge, lightgray));
+    --_pattern-count-bg: var(--pattern-count-bg, transparent);
+    --_pattern-count-fg: var(--pattern-count-fg, var(--color-muted, dimgray));
+  }
+  span.count { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: top; white-space: nowrap;
+    height: var(--_pattern-count-height); min-width: var(--_pattern-count-height); margin-block: calc((var(--_pattern-count-line-box) - var(--_pattern-count-height)) / 2); padding-inline: var(--_pattern-count-padding-inline);
+    border: var(--_pattern-count-border-width) solid var(--_pattern-count-border-color); border-radius: calc(var(--_pattern-count-height) / 2);
+    background: var(--_pattern-count-bg); color: var(--_pattern-count-fg);
+    font-family: var(--_pattern-count-font); font-size: var(--_pattern-count-font-size); font-variant-numeric: tabular-nums; line-height: var(--_pattern-count-line-height); }
+  span.count[hidden] { display: none; }
+}

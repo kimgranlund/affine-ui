@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * toast.js: toast, the script of the toast recipe (kit/recipes/toast). It imports live.js.
+ * toast.js: toast, the script of the toast pattern (kit/patterns/toast). It imports live.js.
  *
  *   <section class="toasts" aria-label="Notifications"></section>      // the author writes it once, empty
  *   const how = await toast('Draft saved', { action: 'Undo' });       // 'action' | 'dismiss' | 'timeout'

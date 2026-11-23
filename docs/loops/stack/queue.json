@@ -205,13 +205,22 @@
         "tokens",
         "package.json",
         "CLAUDE.md",
-        ".claude"
+        ".claude",
+        "package-lock.json"
       ],
       "after": [
         "L-006"
       ],
-      "state": "queued",
-      "asked": "2026-11-23T19:11:39Z"
+      "state": "done",
+      "asked": "2026-11-23T19:11:39Z",
+      "base": "0f0b7c1",
+      "started": "2026-11-23T23:11:38Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-23T23:50:20Z",
+      "checked": "static",
+      "commit": "4d74f33"
     },
     {
       "id": "L-010",

@@ -23,12 +23,12 @@ export default defineComponent({
   ],
   status: "stable",
   props: [
-    { name: "name", type: "string", default: "", note: "The key the value is submitted under.", role: "id" },
-    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
-    { name: "required", type: "boolean", default: false, note: "An empty value is valueMissing.", role: "state" },
-    { name: "value", type: "string", default: "", attribute: false, note: "A property only, never written to the DOM: the value of the one chosen option, or '' when none is chosen. Writing it fires no event. The moments at which the choice is made are in this manifest's behaviour, which the catalog leaves out.", role: "state" },
-    { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the value of the option that has it when the select first has options, and again at a form reset or when the attribute changes. When no option has it, the placeholder or the first enabled option is chosen instead, and an option that has it after the choice is made (during parsing, after it ends) does not take the value over.", role: "config" },
-    { name: "placeholder", type: "string", default: "", note: "Shown, muted, while no option is chosen. With it, the value starts empty instead of the first option's.", role: "content" },
+    { name: "name", type: "string", default: "", note: "The key the value is submitted under.", purpose: "id" },
+    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", purpose: "state" },
+    { name: "required", type: "boolean", default: false, note: "An empty value is valueMissing.", purpose: "state" },
+    { name: "value", type: "string", default: "", attribute: false, note: "A property only, never written to the DOM: the value of the one chosen option, or '' when none is chosen. Writing it fires no event. The moments at which the choice is made are in this manifest's behaviour, which the catalog leaves out.", purpose: "state" },
+    { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the value of the option that has it when the select first has options, and again at a form reset or when the attribute changes. When no option has it, the placeholder or the first enabled option is chosen instead, and an option that has it after the choice is made (during parsing, after it ends) does not take the value over.", purpose: "config" },
+    { name: "placeholder", type: "string", default: "", note: "Shown, muted, while no option is chosen. With it, the value starts empty instead of the first option's.", purpose: "content" },
   ],
   children: [
     { part: "", by: "author", what: "Before the list: one ui-icon, which says what kind of value it is.", accepts: ["icon"], count: "optional", order: "first" },
@@ -84,7 +84,7 @@ export default defineComponent({
     { name: "--select-disabled-opacity", default: "0.45", note: "While disabled." },
   ],
   a11y: { role: "combobox (on the element, with a tab stop, aria-haspopup, aria-expanded, aria-controls, aria-required and aria-activedescendant); the list is a listbox named from the select's own name", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: KEYS,
-    pattern: { name: "Select-only combobox", url: "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/" },
+    apgPattern: { name: "Select-only combobox", url: "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/" },
     tabStops: 1,
     keymap: [
       { says: KEYS[0], "markup": "<ui-select aria-label=\"Region\" value=\"us\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option><ui-option value=\"us\">United States</ui-option><ui-option value=\"ca\">Canada</ui-option></div></ui-select>", "start": "tab", "keys": ["ArrowDown"], "expect": {"focus": "ui-select", "states": {"open": true}, "active": "ui-option[value=\"us\"]", "attrs": {"ui-select": {"aria-expanded": "true"}}, "changes": 0} },

@@ -1,6 +1,6 @@
 // Tests of ui-grid (kit/components/grid): the first sibling of the structures family in docs/loops/parity/plan.md. Keys and clicks are
 // trusted, through drive(). Each assertion states the opposite first where there is one. The fixtures have three rows and three columns
-// at least and start from a middle cell, so a wrong path lands somewhere else. The table recipes' CSS is loaded here.
+// at least and start from a middle cell, so a wrong path lands somewhere else. The table patterns' CSS is loaded here.
 import '../components/grid/grid.define.js';
 import '../components/treegrid/treegrid.define.js';
 import '../components/tabs/tabs.define.js';
@@ -11,7 +11,7 @@ import { settled } from '../core/signals.js';
 
 for (const id of ['table', 'index']) {
   await new Promise((resolve, reject) => {
-    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`../recipes/${id}/${id}.css`, import.meta.url).href });
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`../patterns/${id}/${id}.css`, import.meta.url).href });
     link.addEventListener('load', resolve, { once: true });
     link.addEventListener('error', () => reject(new Error(`${id}.css did not load`)), { once: true });
     document.head.append(link);

@@ -13,7 +13,7 @@ export default defineComponent({
   use: "A small mark that work is going on, in a row, beside a word or in a card, where a bar would not fit and the share done is not shown.",
   status: "experimental",
   props: [
-    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The ring is an icon's drawing: F, between F and S, or S. The box stays one slot square, so only lg, the default, fills it.", role: "config", valueNotes: {
+    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The ring is an icon's drawing: F, between F and S, or S. The box stays one slot square, so only lg, the default, fills it.", purpose: "config", valueNotes: {
       sm: "The ring is F across (the small icon), one small range track thick.",
       md: "The ring is between F and S across (the middle icon), one middle range track thick.",
       lg: "The default: the ring fills the slot (S across), one range track thick.",

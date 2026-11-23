@@ -23,8 +23,8 @@ export default defineComponent({
   ],
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "The value of the selected tab. Reads the selected tab's value: when no drawn, enabled tab has the value written, the first drawn, enabled tab is selected, and the written value is kept for a tab that later matches.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "No tab stop among its tabs; nothing moves or selects, and every tab reads as disabled. The shown panel stays.", role: "state" },
+    { name: "value", type: "string", default: "", note: "The value of the selected tab. Reads the selected tab's value: when no drawn, enabled tab has the value written, the first drawn, enabled tab is selected, and the written value is kept for a tab that later matches.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "No tab stop among its tabs; nothing moves or selects, and every tab reads as disabled. The shown panel stays.", purpose: "state" },
   ],
   children: [
     { part: "list", by: "author", what: "The row of ui-tab elements, first. It gets role tablist (unless it has a role) and the element's aria-label or aria-labelledby (unless it has its own).", accepts: ["option"], count: "many", order: "first" },
@@ -63,7 +63,7 @@ export default defineComponent({
       "Tab moves from the selected tab into its panel",
       "Enter and Space select a focused tab that is not selected",
     ],
-    pattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
+    apgPattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
     tabStops: 2,
     keymap: [
       { says: "Right and Left move to the next and previous enabled tab, wrapping, and select it", start: "tab", keys: ["ArrowRight"], expect: { focus: at('privacy'), attrs: { ...picked('privacy'), "ui-tab-panel[value=general]": { hidden: "" } }, changes: 1 } },

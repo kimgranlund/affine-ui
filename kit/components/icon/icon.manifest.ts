@@ -13,8 +13,8 @@ export default defineComponent({
   use: "A symbol beside text or inside a button, input or option: a Phosphor icon by name, or the author's own svg.",
   status: "stable",
   props: [
-    { name: "name", type: "string", default: "", note: "A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone.", role: "id" },
-    { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The glyph: F, between F and S, or S. The box is always S.", role: "config", valueNotes: {
+    { name: "name", type: "string", default: "", note: "A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone.", purpose: "id" },
+    { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The glyph: F, between F and S, or S. The box is always S.", purpose: "config", valueNotes: {
       sm: "Beside text or in a dense control, where the glyph should be as tall as the text: F.",
       md: "The usual size, beside body text or inside a control: a glyph between F and S.",
       lg: "On its own, or where the glyph should fill its box: S.",

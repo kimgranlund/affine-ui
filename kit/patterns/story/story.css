@@ -1,0 +1,63 @@
+/* <section class="story">: the story pattern. A short argument in four kinds of part, one surface padding apart: a lede at title size and at most one measure wide, a figure caption (muted, label size), a formula (mono, heading size, a rule of the accent at its start)
+   and a code block (on the bench, a line of the edge colour, the surface radius) that scrolls sideways. Source of this pattern's look. Contract: story.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
+   A part that sets its own font size writes its length fallbacks over that size at 16px: the lede and the measure over 18, the formula over 24, the code over 14. */
+
+@layer kit {
+  /* tokens */
+  section.story {
+    --_pattern-story-gap: var(--pattern-story-gap, var(--surface-padding, 1.5em));
+    --_pattern-story-lede-font-size: var(--pattern-story-lede-font-size, var(--text-title, 1.125em));
+    --_pattern-story-lede-measure: var(--pattern-story-lede-measure, var(--shell-measure, calc(704em / 18)));
+    --_pattern-story-figure-fg: var(--pattern-story-figure-fg, var(--color-quiet, gray));
+    --_pattern-story-prose-fg: var(--pattern-story-prose-fg, var(--color-muted, dimgray));
+    --_pattern-story-figure-font-size: var(--pattern-story-figure-font-size, var(--text-label, 0.875em));
+    --_pattern-story-formula-font: var(--pattern-story-formula-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_pattern-story-formula-font-size: var(--pattern-story-formula-font-size, var(--text-heading, 1.5em));
+    --_pattern-story-formula-padding: var(--pattern-story-formula-padding, var(--surface-padding, 1em));
+    --_pattern-story-formula-rule-width: var(--pattern-story-formula-rule-width, var(--border, 1px));
+    --_pattern-story-formula-rule-color: var(--pattern-story-formula-rule-color, var(--color-accent, skyblue));
+    --_pattern-story-code-font: var(--pattern-story-code-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_pattern-story-code-font-size: var(--pattern-story-code-font-size, var(--text-label, 0.875em));
+    --_pattern-story-code-padding: var(--pattern-story-code-padding, var(--surface-padding, calc(24em / 14)));
+    --_pattern-story-code-radius: var(--pattern-story-code-radius, var(--surface-radius, calc(17em / 14)));
+    --_pattern-story-code-border-width: var(--pattern-story-code-border-width, var(--border, 1px));
+    --_pattern-story-code-border-color: var(--pattern-story-code-border-color, var(--color-edge, lightgray));
+    --_pattern-story-code-bg: var(--pattern-story-code-bg, var(--color-bench, white));
+    --_pattern-story-ruled-bg: var(--pattern-story-ruled-bg, transparent);
+    --_pattern-story-ruled-color: var(--pattern-story-ruled-color, var(--color-line, gainsboro));
+    --_pattern-story-copy-size: var(--pattern-story-copy-size, var(--control-height, calc(38em / 14)));
+    --_pattern-story-side-min: var(--pattern-story-side-min, var(--shell-sidebar-width, 17em));
+    --_pattern-story-pair-inset: var(--pattern-story-pair-inset, var(--grid-inset, 0.4375em));
+  }
+  section.story { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_pattern-story-gap); min-width: 0; }
+  section.story > [data-part] { min-width: 0; margin: 0; }
+  section.story > :is([data-part="lede"], p:not([data-part])) { color: var(--_pattern-story-prose-fg); }
+  section.story > [data-part="lede"] { max-width: var(--_pattern-story-lede-measure); font-size: var(--_pattern-story-lede-font-size); }
+  section.story > [data-part="figure"] { color: var(--_pattern-story-figure-fg); font-size: var(--_pattern-story-figure-font-size); }
+  section.story > [data-part="formula"] { box-sizing: border-box; padding: var(--_pattern-story-formula-padding); border: 0 solid var(--_pattern-story-formula-rule-color); border-inline-start-width: var(--_pattern-story-formula-rule-width);
+    overflow-x: auto; font-family: var(--_pattern-story-formula-font); font-size: var(--_pattern-story-formula-font-size); }
+  section.story [data-part="code"] { box-sizing: border-box; padding: var(--_pattern-story-code-padding); overflow-x: auto; white-space: pre;
+    border: var(--_pattern-story-code-border-width) solid var(--_pattern-story-code-border-color); border-radius: var(--_pattern-story-code-radius); background: var(--_pattern-story-code-bg);
+    font-family: var(--_pattern-story-code-font); font-size: var(--_pattern-story-code-font-size); }
+  /* Ruled (data-ruled): code is mono between two rules of the line colour, padded one surface padding above and below and none at its sides, wrapping, with no box, bench or corner; a formula has no rule at its start. Nothing else is drawn. */
+  section.story[data-ruled] [data-part="code"] { padding-inline: 0; border-width: var(--_pattern-story-code-border-width) 0; border-color: var(--_pattern-story-ruled-color); border-radius: 0; background: var(--_pattern-story-ruled-bg); white-space: pre-wrap; overflow-wrap: normal; }
+  /* A code block that starts or ends a body has no rule on that side: the part's rule is there, and two rules a few pixels apart read as a double line. */
+  section.story[data-ruled] > [data-part="code"]:first-child, section.story[data-ruled]:first-child > [data-part="sample"]:first-child > [data-part="code"] { border-top-width: 0; }
+  section.story[data-ruled] > [data-part="code"]:is(:last-child, :has(+ [data-part="copy"]:last-child)), section.story[data-ruled]:last-child > [data-part="sample"]:last-child > [data-part="code"] { border-bottom-width: 0; }
+  /* A sample holds a code part and its Copy button: the button sits in the code's top end corner, and the code keeps a button's room free at its first line (a float no text runs under). A sample is at most one measure wide, so the corner is near the code. */
+  section.story [data-part="sample"] > [data-part="code"] { margin: 0; }
+  section.story [data-part="sample"] { position: relative; max-inline-size: var(--_pattern-story-lede-measure); }
+  section.story [data-part="sample"] > [data-part="copy"] { position: absolute; inset-block-start: var(--_pattern-story-code-border-width); inset-inline-end: 0; }
+  section.story [data-part="sample"] > [data-part="code"]::before { content: ""; float: inline-end; inline-size: calc(3 * var(--_pattern-story-copy-size)); block-size: var(--_pattern-story-copy-size); }
+  /* The Copy button of a code part with no sample sits under it, at the inline end. */
+  section.story > [data-part="copy"] { justify-self: end; }
+  /* A pair (Do not, Do) is two sides, each a figure and a sample, each at least a sidebar wide: side by side while two of them fit the pair's width, else one under the other (the clamp is a switch, not a media query). Each side pads itself one inset (the pair is one of the sheet body's whole-column kinds and spans it box to box), so its text starts one inset inside a column line. The label is not cut from its code by a rule. */
+  section.story > [data-part="pair"] { display: flex; flex-wrap: wrap; row-gap: var(--_pattern-story-gap); }
+  section.story > [data-part="pair"] > [data-part="side"] { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; row-gap: var(--_pattern-story-gap); min-width: 0; padding-inline: var(--_pattern-story-pair-inset);
+    flex: 0 0 clamp(50%, calc((var(--_pattern-story-side-min) - 50%) * 99999), 100%); }
+  section.story > [data-part="pair"] > [data-part="side"] > [data-part="figure"] { margin: 0; }
+  section.story[data-ruled] > [data-part="pair"] [data-part="code"] { border-top-width: 0; padding-block-start: 0; }
+  section.story[data-ruled] > [data-part="pair"]:last-child [data-part="code"] { border-bottom-width: 0; }
+  section.story[data-ruled] > [data-part="formula"] { padding-inline-start: 0; border-inline-start-width: 0; }
+  section.story[hidden], section.story > [data-part][hidden] { display: none; }
+}

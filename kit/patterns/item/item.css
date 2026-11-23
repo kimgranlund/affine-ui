@@ -1,0 +1,32 @@
+/* <div class="item">: the item pattern. A row: an optional media part, a content part with a title and a description, and an optional actions part. One line tall it is a control height.
+   Source of this pattern's look. Contract: item.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  div.item {
+    --_pattern-item-padding-block: var(--pattern-item-padding-block, calc(var(--margin, 0.4375em) - var(--border, 1px)));
+    --_pattern-item-padding-inline: var(--pattern-item-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
+    --_pattern-item-gap: var(--pattern-item-gap, var(--gutter, 0.4375em));
+    --_pattern-item-radius: var(--pattern-item-radius, var(--control-radius, 0.625em));
+    --_pattern-item-border-width: var(--pattern-item-border-width, var(--border, 1px));
+    --_pattern-item-border-color: var(--pattern-item-border-color, var(--color-line, gainsboro));
+    --_pattern-item-bg: var(--pattern-item-bg, var(--color-bench, white));
+    --_pattern-item-fg: var(--pattern-item-fg, var(--color-ink, black));
+    --_pattern-item-title-line-height: var(--pattern-item-title-line-height, var(--line-body, 1.5em));
+    --_pattern-item-title-font-weight: var(--pattern-item-title-font-weight, 600);
+    --_pattern-item-description-fg: var(--pattern-item-description-fg, var(--color-muted, dimgray));
+    --_pattern-item-description-font-size: var(--pattern-item-description-font-size, var(--text-label, 0.875em));
+    --_pattern-item-description-line-height: var(--pattern-item-description-line-height, var(--line-label, calc(22em / 14)));
+    --_pattern-item-actions-gap: var(--pattern-item-actions-gap, var(--row-gap, 0.875em));
+  }
+  div.item { box-sizing: border-box; display: flex; align-items: center; column-gap: var(--_pattern-item-gap); min-width: 0;
+    padding: var(--_pattern-item-padding-block) var(--_pattern-item-padding-inline); border: var(--_pattern-item-border-width) solid var(--_pattern-item-border-color);
+    border-radius: var(--_pattern-item-radius); background: var(--_pattern-item-bg); color: var(--_pattern-item-fg); }
+  div.item[hidden] { display: none !important; }
+  div.item > [data-part="media"] { flex: none; }
+  div.item > [data-part="content"] { flex: 1; min-width: 0; }
+  div.item > [data-part="content"] > * { margin-block: 0; }
+  div.item [data-part="title"] { display: block; margin: 0; line-height: var(--_pattern-item-title-line-height); font-weight: var(--_pattern-item-title-font-weight); }
+  div.item [data-part="description"] { margin: 0; color: var(--_pattern-item-description-fg); font-size: var(--_pattern-item-description-font-size); line-height: var(--_pattern-item-description-line-height); }
+  div.item > [data-part="actions"] { display: flex; flex: none; align-items: center; gap: var(--_pattern-item-actions-gap); }
+}

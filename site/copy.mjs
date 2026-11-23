@@ -8,7 +8,7 @@ export const LEDE = 'Affine is a set of web components and tokens in which every
 export const LAYERS = {
   tokens: 'The system: the constants and the lines in F that every length is built from, one group each.',
   components: 'Light-DOM elements that read the tokens, one stylesheet and one manifest each.',
-  recipes: 'Markup and a stylesheet on a native element: a dialog, a table, a sheet.',
+  patterns: 'Markup and a stylesheet on a native element: a dialog, a table, a sheet.',
   blocks: 'Elements and frames that compose the components: an index, a navigation menu, the App Shell.',
   stories: 'Short arguments with live specimens.',
 };
@@ -16,7 +16,7 @@ export const LAYERS = {
 /** The tabs of the bar, in order: the label, the route and the route's first segments that mark it current (`/shells/…` is under Blocks). Home has no tab: the wordmark is its link (L-010). */
 export const TABS = [
   { label: 'Components', path: '/components', under: ['components'] },
-  { label: 'Recipes', path: '/recipes', under: ['recipes'] },
+  { label: 'Patterns', path: '/patterns', under: ['patterns'] },
   { label: 'Blocks', path: '/blocks', under: ['blocks', 'shells'] },
   { label: 'Tokens', path: '/tokens', under: ['tokens'] },
   { label: 'Stories', path: '/stories', under: ['stories'] },

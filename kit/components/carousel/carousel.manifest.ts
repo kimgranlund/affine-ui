@@ -25,8 +25,8 @@ export default defineComponent({
   use: "A few slides of one subject (photos, steps, cards) shown one at a time, where a person moves along them. Not for content they must all see: use a list or a grid.",
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "The value of the selected slide: its value attribute, else its 1-based place among the slides. When no drawn slide has the value written, the first drawn slide is selected and the written value is kept for a slide that later matches.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "No tab stop among its controls; nothing moves or selects, and the slides do not scroll by hand. The selected slide stays.", role: "state" },
+    { name: "value", type: "string", default: "", note: "The value of the selected slide: its value attribute, else its 1-based place among the slides. When no drawn slide has the value written, the first drawn slide is selected and the written value is kept for a slide that later matches.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "No tab stop among its controls; nothing moves or selects, and the slides do not scroll by hand. The selected slide stays.", purpose: "state" },
   ],
   children: [
     { part: "slides", by: "author", what: "The slides: its direct children, each with a value attribute (else its place counts). It is a live region (aria-live polite, unless the author wrote one) and not a tab stop. Each slide gets role tabpanel and aria-roledescription slide where it has none, and is inert while it is not the selected slide." },
@@ -70,7 +70,7 @@ export default defineComponent({
     role: "group (the element, with aria-roledescription carousel); the picker part is a tablist, each pick a tab, each slide a tabpanel",
     name: "aria-label or aria-labelledby on the element; the controls are named Previous slide and Next slide, each pick by its slide's aria-label or Slide N.",
     keys: [KEY_BUTTONS, KEY_ARROWS, KEY_RTL, KEY_ENDS, KEY_TAB],
-    pattern: { name: "Carousel", url: "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/" },
+    apgPattern: { name: "Carousel", url: "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/" },
     tabStops: 3,
     keymap: [
       { says: KEY_BUTTONS, start: part('next'), keys: ["Enter"], expect: { focus: part('next'), attrs: sel(2), changes: 1 } },

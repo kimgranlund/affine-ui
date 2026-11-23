@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../tokens/reset.css">
 <link rel="stylesheet" href="../kit/components/icon/icon.css">
 <link rel="stylesheet" href="../kit/components/button/button.css">
-<link rel="stylesheet" href="../kit/recipes/dialog/dialog.css">
+<link rel="stylesheet" href="../kit/patterns/dialog/dialog.css">
 <link rel="stylesheet" href="../kit/components/field/field.css">
 <link rel="stylesheet" href="../kit/components/field-group/field-group.css">
 <link rel="stylesheet" href="../kit/components/text/text.css">
@@ -56,10 +56,10 @@
 <link rel="stylesheet" href="../kit/components/progress/progress.css">
 <link rel="stylesheet" href="../kit/components/spinner/spinner.css">
 <link rel="stylesheet" href="../kit/components/splitter/splitter.css">
-<link rel="stylesheet" href="../kit/recipes/table/table.css">
-<link rel="stylesheet" href="../kit/recipes/index/index.css">
-<link rel="stylesheet" href="../kit/recipes/drawer/drawer.css">
-<link rel="stylesheet" href="../kit/recipes/toast/toast.css">
+<link rel="stylesheet" href="../kit/patterns/table/table.css">
+<link rel="stylesheet" href="../kit/patterns/index/index.css">
+<link rel="stylesheet" href="../kit/patterns/drawer/drawer.css">
+<link rel="stylesheet" href="../kit/patterns/toast/toast.css">
 <link rel="stylesheet" href="../kit/blocks/command/command.css">
 <link rel="stylesheet" href="../kit/blocks/nav-menu/nav-menu.css">
 <style>
@@ -132,7 +132,7 @@
         </div>
         <span class="ty t-label"><a href="#form">In the form</a></span>
       </ui-card>
-      <ui-card heading="Dialog recipe">
+      <ui-card heading="Dialog pattern">
         <p data-part="description">A native <code>&lt;dialog class="dialog"&gt;</code> with the card's dialog look. <code>await openDialog(el)</code> opens it and resolves to the button pressed, or an empty string on Escape; focus goes back.</p>
         <span class="ty t-label how">22 Nov 2026 · 0.30.0</span>
         <div class="bar">
@@ -352,7 +352,7 @@
 
   <section id="overlays">
     <h2 class="ty t-subheading">Overlays</h2>
-    <p>Things that open over the page and close again: a popover with controls in it, a tooltip on an icon button, a hover card on a link, a toast with an action, and a drawer on the native dialog. The dialog recipe is in "Recent builds" above.</p>
+    <p>Things that open over the page and close again: a popover with controls in it, a tooltip on an icon button, a hover card on a link, a toast with an action, and a drawer on the native dialog. The dialog pattern is in "Recent builds" above.</p>
     <div class="three">
       <ui-card heading="Popover">
         <p data-part="description">Opens beside its button and works in place. Escape or a press outside closes it.</p>
@@ -499,7 +499,7 @@
 
   <section id="structures">
     <h2 class="ty t-subheading">Structures</h2>
-    <p>A grid and a treegrid sit on the page's own native table, drawn by the table and index recipes. One tab stop; the arrows move cell by cell; Enter goes into the control a cell holds, Escape back out. In the treegrid Right opens a row and Left closes it.</p>
+    <p>A grid and a treegrid sit on the page's own native table, drawn by the table and index patterns. One tab stop; the arrows move cell by cell; Enter goes into the control a cell holds, Escape back out. In the treegrid Right opens a row and Left closes it.</p>
     <div class="two">
       <ui-grid aria-label="Builds">
         <table class="table"><caption>Recent builds</caption><thead><tr><th scope="col">Build</th><th scope="col">Branch</th><th scope="col" data-figure>Time</th></tr></thead>

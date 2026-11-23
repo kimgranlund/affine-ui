@@ -1,4 +1,4 @@
-// The rename counts of docs/vocabulary.json: how many places each retired label is still written, by folder. `check` recounts them (scripts/token-schema.mjs renameDrift),
+// The rename counts of docs/vocabulary.json: how many places each retired label is still written, by folder. `check` recounts them for a rename in use (scripts/token-schema.mjs renameDrift); a done one keeps its figures before and after,
 // and docs/loops/type-roles/probes/counts.mjs prints the same query. Generated files, run records and the vocabulary itself are left out.
 // node scripts/rename-counts.mjs [root]  prints JSON { query: { pattern, total, files, byFolder } }
 import { readdir, readFile } from 'node:fs/promises';

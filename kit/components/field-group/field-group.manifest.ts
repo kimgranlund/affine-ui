@@ -14,8 +14,8 @@ export default defineComponent({
   avoid: [],
   status: "stable",
   props: [
-    { name: "heading", type: "string", default: "", note: "The title. Without one there is no rule, and the group has no name.", role: "content" },
-    { name: "layout", type: "enum", default: "stacked", values: ["stacked", "inline", "hidden"], note: "Where its fields put their labels: above, beside, or out of sight. A field's own layout wins.", role: "config", valueNotes: {
+    { name: "heading", type: "string", default: "", note: "The title. Without one there is no rule, and the group has no name.", purpose: "content" },
+    { name: "layout", type: "enum", default: "stacked", values: ["stacked", "inline", "hidden"], note: "Where its fields put their labels: above, beside, or out of sight. A field's own layout wins.", purpose: "config", valueNotes: {
       stacked: "Every label above its control: the usual form, and the one for long labels or a narrow space.",
       inline: "Every label beside its control, in a column shared by the fields, so the controls line up: a settings form of short labels.",
       hidden: "A short, familiar form whose controls say what goes in by a placeholder or an icon: the labels are clipped out of sight and still name the controls.",

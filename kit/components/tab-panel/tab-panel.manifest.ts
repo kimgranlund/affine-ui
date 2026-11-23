@@ -15,7 +15,7 @@ export default defineComponent({
   use: "As a direct child of a ui-tabs, after its list, one per tab.",
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "The value of its tab.", role: "id", required: true },
+    { name: "value", type: "string", default: "", note: "The value of its tab.", purpose: "id", required: true },
   ],
   children: [
     { part: "", by: "author", what: "Its content." },
@@ -39,7 +39,7 @@ export default defineComponent({
     role: "tabpanel (on the element)",
     name: "Its tab, through aria-labelledby, which the tabs element writes.",
     keys: [],
-    pattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
+    apgPattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
     tabStops: 2,
   },
   example,

@@ -16,9 +16,9 @@ export default defineComponent({
   ],
   status: "experimental",
   props: [
-    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The tooltip is anchored to it and describes it.", role: "id" },
-    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange.", role: "state" },
-    { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", role: "config",
+    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The tooltip is anchored to it and describes it.", purpose: "id" },
+    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange.", purpose: "state" },
+    { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", purpose: "config",
       valueNotes: {
         below: "Under the trigger, its start edge at the trigger's: the usual place.",
         above: "Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.",
@@ -61,7 +61,7 @@ export default defineComponent({
       "Tab onto the trigger opens it; focus stays on the trigger",
       "Escape closes it; focus stays on the trigger",
     ],
-    pattern: { name: "Tooltip", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/" },
+    apgPattern: { name: "Tooltip", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/" },
     tabStops: 1,
     // Each row wraps the trigger and the tooltip in a div: the gate's root is the mount's first element, which must be or hold ui-tooltip.
     keymap: [

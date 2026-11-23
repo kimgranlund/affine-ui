@@ -13,9 +13,9 @@ export default defineComponent({
   use: "One choice among a few, all visible at once, in a ui-radio-group.",
   status: "stable",
   props: [
-    { name: "value", type: "string", default: "", note: "What the group's value becomes when this radio is chosen. It is checked while the group's value equals it.", role: "id", required: true },
-    { name: "disabled", type: "boolean", default: false, note: "Takes no click or Space, and is dimmed; a disabled group disables every radio in it.", role: "state" },
-    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, lg included. The row stays one slot tall, so only lg, the default, fills it.", role: "config", valueNotes: {
+    { name: "value", type: "string", default: "", note: "What the group's value becomes when this radio is chosen. It is checked while the group's value equals it.", purpose: "id", required: true },
+    { name: "disabled", type: "boolean", default: false, note: "Takes no click or Space, and is dimmed; a disabled group disables every radio in it.", purpose: "state" },
+    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, lg included. The row stays one slot tall, so only lg, the default, fills it.", purpose: "config", valueNotes: {
       sm: "A lighter mark for a dense place: a compact list, beside label-sized text: F. Set it on the group to size every radio in it.",
       md: "A lighter mark than the default in a long list of options: between F and S. Set it on the group to size every radio in it.",
       lg: "The default: the mark fills its slot, beside body text in a form: S. Write it on one radio only to keep it full size in a group of another size.",

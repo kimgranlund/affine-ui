@@ -14,7 +14,7 @@
  *     </dialog>
  *   </block-command>
  *
- * A command palette: a modal dialog (the dialog recipe, opened by openDialog) holding a ui-combobox whose list is the commands. The author
+ * A command palette: a modal dialog (the dialog pattern, opened by openDialog) holding a ui-combobox whose list is the commands. The author
  * writes the commands as ui-option elements, alone or in div[role=group][aria-label] groups; the combobox filters them (an option is shown
  * when its text or value starts with the text) and owns every key of the list. The block adds the palette around it:
  *   open()      opens the dialog, empties the text, focuses the combobox and opens its list on every command. A click on the trigger

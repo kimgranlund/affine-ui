@@ -1,4 +1,4 @@
-/* <block-command>: a command palette. Its dialog is the dialog recipe, one measure wide, holding a ui-combobox whose list is the commands.
+/* <block-command>: a command palette. Its dialog is the dialog pattern, one measure wide, holding a ui-combobox whose list is the commands.
    The block draws a group's aria-label as its heading and hides a group with no command shown (data-empty, written by the block).
    The heading is a ::before at the label size, so its em fallbacks are written over 14px (the label at 16px): calc(7em / 14) is one margin.
    The dialog hangs one --page-margin from the top, not centred, and the list is capped by the room under the box (100% of the area the combobox

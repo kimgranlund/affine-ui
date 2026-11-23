@@ -1,0 +1,78 @@
+/* <article class="sheet">: the sheet pattern. A ruled page on twelve gutterless columns: a head, then parts, each part a label of two columns beside a body of ten, one rule between neighbours and none above the first. The page gives back the outer half gutters: the sheet's columns reach one inset past the page's text edge on each side (site/site.css).
+   A column is one twelfth of the sheet's width, a share of the width the sheet has (tokens/grid); the columns have no gap. What is placed on them pads itself by --grid-inset (M) on each inline side: a label's text, and the text of what a body holds, start one inset inside their column line and end one inset short of it; a full rule runs from one inset inside the first column line to one inset short of the last column's end, so the text and the rules are flush at the page's edges.
+   A part folds to label-above-body when its label of two columns would be narrower than --pattern-sheet-label-min, with no media query: the label's flex basis is clamp(label, (fold - 100%) * 99999, 100%), so it is two columns wide at the fold and above and the whole line below it; the fold is where 100% = label-min * columns / span; the body takes the rest of the line, or the whole line when folded.
+   The head may be laid the same way: a head that holds a label first and a body after it; a head that holds neither pads itself the same. The label takes the text size of its part (--pattern-sheet-label-font-size), so an em fallback resolves the same on the part, the label and the body whatever element the label is.
+   A part laid label and body has no block padding of its own: the label and the body carry the part padding above and below (the label's below only beside its body, the same clamp as its basis), so the body's box is the part's height and its scroll box does not clip a focus ring above or below.
+   The body is ten columns and scrolls sideways inside itself; it pads nothing at its sides. What it holds pads itself by the inset (a margin at each side), so prose and a control start one inset inside the column line and a focus ring has that inset of room; a table on the grid, a row of specimens, an index block and a story are the body's whole columns, box to box, with no margin, and pad their own cells, figures and parts (a story's parts pad themselves the same way). Prose in a body keeps to one measure; a table is as wide as its content, at most the body less its two insets. Source of this pattern's look. Contract: sheet.manifest.ts.
+   A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  article.sheet {
+    --_pattern-sheet-columns: var(--pattern-sheet-columns, var(--grid-columns, 12));
+    --_pattern-sheet-inset: var(--pattern-sheet-inset, var(--grid-inset, 0.4375em));
+    --_pattern-sheet-label-span: var(--pattern-sheet-label-span, 2);
+    --_pattern-sheet-label-min: var(--pattern-sheet-label-min, calc(12 * var(--F, 1em)));
+    --_pattern-sheet-measure: var(--pattern-sheet-measure, var(--shell-measure, 44em));
+    --_pattern-sheet-label-font-size: var(--pattern-sheet-label-font-size, var(--text-body, 1em));
+    --_pattern-sheet-part-padding: var(--pattern-sheet-part-padding, var(--surface-padding, 1.5em));
+    --_pattern-sheet-rule-width: var(--pattern-sheet-rule-width, var(--border, 1px));
+    --_pattern-sheet-rule-color: var(--pattern-sheet-rule-color, var(--color-edge, lightgray));
+    --_pattern-sheet-head-rule-color: var(--pattern-sheet-head-rule-color, var(--color-ink, black));
+    --_pattern-sheet-label-line-height: var(--pattern-sheet-label-line-height, var(--line-body, 1.5em));
+    --_pattern-sheet-summary-fg: var(--pattern-sheet-summary-fg, var(--color-muted, dimgray));
+    --_pattern-sheet-prose-fg: var(--pattern-sheet-prose-fg, var(--color-muted, dimgray));
+    --_pattern-sheet-label-fg: var(--pattern-sheet-label-fg, var(--color-quiet, gray));
+    --_pattern-sheet-kicker-fg: var(--pattern-sheet-kicker-fg, var(--color-quiet, gray));
+    --_pattern-sheet-count-fg: var(--pattern-sheet-count-fg, var(--color-faint, darkgray));
+    --_pattern-sheet-list-gap: var(--pattern-sheet-list-gap, var(--row-gap, 1em));
+  }
+  article.sheet { box-sizing: border-box; display: block; min-width: 0; }
+  /* A full rule is the top border's room with the line drawn in it by a pseudo-element, from one inset in at the sheet's first column line to one inset short of its last column's end: it is flush with the text, not with the columns' outer edges. */
+  article.sheet > * + * { position: relative; border-top: var(--_pattern-sheet-rule-width) solid transparent; }
+  article.sheet > * + *::before { content: ""; position: absolute; top: calc(-1 * var(--_pattern-sheet-rule-width)); left: var(--_pattern-sheet-inset); right: var(--_pattern-sheet-inset); border-top: var(--_pattern-sheet-rule-width) solid var(--_pattern-sheet-rule-color); pointer-events: none; }
+  article.sheet > [data-part="head"] + [data-part="part"]::before { border-top-color: var(--_pattern-sheet-head-rule-color); }
+  article.sheet > :is([data-part="head"], [data-part="part"]) { box-sizing: border-box; min-width: 0; container: sheet-part / inline-size; }
+  article.sheet > [data-part="head"]:not(:has(> [data-part="label"])) { padding-block: var(--_pattern-sheet-part-padding); padding-inline: var(--_pattern-sheet-inset); }
+  article.sheet > :is([data-part="part"], [data-part="head"]:has(> [data-part="label"])) { display: flex; flex-wrap: wrap; column-gap: 0; row-gap: 0; align-items: flex-start; }
+  article.sheet > [data-part="head"] [data-part="summary"] { color: var(--_pattern-sheet-summary-fg); }
+  /* The four text roles, one decision (the manifest's notes): ink for what a reader scans for (the name of a page or a row, values, figures), muted for prose that is read, quiet for structure (labels, kickers, heads, captions), faint for what only orders the page (a count, a dash, a sheet number in a row). */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(p, ul, ol) { color: var(--_pattern-sheet-prose-fg); }
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="label"] { color: var(--_pattern-sheet-label-fg); }
+  article.sheet > [data-part="head"] > [data-part="body"] > p:not([data-part]) { color: var(--_pattern-sheet-kicker-fg); }
+  article.sheet [data-part="label"] [data-count] { color: var(--_pattern-sheet-count-fg); }
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="label"] { box-sizing: border-box; min-width: 0; margin: 0; font-size: var(--_pattern-sheet-label-font-size); line-height: var(--_pattern-sheet-label-line-height);
+    padding-inline: var(--_pattern-sheet-inset); padding-block: var(--_pattern-sheet-part-padding) clamp(0px, calc((100% - var(--_pattern-sheet-label-min) * var(--_pattern-sheet-columns) / var(--_pattern-sheet-label-span)) * 99999 + var(--_pattern-sheet-part-padding)), var(--_pattern-sheet-part-padding));
+    flex: 0 0 min(100%, clamp(calc(var(--_pattern-sheet-label-span) * 100% / var(--_pattern-sheet-columns)), calc((var(--_pattern-sheet-label-min) * var(--_pattern-sheet-columns) / var(--_pattern-sheet-label-span) - 100%) * 99999), 100%)); }
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] { box-sizing: border-box; min-width: 0; margin: 0; overflow-x: auto;
+    flex: 1 1 clamp(0px, calc((var(--_pattern-sheet-label-min) * var(--_pattern-sheet-columns) / var(--_pattern-sheet-label-span) - 100%) * 99999), 100%); /* the label's switch: 0 beside it, the whole line folded, so it wraps under a label that takes the line */
+    max-width: clamp(calc((var(--_pattern-sheet-columns) - var(--_pattern-sheet-label-span)) * 100% / var(--_pattern-sheet-columns)), calc((var(--_pattern-sheet-label-min) * var(--_pattern-sheet-columns) / var(--_pattern-sheet-label-span) - 100%) * 99999), 100%);
+    padding-block: var(--_pattern-sheet-part-padding); padding-inline: 0; }
+  /* A label with no drawn body after it closes its part: it pads its end by the part padding folded too. */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="label"]:not(:has(~ [data-part="body"]:not([hidden]))) { padding-block-end: var(--_pattern-sheet-part-padding); }
+  /* What a body holds pads itself by the inset at each side, as a margin; the whole-column kinds do not, and a story's parts pad themselves the same way. A popover is placed by its anchor: no margin. */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :not(table[data-grid], div.specimens, block-index, section.story, [popover]), article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > block-index > [data-part="search"], article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > section.story > :not(table[data-grid], div.specimens, [data-part="pair"], [popover]) { margin-inline: var(--_pattern-sheet-inset); }
+  /* Prose keeps to a measure inside the ten columns; a table is as wide as its content and no wider than the body (its columns wrap inside it). */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(p, ul, ol) { max-inline-size: var(--_pattern-sheet-measure); }
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > table:not([data-grid]) { inline-size: max-content; max-inline-size: calc(100% - 2 * var(--_pattern-sheet-inset)); }
+  /* A list in a body sits on the body's first column like any block: no indent, no marker (the browser's hang the text a marker's width in), one row gap between items. */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(ul, ol) { display: grid; row-gap: var(--_pattern-sheet-list-gap); margin-block: 0; padding-inline: 0; list-style: none; }
+  /* A table on the grid spans the body's whole columns, box to box, and pads its cells by the inset (the index pattern). The index block holds its table in a column of its own: the same, and in a story. */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > table[data-grid], article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > block-index > table[data-grid], article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > section.story > table[data-grid] { inline-size: 100%; }
+  /* Folded, the body is all twelve columns, not ten: a table's headings take their data-span-folded of twelve (a column is a twelfth of the table, which is the sheet's width until the table is at its least width and scrolls in the body), and a row of specimens changes its own set (specimens.css, in the same query: four columns each, or one figure a row when four columns are narrower than a figure's least width). The part is the container, so this is the same switch as the label's: the part's width under 72 text sizes (12 for the label's least width, over its 2 of 12 columns), where em is the part's own text size. */
+  @container sheet-part (width < 72em) {
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="1"] { inline-size: calc(1 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="2"] { inline-size: calc(2 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="3"] { inline-size: calc(3 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="4"] { inline-size: calc(4 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="5"] { inline-size: calc(5 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="6"] { inline-size: calc(6 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="7"] { inline-size: calc(7 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="8"] { inline-size: calc(8 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="9"] { inline-size: calc(9 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="10"] { inline-size: calc(10 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="11"] { inline-size: calc(11 * 100% / var(--_pattern-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="12"] { inline-size: calc(12 * 100% / var(--_pattern-sheet-columns)); }
+  }
+  article.sheet[hidden], article.sheet [data-part][hidden] { display: none; }
+}

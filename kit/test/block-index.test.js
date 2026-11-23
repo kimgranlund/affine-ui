@@ -12,7 +12,7 @@ import { openDialog } from '../core/dialog.js';
 import { eq, test, mount, drive, press, wait, until, pageSheets, stage } from './harness.js';
 import { settled } from '../core/signals.js';
 
-for (const href of ['../components/popover/popover.css', '../recipes/index/index.css', '../recipes/preview/preview.css', '../recipes/dialog/dialog.css', '../blocks/index/index.css']) {
+for (const href of ['../components/popover/popover.css', '../patterns/index/index.css', '../patterns/preview/preview.css', '../patterns/dialog/dialog.css', '../blocks/index/index.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
   document.head.append(link);
   await new Promise((resolve) => { link.onload = link.onerror = resolve; });

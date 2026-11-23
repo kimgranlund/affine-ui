@@ -185,12 +185,12 @@ await test('beforechange: ui-radio-group: RadioContext select(value) with one ar
   await group.settled;
   eq([group.value, heard], ['free', [[BEFORECHANGE, 'free', 'team', 'imperative', 'programmatic'], ['input'], ['change']]], 'selected, through the change path');
 });
-await test('beforechange: every kit control with a static agent is in a family\'s agents', async () => {
+await test('beforechange: every kit control whose static agent has a key is in a family\'s agents', async () => {
   const registry = await (await fetch(new URL('../components/registry.ts', import.meta.url))).text();
   const ids = [...registry.matchAll(/from '\.\/([\w-]+)\/\1\.manifest\.ts'/g)].map((m) => m[1]);
   eq(ids.length > 10, true, `the registry's folders are read (${ids.length})`);
   const listed = families.flatMap((f) => Object.keys(f.agents));
-  const agents = ids.map((id) => `ui-${id}`).filter((tag) => customElements.get(tag)?.agent != null);
-  eq(agents.filter((tag) => !listed.includes(tag)), [], 'a tag whose class has a static agent and no rows family lists it');
+  const agents = ids.map((id) => `ui-${id}`).filter((tag) => customElements.get(tag)?.agent?.key != null);  // a change key: an agent with state and actions only (a popup's `open`) fires no beforechange and needs no rows
+  eq(agents.filter((tag) => !listed.includes(tag)), [], 'a tag whose class has a static agent with a key and no rows family lists it');
 });
 stage.replaceChildren();

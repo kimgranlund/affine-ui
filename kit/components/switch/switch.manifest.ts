@@ -16,12 +16,12 @@ export default defineComponent({
   ],
   status: "stable",
   props: [
-    { name: "name", type: "string", default: "", note: "The key the value is submitted under.", role: "id" },
-    { name: "value", type: "string", default: "on", note: "Submitted with the name while on.", role: "id" },
-    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
-    { name: "required", type: "boolean", default: false, note: "While set, the switch is invalid until it is on: the form is not submitted and the message reads \"Please turn this on to continue.\".", role: "state" },
-    { name: "checked", type: "boolean", default: false, note: "True while the switch is on.", role: "state" },
-    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The track is one mark tall, an icon's drawing: F, between F and S, or S. Its width is two marks less four borders, its thumb a mark less four borders. The row stays one slot tall, so only lg, the default, fills it.", role: "config", valueNotes: {
+    { name: "name", type: "string", default: "", note: "The key the value is submitted under.", purpose: "id" },
+    { name: "value", type: "string", default: "on", note: "Submitted with the name while on.", purpose: "id" },
+    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", purpose: "state" },
+    { name: "required", type: "boolean", default: false, note: "While set, the switch is invalid until it is on: the form is not submitted and the message reads \"Please turn this on to continue.\".", purpose: "state" },
+    { name: "checked", type: "boolean", default: false, note: "True while the switch is on.", purpose: "state" },
+    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The track is one mark tall, an icon's drawing: F, between F and S, or S. Its width is two marks less four borders, its thumb a mark less four borders. The row stays one slot tall, so only lg, the default, fills it.", purpose: "config", valueNotes: {
       sm: "A lighter switch for a dense place: nested in a ui-input (the input's rule asks for it), a table row, beside label-sized text: F.",
       md: "A lighter switch than the default in a long or dense settings list: between F and S.",
       lg: "The default: the track fills its slot, beside body text in a form or a settings list: S.",

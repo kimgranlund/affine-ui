@@ -2,7 +2,7 @@
   "$comment": [
     "The words of Affine UI that mean more than one thing, and the label each meaning takes. Maintained by hand (first written by the type-roles lane, docs/loops/type-roles/result.md, whose query counted each rename); `npm run check` holds its shape (the \"vocabulary\" section).",
     "Shape: the context-system skill's vocabulary template (schemes, concepts with id, prefLabel, altLabel, hiddenLabel, definition, scopeNote, broader, narrower, related, scheme, evidence), with three additions:",
-    "`status` (the document status, as docs/registry.ts states it); on a concept, `schema` (the fields or closed values of tokens/manifest.ts or kit/manifest.ts it names, which check finds there) and `rename` (a label in use and to be renamed, with every place the rename touches, counted by the query it names).",
+    "`status` (the document status, as docs/registry.ts states it); on a concept, `schema` (the fields or closed values of tokens/manifest.ts or kit/manifest.ts it names, which check finds there) and `rename` (a label in use and to be renamed, with every place the rename touches, counted by the query it names; or, with status \"done\", the counts before and after the rename, which nothing recounts: the retired label stays in the history the rename left alone).",
     "hiddenLabel holds retired or ambiguous labels: never deleted, flagged in new text. A bare \"role\", \"layer\", \"kind\" or \"status\" is ambiguous: write the accepted label."
   ],
   "title": "Affine UI vocabulary",
@@ -98,7 +98,7 @@
       "altLabel": [
         "implementation layer"
       ],
-      "definition": "The custom properties a component, recipe, block or shell declares for itself over the semantic layer, which a page may set to restyle it.",
+      "definition": "The custom properties a component, pattern, block or shell declares for itself over the semantic layer, which a page may set to restyle it.",
       "broader": [
         "token-layer"
       ],
@@ -351,7 +351,7 @@
       "hiddenLabel": [
         "layer"
       ],
-      "definition": "One rank of the import order of the code, lowest first: tokens, kit/core, kit/components, kit/recipes and kit/blocks, kit/shells, then the pages; a file may import only from its own rank or below.",
+      "definition": "One rank of the import order of the code, lowest first: tokens, kit/core, kit/components, kit/patterns and kit/blocks, kit/shells, then the pages; a file may import only from its own rank or below.",
       "related": [
         "token-layer",
         "cascade-layer"
@@ -389,74 +389,119 @@
         "recipe"
       ],
       "definition": "Markup and CSS on a native element or a class, with no element of its own and at most one script: the dialog, the table, the badge, the sheet.",
-      "scopeNote": "The accepted label for what the code calls a recipe (`kit/recipes/`, `RecipeManifest`, `recipe-<id>`). Not the APG pattern a component follows.",
+      "scopeNote": "The label of `kit/patterns/`, `PatternManifest`, `pattern-<id>` and `--pattern-<id>-*` since L-009; until then the code called it a recipe. Not the APG pattern a component follows (`apg-pattern`): where the two meet in one sentence, write \"APG pattern\" for that one.",
       "related": [
         "apg-pattern"
       ],
       "rename": {
-        "status": "in use, to be renamed",
+        "status": "done",
         "from": "recipe",
         "to": "pattern",
+        "on": "L-009, 2026-11-23",
         "touches": [
           {
             "query": "recipe (the word)",
             "pattern": "/\\brecipes?\\b/gi",
-            "total": 1391,
-            "files": 120,
-            "byFolder": {
-              "(root)": 7,
-              "demo": 9,
-              "docs": 33,
-              "kit": 12,
-              "kit/blocks": 15,
-              "kit/components": 9,
-              "kit/core": 4,
-              "kit/recipes": 672,
-              "kit/shells": 2,
-              "kit/test": 397,
-              "scripts": 166,
-              "site": 57,
-              "tokens": 8
+            "before": {
+              "total": 1489,
+              "files": 123,
+              "byFolder": {
+                "(root)": 7,
+                "demo": 9,
+                "docs": 49,
+                "kit": 12,
+                "kit/blocks": 17,
+                "kit/components": 9,
+                "kit/core": 6,
+                "kit/recipes": 708,
+                "kit/shells": 2,
+                "kit/test": 404,
+                "scripts": 183,
+                "site": 74,
+                "tokens": 9
+              }
+            },
+            "after": {
+              "total": 65,
+              "files": 20,
+              "byFolder": {
+                "docs": 28,
+                "kit/patterns": 8,
+                "kit/test": 13,
+                "scripts": 14,
+                "site": 2
+              }
             }
           },
           {
             "query": "kit/recipes (the path)",
             "pattern": "/kit\\/recipes\\b/g",
-            "total": 99,
-            "files": 62,
-            "byFolder": {
-              "(root)": 3,
-              "demo": 5,
-              "docs": 3,
-              "kit": 3,
-              "kit/core": 2,
-              "kit/recipes": 26,
-              "kit/test": 23,
-              "scripts": 33,
-              "site": 1
+            "before": {
+              "total": 112,
+              "files": 63,
+              "byFolder": {
+                "(root)": 3,
+                "demo": 5,
+                "docs": 4,
+                "kit": 3,
+                "kit/core": 3,
+                "kit/recipes": 26,
+                "kit/test": 23,
+                "scripts": 44,
+                "site": 1
+              }
+            },
+            "after": {
+              "total": 4,
+              "files": 2,
+              "byFolder": {
+                "docs": 3,
+                "scripts": 1
+              }
             }
           },
           {
             "query": "recipe-<id> (keys, stems, test files)",
             "pattern": "/\\brecipe-[a-z]/g",
-            "total": 714,
-            "files": 70,
-            "byFolder": {
-              "kit/recipes": 551,
-              "kit/test": 159,
-              "scripts": 4
+            "before": {
+              "total": 762,
+              "files": 73,
+              "byFolder": {
+                "docs": 4,
+                "kit/recipes": 582,
+                "kit/test": 159,
+                "scripts": 4,
+                "site": 13
+              }
+            },
+            "after": {
+              "total": 5,
+              "files": 2,
+              "byFolder": {
+                "docs": 4,
+                "site": 1
+              }
             }
           },
           {
             "query": "RecipeManifest, defineRecipe",
             "pattern": "/\\b(RecipeManifest|defineRecipe)\\b/g",
-            "total": 60,
-            "files": 28,
-            "byFolder": {
-              "docs": 1,
-              "kit": 4,
-              "kit/recipes": 51,
-              "scripts": 4
+            "before": {
+              "total": 60,
+              "files": 28,
+              "byFolder": {
+                "docs": 1,
+                "kit": 4,
+                "kit/recipes": 51,
+                "scripts": 4
+              }
+            },
+            "after": {
+              "total": 4,
+              "files": 1,
+              "byFolder": {
+                "scripts": 4
+              }
             }
           }
         ]
@@ -464,13 +509,13 @@
       "schema": [
         {
           "file": "kit/manifest.ts",
-          "field": "RecipeManifest"
+          "field": "PatternManifest"
         }
       ],
       "evidence": [
         "kit/manifest.ts:172",
-        "docs/decisions.md:36",
-        "kit/recipes/registry.ts:1"
+        "docs/decisions.md:53",
+        "kit/patterns/registry.ts:1"
       ]
     },
     {
@@ -478,36 +523,56 @@
       "id": "apg-pattern",
       "prefLabel": "APG pattern",
       "definition": "The page of the WAI-ARIA Authoring Practices Guide whose keyboard and roles a component follows, by name and URL.",
-      "scopeNote": "Today the field `a11y.pattern` of a component manifest. Its field name says only \"pattern\", the accepted label of another term; the later lane renames it (to `a11y.apgPattern`, following the label, unless the user picks another).",
+      "scopeNote": "The field `a11y.apgPattern` of a component manifest; `a11y.pattern` until L-009, a name that said only \"pattern\", the accepted label of another term.",
       "related": [
         "pattern",
         "aria-role"
       ],
       "rename": {
-        "status": "in use, to be renamed",
+        "status": "done",
         "from": "a11y.pattern",
         "to": "a11y.apgPattern",
+        "on": "L-009, 2026-11-23",
         "touches": [
           {
             "query": "a11y.pattern (objects in manifests)",
             "pattern": "/\\bpattern:\\s*\\{\\s*name:/g",
-            "total": 25,
-            "files": 25,
-            "byFolder": {
-              "kit/components": 24,
-              "scripts": 1
+            "before": {
+              "total": 25,
+              "files": 25,
+              "byFolder": {
+                "kit/components": 24,
+                "scripts": 1
+              }
+            },
+            "after": {
+              "total": 0,
+              "files": 0,
+              "byFolder": {}
             }
           },
           {
             "query": "a11y.pattern (the field named in code and docs)",
             "pattern": "/a11y\\.pattern|\\.pattern\\b/g",
-            "total": 32,
-            "files": 7,
-            "byFolder": {
-              "docs": 1,
-              "kit": 1,
-              "kit/components": 2,
-              "scripts": 28
+            "before": {
+              "total": 33,
+              "files": 7,
+              "byFolder": {
+                "docs": 2,
+                "kit": 1,
+                "kit/components": 2,
+                "scripts": 28
+              }
+            },
+            "after": {
+              "total": 14,
+              "files": 5,
+              "byFolder": {
+                "docs": 1,
+                "kit/components": 2,
+                "scripts": 10,
+                "site": 1
+              }
             }
           }
         ]
@@ -515,12 +580,15 @@
       "schema": [
         {
           "file": "kit/manifest.ts",
-          "field": "A11y.pattern"
+          "field": "A11y.apgPattern"
         }
       ],
       "evidence": [
-        "kit/manifest.ts:88",
-        "kit/components/tabs/tabs.manifest.ts:100"
+        "kit/manifest.ts:89",
+        "kit/components/tabs/tabs.manifest.ts:66"
+      ],
+      "hiddenLabel": [
+        "a11y.pattern"
       ]
     },
     {
@@ -581,30 +649,44 @@
         "role"
       ],
       "definition": "What a prop's value is: text a person reads (content), a key (id), a state the person or the page changes (state), or a setting (config).",
-      "scopeNote": "Today the field `role` of a prop in a component manifest, which collides with the ARIA role beside it in the same manifest.",
+      "scopeNote": "The field `purpose` of a prop in a manifest; `role` until L-009, which collided with the ARIA role beside it in the same manifest.",
       "rename": {
-        "status": "in use, to be renamed",
+        "status": "done",
         "from": "Prop.role",
         "to": "Prop.purpose",
+        "on": "L-009, 2026-11-23",
         "touches": [
           {
             "query": "Prop.role (values in manifests)",
             "pattern": "/\\brole:\\s*\"(content|id|state|config)\"/g",
-            "total": 180,
-            "files": 43,
-            "byFolder": {
-              "kit/blocks": 3,
-              "kit/components": 177
+            "before": {
+              "total": 180,
+              "files": 43,
+              "byFolder": {
+                "kit/blocks": 3,
+                "kit/components": 177
+              }
+            },
+            "after": {
+              "total": 0,
+              "files": 0,
+              "byFolder": {}
             }
           },
           {
             "query": "Prop.role (code that reads it)",
             "pattern": "/\\bp\\.role\\b/g",
-            "total": 7,
-            "files": 4,
-            "byFolder": {
-              "scripts": 6,
-              "site": 1
+            "before": {
+              "total": 3,
+              "files": 2,
+              "byFolder": {
+                "scripts": 3
+              }
+            },
+            "after": {
+              "total": 0,
+              "files": 0,
+              "byFolder": {}
             }
           }
         ]
@@ -612,7 +694,7 @@
       "schema": [
         {
           "file": "kit/manifest.ts",
-          "field": "Prop.role",
+          "field": "Prop.purpose",
           "values": [
             "content",
             "id",
@@ -972,8 +1054,8 @@
         "example"
       ],
       "evidence": [
-        "kit/recipes/specimens/specimens.manifest.ts:3",
-        "kit/recipes/registry.ts:35"
+        "kit/patterns/specimens/specimens.manifest.ts:3",
+        "kit/patterns/registry.ts:35"
       ]
     }
   ]

@@ -13,8 +13,8 @@ export default defineComponent({
   use: "How much of a task is done, an upload, a step of a long job, when the share is known; with no value, that work is going on and its length is not known.",
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "A plain decimal number, held inside 0 and max. Absent, empty or not a number (spaces, hex, words): indeterminate.", role: "state" },
-    { name: "max", type: "number", default: 100, note: "The value at which the bar is full. 0 or less, or not a number, reads as 100.", role: "config" },
+    { name: "value", type: "string", default: "", note: "A plain decimal number, held inside 0 and max. Absent, empty or not a number (spaces, hex, words): indeterminate.", purpose: "state" },
+    { name: "max", type: "number", default: 100, note: "The value at which the bar is full. 0 or less, or not a number, reads as 100.", purpose: "config" },
   ],
   children: [
     { part: "fill", by: "element", what: "The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes." },

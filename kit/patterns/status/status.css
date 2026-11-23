@@ -1,0 +1,17 @@
+/* <span class="status">: the status pattern. A black circle and a word, in the text's own size. data-status="experimental" lights the circle in the accent and the word in ink; any other value, or none, is stable: both muted.
+   The circle is generated and its alternative text is empty, so the word alone is read. No length: the circle is followed by a no-break space. Source of this pattern's look. Contract: status.manifest.ts.
+   A page links this file; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  span.status {
+    --_pattern-status-fg: var(--pattern-status-fg, var(--color-muted, dimgray));
+    --_pattern-status-mark-fg: var(--pattern-status-mark-fg, var(--color-muted, dimgray));
+    --_pattern-status-experimental-fg: var(--pattern-status-experimental-fg, var(--color-ink, black));
+    --_pattern-status-experimental-mark-fg: var(--pattern-status-experimental-mark-fg, var(--color-accent, skyblue));
+  }
+  span.status { color: var(--_pattern-status-fg); white-space: nowrap; }
+  span.status::before { content: "\25CF\A0" / ""; color: var(--_pattern-status-mark-fg); }
+  span.status[data-status="experimental"] { color: var(--_pattern-status-experimental-fg); }
+  span.status[data-status="experimental"]::before { color: var(--_pattern-status-experimental-mark-fg); }
+}

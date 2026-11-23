@@ -21,7 +21,7 @@ export default defineComponent({
   status: "experimental",
   props: [],
   children: [
-    { part: "", by: "author", what: "One native <table>, drawn by a table recipe (table.table, table.index) or the page. Its cells may hold links and kit controls, each reached by Enter.", accepts: ["table", "a", "action", "control", "form-control"], count: "one" },
+    { part: "", by: "author", what: "One native <table>, drawn by a table pattern (table.table, table.index) or the page. Its cells may hold links and kit controls, each reached by Enter.", accepts: ["table", "a", "action", "control", "form-control"], count: "one" },
   ],
   effects: [
     { on: "*", does: "Writes role grid on the table, row on each row, and gridcell, columnheader or rowheader on each cell, where the author wrote no role; copies its own aria-label and aria-labelledby onto a table that has no name; gives every drawn cell a tabindex, one of them 0, and no undrawn cell a 0; and gives every control inside a cell tabindex -1, unless the author wrote its tabindex" },
@@ -47,7 +47,7 @@ export default defineComponent({
       "Page Down and Page Up move ten rows down and up",
       "Enter moves into the control a cell holds; Escape moves back to the cell",
     ],
-    pattern: { name: "Grid", url: "https://www.w3.org/WAI/ARIA/apg/patterns/grid/" },
+    apgPattern: { name: "Grid", url: "https://www.w3.org/WAI/ARIA/apg/patterns/grid/" },
     tabStops: 1,
     keymap: [
       { says: "Right and Left move to the next and previous cell in the row", start: mid, keys: ["ArrowRight"], expect: { focus: "tbody tr:nth-child(2) td:nth-child(3)" } },
@@ -66,7 +66,7 @@ export default defineComponent({
   },
   example: builds,
   examples: [
-    { title: "Cells that hold links, on the index recipe", markup: links.replace('class="table"', 'class="index"') },
+    { title: "Cells that hold links, on the index pattern", markup: links.replace('class="table"', 'class="index"') },
   ],
   rules: [
     { id: "needs-name", text: "A grid has no name of its own: give it aria-label or aria-labelledby." },

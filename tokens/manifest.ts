@@ -57,7 +57,7 @@ export type TokenLayer = {
   what: string;
   /** Who sets its values: the kit (a stylesheet under tokens/ or kit/), a page (a rule of its own), or nobody (derived from other tokens). */
   setBy: ('kit' | 'page' | 'nobody')[];
-  /** Who reads it: other tokens, component stylesheets (and recipes, blocks and shells), or pages. */
+  /** Who reads it: other tokens, component stylesheets (and patterns, blocks and shells), or pages. */
   readBy: ('tokens' | 'components' | 'pages')[];
 };
 

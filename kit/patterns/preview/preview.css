@@ -1,0 +1,42 @@
+/* <div class="preview">: the preview pattern, a live specimen beside the row it belongs to. Nine controls wide (9H), capped at the viewport less a margin
+   at each side; the bench ground, a line of the edge colour, the surface radius and the grid inset for padding (content one inset inside the box). No shadow: the edge, the gap and the ground separate it.
+   As a popover (popover="manual", anchored to a row by kit/core/popup.js) it sits in the top layer to the right of its anchor, one --margin away, its
+   top at the anchor's; when it does not fit there, under the anchor, one --margin below, at its start edge, or above it, narrowed to the room
+   from the anchor's start edge to the viewport's end; then the same, shortened to the room. It never covers its anchor while the viewport
+   has room above or below it for its border and padding. It covers the rows below or above it; it does not push them. Without a popover attribute it is drawn in flow, one gap under what precedes it (a specimen on a page, the headless line).
+   Source of this pattern's look. Contract: preview.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  div.preview {
+    --_pattern-preview-width: var(--pattern-preview-width, calc(9 * var(--control-height, 2.375em)));
+    --_pattern-preview-max-width: var(--pattern-preview-max-width, calc(100vw - 2 * var(--margin, 0.4375em)));
+    --_pattern-preview-max-height: var(--pattern-preview-max-height, calc(100vh - 2 * var(--margin, 0.4375em)));
+    --_pattern-preview-gap: var(--pattern-preview-gap, var(--margin, 0.4375em));
+    --_pattern-preview-padding: var(--pattern-preview-padding, calc(var(--grid-inset, 0.4375em) - var(--border, 1px)));
+    --_pattern-preview-border-width: var(--pattern-preview-border-width, var(--border, 1px));
+    --_pattern-preview-border-color: var(--pattern-preview-border-color, var(--color-edge, lightgray));
+    --_pattern-preview-radius: var(--pattern-preview-radius, var(--surface-radius, 1.0625em));
+    --_pattern-preview-bg: var(--pattern-preview-bg, var(--color-bench, white));
+    --_pattern-preview-fg: var(--pattern-preview-fg, var(--color-ink, black));
+  }
+  /* In flow it stands one gap under what it belongs to, and scrolls inside itself past its cap, as the popover does. */
+  div.preview { box-sizing: border-box; width: var(--_pattern-preview-width); max-width: var(--_pattern-preview-max-width);
+    margin: var(--_pattern-preview-gap) 0 0; max-height: var(--_pattern-preview-max-height); overflow: auto;
+    padding: var(--_pattern-preview-padding); border: var(--_pattern-preview-border-width) solid var(--_pattern-preview-border-color);
+    border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); box-shadow: none; }
+  /* A popover: closed, not drawn; open, beside its anchor and under it when it does not fit. No inset or margin is auto (popup.js). */
+  div.preview[popover]:not(:popover-open) { display: none !important; }
+  div.preview[popover] { position: fixed; position-area: right span-bottom; position-try-fallbacks: --pattern-preview-beside-up, --pattern-preview-below, --pattern-preview-above, --pattern-preview-below-capped, --pattern-preview-above-capped;
+    inset: 0; margin: 0; margin-left: var(--_pattern-preview-gap); height: max-content; }
+  /* Under the anchor, at its start edge, the gap above; then above it. Each is at most as wide as the room from the anchor's start edge to
+     the viewport's end (max-width 100% of the area), so it never slides back over its anchor sideways. Not flip-start: it swaps width and
+     height too. Last, the same two at most as tall as the room less the gap (they scroll inside; a bare 100% would not fit with the gap): so it never covers its anchor while the viewport has
+     room above or below it for its border and padding. */
+  /* Beside still, its bottom on the anchor's, when the room under the anchor's top is short (a row near the viewport's end). */
+  @position-try --pattern-preview-beside-up { position-area: right span-top; margin: 0 0 0 var(--_pattern-preview-gap); }
+  @position-try --pattern-preview-below { position-area: bottom span-right; margin: var(--_pattern-preview-gap) 0 0 0; max-width: 100%; }
+  @position-try --pattern-preview-above { position-area: top span-right; margin: 0 0 var(--_pattern-preview-gap) 0; max-width: 100%; }
+  @position-try --pattern-preview-below-capped { position-area: bottom span-right; margin: var(--_pattern-preview-gap) 0 0 0; max-width: 100%; max-height: calc(100% - var(--_pattern-preview-gap)); }
+  @position-try --pattern-preview-above-capped { position-area: top span-right; margin: 0 0 var(--_pattern-preview-gap) 0; max-width: 100%; max-height: calc(100% - var(--_pattern-preview-gap)); }
+}

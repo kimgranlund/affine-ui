@@ -16,13 +16,13 @@ export default defineBlock({
   props: [],
   children: [
     { part: "trigger", by: "author", what: "Optional, first: any element (a ui-button) that a click on opens the palette. It gets aria-haspopup=\"dialog\" unless it has one, and its click never submits a form around it." },
-    { part: "dialog", by: "author", what: "A dialog.dialog (the dialog recipe) marked data-part=\"dialog\", with an aria-label, a direct child. It holds one ui-combobox with an aria-label, whose list part holds the commands as ui-option elements, alone or in div[role=group][aria-label] groups." },
+    { part: "dialog", by: "author", what: "A dialog.dialog (the dialog pattern) marked data-part=\"dialog\", with an aria-label, a direct child. It holds one ui-combobox with an aria-label, whose list part holds the commands as ui-option elements, alone or in div[role=group][aria-label] groups." },
   ],
   regions: [
     { part: "trigger", required: false, what: "A ui-button or any element, first: a click opens the palette; open() does the same from a script." },
     { part: "dialog", required: true, what: "A dialog.dialog named by aria-label, holding a ui-combobox of ui-option commands; a group's aria-label is drawn as its heading." },
   ],
-  uses: { components: ["combobox", "option", "button"], recipes: ["dialog", "drawer"] },
+  uses: { components: ["combobox", "option", "button"], patterns: ["dialog", "drawer"] },
   private: [],
   events: [
     { name: "command", when: "A command was run: Enter on the active command, or a click on one, after the palette has closed and focus has gone back. Bubbles, is not cancelable. `detail: { value, label, option }`: the option's value, its text and the element." },
@@ -35,7 +35,7 @@ export default defineBlock({
   tokens: ["--border", "--control-height", "--line-label", "--margin", "--page-margin", "--shell-measure", "--surface-padding", "--text-label"],
   colors: ["--color-muted"],
   properties: [
-    { name: "--block-command-width", default: "var(--shell-measure, 44em)", note: "The dialog's width, a content measure (44F); the dialog recipe caps it one inset from each edge of the viewport. A pick of this lane." },
+    { name: "--block-command-width", default: "var(--shell-measure, 44em)", note: "The dialog's width, a content measure (44F); the dialog pattern caps it one inset from each edge of the viewport. A pick of this lane." },
     { name: "--block-command-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "Inside the border, as a card's: the box sits one surface padding from the dialog's outer edge." },
     { name: "--block-command-top", default: "var(--page-margin, 2.375em)", note: "The dialog's distance from the top of the viewport (it is not centred, so the list under the box always has room). A pick of this fix lane." },
     { name: "--block-command-list-max-height", default: "calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em))", note: "The most the list grows to: the combobox's own cap, eight rows; the room under the box caps it further." },

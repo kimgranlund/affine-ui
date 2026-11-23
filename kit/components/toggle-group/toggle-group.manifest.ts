@@ -27,10 +27,10 @@ export default defineComponent({
   ],
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", attribute: false, note: "A property only: the first pressed value in button order, or '' when none is pressed. In multiple mode read `values`, the array of every pressed value. Writing it presses the buttons with that value alone and fires no event.", role: "state" },
-    { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the one value pressed until the first write, and again whenever the attribute changes. Without it nothing is pressed.", role: "config" },
-    { name: "multiple", type: "boolean", default: false, note: "Many buttons may be pressed: a press toggles one, and the change key is `values`.", role: "config" },
-    { name: "disabled", type: "boolean", default: false, note: "Every button in it is disabled: the group writes disabled on each that has none and takes off only its own.", role: "state" },
+    { name: "value", type: "string", default: "", attribute: false, note: "A property only: the first pressed value in button order, or '' when none is pressed. In multiple mode read `values`, the array of every pressed value. Writing it presses the buttons with that value alone and fires no event.", purpose: "state" },
+    { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the one value pressed until the first write, and again whenever the attribute changes. Without it nothing is pressed.", purpose: "config" },
+    { name: "multiple", type: "boolean", default: false, note: "Many buttons may be pressed: a press toggles one, and the change key is `values`.", purpose: "config" },
+    { name: "disabled", type: "boolean", default: false, note: "Every button in it is disabled: the group writes disabled on each that has none and takes off only its own.", purpose: "state" },
   ],
   children: [
     { part: "", by: "author", what: "ui-button elements, at any depth, each with a value attribute (else its text is its value) and text or an aria-label. The group writes aria-pressed on each; nothing is moved or copied.", accepts: ["action"], count: "many" },
@@ -52,7 +52,7 @@ export default defineComponent({
     { name: "--toggle-group-gap", default: "var(--row-gap, 0.875em)", note: "Between the buttons: the gap between controls side by side." },
   ],
   a11y: { role: "group (on the element); each ui-button keeps role button and gets aria-pressed", name: "aria-label or aria-labelledby on the element. A ui-field does not name it: a field names a form control.", keys: KEYS,
-    pattern: { name: "Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/button/" },
+    apgPattern: { name: "Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/button/" },
     tabStops: 1,
     keymap: [
       { says: KEYS[0], markup: group(), start: "tab", keys: ["ArrowRight"], expect: { focus: at('c'), changes: 0 } },

@@ -2,14 +2,14 @@
 // node scripts/check.mjs            everything
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 // node scripts/check.mjs --only a,b a PARTIAL run for a lane that builds: the static sections, then per engine only kit/test/<a>.test.js and <b>.test.js and the
-//                                   headless, props, examples and reach lines of a and b, and the parser-form line (a component id, a block's, shell's or private component's tag, or recipe-<id>);
+//                                   headless, props, examples and reach lines of a and b, and the parser-form line (a component id, a block's, shell's or private component's tag, or pattern-<id>);
 //                                   `pages` adds the demo pages and the jig. Its last line says it was partial; it is never the gate.
 import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, recipes, blocks, shells, privateComponents, elementsFrom, recipeItemsFrom, registryLacksDefault } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart } from './lib.mjs';
@@ -19,7 +19,7 @@ import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's 
 import { tokenSchemaProblems, colourPairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure, renameDrift } from './token-schema.mjs'; // the token schema and the vocabulary
 
 const fails = [];
-// --only a,b | --only=a,b: component ids, layer tags, recipe-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
+// --only a,b | --only=a,b: component ids, layer tags, pattern-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
 const onlyArg = (() => { const i = process.argv.findIndex((a) => a === '--only' || a.startsWith('--only=')); return i < 0 ? null : (process.argv[i].startsWith('--only=') ? process.argv[i].slice(7) : process.argv[i + 1] ?? '').split(',').filter(Boolean); })();
 const section = (name) => console.log(`\n${name}`);
 const check = (ok, what, detail = '') => { console.log(`${ok ? 'pass' : 'FAIL'}  ${what}${ok || !detail ? '' : '\n        ' + detail}`); if (!ok) fails.push(what); };
@@ -133,9 +133,9 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   const typeCss = { roles: await read('tokens/type/type-roles.css'), fonts: await read('tokens/fonts.css'), reset: await read('tokens/reset.css'), color: await read('tokens/color/color.css') };
   const body = colorGroup.constants.find((c) => c.name === '--font-body')?.default;
   const steps = [...(await read('tokens/tokens.palettes.css').catch(() => '')).matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
-  // Kit stylesheets: components, recipes, blocks and shells. Pages (demo/, site/) are not held to the alias rule.
+  // Kit stylesheets: components, patterns, blocks and shells. Pages (demo/, site/) are not held to the alias rule.
   const compCss = [];
-  for (const dir of ['kit/components', 'kit/recipes', 'kit/blocks', 'kit/shells']) for (const f of await readdir(at(dir), { recursive: true }).catch(() => [])) if (f.endsWith('.css')) compCss.push([`${dir}/${f}`, await read(dir, f)]);
+  for (const dir of ['kit/components', 'kit/patterns', 'kit/blocks', 'kit/shells']) for (const f of await readdir(at(dir), { recursive: true }).catch(() => [])) if (f.endsWith('.css')) compCss.push([`${dir}/${f}`, await read(dir, f)]);
   const run = (gs, css = typeCss, files = compCss) => {
     const ty = gs.find((g) => g.id === 'type'), co = gs.find((g) => g.id === 'color');
     return [...tokenSchemaProblems(gs, schema, { decisions, open }), ...colourPairProblems(co, css.color), ...typeRoleProblems(ty, css, body), ...aliasReads(files, steps).map(([f, n, v]) => `${f} ${v} ${n}: a kit stylesheet reads roles, never an alias or a scale step`)];
@@ -144,8 +144,8 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   check(!schemaLines.length, 'tokens: every group declares its layers (every one its tokens need) and a system; guidance names its tokens once, in a layer the group declares, each on a token of the group; type and colour tokens all have guidance, semantic ones what and use, and so do the thirteen of GUIDED_BY_NAME; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
   check(!pairLines.length, 'tokens/color: the roles and the ring are the ones color.css declares, each of the kind its name says; every role\'s pairs are entries of contrast, and every contrast pair is listed by its fg and its ground, both roles (or the ring), each ground in its fg\'s on', pairLines.slice(0, 6).join('; '));
   check(!typeLines.length, 'tokens/type: the roles and modifiers are the classes of type-roles.css, both ways; sizes (and the token each class reads), lines, line heights, weights, tracking and faces equal type-roles.css, fonts.css, reset.css and the model; each face\'s stack, file, weights and users agree', typeLines.slice(0, 6).join('; '));
-  const dirsSeen = ['kit/components/', 'kit/recipes/', 'kit/blocks/', 'kit/shells/'].filter((d) => !compCss.some(([f]) => f.startsWith(d)));
-  check(!aliasLines.length && !dirsSeen.length, `kit stylesheets (${compCss.length}: components, recipes, blocks, shells): none reads or sets a colour alias or a scale step, even with a CSS escape in its name (they read roles); demo/ and site/ are pages and may read an alias`, [...aliasLines.map(([f, n, v]) => `${f} ${v} ${n}`), ...dirsSeen.map((d) => `no stylesheet found under ${d}`)].slice(0, 6).join('; '));
+  const dirsSeen = ['kit/components/', 'kit/patterns/', 'kit/blocks/', 'kit/shells/'].filter((d) => !compCss.some(([f]) => f.startsWith(d)));
+  check(!aliasLines.length && !dirsSeen.length, `kit stylesheets (${compCss.length}: components, patterns, blocks, shells): none reads or sets a colour alias or a scale step, even with a CSS escape in its name (they read roles); demo/ and site/ are pages and may read an alias`, [...aliasLines.map(([f, n, v]) => `${f} ${v} ${n}`), ...dirsSeen.map((d) => `no stylesheet found under ${d}`)].slice(0, 6).join('; '));
   // Fixtures: each breaks one rule in memory; the line passes when each prints its problem. Each takes what it breaks by name and supplies the rest itself, so a valid edit of the tree
   // (an answered question, a removed `guidance`) cannot end the check with a TypeError: a thing not found is a stand-in, and the fixture reports that it printed nothing.
   const g = (id, gs) => gs.find((x) => x.id === id);
@@ -217,7 +217,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     ['a face declared in a file the check does not read', edit((gs) => { faceFor(gs, 'inter').declaredIn = 'tokens/nowhere.css'; }), 'face inter: declaredIn tokens/nowhere.css is not a file the check reads'],
     ['a component reading an alias', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: var(--accent-11); } }']]), 'kit/components/x/x.css reads --accent-11'],
     ['a component reading a scale step, upper case and spaced', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: VAR( --Violet-9, red); } }']]), 'reads --violet-9'],
-    ['a pattern reading an alias through a CSS escape', run(groups, typeCss, [['kit/recipes/x/x.css', '@layer kit { x { color: var(--\\61 ccent-9); } }']]), 'kit/recipes/x/x.css reads --accent-9'],
+    ['a pattern reading an alias through a CSS escape', run(groups, typeCss, [['kit/patterns/x/x.css', '@layer kit { x { color: var(--\\61 ccent-9); } }']]), 'kit/patterns/x/x.css reads --accent-9'],
     ['a block reading a neutral through an escaped dash', run(groups, typeCss, [['kit/blocks/x/x.css', '@layer kit { x { color: var(--neutral\\-3); } }']]), 'kit/blocks/x/x.css reads --neutral-3'],
     ['a shell setting an alias', run(groups, typeCss, [['kit/shells/x/x.css', '@layer kit { x { --accent-9: red; } }']]), 'kit/shells/x/x.css sets --accent-9'],
     ['a stylesheet setting a scale step through an escape', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { --\\6e eutral-2: red; } }']]), 'sets --neutral-2'],
@@ -378,7 +378,7 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
 }
 
 const line1 = (e) => String(e?.message ?? e).split('\n')[0];
-// ---- the layers above components (kit/recipes, kit/blocks, kit/shells; docs/loops/layers/plan.md, L1): each rule reads through a file source, so the disk and a fixture go through the same code ----
+// ---- the layers above components (kit/patterns, kit/blocks, kit/shells; docs/loops/layers/plan.md, L1): each rule reads through a file source, so the disk and a fixture go through the same code ----
 /** The repo on disk: `read` a file (null if none), `dirs` and `files` of a folder ('' is the root); a symbolic link is neither, so node_modules is never entered. */
 const diskFs = {
   read: (p) => readFile(at(p), 'utf8').catch(() => null),
@@ -595,21 +595,21 @@ function defineText(e) {
   return `// @ts-check\n/** Registers <${m.tag}>. */\nimport { define } from '../../core/element.js';\n${uses}${own}import { ${m.class} } from './${m.file}';\ndefine('${m.tag}', ${m.class});\n`;
 }
 /**
- * Every layer of a world: `data` holds the registries as read ({ components, recipes, blocks, shells, private }), `fs` the files. Returns the lines to print, `{ ok, what, detail }`.
- * The rules: every registry lists every folder; tags, define files, classes and stylesheets of blocks, shells and private components; recipes and their scripts; `uses` against the bundle; no page imports a private folder.
+ * Every layer of a world: `data` holds the registries as read ({ components, patterns, blocks, shells, private }), `fs` the files. Returns the lines to print, `{ ok, what, detail }`.
+ * The rules: every registry lists every folder; tags, define files, classes and stylesheets of blocks, shells and private components; patterns and their scripts; `uses` against the bundle; no page imports a private folder.
  */
 async function layerLines(fs, data) {
   const lines = [], line = (ok, what, problems) => lines.push({ ok, what, detail: problems.join('; ') });
   const items = elementsFrom(data).filter((e) => e.layer !== 'components');
-  const recipeList = recipeItemsFrom(data.recipes);
+  const patternList = patternItemsFrom(data.patterns);
   const componentIds = data.components.map((c) => c.id);
   // the registries
   {
     const problems = [];
     // A folder in a layer without its manifest is no item the rules see (no tag, no stylesheet, no define file read), so it fails on its own.
-    const folders = async (dir) => { const out = []; for (const d of await fs.dirs(dir)) if ((await fs.files(`${dir}/${d}`)).includes(`${d}.manifest.ts`)) out.push(d); else problems.push(`${dir}/${d} has no ${d}.manifest.ts: every folder under kit/recipes, kit/blocks, kit/shells and their components/ is an item, and no rule reads one without its manifest; add the manifest and list it in ${dir}/registry.ts, or move the folder out of the kit`); return out; };
+    const folders = async (dir) => { const out = []; for (const d of await fs.dirs(dir)) if ((await fs.files(`${dir}/${d}`)).includes(`${d}.manifest.ts`)) out.push(d); else problems.push(`${dir}/${d} has no ${d}.manifest.ts: every folder under kit/patterns, kit/blocks, kit/shells and their components/ is an item, and no rule reads one without its manifest; add the manifest and list it in ${dir}/registry.ts, or move the folder out of the kit`); return out; };
     const noDefault = (path) => `${path} has no default export: a list exported only by name reads as empty; end it with \`export default <list>;\``;
-    for (const [layer, list] of [['recipes', data.recipes], ['blocks', data.blocks], ['shells', data.shells]]) {
+    for (const [layer, list] of [['patterns', data.patterns], ['blocks', data.blocks], ['shells', data.shells]]) {
       const have = await folders(`kit/${layer}`);
       if ((data.noDefault ?? []).includes(`kit/${layer}/registry.ts`)) problems.push(noDefault(`kit/${layer}/registry.ts`));
       else if (!same(list.map((m) => m.id), have)) problems.push(`kit/${layer}/registry.ts and its folders differ: ${diff(list.map((m) => m.id), have)} (first: the registry; second: the folders)`);
@@ -623,11 +623,11 @@ async function layerLines(fs, data) {
       if (!same(p.list.map((c) => c.id), have)) problems.push(`${dir}/registry.ts and its folders differ: ${diff(p.list.map((c) => c.id), have)} (first: the registry; second: the folders)`);
       if (m && !same(m.private ?? [], p.list.map((c) => c.id))) problems.push(`kit/${layer}/${owner}: the manifest's private and ${dir}/registry.ts differ: ${diff(m.private ?? [], p.list.map((c) => c.id))}`);
     }
-    line(!problems.length, 'kit/recipes, kit/blocks and kit/shells: each registry, and each private components/registry.ts, lists every folder', problems);
+    line(!problems.length, 'kit/patterns, kit/blocks and kit/shells: each registry, and each private components/registry.ts, lists every folder', problems);
   }
-  const stems = [...items.map((e) => e.tag), ...recipeList.map((r) => r.key)];
+  const stems = [...items.map((e) => e.tag), ...patternList.map((r) => r.key)];
   const all = [];
-  for (const x of [...elementsFrom(data).filter((e) => e.layer === 'components'), ...items, ...recipeList]) all.push({ file: x.css.at(-1), raw: (await fs.read(x.css.at(-1))) ?? '' });
+  for (const x of [...elementsFrom(data).filter((e) => e.layer === 'components'), ...items, ...patternList]) all.push({ file: x.css.at(-1), raw: (await fs.read(x.css.at(-1))) ?? '' });
   // blocks, shells and their private components
   for (const e of items) {
     const m = e.m, problems = [];
@@ -644,16 +644,16 @@ async function layerLines(fs, data) {
     }
     if (e.layer !== 'private') {
       if (!Array.isArray(m.regions) || m.regions.some((r) => typeof r.part !== 'string' || typeof r.required !== 'boolean' || typeof r.what !== 'string')) problems.push('regions must be a list of { part, required, what }');
-      if (!Array.isArray(m.uses?.components) || !Array.isArray(m.uses?.recipes)) problems.push('uses must be { components: [], recipes: [] }');
+      if (!Array.isArray(m.uses?.components) || !Array.isArray(m.uses?.patterns)) problems.push('uses must be { components: [], patterns: [] }');
       if (!Array.isArray(m.private)) problems.push('private must be a list of ids');
       for (const id of m.uses?.components ?? []) if (!componentIds.includes(id)) problems.push(`uses names the component ${id}, which kit/components/registry.ts does not hold`);
-      for (const id of m.uses?.recipes ?? []) if (!recipeList.some((r) => r.id === id)) problems.push(`uses names the recipe ${id}, which kit/recipes/registry.ts does not hold`);
+      for (const id of m.uses?.patterns ?? []) if (!patternList.some((r) => r.id === id)) problems.push(`uses names the pattern ${id}, which kit/patterns/registry.ts does not hold`);
     }
     problems.push(...sheetShapeProblems(e.css.at(-1), (await fs.read(e.css.at(-1))) ?? '', m.tag));
     problems.push(...await sheetTokenProblems(fs, { m, stem: m.tag, start: m.tag, own: e.css.at(-1), base: e.css.slice(0, -1), ids: stems, all: all.filter((f) => f.file !== e.css.at(-1)) }));
     line(!problems.length, `${e.dir}: the manifest matches ${m.file}, ${m.id}.define.js and ${m.css}`, problems);
     if (e.layer === 'private') continue;
-    // uses, against what the define file bundles: each component's define file, each private one, each recipe's script
+    // uses, against what the define file bundles: each component's define file, each private one, each pattern's script
     const usesBad = [];
     try {
       const { inputs } = await bundled(fs, e.define);
@@ -661,9 +661,9 @@ async function layerLines(fs, data) {
       if (!same(got, m.uses?.components ?? [])) usesBad.push(`uses.components: ${diff(got, m.uses?.components ?? [])} (first: what ${e.define} bundles; second: the manifest)`);
       const privGot = items.filter((p) => p.owner === `${e.layer}/${m.id}` && inputs.has(p.define)).map((p) => p.id);
       if (!same(privGot, m.private ?? [])) usesBad.push(`private: ${diff(privGot, m.private ?? [])} (first: what ${e.define} bundles; second: the manifest)`);
-      for (const r of recipeList.filter((r) => r.script)) {
-        const named = (m.uses?.recipes ?? []).includes(r.id), there = inputs.has(r.script);
-        if (named !== there) usesBad.push(named ? `uses names the recipe ${r.id} and ${e.define} does not bundle its script ${r.script}` : `${e.define} bundles ${r.script}, the script of the recipe ${r.id}, and uses does not name it`);
+      for (const r of patternList.filter((r) => r.script)) {
+        const named = (m.uses?.patterns ?? []).includes(r.id), there = inputs.has(r.script);
+        if (named !== there) usesBad.push(named ? `uses names the pattern ${r.id} and ${e.define} does not bundle its script ${r.script}` : `${e.define} bundles ${r.script}, the script of the pattern ${r.id}, and uses does not name it`);
       }
     } catch (error) { usesBad.push(`${e.define} does not bundle: ${line1(error)}`); }
     line(!usesBad.length, `${e.dir}: uses and private equal what ${m.id}.define.js bundles`, usesBad);
@@ -676,11 +676,11 @@ async function layerLines(fs, data) {
       line(!bad.length, `${e.dir}: every ui- tag ${m.file} writes as markup is in uses (a tag joined from a variable is seen only in the browser)`, bad);
     }
   }
-  // recipes
-  for (const r of recipeList) {
+  // patterns
+  for (const r of patternList) {
     const m = r.m, problems = [];
     if (typeof m.selector !== 'string' || !(m.selector === m.element || m.selector.startsWith(m.element + '.') || m.selector.startsWith(m.element + '['))) problems.push(`selector ${m.selector} does not start at its element ${m.element}`);
-    if ((m.children ?? []).some((c) => c.by !== 'author')) problems.push('a recipe makes nothing: every child is by "author"');
+    if ((m.children ?? []).some((c) => c.by !== 'author')) problems.push('a pattern makes nothing: every child is by "author"');
     if (m.script) {
       try { const { exports } = await bundled(fs, m.script); for (const x of m.exports ?? []) if (!exports.includes(x.name)) problems.push(`${m.script} does not export ${x.name}, which the manifest declares`); }
       catch (error) { problems.push(`${m.script} does not bundle: ${line1(error)}`); }
@@ -713,12 +713,12 @@ async function layerLines(fs, data) {
 }
 
 /**
- * The page-links rule: each page links the CSS of every element and recipe it uses, once, each base's file before its own; a block or a shell also needs the CSS of what it uses and of its private components, before its own.
- * `pages` is [[page, sources]]: sources null means every component (kit/test/index.html); else the texts searched for tags and recipe selectors.
+ * The page-links rule: each page links the CSS of every element and pattern it uses, once, each base's file before its own; a block or a shell also needs the CSS of what it uses and of its private components, before its own.
+ * `pages` is [[page, sources]]: sources null means every component (kit/test/index.html); else the texts searched for tags and pattern selectors.
  */
 async function linkProblems(fs, pages, data) {
-  const els = elementsFrom(data), recipeList = recipeItemsFrom(data.recipes), problems = [];
-  const recipeUsed = (r, text) => {
+  const els = elementsFrom(data), patternList = patternItemsFrom(data.patterns), problems = [];
+  const patternUsed = (r, text) => {
     const [, el = '', classes = ''] = /^([a-z][\w-]*)?((?:\.[\w-]+)*)/i.exec(r.m.selector) ?? [];
     const cls = classes.split('.').filter(Boolean);
     return [...text.matchAll(new RegExp(`<${el || '[a-z][\\w-]*'}\\b([^>]*)>`, 'gi'))].some((m) => cls.every((c) => new RegExp(`\\bclass\\s*=\\s*["']?[^"'>]*(?<![\\w-])${c}(?![\\w-])`, 'i').test(m[1])));
@@ -726,7 +726,7 @@ async function linkProblems(fs, pages, data) {
   for (const [page, sources] of pages) {
     const html = (await fs.read(page)) ?? '';
     const sheets = linksOf(page, html);
-    const linked = sheets.filter((p) => /^kit\/(components|recipes|blocks|shells)\//.test(p));
+    const linked = sheets.filter((p) => /^kit\/(components|patterns|blocks|shells)\//.test(p));
     const base = ['geometry', 'color', 'motion'].map((k) => `tokens/tokens.${k}.css`).concat('tokens/reset.css');
     if (base.some((f) => sheets.includes(f))) {
       const pos = base.map((f) => sheets.indexOf(f));
@@ -737,7 +737,7 @@ async function linkProblems(fs, pages, data) {
     }
     const text = sources ? (await Promise.all(sources.map((s) => fs.read(s)))).map((t) => t ?? '').join('\n') : null;
     const usedEls = els.filter((e) => (text === null ? e.layer === 'components' : new RegExp(`(?<![\\w-])${e.tag}(?![\\w-])`).test(text)));
-    const usedRecipes = text === null ? [] : recipeList.filter((r) => recipeUsed(r, text));
+    const usedPatterns = text === null ? [] : patternList.filter((r) => patternUsed(r, text));
     const need = (files, own, what) => {
       for (const f of files) if (!linked.includes(f)) problems.push(`${page} uses ${what} and does not link ${f}`);
       for (const f of files) if (f !== own && linked.includes(f) && linked.includes(own) && linked.indexOf(f) > linked.indexOf(own)) problems.push(`${page} links ${f} after ${own}`);
@@ -745,12 +745,12 @@ async function linkProblems(fs, pages, data) {
     for (const e of usedEls) {
       const files = [...e.css];
       if (e.layer === 'blocks' || e.layer === 'shells') {
-        const deps = [...(e.m.uses?.components ?? []).flatMap((id) => els.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(e.m.uses?.recipes ?? []).flatMap((id) => recipeList.find((r) => r.id === id)?.css ?? []), ...els.filter((p) => p.owner === `${e.layer}/${e.id}`).flatMap((p) => p.css)];
+        const deps = [...(e.m.uses?.components ?? []).flatMap((id) => els.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(e.m.uses?.patterns ?? []).flatMap((id) => patternList.find((r) => r.id === id)?.css ?? []), ...els.filter((p) => p.owner === `${e.layer}/${e.id}`).flatMap((p) => p.css)];
         files.unshift(...deps);
       }
       need([...new Set(files)], e.css.at(-1), e.tag);
     }
-    for (const r of usedRecipes) need(r.css, r.css[0], `the recipe ${r.m.selector}`);
+    for (const r of usedPatterns) need(r.css, r.css[0], `the pattern ${r.m.selector}`);
     for (const f of new Set(linked)) if (linked.indexOf(f) !== linked.lastIndexOf(f)) problems.push(`${page} links ${f} twice`);
   }
   return [...new Set(problems)];
@@ -769,9 +769,9 @@ async function linkPages(fs) {
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
 const list = await components();
-const layerData = { components: list, recipes: await recipes(), blocks: await blocks(), shells: await shells(), private: await privateComponents(),
-  noDefault: (await Promise.all(['recipes', 'blocks', 'shells'].map(async (l) => (await registryLacksDefault(`kit/${l}/registry.ts`) ? `kit/${l}/registry.ts` : null)))).filter(Boolean) };
-const layerSheets = [...elementsFrom(layerData).filter((e) => e.layer !== 'components'), ...recipeItemsFrom(layerData.recipes)].map((x) => x.css.at(-1));
+const layerData = { components: list, patterns: await patterns(), blocks: await blocks(), shells: await shells(), private: await privateComponents(),
+  noDefault: (await Promise.all(['patterns', 'blocks', 'shells'].map(async (l) => (await registryLacksDefault(`kit/${l}/registry.ts`) ? `kit/${l}/registry.ts` : null)))).filter(Boolean) };
+const layerSheets = [...elementsFrom(layerData).filter((e) => e.layer !== 'components'), ...patternItemsFrom(layerData.patterns)].map((x) => x.css.at(-1));
 const folders = await manifestFolders('kit/components');
 check(same(list.map((c) => c.id), folders), 'kit/components/registry.ts lists every component folder', diff(list.map((c) => c.id), folders));
 for (const c of list) {
@@ -966,16 +966,16 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
   // Layers, lowest first. Found by esbuild (it parses, so a comment or a string is no import); a plugin records every specifier and resolves it here: ./ and ../, /kit/..., and a bare package name through `exports`.
   // Every repo-local target has a rank or is listed. Pages (demo, jig, kit/test) rank above shells. A listed file belongs to no layer and ranks below all: it may import only listed files.
   const listed = ['kit/manifest.ts'];
-  const rank = (f) => listed.includes(f) ? -1 : f.startsWith('tokens/') ? 0 : f.startsWith('kit/core/') ? 1 : f.startsWith('kit/components/') ? 2 : /^kit\/(recipes|blocks)\//.test(f) ? 3 : f.startsWith('kit/shells/') ? 4 : /^(demo|jig|kit\/test|site)\//.test(f) ? 5 : null; // null: in no layer
+  const rank = (f) => listed.includes(f) ? -1 : f.startsWith('tokens/') ? 0 : f.startsWith('kit/core/') ? 1 : f.startsWith('kit/components/') ? 2 : /^kit\/(patterns|blocks)\//.test(f) ? 3 : f.startsWith('kit/shells/') ? 4 : /^(demo|jig|kit\/test|site)\//.test(f) ? 5 : null; // null: in no layer
   const walk = async (dir) => {
     const out = [];
     let entries = [];
-    try { entries = await readdir(at(dir), { withFileTypes: true }); } catch { return out; } // recipes, blocks and shells may not exist yet
+    try { entries = await readdir(at(dir), { withFileTypes: true }); } catch { return out; } // patterns, blocks and shells may not exist yet
     for (const e of entries) { const p = `${dir}/${e.name}`; if (e.isDirectory()) { if (e.name !== 'node_modules') out.push(...await walk(p)); } else if (/\.(m?js|ts)$/.test(e.name)) out.push(p); }
     return out;
   };
   const files = [];
-  for (const dir of ['tokens', 'kit/core', 'kit/components', 'kit/recipes', 'kit/blocks', 'kit/shells']) files.push(...await walk(dir));
+  for (const dir of ['tokens', 'kit/core', 'kit/components', 'kit/patterns', 'kit/blocks', 'kit/shells']) files.push(...await walk(dir));
   files.push(...listed);
   const exportsMap = JSON.parse(await read('package.json')).exports ?? {};
   const decode = (path) => { try { return decodeURIComponent(path); } catch { return null; } }; // a bare % is not an escape: the path is not one file
@@ -1014,7 +1014,7 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
     const priv = /^kit\/(blocks|shells)\/([^/]+)\/components\//.exec(target);
     if (priv && !importer.startsWith(`kit/${priv[1]}/${priv[2]}/`)) problems.push(`${importer} imports ${spec}, private to kit/${priv[1]}/${priv[2]}/`);
   }
-  check(!problems.length, 'no file imports from a higher layer or another block\'s private folder (tokens, kit/core, kit/components, kit/recipes and kit/blocks, kit/shells, then the pages demo, jig and kit/test, lowest first; only the pages are not read, kit/manifest.ts is listed and imports nothing from a layer)', problems.join('; '));
+  check(!problems.length, 'no file imports from a higher layer or another block\'s private folder (tokens, kit/core, kit/components, kit/patterns and kit/blocks, kit/shells, then the pages demo, jig and kit/test, lowest first; only the pages are not read, kit/manifest.ts is listed and imports nothing from a layer)', problems.join('; '));
 }
 {
   const pkg = JSON.parse(await read('package.json'));
@@ -1034,7 +1034,7 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
     const t = String(target).replace(/^\.\//, '');
     if (!await exists(t.replace(/\/?\*.*$/, '') || '.')) problems.push(`exports "${key}" names ${target}, which does not exist`);
   }
-  for (const key of ['./core/*', './components/*', './recipes/*', './blocks/*', './shells/*']) if (!pkg.exports?.[key]) problems.push(`exports has no "${key}"`);
+  for (const key of ['./core/*', './components/*', './patterns/*', './blocks/*', './shells/*']) if (!pkg.exports?.[key]) problems.push(`exports has no "${key}"`);
   const effects = pkg.sideEffects || [];
   if (!Array.isArray(effects)) problems.push('sideEffects is not a list');
   else {
@@ -1043,16 +1043,16 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
     for (const g of effects.filter((g) => !g.startsWith('**') && g.includes('*'))) if (!all.some((f) => glob(g).test(f))) problems.push(`sideEffects ${g} matches no file`);
     for (const f of classes) if (effects.some((g) => glob(g).test(f))) problems.push(`sideEffects reaches the class file ${f}: only define files and css have effects`);
   }
-  check(!problems.length, 'package.json exports and sideEffects name only files that exist, exports has ./core/*, ./components/*, ./recipes/*, ./blocks/* and ./shells/*, and sideEffects matches every define file and no class file', problems.join('; '));
+  check(!problems.length, 'package.json exports and sideEffects name only files that exist, exports has ./core/*, ./components/*, ./patterns/*, ./blocks/* and ./shells/*, and sideEffects matches every define file and no class file', problems.join('; '));
 }
 
-// Each page links the CSS of every ui-* tag it uses, once, each base's file before its component's own: the cascade is the link order. Since the layers: every demo/*.html, and block and shell tags (with what they use) and recipe selectors too.
+// Each page links the CSS of every ui-* tag it uses, once, each base's file before its component's own: the cascade is the link order. Since the layers: every demo/*.html, and block and shell tags (with what they use) and pattern selectors too.
 {
   const problems = await linkProblems(diskFs, await linkPages(diskFs), layerData);
   check(!problems.length, 'each page links the CSS of every ui-* tag it uses, base first', problems.join('; '));
 }
 
-// The change path: no component, recipe, block or shell makes its own input or change event; it goes through UIElement.proposeChange or announce (kit/core/element.js).
+// The change path: no component, pattern, block or shell makes its own input or change event; it goes through UIElement.proposeChange or announce (kit/core/element.js).
 // esbuild strips the comments and settles spacing and quotes first, so a commented-out form counts for nothing and a spaced or quoted one is still found.
 /** The forms in one file's code (esbuild's minified output) that make an event of their own, or that hide which event they make: each is a problem. */
 function ownEventForms(code) {
@@ -1076,11 +1076,11 @@ const minified = async (es, text) => (await es.transform(text, { minifyWhitespac
   const es = await esbuild();
   const walk = async (dir) => { let out = []; for (const e of await readdir(at(dir), { withFileTypes: true }).catch(() => [])) out = out.concat(e.isDirectory() ? await walk(`${dir}/${e.name}`) : /\.m?js$/.test(e.name) ? [`${dir}/${e.name}`] : []); return out; };
   const problems = [];
-  for (const dir of ['kit/components', 'kit/recipes', 'kit/blocks', 'kit/shells']) for (const file of await walk(dir)) {
+  for (const dir of ['kit/components', 'kit/patterns', 'kit/blocks', 'kit/shells']) for (const file of await walk(dir)) {
     const own = ownEventForms(await minified(es, await read(file)));
     if (own.length) problems.push(`${file}: ${own.join(', ')}`);
   }
-  check(!problems.length, 'no component, recipe, block or shell fires its own input or change event: each goes through proposeChange or announce (kit/core/element.js)', problems.join('; ') + '. Propose a new value with this.proposeChange(key, value, { reason, event }), re-announce an approved one with this.announce(type). The guard reads each file alone: it does not see a helper imported from kit/core that fires an event, an event built elsewhere and passed to dispatchEvent, or a constructor reached by a computed name (window[\'Ev\' + \'ent\'], Reflect.construct)');
+  check(!problems.length, 'no component, pattern, block or shell fires its own input or change event: each goes through proposeChange or announce (kit/core/element.js)', problems.join('; ') + '. Propose a new value with this.proposeChange(key, value, { reason, event }), re-announce an approved one with this.announce(type). The guard reads each file alone: it does not see a helper imported from kit/core that fires an event, an event built elsewhere and passed to dispatchEvent, or a constructor reached by a computed name (window[\'Ev\' + \'ent\'], Reflect.construct)');
   // The guard proved on fixtures: each form below must be caught, each green one must not.
   const forms = [
     ["el.dispatchEvent(new Event('change', { bubbles: true }));", 'new Event'], ['el.dispatchEvent(new CustomEvent( "input" ));', 'new CustomEvent'], ['el.dispatchEvent(new window.InputEvent("input"));', 'new InputEvent('],
@@ -1129,11 +1129,11 @@ const minified = async (es, text) => (await es.transform(text, { minifyWhitespac
   check(!faults.length, `kit: the negative-margin line catches each form in its fixtures and passes the formula constants (${bites.length} + ${quiet.length} fixtures)`, faults.join('; '));
 }
 
-// ---- layers: recipes, blocks and shells (docs/loops/layers/plan.md, L1), from their registries; then each rule proved on a fixture ----
+// ---- layers: patterns, blocks and shells (docs/loops/layers/plan.md, L1), from their registries; then each rule proved on a fixture ----
 section('layers');
 for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detail);
 {
-  // Each layer rule proved on a fixture world, in memory, through the same functions as the repo: a recipe with a script (note), a block that uses a component and the recipe (x), a shell with a private component (y, y-bar), a page that uses them.
+  // Each layer rule proved on a fixture world, in memory, through the same functions as the repo: a pattern with a script (note), a block that uses a component and the pattern (x), a shell with a private component (y, y-bar), a page that uses them.
   // The world passes as written; each fault below changes it and must print its own problem; each commented-out form of an import, and a skipped CLAUDE.md, must stay green.
   const lines = (n) => Array.from({ length: n }, (_, i) => `line ${i + 1}`).join('\n') + '\n';
   const files = {
@@ -1141,8 +1141,8 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     'kit/core/note.js': "export function openNote(el) { return el.localName; }\n// export function closeNote() {}\n",
     'kit/components/button/button.define.js': "globalThis.button = 1;\n",
     'kit/components/card/card.define.js': "globalThis.card = 1;\n",
-    'kit/recipes/note/note.manifest.ts': 'export default {};\n',
-    'kit/recipes/note/note.css': '/* a fixture */\n@layer kit {\n  /* tokens */\n  aside.note {\n    --_recipe-note-gap: var(--recipe-note-gap, var(--gutter, 0.4375em));\n  }\n  aside.note { display: grid; gap: var(--_recipe-note-gap); }\n  aside.note > [data-part="title"] { font-weight: inherit; }\n}\n',
+    'kit/patterns/note/note.manifest.ts': 'export default {};\n',
+    'kit/patterns/note/note.css': '/* a fixture */\n@layer kit {\n  /* tokens */\n  aside.note {\n    --_pattern-note-gap: var(--pattern-note-gap, var(--gutter, 0.4375em));\n  }\n  aside.note { display: grid; gap: var(--_pattern-note-gap); }\n  aside.note > [data-part="title"] { font-weight: inherit; }\n}\n',
     'kit/blocks/x/x.manifest.ts': 'export default {};\n',
     'kit/blocks/x/x.js': "import { UIElement } from '../../core/element.js';\nimport { openNote } from '../../core/note.js';\n// import '../../components/card/card.define.js';\nconst probe = 'var(--margin) 3px'; // a block may read and print token values\nconst sel = '#x ui-card, ui-card[open]'; const ok = '<ui-button>Go</ui-button>'; // '<ui-card>' in a comment writes nothing\nconst re = /<ui-card>/g;\nexport class BlockX extends UIElement { connected() { openNote(this); return probe; } }\n",
     'kit/blocks/x/x.define.js': "// @ts-check\n/** Registers <block-x>. */\nimport { define } from '../../core/element.js';\nimport '../../components/button/button.define.js';\nimport { BlockX } from './x.js';\ndefine('block-x', BlockX);\n",
@@ -1157,7 +1157,7 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     'kit/shells/y/components/bar/bar.js': "import { UIElement } from '../../../../core/element.js';\nexport class ShellYBar extends UIElement {}\n",
     'kit/shells/y/components/bar/bar.define.js': "// @ts-check\n/** Registers <shell-y-bar>. */\nimport { define } from '../../../../core/element.js';\nimport { ShellYBar } from './bar.js';\ndefine('shell-y-bar', ShellYBar);\n",
     'kit/shells/y/components/bar/bar.css': '@layer kit {\n  shell-y-bar { display: block; }\n}\n',
-    'demo/y.html': '<!doctype html>\n<link rel="stylesheet" href="../kit/components/button/button.css">\n<link rel="stylesheet" href="../kit/recipes/note/note.css">\n<link rel="stylesheet" href="../kit/blocks/x/x.css">\n<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n<link rel="stylesheet" href="../kit/shells/y/y.css">\n'
+    'demo/y.html': '<!doctype html>\n<link rel="stylesheet" href="../kit/components/button/button.css">\n<link rel="stylesheet" href="../kit/patterns/note/note.css">\n<link rel="stylesheet" href="../kit/blocks/x/x.css">\n<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n<link rel="stylesheet" href="../kit/shells/y/y.css">\n'
       + '<shell-y><shell-y-bar></shell-y-bar><main><block-x><aside class="note"></aside></block-x></main></shell-y>\n'
       + '<!-- <script type="module" src="../kit/shells/y/components/bar/bar.define.js"></script> -->\n<script type="module" src="./y.js"></script>\n'
       + "<script type=\"module\">\n  import '../kit/shells/y/y.define.js';\n  // import '../kit/shells/y/components/bar/bar.define.js';\n</script>\n"
@@ -1170,9 +1170,9 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
   const button = list.find((c) => c.id === 'button'), card = list.find((c) => c.id === 'card');
   const world = () => ({
     components: [button, card],
-    recipes: [{ ...base, id: 'note', element: 'aside', selector: 'aside.note', css: 'note.css', script: 'kit/core/note.js', exports: [{ name: 'openNote', signature: 'openNote(el) → string' }], tokens: ['--gutter'], properties: [{ name: '--recipe-note-gap', default: 'var(--gutter, 0.4375em)' }] }],
-    blocks: [{ ...base, id: 'x', tag: 'block-x', class: 'BlockX', base: 'UIElement', file: 'x.js', css: 'x.css', level: 'region', regions: [{ part: '', required: true, what: 'anything' }], uses: { components: ['button'], recipes: ['note'] }, private: [] }],
-    shells: [{ ...base, id: 'y', tag: 'shell-y', class: 'ShellY', base: 'UIElement', file: 'y.js', css: 'y.css', level: 'page', regions: [{ part: 'main', required: true, what: 'main' }], uses: { components: [], recipes: [] }, private: ['bar'] }],
+    patterns: [{ ...base, id: 'note', element: 'aside', selector: 'aside.note', css: 'note.css', script: 'kit/core/note.js', exports: [{ name: 'openNote', signature: 'openNote(el) → string' }], tokens: ['--gutter'], properties: [{ name: '--pattern-note-gap', default: 'var(--gutter, 0.4375em)' }] }],
+    blocks: [{ ...base, id: 'x', tag: 'block-x', class: 'BlockX', base: 'UIElement', file: 'x.js', css: 'x.css', level: 'region', regions: [{ part: '', required: true, what: 'anything' }], uses: { components: ['button'], patterns: ['note'] }, private: [] }],
+    shells: [{ ...base, id: 'y', tag: 'shell-y', class: 'ShellY', base: 'UIElement', file: 'y.js', css: 'y.css', level: 'page', regions: [{ part: 'main', required: true, what: 'main' }], uses: { components: [], patterns: [] }, private: ['bar'] }],
     private: [{ layer: 'shells', owner: 'y', dir: 'kit/shells/y/components', list: [{ ...base, id: 'bar', tag: 'shell-y-bar', class: 'ShellYBar', base: 'UIElement', file: 'bar.js', css: 'bar.css', level: 'region' }] }],
   });
   /** Every problem the rules find in a world: the layer lines, the page links of demo/*.html, the budget. */
@@ -1190,10 +1190,10 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
   // [what, change to the files, change to the registries, a part of the problem it must print]
   const faults = [
     ['a block folder with a shadow-root class and a ui- define file but no manifest', (m) => { m['kit/blocks/z/z.js'] = "export class Z extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }); } }\n"; m['kit/blocks/z/z.define.js'] = "import { Z } from './z.js';\ncustomElements.define('ui-z', Z);\n"; }, null, 'kit/blocks/z has no z.manifest.ts'],
-    ['a recipe folder with only a stylesheet', add('kit/recipes/z/z.css', '@layer kit { z { color: red; } }\n'), null, 'kit/recipes/z has no z.manifest.ts'],
+    ['a pattern folder with only a stylesheet', add('kit/patterns/z/z.css', '@layer kit { z { color: red; } }\n'), null, 'kit/patterns/z has no z.manifest.ts'],
     ['a private folder with no manifest', add('kit/shells/y/components/qux/qux.js', 'export class Qux extends HTMLElement {}\n'), null, 'kit/shells/y/components/qux has no qux.manifest.ts'],
     ['an unlisted block folder', add('kit/blocks/z/z.manifest.ts', ''), null, 'kit/blocks/registry.ts and its folders differ: only in the first: none; only in the second: z'],
-    ['an unlisted recipe folder', add('kit/recipes/z/z.manifest.ts', ''), null, 'kit/recipes/registry.ts and its folders differ'],
+    ['an unlisted pattern folder', add('kit/patterns/z/z.manifest.ts', ''), null, 'kit/patterns/registry.ts and its folders differ'],
     ['an unlisted private folder', add('kit/shells/y/components/baz/baz.manifest.ts', ''), null, 'kit/shells/y/components/registry.ts and its folders differ'],
     ['a private folder with no registry', null, (d) => { d.private[0].list = null; }, 'kit/shells/y/components has no registry.ts'],
     ['a private registry.ts with a named export only', null, (d) => { d.private[0].list = []; d.private[0].noDefault = true; }, 'kit/shells/y/components/registry.ts has no default export'],
@@ -1206,17 +1206,17 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     ['uses missing a component its define file bundles', edit('kit/blocks/x/x.js', "// import '../../components/card", "import '../../components/card"), null, 'only in the first: card; only in the second: none (first: what kit/blocks/x/x.define.js bundles'],
     ['uses naming a component its define file does not bundle', null, (d) => { d.blocks[0].uses.components.push('card'); }, 'only in the first: none; only in the second: card (first: what kit/blocks/x/x.define.js bundles'],
     ['uses naming a component that does not exist', null, (d) => { d.blocks[0].uses.components.push('nope'); }, 'uses names the component nope'],
-    ['uses not naming a recipe whose script is bundled', null, (d) => { d.blocks[0].uses.recipes = []; }, 'bundles kit/core/note.js, the script of the recipe note, and uses does not name it'],
+    ['uses not naming a pattern whose script is bundled', null, (d) => { d.blocks[0].uses.patterns = []; }, 'bundles kit/core/note.js, the script of the pattern note, and uses does not name it'],
     ...[['a string', "'<ui-card heading=\"x\"></ui-card>'"], ['a template', '`<ui-card heading="${1}">`'], ['two joined strings', "'<ui-' + 'card>'"], ['upper case', "'<UI-CARD>'"], ['a string after a regex', "/\"/.test('x') && '<ui-card>'"]]
       .map(([how, lit]) => [`a block class writing a tag its uses lack, as ${how}`, edit('kit/blocks/x/x.js', "const probe = 'var(--margin) 3px';", `const probe = 'var(--margin) 3px'; const more = ${lit};`), null, 'x.js writes <ui-card>, which is not in uses.components']),
-    ['uses naming a recipe whose script the define file does not bundle', edit('kit/blocks/x/x.js', "import { openNote } from '../../core/note.js';\n", "// import { openNote } from '../../core/note.js';\nconst openNote = (el) => el;\n"), null, 'uses names the recipe note and kit/blocks/x/x.define.js does not bundle its script kit/core/note.js'],
+    ['uses naming a pattern whose script the define file does not bundle', edit('kit/blocks/x/x.js', "import { openNote } from '../../core/note.js';\n", "// import { openNote } from '../../core/note.js';\nconst openNote = (el) => el;\n"), null, 'uses names the pattern note and kit/blocks/x/x.define.js does not bundle its script kit/core/note.js'],
     ['private naming a component the define file does not bundle', edit('kit/shells/y/y.define.js', "import './components/bar/bar.define.js';\n", ''), null, 'private: only in the first: none; only in the second: bar (first: what kit/shells/y/y.define.js bundles'],
     ['private naming a component whose define file only a comment imports', edit('kit/shells/y/y.define.js', "import './components/bar/bar.define.js';\n", "// import './components/bar/bar.define.js';\n"), null, 'private: only in the first: none; only in the second: bar (first: what kit/shells/y/y.define.js bundles'],
     ['private not naming a private component its define file bundles', null, (d) => { d.shells[0].private = []; }, "the manifest's private and kit/shells/y/components/registry.ts differ"],
-    ['a recipe script missing an export', null, (d) => { d.recipes[0].exports.push({ name: 'closeNote', signature: '' }); }, 'kit/core/note.js does not export closeNote'],
-    ['a recipe selector that is not its element', null, (d) => { d.recipes[0].selector = 'div.note'; }, 'selector div.note does not start at its element aside'],
-    ['a recipe rule that does not start at its selector', edit('kit/recipes/note/note.css', 'aside.note > [data-part', 'aside.notes > [data-part'), null, 'the selector `aside.notes > [data-part="title"]` does not start at aside.note'],
-    ['a recipe token block with a component stem', edit('kit/recipes/note/note.css', '--_recipe-note-gap: var(--recipe-note-gap,', '--_note-gap: var(--note-gap,'), null, 'is not a private name of recipe-note'],
+    ['a pattern script missing an export', null, (d) => { d.patterns[0].exports.push({ name: 'closeNote', signature: '' }); }, 'kit/core/note.js does not export closeNote'],
+    ['a pattern selector that is not its element', null, (d) => { d.patterns[0].selector = 'div.note'; }, 'selector div.note does not start at its element aside'],
+    ['a pattern rule that does not start at its selector', edit('kit/patterns/note/note.css', 'aside.note > [data-part', 'aside.notes > [data-part'), null, 'the selector `aside.notes > [data-part="title"]` does not start at aside.note'],
+    ['a pattern token block with a component stem', edit('kit/patterns/note/note.css', '--_pattern-note-gap: var(--pattern-note-gap,', '--_note-gap: var(--note-gap,'), null, 'is not a private name of pattern-note'],
     ...[['src', `<script type="module" src=${priv}></script>`], ['src in upper case', `<SCRIPT TYPE="MODULE" SRC=${priv}></SCRIPT>`], ['src with spaces', `<script type = "module" src = ${priv} ></script>`], ['src unquoted', '<script src=../kit/shells/y/components/bar/bar.define.js></script>'],
       ['an inline import', `<script type="module">import ${priv};</script>`], ['an inline import()', `<script type="module">await import(${priv});</script>`],
       ['a classic inline script\'s import()', `<script>import(${priv}).then(() => {});</script>`], ['a classic inline script of type text/javascript', `<script type="text/javascript">window.addEventListener('load', () => import(${priv}));</script>`],
@@ -1235,7 +1235,7 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     ['a page using shell-y without linking its private CSS', edit(html, '<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n', ''), null, 'demo/y.html uses shell-y and does not link kit/shells/y/components/bar/bar.css'],
     ['a page using block-x without linking a component it uses', edit(html, '<link rel="stylesheet" href="../kit/components/button/button.css">\n', ''), null, 'demo/y.html uses block-x and does not link kit/components/button/button.css'],
     ['a page linking a shell before its private CSS', edit(html, '<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n<link rel="stylesheet" href="../kit/shells/y/y.css">', '<link rel="stylesheet" href="../kit/shells/y/y.css">\n<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">'), null, 'demo/y.html links kit/shells/y/components/bar/bar.css after kit/shells/y/y.css'],
-    ['a page using the recipe without linking it', edit(html, '<link rel="stylesheet" href="../kit/recipes/note/note.css">\n', ''), null, 'demo/y.html uses the recipe aside.note and does not link kit/recipes/note/note.css'],
+    ['a page using the pattern without linking it', edit(html, '<link rel="stylesheet" href="../kit/patterns/note/note.css">\n', ''), null, 'demo/y.html uses the pattern aside.note and does not link kit/patterns/note/note.css'],
   ];
   const problems = [];
   const clean = await run({ ...files }, world()).catch((e) => [`threw: ${line1(e)}`]);
@@ -1247,7 +1247,7 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     if (!got.some((p) => p.includes(want))) problems.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
   }
   // The line names no count: a fault added later does not rename it.
-  check(!problems.length, 'layers: the block, shell and recipe rules catch each fault in their fixtures', problems.join('; '));
+  check(!problems.length, 'layers: the block, shell and pattern rules catch each fault in their fixtures', problems.join('; '));
 }
 
 // ---- schema: each manifest on the schema of kit/manifest.ts, its examples and counter-examples through scripts/validate.mjs, kit/choices.ts; then each rule proved on a fixture ----
@@ -1308,7 +1308,7 @@ function selectorStates(selector, inherited, out) {
 const statesIn = (css) => cssRules(stripComments(css)).flatMap((r) => selectorStates(r.selector, [], []));
 const nameOfState = (s) => (typeof s === 'string' ? s : s?.name);
 /** What is wrong with a manifest's shape. ctx: { components (tags and their parts), sheets [{ file, text }], choices }. Every component manifest is on the schema. */
-// ---- conformance (docs/loops/parity/plan.md, L1 and L2): a11y.pattern, tabStops and keymap on the schema, and the drive of a state; the browser part runs the rows ----
+// ---- conformance (docs/loops/parity/plan.md, L1 and L2): a11y.apgPattern, tabStops and keymap on the schema, and the drive of a state; the browser part runs the rows ----
 const { FROZEN } = await import(at('kit/test/cases.js'));
 /** A role whose component takes focus and so must state its APG pattern, its tab stops and a keymap (outside FROZEN). */
 const INTERACTIVE_ROLES = new Set(['button', 'link', 'checkbox', 'switch', 'radio', 'radiogroup', 'combobox', 'listbox', 'slider', 'spinbutton', 'textbox', 'searchbox', 'tab', 'tablist', 'menu', 'menubar', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tree', 'treeitem', 'grid', 'treegrid']);
@@ -1321,11 +1321,11 @@ function a11yProblems(m) {
   const strs = (x) => Array.isArray(x) && x.every(str);
   const keysIn = (o, keys, what) => { for (const k of Object.keys(o ?? {})) if (!keys.includes(k)) p.push(`${what} has the unknown key ${k}`); };
   if (!isObj(a)) return ['a11y is not { role, name, keys }'];
-  keysIn(a, ['role', 'name', 'keys', 'pattern', 'tabStops', 'keymap'], 'a11y');
+  keysIn(a, ['role', 'name', 'keys', 'apgPattern', 'tabStops', 'keymap'], 'a11y');
   if (!strs(a.keys)) p.push('a11y.keys is not a list of sentences');
-  if (a.pattern !== undefined && a.pattern !== null) {
-    if (!isObj(a.pattern) || !str(a.pattern.name) || !str(a.pattern.url)) p.push('a11y.pattern is not { name, url } or null');
-    else { keysIn(a.pattern, ['name', 'url'], 'a11y.pattern'); if (!a.pattern.url.startsWith(APG)) p.push(`a11y.pattern.url ${a.pattern.url} is not an APG pattern page (${APG}…)`); }
+  if (a.apgPattern !== undefined && a.apgPattern !== null) {
+    if (!isObj(a.apgPattern) || !str(a.apgPattern.name) || !str(a.apgPattern.url)) p.push('a11y.apgPattern is not { name, url } or null');
+    else { keysIn(a.apgPattern, ['name', 'url'], 'a11y.apgPattern'); if (!a.apgPattern.url.startsWith(APG)) p.push(`a11y.apgPattern.url ${a.apgPattern.url} is not an APG pattern page (${APG}…)`); }
   }
   if (a.tabStops !== undefined && !(Number.isInteger(a.tabStops) && a.tabStops >= 0)) p.push('a11y.tabStops is not a whole number');
   if (a.keymap !== undefined) {
@@ -1350,7 +1350,7 @@ function a11yProblems(m) {
   }
   const role = /^[a-z]+/.exec(a.role ?? '')?.[0] ?? null;
   if (!FROZEN.includes(m.id) && INTERACTIVE_ROLES.has(role)) {
-    if (a.pattern === undefined) p.push(`a11y.role is ${role}: name its APG pattern in a11y.pattern ({ name, url }, or null when none covers it)`);
+    if (a.apgPattern === undefined) p.push(`a11y.role is ${role}: name its APG pattern in a11y.apgPattern ({ name, url }, or null when none covers it)`);
     if (a.tabStops === undefined) p.push(`a11y.role is ${role}: say how many Tab stops its example has in a11y.tabStops`);
     if (!Array.isArray(a.keymap) || !a.keymap.length) p.push(`a11y.role is ${role}: a keymap is required outside the frozen 18 (kit/manifest.ts, KeyRow)`);
   }
@@ -1385,10 +1385,10 @@ function schemaProblems(m, ctx) {
     for (const k of implied) if (!m.kinds.includes(k)) p.push(`a11y.role is ${role} and kinds lacks ${k}: a ${role} is ${implied.join(' and ')} (the validator's accepts and interactive tests read kinds; the table is ROLE_KINDS in scripts/check.mjs)`);
     for (const [k, roles] of Object.entries(KIND_ROLES)) if (m.kinds.includes(k) && !roles.includes(role)) p.push(`${k} in kinds, and a11y.role is ${role ?? 'none'}: ${k} needs a role of ${roles.join(', ')} (KIND_ROLES in scripts/check.mjs; a new role such as menuitem or tab goes in that table and ROLE_KINDS)`);
   }
-  // A prop's role, where its type or name settles it (the catalog a model reads shows it): an enum is config, name is id, a form state is state, defaultValue is config.
+  // A prop's purpose, where its type or name settles it (the catalog a model reads shows it): an enum is config, name is id, a form state is state, defaultValue is config.
   for (const pr of m.props ?? []) {
     const want = pr.type === 'enum' ? 'config' : pr.name === 'name' ? 'id' : ['disabled', 'required', 'checked', 'readonly'].includes(pr.name) ? 'state' : pr.name === 'defaultValue' ? 'config' : null;
-    if (want && pr.role !== undefined && pr.role !== want) p.push(`prop ${pr.name} has the role ${pr.role}, and ${pr.type === 'enum' ? 'an enum' : pr.name} is ${want}`);
+    if (want && pr.purpose !== undefined && pr.purpose !== want) p.push(`prop ${pr.name} has the purpose ${pr.purpose}, and ${pr.type === 'enum' ? 'an enum' : pr.name} is ${want}`);
   }
   if (!str(m.use)) p.push('use is missing: say when to choose it');
   if (!['stable', 'experimental'].includes(m.status)) p.push('status is not stable or experimental');
@@ -1397,8 +1397,8 @@ function schemaProblems(m, ctx) {
   if (!Array.isArray(m.effects)) p.push('effects is not a list (an empty list if it does nothing to what is inside)');
   for (const e of m.effects ?? []) { keysIn(e, ['on', 'does'], 'an effect'); if (e.on !== '*' && !KINDS.includes(e.on)) p.push(`an effect on ${e.on}, which is not a kind or *`); if (!str(e.does)) p.push('an effect with no does'); }
   for (const pr of m.props ?? []) {
-    keysIn(pr, ['name', 'type', 'default', 'values', 'attribute', 'note', 'role', 'required', 'valueNotes'], `prop ${pr.name}`);
-    if (!['content', 'id', 'state', 'config'].includes(pr.role)) p.push(`prop ${pr.name} has no role (content, id, state or config)`);
+    keysIn(pr, ['name', 'type', 'default', 'values', 'attribute', 'note', 'purpose', 'required', 'valueNotes'], `prop ${pr.name}`);
+    if (!['content', 'id', 'state', 'config'].includes(pr.purpose)) p.push(`prop ${pr.name} has no purpose (content, id, state or config)`);
     if ('required' in pr && typeof pr.required !== 'boolean') p.push(`prop ${pr.name}: required is not true or false`);
     if (pr.type === 'enum') { const keys = Object.keys(pr.valueNotes ?? {}); if (!pr.valueNotes || !same(keys, pr.values ?? [])) p.push(`prop ${pr.name}: valueNotes and values differ: ${diff(keys, pr.values ?? [])}`); }
     else if (pr.valueNotes) p.push(`prop ${pr.name} is not an enum and has valueNotes`);
@@ -1499,15 +1499,15 @@ for (const m of list) {
 const fx = (id, kinds, o = {}) => ({ id, tag: `ui-${id}`, class: 'X', base: o.base ?? 'UIElement', file: `${id}.js`, css: `${id}.css`, kinds, status: o.status ?? 'stable', summary: id, use: id, props: o.props ?? [], children: o.children ?? [],
   ...(o.within ? { within: o.within } : {}), effects: [], events: [], states: [], provides: o.provides ?? [], consumes: o.consumes ?? [], tokens: [], colors: [], properties: [], a11y: { role: null, name: '', keys: [] },
   example: `<ui-${id}></ui-${id}>`, examples: [], rules: (o.rules ?? []).map((r) => ({ id: r, text: r })), counterExamples: [], behaviour: [] });
-const str = (name, role = 'content') => ({ name, type: 'string', default: '', role });
-const bool = (name) => ({ name, type: 'boolean', default: false, role: 'state' });
-const en = (name, values) => ({ name, type: 'enum', default: values[0], values, role: 'config', valueNotes: Object.fromEntries(values.map((v) => [v, v])) });
+const str = (name, purpose = 'content') => ({ name, type: 'string', default: '', purpose });
+const bool = (name) => ({ name, type: 'boolean', default: false, purpose: 'state' });
+const en = (name, values) => ({ name, type: 'enum', default: values[0], values, purpose: 'config', valueNotes: Object.fromEntries(values.map((v) => [v, v])) });
 const part = (p, by, accepts, more = {}) => ({ part: p, by, what: p || 'content', ...(accepts ? { accepts } : {}), ...more });
 const fixtureComponents = [
   fx('icon', ['icon', 'part'], { props: [str('name', 'id'), en('size', ['md', 'sm', 'lg'])], children: [part('glyph', 'element'), part('', 'author', ['svg'], { count: 'optional' })] }),
   fx('button', ['action', 'form-control', 'control'], { base: 'UIFormElement', props: [str('name', 'id'), bool('disabled'), en('variant', ['default', 'primary', 'quiet']), en('type', ['button', 'submit', 'reset']), en('size', ['md', 'sm'])], children: [part('', 'author', ['text', 'icon']), part('submit', 'element')], rules: ['icon-only-needs-name'] }),
   fx('field', ['field'], { props: [str('label'), str('help'), en('layout', ['auto', 'stacked', 'inline', 'hidden'])], children: [part('label', 'element', ['text']), part('', 'author', ['form-control', 'input', 'select', 'textarea']), part('help', 'element', ['text'])], rules: ['field-needs-label', 'field-one-control'] }),
-  fx('input', ['form-control', 'control'], { base: 'UITextElement', props: [str('name', 'id'), str('placeholder'), { name: 'maxlength', type: 'number', default: -1, role: 'config' }, bool('disabled')], children: [part('', 'author', ['icon', 'text', 'action', 'form-control']), part('text', 'element', [])], rules: ['needs-name', 'nests-small-controls'] }),
+  fx('input', ['form-control', 'control'], { base: 'UITextElement', props: [str('name', 'id'), str('placeholder'), { name: 'maxlength', type: 'number', default: -1, purpose: 'config' }, bool('disabled')], children: [part('', 'author', ['icon', 'text', 'action', 'form-control']), part('text', 'element', [])], rules: ['needs-name', 'nests-small-controls'] }),
   fx('select', ['form-control', 'control'], { base: 'UIFormElement', provides: ['SelectContext'], props: [str('name', 'id'), str('placeholder')], children: [part('', 'author', ['icon'], { count: 'optional', order: 'first' }), part('list', 'author', ['option']), part('value', 'element'), part('chevron', 'element')], rules: ['needs-name'] }),
   fx('option', ['option', 'part'], { consumes: ['SelectContext'], within: ['ui-select > [data-part=list]'], props: [str('value', 'id'), bool('disabled')], children: [part('', 'author', ['text', 'icon'])], rules: ['needs-text'] }),
   { ...fx('card', ['surface'], { props: [str('heading')], children: [part('heading', 'element', ['text']), part('description', 'author', ['text']), part('', 'author'), part('actions', 'author', ['action', 'a'])] }),
@@ -1715,7 +1715,7 @@ const PARSER_FORMS = [
   check(!bad.length, 'demo: the every-component rule catches a missing element, a comment, a template, a script string, a longer tag name, and covers a part by its container, on fixtures', bad.join('; '));
 }
 {
-  // The real catalog's own proofs: every named rule is used by a manifest, the user's three cases, and each recipe's examples as documents.
+  // The real catalog's own proofs: every named rule is used by a manifest, the user's three cases, and each pattern's examples as documents.
   const faults = [];
   const unusedRules = (manifests) => RULES.filter((id) => !manifests.some((m) => (m.rules ?? []).some((r) => r.id === id)));
   for (const id of unusedRules(list)) faults.push(`the rule ${id} is implemented in scripts/validate.mjs and no manifest lists it: a rule nothing uses is dead code, so list it in a manifest's rules or delete it`);
@@ -1730,13 +1730,13 @@ const PARSER_FORMS = [
     if (JSON.stringify(got) !== JSON.stringify(errors)) faults.push(`${what}: errors ${got.join(', ') || 'none'}, expected ${errors.join(', ') || 'none'}`);
     for (const a of advice) if (!r.advice.some((x) => x.id === a)) faults.push(`${what}: no ${a} advice`);
   }
-  for (const r of layerData.recipes) {
+  for (const r of layerData.patterns) {
     const v = validate(r.example, kitCatalog);
-    for (const e of v.errors) faults.push(`kit/recipes/${r.id} example: ${e.id} ${e.at}: ${e.message}`);
+    for (const e of v.errors) faults.push(`kit/patterns/${r.id} example: ${e.id} ${e.at}: ${e.message}`);
   }
   const probe = unusedRules([{ rules: [{ id: 'needs-name' }] }]);
   if (probe.length !== RULES.length - 1 || probe.includes('needs-name')) faults.push(`the unused-rule test is wrong: ${probe.join(', ')}`);
-  check(!faults.length, `schema: every named rule of the validator is used by a manifest, the three cases (a button in a button, a card in a field, an option outside a select's list) give their results on the real catalog, and each recipe's example passes as a document`, faults.join('; '));
+  check(!faults.length, `schema: every named rule of the validator is used by a manifest, the three cases (a button in a button, a card in a field, an option outside a select's list) give their results on the real catalog, and each pattern's example passes as a document`, faults.join('; '));
 }
 {
   // The manifest checks proved on one fixture manifest on the schema (a button) in the fixture catalog: it passes as written, and each fault prints its own problem.
@@ -1759,7 +1759,7 @@ const PARSER_FORMS = [
   const prop = (name, f) => (m) => { m.props = m.props.map((p) => (p.name === name ? f({ ...p }) : p)); };
   const sheet = (rule) => [{ file: sheets[0].file, text: sheets[0].text.replace('/* ui-button', `${rule} /* ui-button`) }];
   // The fixture outside the frozen 18, with a pattern, tab stops and a keymap whose rows say every line of its keys, and a state with a drive.
-  const goodConf = () => { const m = good(); m.id = 'x-conf'; m.a11y = { ...m.a11y, keys: ['Enter presses'], pattern: { name: 'Button', url: 'https://www.w3.org/WAI/ARIA/apg/patterns/button/' }, tabStops: 1, keymap: [{ says: 'Enter presses', start: 'tab', keys: ['Enter'], expect: { changes: 1, attrs: { 'ui-button': { 'aria-pressed': null } } } }] }; m.states[0].drive = { attrs: { disabled: '' } }; return m; };
+  const goodConf = () => { const m = good(); m.id = 'x-conf'; m.a11y = { ...m.a11y, keys: ['Enter presses'], apgPattern: { name: 'Button', url: 'https://www.w3.org/WAI/ARIA/apg/patterns/button/' }, tabStops: 1, keymap: [{ says: 'Enter presses', start: 'tab', keys: ['Enter'], expect: { changes: 1, attrs: { 'ui-button': { 'aria-pressed': null } } } }] }; m.states[0].drive = { attrs: { disabled: '' } }; return m; };
   // [what, change to the manifest (or a sheets list), a part of the problem it must print, the manifest (good unless given)]
   const faults = [
     ['an unknown kind', (m) => { m.kinds.push('widget'); }, 'the kind widget is not one of'],
@@ -1776,14 +1776,14 @@ const PARSER_FORMS = [
     ['a ui- tag in accepts', (m) => { m.children[0].accepts = ['text', 'ui-icon']; }, 'accepts ui-icon: a ui- tag is never in accepts'],
     ['a stray valueNotes key', prop('variant', (p) => ({ ...p, valueNotes: { ...p.valueNotes, loud: 'x' } })), 'valueNotes and values differ: only in the first: loud'],
     ['an enum with no valueNotes', prop('size', (p) => { delete p.valueNotes; return p; }), 'prop size: valueNotes and values differ'],
-    ['a prop with no role', prop('name', (p) => { delete p.role; return p; }), 'prop name has no role'],
+    ['a prop with no purpose', prop('name', (p) => { delete p.purpose; return p; }), 'prop name has no purpose'],
     ['a button without action in kinds', (m) => { m.kinds = ['form-control', 'control']; }, 'a11y.role is button and kinds lacks action'],
     ['a button without control in kinds', (m) => { m.kinds = ['action', 'form-control']; }, 'a11y.role is button and kinds lacks control'],
     ['action in kinds with no role', (m) => { m.a11y = { ...m.a11y, role: null }; }, 'action in kinds, and a11y.role is none'],
     ['option in kinds on a button', (m) => { m.kinds = [...m.kinds, 'option']; }, 'option in kinds, and a11y.role is button'],
-    ['an enum prop with the role content', prop('variant', (p) => ({ ...p, role: 'content' })), 'prop variant has the role content, and an enum is config'],
-    ['name with the role config', prop('name', (p) => ({ ...p, role: 'config' })), 'prop name has the role config, and name is id'],
-    ['disabled with the role config', prop('disabled', (p) => ({ ...p, role: 'config' })), 'prop disabled has the role config, and disabled is state'],
+    ['an enum prop with the purpose content', prop('variant', (p) => ({ ...p, purpose: 'content' })), 'prop variant has the purpose content, and an enum is config'],
+    ['name with the purpose config', prop('name', (p) => ({ ...p, purpose: 'config' })), 'prop name has the purpose config, and name is id'],
+    ['disabled with the purpose config', prop('disabled', (p) => ({ ...p, purpose: 'config' })), 'prop disabled has the purpose config, and disabled is state'],
     ['an unimplemented rule', (m) => { m.rules.push({ id: 'needs-love', text: 'x' }); }, 'rule needs-love: the validator does not implement it'],
     ['a rule that takes a built-in id', (m) => { m.rules.push({ id: 'enum-value', text: 'x' }); }, 'takes the id of a built-in error'],
     ['a rule with no counter-example', (m) => { m.rules.push({ id: 'needs-name', text: 'x' }); }, 'no counter-example trips rule needs-name'],
@@ -1808,7 +1808,7 @@ const PARSER_FORMS = [
     ['a bad within', (m) => { m.within = ['ui-select >> list']; }, 'within "ui-select >> list" is not <tag>'],
     ['a within on a tag that is no component', (m) => { m.within = ['ui-nope']; }, 'names ui-nope, which is not a kit component'],
     ['a within on a part the tag lacks', (m) => { m.within = ['ui-select > [data-part=menu]']; }, 'ui-select has no part menu'],
-    // conformance (L1, L2): a11y.pattern, tabStops, keymap and a state's drive
+    // conformance (L1, L2): a11y.apgPattern, tabStops, keymap and a state's drive
     ['an interactive role outside the frozen 18 with no pattern', (m) => { m.id = 'x-conf'; }, 'a11y.role is button: name its APG pattern'],
     ['an interactive role outside the frozen 18 with no tab stops', (m) => { m.id = 'x-conf'; }, 'say how many Tab stops'],
     ['an interactive role outside the frozen 18 with no keymap', (m) => { m.id = 'x-conf'; }, 'a keymap is required outside the frozen 18'],
@@ -1820,7 +1820,7 @@ const PARSER_FORMS = [
     ['a row with an unknown expect key', (m) => { m.a11y.keymap[0].expect.value = 'x'; }, 'keymap row 1 expect has the unknown key value', goodConf],
     ['a row whose changes is not a count', (m) => { m.a11y.keymap[0].expect.changes = 'one'; }, 'expect.changes is not a whole number', goodConf],
     ['a row whose states are not booleans', (m) => { m.a11y.keymap[0].expect.states = { on: 'yes' }; }, 'expect.states is not', goodConf],
-    ['a pattern that is not an APG page', (m) => { m.a11y.pattern.url = 'https://example.com/button'; }, 'is not an APG pattern page', goodConf],
+    ['a pattern that is not an APG page', (m) => { m.a11y.apgPattern.url = 'https://example.com/button'; }, 'is not an APG pattern page', goodConf],
     ['tab stops that are not a count', (m) => { m.a11y.tabStops = 1.5; }, 'a11y.tabStops is not a whole number', goodConf],
     ['an unknown key in a11y', (m) => { m.a11y.keyMap = []; }, 'a11y has the unknown key keyMap', goodConf],
     ['a drive with both keys and attrs', (m) => { m.states[0].drive = { keys: ['Enter'], attrs: { x: '' } }; }, 'state disabled: drive is not { keys, start? } or { attrs }'],
@@ -1905,7 +1905,7 @@ const stripJsComments = (js) => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|
     ['beforechange', 'a frozen descriptor (Object.freeze) with no rows file', { 'kit/test/beforechange/b.js': null, 'kit/components/b/b.js': "export class B {\n  static agent = Object.freeze({ component: 'b', state: Object.freeze(['min']), key: 'value' });\n}\n" }, ['a', 'b'], ['a'], 'kit/test/beforechange/b.js does not exist'],
     ['anchor', 'position-anchor: normal', { 'kit/components/a/a.css': '@layer kit { ui-a { position-anchor: normal; } }' }, ['a', 'b'], ['a'], 'position-anchor: normal'],
     ['anchor', 'a logical position-area, upper case and spaced', { 'kit/components/a/a.css': '@layer kit { ui-a { POSITION-AREA :  Block-End  span-inline-end } }' }, ['a', 'b'], ['a'], 'has a block or inline keyword'],
-    ['anchor', 'one position-area keyword', { 'kit/recipes/x/x.css': '@layer kit { .x { position-area: bottom; } }' }, ['a', 'b'], ['a'], 'is not two keywords'],
+    ['anchor', 'one position-area keyword', { 'kit/patterns/x/x.css': '@layer kit { .x { position-area: bottom; } }' }, ['a', 'b'], ['a'], 'is not two keywords'],
     ['anchor', 'span-all', { 'kit/components/a/a.css': '@layer kit { ui-a { position-area: bottom span-all; } }' }, ['a', 'b'], ['a'], 'is not two keywords'],
   ];
   for (const [key, what, change, ids2, frozen2, want] of cases) {
@@ -2068,7 +2068,7 @@ section('vocabulary');
   const drift = doc ? renameDrift(doc, counted) : [];
   // Not a failure: every merge that writes the word moves these totals, and a check that goes red on each merge is ceremony. The line prints the figures to write when someone plans the rename.
   if (drift.length) console.log(`stale  docs/vocabulary.json: a rename's totals moved since they were written (${drift.slice(0, 4).join('; ')}); rewrite them before the rename lane (scripts/rename-counts.mjs counts them)`);
-  else check(true, 'docs/vocabulary.json: each rename\'s totals are what scripts/rename-counts.mjs counts in the tree');
+  else check(true, `docs/vocabulary.json: each rename in use has the totals scripts/rename-counts.mjs counts in the tree, and each done one (${(doc?.concepts ?? []).filter((c) => c.rename?.status === 'done').length}) names a query the counter has, with its pattern`);
   // Fixtures: each breaks one rule in memory, on a small vocabulary this block supplies (so no edit of the real one can end the check), over two real files.
   await load('tokens/manifest.ts');
   const found = [];
@@ -2081,6 +2081,7 @@ section('vocabulary');
   ] };
   const v = (fn) => { const d = structuredClone(base); fn(d); return [...vocabularyProblems(d, lines), ...vocabularyClosure(d, texts)]; };
   const one = (d) => d.concepts[0], two = (d) => d.concepts[1];
+  const done = (d) => { one(d).rename = { status: 'done', from: 'a', to: 'b', touches: [{ query: 'recipe (the word)', pattern: String(QUERIES['recipe (the word)']), before: { total: 3, files: 1, byFolder: { kit: 3 } }, after: { total: 0, files: 0, byFolder: {} } }] }; };
   const drifted = (fn) => { const d = structuredClone(base); fn(d); return renameDrift(d, structuredClone(counted)); };
   const cases = [
     ['a small vocabulary that is well formed', v(() => {}), null],
@@ -2102,12 +2103,19 @@ section('vocabulary');
     ['an undeclared scheme', v((d) => { one(d).scheme = 'other'; }), 'scheme other is not declared'],
     ['a missing definition', v((d) => { one(d).definition = ' '; }), 'needs a prefLabel and a definition'],
     ['no evidence', v((d) => { one(d).evidence = []; }), 'needs evidence'],
-    ['a malformed rename', v((d) => { one(d).rename.touches[0].total = 'many'; }), 'a rename needs status'],
+    ['a malformed rename', v((d) => { one(d).rename.touches[0].total = 'many'; }), 'a rename needs'],
     ['a rename total that has drifted', drifted(() => {}), `"recipe (the word)" counts have moved: the file says 3 in 1 files, the tree has ${counted['recipe (the word)'].total} in ${counted['recipe (the word)'].files} files`],
     ['a rename whose figures are the tree\'s', drifted((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)']); }), null],
     ['a rename by-folder figure that has drifted', drifted((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)'], { byFolder: { kit: 1 } }); }), 'counts have moved'],
     ['a rename query the counter does not have', drifted((d) => { one(d).rename.touches[0].query = 'nothing'; }), 'is none of scripts/rename-counts.mjs'],
     ['a rename pattern that is not the query\'s', drifted((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)'], { pattern: '/x/g' }); }), 'has pattern /x/g'],
+    // A done rename (L-009): before and after figures, held for shape and query, never recounted, so it prints no stale line.
+    ['a done rename with its before and after figures', v((d) => { done(d); }), null],
+    ['a done rename with no after figures', v((d) => { done(d); delete one(d).rename.touches[0].after; }), 'a rename needs'],
+    ['a done rename that still has a status of in use', v((d) => { done(d); one(d).rename.status = 'in use, to be renamed'; }), 'a rename needs'],
+    ['a rename with a status of its own', v((d) => { done(d); one(d).rename.status = 'half done'; }), 'a rename needs'],
+    ['a done rename whose figures are not the tree\'s', drifted((d) => { done(d); }), null],
+    ['a done rename whose query the counter does not have', drifted((d) => { done(d); one(d).rename.touches[0].query = 'nothing'; }), 'is none of scripts/rename-counts.mjs'],
   ];
   const missed = cases.filter(([, problems, want]) => want === null ? problems.length : !problems.some((p) => p.includes(want))).map(([what, problems]) => `${what}: ${problems.slice(0, 2).join('; ') || 'nothing'}`);
   check(!missed.length, `docs/vocabulary.json: its shape, closure and rename rules each bite (${cases.length} fixtures, on a vocabulary of their own)`, missed.join(' | '));
@@ -2271,15 +2279,15 @@ const partial = !!onlyArg;
 let only = null, onlyFiles = [];
 if (partial) {
   const files = (await readdir(at('kit/test'))).filter((f) => f.endsWith('.test.js')).map((f) => f.slice(0, -'.test.js'.length));
-  const keys = [...elementsFrom(layerData).filter((e) => e.layer !== 'components').map((e) => e.key), ...recipeItemsFrom(layerData.recipes).map((r) => r.key)];
+  const keys = [...elementsFrom(layerData).filter((e) => e.layer !== 'components').map((e) => e.key), ...patternItemsFrom(layerData.patterns).map((r) => r.key)];
   const unknown = onlyArg.filter((n) => !files.includes(n) && !list.some((c) => c.id === n) && !keys.includes(n) && n !== 'pages' && n !== 'site');
-  if (!onlyArg.length || unknown.length) { console.log(`--only ${onlyArg.join(',')}: ${onlyArg.length ? `unknown ${unknown.join(', ')}` : 'names nothing'}. A name is a component id (kit/components/registry.ts), a block's, shell's or private component's tag, recipe-<id>, a file kit/test/<name>.test.js, pages (the demo and the jig), or site.`); process.exit(2); }
+  if (!onlyArg.length || unknown.length) { console.log(`--only ${onlyArg.join(',')}: ${onlyArg.length ? `unknown ${unknown.join(', ')}` : 'names nothing'}. A name is a component id (kit/components/registry.ts), a block's, shell's or private component's tag, pattern-<id>, a file kit/test/<name>.test.js, pages (the demo and the jig), or site.`); process.exit(2); }
   only = new Set(onlyArg);
   onlyFiles = onlyArg.filter((n) => files.includes(n));
 }
-/** Whether a partial run names this item: a component by its id, anything else by its key (a tag, recipe-<id>); a private component also when its owner's tag is named. */
+/** Whether a partial run names this item: a component by its id, anything else by its key (a tag, pattern-<id>); a private component also when its owner's tag is named. */
 const named = (x) => !only || (x.layer === 'components' ? only.has(x.id) : only.has(x.key) || (x.layer === 'private' && only.has(`${x.owner.split('/')[0].slice(0, -1)}-${x.owner.split('/')[1]}`)));
-const layerEls = elementsFrom(layerData), layerRecipes = recipeItemsFrom(layerData.recipes);
+const layerEls = elementsFrom(layerData), layerPatterns = patternItemsFrom(layerData.patterns);
 /** Each tag's define file, from the root: what a frame imports for a tag in an example. */
 const defineOf = Object.fromEntries(layerEls.map((e) => [e.tag, e.define]));
 if (!process.argv.includes('--static')) {
@@ -2354,9 +2362,9 @@ if (!process.argv.includes('--static')) {
     // A component that lists `properties` must lay out the same without the tokens as with them, at 16px. See docs/model.md "Fallbacks without the tokens".
     // Two frames, each with its own registry: one links the four page files (tokens, colour, motion, reset) and the component's CSS, the example in a `.scope` at 16px; the other links the component's CSS only, at 16px.
     // The same line height and face on both, inline on the host (reset.css gives them to the first, on :root; they are not the component's), and every element's box, padding, border, radius, gap, font size and line height are compared. Each enum value and boolean is set on the root in turn.
-    // A block or a shell also links what it uses and its private components; a recipe has no tag, its root is its selector.
-    const headless = [...layerEls, ...layerRecipes].filter((x) => x.m.properties?.length && named(x)).map((x) => {
-      const deps = x.layer === 'blocks' || x.layer === 'shells' ? [...(x.m.uses?.components ?? []).flatMap((id) => layerEls.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(x.m.uses?.recipes ?? []).flatMap((id) => layerRecipes.find((r) => r.id === id)?.css ?? []), ...layerEls.filter((p) => p.owner === `${x.layer}/${x.id}`).flatMap((p) => p.css)] : [];
+    // A block or a shell also links what it uses and its private components; a pattern has no tag, its root is its selector.
+    const headless = [...layerEls, ...layerPatterns].filter((x) => x.m.properties?.length && named(x)).map((x) => {
+      const deps = x.layer === 'blocks' || x.layer === 'shells' ? [...(x.m.uses?.components ?? []).flatMap((id) => layerEls.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(x.m.uses?.patterns ?? []).flatMap((id) => layerPatterns.find((r) => r.id === id)?.css ?? []), ...layerEls.filter((p) => p.owner === `${x.layer}/${x.id}`).flatMap((p) => p.css)] : [];
       return { tag: x.tag ?? x.key, root: x.tag ?? x.m.selector, example: x.m.example, props: x.m.props ?? [], css: [...new Set([...deps, ...x.css])], defines: defineOf };
     });
     for (const c of headless) {
@@ -2752,7 +2760,7 @@ if (!process.argv.includes('--static')) {
       if (!at.role || !at.name) named.push(`${at.tag} has ${at.role ? 'a role' : 'no role'} and ${at.name ? 'a name' : 'no name'}`);
     }
     check(!ringProblems.length && stops.code && !named.length && tabbed.at(-1) === 'the code field', `${name}: on the demo the code field's and the tab panel's focus outlines lie inside every scrolling or clipping ancestor at 1280 and 380px, and Tab from Day to the code field stops only at an element with a role and a name`, [...ringProblems, !stops.code && 'no code field in #book', ...named, tabbed.at(-1) !== 'the code field' && `Tab never reached the code field: ${tabbed.join(' > ')}`].filter(Boolean).join(' | '));
-    // The page's own section rule does not reach the toast recipe's `section.toasts`: two toasts sit one gutter apart (the recipe's gap), not a surface padding.
+    // The page's own section rule does not reach the toast pattern's `section.toasts`: two toasts sit one gutter apart (the pattern's gap), not a surface padding.
     for (let n = 0; n < 2; n++) await page.click('#toast-btn');
     const toasts = await page.evaluate(async () => {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -2766,7 +2774,7 @@ if (!process.argv.includes('--static')) {
       region.replaceChildren();
       return { count: items.length, gap, gutter, set };
     });
-    check(toasts.count === 2 && toasts.gap !== null && Math.abs(toasts.gap - toasts.gutter) < 0.02, `${name}: on the demo two toasts sit one gutter apart, the toast recipe's gap, and the page's own section rule does not reach them`, `${toasts.count} toasts, ${toasts.gap}px apart (the region's row gap reads ${toasts.set}), the gutter is ${toasts.gutter}px`);
+    check(toasts.count === 2 && toasts.gap !== null && Math.abs(toasts.gap - toasts.gutter) < 0.02, `${name}: on the demo two toasts sit one gutter apart, the toast pattern's gap, and the page's own section rule does not reach them`, `${toasts.count} toasts, ${toasts.gap}px apart (the region's row gap reads ${toasts.set}), the gutter is ${toasts.gutter}px`);
     // A real drag on the demo's size slider resizes its scope: the opposite state first (14px text, a 30px control), then the drag.
     const demoSize = () => page.evaluate(() => { const s = document.getElementById('size'), sc = document.getElementById('scope'), b = sc?.querySelector('ui-button'); return { value: s ? s.value : null, font: sc ? sc.style.fontSize : null, height: b ? b.getBoundingClientRect().height : null, out: document.getElementById('size-out')?.textContent ?? null }; });
     let dragged = null, dragError = '';
@@ -3031,9 +3039,9 @@ if (!process.argv.includes('--static')) {
       await rp.bringToFront();
       const reachOf = [];
       const reachStart = Date.now();
-      // Every item with properties: the components, then the private components, blocks and shells (each with the CSS of what it uses, its private components' and its own, as the headless line links them), then the recipes, whose root is their selector.
-      const reachItems = [...layerEls, ...layerRecipes].filter((x) => x.m.properties?.length && named(x)).map((x) => {
-        const deps = x.layer === 'blocks' || x.layer === 'shells' ? [...(x.m.uses?.components ?? []).flatMap((id) => layerEls.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(x.m.uses?.recipes ?? []).flatMap((id) => layerRecipes.find((r) => r.id === id)?.css ?? []), ...layerEls.filter((p) => p.owner === `${x.layer}/${x.id}`).flatMap((p) => p.css)] : [];
+      // Every item with properties: the components, then the private components, blocks and shells (each with the CSS of what it uses, its private components' and its own, as the headless line links them), then the patterns, whose root is their selector.
+      const reachItems = [...layerEls, ...layerPatterns].filter((x) => x.m.properties?.length && named(x)).map((x) => {
+        const deps = x.layer === 'blocks' || x.layer === 'shells' ? [...(x.m.uses?.components ?? []).flatMap((id) => layerEls.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(x.m.uses?.patterns ?? []).flatMap((id) => layerPatterns.find((r) => r.id === id)?.css ?? []), ...layerEls.filter((p) => p.owner === `${x.layer}/${x.id}`).flatMap((p) => p.css)] : [];
         return { x, tag: x.tag ?? x.key, root: x.tag ?? x.m.selector, css: x.layer === 'components' ? [] : [...new Set([...deps, ...x.css])], own: x.css.at(-1) };
       });
       for (const item of reachItems) {
@@ -3114,9 +3122,9 @@ if (!process.argv.includes('--static')) {
       console.log(`time  ${name}: the reach lines measured ${reachItems.length} items in ${((Date.now() - reachStart) / 1000).toFixed(1)}s`);
       const said = (r) => (r.res.error ? `${r.c.tag}: ${r.res.error}` : null);
       const inlineBad = reachOf.flatMap((r) => { if (said(r)) return [said(r)]; const left = Object.entries(r.res.inline).filter(([, ok]) => !ok).map(([n]) => n); return left.length ? [`${left.join(', ')} on ${r.c.tag} (cases tried: ${r.res.tried.join(', ') || 'none'})`] : []; });
-      check(!inlineBad.length, `${name}: every listed property restyles its component, recipe, block or shell, set on the element`, `no case's computed style or box changed when ${inlineBad.join('; ')} was set: the stylesheet does not read the property, or no case in kit/test/cases.js (a layer item's: its manifest example) puts it in the state that reads it`);
+      check(!inlineBad.length, `${name}: every listed property restyles its component, pattern, block or shell, set on the element`, `no case's computed style or box changed when ${inlineBad.join('; ')} was set: the stylesheet does not read the property, or no case in kit/test/cases.js (a layer item's: its manifest example) puts it in the state that reads it`);
       const wrapBad = reachOf.flatMap((r) => said(r) ? [said(r)] : Object.entries(r.res.wrap).filter(([, ok]) => ok !== r.block).map(([n, ok]) => `${n} ${ok ? 'reaches' : 'does not reach'} ${r.c.tag}, whose stylesheet ${r.block ? 'has' : 'has no'} token block`));
-      check(!wrapBad.length, `${name}: every listed property set on an ancestor reaches its component, recipe, block or shell`, `${wrapBad.slice(0, 6).join('; ')}${wrapBad.length > 6 ? `; and ${wrapBad.length - 6} more` : ''}`);
+      check(!wrapBad.length, `${name}: every listed property set on an ancestor reaches its component, pattern, block or shell`, `${wrapBad.slice(0, 6).join('; ')}${wrapBad.length > 6 ? `; and ${wrapBad.length - 6} more` : ''}`);
       const stateBad = reachOf.flatMap((r) => [...(r.res.drivers || []), ...(r.res.unsteady || []).map((n) => `${r.c.tag}: ${n} did not hold still`)]);
       check(!stateBad.length, `${name}: each case reaches its state and holds still`, `${[...new Set(stateBad)].slice(0, 6).join('; ')}: a driver in kit/test/cases.js did not produce the :state(), :focus-visible or :popover-open it claims, or a case's computed style kept changing with nothing set`);
       await rp.close();

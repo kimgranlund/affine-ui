@@ -385,39 +385,39 @@ body { line-height: var(--line-body, 1.5em); }
 }
 </style>
 <style>
-/* <dialog class="dialog">: the dialog recipe. A dialog box with ui-card[level="dialog"]'s values: padded --dialog-padding,
+/* <dialog class="dialog">: the dialog pattern. A dialog box with ui-card[level="dialog"]'s values: padded --dialog-padding,
    its children --surface-padding apart, the description right under the heading, the actions in a row.
-   Source of this recipe's look. Contract: dialog.manifest.ts. A page links this file after the CSS of the components inside it; see kit/recipes/CLAUDE.md. */
+   Source of this pattern's look. Contract: dialog.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   dialog.dialog {
-    --_recipe-dialog-padding: var(--recipe-dialog-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
-    --_recipe-dialog-radius: var(--recipe-dialog-radius, var(--dialog-radius, 1.5em));
-    --_recipe-dialog-gap: var(--recipe-dialog-gap, var(--surface-padding, 1.5em));
-    --_recipe-dialog-border-width: var(--recipe-dialog-border-width, var(--border, 1px));
-    --_recipe-dialog-border-color: var(--recipe-dialog-border-color, var(--color-edge, lightgray));
-    --_recipe-dialog-bg: var(--recipe-dialog-bg, var(--color-bench, white));
-    --_recipe-dialog-fg: var(--recipe-dialog-fg, var(--color-ink, black));
-    --_recipe-dialog-heading-font-size: var(--recipe-dialog-heading-font-size, var(--text-title, 1.125em));
-    --_recipe-dialog-heading-line-height: var(--recipe-dialog-heading-line-height, var(--line-title, calc(26em / 18)));
-    --_recipe-dialog-heading-font-weight: var(--recipe-dialog-heading-font-weight, 600);
-    --_recipe-dialog-description-fg: var(--recipe-dialog-description-fg, var(--color-muted, dimgray));
-    --_recipe-dialog-actions-gap: var(--recipe-dialog-actions-gap, var(--row-gap, 0.875em));
-    --_recipe-dialog-inset: var(--recipe-dialog-inset, var(--page-margin, 2.375em));
+    --_pattern-dialog-padding: var(--pattern-dialog-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
+    --_pattern-dialog-radius: var(--pattern-dialog-radius, var(--dialog-radius, 1.5em));
+    --_pattern-dialog-gap: var(--pattern-dialog-gap, var(--surface-padding, 1.5em));
+    --_pattern-dialog-border-width: var(--pattern-dialog-border-width, var(--border, 1px));
+    --_pattern-dialog-border-color: var(--pattern-dialog-border-color, var(--color-edge, lightgray));
+    --_pattern-dialog-bg: var(--pattern-dialog-bg, var(--color-bench, white));
+    --_pattern-dialog-fg: var(--pattern-dialog-fg, var(--color-ink, black));
+    --_pattern-dialog-heading-font-size: var(--pattern-dialog-heading-font-size, var(--text-title, 1.125em));
+    --_pattern-dialog-heading-line-height: var(--pattern-dialog-heading-line-height, var(--line-title, calc(26em / 18)));
+    --_pattern-dialog-heading-font-weight: var(--pattern-dialog-heading-font-weight, 600);
+    --_pattern-dialog-description-fg: var(--pattern-dialog-description-fg, var(--color-muted, dimgray));
+    --_pattern-dialog-actions-gap: var(--pattern-dialog-actions-gap, var(--row-gap, 0.875em));
+    --_pattern-dialog-inset: var(--pattern-dialog-inset, var(--page-margin, 2.375em));
   }
   dialog.dialog { box-sizing: border-box; min-width: 0; overflow: auto;
-    max-width: calc(100% - 2 * var(--_recipe-dialog-inset)); max-height: calc(100% - 2 * var(--_recipe-dialog-inset));
-    padding: var(--_recipe-dialog-padding); border: var(--_recipe-dialog-border-width) solid var(--_recipe-dialog-border-color);
-    border-radius: var(--_recipe-dialog-radius); background: var(--_recipe-dialog-bg); color: var(--_recipe-dialog-fg); }
+    max-width: calc(100% - 2 * var(--_pattern-dialog-inset)); max-height: calc(100% - 2 * var(--_pattern-dialog-inset));
+    padding: var(--_pattern-dialog-padding); border: var(--_pattern-dialog-border-width) solid var(--_pattern-dialog-border-color);
+    border-radius: var(--_pattern-dialog-radius); background: var(--_pattern-dialog-bg); color: var(--_pattern-dialog-fg); }
   dialog.dialog[open] { display: flex; flex-direction: column; }
   dialog.dialog[hidden], dialog.dialog > [hidden] { display: none !important; }
   dialog.dialog > * { margin-block: 0; } /* the margin rule at the end spaces the children; a p's own margins would add to it */
-  dialog.dialog > [data-part="heading"] { display: block; margin: 0; font-size: var(--_recipe-dialog-heading-font-size); line-height: var(--_recipe-dialog-heading-line-height); font-weight: var(--_recipe-dialog-heading-font-weight); }
-  dialog.dialog > [data-part="description"] { margin: 0; color: var(--_recipe-dialog-description-fg); }
-  dialog.dialog > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: var(--_recipe-dialog-actions-gap); }
+  dialog.dialog > [data-part="heading"] { display: block; margin: 0; font-size: var(--_pattern-dialog-heading-font-size); line-height: var(--_pattern-dialog-heading-line-height); font-weight: var(--_pattern-dialog-heading-font-weight); }
+  dialog.dialog > [data-part="description"] { margin: 0; color: var(--_pattern-dialog-description-fg); }
+  dialog.dialog > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: var(--_pattern-dialog-actions-gap); }
   /* The children are one gap apart by a margin on each drawn child after a drawn one, not a flex gap, so the description takes none: it sits right under the heading. Important, as a gap was immune: a margin a part or a page's unlayered rule sets (`.ty { margin: 0 }`, `p { margin: 0 }`) does not undo it; restyle it by the gap property. A popover or a dialog inside is placed by itself: it takes no margin and counts as no child. */
-  dialog.dialog > :not([hidden], [popover], dialog) ~ :not([popover], dialog) { margin-top: var(--_recipe-dialog-gap) !important; }
+  dialog.dialog > :not([hidden], [popover], dialog) ~ :not([popover], dialog) { margin-top: var(--_pattern-dialog-gap) !important; }
   dialog.dialog > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: 0 !important; }
 }
 </style>
@@ -1756,8 +1756,8 @@ body { line-height: var(--line-body, 1.5em); }
 }
 </style>
 <style>
-/* <ui-grid>: the APG data grid on the author's own <table>, which a table recipe draws. The grid adds only the focused cell's ring, inside the cell.
-   Source of this component's look. Contract: grid.manifest.ts. A page links this file after the table recipe's; see kit/CLAUDE.md. */
+/* <ui-grid>: the APG data grid on the author's own <table>, which a table pattern draws. The grid adds only the focused cell's ring, inside the cell.
+   Source of this component's look. Contract: grid.manifest.ts. A page links this file after the table pattern's; see kit/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
@@ -1775,7 +1775,7 @@ body { line-height: var(--line-body, 1.5em); }
    caret on a parent, pointing to the inline end while closed and down while open, and nothing on a leaf, then a gutter; each level moves
    it in by a slot and a gutter. A row under a closed parent (data-folded) is not drawn. The focused cell's ring is inside the cell.
    Levels 2 to 8 are indented one step each, by data-level, which the element writes (the level, at most 8): a row deeper than 8 keeps level 8's indent.
-   Source of this component's look. Contract: treegrid.manifest.ts. A page links this file after the table recipe's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: treegrid.manifest.ts. A page links this file after the table pattern's; see kit/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
@@ -1929,123 +1929,123 @@ body { line-height: var(--line-body, 1.5em); }
 }
 </style>
 <style>
-/* <table class="table">: the table recipe. A ruled sheet: a rule in the line colour under every cell, cells padded --margin above and below and
+/* <table class="table">: the table pattern. A ruled sheet: a rule in the line colour under every cell, cells padded --margin above and below and
    --text-edge at the sides, a figure column (data-figure) end-aligned in the mono face with tabular numerals, a caret on the sorted column's heading.
-   Source of this recipe's look. Contract: table.manifest.ts. A page links this file after the CSS of the components inside it; see kit/recipes/CLAUDE.md. */
+   Source of this pattern's look. Contract: table.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   table.table {
-    --_recipe-table-border-width: var(--recipe-table-border-width, var(--border, 1px));
-    --_recipe-table-border-color: var(--recipe-table-border-color, var(--color-line, gainsboro));
-    --_recipe-table-padding-block: var(--recipe-table-padding-block, var(--margin, 0.4375em));
-    --_recipe-table-line-height: var(--recipe-table-line-height, var(--line-body, 1.5em));
-    --_recipe-table-padding-inline: var(--recipe-table-padding-inline, var(--text-edge, 0.875em));
-    --_recipe-table-fg: var(--recipe-table-fg, var(--color-ink, black));
-    --_recipe-table-head-fg: var(--recipe-table-head-fg, var(--color-quiet, gray));
-    --_recipe-table-head-font-weight: var(--recipe-table-head-font-weight, 500);
-    --_recipe-table-sorted-fg: var(--recipe-table-sorted-fg, var(--color-ink, black));
-    --_recipe-table-caret-fg: var(--recipe-table-caret-fg, var(--color-accent, skyblue));
-    --_recipe-table-caret-gap: var(--recipe-table-caret-gap, var(--gutter, 0.4375em));
-    --_recipe-table-caption-fg: var(--recipe-table-caption-fg, var(--color-quiet, gray));
-    --_recipe-table-caption-gap: var(--recipe-table-caption-gap, var(--row-gap, 0.875em));
-    --_recipe-table-figure-font: var(--recipe-table-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_pattern-table-border-width: var(--pattern-table-border-width, var(--border, 1px));
+    --_pattern-table-border-color: var(--pattern-table-border-color, var(--color-line, gainsboro));
+    --_pattern-table-padding-block: var(--pattern-table-padding-block, var(--margin, 0.4375em));
+    --_pattern-table-line-height: var(--pattern-table-line-height, var(--line-body, 1.5em));
+    --_pattern-table-padding-inline: var(--pattern-table-padding-inline, var(--text-edge, 0.875em));
+    --_pattern-table-fg: var(--pattern-table-fg, var(--color-ink, black));
+    --_pattern-table-head-fg: var(--pattern-table-head-fg, var(--color-quiet, gray));
+    --_pattern-table-head-font-weight: var(--pattern-table-head-font-weight, 500);
+    --_pattern-table-sorted-fg: var(--pattern-table-sorted-fg, var(--color-ink, black));
+    --_pattern-table-caret-fg: var(--pattern-table-caret-fg, var(--color-accent, skyblue));
+    --_pattern-table-caret-gap: var(--pattern-table-caret-gap, var(--gutter, 0.4375em));
+    --_pattern-table-caption-fg: var(--pattern-table-caption-fg, var(--color-quiet, gray));
+    --_pattern-table-caption-gap: var(--pattern-table-caption-gap, var(--row-gap, 0.875em));
+    --_pattern-table-figure-font: var(--pattern-table-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
   }
-  table.table { width: 100%; border-collapse: collapse; border-spacing: 0; color: var(--_recipe-table-fg); }
-  table.table > caption { caption-side: top; text-align: start; padding: 0 0 var(--_recipe-table-caption-gap); color: var(--_recipe-table-caption-fg); }
-  table.table :is(th, td) { line-height: var(--_recipe-table-line-height); padding: var(--_recipe-table-padding-block) var(--_recipe-table-padding-inline); text-align: start; vertical-align: middle;
-    border: 0 solid var(--_recipe-table-border-color); border-bottom-width: var(--_recipe-table-border-width); }
-  table.table th { color: var(--_recipe-table-head-fg); font-weight: var(--_recipe-table-head-font-weight); }
+  table.table { width: 100%; border-collapse: collapse; border-spacing: 0; color: var(--_pattern-table-fg); }
+  table.table > caption { caption-side: top; text-align: start; padding: 0 0 var(--_pattern-table-caption-gap); color: var(--_pattern-table-caption-fg); }
+  table.table :is(th, td) { line-height: var(--_pattern-table-line-height); padding: var(--_pattern-table-padding-block) var(--_pattern-table-padding-inline); text-align: start; vertical-align: middle;
+    border: 0 solid var(--_pattern-table-border-color); border-bottom-width: var(--_pattern-table-border-width); }
+  table.table th { color: var(--_pattern-table-head-fg); font-weight: var(--_pattern-table-head-font-weight); }
   table.table :is(th, td)[data-figure] { text-align: end; }
-  table.table td[data-figure] { font-family: var(--_recipe-table-figure-font); font-variant-numeric: tabular-nums; }
+  table.table td[data-figure] { font-family: var(--_pattern-table-figure-font); font-variant-numeric: tabular-nums; }
   table.table th[aria-sort] { white-space: nowrap; }
-  table.table th:is([aria-sort="ascending"], [aria-sort="descending"]) { color: var(--_recipe-table-sorted-fg); }
-  table.table th:is([aria-sort="ascending"], [aria-sort="descending"])::after { margin-inline-start: var(--_recipe-table-caret-gap); color: var(--_recipe-table-caret-fg); }
+  table.table th:is([aria-sort="ascending"], [aria-sort="descending"]) { color: var(--_pattern-table-sorted-fg); }
+  table.table th:is([aria-sort="ascending"], [aria-sort="descending"])::after { margin-inline-start: var(--_pattern-table-caret-gap); color: var(--_pattern-table-caret-fg); }
   table.table th[aria-sort="ascending"]::after { content: "\25B2"; }
   table.table th[aria-sort="descending"]::after { content: "\25BC"; }
 }
 </style>
 <style>
-/* <table class="index">: the index recipe, a ruled list of what exists. Every row is one control tall (--control-height) wherever it holds text, a tag or a count: a cell is one body line between a margin above and a margin less a border below, its rule inside its box.
+/* <table class="index">: the index pattern, a ruled list of what exists. Every row is one control tall (--control-height) wherever it holds text, a tag or a count: a cell is one body line between a margin above and a margin less a border below, its rule inside its box.
    Cells are padded one text edge at each side and the first and last of a row sit flush, so the text lines up with the sheet's; the head is muted at label size over a rule of the edge colour; a column marked data-figure is end-aligned and its
    body cells are mono with tabular figures; a sorted heading (aria-sort) is ink with an arrow after it, in ink; a row that holds a link and is under the pointer is tinted; a row with none is not. A text cell wraps at word boundaries only, so a word longer than its column widens the table (put it in a box that scrolls: a sheet's body); a head cell and a figure cell never wrap; a column whose heading is marked data-prose is at least a sidebar wide. Parts: the caption, the head (thead) and the body (tbody).
-   The head cells set their own font size, so their fallbacks are over 14, the label at 16px (as badge.css). Source of this recipe's look. Contract: index.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md. */
+   The head cells set their own font size, so their fallbacks are over 14, the label at 16px (as badge.css). Source of this pattern's look. Contract: index.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   table.index {
-    --_recipe-index-border-width: var(--recipe-index-border-width, var(--border, 1px));
-    --_recipe-index-line-color: var(--recipe-index-line-color, var(--color-line, gainsboro));
-    --_recipe-index-head-line-color: var(--recipe-index-head-line-color, var(--color-edge, lightgray));
-    --_recipe-index-padding-block: var(--recipe-index-padding-block, var(--margin, 0.4375em));
-    --_recipe-index-padding-inline: var(--recipe-index-padding-inline, var(--text-edge, 0.875em));
-    --_recipe-index-edge-padding: var(--recipe-index-edge-padding, 0px);
-    --_recipe-index-line-height: var(--recipe-index-line-height, var(--line-body, 1.5em));
-    --_recipe-index-fg: var(--recipe-index-fg, var(--color-ink, black));
-    --_recipe-index-hover-bg: var(--recipe-index-hover-bg, var(--color-tint, paleturquoise));
-    --_recipe-index-figure-font: var(--recipe-index-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
-    --_recipe-index-head-fg: var(--recipe-index-head-fg, var(--color-quiet, gray));
-    --_recipe-index-text-fg: var(--recipe-index-text-fg, var(--color-muted, dimgray));
-    --_recipe-index-faint-fg: var(--recipe-index-faint-fg, var(--color-faint, darkgray));
-    --_recipe-index-head-font-size: var(--recipe-index-head-font-size, var(--text-label, 0.875em));
-    --_recipe-index-head-font-weight: var(--recipe-index-head-font-weight, 500);
-    --_recipe-index-head-padding-block: var(--recipe-index-head-padding-block, var(--margin, 0.5em));
-    --_recipe-index-head-padding-inline: var(--recipe-index-head-padding-inline, var(--text-edge, 1em));
-    --_recipe-index-head-line-height: var(--recipe-index-head-line-height, var(--line-body, calc(24em / 14)));
-    --_recipe-index-sorted-fg: var(--recipe-index-sorted-fg, var(--color-ink, black));
-    --_recipe-index-sort-mark-fg: var(--recipe-index-sort-mark-fg, var(--color-ink, black));
-    --_recipe-index-sort-mark-gap: var(--recipe-index-sort-mark-gap, var(--gutter, 0.5em));
-    --_recipe-index-caption-fg: var(--recipe-index-caption-fg, var(--color-quiet, gray));
-    --_recipe-index-caption-font-size: var(--recipe-index-caption-font-size, var(--text-label, 0.875em));
-    --_recipe-index-caption-gap: var(--recipe-index-caption-gap, var(--row-gap, 1em));
-    --_recipe-index-prose-min-width: var(--recipe-index-prose-min-width, var(--shell-sidebar-width, calc(272em / 14)));
-    --_recipe-index-columns: var(--recipe-index-columns, 10);
-    --_recipe-index-inset: var(--recipe-index-inset, var(--grid-inset, 0.4375em));
-    --_recipe-index-measure: var(--recipe-index-measure, var(--shell-measure, 44em));
-    --_recipe-index-min-width: var(--recipe-index-min-width, calc(2 * var(--shell-sidebar-width, calc(272em / 14))));
+    --_pattern-index-border-width: var(--pattern-index-border-width, var(--border, 1px));
+    --_pattern-index-line-color: var(--pattern-index-line-color, var(--color-line, gainsboro));
+    --_pattern-index-head-line-color: var(--pattern-index-head-line-color, var(--color-edge, lightgray));
+    --_pattern-index-padding-block: var(--pattern-index-padding-block, var(--margin, 0.4375em));
+    --_pattern-index-padding-inline: var(--pattern-index-padding-inline, var(--text-edge, 0.875em));
+    --_pattern-index-edge-padding: var(--pattern-index-edge-padding, 0px);
+    --_pattern-index-line-height: var(--pattern-index-line-height, var(--line-body, 1.5em));
+    --_pattern-index-fg: var(--pattern-index-fg, var(--color-ink, black));
+    --_pattern-index-hover-bg: var(--pattern-index-hover-bg, var(--color-tint, paleturquoise));
+    --_pattern-index-figure-font: var(--pattern-index-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_pattern-index-head-fg: var(--pattern-index-head-fg, var(--color-quiet, gray));
+    --_pattern-index-text-fg: var(--pattern-index-text-fg, var(--color-muted, dimgray));
+    --_pattern-index-faint-fg: var(--pattern-index-faint-fg, var(--color-faint, darkgray));
+    --_pattern-index-head-font-size: var(--pattern-index-head-font-size, var(--text-label, 0.875em));
+    --_pattern-index-head-font-weight: var(--pattern-index-head-font-weight, 500);
+    --_pattern-index-head-padding-block: var(--pattern-index-head-padding-block, var(--margin, 0.5em));
+    --_pattern-index-head-padding-inline: var(--pattern-index-head-padding-inline, var(--text-edge, 1em));
+    --_pattern-index-head-line-height: var(--pattern-index-head-line-height, var(--line-body, calc(24em / 14)));
+    --_pattern-index-sorted-fg: var(--pattern-index-sorted-fg, var(--color-ink, black));
+    --_pattern-index-sort-mark-fg: var(--pattern-index-sort-mark-fg, var(--color-ink, black));
+    --_pattern-index-sort-mark-gap: var(--pattern-index-sort-mark-gap, var(--gutter, 0.5em));
+    --_pattern-index-caption-fg: var(--pattern-index-caption-fg, var(--color-quiet, gray));
+    --_pattern-index-caption-font-size: var(--pattern-index-caption-font-size, var(--text-label, 0.875em));
+    --_pattern-index-caption-gap: var(--pattern-index-caption-gap, var(--row-gap, 1em));
+    --_pattern-index-prose-min-width: var(--pattern-index-prose-min-width, var(--shell-sidebar-width, calc(272em / 14)));
+    --_pattern-index-columns: var(--pattern-index-columns, 10);
+    --_pattern-index-inset: var(--pattern-index-inset, var(--grid-inset, 0.4375em));
+    --_pattern-index-measure: var(--pattern-index-measure, var(--shell-measure, 44em));
+    --_pattern-index-min-width: var(--pattern-index-min-width, calc(2 * var(--shell-sidebar-width, calc(272em / 14))));
   }
-  table.index { box-sizing: border-box; width: 100%; border-collapse: separate; border-spacing: 0; color: var(--_recipe-index-fg); }
-  table.index > caption { caption-side: top; text-align: start; padding: 0 0 var(--_recipe-index-caption-gap); color: var(--_recipe-index-caption-fg); font-size: var(--_recipe-index-caption-font-size); }
+  table.index { box-sizing: border-box; width: 100%; border-collapse: separate; border-spacing: 0; color: var(--_pattern-index-fg); }
+  table.index > caption { caption-side: top; text-align: start; padding: 0 0 var(--_pattern-index-caption-gap); color: var(--_pattern-index-caption-fg); font-size: var(--_pattern-index-caption-font-size); }
   table.index :is(th, td) { box-sizing: border-box; text-align: start; vertical-align: middle; overflow-wrap: normal;
-    padding-block: var(--_recipe-index-padding-block) calc(var(--_recipe-index-padding-block) - var(--_recipe-index-border-width)); padding-inline: var(--_recipe-index-padding-inline);
-    line-height: var(--_recipe-index-line-height); border: 0 solid var(--_recipe-index-line-color); border-bottom-width: var(--_recipe-index-border-width); }
-  table.index :is(th, td):first-child { padding-inline-start: var(--_recipe-index-edge-padding); }
-  table.index :is(th, td):last-child { padding-inline-end: var(--_recipe-index-edge-padding); }
-  table.index > thead > tr > th { padding-block: var(--_recipe-index-head-padding-block) calc(var(--_recipe-index-head-padding-block) - var(--_recipe-index-border-width)); padding-inline: var(--_recipe-index-head-padding-inline);
-    border-bottom-color: var(--_recipe-index-head-line-color); line-height: var(--_recipe-index-head-line-height);
-    color: var(--_recipe-index-head-fg); font-size: var(--_recipe-index-head-font-size); font-weight: var(--_recipe-index-head-font-weight); }
-  table.index > thead > tr > th:first-child { padding-inline-start: var(--_recipe-index-edge-padding); }
-  table.index > thead > tr > th:last-child { padding-inline-end: var(--_recipe-index-edge-padding); }
-  table.index > tbody > tr > th { color: var(--_recipe-index-fg); font-size: inherit; font-weight: inherit; }
+    padding-block: var(--_pattern-index-padding-block) calc(var(--_pattern-index-padding-block) - var(--_pattern-index-border-width)); padding-inline: var(--_pattern-index-padding-inline);
+    line-height: var(--_pattern-index-line-height); border: 0 solid var(--_pattern-index-line-color); border-bottom-width: var(--_pattern-index-border-width); }
+  table.index :is(th, td):first-child { padding-inline-start: var(--_pattern-index-edge-padding); }
+  table.index :is(th, td):last-child { padding-inline-end: var(--_pattern-index-edge-padding); }
+  table.index > thead > tr > th { padding-block: var(--_pattern-index-head-padding-block) calc(var(--_pattern-index-head-padding-block) - var(--_pattern-index-border-width)); padding-inline: var(--_pattern-index-head-padding-inline);
+    border-bottom-color: var(--_pattern-index-head-line-color); line-height: var(--_pattern-index-head-line-height);
+    color: var(--_pattern-index-head-fg); font-size: var(--_pattern-index-head-font-size); font-weight: var(--_pattern-index-head-font-weight); }
+  table.index > thead > tr > th:first-child { padding-inline-start: var(--_pattern-index-edge-padding); }
+  table.index > thead > tr > th:last-child { padding-inline-end: var(--_pattern-index-edge-padding); }
+  table.index > tbody > tr > th { color: var(--_pattern-index-fg); font-size: inherit; font-weight: inherit; }
   table.index :is(th, td)[data-figure] { text-align: end; }
-  table.index > tbody > tr > td[data-figure] { font-family: var(--_recipe-index-figure-font); font-variant-numeric: tabular-nums; }
+  table.index > tbody > tr > td[data-figure] { font-family: var(--_pattern-index-figure-font); font-variant-numeric: tabular-nums; }
   table.index > thead > tr > th, table.index :is(th, td)[data-figure] { white-space: nowrap; }
   /* A column of prose (its heading marked data-prose) is never narrower than a sidebar: in a narrow box the table scrolls rather than stacking one word a line. */
-  table.index > thead > tr > th[data-prose] { min-inline-size: var(--_recipe-index-prose-min-width); }
-  table.index > thead > tr > th:is([aria-sort="ascending"], [aria-sort="descending"]) { color: var(--_recipe-index-sorted-fg); }
-  table.index > thead > tr > th:is([aria-sort="ascending"], [aria-sort="descending"])::after { margin-inline-start: var(--_recipe-index-sort-mark-gap); color: var(--_recipe-index-sort-mark-fg); }
+  table.index > thead > tr > th[data-prose] { min-inline-size: var(--_pattern-index-prose-min-width); }
+  table.index > thead > tr > th:is([aria-sort="ascending"], [aria-sort="descending"]) { color: var(--_pattern-index-sorted-fg); }
+  table.index > thead > tr > th:is([aria-sort="ascending"], [aria-sort="descending"])::after { margin-inline-start: var(--_pattern-index-sort-mark-gap); color: var(--_pattern-index-sort-mark-fg); }
   table.index > thead > tr > th[aria-sort="ascending"]::after { content: "\2191" / ""; }
   table.index > thead > tr > th[aria-sort="descending"]::after { content: "\2193" / ""; }
-  table.index > tbody > tr:has(a[href]):hover > :is(th, td) { background-color: var(--_recipe-index-hover-bg); }
-  /* On the grid (data-grid): the table is exactly as wide as the columns it spans, and each heading says how many columns its column takes (data-span, of --recipe-index-columns), so a column is a pure share of the table (N/columns) and a whole number of grid columns.
+  table.index > tbody > tr:has(a[href]):hover > :is(th, td) { background-color: var(--_pattern-index-hover-bg); }
+  /* On the grid (data-grid): the table is exactly as wide as the columns it spans, and each heading says how many columns its column takes (data-span, of --pattern-index-columns), so a column is a pure share of the table (N/columns) and a whole number of grid columns.
      Every cell, the first and the last too, pads itself by --grid-inset on each inline side, so its text begins one inset inside a column line. Layout is fixed, and a table narrower than two sidebars scrolls inside its box.
      The rule under a cell is a background over the cell's whole width, so a row's rule is one unbroken line across the table, from the text of its first cell to the end of its last less one inset (flush with the text, as the sheet's rules are); a cell's own border is gone. A text span (data-part="text") keeps to one measure. */
-  table.index[data-grid] { table-layout: fixed; inline-size: 100%; min-inline-size: var(--_recipe-index-min-width); }
-  table.index[data-grid] :is(th, td), table.index[data-grid] :is(th, td):is(:first-child, :last-child) { padding-inline: var(--_recipe-index-inset); border-bottom-width: 0; overflow-wrap: anywhere; vertical-align: top;
-    padding-block-end: var(--_recipe-index-padding-block); background: linear-gradient(var(--_recipe-index-line-color), var(--_recipe-index-line-color)) no-repeat 0 100% / 100% var(--_recipe-index-border-width); }
-  table.index[data-grid] :is(th, td):first-child { background-position: 100% 100%; background-size: calc(100% - var(--_recipe-index-inset)) var(--_recipe-index-border-width); }
-  table.index[data-grid] :is(th, td):last-child { background-position: 0 100%; background-size: calc(100% - var(--_recipe-index-inset)) var(--_recipe-index-border-width); }
-  table.index[data-grid] :is(th, td):only-child { background-position: var(--_recipe-index-inset) 100%; background-size: calc(100% - 2 * var(--_recipe-index-inset)) var(--_recipe-index-border-width); }
-  table.index[data-grid] > thead > tr > th, table.index[data-grid] > thead > tr > th:is(:first-child, :last-child) { padding-block-end: var(--_recipe-index-head-padding-block); background-image: linear-gradient(var(--_recipe-index-head-line-color), var(--_recipe-index-head-line-color)); }
-  table.index[data-grid] > thead > tr > th[data-span="1"] { inline-size: calc(1 * 100% / var(--_recipe-index-columns)); }
-  table.index[data-grid] > thead > tr > th[data-span="2"] { inline-size: calc(2 * 100% / var(--_recipe-index-columns)); }
-  table.index[data-grid] > thead > tr > th[data-span="3"] { inline-size: calc(3 * 100% / var(--_recipe-index-columns)); }
-  table.index[data-grid] > thead > tr > th[data-span="4"] { inline-size: calc(4 * 100% / var(--_recipe-index-columns)); }
-  table.index[data-grid] > thead > tr > th[data-span="5"] { inline-size: calc(5 * 100% / var(--_recipe-index-columns)); }
-  table.index[data-grid] > thead > tr > th[data-span="6"] { inline-size: calc(6 * 100% / var(--_recipe-index-columns)); }
-  table.index[data-grid] > thead > tr > th[data-span="7"] { inline-size: calc(7 * 100% / var(--_recipe-index-columns)); }
-  table.index[data-grid] > thead > tr > th[data-span="8"] { inline-size: calc(8 * 100% / var(--_recipe-index-columns)); }
-  table.index[data-grid] > thead > tr > th[data-span="9"] { inline-size: calc(9 * 100% / var(--_recipe-index-columns)); }
+  table.index[data-grid] { table-layout: fixed; inline-size: 100%; min-inline-size: var(--_pattern-index-min-width); }
+  table.index[data-grid] :is(th, td), table.index[data-grid] :is(th, td):is(:first-child, :last-child) { padding-inline: var(--_pattern-index-inset); border-bottom-width: 0; overflow-wrap: anywhere; vertical-align: top;
+    padding-block-end: var(--_pattern-index-padding-block); background: linear-gradient(var(--_pattern-index-line-color), var(--_pattern-index-line-color)) no-repeat 0 100% / 100% var(--_pattern-index-border-width); }
+  table.index[data-grid] :is(th, td):first-child { background-position: 100% 100%; background-size: calc(100% - var(--_pattern-index-inset)) var(--_pattern-index-border-width); }
+  table.index[data-grid] :is(th, td):last-child { background-position: 0 100%; background-size: calc(100% - var(--_pattern-index-inset)) var(--_pattern-index-border-width); }
+  table.index[data-grid] :is(th, td):only-child { background-position: var(--_pattern-index-inset) 100%; background-size: calc(100% - 2 * var(--_pattern-index-inset)) var(--_pattern-index-border-width); }
+  table.index[data-grid] > thead > tr > th, table.index[data-grid] > thead > tr > th:is(:first-child, :last-child) { padding-block-end: var(--_pattern-index-head-padding-block); background-image: linear-gradient(var(--_pattern-index-head-line-color), var(--_pattern-index-head-line-color)); }
+  table.index[data-grid] > thead > tr > th[data-span="1"] { inline-size: calc(1 * 100% / var(--_pattern-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="2"] { inline-size: calc(2 * 100% / var(--_pattern-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="3"] { inline-size: calc(3 * 100% / var(--_pattern-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="4"] { inline-size: calc(4 * 100% / var(--_pattern-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="5"] { inline-size: calc(5 * 100% / var(--_pattern-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="6"] { inline-size: calc(6 * 100% / var(--_pattern-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="7"] { inline-size: calc(7 * 100% / var(--_pattern-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="8"] { inline-size: calc(8 * 100% / var(--_pattern-index-columns)); }
+  table.index[data-grid] > thead > tr > th[data-span="9"] { inline-size: calc(9 * 100% / var(--_pattern-index-columns)); }
   table.index[data-grid] > thead > tr > th[data-span="10"] { inline-size: 100%; }
   table.index[data-grid] > thead > tr > th[data-prose] { min-inline-size: 0; }
   table.index[data-grid] :is(th, td)[data-figure] { white-space: normal; }
@@ -2053,106 +2053,106 @@ body { line-height: var(--line-body, 1.5em); }
   table.index[data-grid] td[data-tokens] { overflow-wrap: normal; }
   table.index td[data-tokens] > code { display: block; overflow-x: auto; }
   table.index td[data-tokens] > code > [data-token] { display: inline-block; vertical-align: top; white-space: nowrap; }
-  table.index > tbody > tr > td > [data-part="text"] { display: block; max-inline-size: var(--_recipe-index-measure); color: var(--_recipe-index-text-fg); }
+  table.index > tbody > tr > td > [data-part="text"] { display: block; max-inline-size: var(--_pattern-index-measure); color: var(--_pattern-index-text-fg); }
   /* Rule levels: between rows the line colour, under the head the edge colour, under the last row none (the next part's rule closes the table). Text roles: a cell's prose is muted, an empty cell (data-empty) and a sheet number (data-sheet) faint. */
   table.index > tbody:last-of-type > tr:last-child > :is(th, td) { border-bottom-color: transparent; }
   table.index[data-grid] > tbody:last-of-type > tr:last-child > :is(th, td) { background-image: none; }
-  table.index > tbody > tr > td:is([data-empty], [data-sheet]) { color: var(--_recipe-index-faint-fg); }
+  table.index > tbody > tr > td:is([data-empty], [data-sheet]) { color: var(--_pattern-index-faint-fg); }
   /* A group heading (th[scope=rowgroup], first in a tbody): the head's weight in ink, with its count faint. */
-  table.index > tbody > tr > th[scope="rowgroup"] { font-weight: var(--_recipe-index-head-font-weight); }
-  table.index > tbody > tr > th[scope="rowgroup"] [data-count] { color: var(--_recipe-index-faint-fg); font-weight: inherit; }
+  table.index > tbody > tr > th[scope="rowgroup"] { font-weight: var(--_pattern-index-head-font-weight); }
+  table.index > tbody > tr > th[scope="rowgroup"] [data-count] { color: var(--_pattern-index-faint-fg); font-weight: inherit; }
 }
 </style>
 <style>
-/* <dialog class="drawer">: the drawer recipe. A dialog on the inline-end edge of the viewport, the full height of it, as wide as its content (its width is not chosen; it stops --page-margin short of the other edge).
+/* <dialog class="drawer">: the drawer pattern. A dialog on the inline-end edge of the viewport, the full height of it, as wide as its content (its width is not chosen; it stops --page-margin short of the other edge).
    Padded --dialog-padding from each outer edge (the start border included), its children --surface-padding apart, square, with a border on its inline-start edge only. Opened by openDialog (kit/core/dialog.js), as a dialog is.
-   Source of this recipe's look. Contract: drawer.manifest.ts. A page links this file after the CSS of the components inside it; see kit/recipes/CLAUDE.md. */
+   Source of this pattern's look. Contract: drawer.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   dialog.drawer {
-    --_recipe-drawer-padding: var(--recipe-drawer-padding, var(--dialog-padding, 2.375em));
-    --_recipe-drawer-padding-start: var(--recipe-drawer-padding-start, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
-    --_recipe-drawer-gap: var(--recipe-drawer-gap, var(--surface-padding, 1.5em));
-    --_recipe-drawer-border-width: var(--recipe-drawer-border-width, var(--border, 1px));
-    --_recipe-drawer-border-color: var(--recipe-drawer-border-color, var(--color-edge, lightgray));
-    --_recipe-drawer-bg: var(--recipe-drawer-bg, var(--color-bench, white));
-    --_recipe-drawer-fg: var(--recipe-drawer-fg, var(--color-ink, black));
-    --_recipe-drawer-heading-font-size: var(--recipe-drawer-heading-font-size, var(--text-title, 1.125em));
-    --_recipe-drawer-heading-line-height: var(--recipe-drawer-heading-line-height, var(--line-title, calc(26em / 18)));
-    --_recipe-drawer-heading-font-weight: var(--recipe-drawer-heading-font-weight, 600);
-    --_recipe-drawer-description-fg: var(--recipe-drawer-description-fg, var(--color-muted, dimgray));
-    --_recipe-drawer-actions-gap: var(--recipe-drawer-actions-gap, var(--row-gap, 0.875em));
-    --_recipe-drawer-inset: var(--recipe-drawer-inset, var(--page-margin, 2.375em));
+    --_pattern-drawer-padding: var(--pattern-drawer-padding, var(--dialog-padding, 2.375em));
+    --_pattern-drawer-padding-start: var(--pattern-drawer-padding-start, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
+    --_pattern-drawer-gap: var(--pattern-drawer-gap, var(--surface-padding, 1.5em));
+    --_pattern-drawer-border-width: var(--pattern-drawer-border-width, var(--border, 1px));
+    --_pattern-drawer-border-color: var(--pattern-drawer-border-color, var(--color-edge, lightgray));
+    --_pattern-drawer-bg: var(--pattern-drawer-bg, var(--color-bench, white));
+    --_pattern-drawer-fg: var(--pattern-drawer-fg, var(--color-ink, black));
+    --_pattern-drawer-heading-font-size: var(--pattern-drawer-heading-font-size, var(--text-title, 1.125em));
+    --_pattern-drawer-heading-line-height: var(--pattern-drawer-heading-line-height, var(--line-title, calc(26em / 18)));
+    --_pattern-drawer-heading-font-weight: var(--pattern-drawer-heading-font-weight, 600);
+    --_pattern-drawer-description-fg: var(--pattern-drawer-description-fg, var(--color-muted, dimgray));
+    --_pattern-drawer-actions-gap: var(--pattern-drawer-actions-gap, var(--row-gap, 0.875em));
+    --_pattern-drawer-inset: var(--pattern-drawer-inset, var(--page-margin, 2.375em));
   }
   dialog.drawer { box-sizing: border-box; position: fixed; inset-block: 0; inset-inline: auto 0; width: max-content; height: auto; min-width: 0; margin: 0; overflow: auto;
-    max-width: calc(100% - var(--_recipe-drawer-inset)); max-height: none; padding: var(--_recipe-drawer-padding); padding-inline-start: var(--_recipe-drawer-padding-start);
-    border: 0; border-inline-start: var(--_recipe-drawer-border-width) solid var(--_recipe-drawer-border-color); border-radius: 0;
-    background: var(--_recipe-drawer-bg); color: var(--_recipe-drawer-fg); }
+    max-width: calc(100% - var(--_pattern-drawer-inset)); max-height: none; padding: var(--_pattern-drawer-padding); padding-inline-start: var(--_pattern-drawer-padding-start);
+    border: 0; border-inline-start: var(--_pattern-drawer-border-width) solid var(--_pattern-drawer-border-color); border-radius: 0;
+    background: var(--_pattern-drawer-bg); color: var(--_pattern-drawer-fg); }
   dialog.drawer[open] { display: flex; flex-direction: column; }
   dialog.drawer[hidden], dialog.drawer > [hidden] { display: none !important; }
   dialog.drawer > * { margin-block: 0; }
-  dialog.drawer > [data-part="heading"] { display: block; margin: 0; font-size: var(--_recipe-drawer-heading-font-size); line-height: var(--_recipe-drawer-heading-line-height); font-weight: var(--_recipe-drawer-heading-font-weight); }
-  dialog.drawer > [data-part="description"] { margin: 0; color: var(--_recipe-drawer-description-fg); }
-  dialog.drawer > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: var(--_recipe-drawer-actions-gap); }
+  dialog.drawer > [data-part="heading"] { display: block; margin: 0; font-size: var(--_pattern-drawer-heading-font-size); line-height: var(--_pattern-drawer-heading-line-height); font-weight: var(--_pattern-drawer-heading-font-weight); }
+  dialog.drawer > [data-part="description"] { margin: 0; color: var(--_pattern-drawer-description-fg); }
+  dialog.drawer > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: var(--_pattern-drawer-actions-gap); }
   /* The children are one gap apart by a margin on each drawn child after a drawn one, not a flex gap, so the description takes none: it sits right under the heading. Important, as a gap was immune: a margin a part or a page's unlayered rule sets (`.ty { margin: 0 }`, `p { margin: 0 }`) does not undo it; restyle it by the gap property. A popover or a dialog inside is placed by itself: it takes no margin and counts as no child. */
-  dialog.drawer > :not([hidden], [popover], dialog) ~ :not([popover], dialog) { margin-top: var(--_recipe-drawer-gap) !important; }
+  dialog.drawer > :not([hidden], [popover], dialog) ~ :not([popover], dialog) { margin-top: var(--_pattern-drawer-gap) !important; }
   dialog.drawer > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: 0 !important; }
 }
 </style>
 <style>
-/* <section class="toasts">: the toast recipe. One region per page, fixed --page-margin from the block-end, inline-end corner of the viewport,
+/* <section class="toasts">: the toast pattern. One region per page, fixed --page-margin from the block-end, inline-end corner of the viewport,
    holding a column of toasts, newest last: each a row of its content, an optional action and a dismiss button, on the paper ground with
    an edge line, the surface radius, and no shadow. Neutral, or with data-tone="bad" a bad-coloured edge. Status colours beyond the 11 roles
    are the user's to choose and are not built. toast() (kit/core/toast.js) fills it, makes it a manual popover and shows it while it holds
    a toast; without a popover attribute it is drawn the same, in the same corner (a specimen, the headless line).
-   Source of this recipe's look. Contract: toast.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md. */
+   Source of this pattern's look. Contract: toast.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   section.toasts {
-    --_recipe-toast-offset: var(--recipe-toast-offset, var(--page-margin, 2.375em));
-    --_recipe-toast-gap: var(--recipe-toast-gap, var(--gutter, 0.4375em));
-    --_recipe-toast-max-width: var(--recipe-toast-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
-    --_recipe-toast-region-bg: var(--recipe-toast-region-bg, transparent);
-    --_recipe-toast-padding: var(--recipe-toast-padding, calc(var(--margin, 0.4375em) - var(--border, 1px)));
-    --_recipe-toast-content-padding: var(--recipe-toast-content-padding, var(--margin, 0.4375em));
-    --_recipe-toast-border-width: var(--recipe-toast-border-width, var(--border, 1px));
-    --_recipe-toast-border-color: var(--recipe-toast-border-color, var(--color-edge, lightgray));
-    --_recipe-toast-radius: var(--recipe-toast-radius, var(--surface-radius, 1.0625em));
-    --_recipe-toast-bg: var(--recipe-toast-bg, var(--color-paper, whitesmoke));
-    --_recipe-toast-fg: var(--recipe-toast-fg, var(--color-ink, black));
-    --_recipe-toast-bad-border-color: var(--recipe-toast-bad-border-color, var(--color-bad, crimson));
-    --_recipe-toast-button-height: var(--recipe-toast-button-height, var(--control-height, 2.375em));
-    --_recipe-toast-button-padding: var(--recipe-toast-button-padding, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
-    --_recipe-toast-button-radius: var(--recipe-toast-button-radius, var(--control-radius, 0.625em));
-    --_recipe-toast-button-border-color: var(--recipe-toast-button-border-color, var(--color-edge, lightgray));
-    --_recipe-toast-button-bg: var(--recipe-toast-button-bg, transparent);
-    --_recipe-toast-button-hover-bg: var(--recipe-toast-button-hover-bg, var(--color-track, gainsboro));
-    --_recipe-toast-focus-ring: var(--recipe-toast-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_recipe-toast-focus-offset: var(--recipe-toast-focus-offset, 2px);
+    --_pattern-toast-offset: var(--pattern-toast-offset, var(--page-margin, 2.375em));
+    --_pattern-toast-gap: var(--pattern-toast-gap, var(--gutter, 0.4375em));
+    --_pattern-toast-max-width: var(--pattern-toast-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
+    --_pattern-toast-region-bg: var(--pattern-toast-region-bg, transparent);
+    --_pattern-toast-padding: var(--pattern-toast-padding, calc(var(--margin, 0.4375em) - var(--border, 1px)));
+    --_pattern-toast-content-padding: var(--pattern-toast-content-padding, var(--margin, 0.4375em));
+    --_pattern-toast-border-width: var(--pattern-toast-border-width, var(--border, 1px));
+    --_pattern-toast-border-color: var(--pattern-toast-border-color, var(--color-edge, lightgray));
+    --_pattern-toast-radius: var(--pattern-toast-radius, var(--surface-radius, 1.0625em));
+    --_pattern-toast-bg: var(--pattern-toast-bg, var(--color-paper, whitesmoke));
+    --_pattern-toast-fg: var(--pattern-toast-fg, var(--color-ink, black));
+    --_pattern-toast-bad-border-color: var(--pattern-toast-bad-border-color, var(--color-bad, crimson));
+    --_pattern-toast-button-height: var(--pattern-toast-button-height, var(--control-height, 2.375em));
+    --_pattern-toast-button-padding: var(--pattern-toast-button-padding, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
+    --_pattern-toast-button-radius: var(--pattern-toast-button-radius, var(--control-radius, 0.625em));
+    --_pattern-toast-button-border-color: var(--pattern-toast-button-border-color, var(--color-edge, lightgray));
+    --_pattern-toast-button-bg: var(--pattern-toast-button-bg, transparent);
+    --_pattern-toast-button-hover-bg: var(--pattern-toast-button-hover-bg, var(--color-track, gainsboro));
+    --_pattern-toast-focus-ring: var(--pattern-toast-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_pattern-toast-focus-offset: var(--pattern-toast-focus-offset, 2px);
   }
   /* The region: in the corner, a popover or not. No inset or margin is auto, and the popover's own ground, border and padding are taken off. */
-  section.toasts { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-end; gap: var(--_recipe-toast-gap);
-    position: fixed; inset: auto; inset-block-end: var(--_recipe-toast-offset); inset-inline-end: var(--_recipe-toast-offset); margin: 0;
-    width: max-content; height: max-content; max-width: var(--_recipe-toast-max-width); padding: 0; border: 0; background: var(--_recipe-toast-region-bg); color: inherit; overflow: visible; }
+  section.toasts { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-end; gap: var(--_pattern-toast-gap);
+    position: fixed; inset: auto; inset-block-end: var(--_pattern-toast-offset); inset-inline-end: var(--_pattern-toast-offset); margin: 0;
+    width: max-content; height: max-content; max-width: var(--_pattern-toast-max-width); padding: 0; border: 0; background: var(--_pattern-toast-region-bg); color: inherit; overflow: visible; }
   section.toasts[popover]:not(:popover-open) { display: none !important; }
-  section.toasts > [data-part="toast"] { box-sizing: border-box; display: flex; align-items: center; gap: var(--_recipe-toast-gap); max-width: 100%;
-    padding: var(--_recipe-toast-padding); border: var(--_recipe-toast-border-width) solid var(--_recipe-toast-border-color);
-    border-radius: var(--_recipe-toast-radius); background: var(--_recipe-toast-bg); color: var(--_recipe-toast-fg); }
-  section.toasts > [data-part="toast"][data-tone="bad"] { border-color: var(--_recipe-toast-bad-border-color); }
-  section.toasts > [data-part="toast"] > [data-part="content"] { flex: 1; min-width: 0; padding-inline: var(--_recipe-toast-content-padding); }
+  section.toasts > [data-part="toast"] { box-sizing: border-box; display: flex; align-items: center; gap: var(--_pattern-toast-gap); max-width: 100%;
+    padding: var(--_pattern-toast-padding); border: var(--_pattern-toast-border-width) solid var(--_pattern-toast-border-color);
+    border-radius: var(--_pattern-toast-radius); background: var(--_pattern-toast-bg); color: var(--_pattern-toast-fg); }
+  section.toasts > [data-part="toast"][data-tone="bad"] { border-color: var(--_pattern-toast-bad-border-color); }
+  section.toasts > [data-part="toast"] > [data-part="content"] { flex: 1; min-width: 0; padding-inline: var(--_pattern-toast-content-padding); }
   section.toasts > [data-part="toast"] > button { box-sizing: border-box; display: inline-flex; flex: none; align-items: center; justify-content: center;
-    height: var(--_recipe-toast-button-height); margin: 0; padding: 0 var(--_recipe-toast-button-padding);
-    border: var(--_recipe-toast-border-width) solid var(--_recipe-toast-button-border-color); border-radius: var(--_recipe-toast-button-radius);
-    background: var(--_recipe-toast-button-bg); color: inherit; font: inherit; cursor: pointer; }
-  section.toasts > [data-part="toast"] > button:hover { background: var(--_recipe-toast-button-hover-bg); }
-  section.toasts > [data-part="toast"] > button:focus-visible { outline: var(--_recipe-toast-focus-ring); outline-offset: var(--_recipe-toast-focus-offset); }
+    height: var(--_pattern-toast-button-height); margin: 0; padding: 0 var(--_pattern-toast-button-padding);
+    border: var(--_pattern-toast-border-width) solid var(--_pattern-toast-button-border-color); border-radius: var(--_pattern-toast-button-radius);
+    background: var(--_pattern-toast-button-bg); color: inherit; font: inherit; cursor: pointer; }
+  section.toasts > [data-part="toast"] > button:hover { background: var(--_pattern-toast-button-hover-bg); }
+  section.toasts > [data-part="toast"] > button:focus-visible { outline: var(--_pattern-toast-focus-ring); outline-offset: var(--_pattern-toast-focus-offset); }
   section.toasts[hidden], section.toasts > [data-part][hidden], section.toasts > [data-part] > [data-part][hidden] { display: none !important; }
 }
 </style>
 <style>
-/* <block-command>: a command palette. Its dialog is the dialog recipe, one measure wide, holding a ui-combobox whose list is the commands.
+/* <block-command>: a command palette. Its dialog is the dialog pattern, one measure wide, holding a ui-combobox whose list is the commands.
    The block draws a group's aria-label as its heading and hides a group with no command shown (data-empty, written by the block).
    The heading is a ::before at the label size, so its em fallbacks are written over 14px (the label at 16px): calc(7em / 14) is one margin.
    The dialog hangs one --page-margin from the top, not centred, and the list is capped by the room under the box (100% of the area the combobox
@@ -2302,7 +2302,7 @@ body { line-height: var(--line-body, 1.5em); }
         </div>
         <span class="ty t-label"><a href="#form">In the form</a></span>
       </ui-card>
-      <ui-card heading="Dialog recipe">
+      <ui-card heading="Dialog pattern">
         <p data-part="description">A native <code>&lt;dialog class="dialog"&gt;</code> with the card's dialog look. <code>await openDialog(el)</code> opens it and resolves to the button pressed, or an empty string on Escape; focus goes back.</p>
         <span class="ty t-label how">22 Nov 2026 · 0.30.0</span>
         <div class="bar">
@@ -2522,7 +2522,7 @@ body { line-height: var(--line-body, 1.5em); }
 
   <section id="overlays">
     <h2 class="ty t-subheading">Overlays</h2>
-    <p>Things that open over the page and close again: a popover with controls in it, a tooltip on an icon button, a hover card on a link, a toast with an action, and a drawer on the native dialog. The dialog recipe is in "Recent builds" above.</p>
+    <p>Things that open over the page and close again: a popover with controls in it, a tooltip on an icon button, a hover card on a link, a toast with an action, and a drawer on the native dialog. The dialog pattern is in "Recent builds" above.</p>
     <div class="three">
       <ui-card heading="Popover">
         <p data-part="description">Opens beside its button and works in place. Escape or a press outside closes it.</p>
@@ -2669,7 +2669,7 @@ body { line-height: var(--line-body, 1.5em); }
 
   <section id="structures">
     <h2 class="ty t-subheading">Structures</h2>
-    <p>A grid and a treegrid sit on the page's own native table, drawn by the table and index recipes. One tab stop; the arrows move cell by cell; Enter goes into the control a cell holds, Escape back out. In the treegrid Right opens a row and Left closes it.</p>
+    <p>A grid and a treegrid sit on the page's own native table, drawn by the table and index patterns. One tab stop; the arrows move cell by cell; Enter goes into the control a cell holds, Escape back out. In the treegrid Right opens a row and Left closes it.</p>
     <div class="two">
       <ui-grid aria-label="Builds">
         <table class="table"><caption>Recent builds</caption><thead><tr><th scope="col">Build</th><th scope="col">Branch</th><th scope="col" data-figure>Time</th></tr></thead>

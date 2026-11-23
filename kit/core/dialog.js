@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * dialog.js: openDialog, the script of the dialog recipe (kit/recipes/dialog). It imports nothing.
+ * dialog.js: openDialog, the script of the dialog pattern (kit/patterns/dialog). It imports nothing.
  *
  *   const answer = await openDialog(document.querySelector('dialog.dialog'));            // modal
  *   const answer = await openDialog(el, { modal: false });                               // show(), not showModal()

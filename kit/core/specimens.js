@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * specimens.js: fitSpecimens, the script of the specimens recipe (kit/recipes/specimens).
+ * specimens.js: fitSpecimens, the script of the specimens pattern (kit/patterns/specimens).
  *
  *   const stop = fitSpecimens(document.querySelector('main'));   // every div.specimens in it, now and as they change
  *   stop();

@@ -1,8 +1,8 @@
 /* <block-index>: an index table whose rows are one Tab stop, filtered by an optional search, each row showing a live preview beside it.
-   It lays out its regions in a column: the search, one row gap, the table; the preview is a popover in the top layer (the preview recipe).
+   It lays out its regions in a column: the search, one row gap, the table; the preview is a popover in the top layer (the preview pattern).
    The focused row has the focus ring inside its box (a negative offset), so a part that scrolls sideways around the table does not cut it.
    The preview button is for a pointer that cannot hover: where one can and the preview has room beside its row (state field), it is not drawn. No shadow anywhere. Contract: index.manifest.ts.
-   The field is the page's: where it keeps whole columns free at the end of the table (site/site.css), a preview opens in them, beside its row (the preview recipe, anchored to the row).
+   The field is the page's: where it keeps whole columns free at the end of the table (site/site.css), a preview opens in them, beside its row (the preview pattern, anchored to the row).
    Where there is none the preview opens in flow, in a row under its row (tr[data-part=preview-row]), and pushes the rows below it down. */
 
 @layer kit {
@@ -16,7 +16,7 @@
   block-index { display: flex; flex-direction: column; gap: var(--_block-index-gap); min-width: 0; box-shadow: none; }
   /* Only the root sets display: its parts and rows are hidden by the browser's own [hidden] rule. */
   block-index[hidden] { display: none !important; }
-  /* No room beside the row: the preview is a row of its own under its row, in flow (the block moves it there, JS), so it pushes the rows below it down and hides none of them from a keyboard moving down the list. It starts on the table's first column line, the recipe pads its content by the inset. */
+  /* No room beside the row: the preview is a row of its own under its row, in flow (the block moves it there, JS), so it pushes the rows below it down and hides none of them from a keyboard moving down the list. It starts on the table's first column line, the pattern pads its content by the inset. */
   block-index > table.index > tbody > tr[data-part="preview-row"] > td { padding: 0 0 var(--_block-index-flow-gap); background: none; max-inline-size: 0; }  /* max 0: the cell takes the width the other rows' columns give it, and the preview's own width never widens the table */
   block-index > table.index > tbody > tr[data-part="preview-row"] > td > .preview { margin-block-start: 0; max-width: 100%; }
   block-index > [data-part="search"] { align-self: stretch; }

@@ -13,9 +13,9 @@ export default defineComponent({
   use: "A preview a person gets by pointing: who a name is, where a link goes, the details of a row. Never the only way to reach what it holds: put that on the page the trigger leads to, since a touch screen has no hover.",
   status: "experimental",
   props: [
-    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The card is anchored to it, and the trigger's aria-details names it.", role: "id" },
-    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange.", role: "state" },
-    { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", role: "config",
+    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The card is anchored to it, and the trigger's aria-details names it.", purpose: "id" },
+    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange.", purpose: "state" },
+    { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", purpose: "config",
       valueNotes: {
         below: "Under the trigger, its start edge at the trigger's: the usual place, for a name or a link in running text.",
         above: "Over the trigger: for a trigger near the bottom of the page.",
@@ -60,7 +60,7 @@ export default defineComponent({
       "Escape closes it and focus returns to the trigger",
       "Tab out of it closes it",
     ],
-    pattern: null,
+    apgPattern: null,
     tabStops: 1,
     // Each row wraps the trigger and the card in a div: the gate's root is the mount's first element, which must be or hold ui-hover-card.
     keymap: [

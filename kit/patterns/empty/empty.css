@@ -1,0 +1,34 @@
+/* <div class="empty">: the empty pattern. A dashed box, centred: an optional media part, a heading, a description right under it, and actions in a row. Shown where a list or a page has nothing yet.
+   Source of this pattern's look. Contract: empty.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  div.empty {
+    --_pattern-empty-padding: var(--pattern-empty-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
+    --_pattern-empty-gap: var(--pattern-empty-gap, var(--surface-padding, 1.5em));
+    --_pattern-empty-heading-gap: var(--pattern-empty-heading-gap, var(--surface-padding, calc(24em / 18)));
+    --_pattern-empty-radius: var(--pattern-empty-radius, var(--surface-radius, 1.0625em));
+    --_pattern-empty-border-width: var(--pattern-empty-border-width, var(--border, 1px));
+    --_pattern-empty-border-color: var(--pattern-empty-border-color, var(--color-line, gainsboro));
+    --_pattern-empty-bg: var(--pattern-empty-bg, var(--color-bench, white));
+    --_pattern-empty-fg: var(--pattern-empty-fg, var(--color-ink, black));
+    --_pattern-empty-heading-font-size: var(--pattern-empty-heading-font-size, var(--text-title, 1.125em));
+    --_pattern-empty-heading-line-height: var(--pattern-empty-heading-line-height, var(--line-title, calc(26em / 18)));
+    --_pattern-empty-heading-font-weight: var(--pattern-empty-heading-font-weight, 600);
+    --_pattern-empty-description-fg: var(--pattern-empty-description-fg, var(--color-muted, dimgray));
+    --_pattern-empty-actions-gap: var(--pattern-empty-actions-gap, var(--row-gap, 0.875em));
+  }
+  div.empty { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center;
+    padding: var(--_pattern-empty-padding); border: var(--_pattern-empty-border-width) dashed var(--_pattern-empty-border-color);
+    border-radius: var(--_pattern-empty-radius); background: var(--_pattern-empty-bg); color: var(--_pattern-empty-fg); }
+  div.empty[hidden] { display: none !important; }
+  div.empty > * { margin-block: 0; }
+  div.empty > [data-part="heading"] { display: block; margin: 0; font-size: var(--_pattern-empty-heading-font-size); line-height: var(--_pattern-empty-heading-line-height); font-weight: var(--_pattern-empty-heading-font-weight); }
+  div.empty > [data-part="description"] { margin: 0; color: var(--_pattern-empty-description-fg); }
+  div.empty > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; margin: 0; gap: var(--_pattern-empty-actions-gap); }
+  /* The children are one gap apart by a margin on each drawn child after a drawn one, not a flex gap, so the description takes none: it sits right under the heading. Important, as a gap was immune: a margin a part or a page's unlayered rule sets (`.ty { margin: 0 }`, `p { margin: 0 }`) does not undo it; restyle it by the gap property. A popover or a dialog inside is placed by itself: it takes no margin and counts as no child. */
+  div.empty > :not([hidden], [popover], dialog) ~ :not([popover], dialog) { margin-top: var(--_pattern-empty-gap) !important; }
+  /* The heading sets its own text size, so its gap is a property of its own whose fallback is written over that size: the media's gap above the heading is the same length. */
+  div.empty > :not([hidden], [popover], dialog) ~ [data-part="heading"] { margin-top: var(--_pattern-empty-heading-gap) !important; }
+  div.empty > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: 0 !important; }
+}

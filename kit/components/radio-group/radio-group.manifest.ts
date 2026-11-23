@@ -16,11 +16,11 @@ export default defineComponent({
   ],
   status: "stable",
   props: [
-    { name: "name", type: "string", default: "", note: "The key the value is submitted under.", role: "id" },
-    { name: "value", type: "string", default: "", note: "The value. A string, as in a native control.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
-    { name: "required", type: "boolean", default: false, role: "state" },
-    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The size of every radio in it that has no size of its own, by a rule in radio.css on this attribute; a radio's own size wins. The group's own layout does not change.", role: "config", valueNotes: {
+    { name: "name", type: "string", default: "", note: "The key the value is submitted under.", purpose: "id" },
+    { name: "value", type: "string", default: "", note: "The value. A string, as in a native control.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", purpose: "state" },
+    { name: "required", type: "boolean", default: false, purpose: "state" },
+    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The size of every radio in it that has no size of its own, by a rule in radio.css on this attribute; a radio's own size wins. The group's own layout does not change.", purpose: "config", valueNotes: {
       sm: "A dense place, or a group beside label-sized text: every mark F.",
       md: "A long or dense list of options, where a lighter mark reads better: every mark between F and S.",
       lg: "The default: every mark fills its slot, S.",
@@ -50,7 +50,7 @@ export default defineComponent({
     { name: "--radio-group-gap", default: "var(--field-gap, 0.4375em)", note: "The space between the radios." },
   ],
   a11y: { role: "radiogroup (on the element)", name: "aria-label on the element, or a ui-field around it.", keys: ["Arrow keys move and select"],
-    pattern: { name: "Radio Group", url: "https://www.w3.org/WAI/ARIA/apg/patterns/radio/" },
+    apgPattern: { name: "Radio Group", url: "https://www.w3.org/WAI/ARIA/apg/patterns/radio/" },
     tabStops: 1,
     keymap: [
       { says: "Arrow keys move and select", "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"corp\">Enterprise</ui-radio></ui-radio-group>", "start": "tab", "keys": ["ArrowDown"], "expect": {"focus": "ui-radio[value=\"corp\"]", "states": {"ui-radio[value=\"corp\"]:state(checked)": true, "ui-radio[value=\"team\"]:state(checked)": false}, "changes": 1} },

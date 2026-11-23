@@ -2,7 +2,7 @@
 
 A UI system in which every length is a line of the font size F of its scope: `S = 2F − 8`, `H = 4F − 26`. Nothing is rounded.
 Two principles (D27 in `docs/decisions.md`): the codebase is the context, and the design system is derived mathematically; a value that is not derived is an input, named once with its reason.
-Four parts, one source of truth each: **tokens** (the system), **kit** (light-DOM web components that read the tokens, one CSS file each, and the recipes, blocks and shells above them), **jig** (a live panel that tunes the tokens against the kit), **site** (Affine's own pages, generated from the registries).
+Four parts, one source of truth each: **tokens** (the system), **kit** (light-DOM web components that read the tokens, one CSS file each, and the patterns, blocks and shells above them), **jig** (a live panel that tunes the tokens against the kit), **site** (Affine's own pages, generated from the registries).
 
 ## Commands
 
@@ -31,7 +31,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 |---|---|---|
 | `tokens/` | The system: constants and derived tokens, one folder per group | `tokens/CLAUDE.md` |
 | `kit/` | `core/` (signals, templates, base classes, shared behaviour) and `components/` (a class, a CSS file and a manifest each) | `kit/CLAUDE.md` |
-| `kit/recipes/`, `kit/blocks/`, `kit/shells/` | The layers above components: markup and CSS on a native element, elements that compose components, the frame of a page | a `CLAUDE.md` in each |
+| `kit/patterns/`, `kit/blocks/`, `kit/shells/` | The layers above components: markup and CSS on a native element, elements that compose components, the frame of a page | a `CLAUDE.md` in each |
 | `jig/` | The tuning panel, as a source file and a build | `jig/CLAUDE.md` |
 | `demo/` | A page that uses the kit as an app would, and a page for the App Shell | `demo/CLAUDE.md` |
 | `site/` | Affine's own site: one generated file, a page per registry entry | `site/CLAUDE.md` |
@@ -43,7 +43,7 @@ To find what exists, read a registry, not the folders:
 
 - `tokens/registry.ts`: every token group. Each group has `<id>/<id>.manifest.ts`.
 - `kit/components/registry.ts`: every component. Each has `<id>/<id>.manifest.ts`.
-- `kit/recipes/registry.ts`, `kit/blocks/registry.ts`, `kit/shells/registry.ts`: every recipe, block and shell, the same way.
+- `kit/patterns/registry.ts`, `kit/blocks/registry.ts`, `kit/shells/registry.ts`: every pattern, block and shell, the same way.
 
 A manifest is the contract. To use a component or a token, read its manifest, not its source. To generate markup, read `kit/catalog.md` and check it with `npm run validate`.
 
@@ -54,7 +54,7 @@ A manifest is the contract. To use a component or a token, read its manifest, no
 - **No length literals in a component, except a token's fallback in `em` (its value at F = 16) and a listed property's default.** Read derived tokens (`--control-height`, `--slot`, `--margin`, …). `check` fails on any `px` value above 2 and on any other `em`.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.
 - **Manifest, class and stylesheet change together.** `check` compares them: props, defaults, tokens, tag.
-- **Add to the registry** when you add a component, a recipe, a block, a shell or a token group.
+- **Add to the registry** when you add a component, a pattern, a block, a shell or a token group.
 - **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. A fallback is an exact ratio, never truncated digits. See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.
 - **Record a decision of the user's by committing it.** A change that only records it in `docs/` may be committed without asking: add files by path and say so in the report.

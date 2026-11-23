@@ -16,14 +16,14 @@ registry.ts                         every block
 
 - Read `<id>/<id>.manifest.ts`: `regions` (the `data-part` children you write, and which are required), `uses`, `private`, `props`, `example`.
 - Import `kit/blocks/<id>/<id>.define.js` only: it defines every component the block uses and its private components.
-- Link the CSS of each component in `uses.components` and each recipe in `uses.recipes`, then each private component's CSS, then `<id>/<id>.css`. `check` fails a page under `demo/` that misses one or links the block's own first.
+- Link the CSS of each component in `uses.components` and each pattern in `uses.patterns`, then each private component's CSS, then `<id>/<id>.css`. `check` fails a page under `demo/` that misses one or links the block's own first.
 - Never import from `<id>/components/`: it is private. `check` fails a page under `demo`, `jig` or `kit/test` that does, by a script file, a module or classic script, or an `src`.
 
 ## Author a block
 
 1. The tag is `block-<id>`. Make the four files and add the manifest to `registry.ts` (`defineBlock` from `kit/manifest.ts`).
 2. The define file is exactly, in this order: `// @ts-check`, `/** Registers <block-<id>>. */`, the import of `define` from `../../core/element.js`, one `import '../../components/<c>/<c>.define.js';` per `uses.components` entry in its order, one `import './components/<p>/<p>.define.js';` per `private` entry, the class import, `define('block-<id>', <Class>);`. A component's define file registers only its own tag; a block's brings what it uses.
-3. `uses.components` and `private` equal the define files the block's define file bundles (esbuild, so a comment counts for nothing). A recipe whose `script` is bundled must be in `uses.recipes`.
+3. `uses.components` and `private` equal the define files the block's define file bundles (esbuild, so a comment counts for nothing). A pattern whose `script` is bundled must be in `uses.patterns`.
 4. CSS as a component's (`kit/CLAUDE.md`): all in `@layer kit`, every selector starting at the tag, no `px` above 2. Properties are `--block-<id>-<role>`, private `--_block-<id>-<role>`, in a `/* tokens */` block on the tag.
 5. The class may read and print token values (the jig does), so `var(--` and lengths in its script are allowed; no shadow root, no slot, no `define` in the class.
 6. A private component is tagged `block-<id>-<c>`, with properties `--block-<id>-<c>-<role>`. Its define file imports `define` from `../../../../core/element.js`. Its class follows a component's rules: no `var(--`, no `px` above 2. A second user means promoting it to `kit/components`.

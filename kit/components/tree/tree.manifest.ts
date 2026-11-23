@@ -16,8 +16,8 @@ export default defineComponent({
   use: "A hierarchy a person opens level by level and picks one item from: files, a table of contents, nested categories.",
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "The value of the selected item; empty selects none.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "No tab stop; nothing moves, opens or selects, and every item reads as disabled.", role: "state" },
+    { name: "value", type: "string", default: "", note: "The value of the selected item; empty selects none.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "No tab stop; nothing moves, opens or selects, and every item reads as disabled.", purpose: "state" },
   ],
   children: [
     { part: "", by: "author", what: "The top-level ui-tree-item elements; their children sit in each item's group part.", accepts: ["option"], count: "many" },
@@ -53,7 +53,7 @@ export default defineComponent({
       "Enter and Space select the active item",
       "A letter moves to the first visible item whose label starts with what was typed; the same letter again steps to the next",
     ],
-    pattern: { name: "Tree View", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/" },
+    apgPattern: { name: "Tree View", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/" },
     tabStops: 1,
     keymap: [
       { says: "Down and Up move to the next and previous visible item", start: "tab", keys: ["ArrowDown"], expect: { active: "ui-tree-item[value=readme]", changes: 0 } },

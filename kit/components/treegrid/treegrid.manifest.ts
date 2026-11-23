@@ -19,10 +19,10 @@ export default defineComponent({
   use: "A table whose rows nest and open level by level, with columns beside the hierarchy: files with sizes, a budget by category.",
   status: "experimental",
   props: [
-    { name: "expanded", type: "string", default: "", note: "The keys of the open parent rows, space-separated: a row's key is its data-value, else its first cell's text, with each run of white space as one -. A parent whose key is empty never opens; two parents with one key open together.", role: "state" },
+    { name: "expanded", type: "string", default: "", note: "The keys of the open parent rows, space-separated: a row's key is its data-value, else its first cell's text, with each run of white space as one -. A parent whose key is empty never opens; two parents with one key open together.", purpose: "state" },
   ],
   children: [
-    { part: "", by: "author", what: "One native <table>, drawn by a table recipe or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.", accepts: ["table", "a", "action", "control", "form-control"], count: "one" },
+    { part: "", by: "author", what: "One native <table>, drawn by a table pattern or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.", accepts: ["table", "a", "action", "control", "form-control"], count: "one" },
   ],
   effects: [
     { on: "*", does: "As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), data-level (the level, at most 8, which the stylesheet indents by), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn" },
@@ -58,7 +58,7 @@ export default defineComponent({
       "Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid",
       "Enter moves into the control a cell holds; Escape moves back to the cell",
     ],
-    pattern: { name: "Treegrid", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/" },
+    apgPattern: { name: "Treegrid", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/" },
     tabStops: 1,
     keymap: [
       { says: "Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell", start: first, keys: ["ArrowRight"], expect: { focus: first, attrs: { "tbody tr:nth-child(1)": { "aria-expanded": "true" }, "tbody tr:nth-child(2)": { "data-folded": null } }, changes: 1 } },
@@ -75,7 +75,7 @@ export default defineComponent({
   },
   example: closed,
   examples: [
-    { title: "Two levels open, on the table recipe", markup: files('kit core', 'table') },
+    { title: "Two levels open, on the table pattern", markup: files('kit core', 'table') },
   ],
   rules: [
     { id: "needs-name", text: "A treegrid has no name of its own: give it aria-label or aria-labelledby." },

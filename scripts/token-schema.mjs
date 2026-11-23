@@ -201,7 +201,7 @@ export function typeRoleProblems(group, css, body) {
 const unescape = (css) => css.replace(/\\([0-9a-fA-F]{1,6})\s?|\\([^\n])/g, (_, hex, ch) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16) || 0xfffd, 0x10ffff)) : ch));
 
 /**
- * Kit stylesheets (components, recipes, blocks and shells) that read or set a colour alias or a scale step: [file, name, 'reads' | 'sets'][]. `files` is [path, text][], `steps` every name of tokens.palettes.css.
+ * Kit stylesheets (components, patterns, blocks and shells) that read or set a colour alias or a scale step: [file, name, 'reads' | 'sets'][]. `files` is [path, text][], `steps` every name of tokens.palettes.css.
  * A CSS escape in the name is decoded first. Pages (demo/, site/) are not held to this: they may read an alias.
  */
 export function aliasReads(files, steps) {
@@ -252,7 +252,10 @@ export function vocabularyProblems(doc, lines) {
       }
     }
     for (const id of [].concat(c.replacedBy ?? [])) if (!ids.includes(id)) out.push(`${c.id}: replacedBy names ${id}, which is no concept`);
-    if (c.rename && !(c.rename.status === 'in use, to be renamed' && c.rename.from && c.rename.to && c.rename.touches?.every((t) => t.query && t.pattern && Number.isInteger(t.total)))) out.push(`${c.id}: a rename needs status "in use, to be renamed", from, to and touches with query, pattern and total`);
+    // A rename in use carries each touch's count today; a done one the counts before and after it, which nothing recounts.
+    const inUse = (r) => r.status === 'in use, to be renamed' && r.touches?.every((t) => t.query && t.pattern && Number.isInteger(t.total));
+    const done = (r) => r.status === 'done' && r.touches?.every((t) => t.query && t.pattern && Number.isInteger(t.before?.total) && Number.isInteger(t.after?.total));
+    if (c.rename && !(c.rename.from && c.rename.to && (inUse(c.rename) || done(c.rename)))) out.push(`${c.id}: a rename needs from, to, and either status "in use, to be renamed" with touches of query, pattern and total, or status "done" with touches of query, pattern, before and after`);
   }
   for (const c of cs) for (const l of c.hiddenLabel ?? []) { const owner = accepted.get(norm(l)); if (owner && owner !== c.id) out.push(`${c.id}: the retired label "${l}" is accepted by ${owner}`); }
   return out;
@@ -264,7 +267,7 @@ export function vocabularyProblems(doc, lines) {
  */
 /**
  * A rename's totals against a recount. `counted` is `countRenames()` of scripts/rename-counts.mjs: query → { pattern, total, files, byFolder }.
- * A touch whose query is unknown, whose pattern is not the query's, or whose figures differ fails, and the message carries the new figures to write.
+ * A touch whose query is unknown, whose pattern is not the query's, or whose figures differ fails, and the message carries the new figures to write. A done rename keeps its query and pattern, held as before, and its figures are not recounted: the retired label stays in history the rename left alone.
  */
 export function renameDrift(doc, counted) {
   const out = [];
@@ -272,6 +275,7 @@ export function renameDrift(doc, counted) {
     const now = counted[t.query];
     if (!now) { out.push(`${c.id}: rename query "${t.query}" is none of scripts/rename-counts.mjs`); continue; }
     if (t.pattern !== now.pattern) out.push(`${c.id}: "${t.query}" has pattern ${t.pattern}, the query's is ${now.pattern}`);
+    if (c.rename.status === 'done') continue;
     if (t.total !== now.total || t.files !== now.files || JSON.stringify(t.byFolder) !== JSON.stringify(now.byFolder)) out.push(`${c.id}: "${t.query}" counts have moved: the file says ${t.total} in ${t.files} files, the tree has ${now.total} in ${now.files} files, ${JSON.stringify(now.byFolder)}`);
   }
   return out;

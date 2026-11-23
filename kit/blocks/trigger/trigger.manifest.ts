@@ -13,8 +13,8 @@ export default defineBlock({
   level: "control",
   summary: "One floating square a person drags to one of eight places at the viewport's edges, or moves with Space and the arrows; it remembers its place and steps aside from the focused element; pressed, it opens a panel beside it, away from the nearest edge.",
   props: [
-    { name: "place", type: "enum", values: PLACES, default: "bottom-right", role: "state", note: "Where the person put it. The attribute is the starting place; a place stored under storage-key wins at connect. A person's move writes it and stores it; the attribute follows, and is removed at the default place; a script's write moves it and stores nothing." },
-    { name: "storageKey", type: "string", default: "affine-ui-trigger", role: "config", note: "The localStorage key of the stored place. Empty: nothing is read or stored. Storage that throws is the same as empty." },
+    { name: "place", type: "enum", values: PLACES, default: "bottom-right", purpose: "state", note: "Where the person put it. The attribute is the starting place; a place stored under storage-key wins at connect. A person's move writes it and stores it; the attribute follows, and is removed at the default place; a script's write moves it and stores nothing." },
+    { name: "storageKey", type: "string", default: "affine-ui-trigger", purpose: "config", note: "The localStorage key of the stored place. Empty: nothing is read or stored. Storage that throws is the same as empty." },
   ],
   children: [
     { part: "handle", by: "author", what: "A block-trigger-handle with an aria-label, first: the square a person drags, tabs to and activates." },
@@ -24,7 +24,7 @@ export default defineBlock({
     { part: "handle", required: true, what: "A block-trigger-handle, first child, named by its aria-label; it may hold a ui-icon." },
     { part: "panel", required: false, what: "A div[popover] the handle opens beside it, on the side away from the nearest edge. Without one the handle opens nothing." },
   ],
-  uses: { components: ["icon"], recipes: [] },
+  uses: { components: ["icon"], patterns: [] },
   private: ["handle"],
   events: [
     { name: "placed", when: "Where it shows changed: a person's drag or keyboard move, or a step aside from the focused element and back. A script's write to `place` fires no `placed`, unless it is stepped aside: then the write that frees it fires one with source `avoid`.", detail: "{ place, previous, source: 'pointer' | 'keyboard' | 'avoid' }" },

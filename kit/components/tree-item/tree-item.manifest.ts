@@ -15,9 +15,9 @@ export default defineComponent({
   use: "An item in a ui-tree; it is a parent when it holds a group part of further items.",
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "What the tree's value becomes when this item is selected. It is selected while the tree's value equals it.", role: "id", required: true },
-    { name: "expanded", type: "boolean", default: false, note: "A parent's group is shown. On a leaf it has no effect.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys, never selected or opened, and drawn in the muted colour; its child items are not disabled.", role: "state" },
+    { name: "value", type: "string", default: "", note: "What the tree's value becomes when this item is selected. It is selected while the tree's value equals it.", purpose: "id", required: true },
+    { name: "expanded", type: "boolean", default: false, note: "A parent's group is shown. On a leaf it has no effect.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys, never selected or opened, and drawn in the muted colour; its child items are not disabled.", purpose: "state" },
   ],
   children: [
     { part: "toggle", by: "element", what: "A slot-sized box at the start: a caret on a parent, empty on a leaf. A click on it opens or closes the item." },
@@ -65,7 +65,7 @@ export default defineComponent({
       "Right opens it when it is closed",
       "Left closes it when it is open",
     ],
-    pattern: { name: "Tree View", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/" },
+    apgPattern: { name: "Tree View", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/" },
     tabStops: 1,
     keymap: [
       { says: "Right opens it when it is closed", start: "tab", keys: ["ArrowRight"], expect: { attrs: { "ui-tree-item[value=docs]": { "aria-expanded": "true" } }, states: { "ui-tree-item[value=docs]:state(expanded)": true }, changes: 1 } },

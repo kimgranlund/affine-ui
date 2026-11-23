@@ -16,9 +16,9 @@ export default defineComponent({
   ],
   status: "stable",
   props: [
-    { name: "label", type: "string", default: "", note: "The label text. Without it and without a label part the field has no name for its control.", role: "content" },
-    { name: "help", type: "string", default: "", note: "The help text under the control. While the control is invalid and the person has been told, its message is shown in its place.", role: "content" },
-    { name: "layout", type: "enum", default: "auto", values: ["auto", "stacked", "inline", "hidden"], note: "Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked.", role: "config", valueNotes: {
+    { name: "label", type: "string", default: "", note: "The label text. Without it and without a label part the field has no name for its control.", purpose: "content" },
+    { name: "help", type: "string", default: "", note: "The help text under the control. While the control is invalid and the person has been told, its message is shown in its place.", purpose: "content" },
+    { name: "layout", type: "enum", default: "auto", values: ["auto", "stacked", "inline", "hidden"], note: "Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked.", purpose: "config", valueNotes: {
       auto: "The default: the field takes the layout of the ui-field-group around it, else stacked. Leaving the attribute out does the same.",
       stacked: "A label above its control: the usual form, and the one for a long label or a narrow space.",
       inline: "A label beside its control, in a column shared by every field, so the controls line up: a settings form of short labels.",

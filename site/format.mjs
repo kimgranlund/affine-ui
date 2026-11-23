@@ -10,7 +10,7 @@
 // it fits the measure, else its text is wrapped on lines of their own. Text is its words with single spaces: a line break or a run of spaces in the source is one space. The attributes stay on the tag's line; when the tag passes
 // the measure they are packed onto further lines, each indented one level and two spaces beyond the tag, and never split. An attribute is kept as the source wrote it (quotes, entities, order). Void elements have no
 // end tag. Script, style, textarea and pre keep their content exactly as written. What a markup holds that is not an element, a comment or text (a doctype) is a line of its own. Text is never decoded: `&lt;` stays `&lt;`.
-// The measure is an input of this site, named once: 80 columns, the width a code sample is read at on a desktop; a narrower screen wraps text at its words and scrolls a token it cannot break (kit/recipes/story).
+// The measure is an input of this site, named once: 80 columns, the width a code sample is read at on a desktop; a narrower screen wraps text at its words and scrolls a token it cannot break (kit/patterns/story).
 
 /** The columns a printed line may run to before its attributes or its text wrap. */
 export const MEASURE = 80;

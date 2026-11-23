@@ -5,7 +5,7 @@ import '../blocks/command/command.define.js';
 import { stage, eq, test, mount, drive, press, wait, mid, textOf, listOf, pageSheets, until } from './harness.js';
 import { settled } from '../core/signals.js';
 
-for (const href of ['../components/combobox/combobox.css', '../components/option/option.css', '../components/button/button.css', '../recipes/dialog/dialog.css', '../recipes/drawer/drawer.css', '../blocks/command/command.css']) {
+for (const href of ['../components/combobox/combobox.css', '../components/option/option.css', '../components/button/button.css', '../patterns/dialog/dialog.css', '../patterns/drawer/drawer.css', '../blocks/command/command.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
   document.head.append(link);
   await new Promise((resolve) => { link.onload = link.onerror = resolve; });

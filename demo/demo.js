@@ -112,7 +112,7 @@ document.querySelector('#scheme').addEventListener('change', (e) => {
   if (mode === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', mode);
 });
 
-/* The dialog recipe: openDialog resolves to the button pressed, or '' on Escape. */
+/* The dialog pattern: openDialog resolves to the button pressed, or '' on Escape. */
 document.querySelector('#open-dialog').addEventListener('click', async () => {
   const answer = await openDialog(document.querySelector('#demo-dialog'));
   document.querySelector('#dialog-answer').textContent = `Answer: ${answer || 'Escape'}`;

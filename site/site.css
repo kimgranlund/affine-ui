@@ -1,14 +1,14 @@
 @property --site-reach { syntax: '<length>'; inherits: true; initial-value: 0px; }
-/* The site's own rules (site/CLAUDE.md): only what no recipe owns. In the layer `site`, after `kit`, so it beats the kit and loses to any unlayered rule.
-   It styles no recipe class (.sheet, .index, .tag, .status, .count, .grid, .story, .specimens): the recipe lanes own those. No length literal. */
+/* The site's own rules (site/CLAUDE.md): only what no pattern owns. In the layer `site`, after `kit`, so it beats the kit and loses to any unlayered rule.
+   It styles no pattern class (.sheet, .index, .tag, .status, .count, .grid, .story, .specimens): the pattern lanes own those. No length literal. */
 @layer site {
   /* The page has no margin of its own: its edges are the page margin, as the grid overlay draws them (the browser's 8px body margin would shift the sheet from it). */
   body { margin: 0; }
   /* The shell paints the paper; it takes the ink with it. reset.css colours :root, and a published artifact's frame sets `body { color: #000 }`, which every page would inherit: in dark, ink-less text on the dark paper. */
   shell-app { color: var(--color-ink); }
-  /* A link is ink and underlined: the browser's own blue and purple belong to no scheme of the kit, and the sheet keeps its one accent for marks (no colour role is measured for link text). Not inside a specimen: `@layer site` beats `@layer kit`, and a recipe colours its own links (breadcrumb). */
+  /* A link is ink and underlined: the browser's own blue and purple belong to no scheme of the kit, and the sheet keeps its one accent for marks (no colour role is measured for link text). Not inside a specimen: `@layer site` beats `@layer kit`, and a pattern colours its own links (breadcrumb). */
   shell-app a:any-link:not([data-specimen] *), dialog.site-everything a:any-link:not([data-specimen] *) { color: inherit; }
-  /* A word longer than its line (shell-app-sidebar at 22px text, ACCESSIBILITY in a folded label) breaks rather than widening the page at 380px. Inherited, so it sets no recipe's rule. */
+  /* A word longer than its line (shell-app-sidebar at 22px text, ACCESSIBILITY in a folded label) breaks rather than widening the page at 380px. Inherited, so it sets no pattern's rule. */
   main#page { overflow-wrap: anywhere; }
   /* A specimen wraps as the component does in an app: the page's rule above does not reach it. */
   main#page [data-specimen] { overflow-wrap: normal; }
@@ -18,12 +18,12 @@
      no ring from a click or a script, and from the keyboard one around the words only. */
   main#page h1[tabindex="-1"] { inline-size: fit-content; max-inline-size: 100%; }
   main#page h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
-  /* The head holds no body, so the sheet recipe's measure for prose does not reach its sentence: it keeps to the shell's measure here. */
+  /* The head holds no body, so the sheet pattern's measure for prose does not reach its sentence: it keeps to the shell's measure here. */
   main#page .site-head > p { max-inline-size: var(--shell-measure); }
   /* The Settings popover (kit/components/popover): as wide as the slider and the select want, never past the viewport (its own max-width), under the end of the bar with its right edge on Settings' (the popover's default opens rightward from its trigger, which would slide it to the window's edge and not to the bar's). */
   ui-popover.site-settings { inline-size: calc(10 * var(--control-height)); position-area: bottom span-left; }
   ui-popover.site-settings ui-slider { --slider-width: 100%; }
-  /* The index's field (L-004): a column is one twelfth of the sheet part the index sits in (the container `sheet-part`, as wide as the sheet; in the modal a tenth of the dialog, as its table's spans are). The table ends on a column line, three columns short of its box where they hold the preview's width (9H, the preview recipe's own: a duplicate of it, since a recipe's default cannot be read), and a row's preview opens in them, its box starting on that line.
+  /* The index's field (L-004): a column is one twelfth of the sheet part the index sits in (the container `sheet-part`, as wide as the sheet; in the modal a tenth of the dialog, as its table's spans are). The table ends on a column line, three columns short of its box where they hold the preview's width (9H, the preview pattern's own: a duplicate of it, since a pattern's default cannot be read), and a row's preview opens in them, its box starting on that line.
      The switch is a clamp with no media query and no number to choose: reach = clamp(0, (3 columns - 9H) * 99999, 3 columns), a registered length, so 3 columns from a part of 36H on (1080px at 14px text, more at 22) and 0 below. Below it the preview opens in flow, in a row under its row (kit/blocks/index). The headings take whole columns of that unit (a share of a narrower table would not be whole); the prose column takes what is left. */
   block-index { --site-column: calc(100cqw / 12); --site-field: calc(3 * var(--site-column)); --site-reach: clamp(0px, calc((var(--site-field) - 9 * var(--control-height)) * 99999), var(--site-field)); }
   dialog.site-everything { container: site-everything / inline-size; }
@@ -39,15 +39,15 @@
   }
   /* The Preview button, drawn where the preview opens in flow, stands one margin from its link (a margin in `em` on the small button would resolve on its own, smaller size). */
   block-index > table > tbody > tr [data-part="preview-button"] { margin-inline-start: var(--margin); }
-  /* In the free columns the preview is as wide as they are and has no gap to the row; elsewhere the recipe's own width and gap. */
-  block-index > .preview { --recipe-preview-width: max(calc(9 * var(--control-height)), var(--site-reach)); --recipe-preview-gap: min(var(--margin), max(0px, calc((9 * var(--control-height) - var(--site-reach)) * 99999))); }
-  /* "Tune": the jig fills the dialog, which the dialog recipe keeps one inset from each edge of the viewport. */
+  /* In the free columns the preview is as wide as they are and has no gap to the row; elsewhere the pattern's own width and gap. */
+  block-index > .preview { --pattern-preview-width: max(calc(9 * var(--control-height)), var(--site-reach)); --pattern-preview-gap: min(var(--margin), max(0px, calc((9 * var(--control-height) - var(--site-reach)) * 99999))); }
+  /* "Tune": the jig fills the dialog, which the dialog pattern keeps one inset from each edge of the viewport. */
   dialog.site-tune[open] { inline-size: 100%; block-size: 100%; }
   dialog.site-tune > iframe { flex: 1 1 auto; box-sizing: border-box; inline-size: 100%; min-block-size: 0; border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); }
-  /* "Show everything": the index is as wide as the dialog lets it be; a wide table scrolls inside the index recipe's own box. */
+  /* "Show everything": the index is as wide as the dialog lets it be; a wide table scrolls inside the index pattern's own box. */
   dialog.site-everything[open] { inline-size: 100%; }
-  /* It scrolls inside itself; its padding keeps the focus ring of the search and the rows inside the scroll box, which would cut it. The room is the dialog's: the dialog pads one margin less, its other parts take that margin back as their own, and the gap is one margin less (the dialog recipe's default, the surface padding, less the margin: the index's room above and below), so every part stays where the dialog's padding and gap put it. */
-  dialog.site-everything { --recipe-dialog-padding: calc(var(--dialog-padding) - var(--border) - var(--margin)); --recipe-dialog-gap: calc(var(--surface-padding) - var(--margin)); }
+  /* It scrolls inside itself; its padding keeps the focus ring of the search and the rows inside the scroll box, which would cut it. The room is the dialog's: the dialog pads one margin less, its other parts take that margin back as their own, and the gap is one margin less (the dialog pattern's default, the surface padding, less the margin: the index's room above and below), so every part stays where the dialog's padding and gap put it. */
+  dialog.site-everything { --pattern-dialog-padding: calc(var(--dialog-padding) - var(--border) - var(--margin)); --pattern-dialog-gap: calc(var(--surface-padding) - var(--margin)); }
   dialog.site-everything > * { margin-inline: var(--margin); }
   dialog.site-everything > :first-child { margin-block-start: var(--margin); }
   dialog.site-everything > :last-child { margin-block-end: var(--margin); }
@@ -63,10 +63,10 @@
   shell-app > header { padding-block: 0; }
   shell-app > main { padding-block: var(--site-margin); }
   /* The page's text edge is the page padding, on each side: the columns reach one inset past it, so the first column's text and the rules start on it and the last column's end less its inset is on the other. --site-left and --site-right keep their meaning: where text starts and ends. */
-  /* The sheet's inset is the page's: a story is a scope of its own text size (a tier), where --grid-inset is another length, so the page hands the index and specimens recipes the page's inset, the table's least width and the figure's least width, resolved here, and their cells and figures pad to the columns' lines whatever scope they sit in. */
-  main#page > article { --recipe-index-inset: var(--grid-inset); --recipe-specimens-inset: var(--grid-inset); --recipe-index-min-width: calc(2 * var(--shell-sidebar-width)); --recipe-specimens-figure-min: var(--shell-sidebar-width); }
+  /* The sheet's inset is the page's: a story is a scope of its own text size (a tier), where --grid-inset is another length, so the page hands the index and specimens patterns the page's inset, the table's least width and the figure's least width, resolved here, and their cells and figures pad to the columns' lines whatever scope they sit in. */
+  main#page > article { --pattern-index-inset: var(--grid-inset); --pattern-specimens-inset: var(--grid-inset); --pattern-index-min-width: calc(2 * var(--shell-sidebar-width)); --pattern-specimens-figure-min: var(--shell-sidebar-width); }
   /* An exhibit is a scope of its own: what it holds (a nested sheet, a row of specimens) pads by its own inset, not the page's. */
-  main#page [data-specimen] { --recipe-index-inset: initial; --recipe-specimens-inset: initial; --recipe-index-min-width: initial; --recipe-specimens-figure-min: initial; }
+  main#page [data-specimen] { --pattern-index-inset: initial; --pattern-specimens-inset: initial; --pattern-index-min-width: initial; --pattern-specimens-figure-min: initial; }
   shell-app > header { border-block-end: 0; }
   /* The bar (L-010): one row of the shell's header height less its rule, on one line while the wordmark, the tabs and the end group fit side by side (site.js measures it and sets [data-fold] when they do not). Nothing is indented: the wordmark's first letter, the tabs and the version's last character are on the sheet's text edges; the gaps between items are one slot.
      The rule under it is the line role; the current tab's underline is ink, 2 borders thick, drawn inside the tab's own bottom edge, which is the row's: it sits on the rule. */

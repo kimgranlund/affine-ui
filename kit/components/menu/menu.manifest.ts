@@ -35,8 +35,8 @@ export default defineComponent({
   ],
   status: "experimental",
   props: [
-    { name: "for", type: "string", default: "", note: "The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt().", role: "id" },
-    { name: "side", type: "enum", default: "below", values: ["below", "end"], note: "Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end.", role: "config",
+    { name: "for", type: "string", default: "", note: "The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt().", purpose: "id" },
+    { name: "side", type: "enum", default: "below", values: ["below", "end"], note: "Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end.", purpose: "config",
       valueNotes: { below: "Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.", end: "At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit. A submenu." } },
   ],
   children: [
@@ -71,7 +71,7 @@ export default defineComponent({
     { name: "--menu-separator-color", default: "var(--color-line, gainsboro)" },
   ],
   a11y: { role: "menu (on the element, labelled by its trigger); its trigger gets aria-haspopup=menu, aria-expanded and aria-controls", name: "aria-labelledby its trigger, written by the element unless the author named the menu.", keys: KEYS,
-    pattern: { name: "Menu Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/" },
+    apgPattern: { name: "Menu Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/" },
     tabStops: 1,
     keymap: [
       { says: KEYS[0], markup: M, start: "tab", keys: ["Enter"], expect: { focus: at("cut"), active: at("cut"), states: open, attrs: { "ui-button": { "aria-expanded": "true" } }, changes: 0 } },

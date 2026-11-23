@@ -33,12 +33,12 @@ export default defineComponent({
   ],
   status: "experimental",
   props: [
-    { name: "name", type: "string", default: "", note: "The key the value is submitted under; in multiple mode each selected value is one entry under it.", role: "id" },
-    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
-    { name: "required", type: "boolean", default: false, note: "An empty value is valueMissing: in single mode nothing selected or the option whose value is '', in multiple mode nothing selected.", role: "state" },
-    { name: "value", type: "string", default: "", attribute: false, note: "A property only: the first selected value in option order, or '' when none is selected. In multiple mode read `values`, the array of every selected value. Writing it selects the options with that value alone and fires no event.", role: "state" },
-    { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the one value selected until the first write, again at a form reset and whenever the attribute changes. Without it nothing is selected.", role: "config" },
-    { name: "multiple", type: "boolean", default: false, note: "Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`.", role: "config" },
+    { name: "name", type: "string", default: "", note: "The key the value is submitted under; in multiple mode each selected value is one entry under it.", purpose: "id" },
+    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", purpose: "state" },
+    { name: "required", type: "boolean", default: false, note: "An empty value is valueMissing: in single mode nothing selected or the option whose value is '', in multiple mode nothing selected.", purpose: "state" },
+    { name: "value", type: "string", default: "", attribute: false, note: "A property only: the first selected value in option order, or '' when none is selected. In multiple mode read `values`, the array of every selected value. Writing it selects the options with that value alone and fires no event.", purpose: "state" },
+    { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the one value selected until the first write, again at a form reset and whenever the attribute changes. Without it nothing is selected.", purpose: "config" },
+    { name: "multiple", type: "boolean", default: false, note: "Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`.", purpose: "config" },
   ],
   children: [
     { part: "", by: "author", what: "ui-option elements, at any depth: directly, or in a div with role group and its own aria-label. Nothing is moved or copied; an option with the hidden attribute is left out of the keys and the value.", accepts: ["option", "div"], count: "many" },
@@ -77,7 +77,7 @@ export default defineComponent({
     { name: "--listbox-disabled-opacity", default: "0.45", note: "While disabled." },
   ],
   a11y: { role: "listbox (on the element, with a tab stop, aria-activedescendant, aria-multiselectable and aria-required)", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: KEYS,
-    pattern: { name: "Listbox", url: "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/" },
+    apgPattern: { name: "Listbox", url: "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/" },
     tabStops: 1,
     keymap: [
       { says: KEYS[0], markup: five, start: "tab", keys: ["ArrowDown"], expect: { focus: "ui-listbox", active: 'ui-option[value="cl"]', states: { [sel('cl')]: true, [sel('ca')]: false }, changes: 1 } },

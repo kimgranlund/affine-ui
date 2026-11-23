@@ -26,6 +26,6 @@ export default defineTokens({
   layers: [
     { id: "primitive", name: "Constants", what: "The column count and the gutter factor: inputs.", setBy: ["kit"], readBy: ["tokens"] },
     { id: "semantic", name: "Derived lengths", what: "The gutter between two columns, a line in F. A column's width is a share of the page's width and is no token.", setBy: ["nobody"], readBy: ["components", "pages"] },
-    { id: "implementation", name: "Component properties", what: "A recipe's own properties, whose defaults read a token here. Described here only; each is in its recipe's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
+    { id: "implementation", name: "Component properties", what: "A pattern's own properties, whose defaults read a token here. Described here only; each is in its pattern's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
   ],
 });

@@ -6,8 +6,8 @@ Light-DOM web components that read the tokens. The element is the control, its c
 core/                 one file per concern; each opens with a comment that documents its whole surface: read that, not the body
   signals.js html.js jsx.js context.js      state and scopes; templates (jsx.js: h, For, mount; JSX needs a compile step); provide and consume
   element.js form.js change.js agent.js     UIElement and define; UIFormElement; beforechange, withSource; the agent bridge (D31)
-  popup.js dismiss.js roving.js typeahead.js disclosure.js live.js   shared behaviour (D32); dialog.js, toast.js: the dialog's and the toast's recipe scripts
-components/registry.ts            every component; recipes/, blocks/, shells/: the layers above, each with its CLAUDE.md
+  popup.js dismiss.js roving.js typeahead.js disclosure.js live.js   shared behaviour (D32); dialog.js, toast.js: the dialog's and the toast's pattern scripts
+components/registry.ts            every component; patterns/, blocks/, shells/: the layers above, each with its CLAUDE.md
 components/<id>/<id>.js           the class: importing it registers nothing; <id>.define.js registers its tag
 components/<id>/<id>.css          its look: plain CSS on the tag, in the cascade layer kit
 components/<id>/<id>.manifest.ts  its contract, typed by kit/manifest.ts
@@ -41,7 +41,7 @@ test/                 suite.js (FILES) runs each <name>.test.js over harness.js;
 1. Pick the base: `UITextElement` for typed text, `UIToggleElement` for a checked control, `UIFormElement` if the element itself holds a form value or is a button, else `UIElement`.
 2. Copy the nearest folder: `checkbox/` for a control with a created mark, `input/` for typed text (add the tag to `text/text.css`, which selects by tag), `slider/` for a control that draws its parts, `listbox/` for a list with an active item, `popover/` or `menu/` for a top-layer popup, `tree/` with `tree-item/` or `radio-group/` with `radio/` for a provider and its items, `disclosure/`, `card/`, `stack/` for CSS only.
 3. Write `<id>/<id>.js` (the class, which registers nothing), `<id>/<id>.define.js`, `<id>/<id>.css` and `<id>/<id>.manifest.ts`. List every prop, inherited ones included. Fill the schema in `manifest.ts`: `kinds` (held to `a11y.role`), `use`, structured `children`, a counter-example per rule.
-   If it takes focus, fill `a11y.pattern`, `tabStops` and `keymap` (`KeyRow`): `check` runs every row in three engines with trusted keys, then again disabled, and reads names, owners, Tab stops and the focus ring. A sentence a row cannot prove (a held key, a timer) goes in `behaviour`. A state the reach lines cannot reach alone takes a `drive`.
+   If it takes focus, fill `a11y.apgPattern`, `tabStops` and `keymap` (`KeyRow`): `check` runs every row in three engines with trusted keys, then again disabled, and reads names, owners, Tab stops and the focus ring. A sentence a row cannot prove (a held key, a timer) goes in `behaviour`. A state the reach lines cannot reach alone takes a `drive`.
 4. Add it to `components/registry.ts`, between its lane's two lines if it has a section, and link its CSS in `test/index.html`, the suite's and reach lines' page.
 5. Test it in `test/<id>.test.js`, listed in `test/suite.js`: it imports its own define file (`harness.js` defines only the 18 of `FROZEN`), mounts in a real `<form>` or scope, and has one test named "geometry at 10, 14 and 22px". Type, press and drag through `drive(...)`: a synthetic event is untrusted. The suite cancels `invalid`.
    A control whose `static agent` has a key also gets `test/beforechange/<id>.js` (rows as `test/beforechange.test.js` describes; it imports its define file). A sandboxed frame cannot load modules from the test server (no CORS): load `kit/test/kit.iife.js` and report by `postMessage`.

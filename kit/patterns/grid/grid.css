@@ -1,0 +1,21 @@
+/* <ul class="grid">: the grid pattern. Cells of at least the sidebar's width fill each row; each cell is on paper, padded one surface padding, its content one field gap apart (the content's own margins are zeroed, so the gap is the only space); a rule of the line colour runs along each cell's end and bottom
+   and the list's top and start, so the cells and the whole are boxed by one border width. The rules are borders of the cells, not the gap over a line-coloured ground: a last row with fewer cells then leaves the paper, not a solid block of the line colour.
+   Source of this pattern's look. Contract: grid.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  ul.grid {
+    --_pattern-grid-cell-width: var(--pattern-grid-cell-width, var(--shell-sidebar-width, 17em));
+    --_pattern-grid-padding: var(--pattern-grid-padding, var(--surface-padding, 1.5em));
+    --_pattern-grid-gap: var(--pattern-grid-gap, var(--field-gap, 0.4375em));
+    --_pattern-grid-rule-width: var(--pattern-grid-rule-width, var(--border, 1px));
+    --_pattern-grid-rule-color: var(--pattern-grid-rule-color, var(--color-line, gainsboro));
+    --_pattern-grid-bg: var(--pattern-grid-bg, var(--color-paper, whitesmoke));
+  }
+  ul.grid { box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--_pattern-grid-cell-width), 100%), 1fr)); margin: 0; padding: 0; list-style: none; min-width: 0;
+    border: 0 solid var(--_pattern-grid-rule-color); border-top-width: var(--_pattern-grid-rule-width); border-inline-start-width: var(--_pattern-grid-rule-width); }
+  ul.grid > li { box-sizing: border-box; display: grid; align-content: start; gap: var(--_pattern-grid-gap); min-width: 0; margin: 0; padding: var(--_pattern-grid-padding);
+    background: var(--_pattern-grid-bg); border: 0 solid var(--_pattern-grid-rule-color); border-bottom-width: var(--_pattern-grid-rule-width); border-inline-end-width: var(--_pattern-grid-rule-width); }
+  ul.grid > li > * { margin: 0; }
+  ul.grid[hidden], ul.grid > [hidden] { display: none; }
+}

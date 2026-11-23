@@ -13,7 +13,7 @@ export default defineComponent({
   use: "Lay out a few children in a column or a row with the system's space between them.",
   status: "stable",
   props: [
-    { name: "gap", type: "enum", default: "group", values: ["field", "group", "row", "surface", "section", "page"], role: "config", valueNotes: {
+    { name: "gap", type: "enum", default: "group", values: ["field", "group", "row", "surface", "section", "page"], purpose: "config", valueNotes: {
       field: "A label, its control and its help: the smallest space.",
       group: "Fields or controls that belong together in a form: the column's default.",
       row: "Controls that sit side by side: the space between controls in a row.",
@@ -21,7 +21,7 @@ export default defineComponent({
       section: "Sections of a page, or a heading that starts a new section of text.",
       page: "The largest space: the parts of a whole page, as wide as the page margin.",
     } },
-    { name: "row", type: "boolean", default: false, note: "A row that wraps, its children centred on the cross axis. Its gap is the row gap unless gap is set to a value other than group; gap=\"group\" on a row is still the row gap.", role: "config" },
+    { name: "row", type: "boolean", default: false, note: "A row that wraps, its children centred on the cross axis. Its gap is the row gap unless gap is set to a value other than group; gap=\"group\" on a row is still the row gap.", purpose: "config" },
   ],
   children: [
     { part: "", by: "author", what: "Anything.", count: "many" },

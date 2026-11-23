@@ -21,11 +21,11 @@ export default defineComponent({
   use: "Two regions whose split the person sets: a sidebar beside content, a list above its detail, a source beside its preview.",
   status: "experimental",
   props: [
-    { name: "value", type: "number", default: 50, note: "The start pane's share of the room, in percent: read snapped to a step from min and held inside min and max. A key, a drag or an action changes it through beforechange; a property write changes it silently. The attribute follows the property.", role: "state" },
-    { name: "min", type: "number", default: 0, note: "The start pane's smallest share, held inside 0 to 100.", role: "config" },
-    { name: "max", type: "number", default: 100, note: "The start pane's largest share, held inside min to 100.", role: "config" },
-    { name: "step", type: "number", default: 1, note: "What one arrow key moves; 0 or less, or not a number, reads as 1.", role: "config" },
-    { name: "orientation", type: "enum", default: "horizontal", values: ["horizontal", "vertical"], note: "Which way the panes lie. The handle's aria-orientation is the other: a handle between panes side by side is a vertical line.", role: "config", valueNotes: {
+    { name: "value", type: "number", default: 50, note: "The start pane's share of the room, in percent: read snapped to a step from min and held inside min and max. A key, a drag or an action changes it through beforechange; a property write changes it silently. The attribute follows the property.", purpose: "state" },
+    { name: "min", type: "number", default: 0, note: "The start pane's smallest share, held inside 0 to 100.", purpose: "config" },
+    { name: "max", type: "number", default: 100, note: "The start pane's largest share, held inside min to 100.", purpose: "config" },
+    { name: "step", type: "number", default: 1, note: "What one arrow key moves; 0 or less, or not a number, reads as 1.", purpose: "config" },
+    { name: "orientation", type: "enum", default: "horizontal", values: ["horizontal", "vertical"], note: "Which way the panes lie. The handle's aria-orientation is the other: a handle between panes side by side is a vertical line.", purpose: "config", valueNotes: {
       horizontal: "The panes side by side, start at the inline start: a sidebar beside content. Left and Right move the handle, mirrored in a right-to-left page.",
       vertical: "The panes stacked, start on top: a list above its detail. Up and Down move the handle. Give the splitter a height.",
     } },
@@ -57,7 +57,7 @@ export default defineComponent({
     role: "group (on the element, named by its aria-label); the created handle is a separator with aria-valuenow, aria-valuemin, aria-valuemax, aria-orientation and aria-controls",
     name: "aria-label (or aria-labelledby) on the element, naming the start pane (\"Sidebar\"); the handle is named by the same through aria-labelledby.",
     keys: [sideways, upDown, ends],
-    pattern: { name: "Window Splitter", url: "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/" },
+    apgPattern: { name: "Window Splitter", url: "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/" },
     tabStops: 1,
     keymap: [
       { says: sideways, start: "tab", keys: ["ArrowRight"], expect: { focus: handle, ...now("51") } },

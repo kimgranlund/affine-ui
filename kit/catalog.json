@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.32.0",
+  "version": "0.33.0",
   "kinds": [
     "form-control",
     "action",
@@ -395,7 +395,7 @@
           "span"
         ],
         "what": "The heading of a card or a dialog: the body size plus 2px.",
-        "use": "A heading outside a kit part is `class=\"ty t-title\"` at a card's or dialog's size; `ui-card` and the dialog, drawer and alert recipes already set their heading part to it. It also names a block of controls (a form layout).",
+        "use": "A heading outside a kit part is `class=\"ty t-title\"` at a card's or dialog's size; `ui-card` and the dialog, drawer and alert patterns already set their heading part to it. It also names a block of controls (a form layout).",
         "avoid": [
           {
             "when": "a heading between sections of a prose page",
@@ -571,7 +571,7 @@
         "usedBy": [
           "kicker"
         ],
-        "what": "The mono face: the kicker, and whatever reads `--font-mono` (a number's text, a mono textarea, the OTP, six recipes); `--font-mono` is declared in no token file.",
+        "what": "The mono face: the kicker, and whatever reads `--font-mono` (a number's text, a mono textarea, the OTP, six patterns); `--font-mono` is declared in no token file.",
         "use": "With `fonts.css` it is IBM Plex Mono; without it a component reads `--font-mono` with its own monospace fallback, and a page may set its own."
       },
       {
@@ -930,7 +930,7 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone."
         },
         {
@@ -947,7 +947,7 @@
             "lg": "On its own, or where the glyph should fill its box: S."
           },
           "default": "md",
-          "role": "config",
+          "purpose": "config",
           "note": "The glyph: F, between F and S, or S. The box is always S."
         }
       ],
@@ -1022,28 +1022,28 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "Submitted with the name when this button submits the form."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "The property stays false when a fieldset above is disabled: read isDisabled, which is true in both cases."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "No effect on a button: it holds no value."
         },
         {
@@ -1060,7 +1060,7 @@
             "quiet": "A secondary action that should not draw the eye, or an icon-only tool: no ground and no border."
           },
           "default": "default",
-          "role": "config"
+          "purpose": "config"
         },
         {
           "name": "type",
@@ -1076,7 +1076,7 @@
             "reset": "Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names."
           },
           "default": "button",
-          "role": "config",
+          "purpose": "config",
           "note": "What activation does to the form."
         },
         {
@@ -1091,7 +1091,7 @@
             "sm": "Inside another control or a dense toolbar: a nested control, one slot tall."
           },
           "default": "md",
-          "role": "config",
+          "purpose": "config",
           "note": "sm is a nested control, one slot tall, for the inside of an input."
         }
       ],
@@ -1193,14 +1193,14 @@
           "name": "label",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "The label text. Without it and without a label part the field has no name for its control."
         },
         {
           "name": "help",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "The help text under the control. While the control is invalid and the person has been told, its message is shown in its place."
         },
         {
@@ -1219,7 +1219,7 @@
             "hidden": "A short, familiar form where a placeholder or an icon says what goes in: the label is clipped out of sight and still names the control."
           },
           "default": "auto",
-          "role": "config",
+          "purpose": "config",
           "note": "Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked."
         }
       ],
@@ -1322,7 +1322,7 @@
           "name": "heading",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "The title. Without one there is no rule, and the group has no name."
         },
         {
@@ -1339,7 +1339,7 @@
             "hidden": "A short, familiar form whose controls say what goes in by a placeholder or an icon: the labels are clipped out of sight and still name the controls."
           },
           "default": "stacked",
-          "role": "config",
+          "purpose": "config",
           "note": "Where its fields put their labels: above, beside, or out of sight. A field's own layout wins."
         }
       ],
@@ -1425,28 +1425,28 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state"
+          "purpose": "state"
         },
         {
           "name": "value",
           "attribute": false,
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "A property only: it is never written to the DOM. Writing it fires no event."
         },
         {
@@ -1454,35 +1454,35 @@
           "attribute": "value",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The value attribute: what the box shows until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Not editable, still focusable and still submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "Shown, muted, while the value is empty."
         },
         {
           "name": "maxlength",
           "type": "number",
           "default": "Infinity",
-          "role": "config",
+          "purpose": "config",
           "note": "Typing and paste stop at it."
         },
         {
           "name": "minlength",
           "type": "number",
           "default": 0,
-          "role": "config",
+          "purpose": "config",
           "note": "Too short only after the user has edited the value."
         },
         {
@@ -1503,14 +1503,14 @@
             "search": "A search query: the keyboard hint is for search; the value is not checked."
           },
           "default": "text",
-          "role": "config",
+          "purpose": "config",
           "note": "Sets the keyboard hint and spell checking; email and url also check the value."
         },
         {
           "name": "pattern",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "A regular expression the whole value must match."
         }
       ],
@@ -1643,21 +1643,21 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "An empty value is valueMissing."
         },
         {
@@ -1665,7 +1665,7 @@
           "attribute": false,
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "A property only, never written to the DOM: the value of the one chosen option, or '' when none is chosen. Writing it fires no event. The moments at which the choice is made are in this manifest's behaviour, which the catalog leaves out."
         },
         {
@@ -1673,14 +1673,14 @@
           "attribute": "value",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The value attribute: the value of the option that has it when the select first has options, and again at a form reset or when the attribute changes. When no option has it, the placeholder or the first enabled option is chosen instead, and an option that has it after the choice is made (during parsing, after it ends) does not take the value over."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "Shown, muted, while no option is chosen. With it, the value starts empty instead of the first option's."
         }
       ],
@@ -1772,7 +1772,7 @@
           "Open: Up and Down move one option, Page Up and Page Down ten, Home and End to the ends; Enter, Space or Alt+Up picks and closes; Tab picks, closes and moves on; Escape closes without a pick",
           "Disabled options are skipped"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Select-only combobox",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/"
         },
@@ -1822,14 +1822,14 @@
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "What the select's or listbox's value becomes when this option is picked or selected. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value=\"\" for an empty value."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Cannot be picked, selected by a key or a click, or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen or selected and then disabled stays so."
         }
       ],
@@ -1933,28 +1933,28 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state"
+          "purpose": "state"
         },
         {
           "name": "value",
           "attribute": false,
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "The number as text. A property only: it is never written to the DOM. Writing it fires no event."
         },
         {
@@ -1962,60 +1962,60 @@
           "attribute": "value",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The value attribute: what the box shows until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Not editable and not stepped, still focusable and still submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "Shown, muted, while the value is empty."
         },
         {
           "name": "maxlength",
           "type": "number",
           "default": "Infinity",
-          "role": "config",
+          "purpose": "config",
           "note": "Typing and paste stop at it."
         },
         {
           "name": "minlength",
           "type": "number",
           "default": 0,
-          "role": "config",
+          "purpose": "config",
           "note": "Too short only after the user has edited the value."
         },
         {
           "name": "min",
           "type": "number",
           "default": "-Infinity",
-          "role": "config"
+          "purpose": "config"
         },
         {
           "name": "max",
           "type": "number",
           "default": "Infinity",
-          "role": "config"
+          "purpose": "config"
         },
         {
           "name": "step",
           "type": "number",
           "default": 1,
-          "role": "config"
+          "purpose": "config"
         },
         {
           "name": "unit",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "Shown before the number, hidden from assistive technology: say it in the name."
         }
       ],
@@ -2146,28 +2146,28 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state"
+          "purpose": "state"
         },
         {
           "name": "value",
           "attribute": false,
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "The text, each line break one \"\\n\". A property only: it is never written to the DOM. Writing it fires no event."
         },
         {
@@ -2175,49 +2175,49 @@
           "attribute": "value",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The value attribute: what the box shows until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Not editable, still focusable and still submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "Shown, muted, while the value is empty."
         },
         {
           "name": "maxlength",
           "type": "number",
           "default": "Infinity",
-          "role": "config",
+          "purpose": "config",
           "note": "Typing and paste stop at it. A line break counts as one."
         },
         {
           "name": "minlength",
           "type": "number",
           "default": 0,
-          "role": "config",
+          "purpose": "config",
           "note": "Too short only after the user has edited the value."
         },
         {
           "name": "mono",
           "type": "boolean",
           "default": false,
-          "role": "config",
+          "purpose": "config",
           "note": "Monospace, at the label size."
         },
         {
           "name": "rows",
           "type": "number",
           "default": 2,
-          "role": "config",
+          "purpose": "config",
           "note": "The box is at least this many lines tall (and at least two controls). The script writes it to the CSS as --rows."
         }
       ],
@@ -2322,21 +2322,21 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "No effect: a slider always has a value."
         },
         {
@@ -2344,7 +2344,7 @@
           "attribute": false,
           "type": "string",
           "default": "50",
-          "role": "state",
+          "purpose": "state",
           "note": "A property only, never written to the DOM: the written value snapped to a step from min and held inside min and max (a value between two steps rounds up). Written text that is not a plain decimal number (spaces, hex, words) reads as the middle, not as the value attribute. Writing '' is writing nothing: it reads as the value attribute. An absent value attribute, or one that is not a plain decimal number, reads as the middle. Writing it fires no event."
         },
         {
@@ -2352,26 +2352,26 @@
           "attribute": "value",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The value attribute: what the slider shows until value is written, and what a form reset returns to."
         },
         {
           "name": "min",
           "type": "number",
           "default": 0,
-          "role": "config"
+          "purpose": "config"
         },
         {
           "name": "max",
           "type": "number",
           "default": 100,
-          "role": "config"
+          "purpose": "config"
         },
         {
           "name": "step",
           "type": "number",
           "default": 1,
-          "role": "config"
+          "purpose": "config"
         },
         {
           "name": "size",
@@ -2387,7 +2387,7 @@
             "lg": "The default: beside default checkboxes, radios and switches, a handle half the slot tall."
           },
           "default": "lg",
-          "role": "config",
+          "purpose": "config",
           "note": "Rule N: the handle is half the mark of the same size tall (F, between F and S, or S) and as wide as the inset; the track is (mark - 8px) / 3. The slider stays one control tall and as wide, so the whole row takes the press."
         }
       ],
@@ -2502,35 +2502,35 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
           "default": "on",
-          "role": "id",
+          "purpose": "id",
           "note": "Submitted with the name while checked."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "While set, the checkbox is invalid until it is checked: the form is not submitted and the message reads \"Please turn this on to continue.\"."
         },
         {
           "name": "checked",
           "type": "boolean",
           "default": false,
-          "role": "state"
+          "purpose": "state"
         },
         {
           "name": "size",
@@ -2546,7 +2546,7 @@
             "lg": "The default: the box fills its slot as an icon's box does, beside body text in a form or a settings list: S."
           },
           "default": "lg",
-          "role": "config",
+          "purpose": "config",
           "note": "The mark is an icon's drawing: F, between F and S, or S. The row stays one slot tall, so only lg, the default, fills it."
         }
       ],
@@ -2669,35 +2669,35 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
           "default": "on",
-          "role": "id",
+          "purpose": "id",
           "note": "Submitted with the name while on."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "While set, the switch is invalid until it is on: the form is not submitted and the message reads \"Please turn this on to continue.\"."
         },
         {
           "name": "checked",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "True while the switch is on."
         },
         {
@@ -2714,7 +2714,7 @@
             "lg": "The default: the track fills its slot, beside body text in a form or a settings list: S."
           },
           "default": "lg",
-          "role": "config",
+          "purpose": "config",
           "note": "The track is one mark tall, an icon's drawing: F, between F and S, or S. Its width is two marks less four borders, its thumb a mark less four borders. The row stays one slot tall, so only lg, the default, fills it."
         }
       ],
@@ -2836,28 +2836,28 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "The value. A string, as in a native control."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state"
+          "purpose": "state"
         },
         {
           "name": "size",
@@ -2873,7 +2873,7 @@
             "lg": "The default: every mark fills its slot, S."
           },
           "default": "lg",
-          "role": "config",
+          "purpose": "config",
           "note": "The size of every radio in it that has no size of its own, by a rule in radio.css on this attribute; a radio's own size wins. The group's own layout does not change."
         }
       ],
@@ -2934,7 +2934,7 @@
         "keys": [
           "Arrow keys move and select"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Radio Group",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/"
         },
@@ -2980,7 +2980,7 @@
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "required": true,
           "note": "What the group's value becomes when this radio is chosen. It is checked while the group's value equals it."
         },
@@ -2988,7 +2988,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Takes no click or Space, and is dimmed; a disabled group disables every radio in it."
         },
         {
@@ -3005,7 +3005,7 @@
             "lg": "The default: the mark fills its slot, beside body text in a form: S. Write it on one radio only to keep it full size in a group of another size."
           },
           "default": "lg",
-          "role": "config",
+          "purpose": "config",
           "note": "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, lg included. The row stays one slot tall, so only lg, the default, fills it."
         }
       ],
@@ -3118,13 +3118,13 @@
             "page": "The largest space: the parts of a whole page, as wide as the page margin."
           },
           "default": "group",
-          "role": "config"
+          "purpose": "config"
         },
         {
           "name": "row",
           "type": "boolean",
           "default": false,
-          "role": "config",
+          "purpose": "config",
           "note": "A row that wraps, its children centred on the cross axis. Its gap is the row gap unless gap is set to a value other than group; gap=\"group\" on a row is still the row gap."
         }
       ],
@@ -3182,7 +3182,7 @@
           "name": "heading",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "The element creates its heading part from it; empty hides the created part."
         },
         {
@@ -3194,10 +3194,10 @@
           ],
           "valueNotes": {
             "card": "A surface in the page: the surface padding and radius, a line border.",
-            "dialog": "A dialog-sized surface drawn in the page: the larger dialog padding and radius, an edge border. It is a box only: no focus trap, no backdrop. For a dialog that opens, use the dialog recipe (dialog class=\"dialog\"), which has this look itself."
+            "dialog": "A dialog-sized surface drawn in the page: the larger dialog padding and radius, an edge border. It is a box only: no focus trap, no backdrop. For a dialog that opens, use the dialog pattern (dialog class=\"dialog\"), which has this look itself."
           },
           "default": "card",
-          "role": "config"
+          "purpose": "config"
         }
       ],
       "children": [
@@ -3349,7 +3349,7 @@
             "brand": "A page that presents the product: text larger still, and twice the space around content."
           },
           "default": "product",
-          "role": "config"
+          "purpose": "config"
         }
       ],
       "children": [
@@ -3407,7 +3407,7 @@
           "name": "for",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "required": true,
           "note": "The id of its trigger, in the same document. The popover is anchored to it, and a click on it opens and closes the popover."
         },
@@ -3416,7 +3416,7 @@
           "attribute": false,
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange; it also follows the browser's own dismissals."
         },
         {
@@ -3435,7 +3435,7 @@
             "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left."
           },
           "default": "below",
-          "role": "config",
+          "purpose": "config",
           "note": "Where it opens beside the trigger; it flips to the other side when it does not fit."
         }
       ],
@@ -3477,7 +3477,7 @@
           "Escape closes it and returns focus to the trigger",
           "Tab moves through it; focus leaving it closes it"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Disclosure (Show/Hide)",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/"
         },
@@ -3529,7 +3529,7 @@
           "name": "for",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "required": true,
           "note": "The id of its trigger, in the same document. The tooltip is anchored to it and describes it."
         },
@@ -3538,7 +3538,7 @@
           "attribute": false,
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange."
         },
         {
@@ -3557,7 +3557,7 @@
             "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left."
           },
           "default": "below",
-          "role": "config",
+          "purpose": "config",
           "note": "Where it opens beside the trigger; it flips to the other side when it does not fit."
         }
       ],
@@ -3601,7 +3601,7 @@
           "Tab onto the trigger opens it; focus stays on the trigger",
           "Escape closes it; focus stays on the trigger"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Tooltip",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/"
         },
@@ -3641,7 +3641,7 @@
           "name": "for",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "required": true,
           "note": "The id of its trigger, in the same document. The card is anchored to it, and the trigger's aria-details names it."
         },
@@ -3650,7 +3650,7 @@
           "attribute": false,
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange."
         },
         {
@@ -3669,7 +3669,7 @@
             "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar or a list. Not mirrored in right to left."
           },
           "default": "below",
-          "role": "config",
+          "purpose": "config",
           "note": "Where it opens beside the trigger; it flips to the other side when it does not fit."
         }
       ],
@@ -3712,7 +3712,7 @@
           "Escape closes it and focus returns to the trigger",
           "Tab out of it closes it"
         ],
-        "pattern": null,
+        "apgPattern": null,
         "tabStops": 1
       },
       "rules": [],
@@ -3756,7 +3756,7 @@
           "name": "for",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt()."
         },
         {
@@ -3771,7 +3771,7 @@
             "end": "At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit. A submenu."
           },
           "default": "below",
-          "role": "config",
+          "purpose": "config",
           "note": "Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end."
         }
       ],
@@ -3831,7 +3831,7 @@
           "Escape closes only the menu focus is in, focus back on its trigger (a submenu's: its item, and the parent stays open)",
           "Tab and Shift+Tab close every open menu, and focus moves on from the trigger"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Menu Button",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
         },
@@ -3886,28 +3886,28 @@
             "radio": "One of a set, role menuitemradio: the radio items with the same parent element (the menu, or a div role=group) are the set, and a click checks this one and unchecks the others."
           },
           "default": "item",
-          "role": "config",
+          "purpose": "config",
           "note": "Its role."
         },
         {
           "name": "checked",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "For a checkbox or radio item: whether it is checked. Changed by a click through the change path (beforechange, then input and change); a property write fires nothing. A plain item ignores it."
         },
         {
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "What a page tells the items apart by; items() of the menu reports it, or the label when it is empty."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Skipped by the keys and the pointer, a click does nothing and keeps the menu open; muted."
         }
       ],
@@ -3989,7 +3989,7 @@
           "Right, Enter or Space on an item with a submenu opens the submenu on its first item",
           "Left or Escape in a submenu closes it, focus back on its item"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Menu Button",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
         },
@@ -4072,7 +4072,7 @@
           "Escape closes the menu, focus back on the target",
           "Tab and Shift+Tab close the menu, and focus moves on from the target"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Menu and Menubar",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
         },
@@ -4138,7 +4138,7 @@
           "Escape closes the menu, focus back on its bar item, and the arrows move along the bar again",
           "The bar is one Tab stop: Tab and Shift+Tab close every open menu and leave the bar"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Menu and Menubar",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
         },
@@ -4178,14 +4178,14 @@
           "name": "open",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "True while the panel is shown. A press or an action changes it through beforechange; a property write changes it silently."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "The summary takes no press and no action and reads aria-disabled; a span summary also loses the tab stop the element gave it, while a native button, or a summary with the author's own tabindex, keeps its tab stop; the panel stays as it is."
         }
       ],
@@ -4261,7 +4261,7 @@
         "keys": [
           "Enter and Space on the summary open and close the panel"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Disclosure (Show/Hide)",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/"
         },
@@ -4309,7 +4309,7 @@
           "name": "multiple",
           "type": "boolean",
           "default": false,
-          "role": "config",
+          "purpose": "config",
           "note": "Any number of members may be open. Off, opening one closes the others."
         }
       ],
@@ -4338,7 +4338,7 @@
         "keys": [
           "Enter and Space on a member's summary open it and close the member that was open"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Accordion",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/accordion/"
         },
@@ -4385,14 +4385,14 @@
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "The value of the selected tab. Reads the selected tab's value: when no drawn, enabled tab has the value written, the first drawn, enabled tab is selected, and the written value is kept for a tab that later matches."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "No tab stop among its tabs; nothing moves or selects, and every tab reads as disabled. The shown panel stays."
         }
       ],
@@ -4460,7 +4460,7 @@
           "Tab moves from the selected tab into its panel",
           "Enter and Space select a focused tab that is not selected"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Tabs",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
         },
@@ -4510,7 +4510,7 @@
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "required": true,
           "note": "What the tabs element's value becomes when it is selected; its panel is the ui-tab-panel with the same value."
         },
@@ -4518,7 +4518,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Skipped by the keys, never selected or focused by a click, and dimmed."
         }
       ],
@@ -4557,7 +4557,7 @@
         "keys": [
           "A tab a key moves to takes the selection and the one tab stop"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Tabs",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
         },
@@ -4604,7 +4604,7 @@
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "required": true,
           "note": "The value of its tab."
         }
@@ -4632,7 +4632,7 @@
         "role": "tabpanel (on the element)",
         "name": "Its tab, through aria-labelledby, which the tabs element writes.",
         "keys": [],
-        "pattern": {
+        "apgPattern": {
           "name": "Tabs",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
         },
@@ -4675,14 +4675,14 @@
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "The value of the selected slide: its value attribute, else its 1-based place among the slides. When no drawn slide has the value written, the first drawn slide is selected and the written value is kept for a slide that later matches."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "No tab stop among its controls; nothing moves or selects, and the slides do not scroll by hand. The selected slide stays."
         }
       ],
@@ -4747,7 +4747,7 @@
           "Home and End on the picker select the first and last slide",
           "Tab goes from the previous control to the picker's selected tab, then to the next control"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Carousel",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/"
         },
@@ -4804,21 +4804,21 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the value is submitted under; in multiple mode each selected value is one entry under it."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "An empty value is valueMissing: in single mode nothing selected or the option whose value is '', in multiple mode nothing selected."
         },
         {
@@ -4826,7 +4826,7 @@
           "attribute": false,
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "A property only: the first selected value in option order, or '' when none is selected. In multiple mode read `values`, the array of every selected value. Writing it selects the options with that value alone and fires no event."
         },
         {
@@ -4834,14 +4834,14 @@
           "attribute": "value",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The value attribute: the one value selected until the first write, again at a form reset and whenever the attribute changes. Without it nothing is selected."
         },
         {
           "name": "multiple",
           "type": "boolean",
           "default": false,
-          "role": "config",
+          "purpose": "config",
           "note": "Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`."
         }
       ],
@@ -4907,7 +4907,7 @@
           "Multiple: Ctrl+A selects every enabled option",
           "Disabled options are skipped"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Listbox",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/"
         },
@@ -4965,21 +4965,21 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the text is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Empty text is valueMissing."
         },
         {
@@ -4987,7 +4987,7 @@
           "attribute": false,
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "A property only: the text. Choosing an option writes the option's value here. Writing it fires no event."
         },
         {
@@ -4995,35 +4995,35 @@
           "attribute": "value",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The value attribute: the text until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Not editable: the list still opens and the keys move in it, and a choice only closes it. Still focusable and submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "Shown, muted, while the text is empty."
         },
         {
           "name": "maxlength",
           "type": "number",
           "default": "Infinity",
-          "role": "config",
+          "purpose": "config",
           "note": "Typing and paste stop at it."
         },
         {
           "name": "minlength",
           "type": "number",
           "default": 0,
-          "role": "config",
+          "purpose": "config",
           "note": "Too short only after the user has edited the text."
         }
       ],
@@ -5105,7 +5105,7 @@
           "Escape closes an open list and keeps the text; on a closed list it clears the text",
           "Left, Right, Home and End move the caret and leave no option active"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Combobox",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
         },
@@ -5158,7 +5158,7 @@
           "attribute": false,
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "A property only: the first pressed value in button order, or '' when none is pressed. In multiple mode read `values`, the array of every pressed value. Writing it presses the buttons with that value alone and fires no event."
         },
         {
@@ -5166,21 +5166,21 @@
           "attribute": "value",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The value attribute: the one value pressed until the first write, and again whenever the attribute changes. Without it nothing is pressed."
         },
         {
           "name": "multiple",
           "type": "boolean",
           "default": false,
-          "role": "config",
+          "purpose": "config",
           "note": "Many buttons may be pressed: a press toggles one, and the change key is `values`."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Every button in it is disabled: the group writes disabled on each that has none and takes off only its own."
         }
       ],
@@ -5225,7 +5225,7 @@
           "Right and Left move focus to the next and the previous button, wrapping; Home and End to the first and the last; disabled buttons are skipped",
           "Space or Enter presses the focused button: in single mode it alone is pressed, and pressing it again releases it; in multiple mode it toggles"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Button",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/button/"
         },
@@ -5270,21 +5270,21 @@
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "The chosen day, an ISO date yyyy-mm-dd, or empty. A property and the attribute; a write fires no event. A text that is not a real date is no selection."
         },
         {
           "name": "min",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The first day that may be chosen, an ISO date; empty for none."
         },
         {
           "name": "max",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The last day that may be chosen, an ISO date; empty for none."
         },
         {
@@ -5292,14 +5292,14 @@
           "attribute": "week-start",
           "type": "number",
           "default": 1,
-          "role": "config",
+          "purpose": "config",
           "note": "The weekday of the first column, 0 Sunday to 6 Saturday. Anything else reads as 1, Monday."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Nothing can be chosen or moved: the days and the month controls leave the tab order."
         }
       ],
@@ -5386,7 +5386,7 @@
           "Page Down and Page Up move to the same day of the next and previous month; with Shift, of the next and previous year",
           "Enter and Space choose the focused day"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Date Picker Dialog",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/"
         },
@@ -5432,21 +5432,21 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the code is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "An empty code is valueMissing; a partial one is tooShort."
         },
         {
@@ -5454,7 +5454,7 @@
           "attribute": false,
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "A property only: the code typed. Writing it fires no event."
         },
         {
@@ -5462,42 +5462,42 @@
           "attribute": "value",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The value attribute: the code until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Not editable, still focusable and submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "Shown, muted, in the empty slots: its character at the slot's place, or one character in every empty slot."
         },
         {
           "name": "maxlength",
           "type": "number",
           "default": 6,
-          "role": "config",
+          "purpose": "config",
           "note": "Not settable: it reads `length`, 6 by default. Typing and paste stop there."
         },
         {
           "name": "minlength",
           "type": "number",
           "default": 0,
-          "role": "config",
+          "purpose": "config",
           "note": "The base's; `length` is the length that counts, so leave it."
         },
         {
           "name": "length",
           "type": "number",
           "default": 6,
-          "role": "config",
+          "purpose": "config",
           "note": "How many slots, and how many characters. A whole number from 1; anything else reads as 6."
         }
       ],
@@ -5572,7 +5572,7 @@
           "Left and Right move the caret between the slots",
           "Enter commits the code: change fires, and the form submits"
         ],
-        "pattern": null,
+        "apgPattern": null,
         "tabStops": 1
       },
       "rules": [
@@ -5616,21 +5616,21 @@
           "name": "name",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "note": "The key the text is submitted under."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Also true when a fieldset above is disabled: read isDisabled."
         },
         {
           "name": "required",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Empty text is valueMissing."
         },
         {
@@ -5638,7 +5638,7 @@
           "attribute": false,
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "A property only: the text. Choosing a day writes its ISO date here. Writing it fires no event."
         },
         {
@@ -5646,49 +5646,49 @@
           "attribute": "value",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The value attribute: the text until value is written, and what a form reset returns to."
         },
         {
           "name": "readonly",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Not editable: the calendar opens, disabled; focus stays in the text, and a press on a day or a key chooses nothing. Still focusable and submitted."
         },
         {
           "name": "placeholder",
           "type": "string",
           "default": "",
-          "role": "content",
+          "purpose": "content",
           "note": "Shown, muted, while the text is empty: write yyyy-mm-dd."
         },
         {
           "name": "maxlength",
           "type": "number",
           "default": "Infinity",
-          "role": "config",
+          "purpose": "config",
           "note": "Typing and paste stop at it."
         },
         {
           "name": "minlength",
           "type": "number",
           "default": 0,
-          "role": "config",
+          "purpose": "config",
           "note": "Too short only after the user has edited the text."
         },
         {
           "name": "min",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The first date that may be chosen or typed, an ISO date; empty for none. Passed to the calendar."
         },
         {
           "name": "max",
           "type": "string",
           "default": "",
-          "role": "config",
+          "purpose": "config",
           "note": "The last date that may be chosen or typed, an ISO date; empty for none. Passed to the calendar."
         },
         {
@@ -5696,7 +5696,7 @@
           "attribute": "week-start",
           "type": "number",
           "default": 1,
-          "role": "config",
+          "purpose": "config",
           "note": "The weekday of the calendar's first column, 0 Sunday to 6 Saturday; anything else reads as 1, Monday."
         }
       ],
@@ -5773,7 +5773,7 @@
           "Enter or Space on a day chooses it: its date becomes the text, the calendar closes and focus returns to the text",
           "Typing a date as yyyy-mm-dd shows it in the calendar"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Date Picker Combobox",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/"
         },
@@ -5818,14 +5818,14 @@
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "The value of the selected item; empty selects none."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "No tab stop; nothing moves, opens or selects, and every item reads as disabled."
         }
       ],
@@ -5885,7 +5885,7 @@
           "Enter and Space select the active item",
           "A letter moves to the first visible item whose label starts with what was typed; the same letter again steps to the next"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Tree View",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/"
         },
@@ -5931,7 +5931,7 @@
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "id",
+          "purpose": "id",
           "required": true,
           "note": "What the tree's value becomes when this item is selected. It is selected while the tree's value equals it."
         },
@@ -5939,14 +5939,14 @@
           "name": "expanded",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "A parent's group is shown. On a leaf it has no effect."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "role": "state",
+          "purpose": "state",
           "note": "Skipped by the keys, never selected or opened, and drawn in the muted colour; its child items are not disabled."
         }
       ],
@@ -6026,7 +6026,7 @@
           "Right opens it when it is closed",
           "Left closes it when it is open"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Tree View",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/"
         },
@@ -6073,7 +6073,7 @@
         {
           "part": "",
           "by": "author",
-          "what": "One native <table>, drawn by a table recipe (table.table, table.index) or the page. Its cells may hold links and kit controls, each reached by Enter.",
+          "what": "One native <table>, drawn by a table pattern (table.table, table.index) or the page. Its cells may hold links and kit controls, each reached by Enter.",
           "accepts": [
             "table",
             "a",
@@ -6103,7 +6103,7 @@
           "Page Down and Page Up move ten rows down and up",
           "Enter moves into the control a cell holds; Escape moves back to the cell"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Grid",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/"
         },
@@ -6121,7 +6121,7 @@
           "markup": "<ui-grid aria-label=\"Builds\"><table class=\"table\"><thead><tr><th>Build</th><th>Branch</th><th data-figure>Time</th></tr></thead><tbody><tr><td>412</td><td>loop/412</td><td data-figure>52s</td></tr><tr><td>411</td><td>loop/411</td><td data-figure>51s</td></tr><tr><td>410</td><td>loop/410</td><td data-figure>50s</td></tr></tbody></table></ui-grid>"
         },
         {
-          "title": "Cells that hold links, on the index recipe",
+          "title": "Cells that hold links, on the index pattern",
           "markup": "<ui-grid aria-label=\"Builds\"><table class=\"index\"><thead><tr><th>Build</th><th>Branch</th><th data-figure>Time</th></tr></thead><tbody><tr><td>412</td><td><a href=\"#b412\">main</a></td><td data-figure>62s</td></tr><tr><td>411</td><td><a href=\"#b411\">loop/grid</a></td><td data-figure>58s</td></tr><tr><td>410</td><td><a href=\"#b410\">loop/tree</a></td><td data-figure>70s</td></tr></tbody></table></ui-grid>"
         }
       ],
@@ -6148,7 +6148,7 @@
           "name": "expanded",
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "The keys of the open parent rows, space-separated: a row's key is its data-value, else its first cell's text, with each run of white space as one -. A parent whose key is empty never opens; two parents with one key open together."
         }
       ],
@@ -6156,7 +6156,7 @@
         {
           "part": "",
           "by": "author",
-          "what": "One native <table>, drawn by a table recipe or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.",
+          "what": "One native <table>, drawn by a table pattern or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.",
           "accepts": [
             "table",
             "a",
@@ -6200,7 +6200,7 @@
           "Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid",
           "Enter moves into the control a cell holds; Escape moves back to the cell"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Treegrid",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/"
         },
@@ -6218,7 +6218,7 @@
           "markup": "<ui-treegrid aria-label=\"Files\"><table class=\"index\"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody><tr data-value=\"kit\"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level=\"2\" data-value=\"core\"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level=\"3\"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level=\"3\"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level=\"2\"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr></tbody></table></ui-treegrid>"
         },
         {
-          "title": "Two levels open, on the table recipe",
+          "title": "Two levels open, on the table pattern",
           "markup": "<ui-treegrid aria-label=\"Files\" expanded=\"kit core\"><table class=\"table\"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody><tr data-value=\"kit\"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level=\"2\" data-value=\"core\"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level=\"3\"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level=\"3\"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level=\"2\"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr></tbody></table></ui-treegrid>"
         }
       ],
@@ -6253,7 +6253,7 @@
             "md": "The usual size, on a row beside a control: one control tall, the fallback in the body size."
           },
           "default": "md",
-          "role": "config",
+          "purpose": "config",
           "note": "md is one control tall (H), sm one slot (S, the nested height)."
         }
       ],
@@ -6329,14 +6329,14 @@
           "name": "value",
           "type": "string",
           "default": "",
-          "role": "state",
+          "purpose": "state",
           "note": "A plain decimal number, held inside 0 and max. Absent, empty or not a number (spaces, hex, words): indeterminate."
         },
         {
           "name": "max",
           "type": "number",
           "default": 100,
-          "role": "config",
+          "purpose": "config",
           "note": "The value at which the bar is full. 0 or less, or not a number, reads as 100."
         }
       ],
@@ -6404,28 +6404,28 @@
           "name": "value",
           "type": "number",
           "default": 50,
-          "role": "state",
+          "purpose": "state",
           "note": "The start pane's share of the room, in percent: read snapped to a step from min and held inside min and max. A key, a drag or an action changes it through beforechange; a property write changes it silently. The attribute follows the property."
         },
         {
           "name": "min",
           "type": "number",
           "default": 0,
-          "role": "config",
+          "purpose": "config",
           "note": "The start pane's smallest share, held inside 0 to 100."
         },
         {
           "name": "max",
           "type": "number",
           "default": 100,
-          "role": "config",
+          "purpose": "config",
           "note": "The start pane's largest share, held inside min to 100."
         },
         {
           "name": "step",
           "type": "number",
           "default": 1,
-          "role": "config",
+          "purpose": "config",
           "note": "What one arrow key moves; 0 or less, or not a number, reads as 1."
         },
         {
@@ -6440,7 +6440,7 @@
             "vertical": "The panes stacked, start on top: a list above its detail. Up and Down move the handle. Give the splitter a height."
           },
           "default": "horizontal",
-          "role": "config",
+          "purpose": "config",
           "note": "Which way the panes lie. The handle's aria-orientation is the other: a handle between panes side by side is a vertical line."
         }
       ],
@@ -6487,7 +6487,7 @@
           "Up and Down Arrow move the handle of a vertical splitter one step",
           "Home and End move the handle to min and to the last step at or under max"
         ],
-        "pattern": {
+        "apgPattern": {
           "name": "Window Splitter",
           "url": "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/"
         },
@@ -6550,7 +6550,7 @@
             "lg": "The default: the ring fills the slot (S across), one range track thick."
           },
           "default": "lg",
-          "role": "config",
+          "purpose": "config",
           "note": "The ring is an icon's drawing: F, between F and S, or S. The box stays one slot square, so only lg, the default, fills it."
         }
       ],

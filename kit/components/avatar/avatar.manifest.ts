@@ -13,7 +13,7 @@ export default defineComponent({
   use: "A person, a team or an account beside its name or on its own: in a list row, a header, a comment, a menu.",
   status: "experimental",
   props: [
-    { name: "size", type: "enum", default: "md", values: ["sm", "md"], note: "md is one control tall (H), sm one slot (S, the nested height).", role: "config", valueNotes: {
+    { name: "size", type: "enum", default: "md", values: ["sm", "md"], note: "md is one control tall (H), sm one slot (S, the nested height).", purpose: "config", valueNotes: {
       sm: "Inside a control or a dense row, beside text of the body size: one slot square, the fallback in the label size.",
       md: "The usual size, on a row beside a control: one control tall, the fallback in the body size.",
     } },

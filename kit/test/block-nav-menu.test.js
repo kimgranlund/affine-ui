@@ -5,7 +5,7 @@ import '../blocks/nav-menu/nav-menu.define.js';
 import { stage, eq, test, mount, drive, press, wait, mid, pageSheets, until } from './harness.js';
 import { settled } from '../core/signals.js';
 
-for (const href of ['../components/disclosure/disclosure.css', '../recipes/dialog/dialog.css', '../blocks/nav-menu/nav-menu.css']) {
+for (const href of ['../components/disclosure/disclosure.css', '../patterns/dialog/dialog.css', '../blocks/nav-menu/nav-menu.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
   document.head.append(link);
   await new Promise((resolve) => { link.onload = link.onerror = resolve; });

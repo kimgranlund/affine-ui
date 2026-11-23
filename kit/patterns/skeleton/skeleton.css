@@ -1,0 +1,16 @@
+/* <div class="skeleton">: the skeleton pattern. A track-coloured placeholder one body line tall, as wide as its container; data-shape="circle" makes it a control-height disc.
+   No shimmer or pulse: motion is the user's to choose. Source of this pattern's look. Contract: skeleton.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  div.skeleton {
+    --_pattern-skeleton-bg: var(--pattern-skeleton-bg, var(--color-track, gainsboro));
+    --_pattern-skeleton-radius: var(--pattern-skeleton-radius, var(--control-radius, 0.625em));
+    --_pattern-skeleton-height: var(--pattern-skeleton-height, var(--line-body, 1.5em));
+    --_pattern-skeleton-circle-size: var(--pattern-skeleton-circle-size, var(--control-height, 2.375em));
+    --_pattern-skeleton-circle-radius: var(--pattern-skeleton-circle-radius, 50%);
+  }
+  div.skeleton { display: block; box-sizing: border-box; height: var(--_pattern-skeleton-height); border-radius: var(--_pattern-skeleton-radius); background: var(--_pattern-skeleton-bg); }
+  div.skeleton[hidden] { display: none !important; }
+  div.skeleton[data-shape="circle"] { width: var(--_pattern-skeleton-circle-size); height: var(--_pattern-skeleton-circle-size); border-radius: var(--_pattern-skeleton-circle-radius); }
+}
