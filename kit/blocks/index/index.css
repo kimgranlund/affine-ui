@@ -11,7 +11,8 @@
     --_block-index-focus-offset: var(--block-index-focus-offset, -2px);
   }
   block-index { display: flex; flex-direction: column; gap: var(--_block-index-gap); min-width: 0; box-shadow: none; }
-  block-index[hidden], block-index > [hidden], block-index > table > tbody > tr[hidden] { display: none !important; }
+  /* Only the root sets display: its parts and rows are hidden by the browser's own [hidden] rule. */
+  block-index[hidden] { display: none !important; }
   block-index > [data-part="search"] { align-self: stretch; }
   block-index > table > tbody > tr:has(:focus-visible) { outline: var(--_block-index-focus-ring); outline-offset: var(--_block-index-focus-offset); }
   block-index > table > tbody > tr > * > a[href]:focus-visible { outline: none; }

@@ -14,7 +14,8 @@
  *   </block-index>
  *
  * Rows: one Tab stop. The roving item of a row is the first a[href] of its first cell (core/roving.js, focus mode): Up, Down,
- * Home, End and the Page keys move between the rows that are drawn; Enter is the link's own. A row that is not drawn (its own
+ * Home, End and the Page keys move between the rows shown (no `hidden` on or above them, not display: none; a closed dialog
+ * around the block does not count, so the tab stop is written before it opens); Enter is the link's own. A row that is not drawn (its own
  * `hidden`, an ancestor's, display: none) is never an item, never focused and never matched. Down in the search goes to the first
  * drawn row; Up on the first drawn row goes back to the search.
  *
@@ -26,12 +27,16 @@
  * Preview: a row's template is cloned into the preview part when it opens and the part is emptied when it closes. The part is a
  * popover="manual" (set if it is not), anchored to the row (core/popup.js) and one layer of the document's stack (core/dismiss.js,
  * with escape off), whose anchor is the row: a press outside the row and the preview, or focus leaving both, closes it. Escape is
- * the block's, in the bubble phase of the document: a layer open inside the preview that stops its Escape (a ui-select's list)
- * closes first, and otherwise the first Escape closes only the preview, in a modal dialog too. Focus on a row's item from the
- * keyboard or a script opens its preview at once; focus that a press gives it opens nothing (the pointer's delay does). A mouse or a
- * pen over a row opens it after `delay` ms; leaving the row and the preview closes a preview the pointer opened after `delay` ms,
- * so the gap between them can be crossed. A touch opens nothing by hovering: the preview button does (a click toggles it). The
- * latest of these wins. After Escape the same row opens again only once the pointer has left it or focus has moved to another row.
+ * the block's, in the bubble phase of the document: while a layer is open inside the preview (:popover-open or dialog[open]: a
+ * popover, a dialog, a menu, a select's list) Escape is that layer's; with none, the first Escape closes only the preview, in a
+ * modal dialog too. Focus on a row's item from the
+ * keyboard or a script opens its preview at once, and reveals the whole row; focus that a mouse or pen press gives it opens nothing.
+ * A mouse or a pen resting on a row opens it after `delay` ms, but only where it sits beside the row: folded under or over the row
+ * (no room at its side) hover opens nothing, and focus or the preview button open it. A press cancels a pending hover open; a
+ * pointerover made by a scroll under a resting pointer opens nothing. Leaving the row and the preview closes a preview the pointer
+ * opened after `delay` ms, so the gap can be crossed; entering the preview cancels any pending open and close. A touch opens nothing
+ * by hovering: the preview button does (a click toggles it). The latest of these wins. It closes when its row leaves view
+ * (checked at each scroll, against the viewport and every box that clips the row). After Escape the same row opens again only once the pointer has left it or focus has moved to another row.
  * Closing with focus inside the preview by Escape or the button puts focus back on the row's item. Tab from the row reaches the
  * preview's controls (it comes after the table) and leaves past them: nothing traps. State `previewing` while it is open.
  */
@@ -41,8 +46,23 @@ import { anchorPopup } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { announce } from '../../core/live.js';
 
-/** @param {Element} el */
+/** Drawn now: no `hidden` on it or above it, and a box. @param {Element} el */
 const drawn = (el) => !el.closest('[hidden]') && el.getClientRects().length > 0;
+/** Whether any of the row is inside the viewport and every box that clips it (overflow other than visible). @param {Element} row */
+const inView = (row) => {
+  const r = row.getBoundingClientRect(), doc = row.ownerDocument;
+  let top = Math.max(r.top, 0), left = Math.max(r.left, 0), bottom = Math.min(r.bottom, doc.documentElement.clientHeight), right = Math.min(r.right, doc.documentElement.clientWidth);
+  for (let el = row.parentElement; el && el !== doc.documentElement; el = el.parentElement) {
+    const cs = getComputedStyle(el);
+    if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+    const c = el.getBoundingClientRect();
+    top = Math.max(top, c.top); left = Math.max(left, c.left); bottom = Math.min(bottom, c.bottom); right = Math.min(right, c.right);
+  }
+  return bottom > top && right > left;
+};
+/** Shown by the block and the author: no `hidden` on it or above it and not display: none itself. A row inside a closed dialog is shown
+ *  (it has no box until the dialog opens), so its link is a roving item and the tab stop is written before showModal(). @param {Element} el */
+const shown = (el) => !el.closest('[hidden]') && getComputedStyle(el).display !== 'none';
 /** The row's text without the preview button's, lower case, white space collapsed. @param {HTMLTableRowElement} row */
 const textOf = (row) => {
   let s = '';
@@ -75,6 +95,11 @@ export class BlockIndex extends UIElement {
   /** True from a press on the block to the end of its task: focus that a press gives a row opens nothing, so a preview cannot open under the
    *  pointer between the press and the release and take the click from the link (a mouse rests there, and opens it after the delay). */
   #pressing = false;
+  /** Whether the open preview sits beside its row (true) or folded under or over it (false). */
+  #beside = false;
+  /** Where the pointer last moved, in the viewport: a pointerover at the same point was made by a scroll under a resting pointer. */
+  #at = '';
+
   /** True while #close puts focus back on the row's item, so that focus does not open the preview again. */
   #refocusing = false;
 
@@ -85,16 +110,16 @@ export class BlockIndex extends UIElement {
   /** @param {HTMLTableRowElement} row @returns {HTMLElement | null} */
   #itemOf(row) { return /** @type {HTMLElement | null} */ (row.cells[0]?.querySelector('a[href]') ?? null); }
   /** The rows shown: drawn and matched. */
-  get count() { return this.#rows.filter(drawn).length; }
+  get count() { return this.#rows.filter(shown).length; }
   /** The row whose preview is open, or null. */
   get previewRow() { return this.#row; }
 
   connected() {
-    const items = () => /** @type {HTMLElement[]} */ (this.#rows.filter(drawn).map((r) => this.#itemOf(r)).filter(Boolean));
+    const items = () => /** @type {HTMLElement[]} */ (this.#rows.filter(shown).map((r) => this.#itemOf(r)).filter(Boolean));
     const rowOf = (/** @type {EventTarget | null} */ t) => {
       const table = this.#table, el = t instanceof Element ? t : null;
       const row = /** @type {HTMLTableRowElement | null} */ (el?.closest('tr') ?? null);
-      return row && table && row.parentElement?.parentElement === table && row.parentElement.localName === 'tbody' && drawn(row) ? row : null;
+      return row && table && row.parentElement?.parentElement === table && row.parentElement.localName === 'tbody' && shown(row) ? row : null;
     };
     const inPreview = (/** @type {EventTarget | null} */ t) => { const p = this.#preview(false); return !!p && t instanceof Node && p.contains(t); };
 
@@ -112,14 +137,23 @@ export class BlockIndex extends UIElement {
 
     this.listen(this, 'focusin', (/** @type {FocusEvent} */ e) => {
       const row = rowOf(e.target);
-      if (row && e.target === this.#itemOf(row) && !this.#refocusing && !this.#pressing) { this.#clearTimers(); this.#quiet = null; this.#open(row, 'focus'); }
+      if (!row || e.target !== this.#itemOf(row) || this.#refocusing || this.#pressing) return;
+      // The browser reveals the link only: reveal the whole row, by the least amount, so its ring is not cut at a scroller's edge.
+      row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      this.#clearTimers(); this.#quiet = null; this.#open(row, 'focus');
     });
 
-    this.listen(this, 'pointerdown', () => { this.#pressing = true; setTimeout(() => { this.#pressing = false; }); });
+    // A press cancels a pending hover open: the preview must not open under the pointer between press and release.
+    this.listen(this, 'pointerdown', () => { clearTimeout(this.#openTimer); this.#pressing = true; setTimeout(() => { this.#pressing = false; }); });
+    // A scroll anywhere (capture: scroll does not bubble) that takes the open preview's row out of view closes it.
+    this.listen(this.ownerDocument, 'scroll', () => { if (this.#row && !inView(this.#row)) this.#close(null); }, { capture: true, passive: true });
+    this.listen(this.ownerDocument, 'pointermove', (/** @type {PointerEvent} */ e) => { this.#at = `${e.clientX},${e.clientY}`; }, { capture: true });
     // Escape in the bubble phase of the document, not dismiss.js's capture: a layer open inside the preview (a ui-select's list) takes
     // its Escape first and stops it. preventDefault keeps a modal dialog around the block open; its next Escape is the dialog's.
     this.listen(this.ownerDocument, 'keydown', (/** @type {KeyboardEvent} */ e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !this.#row) return;
+      // A layer open inside the preview (a popover, a dialog, a list) takes this Escape from the browser after the dispatch: leave it.
+      if (this.#preview(false)?.querySelector(':popover-open, dialog[open]')) return;
       e.preventDefault();
       this.#close('escape');
     });
@@ -134,13 +168,16 @@ export class BlockIndex extends UIElement {
 
     this.listen(this, 'pointerover', (/** @type {PointerEvent} */ e) => {
       if (e.pointerType === 'touch') return;
-      if (inPreview(e.target)) { clearTimeout(this.#closeTimer); return; }
+      // Into the preview: keep it, and open no row the pointer grazed on the way.
+      if (inPreview(e.target)) { this.#clearTimers(); return; }
+      // A scroll under a resting pointer moves rows under it: that is not the person pointing (WebKit fires pointerover then).
+      if (`${e.clientX},${e.clientY}` === this.#at) return;
       const row = rowOf(e.target);
       if (row && row === this.#row) { this.#clearTimers(); return; }
       clearTimeout(this.#openTimer);
       if (row && row !== this.#quiet) {
         this.#quiet = null;
-        this.#openTimer = setTimeout(() => { if (this.isConnected && drawn(row)) this.#open(row, 'pointer'); }, this.delay);
+        this.#openTimer = setTimeout(() => { if (this.isConnected && drawn(row)) this.#hover(row); }, this.delay);
       } else if (!row) { this.#quiet = null; this.#leave(); }
     });
     this.listen(this, 'pointerout', (/** @type {PointerEvent} */ e) => {
@@ -154,6 +191,14 @@ export class BlockIndex extends UIElement {
   }
 
   disconnected() { this.#clearTimers(); this.#close(null); }
+
+  /** A pointer rests on a row: its preview opens only where it sits beside the row. Folded under or over it, it would cover the rows
+   *  the pointer goes on to, so hover opens nothing there (keyboard focus and the preview button do). @param {HTMLTableRowElement} row */
+  #hover(row) {
+    if (this.#row && !this.#beside) return; // one row folds, so do its neighbours, which share its right edge
+    this.#open(row, 'pointer');
+    if (this.#row === row && this.#by === 'pointer' && !this.#beside) { this.#close(null); this.#quiet = row; }
+  }
 
   #clearTimers() { clearTimeout(this.#openTimer); clearTimeout(this.#closeTimer); }
 
@@ -183,7 +228,7 @@ export class BlockIndex extends UIElement {
       else if (!show && !row.hidden) { this.#hid.add(row); row.hidden = true; }
     }
     this.state('filtered', !!q);
-    if (this.#row && !drawn(this.#row)) this.#close(null);
+    if (this.#row && !shown(this.#row)) this.#close(null);
     if (say) announce(q ? `${this.count} shown` : 'All shown');
   }
 
@@ -201,6 +246,8 @@ export class BlockIndex extends UIElement {
     this.#row = row;
     this.#by = by;
     this.#release = release;
+    const p = preview.getBoundingClientRect(), r = row.getBoundingClientRect();
+    this.#beside = p.left >= r.right - 0.5;
     this.#undismiss = dismissable(preview, { escape: false, anchor: row, onDismiss: (reason) => { this.#undismiss = null; this.#close(reason); } });
     this.state('previewing', true);
   }
