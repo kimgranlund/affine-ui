@@ -1,0 +1,42 @@
+import { settled } from '../core/signals.js';
+import { html, render } from '../core/html.js';
+import { UIElement, define } from '../core/element.js';
+import { TierContext } from '../components/tier/tier.js';
+import { eq, test, mount, px, data } from './harness.js';
+
+// ---- geometry: the components land on the system's numbers ----
+await test('geometry: at 14px a control is 30 tall with an 8px corner; text sits 10 from the edge, an icon box 5', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px"><ui-button id="t">Save</ui-button><ui-button id="i"><ui-icon name="plus"></ui-icon>New</ui-button><ui-button id="e">Next<ui-icon name="plus"></ui-icon></ui-button><ui-button id="o" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button><ui-input id="n" placeholder="x"><ui-icon name="user"></ui-icon></ui-input><ui-input id="p" placeholder="x"></ui-input><ui-checkbox id="c">c</ui-checkbox><ui-card id="k" heading="h">body</ui-card></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const edge = (host, inner) => Math.round((inner.getBoundingClientRect().left - host.getBoundingClientRect().left) * 100) / 100;
+  const endEdge = (host, inner) => Math.round((host.getBoundingClientRect().right - inner.getBoundingClientRect().right) * 100) / 100;
+  const textEdge = (host) => { const r = document.createRange(); r.selectNodeContents([...host.childNodes].filter((n) => n.nodeType === 3).at(-1)); return Math.round((r.getBoundingClientRect().left - host.getBoundingClientRect().left) * 100) / 100; };
+  const q = (id) => row.querySelector(id);
+  const t = q('#t'), i = q('#i'), e = q('#e'), o = q('#o'), n = q('#n'), p = q('#p'), c = q('#c'), k = q('#k');
+  eq([t.getBoundingClientRect().height, px(t, 'borderTopLeftRadius'), textEdge(t)], [30, 8, 10], 'text button');
+  eq([edge(i, i.querySelector('ui-icon')), i.querySelector('ui-icon').getBoundingClientRect().width, textEdge(i)], [5, 20, 30], 'icon button: M, S, then M + S + G');
+  eq([textEdge(e), endEdge(e, e.querySelector('ui-icon'))], [10, 5], 'a trailing icon: text two margins from the start, the icon box one from the end');
+  eq([o.getBoundingClientRect().width, edge(o, o.querySelector('ui-icon'))], [30, 5], 'an icon alone makes a square');
+  eq([n.getBoundingClientRect().height, edge(n, n.querySelector('ui-icon')), edge(n, n.querySelector('[data-part="text"]'))], [30, 5, 30], 'input with a leading icon');
+  const pt = p.querySelector('[data-part="text"]');
+  eq([edge(p, pt) + px(pt, 'paddingLeft'), endEdge(p, pt) + px(pt, 'paddingRight')], [10, 10], 'input text sits two margins from each edge');
+  const mark = c.querySelector('[data-part="mark"]');
+  eq([mark.getBoundingClientRect().width, mark.getBoundingClientRect().width + 2 * px(mark, 'marginLeft'), c.getBoundingClientRect().height], [16, 20, 20], 'mark F + 2 in a slot box');
+  eq([px(k, 'paddingTop') + px(k, 'borderTopWidth'), px(k, 'borderTopLeftRadius'), k.firstElementChild.getAttribute('data-part')], [20, 13, 'heading'], 'card: padding S, radius r + M');
+  eq([...row.querySelectorAll('*')].filter((el) => el.shadowRoot).length, 0, 'nothing has a shadow root');
+  k.insertAdjacentHTML('beforeend', '<div data-part="actions" hidden><ui-button>x</ui-button></div>');
+  k.heading = ''; t.hidden = true; t.style.display = ''; n.hidden = true;
+  await settled();
+  const page = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: 'ui-input { display: flex; }' }));
+  eq([getComputedStyle(k.querySelector('[data-part="heading"]')).display, getComputedStyle(k.querySelector('[data-part="actions"]')).display, getComputedStyle(t).display, getComputedStyle(n).display], ['none', 'none', 'none', 'none'], 'hidden always hides: a cleared heading, an author\'s part, a component, and one a page rule gives a display');
+  page.remove();
+});
+
+await test('geometry: a scope rescales everything from its font size, and a tier sets text and space', async () => {
+  const el = await mount('<div><div class="scope" style="font-size:18px"><ui-button id="b">Save</ui-button></div><ui-tier tier="brand"><ui-button id="t">Save</ui-button><ui-card id="k">x</ui-card><t-tier></t-tier></ui-tier></div>');
+  class TTier extends UIElement { connected() { this.tier = this.consume(TierContext); } render() { return html`${this.tier}`; } }
+  define('t-tier', TTier);
+  await settled();
+  eq([el.querySelector('#b').getBoundingClientRect().height, getComputedStyle(el.querySelector('ui-tier')).fontSize, el.querySelector('#t').getBoundingClientRect().height, px(el.querySelector('#k'), 'paddingTop') + 1, el.querySelector('t-tier').textContent],
+    [46, '18px', 46, 28, 'brand'], '4F - 26 at 18; brand is F + 4 with half the tier on card padding');
+});

@@ -1,0 +1,1304 @@
+import { signal, settled } from '../core/signals.js';
+import { html, render, repeat } from '../core/html.js';
+import { place } from '../components/shared.js';
+import { icons } from './icons.js';
+import { stage, pageSheets, eq, test, mount, px, soon, drive, form, data, key, color, mid, listOf, press, selectKit, wait, until, shape, typed, task } from './harness.js';
+
+const frames2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+const optionsOf = (box) => [...box.querySelectorAll('ui-option')];
+
+const isOpen = (box) => listOf(box).matches(':popover-open');
+
+const textLeft = (el) => { const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = walker.nextNode())) if (n.nodeValue.trim()) { const r = document.createRange(); r.selectNodeContents(n); return Math.round(r.getBoundingClientRect().left * 100) / 100; } return null; };
+
+await test('ui-select: the element is the combobox; a pick submits, fires input and change, and a reset, a fieldset and the first-option rule follow', async () => {
+  const f = await form('<fieldset><ui-select name="env" required placeholder="Choose"><div data-part="list"><ui-option value="dev">Dev</ui-option><ui-option value="prod">Prod</ui-option></div></ui-select></fieldset>');
+  const box = f.querySelector('ui-select'), list = listOf(box), valuePart = box.querySelector(':scope > [data-part="value"]'), chevron = box.querySelector(':scope > [data-part="chevron"]');
+  const [dev, prod] = optionsOf(box);
+  const border = () => getComputedStyle(box).borderTopColor;
+  box.scrollIntoView();
+  await settled();
+  eq([box.internals.role, box.tabIndex, box.children.length, box.lastElementChild === chevron, box.querySelector('select')], ['combobox', 0, 3, true, null], 'first: the element is the combobox with a tab stop; a list, a value and a chevron; no native select');
+  eq([box.getAttribute('aria-haspopup'), box.getAttribute('aria-expanded'), box.getAttribute('aria-controls') === list.id && list.id !== '', list.getAttribute('role'), list.getAttribute('popover'), isOpen(box), getComputedStyle(list).display], ['listbox', 'false', true, 'listbox', 'manual', false, 'none'], 'closed: the pointers to the list, and the list hidden');
+  eq([chevron.hasAttribute('data-created'), chevron.getAttribute('aria-hidden'), chevron.querySelector('path').getAttribute('d') === icons['caret-up-down']], [true, 'true', true], 'a created chevron with the caret-up-down glyph');
+  eq([dev.internals.role, dev.id !== '', dev.internals.ariaSelected, prod.internals.ariaSelected], ['option', true, 'false', 'false'], 'options: role, an id, nothing selected');
+  eq([data(f), box.value, valuePart.textContent, box.matches(':state(placeholder)'), box.validity.valueMissing, f.checkValidity(), getComputedStyle(valuePart).color === color('var(--color-muted)')], [{ env: '' }, '', 'Choose', true, true, false, true], 'the placeholder is shown, muted, and the value is missing');
+  f.requestSubmit();
+  await settled();
+  eq([box.matches(':state(user-invalid)'), border() === color('var(--color-bad)')], [true, true], 'shown after a failed submit');
+  const log = [];
+  for (const type of ['input', 'change']) box.addEventListener(type, (e) => log.push(`${type}:${e.target === box}:${box.value}:${data(f).env}`));
+  await drive([{ click: mid(box) }]);
+  await settled();
+  eq([isOpen(box), box.matches(':state(open)'), box.getAttribute('aria-expanded'), log], [true, true, 'true', []], 'a press opens the list and picks nothing');
+  eq([prod.matches(':state(selected)')], [false], 'nothing selected before the pick');
+  await drive([{ click: mid(prod) }]);
+  await settled();
+  eq([log, isOpen(box), box.getAttribute('aria-expanded'), data(f), box.value, valuePart.textContent, box.matches(':state(placeholder)'), f.checkValidity(), border() === color('var(--color-edge)'), document.activeElement === box], [['input:true:prod:prod', 'change:true:prod:prod'], false, 'false', { env: 'prod' }, 'prod', 'Prod', false, true, true, true], 'a click on an option picks it, closes the list, fires input then change on the element, and the form follows');
+  eq([prod.internals.ariaSelected, dev.internals.ariaSelected, prod.matches(':state(selected)'), dev.matches(':state(selected)'), getComputedStyle(valuePart).color === color('var(--color-ink)')], [ 'true', 'false', true, false, true], 'the option is selected, the text is ink');
+  await drive([{ click: mid(box) }]);
+  await drive([{ click: mid(prod) }]);
+  await settled();
+  eq([log.length, isOpen(box), box.value], [2, false, 'prod'], 'picking the chosen option again closes and fires nothing');
+  f.reset();
+  await soon();
+  eq([data(f), valuePart.textContent, box.matches(':state(placeholder)'), box.matches(':state(user-invalid)')], [{ env: '' }, 'Choose', true, false], 'a reset returns to the placeholder');
+  box.value = 'dev';
+  await soon();
+  eq([data(f), valuePart.textContent, log.length], [{ env: 'dev' }, 'Dev', 2], 'a script write sets the value and fires nothing');
+  // The fieldset: the opposite state first.
+  box.blur();
+  eq([box.matches(':state(disabled)'), box.tabIndex, isOpen(box)], [false, 0, false], 'enabled and closed first');
+  f.querySelector('fieldset').disabled = true;
+  await soon();
+  eq([box.matches(':state(disabled)'), box.tabIndex, getComputedStyle(box).opacity, data(f)], [true, -1, '0.45', {}], 'fieldset disabled: not submitted, out of the tab order');
+  log.length = 0;
+  await drive([{ click: mid(box) }]);
+  await settled();
+  eq([isOpen(box), document.activeElement === box, log], [false, false, []], 'a press on a disabled select neither opens it nor takes focus');
+  box.focus();
+  await drive([{ press: 'Enter' }, { press: ' ' }]);
+  await settled();
+  eq([isOpen(box), box.open], [false, false], 'a key does nothing');
+  box.open = true;
+  eq(isOpen(box), false, 'nor does the open property');
+  f.querySelector('fieldset').disabled = false;
+  await soon();
+  eq([box.tabIndex, data(f)], [0, { env: 'dev' }], 'enabled again');
+  // A disabled select ignores events a page sends it: it keeps focus away from a press, and opens on no key or pointer.
+  box.disabled = true;
+  await soon();
+  const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+  box.dispatchEvent(down);
+  box.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, isPrimary: true }));
+  const kept = ['Enter', ' ', 'Escape'].map((k) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); box.dispatchEvent(e); return e.defaultPrevented; });
+  eq([down.defaultPrevented, isOpen(box), kept], [true, false, [false, false, false]], 'disabled: a press keeps focus away and opens nothing, and nor does a key');
+  box.disabled = false;
+  await soon();
+  eq([box.matches(':state(disabled)'), isOpen(box)], [false, false], 'enabled and closed again');
+  // Disabled while open closes it.
+  await drive([{ click: mid(box) }]);
+  eq(isOpen(box), true, 'open before it is disabled');
+  box.disabled = true;
+  await soon();
+  eq([isOpen(box), box.getAttribute('aria-expanded')], [false, 'false'], 'disabling closes the list');
+  box.disabled = false;
+  await soon();
+  eq(isOpen(box), false, 'enabling does not open it again');
+});
+
+await test('ui-select: the value rule: the first enabled option, the value attribute, the placeholder; options that come, go or change', async () => {
+  const f = await form('<ui-select id="a" name="a"><div data-part="list"><ui-option value="x" disabled>X</ui-option><ui-option value="y">Why</ui-option><ui-option value="z">Zed</ui-option></div></ui-select><ui-select id="b" name="b" value="z"><div data-part="list"><ui-option value="y">Why</ui-option><ui-option value="z">Zed</ui-option></div></ui-select><ui-select id="c" name="c" placeholder="None"><div data-part="list"><ui-option value="y">Why</ui-option></div></ui-select><ui-select id="d" name="d" required><div data-part="list"></div></ui-select>');
+  const q = (id) => f.querySelector('#' + id), text = (id) => q(id).querySelector(':scope > [data-part="value"]').textContent;
+  eq([data(f), text('a'), text('b'), text('c'), q('d').validity.valueMissing], [{ a: 'y', b: 'z', c: '', d: '' }, 'Why', 'Zed', 'None', true], 'first: no attribute and no placeholder takes the first enabled option; an attribute and a placeholder win');
+  q('a').querySelector('ui-option[disabled]').disabled = false;
+  await soon();
+  eq([q('a').value, text('a'), data(f).a], ['y', 'Why', 'y'], 'enabling an option before the chosen one changes nothing: the first-option default was settled on y');
+  q('a').querySelector('ui-option').disabled = true;
+  q('a').value = 'z'; await soon();
+  q('a').querySelector('ui-option:nth-child(3)').textContent = 'Zed 2';
+  await soon();
+  eq([text('a'), q('a').value], ['Zed 2', 'z'], 'relabelling the chosen option changes the text');
+  q('a').querySelector('ui-option:nth-child(3)').remove();
+  await soon();
+  eq([text('a'), q('a').value], ['Why', 'y'], 'removing the chosen option: the value names an option again, the first enabled one (x is disabled)');
+  // an option that arrives later, and one made by script
+  const late = document.createElement('ui-option'); late.value = 'q'; late.textContent = 'Queue';
+  q('d').querySelector('[data-part="list"]').append(late);
+  await soon();
+  eq([q('d').value, text('d'), q('d').validity.valueMissing, data(f).d], ['q', 'Queue', false, 'q'], 'an option added later becomes the first enabled one, and the missing value is met');
+  const g = document.createElement('ui-select');
+  g.innerHTML = '<div data-part="list"><ui-option value="m">Em</ui-option></div>';
+  f.append(g);
+  await soon();
+  eq([g.value, g.querySelector('[data-part="value"]').textContent], ['m', 'Em'], 'a select made by script reads its options');
+});
+
+await test('ui-select: named and described by its ui-field in every layout, and the field shows its error', async () => {
+  const f = await form('<ui-field-group layout="hidden"><ui-field label="Region" id="r"><ui-select name="region"><div data-part="list"><ui-option value="x">X</ui-option><ui-option value="y">Y</ui-option></div></ui-select></ui-field></ui-field-group><ui-field label="Zone" help="Where it runs." layout="stacked" id="z"><ui-select name="zone" required placeholder="Choose"><div data-part="list"><ui-option value="a">A</ui-option></div></ui-select></ui-field><label for="own">Own</label><ui-select id="own" name="own"><div data-part="list"><ui-option value="o">O</ui-option></div></ui-select>');
+  await soon();
+  const r = f.querySelector('#r'), z = f.querySelector('#z');
+  const part = (field, name) => field.querySelector(`:scope > [data-part="${name}"]`);
+  const rs = r.querySelector('ui-select'), zs = z.querySelector('ui-select');
+  eq([rs.getAttribute('aria-labelledby') === part(r, 'label').id, zs.getAttribute('aria-labelledby') === part(z, 'label').id, rs.labels[0] === part(r, 'label'), zs.labels[0] === part(z, 'label')], [true, true, true, true], 'the field names each select');
+  eq([part(r, 'label').getBoundingClientRect().width <= 1, zs.getAttribute('aria-describedby') === part(z, 'help').id], [true, true], 'hidden: clipped but still naming; stacked: described by the help');
+  eq([f.querySelector('#own').labels[0].textContent, f.querySelector('#own').labels.length], ['Own', 1], 'a label for the id names it: the element is labelable');
+  f.requestSubmit();
+  await soon();
+  eq([z.matches(':state(invalid)'), part(z, 'help').textContent.length > 0, part(z, 'help').textContent !== 'Where it runs.'], [true, true, true], 'after a failed submit the help shows the message');
+  zs.value = 'a';
+  await soon();
+  eq([part(z, 'help').textContent, z.matches(':state(invalid)')], ['Where it runs.', false], 'fixed');
+});
+
+await test('ui-select: the list opens under the box one margin away, with control-height rows, one margin of padding and the control\'s corner; a click picks, Escape closes, a press outside closes and picks nothing; fieldset disabled', async () => {
+  const opts = (n) => Array.from({ length: n }, (_, i) => `<ui-option value="v${i}">Option ${i}</ui-option>`).join('');
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:20px"><form id="f"><fieldset id="fs"><ui-select id="s" name="s" aria-label="S"><div data-part="list">${opts(3)}</div></ui-select><ui-select id="long" name="long" aria-label="L"><ui-icon name="house"></ui-icon><div data-part="list">${opts(12)}<ui-option value="w" disabled>Wide wide wide wide wide wide wide wide wide wide wide wide wide wide wide wide wide wide wide wide</ui-option></div></ui-select></fieldset></form></div>`);
+  const f = row.querySelector('#f'), s = row.querySelector('#s'), long = row.querySelector('#long'), fs = row.querySelector('#fs');
+  const r2 = (v) => Math.round(v * 100) / 100, rect = (el) => el.getBoundingClientRect();
+  const submits = []; f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(1); });
+  const keys = []; stage.addEventListener('keydown', (e) => keys.push([e.key, e.defaultPrevented]));
+  const log = []; for (const type of ['input', 'change']) f.addEventListener(type, (e) => log.push(`${type}:${e.target.id}:${e.target.value}`));
+  s.scrollIntoView(); await settled();
+  eq([isOpen(s), getComputedStyle(listOf(s)).display], [false, 'none'], 'first: closed, and the list takes no room');
+  await drive([{ click: mid(s) }]);
+  await settled();
+  const list = listOf(s), [o0, o1, o2] = optionsOf(s), box = rect(s), l = rect(list), cs = getComputedStyle(list);
+  eq([isOpen(s), list.dataset.side], [true, 'below'], 'open below the box');
+  eq(r2(l.top - box.bottom), 5, 'the gap from box to list is one margin');
+  eq([r2(l.left - box.left), r2(l.width), r2(l.height)], [0, r2(box.width), 100], 'as wide as the box and aligned to it; three rows and the paddings and borders: 90 + 8 + 2');
+  eq([rect(o0).height, rect(o1).height, rect(o2).height, r2(rect(o0).top - l.top), r2(rect(o0).left - l.left), r2(l.right - rect(o0).right)], [30, 30, 30, 5, 5, 5], 'rows are a control tall inside the border and one margin of padding');
+  eq([cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor === color('var(--color-edge)'), cs.boxShadow, cs.borderTopLeftRadius, getComputedStyle(o0).borderTopLeftRadius], ['1px', 'solid', true, 'none', '8px', '3px'], 'a border, no shadow, the control\'s corner, rows at the nested radius');
+  eq(textLeft(o0) === textLeft(s.querySelector('[data-part="value"]')), true, 'option text lines up with the box\'s text');
+  eq([s.getAttribute('aria-activedescendant') === o0.id, o0.matches(':state(active)'), o0.matches(':state(selected)')], [true, true, true], 'the list opens with the chosen option active, and named by aria-activedescendant');
+  await drive([{ move: mid(o2) }]);
+  await settled();
+  eq([s.getAttribute('aria-activedescendant') === o2.id, o2.matches(':state(active)'), o0.matches(':state(active)'), getComputedStyle(o2).backgroundColor === color('var(--color-tint)'), getComputedStyle(o0).fontWeight, getComputedStyle(o2).fontWeight], [true, true, false, true, '500', '400'], 'the pointer makes an option active (tint, named by aria-activedescendant); the selected one is weight 500');
+  // Escape: closes without a pick, and is stopped only when the list was open.
+  s.focus();
+  keys.length = 0;
+  await press('Escape');
+  eq([isOpen(s), keys, s.value, log, s.getAttribute('aria-activedescendant')], [false, [], 'v0', [], null], 'Escape closes without a pick, and is kept from the page (it never reaches the stage)');
+  keys.length = 0;
+  await press('Escape');
+  eq(keys, [['Escape', false]], 'Escape on a closed select goes on to the page');
+  // Enter and Space open the closed box and do not submit.
+  keys.length = 0;
+  await press('Enter');
+  eq([isOpen(s), submits.length, keys], [true, 0, [['Enter', true]]], 'Enter on the closed box opens the list, is kept from the form and does not submit');
+  keys.length = 0;
+  await press('Escape', ' ');
+  eq([isOpen(s), submits.length, keys], [true, 0, [[' ', true]]], 'Space opens it too, and does not scroll the page');
+  // Enter with the list open picks the active option.
+  await drive([{ move: mid(o1) }]);
+  await press('Enter');
+  eq([isOpen(s), s.value, log, submits.length], [false, 'v1', ['input:s:v1', 'change:s:v1'], 0], 'Enter on the open list picks the active option');
+  // A press outside closes and picks nothing.
+  await drive([{ click: mid(s) }]);
+  eq(isOpen(s), true, 'open before the outside press');
+  log.length = 0;
+  await drive([{ click: [3, 3] }]);
+  await settled();
+  eq([isOpen(s), s.value, log], [false, 'v1', []], 'a press outside closes it and picks nothing');
+  // A press on the box closes it again; a click on a disabled option does nothing.
+  await drive([{ click: mid(s) }, { click: mid(s) }]);
+  await settled();
+  eq(isOpen(s), false, 'a second press on the box closes the list');
+  // The long list: 8 rows and a scroll, the widest option, a disabled option.
+  long.scrollIntoView(); await settled();
+  await drive([{ click: mid(long) }]);
+  await settled();
+  const ll = listOf(long), lr = rect(ll), lbox = rect(long);
+  eq([r2(lr.height), ll.scrollHeight > ll.clientHeight, getComputedStyle(ll).overflowY], [250, true, 'auto'], 'eight rows plus the paddings, then it scrolls');
+  eq([lr.width > lbox.width, lr.width <= document.documentElement.clientWidth], [true, true], 'it grows to the widest option, within the viewport');
+  const wide = optionsOf(long).at(-1);
+  eq([getComputedStyle(wide).color === color('var(--color-muted)'), wide.internals.ariaDisabled, wide.matches(':state(disabled)')], [true, 'true', true], 'a disabled option is muted');
+  wide.scrollIntoView({ block: 'nearest' });
+  await drive([{ click: mid(wide) }]);
+  await settled();
+  eq([isOpen(long), long.value], [true, 'v0'], 'a click on a disabled option picks nothing and keeps the list open');
+  await drive([{ click: [3, 3] }]);
+  await settled();
+  eq(isOpen(long), false, 'closed');
+  // fieldset disabled while open closes it; a press then does nothing.
+  await drive([{ click: mid(s) }]);
+  eq(isOpen(s), true, 'open before the fieldset is disabled');
+  fs.disabled = true;
+  await soon();
+  eq([isOpen(s), s.matches(':state(disabled)')], [false, true], 'a disabled fieldset closes it');
+  log.length = 0;
+  await drive([{ click: mid(s) }]);
+  await settled();
+  eq([isOpen(s), log], [false, []], 'a press does nothing');
+  fs.disabled = false;
+  await soon();
+});
+
+await test('ui-select: the open list stays with the box in a scrolled container, and everything it started stops when it closes', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;margin:20px"><div id="box" style="height:200px;width:300px;overflow:auto"><div style="height:600px;padding-top:50px"><ui-select id="s" aria-label="S"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select></div></div></div>');
+  const box = row.querySelector('#box'), s = row.querySelector('#s'), list = listOf(s);
+  box.scrollIntoView(); await settled();
+  await drive([{ click: mid(s) }]);
+  await settled();
+  const gap = () => Math.round(list.getBoundingClientRect().top - s.getBoundingClientRect().bottom);
+  eq([isOpen(s), gap()], [true, 5], 'open under the box');
+  box.scrollTop = 20;
+  await frames2();
+  eq([gap(), Math.round(list.getBoundingClientRect().left - s.getBoundingClientRect().left)], [5, 0], 'a scroll in the container moves the list with the box');
+  await drive([{ click: [3, 3] }]);
+  await settled();
+  eq(isOpen(s), false, 'closed by an outside press');
+  const top = list.style.getPropertyValue('--popup-y');
+  box.scrollTop = 0;
+  await frames2();
+  window.dispatchEvent(new Event('resize'));
+  eq(list.style.getPropertyValue('--popup-y'), top, 'closed: a scroll and a resize place nothing');
+  // disconnect while open: the browser hides the list; that nothing is left listening is measured in "ui-select: open is whether the list is showing"
+  await drive([{ click: mid(s) }]);
+  eq(isOpen(s), true, 'open again');
+  const parent = s.parentElement;
+  s.remove();
+  await soon();
+  eq(list.matches(':popover-open'), false, 'removing the select while open hides the list');
+  parent.append(s);
+  await soon();
+  eq([isOpen(s), s.getAttribute('aria-expanded')], [false, 'false'], 'reconnected closed');
+});
+
+const activeOf = (box) => optionsOf(box).find((o) => o.id === box.getAttribute('aria-activedescendant'))?.value ?? null;
+
+await test('ui-select keys: open, move, skip a disabled option, pick, cancel', async () => {
+  const errors = []; const onError = (e) => errors.push(e.message); window.addEventListener('error', onError);
+  try {
+    const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f"><fieldset id="fs">${selectKit('s', 'S', [['a', 'Alpha'], ['b', 'Bravo'], ['c', 'Charlie', 1], ['d', 'Delta'], ['e', 'Echo'], ['f', 'Foxtrot', 1]], 'value="b"')}${selectKit('edge', 'Edge', [['x', 'X', 1], ['y', 'Y'], ['z', 'Z'], ['w', 'W', 1]], 'value="z"')}${selectKit('none', 'None', [['p', 'P', 1], ['q', 'Q', 1]], 'placeholder="Nothing"')}${selectKit('off', 'Off', [['a', 'A'], ['b', 'B']], 'disabled')}</fieldset></form></div>`);
+    const f = row.querySelector('#f'), s = row.querySelector('#s'), edge = row.querySelector('#edge'), none = row.querySelector('#none'), off = row.querySelector('#off'), fs = row.querySelector('#fs');
+    const submits = []; f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(1); });
+    const keys = []; stage.addEventListener('keydown', (e) => keys.push([e.key, e.defaultPrevented]));
+    const log = []; for (const type of ['input', 'change']) f.addEventListener(type, (e) => log.push(`${type}:${e.target.id}:${e.target.value}`));
+    s.scrollIntoView(); await settled();
+    await drive([{ move: [3, 3] }]);
+    const state = (box = s) => [isOpen(box), activeOf(box), box.value];
+    // press from the closed state, read, and close with Escape (and see it closed: the opposite state for the next key)
+    const closedKey = async (k, want, box = s) => {
+      const was = keys.length;
+      await press(k);
+      eq([state(box), keys.slice(was).filter((x) => x[0] !== 'Alt')], [want, [[k.split('+').at(-1), true]]], `closed, ${k}`);
+      await press('Escape');
+      eq(isOpen(box), false, `closed again after ${k}`);
+    };
+    s.focus();
+    eq([document.activeElement === s, state()], [true, [false, null, 'b']], 'first: focused, closed, no active option, the value b');
+    await closedKey('ArrowDown', [true, 'b', 'b']);
+    await closedKey('Enter', [true, 'b', 'b']);
+    await closedKey(' ', [true, 'b', 'b']);
+    await closedKey('ArrowUp', [true, 'a', 'b']);
+    await closedKey('Home', [true, 'a', 'b']);
+    await closedKey('End', [true, 'e', 'b']);
+    await closedKey('Alt+ArrowDown', [true, 'b', 'b']);
+    eq([submits.length, log], [0, []], 'opening submits nothing and changes nothing');
+    // Page keys and Alt+Up are not the closed box's.
+    keys.length = 0;
+    await press('PageDown', 'PageUp', 'Alt+ArrowUp');
+    eq([state(), keys.filter((k) => ['PageDown', 'PageUp', 'ArrowUp'].includes(k[0])).map((k) => k[1])], [[false, null, 'b'], [false, false, false]], 'a closed box leaves Page Up, Page Down and Alt+Up alone');
+    // Moving: skips disabled, no wrap, no value change.
+    await press('ArrowDown');
+    eq(state(), [true, 'b', 'b'], 'open on b');
+    const walk = async (k, want, what) => { const was = keys.length; await press(k); eq([activeOf(s), s.value, isOpen(s), keys.slice(was).map((x) => x[1]), optionsOf(s).filter((o) => o.matches(':state(active)')).map((o) => o.value)], [want, 'b', true, [true], [want]], what); };
+    await walk('ArrowDown', 'd', 'Down skips the disabled c');
+    await walk('ArrowDown', 'e', 'Down to e');
+    await walk('ArrowDown', 'e', 'Down at the last enabled option stays put (f is disabled, no wrap)');
+    await walk('ArrowUp', 'd', 'Up skips c');
+    await walk('ArrowUp', 'b', 'Up to b');
+    await walk('ArrowUp', 'a', 'Up to a');
+    await walk('ArrowUp', 'a', 'Up at the first stays put');
+    await walk('End', 'e', 'End goes to the last enabled option, not the disabled f');
+    await walk('Home', 'a', 'Home');
+    await walk('PageDown', 'e', 'Page Down clamps at the last enabled option');
+    await walk('PageUp', 'a', 'Page Up clamps at the first');
+    eq(log, [], 'moving changed no value');
+    // Escape after moving restores nothing: nothing changed.
+    await press('ArrowDown', 'ArrowDown');
+    eq(state(), [true, 'd', 'b'], 'moved to d, the value still b');
+    await press('Escape');
+    eq([state(), log], [[false, null, 'b'], []], 'Escape closes without a pick');
+    // Picks. Each starts closed, on b.
+    await press('ArrowDown', 'ArrowDown', 'Enter');
+    eq([state(), log], [[false, null, 'd'], ['input:s:d', 'change:s:d']], 'Enter picks the active option, closes, and fires input and change');
+    log.length = 0;
+    await press('Enter');
+    eq(state(), [true, 'd', 'd'], 'open on the picked option');
+    await press('Enter');
+    eq([state(), log], [[false, null, 'd'], []], 'picking the value it already has fires nothing');
+    await press('Enter', 'ArrowUp', ' ');
+    eq([state(), log], [[false, null, 'b'], ['input:s:b', 'change:s:b']], 'Space picks');
+    log.length = 0;
+    await press('Enter', 'ArrowDown', 'Alt+ArrowUp');
+    eq([state(), log], [[false, null, 'd'], ['input:s:d', 'change:s:d']], 'Alt+Up picks and closes');
+    await press('Alt+ArrowDown');
+    eq(state(), [true, 'd', 'd'], 'Alt+Down opens on the selected option');
+    await press('ArrowUp', 'Alt+ArrowDown');
+    eq(state(), [true, 'b', 'd'], 'Alt+Down on the open list moves nothing');
+    await press('Escape');
+    eq([submits.length, log.length], [0, 2], 'no key submitted the form');
+    // Disabled options at the ends: Home and End and the closed keys skip them too.
+    log.length = 0;
+    edge.focus();
+    await closedKey('Home', [true, 'y', 'z'], edge);
+    await closedKey('End', [true, 'z', 'z'], edge);
+    await closedKey('ArrowUp', [true, 'y', 'z'], edge);
+    await press('Enter', 'Home');
+    eq(activeOf(edge), 'y', 'Home on the open list skips the disabled first option');
+    await press('End');
+    eq(activeOf(edge), 'z', 'End skips the disabled last option');
+    await press('PageUp');
+    eq(activeOf(edge), 'y', 'Page Up skips the disabled first option');
+    await press('PageDown');
+    eq(activeOf(edge), 'z', 'Page Down skips the disabled last option');
+    await press('Escape');
+    // Nothing to land on: no active option, no throw.
+    none.focus();
+    eq(state(none), [false, null, ''], 'all disabled: empty value');
+    for (const k of ['ArrowDown', 'Enter', 'Escape', 'ArrowUp', 'Home', 'End', 'Enter', 'PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'a', 'Alt+ArrowUp', 'Escape']) {
+      await press(k);
+      eq([activeOf(none), none.value, none.getAttribute('aria-activedescendant')], [null, '', null], `all disabled: ${k} leaves no active option`);
+    }
+    await press('Enter');
+    eq(isOpen(none), true, 'all disabled: the list still opens');
+    await press('Enter');
+    eq([isOpen(none), none.value, log], [false, '', []], 'all disabled: Enter closes, picks nothing');
+    eq(errors, [], 'no key threw');
+    // A disabled select handles no key: its own attribute, and a fieldset's.
+    const ev = (box, k, o = {}) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }); box.dispatchEvent(e); return e.defaultPrevented; };
+    const tried = (box) => ['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Home', 'End', 'a', 'Tab'].map((k) => ev(box, k));
+    eq([tried(off), isOpen(off)], [[false, false, false, false, false, false, false, false], false], 'a disabled select handles no key');
+    fs.disabled = true;
+    await soon();
+    eq([tried(s), isOpen(s), s.matches(':state(disabled)')], [[false, false, false, false, false, false, false, false], false, true], 'a select in a disabled fieldset handles no key');
+    fs.disabled = false;
+    await soon();
+    // Modifiers: Control and Meta keys are the browser's.
+    eq([ev(s, 'ArrowDown', { ctrlKey: true }), ev(s, 'ArrowDown', { metaKey: true }), isOpen(s)], [false, false, false], 'Ctrl and Meta with a key are left alone');
+  } finally { window.removeEventListener('error', onError); }
+});
+
+await test('ui-select typeahead and Tab', async () => {
+  const fruit = [['apple', 'Apple'], ['apricot', 'Apricot'], ['banana', 'Banana'], ['black', 'Blackberry', 1], ['blue', 'Blueberry'], ['cherry', 'Cherry'], ['ny', 'New York'], ['nw', 'Newark']];
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f">${selectKit('s', 'S', fruit, 'value="banana"')}<div id="after" tabindex="0">after</div></form></div>`);
+  const f = row.querySelector('#f'), s = row.querySelector('#s'), after = row.querySelector('#after');
+  const keys = []; stage.addEventListener('keydown', (e) => keys.push([e.key, e.defaultPrevented]));
+  const log = []; for (const type of ['input', 'change']) f.addEventListener(type, (e) => log.push(`${type}:${e.target.value}`));
+  s.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  const state = () => [isOpen(s), activeOf(s), s.value];
+  const fresh = async () => { s.blur(); await settled(); s.focus(); await settled(); eq([state(), document.activeElement === s], [[false, null, 'banana'], true], 'a fresh, closed select'); };
+  await fresh();
+  // A key from the closed box opens on the first match; the value stays.
+  keys.length = 0;
+  await drive([{ type: 'c' }]);
+  await settled();
+  eq([state(), keys, log], [[true, 'cherry', 'banana'], [['c', true]], []], 'c opens on Cherry; the key is kept from the page; the value is untouched');
+  await drive([{ type: 'a' }]);
+  eq(state(), [true, 'cherry', 'banana'], 'no option starts with "ca": the active option stays');
+  // Focus leaving by a script closes the list and picks nothing.
+  after.focus(); await settled();
+  eq([state(), log], [[false, null, 'banana'], []], 'a script moving focus away closes the list without a pick');
+  await fresh();
+  await drive([{ type: 'ap' }]);
+  eq(state(), [true, 'apple', 'banana'], 'ap: the first option that starts with it');
+  await drive([{ type: 'r' }]);
+  eq(state(), [true, 'apricot', 'banana'], 'apr: the string grows');
+  await press('Escape');
+  await fresh();
+  await drive([{ type: 'B' }]);
+  eq(state(), [true, 'banana', 'banana'], 'B matches banana: case does not matter');
+  await drive([{ type: 'b' }]);
+  eq(activeOf(s), 'blue', 'the same letter again goes to the next option that starts with it, skipping the disabled Blackberry');
+  await drive([{ type: 'b' }]);
+  eq(activeOf(s), 'banana', 'and round to the first');
+  await drive([{ type: 'b' }]);
+  eq(activeOf(s), 'blue', 'and on');
+  eq(s.value, 'banana', 'typing changed no value');
+  await press('Escape');
+  await fresh();
+  // Space belongs to the string while one is in progress.
+  await drive([{ type: 'new y' }]);
+  eq([state(), log], [[true, 'ny', 'banana'], []], '"new y": a space inside the string neither picks nor closes');
+  await press('Escape');
+  await fresh();
+  await drive([{ type: 'newa' }]);
+  eq(activeOf(s), 'nw', 'newa: Newark');
+  await press('Escape');
+  await fresh();
+  // The string starts again after 500 ms.
+  await drive([{ type: 'b' }]);
+  eq(activeOf(s), 'banana', 'b: Banana');
+  await new Promise((r) => setTimeout(r, 560));
+  await drive([{ type: 'b' }]);
+  eq(activeOf(s), 'banana', 'a second b after the reset starts a new string: Banana again, not the cycle');
+  await press('Escape');
+  // Control, Meta and Alt with a character are not typeahead.
+  await fresh();
+  const ev = (k, o) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }); s.dispatchEvent(e); return e.defaultPrevented; };
+  eq([ev('c', { ctrlKey: true }), ev('c', { metaKey: true }), ev('c', { altKey: true }), state()], [false, false, false, [false, null, 'banana']], 'a shortcut is not a typed letter');
+  // Tab picks, closes and moves on.
+  await fresh();
+  keys.length = 0;
+  await press('ArrowDown', 'ArrowDown');
+  eq(state(), [true, 'blue', 'banana'], 'open on blue');
+  await press('Tab');
+  eq([state(), log, keys.at(-1), document.activeElement === after], [[false, null, 'blue'], ['input:blue', 'change:blue'], ['Tab', false], true], 'Tab picks, closes, is not cancelled, and focus moved on');
+  log.length = 0;
+  s.focus(); await settled();
+  await press('ArrowDown', 'Tab');
+  eq([state(), log, document.activeElement === after], [[false, null, 'blue'], [], true], 'Tab on the chosen option fires nothing');
+  s.focus(); await settled();
+  keys.length = 0;
+  await press('Tab');
+  eq([state(), log, keys, document.activeElement === after], [[false, null, 'blue'], [], [['Tab', false]], true], 'Tab on the closed box does nothing special');
+  // The timer: one is pending after a key, and none after the select is disabled or removed.
+  const real = { set: window.setTimeout, clear: window.clearTimeout }, live = new Set();
+  window.setTimeout = (fn, ms, ...rest) => { const id = real.set.call(window, (...a) => { live.delete(id); fn(...a); }, ms, ...rest); if (ms === 500) live.add(id); return id; };
+  window.clearTimeout = (id) => { live.delete(id); real.clear.call(window, id); };
+  try {
+    const type = (k) => s.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    eq(live.size, 0, 'no timer before a key');
+    type('b');
+    eq(live.size, 1, 'a key starts one 500 ms timer');
+    type('b');
+    eq(live.size, 1, 'the next key replaces it');
+    s.disabled = true;
+    await soon();
+    eq(live.size, 0, 'disabling stops the timer');
+    s.disabled = false;
+    await soon();
+    s.open = false;
+    type('b');
+    eq(live.size, 1, 'a timer again');
+    s.remove();
+    await soon();
+    eq(live.size, 0, 'removing the select stops the timer');
+  } finally { window.setTimeout = real.set; window.clearTimeout = real.clear; }
+});
+
+await test('ui-select: the active option stays in view in a long list', async () => {
+  const many = Array.from({ length: 20 }, (_, i) => [`v${i}`, `Option ${i}`]);
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><div style="height:1500px"><ui-select id="s" name="s" aria-label="S"><div data-part="list">${many.map(([v, t]) => `<ui-option value="${v}">${t}</ui-option>`).join('')}</div></ui-select></div></div>`);
+  const s = row.querySelector('#s'), list = listOf(s);
+  s.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  s.focus();
+  const scrolls = () => [window.scrollX, window.scrollY, document.scrollingElement.scrollTop, stage.scrollTop];
+  const before = scrolls();
+  await press('ArrowDown');
+  const at = list.getBoundingClientRect(), place0 = [at.top, at.left, at.height];
+  eq([isOpen(s), activeOf(s), list.scrollTop, list.scrollHeight > list.clientHeight], [true, 'v0', 0, true], 'open on the first option, list not scrolled; the list is longer than its box');
+  const inside = (what) => {
+    const o = optionsOf(s).find((x) => x.matches(':state(active)')), r = o.getBoundingClientRect(), l = list.getBoundingClientRect();
+    const top = l.top + list.clientTop, bottom = top + list.clientHeight;
+    eq([r.top >= top, r.bottom <= bottom, scrolls(), [l.top, l.left, l.height], isOpen(s), s.getAttribute('aria-activedescendant') === o.id], [true, true, before, place0, true, true], `${what}: the active option (${o.value}) is inside the list, the page did not scroll, the list did not move`);
+    return o.value;
+  };
+  await press(...Array(7).fill('ArrowDown'));
+  eq([inside('Down to the 8th row'), list.scrollTop], ['v7', 0], 'the 8th row fits without scrolling');
+  await press('ArrowDown');
+  eq([inside('Down past the fold'), list.scrollTop > 0], ['v8', true], 'the 9th row scrolls the list');
+  await press('End');
+  eq([inside('End'), list.scrollTop], ['v19', list.scrollHeight - list.clientHeight], 'End: the last option, the list scrolled to its end');
+  await press(...Array(8).fill('ArrowUp'));
+  eq(inside('Up past the top fold'), 'v11', 'Up past the fold scrolls back');
+  await press('Home');
+  eq([inside('Home'), list.scrollTop], ['v0', 0], 'Home: the first option, the list at its top');
+  await press('PageDown');
+  eq(inside('Page Down'), 'v10', 'Page Down moves ten');
+  await press('PageDown');
+  eq(inside('Page Down again'), 'v19', 'Page Down clamps at the end');
+  await press('PageUp');
+  eq(inside('Page Up'), 'v9', 'Page Up moves ten');
+  await press('PageUp');
+  eq(inside('Page Up again'), 'v0', 'Page Up clamps at the start');
+  eq(s.value, 'v0', 'no value changed');
+  // A typed string also brings its option into view, and a list opened on the chosen option shows it.
+  await press('Escape');
+  await drive([{ type: 'option 15' }]);
+  eq([inside('typeahead'), list.scrollTop > 0], ['v15', true], 'a typed string scrolls to its match');
+  await press('Enter');
+  await press('ArrowDown');
+  eq([inside('reopened'), s.value], ['v15', 'v15'], 'the list opens on the chosen option, in view');
+});
+
+// Counts the listeners added to window and document that are still live: a removeEventListener removes one, and so does an aborted signal.
+const watchListeners = () => {
+  const entries = [], targets = [window, document];
+  for (const target of targets) {
+    const add = target.addEventListener, remove = target.removeEventListener;
+    target.addEventListener = function (type, listener, options) { entries.push({ target, type, listener, options }); return add.call(this, type, listener, options); };
+    target.removeEventListener = function (type, listener, options) { const i = entries.findIndex((e) => e.target === target && e.type === type && e.listener === listener); if (i >= 0) entries.splice(i, 1); return remove.call(this, type, listener, options); };
+  }
+  return {
+    live: () => entries.filter((e) => !(e.options && typeof e.options === 'object' && e.options.signal?.aborted)).length,
+    stop: () => { for (const target of targets) { delete target.addEventListener; delete target.removeEventListener; } },
+  };
+};
+
+const CLOSED = [false, false, 'false', false], OPEN = [true, true, 'true', true];
+
+await test('ui-select: open is whether the list is showing: a move, the page hiding it, a list that goes or is replaced and a removal all close it, and nothing is left listening', async () => {
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><div id="a">${selectKit('s', 'S', [['a', 'A'], ['b', 'B'], ['c', 'C']])}</div><div id="b"></div></div>`);
+  const s = row.querySelector('#s'), a = row.querySelector('#a'), b = row.querySelector('#b');
+  s.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  const watch = watchListeners();
+  try {
+    const base = watch.live();
+    const delta = () => watch.live() - base;
+    // Opened by property, not focus: a browser that blurs a removed select must not be what closes it.
+    const openIt = async () => { s.blur(); s.open = true; await soon(); eq([shape(s), delta()], [OPEN, 3], 'opened: the list shows, and window scroll, window resize and the document press are the three listeners'); };
+    eq([shape(s), delta()], [CLOSED, 0], 'first: closed and nothing listening');
+    await openIt();
+    s.open = false; await soon();
+    eq([shape(s), delta()], [CLOSED, 0], 'closed by the property: no listener left');
+    // A move within one task: disconnect and connect with no disposal between, and the browser hides the list.
+    await openIt();
+    b.append(s);
+    await soon();
+    eq([shape(s), delta()], [CLOSED, 0], 'moved while open: closed, and no listener left');
+    await drive([{ click: mid(s) }]); await settled();
+    eq([shape(s), delta()], [OPEN, 3], 'one press opens it again');
+    s.open = false; await soon();
+    a.append(s);
+    await soon();
+    // The page hides the popover itself.
+    await openIt();
+    listOf(s).hidePopover();
+    await soon();
+    eq([shape(s), delta()], [CLOSED, 0], 'the page called hidePopover(): closed, and no listener left');
+    await drive([{ click: mid(s) }]); await settled();
+    eq([shape(s), delta()], [OPEN, 3], 'one press opens it again');
+    s.open = false; await soon();
+    // The list part is taken out and put back, or swapped for another.
+    await openIt();
+    const list = listOf(s);
+    list.remove();
+    await soon();
+    eq([shape(s), delta()], [CLOSED, 0], 'the list part was removed: closed, and no listener left');
+    s.append(list);
+    await soon();
+    eq([shape(s), delta()], [CLOSED, 0], 'put back: still closed');
+    await drive([{ click: mid(s) }]); await settled();
+    eq([shape(s), delta()], [OPEN, 3], 'one press opens it again');
+    s.open = false; await soon();
+    await openIt();
+    const next = document.createElement('div');
+    next.dataset.part = 'list';
+    next.innerHTML = '<ui-option value="n">N</ui-option><ui-option value="m">M</ui-option>';
+    list.replaceWith(next);
+    await soon();
+    eq([shape(s), delta(), list.matches(':popover-open'), s.getAttribute('aria-controls') === next.id && next.id !== '', next.getAttribute('role')], [CLOSED, 0, false, true, 'listbox'], 'the list part was replaced: closed, no listener left, and the new list is the box\'s');
+    await drive([{ click: mid(s) }]); await settled();
+    eq([shape(s), delta(), next.matches(':popover-open')], [OPEN, 3, true], 'one press opens the new list');
+    s.open = false; await soon();
+    // Removing the select while open.
+    await openIt();
+    const parent = s.parentElement;
+    s.remove();
+    await soon();
+    eq([next.matches(':popover-open'), s.open, delta()], [false, false, 0], 'removed while open: the list is hidden and no listener is left');
+    parent.append(s);
+    await soon();
+    eq([shape(s), delta()], [CLOSED, 0], 'put back: closed');
+    // Disabled while open, with no focus to lose: a disabled select is closed.
+    await openIt();
+    s.disabled = true;
+    await soon();
+    eq([shape(s), delta()], [CLOSED, 0], 'disabled while open: closed, and no listener left');
+    s.disabled = false;
+    await soon();
+    eq(shape(s), CLOSED, 'enabled again: still closed');
+  } finally { watch.stop(); }
+});
+
+await test('ui-select: the value is a native select\'s: an option without a value is its text, a value no option has is not kept, and a settled value is not changed by a new option', async () => {
+  const f = await form(`<ui-select id="t" name="t" aria-label="T"><div data-part="list"><ui-option>One</ui-option><ui-option>Two</ui-option></div></ui-select>
+    <ui-select id="z" name="z" aria-label="Z" value="zzz" required placeholder="Pick"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select>
+    <ui-select id="n" name="n" aria-label="N"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select>
+    <ui-select id="p" name="p" aria-label="P"><div data-part="list"><ui-option value="b">B</ui-option><ui-option value="c">C</ui-option></div></ui-select>`);
+  const q = (id) => f.querySelector('#' + id), text = (id) => q(id).querySelector(':scope > [data-part="value"]').textContent;
+  const opt = (id, i) => optionsOf(q(id))[i], sel = (id) => optionsOf(q(id)).map((o) => o.matches(':state(selected)'));
+  q('t').scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  // 6. An option without a value attribute has its text as its value.
+  eq([optionsOf(q('t')).map((o) => o.value), q('t').value, sel('t'), data(f).t], [['One', 'Two'], 'One', [true, false], 'One'], 'first: an option without a value has its text, and the first one is chosen, alone');
+  await drive([{ click: mid(q('t')) }]);
+  await drive([{ click: mid(opt('t', 1)) }]);
+  await settled();
+  eq([q('t').value, sel('t'), data(f).t, text('t'), isOpen(q('t'))], ['Two', [false, true], 'Two', 'Two', false], 'a click on Two gives the value "Two" and only Two is selected');
+  opt('t', 0).textContent = 'Uno';
+  await soon();
+  eq([opt('t', 0).value, q('t').value, sel('t')], ['Uno', 'Two', [false, true]], 'a value that is text follows the text, and the chosen value stays on Two');
+  opt('t', 0).value = '';
+  eq([opt('t', 0).value, opt('t', 0).hasAttribute('value')], ['', true], 'writing an empty value to the property gives an empty value, not the text');
+  opt('t', 0).removeAttribute('value');
+  eq(opt('t', 0).value, 'Uno', 'without the attribute it is the text again');
+  // 7. A value no option has.
+  const z = q('z');
+  eq([z.value, text('z'), z.validity.valueMissing, z.checkValidity(), data(f).z, z.matches(':state(placeholder)')], ['', 'Pick', true, false, '', true], 'a value attribute that no option has: empty, the placeholder, required fails, and "" is submitted');
+  z.value = 'b'; await soon();
+  eq([z.value, z.checkValidity(), data(f).z], ['b', true, 'b'], 'a value an option has is kept');
+  z.value = 'nope'; await soon();
+  eq([z.value, text('z'), z.checkValidity(), data(f).z], ['', 'Pick', false, ''], 'a script write of a value no option has: empty, and required fails');
+  z.value = 'b'; await soon();
+  optionsOf(z)[1].remove(); await soon();
+  eq([z.value, text('z'), z.checkValidity(), data(f).z], ['', 'Pick', false, ''], 'the chosen option removed: empty, not the old value behind an empty box');
+  z.querySelector('[data-part="list"]').append(Object.assign(document.createElement('ui-option'), { value: 'b', textContent: 'B' })); await soon();
+  eq([z.value, data(f).z], ['', ''], 'the option coming back does not bring the value back');
+  z.value = 'a'; await soon();
+  optionsOf(z)[0].value = 'aa'; await soon();
+  eq([z.value, text('z'), data(f).z], ['', 'Pick', ''], 'the chosen option\'s value changed: empty');
+  const n = q('n');
+  eq([n.value, text('n')], ['a', 'A'], 'no placeholder: the first enabled option');
+  n.value = 'zzz'; await soon();
+  eq([n.value, text('n'), data(f).n], ['a', 'A', 'a'], 'a write of a value no option has: the first enabled option');
+  n.value = 'b'; await soon();
+  optionsOf(n)[1].remove(); await soon();
+  eq([n.value, text('n'), data(f).n], ['a', 'A', 'a'], 'the chosen option removed: the first enabled option');
+  // Options that are not there yet: the written value waits for them.
+  const g = document.createElement('ui-select');
+  g.name = 'g'; g.setAttribute('aria-label', 'G');
+  f.append(g); await soon();
+  g.value = 'm'; await soon();
+  eq([g.value, data(f).g], ['m', 'm'], 'with no options a written value is kept and submitted');
+  g.insertAdjacentHTML('afterbegin', '<div data-part="list"><ui-option value="k">K</ui-option><ui-option value="m">M</ui-option></div>'); await soon();
+  eq([g.value, g.querySelector('[data-part="value"]').textContent, data(f).g], ['m', 'M', 'm'], 'the options arrive: the value that was written names one of them');
+  const h = document.createElement('ui-select');
+  h.name = 'h'; h.setAttribute('aria-label', 'H'); h.setAttribute('placeholder', 'None');
+  f.append(h); await soon();
+  h.value = 'nope'; await soon();
+  h.insertAdjacentHTML('afterbegin', '<div data-part="list"><ui-option value="k">K</ui-option></div>'); await soon();
+  eq([h.value, data(f).h], ['', ''], 'options arrive that do not have the written value: empty');
+  // A settled value is not changed by an option that comes before it.
+  const p = q('p');
+  eq([p.value, data(f).p], ['b', 'b'], 'p: the first option, settled');
+  p.querySelector('[data-part="list"]').prepend(Object.assign(document.createElement('ui-option'), { value: 'n', textContent: 'N' })); await soon();
+  eq([p.value, text('p'), data(f).p], ['b', 'B', 'b'], 'an option added before it does not change the value');
+  p.querySelector('ui-option[value="b"]').remove(); await soon();
+  eq([p.value, text('p')], ['n', 'N'], 'its option going away does: the first enabled option');
+  p.value = 'c'; await soon();
+  p.querySelector('[data-part="list"]').prepend(Object.assign(document.createElement('ui-option'), { value: 'x', textContent: 'X' })); await soon();
+  eq(p.value, 'c', 'a written value is not changed by an option added before it either');
+  f.reset(); await soon();
+  eq([p.value, data(f).p], ['x', 'x'], 'a reset goes back to the first enabled option as it is now');
+  // A value attribute that names a real option, then written "" and a value no option has: the write wins over the attribute.
+  f.insertAdjacentHTML('beforeend', `<ui-select id="w1" name="w1" aria-label="W1" value="b" placeholder="Pick" required><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select>
+    <ui-select id="w2" name="w2" aria-label="W2" value="zzz"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select>
+    <ui-select id="w3" name="w3" aria-label="W3" value="b"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select>`);
+  await soon();
+  const w1 = q('w1'), w2 = q('w2'), w3 = q('w3');
+  eq([w1.value, w1.validity.valueMissing], ['b', false], 'w1: the attribute names option b');
+  w1.value = ''; await soon();
+  eq([w1.value, text('w1'), data(f).w1, w1.validity.valueMissing, w1.matches(':state(placeholder)')], ['', 'Pick', '', true, true], 'an empty write over an attribute that names an option: empty, the placeholder, valueMissing, "" submitted');
+  w1.value = 'a'; await soon();
+  w1.value = 'nope'; await soon();
+  eq([w1.value, text('w1'), data(f).w1, w1.validity.valueMissing], ['', 'Pick', '', true], 'a write of a value no option has, over the attribute: empty, not the attribute\'s b');
+  // An attribute that names no option, then an option before the first: the value had settled on the first option.
+  eq([w2.value, text('w2'), data(f).w2], ['a', 'A', 'a'], 'w2: an attribute no option has reads as never given: the first option');
+  w2.querySelector('[data-part="list"]').prepend(Object.assign(document.createElement('ui-option'), { value: 'n', textContent: 'N' })); await soon();
+  eq([w2.value, text('w2'), data(f).w2], ['a', 'A', 'a'], 'an option added before it does not change a value that has settled on an option');
+  // The chosen option removed, then an option before the first.
+  eq(w3.value, 'b', 'w3: the attribute names option b');
+  optionsOf(w3)[1].remove(); await soon();
+  eq([w3.value, data(f).w3], ['a', 'a'], 'its option going away: the first enabled option');
+  w3.querySelector('[data-part="list"]').prepend(Object.assign(document.createElement('ui-option'), { value: 'n', textContent: 'N' })); await soon();
+  eq([w3.value, text('w3'), data(f).w3], ['a', 'A', 'a'], 'then an option added before it does not change that');
+});
+
+await test('ui-select: the value model, as a table: one chosen option, which changes only at a first option, a pick, a write, a reset or the attribute, and its option going away', async () => {
+  // An option is its value, upper-cased as its text; a trailing "!" is a disabled one. An action is [what, argument]; after each, the value is expected.
+  const make = (v) => { const o = document.createElement('ui-option'); o.value = v.replace('!', ''); o.textContent = o.value.toUpperCase(); if (v.endsWith('!')) o.disabled = true; return o; };
+  const acts = {
+    prepend: (s, v) => listOf(s).prepend(make(v)),
+    append: (s, v) => listOf(s).append(make(v)),
+    remove: (s, v) => optionsOf(s).find((o) => o.value === v).remove(),
+    disable: (s, v) => { optionsOf(s).find((o) => o.value === v).disabled = true; },
+    enable: (s, v) => { optionsOf(s).find((o) => o.value === v).disabled = false; },
+    revalue: (s, v) => { const [from, to] = v.split('>'); optionsOf(s).find((o) => o.value === from).value = to; },
+    write: (s, v) => { s.value = v; },
+    pick: (s, v) => { s.open = true; optionsOf(s).find((o) => o.value === v).click(); },
+    attr: (s, v) => { s.setAttribute('value', v); },
+    // Several actions in one task: the later one wins over the earlier.
+    attrwrite: (s, v) => { const [a, w] = v.split('>'); s.setAttribute('value', a); s.value = w; },
+    attrpick: (s, v) => { const [a, p] = v.split('>'); s.setAttribute('value', a); s.open = true; optionsOf(s).find((o) => o.value === p).click(); },
+    // The attribute, then the list rebuilt in the same task: the choice is made against the list as it is when the task is settled.
+    attrreplace: (s, v) => { const [a, l] = v.split('>'); s.setAttribute('value', a); listOf(s).replaceChildren(...l.split(',').map(make)); },
+    attrempty: (s, v) => { const [a, l] = v.split('>'); s.setAttribute('value', a); listOf(s).replaceChildren(); listOf(s).append(...l.split(',').map(make)); },
+    attrhtml: (s, v) => { const [a, l] = v.split('>'); s.setAttribute('value', a); listOf(s).innerHTML = l.split(',').map((x) => `<ui-option value="${x}">${x.toUpperCase()}</ui-option>`).join(''); },
+    attrappend: (s, v) => { const [a, n] = v.split('>'); s.setAttribute('value', a); listOf(s).append(make(n)); },
+    reset: (s) => { s.closest('form').reset(); },
+    fill: (s, v) => listOf(s).append(...v.split(',').map(make)),
+  };
+  const rows = [
+    // first options
+    ['no attribute, no placeholder: the first option', '', ['a', 'b'], [['start', '', 'a']]],
+    ['no attribute, a placeholder: none', 'placeholder="Pick"', ['a', 'b'], [['start', '', '']]],
+    ['the attribute names an option', 'value="b"', ['a', 'b'], [['start', '', 'b']]],
+    ['the attribute names an option, a placeholder', 'value="b" placeholder="Pick"', ['a', 'b'], [['start', '', 'b']]],
+    ['the attribute names a disabled option: it is chosen', 'value="a"', ['a!', 'b'], [['start', '', 'a']]],
+    ['the attribute names no option: the first enabled one', 'value="zzz"', ['a!', 'b'], [['start', '', 'b']]],
+    ['the attribute names no option, a placeholder: none', 'value="zzz" placeholder="Pick"', ['a', 'b'], [['start', '', '']]],
+    ['all disabled: none', '', ['a!', 'b!'], [['start', '', '']]],
+    ['options arrive for a select that had none', 'value="b"', [], [['fill', 'a,b', 'b']]],
+    ['options arrive, the attribute names none', 'value="zzz"', [], [['fill', 'a,b', 'a'], ['append', 'zzz', 'a']]],
+    ['a value written before the options arrive is met by them', '', [], [['write', 'b', 'b'], ['fill', 'a,b', 'b']]],
+    // a pick
+    ['a pick', 'value="b"', ['a', 'b', 'c'], [['pick', 'c', 'c'], ['pick', 'a', 'a']]],
+    // a write
+    ['a write names an option', 'value="b"', ['a', 'b', 'c'], [['write', 'c', 'c']]],
+    ['a write of a value no option has: the first enabled option', 'value="b"', ['a!', 'b', 'c'], [['write', 'nope', 'b'], ['write', 'c', 'c'], ['write', '', 'b']]],
+    ['a write of a value no option has: none with a placeholder', 'value="b" placeholder="Pick" required', ['a', 'b'], [['write', 'nope', ''], ['write', 'b', 'b'], ['write', '', '']]],
+    // a reset and the attribute
+    ['a reset resolves as at first', 'value="b"', ['a', 'b', 'c'], [['write', 'c', 'c'], ['reset', '', 'b']]],
+    ['a reset against the list as it is now', '', ['b', 'c'], [['pick', 'c', 'c'], ['prepend', 'x', 'c'], ['reset', '', 'x']]],
+    ['a reset with a placeholder', 'placeholder="Pick"', ['a', 'b'], [['write', 'b', 'b'], ['reset', '', '']]],
+    ['the attribute changing', 'value="b"', ['a', 'b', 'c'], [['write', 'a', 'a'], ['attr', 'c', 'c'], ['attr', 'zzz', 'a']]],
+    ['the attribute changing, a placeholder', 'value="b" placeholder="Pick"', ['a', 'b', 'c'], [['attr', 'zzz', ''], ['attr', 'c', 'c']]],
+    ['finding: an attribute set and then a value written in one task: the write wins', 'value="b"', ['a', 'b', 'c'], [['attrwrite', 'c>a', 'a']]],
+    ['finding: an attribute set and then a pick in one task: the pick wins', 'value="b"', ['a', 'b', 'c'], [['attrpick', 'c>a', 'a']]],
+    ['finding: the attribute set, then the list replaced in one task: the attribute\'s option', 'value="x"', ['x', 'y'], [['attrreplace', 'y>x,y,z', 'y'], ['attrreplace', 'c>a,b,c', 'c']]],
+    ['finding: the attribute set, then the list set by innerHTML', 'value="x"', ['x', 'y'], [['attrhtml', 'y>x,y,z', 'y']]],
+    ['finding: the attribute set, the list emptied and filled', 'value="x"', ['x', 'y'], [['attrempty', 'y>x,y,z', 'y']]],
+    ['finding: the attribute names no option, then it is appended in one task', 'value="b"', ['a', 'b'], [['attrappend', 'zzz>zzz', 'zzz']]],
+    ['finding: the attribute set to the text it has is no change', 'value="b"', ['a', 'b', 'c'], [['pick', 'c', 'c'], ['attr', 'b', 'c'], ['write', 'a', 'a'], ['attr', 'b', 'a'], ['attr', 'c', 'c']]],
+    // the chosen option going away
+    ['the chosen option goes: the first enabled one', 'value="b"', ['a!', 'b', 'c'], [['remove', 'b', 'c']]],
+    ['the chosen option goes: none with a placeholder', 'value="b" placeholder="Pick"', ['a', 'b'], [['remove', 'b', '']]],
+    ['the chosen option goes, all others disabled: none', 'value="b"', ['a!', 'b', 'c!'], [['remove', 'b', '']]],
+    ['the chosen option\'s own value changes', 'value="b"', ['a', 'b', 'c'], [['revalue', 'b>bb', 'a']]],
+    ['the chosen option\'s own value changes, a placeholder', 'value="b" placeholder="Pick"', ['a', 'b'], [['revalue', 'b>bb', '']]],
+    // at no other moment
+    ['an option before or after the chosen one changes nothing', 'value="b"', ['a', 'b'], [['prepend', 'n', 'b'], ['append', 'z', 'b'], ['prepend', 'm', 'b']]],
+    ['enabling or disabling another option changes nothing', '', ['a!', 'b', 'c'], [['enable', 'a', 'b'], ['disable', 'c', 'b'], ['disable', 'a', 'b']]],
+    ['disabling the chosen option changes nothing', 'value="b"', ['a', 'b'], [['disable', 'b', 'b'], ['enable', 'b', 'b']]],
+    // the findings
+    ['finding 1: a disabled later, b removed: the first enabled option, not a disabled one', 'value="b"', ['a', 'b', 'c'], [['disable', 'a', 'b'], ['remove', 'b', 'c'], ['write', 'nope', 'c']]],
+    ['finding 2: n prepended, b removed: the first option as it is now', 'value="b"', ['a', 'b'], [['prepend', 'n', 'b'], ['remove', 'b', 'n']]],
+    ['finding 2: the same with b written', '', ['a', 'b'], [['write', 'b', 'b'], ['prepend', 'n', 'b'], ['remove', 'b', 'n']]],
+    ['finding 2: the same with b picked', '', ['a', 'b'], [['pick', 'b', 'b'], ['prepend', 'n', 'b'], ['remove', 'b', 'n']]],
+    ['finding 3: n prepended, then a value no option has is written', 'value="b"', ['a', 'b'], [['prepend', 'n', 'b'], ['write', 'nope', 'n']]],
+    ['finding 4: an option with the attribute\'s value arrives later', 'value="zzz"', ['a', 'b'], [['append', 'zzz', 'a']]],
+    ['finding 4: with an earlier written value', 'value="b"', ['a', 'b'], [['write', 'zzz', 'a'], ['append', 'zzz', 'a']]],
+    ['finding 5: b removed, a new b arrives', 'value="b"', ['a', 'b'], [['remove', 'b', 'a'], ['append', 'b', 'a']]],
+    ['finding 5: the same with a placeholder', 'value="b" placeholder="Pick"', ['a', 'b'], [['remove', 'b', ''], ['append', 'b', '']]],
+  ];
+  // One form for each row, so that a reset reaches one select. Every mismatch is collected, so that one run names every row that fails.
+  const bad = [];
+  for (const [name, attrs, opts, steps] of rows) {
+    const f = await form(`<ui-select name="s" aria-label="S" ${attrs}><div data-part="list">${opts.map((v) => `<ui-option value="${v.replace('!', '')}"${v.endsWith('!') ? ' disabled' : ''}>${v.replace('!', '').toUpperCase()}</ui-option>`).join('')}</div></ui-select>`);
+    const s = f.querySelector('ui-select'), placeholder = (attrs.match(/placeholder="([^"]*)"/) ?? [])[1] ?? '';
+    for (const [what, arg, want] of steps) {
+      if (what !== 'start') { acts[what](s, arg); await soon(); }
+      const got = [s.value, s.querySelector(':scope > [data-part="value"]').textContent, data(f).s], expect = [want, want && optionsOf(s).length ? want.toUpperCase() : placeholder, want];
+      if (JSON.stringify(got) !== JSON.stringify(expect)) bad.push(`${name}: after ${what}${arg ? ' ' + arg : ''}: the value, the shown text and the submitted value: expected ${JSON.stringify(expect)}, got ${JSON.stringify(got)}`);
+    }
+  }
+  eq(bad, [], 'every row');
+});
+
+await test('ui-select: a select taken out of the document makes its choice when the value attribute changes, and a data-part="value" above it hides nothing', async () => {
+  const f = await form(`<ui-select name="s" aria-label="S" value="b"><div data-part="list">${['a', 'b', 'c'].map((v) => `<ui-option value="${v}">${v.toUpperCase()}</ui-option>`).join('')}</div></ui-select>`);
+  const s = f.querySelector('ui-select'), list = s.querySelector('[data-part="list"]');
+  s.remove(); await soon();
+  s.setAttribute('value', 'zzz'); await soon();
+  list.prepend(Object.assign(document.createElement('ui-option'), { value: 'n', textContent: 'N' })); await soon();
+  eq(s.value, 'a', 'out of the document: the attribute chose the first enabled option, and an option prepended a task later moves nothing');
+  list.querySelector('ui-option').disabled = true; await soon();
+  eq(s.value, 'a', 'and nor does disabling it');
+  f.append(s); await soon();
+  eq([s.value, s.querySelector(':scope > [data-part="value"]').textContent, data(f).s], ['a', 'A', 'a'], 'after connecting again');
+  // An ancestor marked data-part="value" does not make the select ignore its own mutations.
+  const outer = document.createElement('div'); outer.dataset.part = 'value'; f.append(outer); outer.append(s); await soon();
+  s.querySelector('ui-option[value=c]').remove(); s.querySelector('ui-option[value=a]').remove(); await soon();
+  eq([s.value, s.querySelector(':scope > [data-part="value"]').textContent, data(f).s], ['b', 'B', 'b'], 'under a data-part="value" ancestor: the chosen option left, the first enabled one is chosen and shown');
+});
+
+await test('ui-select: markup parsed after the kit is defined (the bundle as a classic script in head) waits for its later options', async () => {
+  const frame = document.createElement('iframe');
+  frame.src = new URL('./parse.html', import.meta.url).href;
+  const loaded = new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  document.body.append(frame);
+  try {
+    await loaded; await soon();
+    const d = frame.contentDocument, at = (id) => d.getElementById(id);
+    const read = (id) => [at(id).value, at(id).querySelector(':scope > [data-part="value"]').textContent, new FormData(d.getElementById('f')).get(id)];
+    eq([read('p1'), read('p2'), read('p3')], [['b', 'B', 'b'], ['c', 'C', 'c'], ['b', 'B', 'b']], 'value="b"; value="c" with a placeholder; the first option disabled: each names an option that is parsed after the first');
+    // Parsing is done: the choice was made then, so an option prepended now changes nothing (p3 had no attribute: the first enabled option).
+    at('p3').querySelector('[data-part="list"]').prepend(Object.assign(d.createElement('ui-option'), { value: 'n', textContent: 'N' })); await soon();
+    eq(read('p3'), ['b', 'B', 'b'], 'an option prepended after the page loaded does not move a choice made when parsing ended');
+  } finally { frame.remove(); }
+});
+
+await test('ui-select: a kit template that writes the value attribute before its options, rendered again, ends on the attribute\'s option', async () => {
+  const f = await form('<div id="host"></div>'), host = f.querySelector('#host');
+  const view = (v, opts) => html`<ui-select name="s" aria-label="S" value=${v}><div data-part="list">${opts.map((o) => html`<ui-option value=${o}>${o.toUpperCase()}</ui-option>`)}</div></ui-select>`;
+  const read = (s) => [s.value, s.querySelector(':scope > [data-part="value"]').textContent, data(f).s];
+  const v = signal('x'), o = signal(['x']);
+  render(html`<ui-select name="s" aria-label="S" value=${() => v.value}><div data-part="list">${() => o.value.map((x) => html`<ui-option value=${x}>${x.toUpperCase()}</ui-option>`)}</div></ui-select>`, host);
+  await soon();
+  const s = host.querySelector('ui-select');
+  v.value = 'y'; o.value = ['x', 'y', 'z']; await soon();
+  eq(read(s), ['y', 'Y', 'y'], 'signals in the holes, both written in one task');
+  v.value = 'c'; o.value = ['a', 'b', 'c']; await soon();
+  eq(read(s), ['c', 'C', 'c'], 'again, with fresh options');
+  host.replaceChildren();
+  render(view('x', ['x']), host); await soon();
+  render(view('y', ['x', 'y', 'z']), host); await soon();
+  eq(read(host.querySelector('ui-select')), ['y', 'Y', 'y'], 'the same template rendered again with value y and options x y z');
+  render(view('c', ['a', 'b', 'c']), host); await soon();
+  eq(read(host.querySelector('ui-select')), ['c', 'C', 'c'], 'and with value c and options a b c');
+});
+
+await test('ui-select: a touch scroll that starts on the box opens nothing, a tap opens it, a mouse opens on the press, a right press does not, and a release over an option picks it', async () => {
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f">${selectKit('s', 'S', [['a', 'A'], ['b', 'B'], ['c', 'C', 1], ['d', 'D']])}</form></div>`);
+  const f = row.querySelector('#f'), s = row.querySelector('#s'), [oa, ob, oc, od] = optionsOf(s);
+  const log = []; for (const type of ['input', 'change']) f.addEventListener(type, (e) => log.push(`${type}:${e.target.value}`));
+  s.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  // Synthetic: the suite cannot send real touch. The sequence is what a touch scroll produces: pointerdown, then pointercancel.
+  const send = (type, o = {}) => s.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerType: 'touch', pointerId: 7, ...o }));
+  for (const pointerType of ['touch', 'pen']) {
+    eq(isOpen(s), false, `${pointerType}: first closed`);
+    send('pointerdown', { pointerType });
+    await settled();
+    eq(isOpen(s), false, `${pointerType}: the press alone opens nothing`);
+    send('pointercancel', { pointerType });
+    send('pointerup', { pointerType });
+    await settled();
+    eq(isOpen(s), false, `${pointerType}: a press that was cancelled (a scroll) leaves it closed, even if an up arrives`);
+    send('pointerup', { pointerType });
+    await settled();
+    eq(isOpen(s), false, `${pointerType}: an up with no press opens nothing`);
+    send('pointerdown', { pointerType }); send('pointerup', { pointerType });
+    await settled();
+    eq(isOpen(s), true, `${pointerType}: a tap (down and up, no cancel) opens it`);
+    send('pointerdown', { pointerType }); send('pointerup', { pointerType });
+    await settled();
+    eq(isOpen(s), false, `${pointerType}: a tap on the open box closes it`);
+  }
+  send('pointerdown', { pointerType: 'touch', isPrimary: false, pointerId: 8 }); send('pointerup', { pointerType: 'touch', isPrimary: false, pointerId: 8 });
+  await settled();
+  eq(isOpen(s), false, 'a second finger does nothing');
+  // The mouse: on the press. A right press does not.
+  const mouse = (type, o = {}) => s.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerType: 'mouse', pointerId: 1, ...o }));
+  mouse('pointerdown', { button: 2 });
+  await settled();
+  eq(isOpen(s), false, 'a right press does not open it');
+  mouse('pointerdown');
+  await settled();
+  eq(isOpen(s), true, 'a left press opens it');
+  mouse('pointerup');
+  s.open = false; await settled();
+  await drive([{ down: mid(s) }]);
+  await settled();
+  eq(isOpen(s), true, 'a real mouse press opens it before the release');
+  await drive([{ up: mid(s) }]);
+  await settled();
+  eq([isOpen(s), s.value, log], [true, 'a', []], 'released back on the box: the list stays open, nothing is picked');
+  await drive([{ click: [3, 3] }]);
+  await settled();
+  eq(isOpen(s), false, 'closed');
+  // Press on the box, move, release over an option: it picks. Over a disabled one it does not.
+  await drive([{ down: mid(s) }]);
+  await settled();
+  await drive([{ move: mid(oc) }]);
+  await settled();
+  eq([isOpen(s), activeOf(s)], [true, 'a'], 'opened by the press on the chosen option; moving over the disabled option does not make it active');
+  await drive([{ up: mid(oc) }]);
+  await settled();
+  eq([isOpen(s), s.value, log], [true, 'a', []], 'released over a disabled option: nothing is picked and the list stays open');
+  await drive([{ click: [3, 3] }]);
+  await settled();
+  await drive([{ down: mid(s) }]);
+  await settled();
+  await drive([{ move: mid(od) }]);
+  await settled();
+  eq([isOpen(s), activeOf(s), s.value], [true, 'd', 'a'], 'moving over an option makes it active and picks nothing');
+  await drive([{ up: mid(od) }]);
+  await settled();
+  eq([isOpen(s), s.value, log, data(f).s, document.activeElement === s], [false, 'd', ['input:d', 'change:d'], 'd', true], 'released over an enabled option: it is picked, the list closes, input and change fire once, focus stays on the select');
+  // A release over an option after a press that did not open the list (it closed it) picks nothing.
+  await drive([{ click: mid(s) }]);
+  log.length = 0;
+  await drive([{ down: mid(s) }]);
+  await settled();
+  await drive([{ move: mid(ob) }, { up: mid(ob) }]);
+  await settled();
+  eq([isOpen(s), s.value, log], [false, 'd', []], 'a press that closed the list is not one whose release picks: it stays closed');
+  await drive([{ click: mid(s) }]);
+  await settled();
+  await drive([{ click: mid(ob) }]);
+  await settled();
+  eq([isOpen(s), s.value], [false, 'b'], 'a later click on an option picks it as before');
+});
+
+await test('ui-select: a pointer resting on the list does not take the active option from the keys, and a list that scrolls under it is not a move', async () => {
+  const many = Array.from({ length: 20 }, (_, i) => [`v${i}`, `Option ${i}`]);
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><div style="height:1500px">${selectKit('s', 'S', many)}${selectKit('p', 'P', many)}</div></div>`);
+  const s = row.querySelector('#s'), [r0, , , r3] = optionsOf(s);
+  s.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  // A pointer parked where a row will appear, on a select that has seen no pointer event over an option: opened by a key and
+  // scrolled by more keys, the row that arrives under the parked pointer is not a move, and Enter picks what the keys chose.
+  const p = row.querySelector('#p'), p3 = await (async () => { p.open = true; await soon(); const at = mid(optionsOf(p)[3]); p.open = false; await soon(); return at; })();
+  await drive([{ move: p3 }]);
+  p.focus();
+  await press('ArrowDown');
+  await frames2(); await wait(400);
+  eq([isOpen(p), activeOf(p)], [true, 'v0'], 'a pointer parked where row 3 appears: the list opens on the chosen option, not on the row under the pointer');
+  for (let i = 0; i < 12; i++) { await press('ArrowDown'); await frames2(); }
+  await wait(600);
+  eq(activeOf(p), 'v12', 'twelve Downs scroll the list under the parked pointer: the active option is still v12 after the list settled');
+  await press('Enter');
+  await settled();
+  eq([isOpen(p), p.value], [false, 'v12'], 'Enter picks what the keys chose, not the row under the parked pointer');
+  await drive([{ move: [3, 3] }]);
+  await drive([{ click: mid(s) }]);
+  await settled();
+  const at = mid(r3);
+  await press('Escape');
+  await drive([{ move: [3, 3] }]);
+  // The pointer really moves onto row 3.
+  await drive([{ click: mid(s) }]);
+  await settled();
+  await drive([{ move: at }]);
+  await settled();
+  eq(activeOf(s), 'v3', 'a pointer that moved onto row 3 makes it the active option');
+  // Then it rests, and the keys have the list.
+  // WebKit sends its move for a list that scrolled under a still pointer about 100 ms after the scroll: read late, not at once.
+  const seen = [];
+  for (let i = 0; i < 9; i++) { await press('ArrowDown'); await frames2(); seen.push(activeOf(s)); }
+  await wait(400);
+  eq([seen, activeOf(s)], [['v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12'], 'v12'], 'Down nine times past the fold, the pointer resting on row 3: one row at a time, and still on v12 after the list has settled, never back to the row under the pointer');
+  await press('End'); await frames2(); await wait(400);
+  eq(activeOf(s), 'v19', 'End goes to the last option');
+  await press('Home'); await frames2(); await wait(400);
+  eq(activeOf(s), 'v0', 'Home goes to the first');
+  await drive([{ type: 'option 15' }]);
+  await frames2(); await wait(400);
+  eq(activeOf(s), 'v15', 'typing a string goes to its match');
+  await press('Home', ...Array(12).fill('ArrowDown'));
+  await frames2(); await wait(400);
+  eq(activeOf(s), 'v12', 'twelve Downs from the top');
+  await press('Enter');
+  eq([s.value, isOpen(s)], ['v12', false], 'Enter picks what the keys chose, not the row under the pointer');
+});
+
+await test('ui-select: a touch or pen event over an option is a move only when its coordinates changed', async () => {
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px">${selectKit('s', 'S', Array.from({ length: 8 }, (_, i) => [`v${i}`, `Option ${i}`]))}</div>`);
+  const s = row.querySelector('#s'), o3 = optionsOf(s)[3];
+  s.scrollIntoView(); await settled();
+  s.focus(); await press('ArrowDown'); await settled();
+  const [x, y] = mid(o3), over = (dx) => o3.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'pen', clientX: x + dx, clientY: y }));
+  eq([isOpen(s), activeOf(s)], [true, 'v0'], 'first: open on the chosen option');
+  over(0); await settled();
+  eq(activeOf(s), 'v3', 'a pen event at a new position makes the option active');
+  await press('ArrowDown'); await settled();
+  eq(activeOf(s), 'v4', 'a key moves on');
+  over(0); await settled();
+  eq(activeOf(s), 'v4', 'a pen event at the same position is no move');
+  over(1); await settled();
+  eq(activeOf(s), 'v3', 'a pen event at another position is');
+});
+
+await test('ui-select: a held key repeats arrows, Page keys and letters, and does nothing for Enter and Space', async () => {
+  const fruit = [['apple', 'Apple'], ['apricot', 'Apricot'], ['banana', 'Banana'], ['blue', 'Blueberry'], ['cherry', 'Cherry']];
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f">${selectKit('s', 'S', fruit, 'value="banana"')}</form></div>`);
+  const f = row.querySelector('#f'), s = row.querySelector('#s');
+  const log = []; for (const type of ['input', 'change']) f.addEventListener(type, (e) => log.push(`${type}:${e.target.value}`));
+  const submits = []; f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(1); });
+  s.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  s.focus();
+  // A repeat is a keydown with repeat: true. Synthetic: the harness cannot hold a key; the first press of each is real.
+  const again = (k) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, repeat: true }); s.dispatchEvent(e); return e.defaultPrevented; };
+  const state = () => [isOpen(s), activeOf(s), s.value, log.length];
+  eq(state(), [false, null, 'banana', 0], 'first: closed');
+  // Space held: it opens, and the repeat does not close it.
+  await press(' ');
+  eq(state(), [true, 'banana', 'banana', 0], 'Space opens');
+  eq([again(' '), state()], [true, [true, 'banana', 'banana', 0]], 'a repeated Space does not pick or close, and is kept from the page');
+  await press('Escape');
+  // Enter held: it opens, and the repeats neither pick nor reopen.
+  await press('Enter');
+  eq(state(), [true, 'banana', 'banana', 0], 'Enter opens');
+  eq([again('Enter'), again('Enter'), state()], [true, true, [true, 'banana', 'banana', 0]], 'repeated Enter does not pick: the list is still open and nothing fired');
+  // Open on another option: a repeated Enter picks nothing; the press picks.
+  await press('ArrowDown');
+  eq(state(), [true, 'blue', 'banana', 0], 'moved to blue');
+  eq([again('Enter'), again(' '), state()], [true, true, [true, 'blue', 'banana', 0]], 'repeated Enter and Space on the open list pick nothing');
+  await press('Enter');
+  eq([state(), log], [[false, null, 'blue', 2], ['input:blue', 'change:blue']], 'a real Enter picks it, once');
+  // After the pick: the held key's repeats do not open it again.
+  eq([again('Enter'), again(' '), state()], [true, true, [false, null, 'blue', 2]], 'repeats after the pick do not open the list again');
+  eq(submits.length, 0, 'nothing submitted');
+  // The keys that may repeat do.
+  await press('ArrowDown');
+  eq(state()[0], true, 'opened');
+  const repeated = async (k) => { const prevented = again(k); await settled(); return [prevented, activeOf(s)]; };
+  eq(await repeated('ArrowDown'), [true, 'cherry'], 'a repeated Down moves');
+  eq(await repeated('ArrowUp'), [true, 'blue'], 'a repeated Up moves');
+  eq(await repeated('PageUp'), [true, 'apple'], 'a repeated Page Up moves');
+  eq(await repeated('End'), [true, 'cherry'], 'a repeated End moves');
+  await press('Escape');
+  eq([...await repeated('b'), isOpen(s)], [true, 'banana', true], 'a repeated letter is typeahead: it opens on the first match');
+  await press('Escape');
+});
+
+await test('ui-select: Tab from an open list that scrolls picks the option and focus goes to the next control, not to the list', async () => {
+  const many = Array.from({ length: 29 }, (_, i) => [`v${i}`, `Option ${i}`]);
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f"><ui-input id="before" name="before" aria-label="Before"></ui-input>${selectKit('s', 'S', many)}<ui-input id="after" name="after" aria-label="After"></ui-input></form></div>`);
+  const s = row.querySelector('#s'), before = row.querySelector('#before'), after = row.querySelector('#after'), list = listOf(s);
+  s.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  s.focus();
+  await press('ArrowDown', 'ArrowDown', 'ArrowDown');
+  eq([isOpen(s), activeOf(s), list.scrollHeight > list.clientHeight, after.contains(document.activeElement)], [true, 'v2', true, false], 'first: open on a list longer than its cap, focus on the select');
+  await press('Tab');
+  await settled();
+  eq([isOpen(s), s.value, after.contains(document.activeElement), document.activeElement === document.body, list.contains(document.activeElement)], [false, 'v2', true, false, false], 'Tab picked, closed, and focus is inside the next control');
+  s.focus(); await settled();
+  await press('ArrowDown', 'ArrowDown');
+  await drive([{ press: 'Shift+Tab' }]);
+  await settled();
+  eq([isOpen(s), s.value, before.contains(document.activeElement), list.contains(document.activeElement)], [false, 'v3', true, false], 'Shift+Tab picks and closes too, and focus goes to the control before, not to the list');
+});
+
+await test('ui-select: the combobox has the chosen text as its value, is required when it is, and names its list', async () => {
+  const opts = '<ui-option value="a">Alpha</ui-option><ui-option value="b">Bravo</ui-option>';
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><ui-select id="a" name="a" aria-label="A" value="b"><div data-part="list">${opts}</div></ui-select><ui-select id="p" name="p" aria-label="P" placeholder="Pick"><div data-part="list">${opts}</div></ui-select><ui-field label="Region" id="fld"><ui-select id="r" name="r"><div data-part="list">${opts}</div></ui-select></ui-field><label for="own" id="ownl">Own</label><ui-select id="own" name="own"><div data-part="list">${opts}</div></ui-select><ui-select id="mine" aria-label="Sel"><div data-part="list" aria-label="Mine">${opts}</div></ui-select></div>`);
+  const q = (id) => row.querySelector('#' + id), part = (id) => q(id).querySelector(':scope > [data-part="value"]');
+  q('a').scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  // The value: the chosen text is not hidden from the accessibility tree, the placeholder is.
+  eq([part('a').textContent, part('a').getAttribute('aria-hidden'), part('p').textContent, part('p').getAttribute('aria-hidden')], ['Bravo', null, 'Pick', 'true'], 'closed: the chosen text is exposed as the value, the placeholder is not');
+  q('a').open = true; await soon();
+  eq(part('a').getAttribute('aria-hidden'), 'true', 'open: the listbox\'s selected option is read as the value, so the box\'s copy is hidden');
+  q('a').open = false; await soon();
+  eq(part('a').getAttribute('aria-hidden'), null, 'closed again: exposed');
+  q('p').value = 'a'; await soon();
+  eq([part('p').textContent, part('p').getAttribute('aria-hidden')], ['Alpha', null], 'a placeholder select with a value: exposed');
+  q('p').value = ''; await soon();
+  eq(part('p').getAttribute('aria-hidden'), 'true', 'and hidden again when the value is empty');
+  // Required follows the property.
+  eq([q('a').internals.ariaRequired, q('p').internals.ariaRequired], [null, null], 'not required: no aria-required');
+  q('p').required = true; await soon();
+  eq(q('p').internals.ariaRequired, 'true', 'required: aria-required true');
+  q('p').required = false; await soon();
+  eq(q('p').internals.ariaRequired, null, 'not required again');
+  // The list is named from the select.
+  const name = (id) => [listOf(q(id)).getAttribute('aria-label'), listOf(q(id)).getAttribute('aria-labelledby')];
+  eq(name('a'), ['A', null], 'the select\'s aria-label is copied to the list');
+  q('a').setAttribute('aria-label', 'A2'); await soon();
+  eq(name('a'), ['A2', null], 'and follows a change');
+  q('a').setAttribute('aria-labelledby', 'ownl'); await soon();
+  eq(name('a'), [null, 'ownl'], 'an aria-labelledby wins and is copied');
+  q('a').removeAttribute('aria-labelledby'); await soon();
+  eq(name('a'), ['A2', null], 'and back');
+  eq([listOf(q('r')).getAttribute('aria-labelledby') === q('fld').querySelector('[data-part="label"]').id, listOf(q('r')).getAttribute('aria-label')], [true, null], 'a ui-field\'s label, which it writes after the select has connected, names the list');
+  eq([name('own'), listOf(q('own')).getAttribute('aria-labelledby') === q('ownl').id], [[null, 'ownl'], true], 'a label for the select names the list');
+  q('mine').setAttribute('aria-label', 'Other'); await soon();
+  eq(name('mine'), ['Mine', null], 'a name the author wrote on the list is kept');
+});
+
+await test('ui-select: the open list sets overscroll-behavior contain, is as wide as the viewport at most, is capped by the room, follows its options, and drops an active option that goes', async () => {
+  const many = Array.from({ length: 20 }, (_, i) => [`v${i}`, `Option ${i}`]);
+  const wideText = 'W'.repeat(400);
+  const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><div style="height:1500px">${selectKit('s', 'S', many)}${selectKit('w', 'W', [['w1', wideText], ['w2', 'Short']])}${selectKit('d', 'D', [['a', 'Alpha'], ['b', 'Bravo'], ['c', 'Charlie', 1], ['e', 'Echo']], 'value="c"')}${selectKit('g', 'G', [['a', 'A'], ['b', 'B'], ['c', 'C']])}${selectKit('fresh', 'Fresh', many)}</div></div>`);
+  const q = (id) => row.querySelector('#' + id);
+  const s = q('s'), r2 = (v) => Math.round(v * 100) / 100;
+  s.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  s.open = true; await soon();
+  eq([getComputedStyle(listOf(s)).overscrollBehaviorY], ['contain'], 'the list sets overscroll-behavior: contain (the browser then keeps a wheel at its end off the page; only the style is asserted)');
+  s.open = false; await soon();
+  // An option wider than the viewport.
+  const w = q('w');
+  w.open = true; await soon();
+  const wl = listOf(w).getBoundingClientRect();
+  eq([r2(wl.width), r2(wl.left), optionsOf(w)[0].scrollWidth > window.innerWidth], [window.innerWidth, 0, true], 'an option wider than the viewport: the list is exactly the viewport wide, from its edge');
+  w.open = false; await soon();
+  // A disabled chosen option is not made active on open.
+  const d = q('d');
+  d.focus();
+  await press('ArrowDown');
+  eq([isOpen(d), activeOf(d), optionsOf(d).filter((o) => o.matches(':state(active)')).length, optionsOf(d)[2].matches(':state(selected)')], [true, null, 0, true], 'a chosen option that is disabled: it is selected but not active when the list opens');
+  await press('Escape');
+  // Re-placed when options come and go while open; an active option that is removed or disabled is dropped.
+  const g = q('g');
+  g.focus();
+  await press('ArrowDown');
+  const gl = listOf(g), h = () => r2(gl.getBoundingClientRect().height);
+  eq([h(), activeOf(g)], [100, 'a'], 'open on three options');
+  gl.append(Object.assign(document.createElement('ui-option'), { value: 'd', textContent: 'D' }), Object.assign(document.createElement('ui-option'), { value: 'e', textContent: 'E' }));
+  await soon();
+  eq(h(), 160, 'two options added while open: the list is taller');
+  await press('ArrowDown', 'ArrowDown');
+  eq(activeOf(g), 'c', 'moved to c');
+  optionsOf(g)[2].remove();
+  await soon();
+  eq([activeOf(g), g.getAttribute('aria-activedescendant'), h(), isOpen(g)], [null, null, 130, true], 'the active option was removed: none is active, and the list is shorter');
+  await press('ArrowDown');
+  eq(activeOf(g), 'a', 'the keys go on from the top');
+  await press('ArrowDown', 'ArrowDown');
+  eq(activeOf(g), 'd', 'moved to d');
+  optionsOf(g)[2].disabled = true;
+  await soon();
+  eq([activeOf(g), g.getAttribute('aria-activedescendant')], [null, null], 'the active option became disabled: none is active');
+  await press('Escape');
+  // The list opens on a chosen option that is out of its first view, and shows it. A fresh select: its list has never scrolled.
+  const fresh = q('fresh');
+  fresh.value = 'v17';
+  await soon();
+  eq(listOf(fresh).scrollTop, 0, 'first: the list has not scrolled');
+  fresh.open = true; await soon();
+  const list = listOf(fresh), lb = list.getBoundingClientRect(), ob = optionsOf(fresh)[17].getBoundingClientRect();
+  eq([activeOf(fresh), list.scrollTop > 0, ob.top >= lb.top && ob.bottom <= lb.bottom], ['v17', true, true], 'opened on the chosen option, scrolled to it, in view');
+  fresh.open = false; await soon();
+});
+
+await test('ui-select: a list is capped by the room in a short viewport, and a box that scrolls out of its container takes its list with it', async () => {
+  const frame = document.createElement('iframe');
+  const css = (path) => new URL(path, import.meta.url).href;
+  frame.style.cssText = 'width:600px;height:300px;border:0;display:block';
+  const many = Array.from({ length: 12 }, (_, i) => `<ui-option value="v${i}">Option ${i}</ui-option>`).join('');
+  frame.srcdoc = `<!doctype html>${pageSheets()}<body style="margin:0;font-size:14px"><div style="height:120px"></div><div style="width:300px"><ui-select id="s" aria-label="S"><div data-part="list">${many}</div></ui-select></div><div style="height:90px"></div><div style="width:300px"><ui-select id="t" aria-label="T"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option><ui-option value="c">C</ui-option></div></ui-select></div>`;
+  stage.append(frame);
+  await new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  const win = frame.contentWindow, doc = frame.contentDocument;
+  for (const file of ['select/select.define.js', 'option/option.define.js']) await new Promise((resolve, reject) => { const sc = doc.createElement('script'); sc.type = 'module'; sc.src = css('../components/' + file); sc.onload = resolve; sc.onerror = reject; doc.head.append(sc); });
+  await win.customElements.whenDefined('ui-select');
+  await wait(100);
+  const s = doc.getElementById('s'), list = s.querySelector('[data-part="list"]'), view = doc.documentElement.clientHeight;
+  eq([view, s.getBoundingClientRect().bottom], [300, 150], 'first: a 300px viewport, the box ends at 150');
+  s.open = true; await wait(100);
+  const lb = list.getBoundingClientRect(), room = view - 150 - 5;
+  eq([list.dataset.side, Math.round(lb.height * 100) / 100, room < 250, list.scrollHeight > list.clientHeight], ['below', room, true, true], 'the list is as tall as the room below the box (less than eight rows), and scrolls');
+  s.open = false; await wait(50);
+  // Near the bottom the list opens above the box, so its place depends on its height: when options come while it is open it is placed again.
+  const t = doc.getElementById('t'), tl = t.querySelector('[data-part="list"]');
+  const gapAbove = () => Math.round((t.getBoundingClientRect().top - tl.getBoundingClientRect().bottom) * 100) / 100;
+  t.open = true; await wait(100);
+  eq([tl.dataset.side, gapAbove(), Math.round(tl.getBoundingClientRect().height)], ['above', 5, 100], 'near the bottom the list opens above the box, one margin away');
+  for (const v of ['d', 'e']) { const o = doc.createElement('ui-option'); o.value = v; o.textContent = v.toUpperCase(); tl.append(o); }
+  await wait(100);
+  eq([tl.dataset.side, gapAbove(), Math.round(tl.getBoundingClientRect().height)], ['above', 5, 160], 'two options added while it is open: the list grows upwards and stays one margin from the box');
+  t.open = false; await wait(50);
+  frame.remove();
+  // The box scrolls out of its container: the list does not stay drawn where it was.
+  const row = await mount('<div class="scope" style="font-size:14px;margin:20px"><div id="box" style="height:200px;width:300px;overflow:auto"><div style="height:900px;padding-top:50px"><ui-select id="s" aria-label="S"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select></div></div></div>');
+  const box = row.querySelector('#box'), u = row.querySelector('#s');
+  box.scrollIntoView(); await settled();
+  await drive([{ move: [3, 3] }]);
+  u.open = true; await soon();
+  eq([u.open, isOpen(u)], [true, true], 'first: open, the box in view');
+  box.scrollTop = 30; await frames2(); await wait(100);
+  eq([u.open, isOpen(u)], [true, true], 'a box that is partly out of view keeps its list');
+  box.scrollTop = 400;
+  eq(await until(() => !u.open), true, 'a box scrolled out of its container closes the list');
+  eq([isOpen(u), u.getAttribute('aria-expanded')], [false, 'false'], 'hidden, and the box says so');
+  box.scrollTop = 0; await frames2(); await soon();
+  eq(u.open, false, 'scrolled back: it stays closed');
+});
+
+await test('ui-select: options defined after the select are read as they will be, and the upgrade changes nothing', async () => {
+  // One page defines a tag once, so this runs in a frame that has the select and not yet the option.
+  const frame = document.createElement('iframe');
+  const url = (path) => new URL(path, import.meta.url).href;
+  frame.style.cssText = 'width:600px;height:300px;border:0;display:block';
+  frame.srcdoc = `<!doctype html>${pageSheets()}<body style="font-size:14px"><form id="f"><ui-select id="a" name="a" aria-label="A"><div data-part="list"><ui-option value="x" disabled>X</ui-option><ui-option>Two</ui-option><ui-option id="late">Three</ui-option></div></ui-select></form>`;
+  stage.append(frame);
+  await new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  const win = frame.contentWindow, doc = frame.contentDocument;
+  const load = (file) => new Promise((resolve, reject) => { const sc = doc.createElement('script'); sc.type = 'module'; sc.src = url(`../components/${file}`); sc.onload = resolve; sc.onerror = reject; doc.head.append(sc); });
+  await load('select/select.define.js');
+  await win.customElements.whenDefined('ui-select');
+  await wait(100);
+  const a = doc.getElementById('a'), late = doc.getElementById('late'), shown = () => a.querySelector('[data-part="value"]').textContent;
+  const f = doc.getElementById('f');
+  eq([win.customElements.get('ui-option'), a.value, shown(), Object.fromEntries(new win.FormData(f))], [undefined, 'Two', 'Two', { a: 'Two' }], 'first: no option class; the first option that is not disabled, its text as its value');
+  late.value = 'q';
+  a.value = 'q'; await wait(50);
+  eq([a.value, shown()], ['q', 'Three'], 'a value property written on an option that is not defined yet is read');
+  a.value = 'Two'; await wait(50);
+  eq([a.value, shown()], ['Two', 'Two'], 'and a text value is found');
+  await load('option/option.define.js');
+  await win.customElements.whenDefined('ui-option');
+  await wait(100);
+  const options = [...a.querySelectorAll('ui-option')];
+  eq([options.map((o) => o.value), options.map((o) => o.matches(':state(selected)')), options.map((o) => o.disabled), late.getAttribute('value'), a.value, shown(), Object.fromEntries(new win.FormData(f))], [['x', 'Two', 'q'], [false, true, false], [true, false, false], 'q', 'Two', 'Two', { a: 'Two' }], 'defined: the same values, the same choice, the property is now an attribute, the chosen option is selected');
+  a.value = 'q'; await wait(50);
+  eq([a.value, shown(), options.map((o) => o.matches(':state(selected)'))], ['q', 'Three', [false, false, true]], 'and it can be picked by value');
+  frame.remove();
+});
+
+await test('geometry: ui-select at 14px and 22px: a control\'s box, text two margins in, a chevron one margin from the end, and the whole box opens the list', async () => {
+  const opts = '<div data-part="list"><ui-option value="a">Alpha</ui-option><ui-option value="b">Beta</ui-option></div>';
+  const row = await mount(`<div class="scope" style="font-size:14px;width:400px"><ui-input id="n"></ui-input><ui-select id="s" aria-label="s">${opts}</ui-select><ui-select id="w" aria-label="w"><ui-icon name="house"></ui-icon>${opts}</ui-select><ui-field-group layout="inline"><ui-field label="One" id="a"><ui-select name="a">${opts}</ui-select></ui-field><ui-field label="Two" id="b"><ui-input name="b"></ui-input></ui-field></ui-field-group></div><div class="scope" style="font-size:22px;width:400px"><ui-select id="big" aria-label="big">${opts}</ui-select></div>`);
+  stage.scrollIntoView();
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const rect = (el) => el.getBoundingClientRect();
+  const val = (box) => box.querySelector(':scope > [data-part="value"]');
+  const startOf = (box) => r2(rect(val(box)).left - rect(box).left + px(val(box), 'paddingLeft'));
+  const endOf = (box) => r2(rect(box).right - rect(val(box)).right + px(val(box), 'paddingRight'));
+  const fromEnd = (box, el) => r2(rect(box).right - rect(el).right);
+  const q = (sel) => stage.querySelector(sel);
+  const n = q('#n'), s = q('#s'), w = q('#w'), big = q('#big');
+  eq([rect(s).height, px(s, 'borderTopLeftRadius') === px(n, 'borderTopLeftRadius'), px(s, 'borderTopLeftRadius')], [30, true, 8], '14px: a control tall, with a control\'s corner');
+  eq([startOf(s), endOf(s)], [10, 30], 'text two margins from the start; it stops M + S + G from the end');
+  eq([r2(rect(val(s)).left - rect(s).left), r2(rect(s).right - rect(val(s)).right)], [1, 1], 'the value part is the box inset by the border');
+  const chevron = s.querySelector('[data-part="chevron"]');
+  eq([rect(chevron).width, fromEnd(s, chevron), rect(chevron.querySelector('svg')).width, getComputedStyle(chevron).pointerEvents], [20, 5, 17, 'none'], 'the chevron: a slot box one margin from the end, an md glyph');
+  const icon = w.querySelector('ui-icon');
+  eq([r2(rect(icon).left - rect(w).left), rect(icon).width, startOf(w)], [5, 20, 30], 'with an icon: the box one margin in, text at M + S + G');
+  const a = q('#a ui-select'), b = q('#b ui-input');
+  eq([rect(a).left === rect(b).left, rect(a).width === rect(b).width, rect(a).height === rect(b).height], [true, true, true], 'in an inline group a select and an input line up');
+  const bigChevron = big.querySelector('[data-part="chevron"]');
+  eq([rect(big).height, startOf(big), rect(bigChevron).width, fromEnd(big, bigChevron), rect(bigChevron.querySelector('svg')).width], [62, 26, 36, 13, 29], '22px');
+  // A trusted press on the chevron, then on the icon, then on the text opens the list; a press on the open box closes it.
+  const list = listOf(s), wlist = listOf(w);
+  s.scrollIntoView(); await settled();
+  eq([list.matches(':popover-open'), wlist.matches(':popover-open')], [false, false], 'closed first');
+  await drive([{ click: mid(chevron) }]);
+  await settled();
+  eq(list.matches(':popover-open'), true, 'a press on the chevron opens the list');
+  await drive([{ click: mid(chevron) }]);
+  await settled();
+  eq(list.matches(':popover-open'), false, 'and a press on the chevron again closes it');
+  w.scrollIntoView(); await settled();
+  await drive([{ click: mid(icon) }]);
+  await settled();
+  eq([wlist.matches(':popover-open'), document.activeElement === w], [true, true], 'a press on the icon opens the list and focuses the box');
+  await press('Escape');
+  await drive([{ click: mid(val(w)) }]);
+  await settled();
+  eq(wlist.matches(':popover-open'), true, 'a press on the text opens it');
+  await press('Escape');
+});
+
+await test('ui-select: the value attribute and a list rebuild in one task, then the chosen option leaving: the shown text is old before the await and new after, whether settled was read before the mutations (0 to 6 microtasks before) or after', async () => {
+  for (const at of [null, 0, 1, 2, 3, 4, 5, 6]) {
+    const f = await form(selectKit('s', 'S', [['a', 'A'], ['b', 'B']], 'value="b"'));
+    const s = f.querySelector('ui-select'), shown = () => s.querySelector(':scope > [data-part="value"]').textContent;
+    eq([s.value, shown()], ['b', 'B'], 'first (' + at + ')');
+    const early = at === null ? null : s.settled;
+    for (let i = 0; i < at; i++) await null;
+    s.setAttribute('value', 'y');
+    const list = s.querySelector('[data-part="list"]');
+    list.replaceChildren(...['x', 'y', 'z'].map((v) => Object.assign(document.createElement('ui-option'), { value: v, textContent: v.toUpperCase() })));
+    const late = s.settled;
+    if (at === 0) eq(early === late, true, 'one period: the read before and the read after are the same promise');
+    eq(shown(), 'B', 'before the await the part still shows the old text (' + at + ')');
+    eq(await late, undefined, 'resolves to undefined');
+    eq([s.value, shown(), data(f).s], ['y', 'Y', 'y'], 'after the await: the new option is chosen, shown and submitted (' + at + ')');
+    // The chosen option leaves, one task later (so that no hop of the first period is left to cover it): the select's observer makes the new choice, and an effect shows it.
+    await task();
+    const leaving = at === null ? null : s.settled;
+    for (let i = 0; i < at; i++) await null;
+    s.querySelector('ui-option[value="y"]').remove();
+    const after = s.settled;
+    eq(shown(), 'Y', 'before the await the part still shows the option that left (' + at + ')');
+    await after;
+    eq([s.value, shown(), data(f).s], ['x', 'X', 'x'], 'after the await the first enabled option is chosen, shown and submitted (' + at + ', read ' + (leaving ? 'before' : 'only after') + ')');
+  }
+});
+
+await test('ui-select: markup parsed after the kit is defined: settled resolves only once parsing has ended', async () => {
+  const frame = document.createElement('iframe');
+  frame.src = new URL('./parse.html', import.meta.url).href;
+  const loaded = new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  document.body.append(frame);
+  try {
+    await loaded; await soon();
+    const [state, value] = frame.contentWindow.settledAt ?? [null, null];
+    eq([state === 'loading', state === null, value], [false, false, undefined], 'p1.settled, read by a script at the end of the body, resolved after parsing and to undefined (the readyState then is ' + state + ')');
+  } finally { frame.remove(); }
+});

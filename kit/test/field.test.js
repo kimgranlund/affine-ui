@@ -1,0 +1,170 @@
+import { settled } from '../core/signals.js';
+import { define } from '../core/element.js';
+import { UIFormElement } from '../core/form.js';
+import { place } from '../components/shared.js';
+import { stage, eq, test, mount, soon, form, data, color, wait, raceTimer } from './harness.js';
+
+await test('ui-field: names and describes its control, and shows the control\'s error in place of the help text', async () => {
+  const f = await form('<ui-field label="Work email" help="Used to sign in."><ui-input name="email" type="email" required></ui-input></ui-field><ui-field label="Terms" id="terms"><ui-checkbox name="ok" required>I agree</ui-checkbox></ui-field>');
+  await soon();
+  const field = f.querySelector('ui-field'), inner = f.querySelector('ui-input'), part = inner.querySelector('[data-part="text"]');
+  const label = field.querySelector('[data-part="label"]'), help = field.querySelector('[data-part="help"]');
+  eq([label.localName, label.textContent, inner.labels[0] === label, inner.getAttribute('aria-describedby') === help.id, help.textContent, field.matches(':state(invalid)')], ['label', 'Work email', true, true, 'Used to sign in.', false], 'first');
+  eq([part.getAttribute('aria-labelledby') === label.id, part.getAttribute('aria-describedby') === help.id, label.htmlFor === inner.id, inner.id.length > 0], [true, true, true, true], 'the name and the help reach the text part, which is what is announced');
+  eq(document.activeElement === part, false, 'the text starts unfocused');
+  label.click();
+  eq(document.activeElement === part, true, 'a click on the label focuses the text part');
+  part.blur();
+  eq([field.firstElementChild === label, field.lastElementChild === help, field.children[1].localName, field.shadowRoot], [true, true, 'ui-input', null], 'its parts sit around what the author wrote');
+  const terms = f.querySelector('#terms'), box = terms.querySelector('ui-checkbox');
+  eq([box.getAttribute('aria-labelledby') === terms.querySelector('[data-part="label"]').id, terms.querySelector('[data-part="help"]')], [true, null], 'a custom control is named by aria-labelledby; no help, no part');
+  f.requestSubmit();
+  await soon();
+  eq([field.matches(':state(invalid)'), help.textContent.length > 0, help.textContent !== 'Used to sign in.', getComputedStyle(help).color === color('var(--color-bad)')], [true, true, true, true], 'after a failed submit');
+  eq(terms.querySelector('[data-part="help"]').textContent, 'Please turn this on to continue.', 'a custom control\'s message shows too');
+  inner.value = 'a@b.co'; inner.dispatchEvent(new Event('input', { bubbles: true }));
+  await soon();
+  eq([help.textContent, field.matches(':state(invalid)')], ['Used to sign in.', false], 'fixed');
+});
+
+await test('ui-field: names a form-associated control as it names a native one, and never a ui-button', async () => {
+  const f = await form('<ui-field label="Code" help="Six digits." id="a"><ui-button>Paste</ui-button><t-face name="code" required></t-face></ui-field><ui-field id="b"><ui-button>Go</ui-button></ui-field><ui-field label="Outer" id="c"><ui-field label="Inner" id="d"><t-face name="in"></t-face></ui-field></ui-field>');
+  await soon();
+  const a = f.querySelector('#a'), face = a.querySelector('t-face'), label = a.querySelector('[data-part="label"]'), help = a.querySelector('[data-part="help"]');
+  eq([a.control === face, label.htmlFor === face.id, face.id.length > 0], [true, true, true], 'the field finds it, past the button, and the label points at it');
+  eq([face.getAttribute('aria-labelledby') === label.id, face.getAttribute('aria-describedby') === help.id, a.querySelector('ui-button').hasAttribute('aria-labelledby')], [true, true, false], 'named and described');
+  eq([a.matches(':state(invalid)'), help.textContent], [false, 'Six digits.'], 'quiet before a submit');
+  f.requestSubmit();
+  await soon();
+  eq([a.matches(':state(invalid)'), help.textContent.length > 0, help.textContent !== 'Six digits.'], [true, true, true], 'shows the error after a failed submit');
+  const b = f.querySelector('#b');
+  eq([b.control, b.querySelector('[data-part="label"]')?.hidden ?? true], [null, true], 'a ui-button is not a control: the field has none and no label');
+  eq([f.querySelector('#c').control, f.querySelector('#d').control === f.querySelector('t-face[name="in"]')], [null, true], 'a nested field keeps its own control');
+});
+
+await test('ui-field: names a control that is defined or upgraded after the field, and an author-written label names it at once', async () => {
+  const named = (field) => { const c = field.control, l = field.querySelector('[data-part="label"]'); return [!!c && !!l && c.getAttribute('aria-labelledby') === l.id && l.id.length > 0, !!l && l.htmlFor.length > 0 && l.htmlFor === c?.id]; };
+  // 1. A control whose class arrives after the field is mounted.
+  const f = await form('<ui-field label="Late" id="l1"><t-zz-late name="x"></t-zz-late></ui-field><ui-field id="l2"><label data-part="label">Own</label><t-face name="q"></t-face></ui-field><ui-field id="l3"><label data-part="label">Alerts</label><ui-switch name="a"><span data-part="track"></span>On</ui-switch></ui-field>');
+  const l1 = f.querySelector('#l1');
+  eq([l1.control, f.querySelector('#l1 [data-part="label"]').htmlFor, f.querySelector('t-zz-late').hasAttribute('aria-labelledby')], [null, '', false], 'before the definition the field has no control');
+  class TLate extends UIFormElement {}
+  define('t-zz-late', TLate);
+  await soon();
+  eq(named(l1), [true, true], 'defined later: named without any event');
+  // 2. An already-defined control that creates no child, under a label the author wrote.
+  eq(named(f.querySelector('#l2')), [true, true], 'an author-written label names a form-associated control that makes no part');
+  // 3. A switch with its track written by the author, under a label the author wrote.
+  eq(named(f.querySelector('#l3')), [true, true], 'an author-written label names a ui-switch whose track the author wrote');
+});
+
+await test('ui-field: waits once per undefined tag however often it reconnects, does nothing while detached, and its label follows the current control', async () => {
+  const original = customElements.whenDefined;
+  const asked = [];
+  customElements.whenDefined = function (name) { asked.push(name); return original.call(this, name); };
+  try {
+    const f = await form('<ui-field label="Wait" id="w1"><t-zz-never-wait name="x"></t-zz-never-wait></ui-field>');
+    const field = f.querySelector('#w1');
+    const count = () => asked.filter((n) => n === 't-zz-never-wait').length;
+    eq(count(), 1, 'one wait after the first connect');
+    for (let i = 0; i < 5; i++) { field.remove(); await new Promise((r) => setTimeout(r)); f.append(field); await soon(); }
+    eq(count(), 1, 'five removals and appends in separate tasks start no second wait');
+    field.remove(); await soon();
+    const label = field.querySelector('[data-part="label"]');
+    class TNever extends UIFormElement {}
+    define('t-zz-never-wait', TNever);
+    await new Promise((r) => setTimeout(r)); await soon();
+    eq([field.querySelector('[aria-labelledby]'), label.htmlFor, field.isConnected], [null, '', false], 'a detached field ignores the definition');
+    f.append(field); await soon();
+    const control = field.querySelector('t-zz-never-wait');
+    eq([field.control === control, control.getAttribute('aria-labelledby') === label.id && label.id.length > 0], [true, true], 're-appended, the control is found and named');
+  } finally { customElements.whenDefined = original; }
+  // The label's for follows the current control; an author's for that still points inside the field stays.
+  const g = await form('<ui-field label="One" id="g1"><ui-input name="a"></ui-input></ui-field><ui-field id="g2"><label data-part="label" for="g2-keep">Own</label><ui-input name="b"></ui-input><ui-input name="c" id="g2-keep"></ui-input></ui-field>');
+  await soon();
+  const one = g.querySelector('#g1'), first = one.control, lab = one.querySelector('[data-part="label"]');
+  eq([lab.htmlFor === first.id, first.id.length > 0], [true, true], 'the label names the first control');
+  first.remove();
+  const next = document.createElement('ui-input'); next.name = 'z';
+  one.append(next); await soon(); await soon();
+  eq([one.control === next, lab.htmlFor === one.control.id, lab.htmlFor !== first.id], [true, true, true], 'a new control: the label follows it');
+  eq(g.querySelector('#g2 label').htmlFor, 'g2-keep', 'an author-written for that points inside the field stays');
+});
+
+await test('ui-field: a tag that is defined but whose upgrade failed is not waited for: the page answers, and the field names the control that worked', async () => {
+  const original = customElements.whenDefined, asked = [];
+  customElements.whenDefined = function (name) { asked.push(name); return original.call(this, name); };
+  const count = (tag) => asked.filter((n) => n === tag).length;
+  // The browser reports the failed upgrade to window.onerror: this test expects it, so it must not fail the suite.
+  const reported = [], swallow = (e) => { reported.push(String(e.message)); e.preventDefault(); };
+  window.addEventListener('error', swallow);
+  try {
+    class Boom extends HTMLElement { constructor() { super(); throw new Error('t-zz-boom failed to upgrade'); } }
+    customElements.define('t-zz-boom', Boom);
+    const f = await form('<ui-field label="L" id="b1"><t-zz-boom></t-zz-boom><ui-input name="n"></ui-input></ui-field>');
+    await soon();
+    const b1 = f.querySelector('#b1'), input = b1.querySelector('ui-input'), label = b1.querySelector('[data-part="label"]');
+    eq([b1.querySelector('t-zz-boom').matches(':defined'), customElements.get('t-zz-boom') === Boom, reported.length > 0], [false, true, true], 'first: the tag is defined and its element is not (the upgrade failed and was reported)');
+    eq([b1.control === input, label.htmlFor === input.id && input.id.length > 0, input.getAttribute('aria-labelledby') === label.id], [true, true, true], 'the field names its real control');
+    eq(count('t-zz-boom'), 1, 'one wait for the element, not one after another');
+    // The same, when the tag is defined while the field waits.
+    const g = await form('<ui-field label="L" id="b2"><t-zz-boom-late></t-zz-boom-late><ui-input name="m"></ui-input></ui-field>');
+    await soon();
+    const b2 = g.querySelector('#b2');
+    eq([count('t-zz-boom-late'), b2.control === b2.querySelector('ui-input')], [1, true], 'first: one wait for the undefined tag, and the control is already found');
+    customElements.define('t-zz-boom-late', class extends HTMLElement { constructor() { super(); throw new Error('t-zz-boom-late failed to upgrade'); } });
+    await soon(); await new Promise((r) => setTimeout(r, 50)); await soon();
+    eq([count('t-zz-boom-late'), b2.control === b2.querySelector('ui-input'), b2.querySelector('ui-input').getAttribute('aria-labelledby') === b2.querySelector('[data-part="label"]').id], [1, true, true], 'defined, and its upgrade failed: no second wait, the field still answers');
+  } finally { customElements.whenDefined = original; window.removeEventListener('error', swallow); }
+});
+
+await test('ui-field: the label\'s for is the field\'s own only while the field wrote it: an author\'s for is never touched, in the page or in a shadow root; a control that is replaced loses the name the field gave it', async () => {
+  // Opposite first: a label with no for gets one, and the custom control is named.
+  const f = await form('<ui-field label="One" id="a"><ui-input name="a"></ui-input></ui-field><ui-input id="outside" aria-label="outside"></ui-input><ui-field id="b"><label data-part="label" for="outside">Out</label><ui-input name="b"></ui-input></ui-field><ui-field id="c"><label data-part="label" for="nowhere">Nowhere</label><ui-input name="c"></ui-input></ui-field>');
+  await soon();
+  const a = f.querySelector('#a'), first = a.control, label = a.querySelector('[data-part="label"]');
+  eq([label.htmlFor === first.id && first.id.length > 0, first.getAttribute('aria-labelledby') === label.id], [true, true], 'first: the field wrote the for and named the control');
+  // A control added before the current one: the for the field wrote follows, and the old control loses its name.
+  const earlier = document.createElement('ui-input'); earlier.name = 'z';
+  a.prepend(earlier);
+  await soon(); await soon();
+  eq([a.control === earlier, label.htmlFor === earlier.id, earlier.getAttribute('aria-labelledby') === label.id, first.hasAttribute('aria-labelledby')], [true, true, true, false], 'a control added before the first one takes the label, and the old one is no longer named by it');
+  // An author's for, pointing outside the field or at nothing, stays.
+  eq([f.querySelector('#b label').htmlFor, f.querySelector('#c label').htmlFor], ['outside', 'nowhere'], 'an author\'s for that points outside the field, or at no id, is not replaced');
+  // In a shadow root, an author's for that points inside the field stays.
+  const host = document.createElement('div');
+  stage.append(host);
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = '<ui-field id="s"><label data-part="label" for="second">Own</label><ui-input></ui-input><ui-input id="second"></ui-input></ui-field>';
+  await soon();
+  const s = root.querySelector('#s');
+  eq([s.control === s.querySelector('ui-input'), s.querySelector('label').htmlFor], [true, 'second'], 'in a shadow root the author\'s for stays, wherever the control is');
+});
+
+await test('ui-field inline: labels sit beside controls, which line up whatever the label, and actions line up with them', async () => {
+  const f = await form('<div class="scope" style="font-size:14px;width:400px"><ui-field-group layout="inline"><ui-field label="Env" id="a"><ui-input name="a"></ui-input></ui-field><ui-field label="A much longer environment label that has to wrap" id="b"><ui-input name="b"></ui-input></ui-field><ui-field id="c"><div id="acts"><ui-button>Go</ui-button></div></ui-field></ui-field-group></div>');
+  await soon(); await new Promise((r) => requestAnimationFrame(r));
+  const box = (id, sel) => f.querySelector(id).querySelector(sel).getBoundingClientRect();
+  const a = box('#a', 'ui-input'), b = box('#b', 'ui-input'), acts = box('#c', '#acts');
+  const label = box('#a', '[data-part="label"]');
+  const host = f.querySelector('#a').getBoundingClientRect(), longHost = f.querySelector('#b').getBoundingClientRect();
+  eq([a.height, a.left - host.left, b.left === a.left, acts.left === a.left, a.width, label.height, label.top === a.top], [30, 120, true, true, 280, 30, true], 'the label column is 4H, the control fills the rest');
+  const shown = getComputedStyle(f.querySelector('#a [data-part="label"]'));
+  eq([shown.fontWeight, shown.color === color('var(--color-muted)')], ['400', true], 'an inline label is regular weight and muted');
+  eq([shown.paddingInlineStart, shown.paddingInlineEnd], ['0px', '10px'], 'an inline label starts at the field edge, under the group title, and keeps the text edge before the control');
+  eq([longHost.height > 30, b.top === longHost.top], [true, true], 'a long label wraps and the control stays at the top');
+  const field = f.querySelector('#a'), text = field.querySelector('[data-part="label"]');
+  field.label = 'Supercalifragilisticexpialidocious'; field.help = 'Help';
+  await soon(); await new Promise((r) => requestAnimationFrame(r));
+  const help = box('#a', '[data-part="help"]'), now = box('#a', 'ui-input');
+  eq([text.scrollWidth <= text.clientWidth, now.left === a.left, help.left === now.left, help.top - now.bottom], [true, true, true, 5], 'one long word breaks inside the column, and the help sits under the control');
+  // The column is --field-label-column, declared on the field: set on the field or on an ancestor it reaches the field; the old --field-label-width changes nothing.
+  const column = async (outer, own) => { const root = await mount(`<div class="scope" style="font-size:14px;width:400px;${outer}"><ui-field layout="inline" label="x" style="${own}"><ui-input></ui-input></ui-field></div>`); await soon(); const field = root.firstElementChild; return field.querySelector('ui-input').getBoundingClientRect().left - field.getBoundingClientRect().left; };
+  eq([await column('', ''), await column('', '--field-label-column:50px'), await column('--field-label-column:50px', ''), await column('--field-label-width:100px', '')], [120, 50, 50, 120], 'the column: 4H with nothing set; the field\'s own property sets it; an ancestor\'s value reaches the field; the old --field-label-width does not');
+});
+
+await test('ui-field: settled does not wait for an element that is never defined', async () => {
+  const f = await mount('<ui-field label="L"><x-settled-never></x-settled-never></ui-field>');
+  eq(customElements.get('x-settled-never'), undefined, 'first: the element is not defined');
+  eq(await raceTimer(f.settled), 'settled', 'settled beats a 200 ms timer');
+});

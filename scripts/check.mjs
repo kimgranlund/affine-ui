@@ -1,6 +1,8 @@
 // One command that says whether the repo is sound. Exit 0: every check passed. Exit 1: a check failed. Exit 2: it could not run.
 // node scripts/check.mjs            everything
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
+// node scripts/check.mjs --only a,b a PARTIAL run for a lane that builds: the static sections, then per engine only kit/test/<a>.test.js and <b>.test.js and the
+//                                   headless, props and reach lines of components a and b. Its last line says it was partial; it is never the gate.
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -10,6 +12,8 @@ import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
 
 const fails = [];
+// --only a,b | --only=a,b: component ids and kit/test file names (kit/test/<name>.test.js). Anything else is exit 2, so a typo cannot pass for a run.
+const onlyArg = (() => { const i = process.argv.findIndex((a) => a === '--only' || a.startsWith('--only=')); return i < 0 ? null : (process.argv[i].startsWith('--only=') ? process.argv[i].slice(7) : process.argv[i + 1] ?? '').split(',').filter(Boolean); })();
 const section = (name) => console.log(`\n${name}`);
 const check = (ok, what, detail = '') => { console.log(`${ok ? 'pass' : 'FAIL'}  ${what}${ok || !detail ? '' : '\n        ' + detail}`); if (!ok) fails.push(what); };
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
@@ -750,8 +754,17 @@ const closeBrowser = async (browser) => {
   clearTimeout(timer);
 };
 
+const partial = !!onlyArg;
+let only = null, onlyFiles = [];
+if (partial) {
+  const files = (await readdir(at('kit/test'))).filter((f) => f.endsWith('.test.js')).map((f) => f.slice(0, -'.test.js'.length));
+  const unknown = onlyArg.filter((n) => !files.includes(n) && !list.some((c) => c.id === n));
+  if (!onlyArg.length || unknown.length) { console.log(`--only ${onlyArg.join(',')}: ${onlyArg.length ? `unknown ${unknown.join(', ')}` : 'names nothing'}. A name is a component id (kit/components/registry.ts) or a file kit/test/<name>.test.js.`); process.exit(2); }
+  only = new Set(onlyArg);
+  onlyFiles = onlyArg.filter((n) => files.includes(n));
+}
 if (!process.argv.includes('--static')) {
-  section('browser');
+  section(partial ? 'browser (partial: --only)' : 'browser');
   let pw;
   for (const from of ['playwright', '/opt/npm-tools/node_modules/playwright/index.js']) { try { pw = await import(from); break; } catch { /* next */ } }
   const engines = pw?.default ?? pw;
@@ -787,7 +800,7 @@ if (!process.argv.includes('--static')) {
     // The suite has a hard bound (SUITE_BOUND_MS, scripts/CLAUDE.md). A page that hangs never answers Playwright, so the bound is a timer on this side: when it fires the engine fails, its browser is closed and the next engine runs.
     // Everything on the suite page (goto, the wait, every evaluate) is inside kitPart, which is raced against the bound below. goto has no timeout of its own: a page that hangs before load must be reported as a timeout, not as a finished suite.
     const kitPart = (async () => {
-    const results = await (async () => { await page.goto(`${base}/kit/test/`, { timeout: 0 }); const h = await page.waitForFunction(() => window.results, null, { timeout: 0 }); return h.jsonValue(); })().catch(() => null);
+    const results = await (async () => { await page.goto(`${base}/kit/test/${partial ? `?only=${onlyFiles.join(',')}` : ''}`, { timeout: 0 }); const h = await page.waitForFunction(() => window.results, null, { timeout: 0 }); return h.jsonValue(); })().catch(() => null);
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.error);
 
@@ -801,12 +814,12 @@ if (!process.argv.includes('--static')) {
       if (JSON.stringify(attrs) !== JSON.stringify(want)) return { id: c.id, problem: `props differ. class: ${attrs.join(', ')}. manifest: ${want.join(', ')}` };
       const off = c.props.filter((p) => !Object.is(el[p.name], p.default) && String(el[p.name]) !== String(p.default));
       return { id: c.id, problem: off.length ? 'defaults differ: ' + off.map((p) => `${p.name} is ${el[p.name]}, manifest says ${p.default}`).join('; ') : '' };
-    }), list.map((c) => ({ ...c, props: c.props.map((p) => ({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default })) })));
+    }), list.filter((c) => !only || only.has(c.id)).map((c) => ({ ...c, props: c.props.map((p) => ({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default })) })));
     for (const r of live) check(!r.problem, `${name}: ui-${r.id} props and defaults match its manifest`, r.problem);
     // A component that lists `properties` must lay out the same without the tokens as with them, at 16px. See docs/model.md "Fallbacks without the tokens".
     // Two frames, each with its own registry: one links the four page files (tokens, colour, motion, reset) and the component's CSS, the example in a `.scope` at 16px; the other links the component's CSS only, at 16px.
     // The same line height and face on both, inline on the host (reset.css gives them to the first, on :root; they are not the component's), and every element's box, padding, border, radius, gap, font size and line height are compared. Each enum value and boolean is set on the root in turn.
-    const headless = list.filter((c) => c.properties?.length).map((c) => ({ id: c.id, tag: c.tag, example: c.example, props: c.props, css: cssFiles(c) }));
+    const headless = list.filter((c) => c.properties?.length && (!only || only.has(c.id))).map((c) => ({ id: c.id, tag: c.tag, example: c.example, props: c.props, css: cssFiles(c) }));
     for (const c of headless) {
       const problem = await page.evaluate(async (c) => {
         const url = (path) => new URL('/' + path, location.href).href;
@@ -855,6 +868,7 @@ if (!process.argv.includes('--static')) {
       }, c);
       check(!problem, `${name}: ${c.tag} without the tokens lays out as with them at 16px`, problem + ' (a fallback in the stylesheet or the manifest differs from the token at F = 16; see docs/model.md, "Fallbacks without the tokens")');
     }
+    if (!partial) {
     // Reduced motion stays with each component: with the preference on, a switch's track has no transition.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const reduced = await page.evaluate(() => { const sw = document.createElement('ui-switch'); document.body.append(sw); const track = sw.querySelector('[data-part="track"]'); const out = track ? [getComputedStyle(track).transitionDuration, getComputedStyle(track, '::before').transitionDuration] : null; sw.remove(); return out; });
@@ -878,6 +892,7 @@ if (!process.argv.includes('--static')) {
         left.plain ? `the control group of plain fields was not collected (${left.plain} of 20 left): the forced GC did not work, so this line proves nothing` : 'a pending customElements.whenDefined keeps the field alive: look at watch() in kit/components/field/field.js; its callback must hold only weak references');
       await cdp.detach();
     }
+    }
     await page.close();
     })();
     const kitEnd = await bounded(kitPart, SUITE_BOUND_MS);
@@ -895,7 +910,7 @@ if (!process.argv.includes('--static')) {
     }
 
     // the demo and the jig, bounded together by PAGES_BOUND_MS: a call on a hung page never returns
-    const pagesPart = (async () => {
+    const pagesPart = partial ? Promise.resolve() : (async () => {
     // the demo: loads clean, and every ui-select on it is named and one control tall
     page = await context.newPage();
     errors = [];
@@ -1225,7 +1240,7 @@ if (!process.argv.includes('--static')) {
       const rp = await context.newPage();
       rp.on('pageerror', (e) => rerrors.push(e.message));
       await exposeDrive(rp);
-      await rp.route(`${base}/kit/test/browser.test.js`, (r) => r.fulfill({ contentType: 'text/javascript', body: `${list.map((m) => `import '/kit/components/${m.id}/${m.id}.define.js';`).join('\n')}\nwindow.reachReady = true;\n` }));
+      await rp.route(`${base}/kit/test/suite.js`, (r) => r.fulfill({ contentType: 'text/javascript', body: `${list.map((m) => `import '/kit/components/${m.id}/${m.id}.define.js';`).join('\n')}\nwindow.reachReady = true;\n` }));
       const loaded = await bounded((async () => { await rp.goto(`${base}/kit/test/`, { timeout: 0 }); await rp.waitForFunction(() => window.reachReady, null, { timeout: 0 }); })(), REACH_BOUND_MS);
       if (loaded) {
         abandoned = true;
@@ -1235,7 +1250,7 @@ if (!process.argv.includes('--static')) {
       }
       await rp.bringToFront();
       const reachOf = [];
-      for (const c of list.filter((m) => m.properties?.length)) {
+      for (const c of list.filter((m) => m.properties?.length && (!only || only.has(m.id)))) {
         const block = (await Promise.all(cssFiles(c).map((f) => read('kit/components', f).catch(() => '')))).slice(-1).some((t) => t.includes('/* tokens */'));
         let res;
         const end = await bounded((async () => {
@@ -1317,5 +1332,7 @@ if (!process.argv.includes('--static')) {
   if (!ran) { console.log('cannot run the browser checks: no browser is installed (npx playwright install)'); process.exit(fails.length ? 1 : 2); }
 }
 
-console.log(fails.length ? `\n${fails.length} failed:\n  ${fails.join('\n  ')}` : '\nall checks passed');
+if (fails.length) console.log(`\n${fails.length} failed:\n  ${fails.join('\n  ')}`);
+if (partial) console.log(`\nPARTIAL RUN, NOT THE GATE (--only ${onlyArg.join(',')}): the static sections, ${process.argv.includes('--static') ? 'no browser,' : `test files ${onlyFiles.join(', ') || '(none)'} and the props, headless and reach lines of the named components; not run: every other test file, the colour-scheme and motion lines, the demo, the jig, the GC line.`} Run npm run check before you finish.`);
+else if (!fails.length) console.log('\nall checks passed');
 process.exit(fails.length ? 1 : 0);
