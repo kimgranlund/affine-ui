@@ -2549,6 +2549,255 @@
       ],
       "needs": [],
       "joinable": false
+    },
+    {
+      "tag": "ui-tree",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A hierarchy of ui-tree-item, one tab stop, from which one item is selected: the APG tree view, single-select.",
+      "use": "A hierarchy a person opens level by level and picks one item from: files, a table of contents, nested categories.",
+      "load": {
+        "css": [
+          "kit/components/tree/tree.css"
+        ],
+        "define": "kit/components/tree/tree.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "default": "",
+          "role": "state",
+          "note": "The value of the selected item; empty selects none."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "No tab stop; nothing moves, opens or selects, and every item reads as disabled."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "The top-level ui-tree-item elements; their children sit in each item's group part.",
+          "accepts": [
+            "part"
+          ],
+          "count": "many"
+        }
+      ],
+      "effects": [
+        {
+          "on": "part",
+          "does": "Writes aria-level, aria-setsize and aria-posinset on every item, selects the item whose value equals its own, and makes one item active (aria-activedescendant on the tree, :state(active) on the item)"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new value from a gesture or an action. `detail: { key, value, previous, reason, source, event }`, reason `item-press` (Enter, Space or a click) or `imperative` (select, setValue). Cancel it to refuse: the value stays and the active item stays where the key or click moved it. An item's own beforechange for `expanded` also bubbles through the tree: read event.target.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "When an item is selected, by a person, select(), setValue() or an agent; also, bubbling from an item, when one opens or closes."
+        },
+        {
+          "name": "change",
+          "when": "As input."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled",
+          "means": "Takes no key or click; every item reads as disabled.",
+          "reach": "the disabled attribute"
+        }
+      ],
+      "a11y": {
+        "role": "tree (on the element)",
+        "name": "aria-label or aria-labelledby on the element.",
+        "keys": [
+          "Down and Up move to the next and previous visible item",
+          "Home and End move to the first and last visible item",
+          "Right opens a closed item, or moves to its first child",
+          "Left closes an open item, or moves to its parent",
+          "Enter and Space select the active item",
+          "A letter moves to the next visible item whose label starts with it"
+        ],
+        "pattern": {
+          "name": "Tree View",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A tree has no name of its own: give it aria-label or aria-labelledby."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\">Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\">API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item><ui-tree-item value=\"license\">License</ui-tree-item></ui-tree>"
+        },
+        {
+          "title": "A tree with an open item and a disabled item",
+          "markup": "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\" expanded>Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\">API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item><ui-tree-item value=\"license\" disabled>License</ui-tree-item></ui-tree>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-tree-item",
+      "kinds": [
+        "part"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "One item of a ui-tree: a row with its label, and, when it is a parent, its child items in a group part shown while it is expanded.",
+      "use": "An item in a ui-tree; it is a parent when it holds a group part of further items.",
+      "load": {
+        "css": [
+          "kit/components/tree-item/tree-item.css"
+        ],
+        "define": "kit/components/tree-item/tree-item.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "default": "",
+          "role": "id",
+          "required": true,
+          "note": "What the tree's value becomes when this item is selected. It is selected while the tree's value equals it."
+        },
+        {
+          "name": "expanded",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "A parent's group is shown. On a leaf it has no effect."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "Skipped by the keys, never selected or opened, and drawn in the muted colour; its child items are not disabled."
+        }
+      ],
+      "children": [
+        {
+          "part": "toggle",
+          "by": "element",
+          "what": "A slot-sized box at the start: a caret on a parent, empty on a leaf. A click on it opens or closes the item."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "The label.",
+          "accepts": [
+            "text",
+            "icon"
+          ],
+          "count": "many"
+        },
+        {
+          "part": "group",
+          "by": "author",
+          "what": "The child items; the element gives it role group when it has none.",
+          "accepts": [
+            "part"
+          ],
+          "count": "many",
+          "order": "last"
+        }
+      ],
+      "within": [
+        "ui-tree"
+      ],
+      "effects": [],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before `expanded` changes from a gesture or an action, with reason `press` (the tree's Right or Left, a click on the toggle part) or `imperative` (toggle, expand, collapse). Cancel it to refuse. It bubbles through its parent items and the tree.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "When it opens or closes, from a person, an action or an agent."
+        },
+        {
+          "name": "change",
+          "when": "As input."
+        }
+      ],
+      "states": [
+        {
+          "name": "expanded",
+          "means": "A parent that is open: its group is shown and its caret turned.",
+          "reach": "the expanded attribute, the tree's Right and Left, or a click on the toggle part"
+        },
+        {
+          "name": "selected",
+          "means": "The tree's value equals its value: the row takes the tint.",
+          "reach": "the tree's value: Enter, Space or a click on the row, or the value written"
+        },
+        {
+          "name": "active",
+          "means": "The tree's active item, which aria-activedescendant names; with the tree's visible focus, its row has the focus ring.",
+          "reach": "the tree's keys, a click, or the tree's selected item"
+        },
+        {
+          "name": "disabled",
+          "means": "Skipped by the keys and never selected or opened; drawn in the muted colour.",
+          "reach": "the disabled attribute, or a disabled tree"
+        }
+      ],
+      "a11y": {
+        "role": "treeitem (on the element)",
+        "name": "Its label text.",
+        "keys": [
+          "Right opens it when it is closed",
+          "Left closes it when it is open"
+        ],
+        "pattern": {
+          "name": "Tree View",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/"
+        },
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\">Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\">API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item></ui-tree>"
+        },
+        {
+          "title": "An open parent, with a disabled child",
+          "markup": "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\" expanded>Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\" disabled>API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item></ui-tree>"
+        }
+      ],
+      "needs": [
+        {
+          "context": "TreeContext",
+          "from": [
+            "ui-tree"
+          ]
+        }
+      ],
+      "joinable": false
     }
   ],
   "corrections": {
@@ -2755,6 +3004,24 @@
           "title": "A popover with no trigger",
           "markup": "<ui-popover aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>",
           "fix": "<ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>"
+        }
+      ]
+    },
+    "ui-tree": {
+      "needs-name": [
+        {
+          "title": "A tree with no name",
+          "markup": "<ui-tree><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>",
+          "fix": "<ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>"
+        }
+      ]
+    },
+    "ui-tree-item": {
+      "within": [
+        {
+          "title": "A tree item outside a tree",
+          "markup": "<ui-tree-item value=\"a\">A</ui-tree-item>",
+          "fix": "<ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>"
         }
       ]
     }
