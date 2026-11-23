@@ -1,10 +1,10 @@
 # jig/
 
-A live panel that tunes the system's constants against the real components, and hands back a change set.
+A live panel that tunes the system's constants against the real components, and hands back a change set. Its script is the block `<block-jig>` (`kit/blocks/jig/`); this folder is its page.
 
 ```
-kit.js           SOURCE. The define file of each ui-* tag the jig uses, and `registerIcons`. Add one here when the markup gains a tag; `check` fails on a missing one.
-jig.src.html     SOURCE. Markup, styles and script, with seven marks the build fills.
+kit.js           SOURCE. The block's define file, which brings every ui-* tag the jig uses, and `registerIcons`.
+jig.src.html     SOURCE. The head, palette, faces and panel CSS, and the body: `<block-jig>` with its regions `panel`, `stage` and `homes`. Seven marks the build fills.
 dist/jig.html    GENERATED single file: this is what gets published. Never edit.
 ```
 
@@ -14,8 +14,8 @@ The build (`scripts/build.mjs`) fills these, four rows for seven marks:
 |---|---|
 | `/*TOKENS:host*/` | The geometry groups from `tokens/`, scoped to `.host`. The dials write inline styles on `.host`, which override these. |
 | `/*TOKENS:panel*/` | The same tokens scoped to `.jig, .tool`, so the panel is built from the system but the dials never move it. |
-| `/*KIT*/`, `/*KITCSS*/` | `jig/kit.js` bundled in memory (`window.AffineUI`), and the stylesheets of the components it imports |
-| `__TOKENS_SHA__`, `__VERSION__`, `/*HOMES*/{}` | The hash of the host tokens, the package version, and which file declares each constant |
+| `/*KIT*/`, `/*KITCSS*/` | `jig/kit.js` bundled in memory (`window.AffineUI`), and the stylesheets of the components and the block it imports |
+| `__TOKENS_SHA__`, `__VERSION__`, `/*HOMES*/{}` | The hash of the host tokens and the package version (the block's `sha256` and `version`), and which file declares each constant (its `homes` part) |
 
 So the jig has no token values and no component code of its own. If it looks wrong, the fix is almost always in `tokens/` or `kit/`.
 
@@ -27,9 +27,9 @@ So the jig has no token values and no component code of its own. If it looks wro
 
 ## Author
 
-Edit `jig.src.html`, then `npm run build && npm run check`.
+Edit `jig.src.html` for markup and panel CSS, `kit/blocks/jig/jig.js` for the script, then `npm run build && npm run check`. The build fills the marks after inlining the bundle, so `jig.js` never spells one. A new ui-* tag goes in `jig.define.js` and the manifest's `uses`.
 
-The script is one IIFE. The parts you will touch:
+The script is the function `jig()` in `kit/blocks/jig/jig.js`, which `connected()` runs. The parts you will touch:
 
 | Name | What it is |
 |---|---|

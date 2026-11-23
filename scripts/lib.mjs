@@ -171,6 +171,111 @@ export async function testKit() {
   return result.outputFiles[0].text.trim();
 }
 
+// ---- the manifest schema (kit/manifest.ts) and the catalog a model reads (kit/catalog.json, kit/catalog.md) ----
+export const FORM_BASES = ['UIFormElement', 'UITextElement', 'UIToggleElement'];
+/**
+ * The kinds of THE TABLE (docs/loops/manifest-schema/plan.md) for a manifest not on the schema yet, so a migrated one sees its neighbours' kinds (a button accepts `icon`, and ui-icon is not on the schema yet).
+ * Each holds the level and follows the base, as the schema line requires. It goes with the transition.
+ */
+const TABLE_KINDS = { icon: ['icon', 'part'], button: ['action', 'form-control', 'control'], field: ['field'], 'field-group': ['group'], input: ['form-control', 'control'], number: ['form-control', 'control'], textarea: ['form-control', 'control'],
+  select: ['form-control', 'control'], option: ['option', 'part'], slider: ['form-control', 'control'], checkbox: ['form-control', 'control'], switch: ['form-control', 'control'], 'radio-group': ['group', 'form-control'], radio: ['option', 'control'],
+  stack: ['group'], card: ['surface'], join: ['group'], tier: ['page'] };
+/** A manifest's kinds: its own on the schema; off it, THE TABLE's for its id, else its level and `form-control` when its base is a form base. Every read of `level` goes through here. */
+export const kindsOf = (m) => m.kinds ?? (m.tag === `ui-${m.id}` && TABLE_KINDS[m.id]) ?? [...new Set([m.level, ...(FORM_BASES.includes(m.base) ? ['form-control'] : [])])];
+/** Whether a stylesheet's text (any case, any space after `var(`, comments ignored) reads --radius-start, which ui-join sets: then the component is joinable. */
+export const readsRadiusStart = (css) => /(?<![\w-])var\(\s*--radius-start(?![\w-])/i.test(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
+
+/**
+ * The catalog from manifests already read: `{ components, choices, kinds, version, css }`, css a function from a manifest to its stylesheets' text. Emitted from an allow-list, so
+ * `behaviour`, `notes`, `tokens`, `colors`, `properties`, `file` and `class` never reach it. `legacy: true` marks a component off the schema (its children's grammar is not checked);
+ * it leaves with the transition. check.mjs builds fixture catalogs through this too.
+ */
+export function catalogFrom({ components: comps, choices, kinds, version, css }) {
+  const corrections = {};
+  const out = comps.map((m) => {
+    for (const x of m.counterExamples ?? []) ((corrections[m.tag] ??= {})[x.breaks] ??= []).push(pick(x, ['title', 'markup', 'fix']));
+    const props = m.props.map((p) => ({ ...pick(p, ['name', 'attribute', 'type', 'values', 'valueNotes', 'role', 'required']), default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default }));
+    return {
+      ...pick(m, ['tag']),
+      kinds: kindsOf(m),
+      ...pick(m, ['base', 'status', 'summary', 'use', 'avoid']),
+      load: { css: cssFiles(m).map((f) => `kit/components/${f}`), define: `kit/components/${m.id}/${m.id}.define.js` },
+      props: props.map((p) => pick(p, ['name', 'attribute', 'type', 'values', 'valueNotes', 'default', 'role', 'required'])),
+      children: m.children.map((c) => pick(c, ['part', 'by', 'what', 'accepts', 'count', 'order'])),
+      ...pick(m, ['within', 'effects']),
+      events: m.events.map((e) => pick(e, ['name', 'when', 'detail', 'value'])),
+      states: m.states.map((s) => (typeof s === 'string' ? { name: s } : pick(s, ['name', 'means', 'reach']))),
+      a11y: m.a11y,
+      rules: (m.rules ?? []).map((r) => pick(r, ['id', 'text'])),
+      examples: [{ title: 'Example', markup: m.example }, ...(m.examples ?? []).map((e) => pick(e, ['title', 'markup']))],
+      needs: m.consumes.map((context) => ({ context, from: comps.filter((o) => o.provides.includes(context)).map((o) => o.tag) })),
+      joinable: readsRadiusStart(css(m)),
+      ...(m.kinds ? {} : { legacy: true }),
+    };
+  });
+  return { schema: 1, version, kinds: [...kinds], choices, components: out, corrections };
+}
+/** The catalog of the kit as it is on disk. */
+export async function catalog() {
+  const comps = await components();
+  const { KINDS } = await import(at('kit/manifest.ts'));
+  const choices = (await import(at('kit/choices.ts'))).default;
+  const version = JSON.parse(await read('package.json')).version;
+  const texts = new Map();
+  for (const m of comps) { let t = ''; for (const f of cssFiles(m)) t += await read('kit/components', f).catch(() => ''); texts.set(m.id, t); }
+  return catalogFrom({ components: comps, choices, kinds: KINDS, version, css: (m) => texts.get(m.id) });
+}
+/** kit/catalog.json. */
+export const catalogJson = async (cat) => JSON.stringify(cat ?? await catalog(), null, 2) + '\n';
+/** kit/catalog.md: what a model reads to write markup. The choices first, then what goes inside what, then one block per tag. No corrections: wrong markup would prime a model to copy it. */
+export async function catalogText(cat) {
+  const c = cat ?? await catalog();
+  const L = [];
+  const code = (s) => '`' + String(s).replaceAll('`', "'") + '`';
+  const cell = (s) => String(s).replaceAll('|', '\\|').replaceAll('\n', ' ');
+  L.push(`# Affine UI components ${c.version}`, '', `GENERATED by scripts/build.mjs from kit/components/*/*.manifest.ts and kit/choices.ts (catalog schema ${c.schema}). Do not edit.`,
+    'Markup is the API: write these tags in HTML, then check the markup with `npm run validate -- <file>`. A part is a child marked `data-part="<name>"`; "by element" parts are made by the component, so leave them out.', '');
+  L.push('## Which to use', '');
+  for (const ch of c.choices) { L.push(`**${ch.question}** (${ch.id})`, ''); for (const o of ch.options) L.push(`- ${o.when}: ${code(o.use)}`); L.push(''); }
+  L.push('## What goes inside what', '', '| Tag | Kinds | Part | By | Accepts | Count | Must sit in |', '|---|---|---|---|---|---|---|');
+  for (const m of c.components) {
+    const sit = [...(m.within ?? []), ...m.needs.map((n) => `under ${n.from.join(' or ')}`)].join('; ') || '';
+    const rows = m.children.length ? m.children : [{ part: '', by: 'author' }];
+    rows.forEach((ch, i) => L.push(`| ${i ? '' : code(m.tag)} | ${i ? '' : m.kinds.join(', ')} | ${ch.part ? code(ch.part) : '(unmarked)'} | ${ch.by} | ${m.legacy && !ch.accepts ? 'not stated' : ch.accepts ? (ch.accepts.length ? ch.accepts.join(', ') : 'nothing') : 'anything'} | ${ch.count ?? (ch.accepts ? 'many' : '')}${ch.order && ch.order !== 'any' ? `, ${ch.order}` : ''} | ${i ? '' : cell(sit)} |`));
+  }
+  L.push('', 'Kinds: ' + c.kinds.join(', ') + '. `text` is text and the phrasing tags (span, strong, em, code, br…).', '');
+  L.push('## Components', '');
+  for (const m of c.components) {
+    L.push(`### ${m.tag}`, '', `${m.kinds.join(', ')}${m.status ? `; ${m.status}` : ''}. ${cell(m.summary)}`);
+    if (m.use) L.push('', `Use: ${cell(m.use)}`);
+    for (const a of m.avoid ?? []) L.push(`Avoid when ${cell(a.when)}: use ${code(a.instead)}. ${cell(a.why)}`);
+    L.push('', `Load: ${m.load.css.map(code).join(', ')}, then ${code(m.load.define)}.`);
+    if (m.props.length) {
+      L.push('', 'Attributes:');
+      for (const p of m.props) {
+        if (p.attribute === false) continue;
+        const name = p.attribute || p.name.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase());
+        const values = p.type === 'enum' ? `: ${p.values.map((v) => (p.valueNotes?.[v] ? `${code(v)} (${cell(p.valueNotes[v])})` : code(v))).join(', ')}` : '';
+        L.push(`- ${code(name)} ${p.type}${p.role ? `, ${p.role}` : ''}${p.required ? ', required' : ''}${p.default !== '' && p.default !== false ? `, default ${code(p.default)}` : ''}${values}`);
+      }
+    }
+    L.push('', 'Inside:');
+    for (const ch of m.children) L.push(`- ${ch.part ? code(`data-part="${ch.part}"`) : 'unmarked'}, by ${ch.by}: ${cell(ch.what)}`);
+    for (const w of m.within ?? []) L.push(`- Sits only inside ${code(w)}.`);
+    for (const n of m.needs) L.push(`- Sits under ${n.from.map(code).join(' or ')} (${n.context}).`);
+    for (const e of m.effects ?? []) L.push(`- On ${e.on === '*' ? 'everything inside' : `each ${e.on} inside`}: ${cell(e.does)}.`);
+    if (m.joinable) L.push('- Joinable: it may sit in `ui-join`.');
+    if (m.events.length) L.push('', 'Events: ' + m.events.map((e) => `${code(e.name)} ${cell(e.when)}${e.value ? ` Value: ${code(e.value)}.` : ''}${e.detail ? ` Detail: ${code(e.detail)}.` : ''}`).join(' '));
+    if (m.states.length) L.push('', 'States: ' + m.states.map((s) => (s.means ? `${code(s.name)} ${cell(s.means)} (${cell(s.reach)})` : code(s.name))).join('; ') + '.');
+    L.push('', `Accessibility: role ${m.a11y.role ?? 'none'}. ${cell(m.a11y.name)}${m.a11y.keys.length ? ` Keys: ${m.a11y.keys.map(cell).join('; ')}.` : ''}`);
+    for (const r of m.rules) L.push(`Rule ${code(r.id)}: ${cell(r.text)}`);
+    for (const e of m.examples) L.push('', `${e.title}:`, '', '```html', e.markup, '```');
+    L.push('');
+  }
+  return L.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+}
+
 /** jig/dist/jig.html: the source with the tokens, the kit, its stylesheet and the base stamped in. */
 export async function jigHtml() {
   const { text: kit, ids } = await jigBundle();
