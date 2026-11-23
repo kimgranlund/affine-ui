@@ -10,7 +10,12 @@
  *
  * Which elements count. Every element under `root`, in document order, whose class has a non-null `static agent`
  * (an AgentDescriptor, core/element.js). No registry: each call walks the tree. Not listed: one inside `data-agent-hidden`,
+ * one not shown (UI SDK's isShown: checkVisibility with `visibility` counted, so a closed dialog, a popover that is not
+ * open, `hidden`, `display: none`, `visibility: hidden`, `content-visibility: hidden`; and aria-hidden="true" above it),
  * and a `button` (descriptor kind) inside another listed element, which gives that element `buttons` and `press(text)`.
+ * One not shown is not listed, queried or found: a step that names it by ref, label, item or kind fails as for a name
+ * that is not on the page. One scrolled out of view is shown. Inert content (`inert` on it or above it, UI SDK's rule;
+ * and, ours, everything outside an open modal dialog) is listed as disabled: no actions, so no step runs on it.
  *
  * Refs. `c<n>`, from one counter for the whole module, minted the first time an element is seen, held in a WeakMap: every
  * agent and every subscribe sees the same ref, and it survives snapshots, moves and a removal followed by re-adding.
@@ -19,11 +24,11 @@
  * A component, as snapshot shows it, in this key order (UI SDK's object order):
  *   { ref, component, actions, label?, [key]: value ?? null, ...state, items?, confirm?, buttons?, disabled? }
  *   - label: the accessible name: aria-labelledby's text, else aria-label, else the text of the labels whose `control` it is,
- *     else (a button) its own text. A text leaves out what is inside data-agent-hidden or aria-hidden="true", and a
+ *     else its own text for a button or a role named by content (checkbox, switch). A text leaves out what is inside data-agent-hidden or aria-hidden="true", and a
  *     labelledby target or label inside data-agent-hidden counts for nothing; the same holds for `buttons` and for matching. state: each descriptor `state` key only when it says something (not '', null, false
  *     or undefined), except `open`, always shown. items: the descriptor's `items` method, as { value, label }, when 10 or fewer.
- *   - actions: the descriptor's, plus `press` when it holds buttons; none while disabled (`isDisabled`, else `disabled`) or
- *     `readonly`, and then `disabled: true`.
+ *   - actions: the descriptor's, plus `press` when it holds buttons; none while disabled (`isDisabled`, else `disabled`),
+ *     `readonly` or inert, and then `disabled: true`. A button inside it counts only while shown and not inert.
  *   - Marks, each covering its element and everything inside:
  *       data-agent-hidden    never listed, queried, acted on or reported;
  *       data-agent-secret, or a type or autocomplete attribute matching password, current-password, new-password,
@@ -127,6 +132,21 @@ const wordsOf = (text) => ` ${fold(text)} `.replace(/[^\p{L}\p{N}]+/gu, ' ');
 /** @param {Element} el @param {string} selector */
 const inMark = (el, selector) => !!el.closest(selector);
 const isHidden = (/** @type {Element} */ el) => inMark(el, '[data-agent-hidden]');
+/** `visibility: hidden` hides too; Chrome before 121 calls the second option checkVisibilityCSS (UI SDK's agent.ts). */
+const VISIBLE = { visibilityProperty: true, checkVisibilityCSS: true };
+/**
+ * Rendered, as the browser tells, and not hidden from assistive technology: UI SDK's isShown. Not shown: inside a closed
+ * dialog or a popover that is not open, under `hidden`, `display: none`, `visibility: hidden` or `content-visibility: hidden`,
+ * or under aria-hidden="true". Without checkVisibility, a `hidden` ancestor hides it. A scrolled-out element is shown.
+ * @param {Element} el
+ */
+const isShown = (el) => (typeof el.checkVisibility === 'function' ? el.checkVisibility(VISIBLE) : !el.closest('[hidden]')) && !el.closest('[aria-hidden="true"]');
+/**
+ * Takes nothing from a person, so nothing from an agent: `inert` on it or above it (UI SDK's isInert), or outside an open
+ * modal dialog, which makes the rest of the page inert without the attribute (ours: UI SDK reads only the attribute).
+ * @param {Element} el
+ */
+const isInert = (el) => !!el.closest('[inert]') || [...el.ownerDocument.querySelectorAll('dialog')].some((d) => d.matches(':modal') && !d.contains(el));
 const isSecret = (/** @type {Element} */ el) => inMark(el, '[data-agent-secret]') || SECRET.test(`${el.getAttribute('type')} ${el.getAttribute('autocomplete')}`);
 /**
  * The confirm text over any of `els`, as UI SDK's marks.ts: each mark trimmed, cut at 200, "This needs a person." when
@@ -155,6 +175,9 @@ const textOf = (el) => {
   return text.replace(/\s+/g, ' ').trim();
 };
 
+/** The listed roles whose name comes from their content (ARIA 1.2); radio and option are never listed. */
+const BY_CONTENT = new Set(['button', 'checkbox', 'switch']);
+
 /** The element's accessible name, as far as the kit's elements need it. @param {Element} el @returns {string} */
 const nameOf = (el) => {
   const ids = el.getAttribute('aria-labelledby');
@@ -169,11 +192,12 @@ const nameOf = (el) => {
   const labels = [...root.querySelectorAll('label')].filter((l) => /** @type {HTMLLabelElement} */ (l).control === el && !isHidden(l));
   const text = labels.map(textOf).join(' ').trim();
   if (text) return text;
-  return descriptorOf(el)?.component === 'button' ? textOf(el) : '';
+  const role = el.getAttribute('role') ?? /** @type {any} */ (el).internals?.role ?? null;
+  return BY_CONTENT.has(role) || descriptorOf(el)?.component === 'button' ? textOf(el) : '';
 };
 
 /** @param {any} el */
-const isOff = (el) => !!(el.isDisabled ?? el.disabled) || !!el.readonly;
+const isOff = (el) => !!(el.isDisabled ?? el.disabled) || !!el.readonly || isInert(el);
 
 /** @param {unknown} value */
 const redact = (value) => (value !== '' && value != null ? REDACTED : value);
@@ -202,7 +226,7 @@ const messageOf = (error) => (error instanceof Error ? error.message : String(er
 const moreOf = (more) => ({ ref: 'more', component: 'more', more, use: 'query', actions: [] });
 
 /** The `button` kind elements inside `el` that are its own, not another listed element's. @param {Element} el */
-const buttonsIn = (el) => [...el.querySelectorAll('*')].filter((b) => descriptorOf(b)?.component === 'button' && !isHidden(b) && owner(b) === el);
+const buttonsIn = (el) => [...el.querySelectorAll('*')].filter((b) => descriptorOf(b)?.component === 'button' && !isHidden(b) && isShown(b) && !isInert(b) && owner(b) === el);
 
 /** The closest listed ancestor. @param {Element} el */
 const owner = (el) => {
@@ -276,7 +300,7 @@ function scan(root) {
   for (let node = /** @type {Element | null} */ (walker.currentNode); node; node = /** @type {Element | null} */ (walker.nextNode())) {
     if (node === start && isHidden(node)) break;
     const d = descriptorOf(node);
-    if (!d) continue;
+    if (!d || !isShown(node)) continue;
     if (d.component === 'button' && owner(node)) continue;
     found.push(node);
   }
@@ -320,7 +344,7 @@ const allowing = new WeakMap();
  */
 export function createAgent({ allow, timeout = 300000, root = document } = {}) {
   const listed = () => scan(root);
-  const onPage = (/** @type {Element} */ el) => el.isConnected && root.contains(el) && !isHidden(el);
+  const onPage = (/** @type {Element} */ el) => el.isConnected && root.contains(el) && !isHidden(el) && isShown(el);
 
   /** The listed element a step names. @param {string} ref @param {string} [action] @returns {Element} */
   const find = (ref, action) => {
@@ -328,7 +352,8 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
     if (known && descriptorOf(known)) {
       if (onPage(known)) return known;
       if (known.isConnected && root.contains(known) && isHidden(known)) throw new Error(`"${ref}" isn't open to agents here. Ask the person.`);
-      throw Object.assign(new Error(`${ref} has left the page.`), { gone: [ref] });
+      // One not shown is looked for as any other name, so the step fails as for a ref that never was (UI SDK's find).
+      if (!known.isConnected || !root.contains(known)) throw Object.assign(new Error(`${ref} has left the page.`), { gone: [ref] });
     }
     const shown = listed();
     const needle = fold(ref);
