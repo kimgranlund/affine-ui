@@ -54,6 +54,15 @@ export const test = async (name, fn) => {
 
 export const mount = async (markup) => { stage.innerHTML = markup; await settled(); await settled(); return stage.firstElementChild; };
 
+/** The icon sizes at text F, from a ui-icon's own glyph at each size: what a mark must equal. */
+export async function iconSizes(F) {
+  const row = await mount(`<div class="scope" style="font-size:${F}px"><ui-icon size="sm"><svg viewBox="0 0 1 1"></svg></ui-icon><ui-icon><svg viewBox="0 0 1 1"></svg></ui-icon><ui-icon size="lg"><svg viewBox="0 0 1 1"></svg></ui-icon></div>`);
+  const [sm, md, lg] = [...row.children].map((i) => i.querySelector('svg').getBoundingClientRect().width);
+  return { sm, md, lg, slot: row.children[0].getBoundingClientRect().height };
+}
+/** Two decimals: a box measured against a line in F. */
+export const r2 = (v) => Math.round(v * 100) / 100;
+
 export const px = (el, prop) => Math.round(parseFloat(getComputedStyle(el)[prop]) * 100) / 100;
 
 // ---- UIElement ----

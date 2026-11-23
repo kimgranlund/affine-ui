@@ -44,12 +44,16 @@ const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'act
 
 /** Fixed markup the crossed cases do not reach, by component id: a part the example lacks, an unchecked box, a radio chosen and focused (which only its group makes). `state` as in STATES. */
 const EXTRA = {
-  input: [{ name: 'extra · affix, kbd and switch', html: '<ui-input name="k" aria-label="Site"><span>https://</span><span data-part="text"></span><kbd>K</kbd><ui-switch aria-label="Exact"></ui-switch></ui-input>' }],
+  input: [{ name: 'extra · affix, kbd and switch', html: '<ui-input name="k" aria-label="Site"><span>https://</span><span data-part="text"></span><kbd>K</kbd><ui-switch size="sm" aria-label="Exact"></ui-switch></ui-input>' }],
   number: [{ name: 'extra · icon', html: '<ui-number name="n" value="1" aria-label="Slope"><ui-icon name="plus"></ui-icon></ui-number>' }],
   radio: [{ name: 'extra · chosen, focus-visible', state: 'focus-visible', html: '<ui-radio-group value="team" aria-label="Plan"><ui-radio value="team">Team</ui-radio></ui-radio-group>' }],
   stack: [{ name: 'extra · row and a gap', html: '<ui-stack row gap="section"><span>One</span><span>Two</span></ui-stack>' }],
   option: [{ name: 'extra · icon', state: 'open', root: 'ui-option[value="eu"]', html: '<ui-select aria-label="Region"><div data-part="list"><ui-option value="us">United States</ui-option><ui-option value="eu"><ui-icon name="globe"></ui-icon>Europe</ui-option></div></ui-select>' }],
   checkbox: [{ name: 'extra · unchecked', html: '<ui-checkbox name="updates">Email me updates</ui-checkbox>' }],
+  // In the 17px host the small track is (17 - 8) / 3 = 3px, the reach sentinel itself: at 16px it is 8 / 3.
+  slider: [{ name: 'extra · sm at 16px', root: 'ui-slider', html: '<div class="scope" style="font-size:16px"><ui-slider name="zoom" size="sm" aria-label="Zoom"></ui-slider></div>' }],
+  // A size crossed with checked, which the cases do not cross: each size's on thumb has its own travel.
+  switch: [{ name: 'extra · sm, checked', html: '<ui-switch name="public" size="sm" checked>Public profile</ui-switch>' }, { name: 'extra · md, checked', html: '<ui-switch name="public" size="md" checked>Public profile</ui-switch>' }],
 };
 
 const optionList = (example) => `<ui-option value="us">United States</ui-option>${example}`;

@@ -66,6 +66,30 @@
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="Mark sizes">
+        <p data-part="description">A checkbox, a radio and a switch take <code>size</code> as an icon does. With none written the mark is large, <code>--icon-lg</code>: the slot, the box of the icon in the button beside it. <code>md</code> and <code>sm</code> are <code>--icon-md</code> and <code>--icon-sm</code>, lighter marks for dense places, in a row that stays one slot tall. <code>ui-radio-group size</code> sizes its radios; a radio's own wins. A range follows rule N: a handle half the mark of its size, as wide as the inset, on a track of (mark − 8px) / 3, in the accent.</p>
+        <span class="ty t-label how">22 Nov 2026 · 0.32.0</span>
+        <div class="bar">
+          <ui-button aria-label="Add"><ui-icon name="plus" size="lg"></ui-icon></ui-button>
+          <ui-checkbox checked>Default</ui-checkbox>
+          <ui-checkbox size="md" checked>Medium</ui-checkbox>
+          <ui-checkbox size="sm" checked>Small</ui-checkbox>
+        </div>
+        <div class="bar">
+          <ui-switch checked>Default</ui-switch>
+          <ui-switch size="md" checked>Medium</ui-switch>
+          <ui-switch size="sm" checked>Small</ui-switch>
+        </div>
+        <ui-radio-group aria-label="Mark size" value="lg" size="md" style="flex-direction:row;gap:var(--row-gap)">
+          <ui-radio value="lg" size="lg">Large</ui-radio><ui-radio value="md">Medium, from the group</ui-radio><ui-radio value="sm" size="sm">Small</ui-radio>
+        </ui-radio-group>
+        <div class="bar">
+          <ui-slider value="70" aria-label="Range, default"></ui-slider>
+          <ui-slider size="md" value="50" aria-label="Range, medium"></ui-slider>
+          <ui-slider size="sm" value="30" aria-label="Range, small"></ui-slider>
+        </div>
+        <span class="ty t-label"><a href="#form">In the form</a></span>
+      </ui-card>
       <ui-card heading="Dialog recipe">
         <p data-part="description">A native <code>&lt;dialog class="dialog"&gt;</code> with the card's dialog look. <code>await openDialog(el)</code> opens it and resolves to the button pressed, or an empty string on Escape; focus goes back.</p>
         <span class="ty t-label how">22 Nov 2026 · 0.30.0</span>
@@ -92,15 +116,6 @@
           <ui-button variant="primary">Primary</ui-button>
         </div>
         <span class="ty t-label"><a href="#form">In the form</a> · <a href="#layouts">In the form layouts</a></span>
-      </ui-card>
-      <ui-card heading="Token blocks">
-        <p data-part="description">Every component stylesheet opens with a block of all its tokens. A page sets a public name such as <code>--button-bg</code> on any ancestor and every button inside takes it; a variant keeps its own (<code>--button-primary-bg</code>).</p>
-        <span class="ty t-label how">22 Nov 2026 · 0.29.0</span>
-        <div class="bar" style="--button-bg: var(--color-tint)">
-          <ui-button>Default</ui-button>
-          <ui-button variant="primary">Primary</ui-button>
-        </div>
-        <span class="ty t-label"><a href="#form">In the form</a> · <a href="#sizing">In buttons</a></span>
       </ui-card>
     </div>
   </section>

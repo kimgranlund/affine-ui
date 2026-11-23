@@ -1,6 +1,8 @@
 import { settled } from '../core/signals.js';
+/** A length to the nearest sixteenth of a pixel: engines lay out in 1/64, so a third of a pixel reads 26.33 in one and 26.34 in another. */
+const q16 = (v) => Math.round(v * 16) / 16;
 import { place } from '../components/shared.js';
-import { stage, eq, test, mount, px, soon, drive, form, data, key, mid, press } from './harness.js';
+import { stage, eq, test, mount, px, soon, drive, form, data, key, mid, press, color } from './harness.js';
 
 await test('ui-slider: the element is the slider; keys step, snap and clamp; the form submits, resets and is disabled by a fieldset', async () => {
   const f = await form('<fieldset><ui-slider id="a" name="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider><ui-slider id="s" name="snap" min="0" max="10" step="3" value="4" aria-label="Snap"></ui-slider></fieldset>');
@@ -64,7 +66,7 @@ await test('ui-slider: a drag moves the thumb to the pointer and fires input whi
   const at = (x) => Math.round(Math.min(1, Math.max(0, (x - box.left - tw / 2) / (box.width - tw))) * 100);
   const centre = () => { const t = thumb.getBoundingClientRect(); return t.left + t.width / 2; };
   const x1 = Math.round(box.left + 30), x2 = Math.round(box.left + 100), x3 = Math.round(box.left + 140);
-  eq([a.value, tw, log], ['50', 10, []], 'first: the middle, a thumb 10 wide, nothing fired');
+  eq([a.value, tw, log], ['50', 4, []], 'first: the middle, a thumb 4 wide (the inset), nothing fired');
   await drive([{ move: [x1, y] }]);
   eq([a.value, log], ['50', []], 'a move with no press does nothing');
   await drive([{ down: [x1, y] }]);
@@ -107,25 +109,25 @@ await test('geometry: ui-slider at 14px and 22px: the element, thumb and track s
     return out;
   };
   const a = q('#a'), b = q('#b');
-  eq([dims(a)[1], dims(part(a, 'thumb')), dims(part(a, 'track'))[1]], [30, [10, 20], 6], '14px: 30 tall, thumb 10 by 20, track 6 thick');
-  eq([dims(b)[1], dims(part(b, 'thumb')), dims(part(b, 'track'))[1]], [62, [26, 36], 14], '22px: 62 tall, thumb 26 by 36, track 14 thick');
+  eq([dims(a)[1], dims(part(a, 'thumb')), dims(part(a, 'track'))[1]], [30, [4, 10], 4], '14px: 30 tall, thumb 4 (the inset) by 10 (half the slot), track 4 ((20 - 8) / 3) thick');
+  eq([dims(b)[1], dims(part(b, 'thumb')), q16(dims(part(b, 'track'))[1])], [62, [12, 18], q16(28 / 3)], '22px: 62 tall, thumb 12 by 18, track 28 / 3 thick');
   const place = (s, p) => { const t = part(s, 'thumb').getBoundingClientRect(), k = part(s, 'track').getBoundingClientRect(), e = s.getBoundingClientRect(); return [r2(t.top - e.top), r2(e.bottom - t.bottom), r2(k.top - e.top), r2(e.bottom - k.bottom)]; };
-  eq([place(a), place(b)], [[5, 5, 12, 12], [13, 13, 24, 24]], 'thumb and track sit in the middle of the height');
+  eq([place(a), place(b)].map((p) => p.map(q16)), [[10, 10, 13, 13], [22, 22, 26.33, 26.33]].map((p) => p.map(q16)), 'thumb and track sit in the middle of the height (to a sixteenth of a pixel: engines lay out in 1/64)');
   const wa = dims(a)[0], wb = dims(b)[0];
   eq([wa, wb], [168, 264], 'a slider is 12em wide');
   eq([centreOf(a), centreOf(b)], [wa / 2, wb / 2], 'unset, the thumb centre sits on the middle');
-  eq([breaks(a), breaks(b)], [[wa / 2 - 10, wa / 2 + 10], [wb / 2 - 26, wb / 2 + 26]], 'the track breaks one thumb-width each side of the thumb centre');
+  eq([breaks(a), breaks(b)], [[wa / 2 - 4, wa / 2 + 4], [wb / 2 - 12, wb / 2 + 12]], 'the track breaks one thumb-width each side of the thumb centre');
   const paint = (s) => getComputedStyle(part(s, 'track')).backgroundImage;
-  eq([paint(a), paint(b)].map((t, i) => [`calc(50% - ${[10, 26][i]}px)`, `calc(50% + ${[10, 26][i]}px)`].map((n) => t.split(n).length - 1)), [[2, 2], [2, 2]], 'the track is painted with the ink ending, and the rail starting, one thumb-width from the thumb centre (here the middle): ' + paint(a));
+  eq([paint(a), paint(b)].map((t, i) => [`calc(50% - ${[4, 12][i]}px)`, `calc(50% + ${[4, 12][i]}px)`].map((n) => t.split(n).length - 1)), [[2, 2], [2, 2]], 'the track is painted with the ink ending, and the rail starting, one thumb-width from the thumb centre (here the middle): ' + paint(a));
   a.value = '0'; b.value = '0';
   await settled();
-  eq([centreOf(a), centreOf(b)], [5, 13], 'at the min the thumb is flush with the start');
+  eq([centreOf(a), centreOf(b)], [2, 6], 'at the min the thumb is flush with the start');
   a.value = '100'; b.value = '100';
   await settled();
-  eq([centreOf(a), centreOf(b)], [wa - 5, wb - 13], 'at the max it is flush with the end');
+  eq([centreOf(a), centreOf(b)], [wa - 2, wb - 6], 'at the max it is flush with the end');
   a.value = '25'; b.min = 10; b.max = 22; b.value = '16';
   await settled();
-  eq([centreOf(a), centreOf(b)], [r2(5 + 0.25 * (wa - 10)), r2(13 + 0.5 * (wb - 26))], 'the centre follows the value as a share of the range');
+  eq([centreOf(a), centreOf(b)], [r2(2 + 0.25 * (wa - 4)), r2(6 + 0.5 * (wb - 12))], 'the centre follows the value as a share of the range');
 });
 
 // A slider in a scope, with a log of its input and change events and the pixel for each share of its range.
@@ -437,7 +439,47 @@ await test('geometry: ui-slider radii at 14px and 22px, and touch-action', async
   await settled();
   const part = (s, n) => s.querySelector(`:scope > [data-part="${n}"]`);
   const a = stage.querySelector('#a'), b = stage.querySelector('#b');
-  eq([px(part(a, 'thumb'), 'borderTopLeftRadius'), px(part(b, 'thumb'), 'borderTopLeftRadius')], [5, 13], 'the thumb corner is one margin');
-  eq([px(part(a, 'track'), 'borderTopLeftRadius'), px(part(b, 'track'), 'borderTopLeftRadius')], [3, 7], 'the track corner is half its thickness');
+  eq([px(part(a, 'thumb'), 'borderTopLeftRadius'), px(part(b, 'thumb'), 'borderTopLeftRadius')], [2, 6], 'the thumb is a full pill: its corner is half its width');
+  eq([px(part(a, 'track'), 'borderTopLeftRadius'), px(part(b, 'track'), 'borderTopLeftRadius')], [2, 4.67], 'the track corner is half its thickness');
   eq([getComputedStyle(a).touchAction, getComputedStyle(b).touchAction], ['pan-y', 'pan-y'], 'a vertical swipe scrolls, a horizontal drag is the slider\'s');
+});
+
+await test('ui-slider: size sm, md and lg by rule N at 10, 14 and 22px: the handle half the mark, as wide as the inset (at least 2); the track (mark - 8) / 3, at least 1; lg with no attribute', async () => {
+  const r2 = (v) => Math.round(v * 100) / 100;
+  for (const F of [10, 14, 22]) {
+    const S = 2 * F - 8, H = 4 * F - 26, marks = { sm: F, md: 1.5 * F - 4, lg: S }, width = Math.max(F - 10, 2);
+    const row = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-slider size="sm" aria-label="s"></ui-slider><ui-slider aria-label="n"></ui-slider><ui-slider size="md" aria-label="m"></ui-slider><ui-slider size="lg" aria-label="l"></ui-slider></div>`);
+    const got = [...row.children].map((el) => {
+      const t = el.querySelector('[data-part="thumb"]').getBoundingClientRect(), k = el.querySelector('[data-part="track"]'), kr = k.getBoundingClientRect(), e = el.getBoundingClientRect();
+      return [r2(t.width), r2(t.height), r2(kr.height), r2(t.top - e.top), r2(kr.top - e.top), px(el.querySelector('[data-part="thumb"]'), 'borderTopLeftRadius'), px(k, 'borderTopLeftRadius'), r2(e.height)];
+    });
+    const want = (m) => { const th = m / 2, tk = Math.max((m - 8) / 3, 1); return [width, r2(th), r2(tk), r2((H - th) / 2), r2((H - tk) / 2), r2(width / 2), r2(tk / 2), H]; };
+    eq(got.map((g) => g.map(q16)), [want(marks.sm), want(marks.lg), want(marks.md), want(marks.lg)].map((g) => g.map(q16)), `${F}px (to a sixteenth of a pixel): handle width and height, track, their tops, the two corners and the row, for sm, none, md and lg`);
+  }
+});
+
+await test('ui-slider: the fill and the handle are the accent, in light and dark; the rail is the track colour', async () => {
+  for (const scheme of ['light', 'dark']) {
+    const row = await mount(`<div data-theme="${scheme}" style="color-scheme:${scheme}"><ui-slider aria-label="x" value="50"></ui-slider></div>`);
+    const el = row.firstElementChild, thumb = el.querySelector('[data-part="thumb"]'), track = el.querySelector('[data-part="track"]');
+    const probe = (v) => { const i = row.appendChild(document.createElement('i')); i.style.color = v; const c = getComputedStyle(i).color; i.remove(); return c; };
+    const accent = probe('var(--color-accent)'), rail = probe('var(--color-track)');
+    const img = getComputedStyle(track).backgroundImage;
+    eq([getComputedStyle(thumb).backgroundColor === accent, img.startsWith(`linear-gradient(to right, ${accent} 0px, ${accent} `), img.includes(`${rail} calc(`), accent !== rail], [true, true, true, true], `${scheme}: the handle and the fill are the accent (${accent}), the rest of the track the track colour (${rail}): ${img}`);
+  }
+});
+
+await test('ui-slider: at every size a press, a drag and the keys work the same: the whole row takes the press, the thumb centre follows the pointer', async () => {
+  for (const size of ['sm', 'md', 'lg']) {
+    const { a, log, box, y, x, at } = await sliderRig(`size="${size}"`);
+    const thumb = a.querySelector('[data-part="thumb"]'), centre = () => { const t = thumb.getBoundingClientRect(); return Math.round(t.left + t.width / 2 - box.left); };
+    // A press at the row's top edge, well above the handle, still takes it: the slider stays one control tall.
+    await drive([{ down: [x(30), Math.round(box.top + 2)] }, { move: [x(90), y] }, { up: [x(90), y] }]);
+    eq([log, a.value, Math.abs(centre() - (x(90) - Math.round(box.left))) <= 1], [['input:' + at(x(30)), 'input:' + at(x(90)), 'change:' + at(x(90))], String(at(x(90))), true], `${size}: a press at the top edge, a drag and a release; the handle centre within a pixel of the pointer (a step is 1.68px)`);
+    log.length = 0;
+    a.focus();
+    await drive([{ press: 'ArrowRight' }, { press: 'Home' }]);
+    await settled();
+    eq([log, a.value], [[`input:${at(x(90)) + 1}`, `change:${at(x(90)) + 1}`, 'input:0', 'change:0'], '0'], `${size}: the keys step and jump`);
+  }
 });
