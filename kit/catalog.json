@@ -1,0 +1,1675 @@
+{
+  "schema": 1,
+  "version": "0.30.0",
+  "kinds": [
+    "form-control",
+    "action",
+    "icon",
+    "option",
+    "field",
+    "group",
+    "surface",
+    "part",
+    "control",
+    "page"
+  ],
+  "choices": [
+    {
+      "id": "click",
+      "question": "The person clicks it. What happens?",
+      "options": [
+        {
+          "when": "They go somewhere: another page, a section, a file",
+          "use": "a native <a href>"
+        },
+        {
+          "when": "Something happens here: submit, open, toggle, delete",
+          "use": "ui-button"
+        }
+      ]
+    },
+    {
+      "id": "one-of",
+      "question": "The person picks one of several options. How many are there?",
+      "options": [
+        {
+          "when": "A few, and all of them should be visible at once",
+          "use": "ui-radio-group"
+        },
+        {
+          "when": "Many, or space is short",
+          "use": "ui-select"
+        }
+      ]
+    },
+    {
+      "id": "on-off",
+      "question": "The person turns something on or off. When does it take effect?",
+      "options": [
+        {
+          "when": "At once, as it changes",
+          "use": "ui-switch"
+        },
+        {
+          "when": "When the form is submitted",
+          "use": "ui-checkbox"
+        }
+      ]
+    },
+    {
+      "id": "number",
+      "question": "The person enters digits. Is it a quantity?",
+      "options": [
+        {
+          "when": "A quantity that can be stepped up and down",
+          "use": "ui-number"
+        },
+        {
+          "when": "An identifier made of digits: a code, a phone number, a card number",
+          "use": "ui-input"
+        }
+      ]
+    },
+    {
+      "id": "label",
+      "question": "A field needs a label. Should it be visible?",
+      "options": [
+        {
+          "when": "No: the form is short and familiar, and a placeholder or an icon says what goes in",
+          "use": "ui-field layout=\"hidden\""
+        },
+        {
+          "when": "Yes, in every other case",
+          "use": "ui-field"
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "tag": "ui-icon",
+      "kinds": [
+        "icon",
+        "part"
+      ],
+      "base": "UIElement",
+      "summary": "One icon in a slot-sized box. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.",
+      "load": {
+        "css": [
+          "kit/components/icon/icon.css"
+        ],
+        "define": "kit/components/icon/icon.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "default": "md"
+        }
+      ],
+      "children": [
+        {
+          "part": "glyph",
+          "by": "element",
+          "what": "The svg it draws a registered icon in."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "With no name: an svg of the author's own."
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": null,
+        "name": "None: the glyph is hidden from assistive technology. Name the control the icon sits in.",
+        "keys": []
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-icon name=\"user\"></ui-icon>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-button",
+      "kinds": [
+        "action",
+        "form-control",
+        "control"
+      ],
+      "base": "UIFormElement",
+      "summary": "A button. The element is the control; its children are the label and any icons, in the order written.",
+      "load": {
+        "css": [
+          "kit/components/button/button.css"
+        ],
+        "define": "kit/components/button/button.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "variant",
+          "type": "enum",
+          "values": [
+            "default",
+            "primary",
+            "quiet"
+          ],
+          "default": "default"
+        },
+        {
+          "name": "type",
+          "type": "enum",
+          "values": [
+            "button",
+            "submit",
+            "reset"
+          ],
+          "default": "button"
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "md",
+            "sm"
+          ],
+          "default": "md"
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label."
+        },
+        {
+          "part": "submit",
+          "by": "element",
+          "what": "While type is submit: a hidden native submit button, so the form has a default button for Enter and a real submitter."
+        }
+      ],
+      "events": [
+        {
+          "name": "click",
+          "when": "On activation by pointer, Enter or Space. A disabled button fires none."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled"
+        }
+      ],
+      "a11y": {
+        "role": "button (on the element)",
+        "name": "Its text, or aria-label on the element. aria-pressed, aria-expanded and aria-haspopup go on the element too.",
+        "keys": [
+          "Enter and Space activate"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-button variant=\"primary\" type=\"submit\"><ui-icon name=\"plus\"></ui-icon>Send invite</ui-button>"
+        }
+      ],
+      "needs": [],
+      "joinable": true,
+      "legacy": true
+    },
+    {
+      "tag": "ui-field",
+      "kinds": [
+        "field"
+      ],
+      "base": "UIElement",
+      "summary": "A label, a control and its help text. Names the control inside and shows its validation message in place of the help.",
+      "load": {
+        "css": [
+          "kit/components/field/field.css"
+        ],
+        "define": "kit/components/field/field.define.js"
+      },
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "help",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "layout",
+          "type": "enum",
+          "values": [
+            "auto",
+            "stacked",
+            "inline",
+            "hidden"
+          ],
+          "default": "auto"
+        }
+      ],
+      "children": [
+        {
+          "part": "label",
+          "by": "element",
+          "what": "A label element with the label text, before the control. An author may write their own instead."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "One form control. Or, with no label, a row of actions: in the inline layout it lines up with the controls."
+        },
+        {
+          "part": "help",
+          "by": "element",
+          "what": "The help text, after the control, aria-live. An author may write their own instead."
+        }
+      ],
+      "events": [],
+      "states": [
+        {
+          "name": "invalid"
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "The label names the control: by for on a native control; by for and aria-labelledby on a form-associated one. The help describes it (aria-describedby).",
+        "keys": []
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-field label=\"Work email\" help=\"We only use it to send the invite.\"><ui-input name=\"email\" type=\"email\" required></ui-input></ui-field>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-field-group",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "summary": "A titled group of fields under a rule. Sets the label layout of every ui-field inside.",
+      "load": {
+        "css": [
+          "kit/components/field-group/field-group.css"
+        ],
+        "define": "kit/components/field-group/field-group.define.js"
+      },
+      "props": [
+        {
+          "name": "heading",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "layout",
+          "type": "enum",
+          "values": [
+            "stacked",
+            "inline",
+            "hidden"
+          ],
+          "default": "stacked"
+        }
+      ],
+      "children": [
+        {
+          "part": "heading",
+          "by": "element",
+          "what": "The title, before the fields, set as a kicker: label size, capitals, muted."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "ui-field elements, and bare controls that name themselves."
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": "group (on the element)",
+        "name": "The heading.",
+        "keys": []
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-field-group heading=\"Sign in\" layout=\"inline\"><ui-field label=\"Username\"><ui-input name=\"user\"></ui-input></ui-field></ui-field-group>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-input",
+      "kinds": [
+        "form-control",
+        "control"
+      ],
+      "base": "UITextElement",
+      "summary": "A single-line text control and its box: icons, affixes and nested controls sit inside it, around a text part the element creates.",
+      "load": {
+        "css": [
+          "kit/components/text/text.css",
+          "kit/components/input/input.css"
+        ],
+        "define": "kit/components/input/input.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "value",
+          "attribute": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "defaultValue",
+          "attribute": "value",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "maxlength",
+          "type": "number",
+          "default": "Infinity"
+        },
+        {
+          "name": "minlength",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "name": "type",
+          "type": "enum",
+          "values": [
+            "text",
+            "email",
+            "url",
+            "tel",
+            "search"
+          ],
+          "default": "text"
+        },
+        {
+          "name": "pattern",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\" or a ui-switch."
+        },
+        {
+          "part": "text",
+          "by": "element",
+          "what": "The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute. Created at the end; write <span data-part=\"text\"></span> where it belongs to put children after it."
+        }
+      ],
+      "events": [
+        {
+          "name": "input",
+          "when": "On each user edit, from the element, so event.target.value is the new value."
+        },
+        {
+          "name": "change",
+          "when": "When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not."
+        },
+        {
+          "name": "beforeinput",
+          "when": "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled"
+        },
+        {
+          "name": "invalid"
+        },
+        {
+          "name": "user-invalid"
+        },
+        {
+          "name": "empty"
+        }
+      ],
+      "a11y": {
+        "role": "textbox (on the text part)",
+        "name": "A ui-field around it, a label element for its id, or aria-label on the element.",
+        "keys": [
+          "Enter submits the form, as in any native input"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-input name=\"email\" type=\"email\" placeholder=\"Work email\" required><ui-icon name=\"envelope-simple\"></ui-icon></ui-input>"
+        }
+      ],
+      "needs": [],
+      "joinable": true,
+      "legacy": true
+    },
+    {
+      "tag": "ui-select",
+      "kinds": [
+        "form-control",
+        "control"
+      ],
+      "base": "UIFormElement",
+      "summary": "A select. The element is the control: a box with an optional icon, the chosen option's text and a chevron, and a list the author writes that opens under it. It takes part in a form itself.",
+      "load": {
+        "css": [
+          "kit/components/select/select.css"
+        ],
+        "define": "kit/components/select/select.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "value",
+          "attribute": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "defaultValue",
+          "attribute": "value",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Before the list: one ui-icon, which says what kind of value it is."
+        },
+        {
+          "part": "list",
+          "by": "author",
+          "what": "A div marked data-part=\"list\" holding the ui-option elements, at any depth. The element gives it role listbox, an id and popover=\"manual\", and shows it under the box while open. Nothing in it is moved or copied."
+        },
+        {
+          "part": "value",
+          "by": "element",
+          "what": "A span at the end holding the chosen option's text, or the placeholder. The chosen text is the combobox's value in the accessibility tree; the placeholder is not (aria-hidden), and nor is the span while the list is open (the list's selected option is read then). An author may write their own."
+        },
+        {
+          "part": "chevron",
+          "by": "element",
+          "what": "A span holding a caret-up-down svg (Phosphor), at the end, aria-hidden. An author may write their own instead."
+        }
+      ],
+      "events": [
+        {
+          "name": "input",
+          "when": "A pick changed the value (a click, Enter, Space, Alt+Up or Tab on the open list, or a mouse release over an option)."
+        },
+        {
+          "name": "change",
+          "when": "A pick changed the value."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled"
+        },
+        {
+          "name": "invalid"
+        },
+        {
+          "name": "user-invalid"
+        },
+        {
+          "name": "open"
+        },
+        {
+          "name": "placeholder"
+        }
+      ],
+      "a11y": {
+        "role": "combobox (on the element, with a tab stop, aria-haspopup, aria-expanded, aria-controls, aria-required and aria-activedescendant); the list is a listbox named from the select's own name",
+        "name": "A ui-field around it, a label for its id, or aria-label on the element.",
+        "keys": [
+          "Closed: Down, Enter or Space opens on the selected option; Up and Home open on the first option, End on the last; a printable key opens on the first match",
+          "Open: Up and Down move one option, Page Up and Page Down ten, Home and End to the ends; Enter, Space or Alt+Up picks and closes; Tab picks, closes and moves on; Escape closes without a pick",
+          "Typeahead resets after 500 ms. Disabled options are skipped. The active option scrolls into view",
+          "A held Enter or Space acts once, on the press; held arrows, Page keys and letters repeat"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-select name=\"region\" placeholder=\"Choose a region\" required><ui-icon name=\"globe\"></ui-icon><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option><ui-option value=\"us\">United States</ui-option></div></ui-select>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-option",
+      "kinds": [
+        "option",
+        "part"
+      ],
+      "base": "UIElement",
+      "summary": "One choice in the list of a ui-select. Selected is whether it is the option the select's value names (the first of two options with the same value); active is whether the select names it as the active option.",
+      "load": {
+        "css": [
+          "kit/components/option/option.css"
+        ],
+        "define": "kit/components/option/option.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen."
+        }
+      ],
+      "events": [],
+      "states": [
+        {
+          "name": "selected"
+        },
+        {
+          "name": "active"
+        },
+        {
+          "name": "disabled"
+        }
+      ],
+      "a11y": {
+        "role": "option (on the element, with aria-selected and aria-disabled)",
+        "name": "Its text.",
+        "keys": [
+          "None of its own: the select handles the keys"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-option value=\"eu\">Europe</ui-option>"
+        }
+      ],
+      "needs": [
+        {
+          "context": "SelectContext",
+          "from": [
+            "ui-select"
+          ]
+        }
+      ],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-number",
+      "kinds": [
+        "form-control",
+        "control"
+      ],
+      "base": "UITextElement",
+      "summary": "A value box: a unit, a number the user types, and arrow keys that step it inside min and max.",
+      "load": {
+        "css": [
+          "kit/components/text/text.css",
+          "kit/components/number/number.css"
+        ],
+        "define": "kit/components/number/number.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "value",
+          "attribute": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "defaultValue",
+          "attribute": "value",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "maxlength",
+          "type": "number",
+          "default": "Infinity"
+        },
+        {
+          "name": "minlength",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "default": "-Infinity"
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": "Infinity"
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": ""
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Before the number: one ui-icon, in place of a unit. Its box sits one margin from the edge."
+        },
+        {
+          "part": "unit",
+          "by": "element",
+          "what": "The unit, at the start."
+        },
+        {
+          "part": "text",
+          "by": "element",
+          "what": "The span that is typed into: contenteditable plaintext-only, role spinbutton, inputmode decimal, aria-valuenow, aria-valuemin, aria-valuemax, the name and every aria attribute. Created at the end."
+        }
+      ],
+      "events": [
+        {
+          "name": "step",
+          "when": "Before an arrow key or stepBy() changes the value. detail: { direction, value }. Cancel it to take the step over. It fires also when the step would change nothing (at min or max), so a host can still take that over."
+        },
+        {
+          "name": "input",
+          "when": "On each user edit and each applied step that changes the value, from the element, so event.target.value is the new value."
+        },
+        {
+          "name": "change",
+          "when": "When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. It also fires after each applied step, as a native number input does (a typed edit made before the step is committed with it, so blur then fires none)."
+        },
+        {
+          "name": "beforeinput",
+          "when": "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled"
+        },
+        {
+          "name": "invalid"
+        },
+        {
+          "name": "user-invalid"
+        },
+        {
+          "name": "empty"
+        }
+      ],
+      "a11y": {
+        "role": "spinbutton (on the text part, with aria-valuenow, aria-valuemin and aria-valuemax)",
+        "name": "A ui-field around it, a label element for its id, or aria-label on the element.",
+        "keys": [
+          "ArrowUp and ArrowDown step",
+          "Shift steps by ten",
+          "Alt steps by a fifth",
+          "Enter submits the form"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-number min=\"0\" max=\"4\" step=\"0.5\" unit=\"×F\" name=\"slope\" value=\"2\" aria-label=\"Slot slope (×F)\"></ui-number>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-textarea",
+      "kinds": [
+        "form-control",
+        "control"
+      ],
+      "base": "UITextElement",
+      "summary": "A multi-line text control: the element is the form control and the box, and the text part is typed into.",
+      "load": {
+        "css": [
+          "kit/components/text/text.css",
+          "kit/components/textarea/textarea.css"
+        ],
+        "define": "kit/components/textarea/textarea.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "value",
+          "attribute": false,
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "defaultValue",
+          "attribute": "value",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "maxlength",
+          "type": "number",
+          "default": "Infinity"
+        },
+        {
+          "name": "minlength",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "name": "mono",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "rows",
+          "type": "number",
+          "default": 2
+        }
+      ],
+      "children": [
+        {
+          "part": "text",
+          "by": "element",
+          "what": "The span that is typed into: contenteditable plaintext-only, role textbox, aria-multiline, the name and every aria attribute. Created at the end."
+        }
+      ],
+      "events": [
+        {
+          "name": "input",
+          "when": "On each user edit, from the element, so event.target.value is the new value."
+        },
+        {
+          "name": "change",
+          "when": "When the user commits (blur) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not."
+        },
+        {
+          "name": "beforeinput",
+          "when": "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled"
+        },
+        {
+          "name": "invalid"
+        },
+        {
+          "name": "user-invalid"
+        },
+        {
+          "name": "empty"
+        }
+      ],
+      "a11y": {
+        "role": "textbox, aria-multiline (on the text part)",
+        "name": "A ui-field around it, a label element for its id, or aria-label on the element.",
+        "keys": [
+          "Enter inserts a line break and never submits the form"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-textarea name=\"note\" rows=\"3\" placeholder=\"Why\" aria-label=\"Note\"></ui-textarea>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-slider",
+      "kinds": [
+        "form-control",
+        "control"
+      ],
+      "base": "UIFormElement",
+      "summary": "A slider. The element is the control: it draws a thick track that breaks around a tall thumb, and takes part in a form itself.",
+      "load": {
+        "css": [
+          "kit/components/slider/slider.css"
+        ],
+        "define": "kit/components/slider/slider.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "value",
+          "attribute": false,
+          "type": "string",
+          "default": "50"
+        },
+        {
+          "name": "defaultValue",
+          "attribute": "value",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": 100
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "children": [
+        {
+          "part": "track",
+          "by": "element",
+          "what": "The thick track, at the end, aria-hidden. It breaks one thumb-width around the thumb."
+        },
+        {
+          "part": "thumb",
+          "by": "element",
+          "what": "The pill thumb, at the end, aria-hidden."
+        }
+      ],
+      "events": [
+        {
+          "name": "input",
+          "when": "Each time the value changes while the pointer moves, and on a key."
+        },
+        {
+          "name": "change",
+          "when": "When the pointer is released and the value differs from the last one committed (the press, or a key during the drag), and on a key."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled"
+        },
+        {
+          "name": "invalid"
+        },
+        {
+          "name": "user-invalid"
+        }
+      ],
+      "a11y": {
+        "role": "slider (on the element, with aria-valuenow, aria-valuemin and aria-valuemax)",
+        "name": "A label for its id, or aria-label on the element.",
+        "keys": [
+          "Right and Up one step more, Left and Down one less",
+          "Page Up and Page Down ten steps",
+          "Home and End to min and max"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-slider name=\"size\" min=\"10\" max=\"22\" value=\"14\" aria-label=\"Font size\"></ui-slider>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-checkbox",
+      "kinds": [
+        "form-control",
+        "control"
+      ],
+      "base": "UIToggleElement",
+      "summary": "A checkbox. The element is the control; its children are its label.",
+      "load": {
+        "css": [
+          "kit/components/toggle/toggle.css",
+          "kit/components/checkbox/checkbox.css"
+        ],
+        "define": "kit/components/checkbox/checkbox.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "default": "on"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "checked",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "children": [
+        {
+          "part": "mark",
+          "by": "element",
+          "what": "The box and its tick, before the label."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "The label."
+        }
+      ],
+      "events": [
+        {
+          "name": "input",
+          "when": "When the user toggles it."
+        },
+        {
+          "name": "change",
+          "when": "When the user toggles it."
+        }
+      ],
+      "states": [
+        {
+          "name": "checked"
+        },
+        {
+          "name": "disabled"
+        },
+        {
+          "name": "invalid"
+        },
+        {
+          "name": "user-invalid"
+        }
+      ],
+      "a11y": {
+        "role": "checkbox (on the element)",
+        "name": "Its text, or aria-label on the element.",
+        "keys": [
+          "Space toggles"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-checkbox name=\"updates\" checked>Email me updates</ui-checkbox>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-switch",
+      "kinds": [
+        "form-control",
+        "control"
+      ],
+      "base": "UIToggleElement",
+      "summary": "A switch. The element is the control; its children are its label.",
+      "load": {
+        "css": [
+          "kit/components/toggle/toggle.css",
+          "kit/components/switch/switch.css"
+        ],
+        "define": "kit/components/switch/switch.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "default": "on"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "checked",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "children": [
+        {
+          "part": "track",
+          "by": "element",
+          "what": "The track, before the label. Its thumb is drawn by the stylesheet."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "The label."
+        }
+      ],
+      "events": [
+        {
+          "name": "input",
+          "when": "When the user toggles it."
+        },
+        {
+          "name": "change",
+          "when": "When the user toggles it."
+        }
+      ],
+      "states": [
+        {
+          "name": "checked"
+        },
+        {
+          "name": "disabled"
+        },
+        {
+          "name": "invalid"
+        },
+        {
+          "name": "user-invalid"
+        }
+      ],
+      "a11y": {
+        "role": "switch (on the element)",
+        "name": "Its text, or aria-label on the element.",
+        "keys": [
+          "Space and Enter toggle"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-switch name=\"public\">Public profile</ui-switch>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-radio-group",
+      "kinds": [
+        "group",
+        "form-control"
+      ],
+      "base": "UIFormElement",
+      "summary": "Holds one value for the radios inside it, at any depth, and is one tab stop.",
+      "load": {
+        "css": [
+          "kit/components/radio-group/radio-group.css"
+        ],
+        "define": "kit/components/radio-group/radio-group.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "ui-radio elements, at any depth."
+        }
+      ],
+      "events": [
+        {
+          "name": "input",
+          "when": "When the value changes."
+        },
+        {
+          "name": "change",
+          "when": "When the value changes."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled"
+        },
+        {
+          "name": "invalid"
+        },
+        {
+          "name": "user-invalid"
+        }
+      ],
+      "a11y": {
+        "role": "radiogroup (on the element)",
+        "name": "aria-label on the element, or a ui-field around it.",
+        "keys": [
+          "Arrow keys move and select"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-radio-group name=\"plan\" value=\"team\" aria-label=\"Plan\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio></ui-radio-group>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-radio",
+      "kinds": [
+        "option",
+        "control"
+      ],
+      "base": "UIElement",
+      "summary": "One choice in a ui-radio-group. Checked is whether the group's value equals its own.",
+      "load": {
+        "css": [
+          "kit/components/radio/radio.css"
+        ],
+        "define": "kit/components/radio/radio.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "children": [
+        {
+          "part": "mark",
+          "by": "element",
+          "what": "The round mark, before the label."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "The label."
+        }
+      ],
+      "events": [],
+      "states": [
+        {
+          "name": "checked"
+        },
+        {
+          "name": "disabled"
+        }
+      ],
+      "a11y": {
+        "role": "radio (on the element)",
+        "name": "Its text.",
+        "keys": [
+          "Space selects; the group handles the arrows"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-radio value=\"team\">Team</ui-radio>"
+        }
+      ],
+      "needs": [
+        {
+          "context": "RadioContext",
+          "from": [
+            "ui-radio-group"
+          ]
+        }
+      ],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-stack",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "summary": "A column, or with row a row, with one of the system's gaps.",
+      "load": {
+        "css": [
+          "kit/components/stack/stack.css"
+        ],
+        "define": "kit/components/stack/stack.define.js"
+      },
+      "props": [
+        {
+          "name": "gap",
+          "type": "enum",
+          "values": [
+            "field",
+            "group",
+            "row",
+            "surface",
+            "section",
+            "page"
+          ],
+          "default": "group"
+        },
+        {
+          "name": "row",
+          "type": "boolean",
+          "default": false
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Anything."
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": null,
+        "name": "None.",
+        "keys": []
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-stack gap=\"group\"><ui-input aria-label=\"Name\"></ui-input><ui-button>Save</ui-button></ui-stack>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-card",
+      "kinds": [
+        "surface"
+      ],
+      "base": "UIElement",
+      "summary": "A surface: a card, or with level=\"dialog\" a dialog's box.",
+      "load": {
+        "css": [
+          "kit/components/card/card.css"
+        ],
+        "define": "kit/components/card/card.define.js"
+      },
+      "props": [
+        {
+          "name": "heading",
+          "type": "string",
+          "default": ""
+        },
+        {
+          "name": "level",
+          "type": "enum",
+          "values": [
+            "card",
+            "dialog"
+          ],
+          "default": "card"
+        }
+      ],
+      "children": [
+        {
+          "part": "heading",
+          "by": "element",
+          "what": "The heading, first."
+        },
+        {
+          "part": "description",
+          "by": "author",
+          "what": "A p marked data-part=\"description\", right under the heading."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "The body."
+        },
+        {
+          "part": "actions",
+          "by": "author",
+          "what": "A div marked data-part=\"actions\" that holds the ui-button elements, in a row."
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": null,
+        "name": "None. Wrap it in a section or dialog when the page needs the landmark.",
+        "keys": []
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-card heading=\"Invite by link\"><p data-part=\"description\">Share one link.</p><div data-part=\"actions\"><ui-button variant=\"primary\">Create link</ui-button></div></ui-card>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-join",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "summary": "Joins controls in a row: they overlap by the border and keep only the outer corners.",
+      "load": {
+        "css": [
+          "kit/components/join/join.css"
+        ],
+        "define": "kit/components/join/join.define.js"
+      },
+      "props": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "ui-input, ui-number and ui-button elements."
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": null,
+        "name": "None.",
+        "keys": []
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-join><ui-input placeholder=\"Work email\" aria-label=\"Work email\"></ui-input><ui-button variant=\"primary\">Invite</ui-button></ui-join>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    },
+    {
+      "tag": "ui-tier",
+      "kinds": [
+        "page"
+      ],
+      "base": "UIElement",
+      "summary": "A scope for one kind of page: sets the text size and the space, and provides its tier as context.",
+      "load": {
+        "css": [
+          "kit/components/tier/tier.css"
+        ],
+        "define": "kit/components/tier/tier.define.js"
+      },
+      "props": [
+        {
+          "name": "tier",
+          "type": "enum",
+          "values": [
+            "product",
+            "content",
+            "brand"
+          ],
+          "default": "product"
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "The page, or a part of it."
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": null,
+        "name": "None.",
+        "keys": []
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-tier tier=\"content\"><ui-card heading=\"Invite by link\"></ui-card></ui-tier>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "legacy": true
+    }
+  ],
+  "corrections": {}
+}
