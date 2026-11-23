@@ -93,7 +93,9 @@
         "part"
       ],
       "base": "UIElement",
+      "status": "stable",
       "summary": "One icon in a slot-sized box. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.",
+      "use": "A symbol beside text or inside a button, input or option: a Phosphor icon by name, or the author's own svg.",
       "load": {
         "css": [
           "kit/components/icon/icon.css"
@@ -105,6 +107,7 @@
           "name": "name",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone."
         },
         {
@@ -115,7 +118,13 @@
             "md",
             "lg"
           ],
+          "valueNotes": {
+            "sm": "Beside text or in a dense control, where the glyph should be as tall as the text: F.",
+            "md": "The usual size, beside body text or inside a control: a glyph between F and S.",
+            "lg": "On its own, or where the glyph should fill its box: S."
+          },
           "default": "md",
+          "role": "config",
           "note": "The glyph: F, between F and S, or S. The box is always S."
         }
       ],
@@ -128,9 +137,14 @@
         {
           "part": "",
           "by": "author",
-          "what": "With no name: an svg of the author's own."
+          "what": "With no name: an svg of the author's own.",
+          "accepts": [
+            "svg"
+          ],
+          "count": "optional"
         }
       ],
+      "effects": [],
       "events": [],
       "states": [],
       "a11y": {
@@ -143,11 +157,18 @@
         {
           "title": "Example",
           "markup": "<ui-icon name=\"user\"></ui-icon>"
+        },
+        {
+          "title": "A larger icon",
+          "markup": "<ui-icon name=\"magnifying-glass\" size=\"lg\"></ui-icon>"
+        },
+        {
+          "title": "The author's own svg, with no name",
+          "markup": "<ui-icon><svg viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M128 24a104 104 0 1 0 104 104A104 104 0 0 0 128 24Z\"/></svg></ui-icon>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-button",
@@ -157,7 +178,16 @@
         "control"
       ],
       "base": "UIFormElement",
+      "status": "stable",
       "summary": "A button. The element is the control; its children are the label and any icons, in the order written.",
+      "use": "An action on this page: submit, reset, open, toggle, delete.",
+      "avoid": [
+        {
+          "when": "Activating it takes the person somewhere: another page, a section, a file",
+          "instead": "a native <a href>",
+          "why": "It has the button role, and activation does nothing but fire click and, by its type, submit or reset its form: it goes nowhere and is not announced as a link."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/button/button.css"
@@ -169,24 +199,29 @@
           "name": "name",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "The key the value is submitted under."
         },
         {
           "name": "value",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "Submitted with the name when this button submits the form."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
-          "note": "Also true when a fieldset above is disabled: read isDisabled."
+          "role": "state",
+          "note": "The property stays false when a fieldset above is disabled: read isDisabled, which is true in both cases."
         },
         {
           "name": "required",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state",
+          "note": "No effect on a button: it holds no value."
         },
         {
           "name": "variant",
@@ -196,7 +231,13 @@
             "primary",
             "quiet"
           ],
-          "default": "default"
+          "valueNotes": {
+            "default": "Any action that is not the main one, beside a primary or alone: the bench ground, an edge border and ink text.",
+            "primary": "The one main action of a form, card or dialog; at most one per group: the accent ground and border.",
+            "quiet": "A secondary action that should not draw the eye, or an icon-only tool: no ground and no border."
+          },
+          "default": "default",
+          "role": "config"
         },
         {
           "name": "type",
@@ -206,7 +247,13 @@
             "submit",
             "reset"
           ],
+          "valueNotes": {
+            "button": "An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.",
+            "submit": "The action that sends a form: activation submits the form it sits inside, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.",
+            "reset": "Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names."
+          },
           "default": "button",
+          "role": "config",
           "note": "What activation does to the form."
         },
         {
@@ -216,7 +263,12 @@
             "md",
             "sm"
           ],
+          "valueNotes": {
+            "md": "A button on its own, in a row of controls or a form: one control tall.",
+            "sm": "Inside another control or a dense toolbar: a nested control, one slot tall."
+          },
           "default": "md",
+          "role": "config",
           "note": "sm is a nested control, one slot tall, for the inside of an input."
         }
       ],
@@ -224,7 +276,12 @@
         {
           "part": "",
           "by": "author",
-          "what": "The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label."
+          "what": "The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label.",
+          "accepts": [
+            "text",
+            "icon"
+          ],
+          "count": "many"
         },
         {
           "part": "submit",
@@ -232,6 +289,7 @@
           "what": "While type is submit: a hidden native submit button, so the form has a default button for Enter and a real submitter."
         }
       ],
+      "effects": [],
       "events": [
         {
           "name": "click",
@@ -240,7 +298,9 @@
       ],
       "states": [
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Takes no activation and fires no click; it is dimmed.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
         }
       ],
       "a11y": {
@@ -250,16 +310,28 @@
           "Enter and Space activate"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "icon-only-needs-name",
+          "text": "An icon and no text makes an icon button: give it aria-label."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-button variant=\"primary\" type=\"submit\"><ui-icon name=\"plus\"></ui-icon>Send invite</ui-button>"
+        },
+        {
+          "title": "An icon button, named by aria-label",
+          "markup": "<ui-button aria-label=\"Delete\"><ui-icon name=\"trash\"></ui-icon></ui-button>"
+        },
+        {
+          "title": "A quiet button",
+          "markup": "<ui-button variant=\"quiet\">Cancel</ui-button>"
         }
       ],
       "needs": [],
-      "joinable": true,
-      "legacy": true
+      "joinable": true
     },
     {
       "tag": "ui-field",
@@ -267,7 +339,16 @@
         "field"
       ],
       "base": "UIElement",
+      "status": "stable",
       "summary": "A label, a control and its help text. Names the control inside and shows its validation message in place of the help.",
+      "use": "A form control that needs a visible name and, if wanted, help text under it.",
+      "avoid": [
+        {
+          "when": "The form is short and familiar, and a placeholder or an icon says what goes in",
+          "instead": "ui-field layout=\"hidden\"",
+          "why": "A placeholder is not a name. Hidden keeps the label in the document, clipped out of sight, so it still names the control."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/field/field.css"
@@ -278,12 +359,16 @@
         {
           "name": "label",
           "type": "string",
-          "default": ""
+          "default": "",
+          "role": "content",
+          "note": "The label text. Without it and without a label part the field has no name for its control."
         },
         {
           "name": "help",
           "type": "string",
-          "default": ""
+          "default": "",
+          "role": "content",
+          "note": "The help text under the control. While the control is invalid and the person has been told, its message is shown in its place."
         },
         {
           "name": "layout",
@@ -294,7 +379,14 @@
             "inline",
             "hidden"
           ],
+          "valueNotes": {
+            "auto": "A field inside a ui-field-group that sets the layout for all its fields; alone it is stacked.",
+            "stacked": "A label above its control: the usual form, and the one for a long label or a narrow space.",
+            "inline": "A label beside its control, in a column shared by every field, so the controls line up: a settings form of short labels.",
+            "hidden": "A short, familiar form where a placeholder or an icon says what goes in: the label is clipped out of sight and still names the control."
+          },
           "default": "auto",
+          "role": "config",
           "note": "Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked."
         }
       ],
@@ -302,23 +394,45 @@
         {
           "part": "label",
           "by": "element",
-          "what": "A label element with the label text, before the control. An author may write their own instead."
+          "what": "A label element with the label text, before the control. An author may write their own instead.",
+          "accepts": [
+            "text"
+          ]
         },
         {
           "part": "",
           "by": "author",
-          "what": "One form control. Or, with no label, a row of actions: in the inline layout it lines up with the controls."
+          "what": "One form control. Or, with no label, a row of actions: in the inline layout it lines up with the controls.",
+          "accepts": [
+            "form-control",
+            "input",
+            "select",
+            "textarea",
+            "action"
+          ],
+          "count": "many"
         },
         {
           "part": "help",
           "by": "element",
-          "what": "The help text, after the control, aria-live. An author may write their own instead."
+          "what": "The help text, after the control, aria-live. An author may write their own instead.",
+          "accepts": [
+            "text"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "on": "form-control",
+          "does": "Names the control with its label and describes it with its help; while the control is invalid and the person has been told, shows its validation message in place of the help."
         }
       ],
       "events": [],
       "states": [
         {
-          "name": "invalid"
+          "name": "invalid",
+          "means": "The control inside is invalid and the person has been told: the help part shows its message, in the bad colour.",
+          "reach": "set by the field itself, not by the page"
         }
       ],
       "a11y": {
@@ -326,16 +440,32 @@
         "name": "The label names the control: by for on a native control; by for and aria-labelledby on a form-associated one. The help describes it (aria-describedby).",
         "keys": []
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "field-needs-label",
+          "text": "A field with a control needs a label: set label, with layout=\"hidden\" to hide it, and never a placeholder in its place."
+        },
+        {
+          "id": "field-one-control",
+          "text": "A field names one control: give each control its own field."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-field label=\"Work email\" help=\"We only use it to send the invite.\"><ui-input name=\"email\" type=\"email\" required></ui-input></ui-field>"
+        },
+        {
+          "title": "A hidden label: the placeholder says what goes in, the label still names the control",
+          "markup": "<ui-field label=\"Search\" layout=\"hidden\"><ui-input name=\"q\" placeholder=\"Search\"></ui-input></ui-field>"
+        },
+        {
+          "title": "An inline label",
+          "markup": "<ui-field label=\"Display name\" layout=\"inline\"><ui-input name=\"display\"></ui-input></ui-field>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-field-group",
@@ -343,7 +473,10 @@
         "group"
       ],
       "base": "UIElement",
+      "status": "stable",
       "summary": "A titled group of fields under a rule. Sets the label layout of every ui-field inside.",
+      "use": "A titled set of related fields in a form, whose labels all sit the same way.",
+      "avoid": [],
       "load": {
         "css": [
           "kit/components/field-group/field-group.css"
@@ -355,6 +488,7 @@
           "name": "heading",
           "type": "string",
           "default": "",
+          "role": "content",
           "note": "The title. Without one there is no rule, and the group has no name."
         },
         {
@@ -365,7 +499,13 @@
             "inline",
             "hidden"
           ],
+          "valueNotes": {
+            "stacked": "Every label above its control: the usual form, and the one for long labels or a narrow space.",
+            "inline": "Every label beside its control, in a column shared by the fields, so the controls line up: a settings form of short labels.",
+            "hidden": "A short, familiar form whose controls say what goes in by a placeholder or an icon: the labels are clipped out of sight and still name the controls."
+          },
           "default": "stacked",
+          "role": "config",
           "note": "Where its fields put their labels: above, beside, or out of sight. A field's own layout wins."
         }
       ],
@@ -373,12 +513,27 @@
         {
           "part": "heading",
           "by": "element",
-          "what": "The title, before the fields, set as a kicker: label size, capitals, muted."
+          "what": "The title, before the fields, set as a kicker: label size, capitals, muted.",
+          "accepts": [
+            "text"
+          ]
         },
         {
           "part": "",
           "by": "author",
-          "what": "ui-field elements, and bare controls that name themselves."
+          "what": "ui-field elements, and bare controls that name themselves.",
+          "accepts": [
+            "field",
+            "form-control",
+            "group"
+          ],
+          "count": "many"
+        }
+      ],
+      "effects": [
+        {
+          "on": "field",
+          "does": "Sets the label layout of each ui-field inside that has no layout of its own, by the layout attribute through field.css."
         }
       ],
       "events": [],
@@ -393,11 +548,14 @@
         {
           "title": "Example",
           "markup": "<ui-field-group heading=\"Sign in\" layout=\"inline\"><ui-field label=\"Username\"><ui-input name=\"user\"></ui-input></ui-field></ui-field-group>"
+        },
+        {
+          "title": "A group with hidden labels",
+          "markup": "<ui-field-group heading=\"Search\" layout=\"hidden\"><ui-field label=\"Query\"><ui-input name=\"q\" placeholder=\"Query\"></ui-input></ui-field></ui-field-group>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-input",
@@ -687,7 +845,9 @@
         "part"
       ],
       "base": "UIElement",
+      "status": "stable",
       "summary": "One choice in the list of a ui-select. Selected is whether it is the option the select's value names (the first of two options with the same value); active is whether the select names it as the active option.",
+      "use": "One choice in the list of a ui-select.",
       "load": {
         "css": [
           "kit/components/option/option.css"
@@ -699,12 +859,14 @@
           "name": "value",
           "type": "string",
           "default": "",
+          "role": "id",
           "note": "What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value=\"\" for an empty value."
         },
         {
           "name": "disabled",
           "type": "boolean",
           "default": false,
+          "role": "state",
           "note": "Cannot be picked or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen and then disabled stays chosen."
         }
       ],
@@ -712,19 +874,34 @@
         {
           "part": "",
           "by": "author",
-          "what": "The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen."
+          "what": "The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen.",
+          "accepts": [
+            "text",
+            "icon"
+          ],
+          "count": "many"
         }
       ],
+      "within": [
+        "ui-select > [data-part=list]"
+      ],
+      "effects": [],
       "events": [],
       "states": [
         {
-          "name": "selected"
+          "name": "selected",
+          "means": "It is the option the select's value names, the first of two with the same value: its text is weight 500 and the select shows it in its box.",
+          "reach": "the select's value: a pick, or the select's value written"
         },
         {
-          "name": "active"
+          "name": "active",
+          "means": "It is the option the select names as active, the one aria-activedescendant points at: the row is tinted.",
+          "reach": "the select's keyboard, or a pointer moving over it"
         },
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Cannot be picked or made active; its text is muted.",
+          "reach": "the disabled attribute"
         }
       ],
       "a11y": {
@@ -734,11 +911,20 @@
           "None of its own: the select handles the keys"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-text",
+          "text": "An option is named by its text alone: write the label inside it."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-option value=\"eu\">Europe</ui-option>"
+        },
+        {
+          "title": "A disabled option, and one with an icon",
+          "markup": "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\"><ui-icon name=\"globe\"></ui-icon>Europe</ui-option><ui-option value=\"us\" disabled>United States</ui-option></div></ui-select>"
         }
       ],
       "needs": [
@@ -749,8 +935,7 @@
           ]
         }
       ],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-number",
@@ -1482,7 +1667,9 @@
         "control"
       ],
       "base": "UIElement",
+      "status": "stable",
       "summary": "One choice in a ui-radio-group. Checked is whether the group's value equals its own.",
+      "use": "One choice among a few, all visible at once, in a ui-radio-group.",
       "load": {
         "css": [
           "kit/components/radio/radio.css"
@@ -1493,12 +1680,17 @@
         {
           "name": "value",
           "type": "string",
-          "default": ""
+          "default": "",
+          "role": "id",
+          "required": true,
+          "note": "What the group's value becomes when this radio is chosen. It is checked while the group's value equals it."
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state",
+          "note": "Takes no click or Space, and is dimmed; a disabled group disables every radio in it."
         }
       ],
       "children": [
@@ -1510,16 +1702,26 @@
         {
           "part": "",
           "by": "author",
-          "what": "The label."
+          "what": "The label.",
+          "accepts": [
+            "text",
+            "icon"
+          ],
+          "count": "many"
         }
       ],
+      "effects": [],
       "events": [],
       "states": [
         {
-          "name": "checked"
+          "name": "checked",
+          "means": "The group's value equals its value: the mark is filled with the accent and holds a dot.",
+          "reach": "the group's value: a click or Space on it, the group's arrow keys, or the group's value written"
         },
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Takes no click or Space; it is dimmed and takes no pointer events.",
+          "reach": "the disabled attribute, or a disabled radio group above"
         }
       ],
       "a11y": {
@@ -1529,11 +1731,20 @@
           "Space selects; the group handles the arrows"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-text",
+          "text": "A radio is named by its text alone: write the label inside it."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-radio value=\"team\">Team</ui-radio>"
+        },
+        {
+          "title": "A disabled radio, in its group",
+          "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"solo\" disabled>Solo</ui-radio></ui-radio-group>"
         }
       ],
       "needs": [
@@ -1544,8 +1755,7 @@
           ]
         }
       ],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-stack",
@@ -1553,7 +1763,9 @@
         "group"
       ],
       "base": "UIElement",
+      "status": "stable",
       "summary": "A column, or with row a row, with one of the system's gaps.",
+      "use": "Lay out a few children in a column or a row with the system's space between them.",
       "load": {
         "css": [
           "kit/components/stack/stack.css"
@@ -1572,21 +1784,34 @@
             "section",
             "page"
           ],
-          "default": "group"
+          "valueNotes": {
+            "field": "A label, its control and its help: the smallest space.",
+            "group": "Fields or controls that belong together in a form: the column's default.",
+            "row": "Controls that sit side by side: the space between controls in a row.",
+            "surface": "The children of a surface: the same space as a card's padding.",
+            "section": "Sections of a page, or a heading that starts a new section of text.",
+            "page": "The largest space: the parts of a whole page, as wide as the page margin."
+          },
+          "default": "group",
+          "role": "config"
         },
         {
           "name": "row",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "config",
+          "note": "A row that wraps, its children centred on the cross axis; a gap value wins over its row gap."
         }
       ],
       "children": [
         {
           "part": "",
           "by": "author",
-          "what": "Anything."
+          "what": "Anything.",
+          "count": "many"
         }
       ],
+      "effects": [],
       "events": [],
       "states": [],
       "a11y": {
@@ -1599,11 +1824,18 @@
         {
           "title": "Example",
           "markup": "<ui-stack gap=\"group\"><ui-input aria-label=\"Name\"></ui-input><ui-button>Save</ui-button></ui-stack>"
+        },
+        {
+          "title": "A row of buttons",
+          "markup": "<ui-stack row><ui-button>Cancel</ui-button><ui-button variant=\"primary\">Save</ui-button></ui-stack>"
+        },
+        {
+          "title": "A tight column of label and text",
+          "markup": "<ui-stack gap=\"field\"><strong>Plan</strong><span>Team</span></ui-stack>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-card",
@@ -1611,7 +1843,9 @@
         "surface"
       ],
       "base": "UIElement",
+      "status": "stable",
       "summary": "A surface: a card, or with level=\"dialog\" a dialog's box.",
+      "use": "A bordered surface that groups a heading, text, fields and actions on a page, or the box of a dialog.",
       "load": {
         "css": [
           "kit/components/card/card.css"
@@ -1622,7 +1856,9 @@
         {
           "name": "heading",
           "type": "string",
-          "default": ""
+          "default": "",
+          "role": "content",
+          "note": "The element creates its heading part from it; empty hides the created part."
         },
         {
           "name": "level",
@@ -1631,19 +1867,30 @@
             "card",
             "dialog"
           ],
-          "default": "card"
+          "valueNotes": {
+            "card": "A surface in the page: the surface padding and radius, a line border.",
+            "dialog": "The box of a dialog: the larger dialog padding and radius, an edge border. It is the box only: no focus trap, no backdrop."
+          },
+          "default": "card",
+          "role": "config"
         }
       ],
       "children": [
         {
           "part": "heading",
           "by": "element",
-          "what": "The heading, first."
+          "what": "The heading, first.",
+          "accepts": [
+            "text"
+          ]
         },
         {
           "part": "description",
           "by": "author",
-          "what": "A p marked data-part=\"description\", right under the heading."
+          "what": "A p marked data-part=\"description\", right under the heading.",
+          "accepts": [
+            "text"
+          ]
         },
         {
           "part": "",
@@ -1653,9 +1900,15 @@
         {
           "part": "actions",
           "by": "author",
-          "what": "A div marked data-part=\"actions\" that holds the ui-button elements, in a row."
+          "what": "A div marked data-part=\"actions\" that holds the ui-button elements, in a row.",
+          "accepts": [
+            "action",
+            "a"
+          ],
+          "count": "many"
         }
       ],
+      "effects": [],
       "events": [],
       "states": [],
       "a11y": {
@@ -1668,11 +1921,18 @@
         {
           "title": "Example",
           "markup": "<ui-card heading=\"Invite by link\"><p data-part=\"description\">Share one link.</p><div data-part=\"actions\"><ui-button variant=\"primary\">Create link</ui-button></div></ui-card>"
+        },
+        {
+          "title": "A dialog's box",
+          "markup": "<ui-card level=\"dialog\" heading=\"Delete project\"><p>This cannot be undone.</p><div data-part=\"actions\"><ui-button variant=\"quiet\">Cancel</ui-button><ui-button variant=\"primary\">Delete</ui-button></div></ui-card>"
+        },
+        {
+          "title": "A link in the actions",
+          "markup": "<ui-card heading=\"Plan\"><div data-part=\"actions\"><a href=\"/plans\">Compare plans</a></div></ui-card>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-join",
@@ -1680,7 +1940,9 @@
         "group"
       ],
       "base": "UIElement",
+      "status": "stable",
       "summary": "Joins controls in a row: they overlap by the border and keep only the outer corners.",
+      "use": "Controls that act as one: an input and the button that sends it.",
       "load": {
         "css": [
           "kit/components/join/join.css"
@@ -1692,7 +1954,17 @@
         {
           "part": "",
           "by": "author",
-          "what": "ui-input, ui-number and ui-button elements."
+          "what": "ui-input and ui-button elements.",
+          "accepts": [
+            "form-control"
+          ],
+          "count": "many"
+        }
+      ],
+      "effects": [
+        {
+          "on": "form-control",
+          "does": "Joined in a row: each overlaps its neighbour by the border and keeps only the outer corners round, through --radius-start and --radius-end."
         }
       ],
       "events": [],
@@ -1702,16 +1974,24 @@
         "name": "None.",
         "keys": []
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "join-needs-joinable",
+          "text": "Only controls whose stylesheet reads --radius-start can be joined: ui-input and ui-button; ui-number and ui-select keep their own corners."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-join><ui-input placeholder=\"Work email\" aria-label=\"Work email\"></ui-input><ui-button variant=\"primary\">Invite</ui-button></ui-join>"
+        },
+        {
+          "title": "An input joined to its button",
+          "markup": "<ui-join><ui-input aria-label=\"Coupon\"></ui-input><ui-button>Apply</ui-button></ui-join>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     },
     {
       "tag": "ui-tier",
@@ -1719,7 +1999,9 @@
         "page"
       ],
       "base": "UIElement",
+      "status": "stable",
       "summary": "A scope for one kind of page: sets the text size and the space, and provides its tier as context.",
+      "use": "Wrap a page, or a part of it, to say what kind of page it is.",
       "load": {
         "css": [
           "kit/components/tier/tier.css"
@@ -1735,14 +2017,27 @@
             "content",
             "brand"
           ],
-          "default": "product"
+          "valueNotes": {
+            "product": "An app screen of controls and forms: the base text size and space.",
+            "content": "A page to read: text a little larger, and one and a half times the space around content.",
+            "brand": "A page that presents the product: text larger still, and twice the space around content."
+          },
+          "default": "product",
+          "role": "config"
         }
       ],
       "children": [
         {
           "part": "",
           "by": "author",
-          "what": "The page, or a part of it."
+          "what": "The page, or a part of it.",
+          "count": "many"
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "Sets the text size and the space for what is inside it."
         }
       ],
       "events": [],
@@ -1757,12 +2052,127 @@
         {
           "title": "Example",
           "markup": "<ui-tier tier=\"content\"><ui-card heading=\"Invite by link\"></ui-card></ui-tier>"
+        },
+        {
+          "title": "A brand page",
+          "markup": "<ui-tier tier=\"brand\"><ui-card heading=\"Welcome\"></ui-card></ui-tier>"
         }
       ],
       "needs": [],
-      "joinable": false,
-      "legacy": true
+      "joinable": false
     }
   ],
-  "corrections": {}
+  "corrections": {
+    "ui-icon": {
+      "enum-value": [
+        {
+          "title": "A size that is not one of the three",
+          "markup": "<ui-icon name=\"user\" size=\"xl\"></ui-icon>",
+          "fix": "<ui-icon name=\"user\" size=\"lg\"></ui-icon>"
+        }
+      ]
+    },
+    "ui-button": {
+      "icon-only-needs-name": [
+        {
+          "title": "An icon button with no name",
+          "markup": "<ui-button><ui-icon name=\"trash\"></ui-icon></ui-button>",
+          "fix": "<ui-button aria-label=\"Delete\"><ui-icon name=\"trash\"></ui-icon></ui-button>"
+        }
+      ]
+    },
+    "ui-field": {
+      "field-needs-label": [
+        {
+          "title": "A control with no label",
+          "markup": "<ui-field><ui-input name=\"email\"></ui-input></ui-field>",
+          "fix": "<ui-field label=\"Work email\"><ui-input name=\"email\"></ui-input></ui-field>"
+        }
+      ],
+      "field-one-control": [
+        {
+          "title": "Two controls in one field",
+          "markup": "<ui-field label=\"Name\"><ui-input name=\"first\"></ui-input><ui-input name=\"last\"></ui-input></ui-field>",
+          "fix": "<ui-field label=\"First name\"><ui-input name=\"first\"></ui-input></ui-field><ui-field label=\"Last name\"><ui-input name=\"last\"></ui-input></ui-field>"
+        }
+      ]
+    },
+    "ui-field-group": {
+      "enum-value": [
+        {
+          "title": "A layout that is not one of the three",
+          "markup": "<ui-field-group heading=\"Sign in\" layout=\"beside\"><ui-field label=\"Username\"><ui-input name=\"user\"></ui-input></ui-field></ui-field-group>",
+          "fix": "<ui-field-group heading=\"Sign in\" layout=\"inline\"><ui-field label=\"Username\"><ui-input name=\"user\"></ui-input></ui-field></ui-field-group>"
+        }
+      ]
+    },
+    "ui-option": {
+      "within": [
+        {
+          "title": "An option outside a select's list",
+          "markup": "<div><ui-option value=\"eu\">Europe</ui-option></div>",
+          "fix": "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option></div></ui-select>"
+        }
+      ],
+      "needs-text": [
+        {
+          "title": "An option with no text",
+          "markup": "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\"></ui-option></div></ui-select>",
+          "fix": "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option></div></ui-select>"
+        }
+      ]
+    },
+    "ui-radio": {
+      "context": [
+        {
+          "title": "A radio outside a group",
+          "markup": "<ui-radio value=\"team\">Team</ui-radio>",
+          "fix": "<ui-radio-group aria-label=\"Plan\"><ui-radio value=\"team\">Team</ui-radio></ui-radio-group>"
+        }
+      ],
+      "needs-text": [
+        {
+          "title": "A radio with no text",
+          "markup": "<ui-radio-group aria-label=\"Plan\"><ui-radio value=\"team\"></ui-radio></ui-radio-group>",
+          "fix": "<ui-radio-group aria-label=\"Plan\"><ui-radio value=\"team\">Team</ui-radio></ui-radio-group>"
+        }
+      ]
+    },
+    "ui-stack": {
+      "enum-value": [
+        {
+          "title": "A gap that is not one of the system's",
+          "markup": "<ui-stack gap=\"large\"><ui-button>Save</ui-button></ui-stack>",
+          "fix": "<ui-stack gap=\"page\"><ui-button>Save</ui-button></ui-stack>"
+        }
+      ]
+    },
+    "ui-card": {
+      "accepts": [
+        {
+          "title": "A text field in the actions",
+          "markup": "<ui-card heading=\"Invite\"><div data-part=\"actions\"><ui-input aria-label=\"Email\"></ui-input></div></ui-card>",
+          "fix": "<ui-card heading=\"Invite\"><ui-input aria-label=\"Email\"></ui-input><div data-part=\"actions\"><ui-button variant=\"primary\">Send</ui-button></div></ui-card>"
+        }
+      ]
+    },
+    "ui-join": {
+      "join-needs-joinable": [
+        {
+          "title": "A number in a join",
+          "markup": "<ui-join><ui-number aria-label=\"Quantity\"></ui-number><ui-button>Add</ui-button></ui-join>",
+          "fix": "<ui-join><ui-input aria-label=\"Quantity\"></ui-input><ui-button>Add</ui-button></ui-join>"
+        }
+      ]
+    },
+    "ui-tier": {
+      "enum-value": [
+        {
+          "title": "A tier that is not one of the three",
+          "markup": "<ui-tier tier=\"marketing\"><ui-card heading=\"Welcome\"></ui-card></ui-tier>",
+          "fix": "<ui-tier tier=\"brand\"><ui-card heading=\"Welcome\"></ui-card></ui-tier>"
+        }
+      ]
+    }
+  }
 }

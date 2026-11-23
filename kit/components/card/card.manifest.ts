@@ -8,18 +8,24 @@ export default defineComponent({
   base: "UIElement",
   file: "card.js",
   css: "card.css",
-  level: "surface",
+  kinds: ["surface"],
   summary: "A surface: a card, or with level=\"dialog\" a dialog's box.",
+  use: "A bordered surface that groups a heading, text, fields and actions on a page, or the box of a dialog.",
+  status: "stable",
   props: [
-    { name: "heading", type: "string", default: "" },
-    { name: "level", type: "enum", default: "card", values: ["card", "dialog"] },
+    { name: "heading", type: "string", default: "", note: "The element creates its heading part from it; empty hides the created part.", role: "content" },
+    { name: "level", type: "enum", default: "card", values: ["card", "dialog"], role: "config", valueNotes: {
+      card: "A surface in the page: the surface padding and radius, a line border.",
+      dialog: "The box of a dialog: the larger dialog padding and radius, an edge border. It is the box only: no focus trap, no backdrop.",
+    } },
   ],
   children: [
-    { part: "heading", by: "element", what: "The heading, first." },
-    { part: "description", by: "author", what: "A p marked data-part=\"description\", right under the heading." },
+    { part: "heading", by: "element", what: "The heading, first.", accepts: ["text"] },
+    { part: "description", by: "author", what: "A p marked data-part=\"description\", right under the heading.", accepts: ["text"] },
     { part: "", by: "author", what: "The body." },
-    { part: "actions", by: "author", what: "A div marked data-part=\"actions\" that holds the ui-button elements, in a row." },
+    { part: "actions", by: "author", what: "A div marked data-part=\"actions\" that holds the ui-button elements, in a row.", accepts: ["action", "a"], count: "many" },
   ],
+  effects: [],
   events: [
   ],
   states: [],
@@ -45,7 +51,15 @@ export default defineComponent({
   ],
   a11y: { role: null, name: "None. Wrap it in a section or dialog when the page needs the landmark.", keys: [] },
   example: "<ui-card heading=\"Invite by link\"><p data-part=\"description\">Share one link.</p><div data-part=\"actions\"><ui-button variant=\"primary\">Create link</ui-button></div></ui-card>",
-  notes: [
+  examples: [
+    { title: "A dialog's box", markup: "<ui-card level=\"dialog\" heading=\"Delete project\"><p>This cannot be undone.</p><div data-part=\"actions\"><ui-button variant=\"quiet\">Cancel</ui-button><ui-button variant=\"primary\">Delete</ui-button></div></ui-card>" },
+    { title: "A link in the actions", markup: "<ui-card heading=\"Plan\"><div data-part=\"actions\"><a href=\"/plans\">Compare plans</a></div></ui-card>" },
+  ],
+  rules: [],
+  counterExamples: [
+    { title: "A text field in the actions", markup: "<ui-card heading=\"Invite\"><div data-part=\"actions\"><ui-input aria-label=\"Email\"></ui-input></div></ui-card>", breaks: "accepts", fix: "<ui-card heading=\"Invite\"><ui-input aria-label=\"Email\"></ui-input><div data-part=\"actions\"><ui-button variant=\"primary\">Send</ui-button></div></ui-card>" },
+  ],
+  behaviour: [
     "It is the dialog's box only: no focus trap, no backdrop.",
   ],
 });

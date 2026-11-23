@@ -35,21 +35,21 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | Tag | Kinds | Part | By | Accepts | Count | Must sit in |
 |---|---|---|---|---|---|---|
 | `ui-icon` | icon, part | `glyph` | element |  |  |  |
-|  |  | (unmarked) | author | not stated |  |  |
-| `ui-button` | action, form-control, control | (unmarked) | author | not stated |  |  |
+|  |  | (unmarked) | author | svg | optional |  |
+| `ui-button` | action, form-control, control | (unmarked) | author | text, icon | many |  |
 |  |  | `submit` | element |  |  |  |
-| `ui-field` | field | `label` | element |  |  |  |
-|  |  | (unmarked) | author | not stated |  |  |
-|  |  | `help` | element |  |  |  |
-| `ui-field-group` | group | `heading` | element |  |  |  |
-|  |  | (unmarked) | author | not stated |  |  |
+| `ui-field` | field | `label` | element | text | many |  |
+|  |  | (unmarked) | author | form-control, input, select, textarea, action | many |  |
+|  |  | `help` | element | text | many |  |
+| `ui-field-group` | group | `heading` | element | text | many |  |
+|  |  | (unmarked) | author | field, form-control, group | many |  |
 | `ui-input` | form-control, control | (unmarked) | author | not stated |  |  |
 |  |  | `text` | element |  |  |  |
 | `ui-select` | form-control, control | (unmarked) | author | not stated |  |  |
 |  |  | `list` | author | not stated |  |  |
 |  |  | `value` | element |  |  |  |
 |  |  | `chevron` | element |  |  |  |
-| `ui-option` | option, part | (unmarked) | author | not stated |  | under ui-select |
+| `ui-option` | option, part | (unmarked) | author | text, icon | many | ui-select > [data-part=list]; under ui-select |
 | `ui-number` | form-control, control | (unmarked) | author | not stated |  |  |
 |  |  | `unit` | element |  |  |  |
 |  |  | `text` | element |  |  |  |
@@ -62,14 +62,14 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | (unmarked) | author | not stated |  |  |
 | `ui-radio-group` | group, form-control | (unmarked) | author | not stated |  |  |
 | `ui-radio` | option, control | `mark` | element |  |  | under ui-radio-group |
-|  |  | (unmarked) | author | not stated |  |  |
-| `ui-stack` | group | (unmarked) | author | not stated |  |  |
-| `ui-card` | surface | `heading` | element |  |  |  |
-|  |  | `description` | author | not stated |  |  |
-|  |  | (unmarked) | author | not stated |  |  |
-|  |  | `actions` | author | not stated |  |  |
-| `ui-join` | group | (unmarked) | author | not stated |  |  |
-| `ui-tier` | page | (unmarked) | author | not stated |  |  |
+|  |  | (unmarked) | author | text, icon | many |  |
+| `ui-stack` | group | (unmarked) | author | anything | many |  |
+| `ui-card` | surface | `heading` | element | text | many |  |
+|  |  | `description` | author | text | many |  |
+|  |  | (unmarked) | author | anything |  |  |
+|  |  | `actions` | author | action, a | many |  |
+| `ui-join` | group | (unmarked) | author | form-control | many |  |
+| `ui-tier` | page | (unmarked) | author | anything | many |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -77,13 +77,15 @@ Kinds: form-control, action, icon, option, field, group, surface, part, control,
 
 ### ui-icon
 
-icon, part. One icon in a slot-sized box. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.
+icon, part; stable. One icon in a slot-sized box. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.
+
+Use: A symbol beside text or inside a button, input or option: a Phosphor icon by name, or the author's own svg.
 
 Load: `kit/components/icon/icon.css`, then `kit/components/icon/icon.define.js`.
 
 Attributes:
-- `name` string. A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone.
-- `size` enum, default `md`: `sm`, `md`, `lg`. The glyph: F, between F and S, or S. The box is always S.
+- `name` string, id. A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone.
+- `size` enum, config, default `md`: `sm` (Beside text or in a dense control, where the glyph should be as tall as the text: F.), `md` (The usual size, beside body text or inside a control: a glyph between F and S.), `lg` (On its own, or where the glyph should fill its box: S.). The glyph: F, between F and S, or S. The box is always S.
 
 Inside:
 - `data-part="glyph"`, by element: The svg it draws a registered icon in.
@@ -97,20 +99,35 @@ Example:
 <ui-icon name="user"></ui-icon>
 ```
 
+A larger icon:
+
+```html
+<ui-icon name="magnifying-glass" size="lg"></ui-icon>
+```
+
+The author's own svg, with no name:
+
+```html
+<ui-icon><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128 24a104 104 0 1 0 104 104A104 104 0 0 0 128 24Z"/></svg></ui-icon>
+```
+
 ### ui-button
 
-action, form-control, control. A button. The element is the control; its children are the label and any icons, in the order written.
+action, form-control, control; stable. A button. The element is the control; its children are the label and any icons, in the order written.
+
+Use: An action on this page: submit, reset, open, toggle, delete.
+Avoid when Activating it takes the person somewhere: another page, a section, a file: use `a native <a href>`. It has the button role, and activation does nothing but fire click and, by its type, submit or reset its form: it goes nowhere and is not announced as a link.
 
 Load: `kit/components/button/button.css`, then `kit/components/button/button.define.js`.
 
 Attributes:
-- `name` string. The key the value is submitted under.
-- `value` string. Submitted with the name when this button submits the form.
-- `disabled` boolean. Also true when a fieldset above is disabled: read isDisabled.
-- `required` boolean
-- `variant` enum, default `default`: `default`, `primary`, `quiet`
-- `type` enum, default `button`: `button`, `submit`, `reset`. What activation does to the form.
-- `size` enum, default `md`: `md`, `sm`. sm is a nested control, one slot tall, for the inside of an input.
+- `name` string, id. The key the value is submitted under.
+- `value` string, id. Submitted with the name when this button submits the form.
+- `disabled` boolean, state. The property stays false when a fieldset above is disabled: read isDisabled, which is true in both cases.
+- `required` boolean, state. No effect on a button: it holds no value.
+- `variant` enum, config, default `default`: `default` (Any action that is not the main one, beside a primary or alone: the bench ground, an edge border and ink text.), `primary` (The one main action of a form, card or dialog; at most one per group: the accent ground and border.), `quiet` (A secondary action that should not draw the eye, or an icon-only tool: no ground and no border.)
+- `type` enum, config, default `button`: `button` (An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.), `submit` (The action that sends a form: activation submits the form it sits inside, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.), `reset` (Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names.). What activation does to the form.
+- `size` enum, config, default `md`: `md` (A button on its own, in a row of controls or a form: one control tall.), `sm` (Inside another control or a dense toolbar: a nested control, one slot tall.). sm is a nested control, one slot tall, for the inside of an input.
 
 Inside:
 - unmarked, by author: The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label.
@@ -119,9 +136,10 @@ Inside:
 
 Events: `click` On activation by pointer, Enter or Space. A disabled button fires none.
 
-States: `disabled`.
+States: `disabled` Takes no activation and fires no click; it is dimmed. (the disabled attribute, or a disabled fieldset above).
 
 Accessibility: role button (on the element). Its text, or aria-label on the element. aria-pressed, aria-expanded and aria-haspopup go on the element too. Keys: Enter and Space activate.
+Rule `icon-only-needs-name`: An icon and no text makes an icon button: give it aria-label.
 
 Example:
 
@@ -129,25 +147,43 @@ Example:
 <ui-button variant="primary" type="submit"><ui-icon name="plus"></ui-icon>Send invite</ui-button>
 ```
 
+An icon button, named by aria-label:
+
+```html
+<ui-button aria-label="Delete"><ui-icon name="trash"></ui-icon></ui-button>
+```
+
+A quiet button:
+
+```html
+<ui-button variant="quiet">Cancel</ui-button>
+```
+
 ### ui-field
 
-field. A label, a control and its help text. Names the control inside and shows its validation message in place of the help.
+field; stable. A label, a control and its help text. Names the control inside and shows its validation message in place of the help.
+
+Use: A form control that needs a visible name and, if wanted, help text under it.
+Avoid when The form is short and familiar, and a placeholder or an icon says what goes in: use `ui-field layout="hidden"`. A placeholder is not a name. Hidden keeps the label in the document, clipped out of sight, so it still names the control.
 
 Load: `kit/components/field/field.css`, then `kit/components/field/field.define.js`.
 
 Attributes:
-- `label` string
-- `help` string
-- `layout` enum, default `auto`: `auto`, `stacked`, `inline`, `hidden`. Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked.
+- `label` string, content. The label text. Without it and without a label part the field has no name for its control.
+- `help` string, content. The help text under the control. While the control is invalid and the person has been told, its message is shown in its place.
+- `layout` enum, config, default `auto`: `auto` (A field inside a ui-field-group that sets the layout for all its fields; alone it is stacked.), `stacked` (A label above its control: the usual form, and the one for a long label or a narrow space.), `inline` (A label beside its control, in a column shared by every field, so the controls line up: a settings form of short labels.), `hidden` (A short, familiar form where a placeholder or an icon says what goes in: the label is clipped out of sight and still names the control.). Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked.
 
 Inside:
 - `data-part="label"`, by element: A label element with the label text, before the control. An author may write their own instead.
 - unmarked, by author: One form control. Or, with no label, a row of actions: in the inline layout it lines up with the controls.
 - `data-part="help"`, by element: The help text, after the control, aria-live. An author may write their own instead.
+- On each form-control inside: Names the control with its label and describes it with its help; while the control is invalid and the person has been told, shows its validation message in place of the help..
 
-States: `invalid`.
+States: `invalid` The control inside is invalid and the person has been told: the help part shows its message, in the bad colour. (set by the field itself, not by the page).
 
 Accessibility: role none. The label names the control: by for on a native control; by for and aria-labelledby on a form-associated one. The help describes it (aria-describedby).
+Rule `field-needs-label`: A field with a control needs a label: set label, with layout="hidden" to hide it, and never a placeholder in its place.
+Rule `field-one-control`: A field names one control: give each control its own field.
 
 Example:
 
@@ -155,19 +191,34 @@ Example:
 <ui-field label="Work email" help="We only use it to send the invite."><ui-input name="email" type="email" required></ui-input></ui-field>
 ```
 
+A hidden label: the placeholder says what goes in, the label still names the control:
+
+```html
+<ui-field label="Search" layout="hidden"><ui-input name="q" placeholder="Search"></ui-input></ui-field>
+```
+
+An inline label:
+
+```html
+<ui-field label="Display name" layout="inline"><ui-input name="display"></ui-input></ui-field>
+```
+
 ### ui-field-group
 
-group. A titled group of fields under a rule. Sets the label layout of every ui-field inside.
+group; stable. A titled group of fields under a rule. Sets the label layout of every ui-field inside.
+
+Use: A titled set of related fields in a form, whose labels all sit the same way.
 
 Load: `kit/components/field-group/field-group.css`, then `kit/components/field-group/field-group.define.js`.
 
 Attributes:
-- `heading` string. The title. Without one there is no rule, and the group has no name.
-- `layout` enum, default `stacked`: `stacked`, `inline`, `hidden`. Where its fields put their labels: above, beside, or out of sight. A field's own layout wins.
+- `heading` string, content. The title. Without one there is no rule, and the group has no name.
+- `layout` enum, config, default `stacked`: `stacked` (Every label above its control: the usual form, and the one for long labels or a narrow space.), `inline` (Every label beside its control, in a column shared by the fields, so the controls line up: a settings form of short labels.), `hidden` (A short, familiar form whose controls say what goes in by a placeholder or an icon: the labels are clipped out of sight and still name the controls.). Where its fields put their labels: above, beside, or out of sight. A field's own layout wins.
 
 Inside:
 - `data-part="heading"`, by element: The title, before the fields, set as a kicker: label size, capitals, muted.
 - unmarked, by author: ui-field elements, and bare controls that name themselves.
+- On each field inside: Sets the label layout of each ui-field inside that has no layout of its own, by the layout attribute through field.css..
 
 Accessibility: role group (on the element). The heading.
 
@@ -175,6 +226,12 @@ Example:
 
 ```html
 <ui-field-group heading="Sign in" layout="inline"><ui-field label="Username"><ui-input name="user"></ui-input></ui-field></ui-field-group>
+```
+
+A group with hidden labels:
+
+```html
+<ui-field-group heading="Search" layout="hidden"><ui-field label="Query"><ui-input name="q" placeholder="Query"></ui-input></ui-field></ui-field-group>
 ```
 
 ### ui-input
@@ -245,26 +302,36 @@ Example:
 
 ### ui-option
 
-option, part. One choice in the list of a ui-select. Selected is whether it is the option the select's value names (the first of two options with the same value); active is whether the select names it as the active option.
+option, part; stable. One choice in the list of a ui-select. Selected is whether it is the option the select's value names (the first of two options with the same value); active is whether the select names it as the active option.
+
+Use: One choice in the list of a ui-select.
 
 Load: `kit/components/option/option.css`, then `kit/components/option/option.define.js`.
 
 Attributes:
-- `value` string. What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value="" for an empty value.
-- `disabled` boolean. Cannot be picked or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen and then disabled stays chosen.
+- `value` string, id. What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value="" for an empty value.
+- `disabled` boolean, state. Cannot be picked or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen and then disabled stays chosen.
 
 Inside:
 - unmarked, by author: The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen.
+- Sits only inside `ui-select > [data-part=list]`.
 - Sits under `ui-select` (SelectContext).
 
-States: `selected`; `active`; `disabled`.
+States: `selected` It is the option the select's value names, the first of two with the same value: its text is weight 500 and the select shows it in its box. (the select's value: a pick, or the select's value written); `active` It is the option the select names as active, the one aria-activedescendant points at: the row is tinted. (the select's keyboard, or a pointer moving over it); `disabled` Cannot be picked or made active; its text is muted. (the disabled attribute).
 
 Accessibility: role option (on the element, with aria-selected and aria-disabled). Its text. Keys: None of its own: the select handles the keys.
+Rule `needs-text`: An option is named by its text alone: write the label inside it.
 
 Example:
 
 ```html
 <ui-option value="eu">Europe</ui-option>
+```
+
+A disabled option, and one with an icon:
+
+```html
+<ui-select aria-label="Region"><div data-part="list"><ui-option value="eu"><ui-icon name="globe"></ui-icon>Europe</ui-option><ui-option value="us" disabled>United States</ui-option></div></ui-select>
 ```
 
 ### ui-number
@@ -455,22 +522,25 @@ Example:
 
 ### ui-radio
 
-option, control. One choice in a ui-radio-group. Checked is whether the group's value equals its own.
+option, control; stable. One choice in a ui-radio-group. Checked is whether the group's value equals its own.
+
+Use: One choice among a few, all visible at once, in a ui-radio-group.
 
 Load: `kit/components/radio/radio.css`, then `kit/components/radio/radio.define.js`.
 
 Attributes:
-- `value` string
-- `disabled` boolean
+- `value` string, id, required. What the group's value becomes when this radio is chosen. It is checked while the group's value equals it.
+- `disabled` boolean, state. Takes no click or Space, and is dimmed; a disabled group disables every radio in it.
 
 Inside:
 - `data-part="mark"`, by element: The round mark, before the label.
 - unmarked, by author: The label.
 - Sits under `ui-radio-group` (RadioContext).
 
-States: `checked`; `disabled`.
+States: `checked` The group's value equals its value: the mark is filled with the accent and holds a dot. (the group's value: a click or Space on it, the group's arrow keys, or the group's value written); `disabled` Takes no click or Space; it is dimmed and takes no pointer events. (the disabled attribute, or a disabled radio group above).
 
 Accessibility: role radio (on the element). Its text. Keys: Space selects; the group handles the arrows.
+Rule `needs-text`: A radio is named by its text alone: write the label inside it.
 
 Example:
 
@@ -478,15 +548,23 @@ Example:
 <ui-radio value="team">Team</ui-radio>
 ```
 
+A disabled radio, in its group:
+
+```html
+<ui-radio-group aria-label="Plan" value="team"><ui-radio value="team">Team</ui-radio><ui-radio value="solo" disabled>Solo</ui-radio></ui-radio-group>
+```
+
 ### ui-stack
 
-group. A column, or with row a row, with one of the system's gaps.
+group; stable. A column, or with row a row, with one of the system's gaps.
+
+Use: Lay out a few children in a column or a row with the system's space between them.
 
 Load: `kit/components/stack/stack.css`, then `kit/components/stack/stack.define.js`.
 
 Attributes:
-- `gap` enum, default `group`: `field`, `group`, `row`, `surface`, `section`, `page`
-- `row` boolean
+- `gap` enum, config, default `group`: `field` (A label, its control and its help: the smallest space.), `group` (Fields or controls that belong together in a form: the column's default.), `row` (Controls that sit side by side: the space between controls in a row.), `surface` (The children of a surface: the same space as a card's padding.), `section` (Sections of a page, or a heading that starts a new section of text.), `page` (The largest space: the parts of a whole page, as wide as the page margin.)
+- `row` boolean, config. A row that wraps, its children centred on the cross axis; a gap value wins over its row gap.
 
 Inside:
 - unmarked, by author: Anything.
@@ -499,15 +577,29 @@ Example:
 <ui-stack gap="group"><ui-input aria-label="Name"></ui-input><ui-button>Save</ui-button></ui-stack>
 ```
 
+A row of buttons:
+
+```html
+<ui-stack row><ui-button>Cancel</ui-button><ui-button variant="primary">Save</ui-button></ui-stack>
+```
+
+A tight column of label and text:
+
+```html
+<ui-stack gap="field"><strong>Plan</strong><span>Team</span></ui-stack>
+```
+
 ### ui-card
 
-surface. A surface: a card, or with level="dialog" a dialog's box.
+surface; stable. A surface: a card, or with level="dialog" a dialog's box.
+
+Use: A bordered surface that groups a heading, text, fields and actions on a page, or the box of a dialog.
 
 Load: `kit/components/card/card.css`, then `kit/components/card/card.define.js`.
 
 Attributes:
-- `heading` string
-- `level` enum, default `card`: `card`, `dialog`
+- `heading` string, content. The element creates its heading part from it; empty hides the created part.
+- `level` enum, config, default `card`: `card` (A surface in the page: the surface padding and radius, a line border.), `dialog` (The box of a dialog: the larger dialog padding and radius, an edge border. It is the box only: no focus trap, no backdrop.)
 
 Inside:
 - `data-part="heading"`, by element: The heading, first.
@@ -523,16 +615,32 @@ Example:
 <ui-card heading="Invite by link"><p data-part="description">Share one link.</p><div data-part="actions"><ui-button variant="primary">Create link</ui-button></div></ui-card>
 ```
 
+A dialog's box:
+
+```html
+<ui-card level="dialog" heading="Delete project"><p>This cannot be undone.</p><div data-part="actions"><ui-button variant="quiet">Cancel</ui-button><ui-button variant="primary">Delete</ui-button></div></ui-card>
+```
+
+A link in the actions:
+
+```html
+<ui-card heading="Plan"><div data-part="actions"><a href="/plans">Compare plans</a></div></ui-card>
+```
+
 ### ui-join
 
-group. Joins controls in a row: they overlap by the border and keep only the outer corners.
+group; stable. Joins controls in a row: they overlap by the border and keep only the outer corners.
+
+Use: Controls that act as one: an input and the button that sends it.
 
 Load: `kit/components/join/join.css`, then `kit/components/join/join.define.js`.
 
 Inside:
-- unmarked, by author: ui-input, ui-number and ui-button elements.
+- unmarked, by author: ui-input and ui-button elements.
+- On each form-control inside: Joined in a row: each overlaps its neighbour by the border and keeps only the outer corners round, through --radius-start and --radius-end..
 
 Accessibility: role none. None.
+Rule `join-needs-joinable`: Only controls whose stylesheet reads --radius-start can be joined: ui-input and ui-button; ui-number and ui-select keep their own corners.
 
 Example:
 
@@ -540,17 +648,26 @@ Example:
 <ui-join><ui-input placeholder="Work email" aria-label="Work email"></ui-input><ui-button variant="primary">Invite</ui-button></ui-join>
 ```
 
+An input joined to its button:
+
+```html
+<ui-join><ui-input aria-label="Coupon"></ui-input><ui-button>Apply</ui-button></ui-join>
+```
+
 ### ui-tier
 
-page. A scope for one kind of page: sets the text size and the space, and provides its tier as context.
+page; stable. A scope for one kind of page: sets the text size and the space, and provides its tier as context.
+
+Use: Wrap a page, or a part of it, to say what kind of page it is.
 
 Load: `kit/components/tier/tier.css`, then `kit/components/tier/tier.define.js`.
 
 Attributes:
-- `tier` enum, default `product`: `product`, `content`, `brand`
+- `tier` enum, config, default `product`: `product` (An app screen of controls and forms: the base text size and space.), `content` (A page to read: text a little larger, and one and a half times the space around content.), `brand` (A page that presents the product: text larger still, and twice the space around content.)
 
 Inside:
 - unmarked, by author: The page, or a part of it.
+- On everything inside: Sets the text size and the space for what is inside it..
 
 Accessibility: role none. None.
 
@@ -558,4 +675,10 @@ Example:
 
 ```html
 <ui-tier tier="content"><ui-card heading="Invite by link"></ui-card></ui-tier>
+```
+
+A brand page:
+
+```html
+<ui-tier tier="brand"><ui-card heading="Welcome"></ui-card></ui-tier>
 ```
