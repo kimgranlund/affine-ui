@@ -1,0 +1,201 @@
+// @ts-check
+/**
+ * <ui-grid aria-label="Builds">
+ *   <table class="table"><thead><tr><th>Build</th><th>Branch</th></tr></thead><tbody><tr><td>412</td><td>main</td></tr></tbody></table>
+ * </ui-grid>
+ * The APG data grid on the author's own <table>, which any table recipe (table.table, table.index) draws: the grid adds no look
+ * but the focused cell's ring. It holds no value.
+ *
+ * Roles. The grid writes role="grid" on its table (the `gridRole` getter; ui-treegrid's is "treegrid"), "row" on each row and
+ * "gridcell", "columnheader" (a th in a thead) or "rowheader" (any other th) on each cell, wherever the author wrote no role.
+ * The name is the author's aria-label or aria-labelledby on <ui-grid>, the one the validator and an agent read; while the
+ * table had neither when the grid first met it, the grid copies both onto it, where the role is.
+ *
+ * Focus. gridNav() (../../core/roving.js) gives the cells a roving tabindex, one tab stop, over the drawn rows and cells only:
+ * a row or cell that is `hidden`, or inside a hidden or undrawn element (checkVisibility), is never focused. The header row is
+ * a row like the others. Keys, on a focused cell:
+ *   Right, Left (mirrored under rtl)  the next and previous cell in the row, stopping at its ends.
+ *   Down, Up                          the cell in the same column of the next and previous drawn row, clamped to its length.
+ *   Home, End                         the row's first and last cell.  Ctrl+Home, Ctrl+End  the first cell of the first row, the last of the last.
+ *   Page Down, Page Up                ten drawn rows down and up, clamped.
+ *   Enter, F2                         into the cell: focus moves to the first drawn, enabled control inside it.
+ *   Escape (from inside a cell)       back to the cell, unless the control used Escape itself (defaultPrevented).
+ * Every control inside a cell (FOCUSABLE) has tabindex -1, re-asserted whenever a tabindex in the grid changes, so the grid
+ * keeps one tab stop, unless the author wrote its tabindex (a kit control's own, data-tabindex="kit", is not the author's): Tab from a control leaves the grid, Shift+Tab goes to its cell. A pointer reaches a control directly.
+ * Every way a cell takes focus (a key, a click, Escape, focus coming back after its row went) reveals it inside each
+ * scrolling box around it, then the page, on both axes, by the least that shows the whole cell; the ring is inside the
+ * cell (a negative offset), so a revealed cell's ring is never clipped.
+ * When the focused cell, or the cell holding the focused control, is hidden or removed, focus moves to the cell at the same
+ * row and column of what is drawn now (clamped), so it never falls to the page.
+ * Rows and cells added, removed or hidden after connect take part at once (a MutationObserver on the grid). Colspan and
+ * rowspan are not modelled: a spanned cell is one cell of its own row. A nested table is not a grid of its own.
+ */
+import { UIElement } from '../../core/element.js';
+import { signal } from '../../core/signals.js';
+import { gridNav } from '../../core/roving.js';
+
+/** What counts as a control inside a cell. */
+export const FOCUSABLE = 'a[href], button, input, select, textarea, summary, iframe, [tabindex], [contenteditable]:not([contenteditable="false"])';
+
+/** Sets or removes an attribute, only when it differs. @param {Element} el @param {string} name @param {string | null} value */
+export const attr = (el, name, value) => {
+  if (el.getAttribute(name) === value) return;
+  if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
+};
+
+/** Drawn: neither it nor anything above it is hidden or display: none. @param {Element} el */
+export const drawn = (el) => el.isConnected && el.checkVisibility();
+
+/**
+ * Scrolls each scrolling box around an element, and then the page, by the least that puts the whole element inside, on
+ * both axes. A scroll offset may be whole pixels (WebKit), so a step is rounded away from zero: the whole cell shows. @param {Element} el
+ */
+export const reveal = (el) => {
+  const scrolls = (/** @type {string} */ o) => o === 'auto' || o === 'scroll';
+  for (let box = el.parentElement; box; box = box.parentElement) {
+    if (box === document.documentElement || box === document.body) continue;
+    const s = getComputedStyle(box);
+    const y = scrolls(s.overflowY) && box.scrollHeight > box.clientHeight, x = scrolls(s.overflowX) && box.scrollWidth > box.clientWidth;
+    if (!x && !y) continue;
+    const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (y) {
+      const top = b.top + box.clientTop, bottom = top + box.clientHeight;
+      if (r.top < top) box.scrollTop += Math.floor(r.top - top); else if (r.bottom > bottom) box.scrollTop += Math.ceil(r.bottom - bottom);
+    }
+    if (x) {
+      const left = b.left + box.clientLeft, right = left + box.clientWidth;
+      if (r.left < left) box.scrollLeft += Math.floor(r.left - left); else if (r.right > right) box.scrollLeft += Math.ceil(r.right - right);
+    }
+  }
+  const r = el.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
+  const dy = r.top < 0 ? r.top : r.bottom > h ? r.bottom - h : 0, dx = r.left < 0 ? r.left : r.right > w ? r.right - w : 0;
+  if (dx || dy) window.scrollBy(dx, dy);
+};
+
+export class UIGrid extends UIElement {
+  static props = {};
+
+  /** Bumped by the grid's MutationObserver: rows and cells added, removed or hidden, a tabindex or a name changed. */
+  tick = signal(0);
+  /** The cell focus was last on or in, and where it was among the drawn cells. @type {{ cell: HTMLElement, r: number, c: number } | null} */
+  #was = null;
+  /** Tables the grid names from its own attributes (they had no name of their own when it met them). */
+  #named = new WeakSet();
+  /** Controls inside cells the grid has met, and those whose tabindex it keeps at -1 (all but an author's own tabindex). */
+  #kept = new WeakSet();
+  #managed = new WeakSet();
+  /** Tables the grid has met. */
+  #met = new WeakSet();
+
+  /** The role written on the table. */
+  get gridRole() { return 'grid'; }
+
+  /** The author's table: the grid's one table child. @returns {HTMLTableElement | null} */
+  table() { return /** @type {HTMLTableElement | null} */ (this.querySelector(':scope > table')); }
+
+  /** Every row of the table, in order, drawn or not. @returns {HTMLTableRowElement[]} */
+  allRows() { this.tick.value; const t = this.table(); return t ? [...t.rows] : []; }
+
+  /** The rows to reach: every row here (cells() keeps the drawn cells only, so an undrawn row has none); a subclass may leave more out (a folded level). @returns {HTMLTableRowElement[]} */
+  shownRows() { return this.allRows(); }
+
+  /** The drawn cells, row by row, rows with none left out. @returns {HTMLElement[][]} */
+  cells() { return this.shownRows().map((r) => /** @type {HTMLElement[]} */ ([...r.cells]).filter(drawn)).filter((r) => r.length); }
+
+  /** The cell of this grid an element is, or is inside. @param {EventTarget | null} el @returns {HTMLElement | null} */
+  cellOf(el) {
+    const t = this.table();
+    if (!t || !(el instanceof Element)) return null;
+    for (let e = /** @type {Element | null} */ (el); e && e !== t; e = e.parentElement) {
+      if ((e.localName === 'td' || e.localName === 'th') && e.parentElement?.localName === 'tr' && /** @type {HTMLTableRowElement} */ (e.parentElement).closest('table') === t) return /** @type {HTMLElement} */ (e);
+    }
+    return null;
+  }
+
+  /** Where a cell is among the drawn cells. @param {HTMLElement} cell @returns {[number, number]} */
+  #where(cell) {
+    const grid = this.cells();
+    for (let r = 0; r < grid.length; r++) { const c = grid[r].indexOf(cell); if (c >= 0) return [r, c]; }
+    return [-1, -1];
+  }
+
+  /** Focus left with the cell it was on: put it on the drawn cell at the same row and column, clamped. */
+  #recover() {
+    const was = this.#was;
+    if (!was || (drawn(was.cell) && this.contains(was.cell))) return;
+    const a = document.activeElement;
+    if (a && a !== document.body && a !== was.cell && !was.cell.contains(a)) { this.#was = null; return; }
+    const grid = this.cells();
+    if (!grid.length) { this.#was = null; return; }
+    const row = grid[Math.min(was.r, grid.length - 1)];
+    row[Math.min(was.c, row.length - 1)].focus();
+  }
+
+  connected() {
+    // Rows and cells added, removed or hidden, and a tabindex or a name changed, re-run what reads tick.
+    this.use((/** @type {HTMLElement} */ root) => {
+      const observer = new MutationObserver(() => { this.tick.value++; this.#recover(); });
+      observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'tabindex', 'aria-label', 'aria-labelledby', 'aria-level', 'data-value', 'data-folded'] });
+      return () => observer.disconnect();
+    });
+
+    // The roles, the table's name and the controls' tabindex.
+    this.effect(() => {
+      const rows = this.allRows(), t = this.table();
+      if (!t) return;
+      if (!this.#met.has(t)) { this.#met.add(t); if (!t.hasAttribute('aria-label') && !t.hasAttribute('aria-labelledby')) this.#named.add(t); }
+      if (!t.hasAttribute('role')) t.setAttribute('role', this.gridRole);
+      if (this.#named.has(t)) for (const a of ['aria-label', 'aria-labelledby']) attr(t, a, this.getAttribute(a));
+      for (const r of rows) {
+        if (!r.hasAttribute('role')) r.setAttribute('role', 'row');
+        for (const c of r.cells) {
+          if (!c.hasAttribute('role')) c.setAttribute('role', c.localName === 'td' ? 'gridcell' : r.parentElement?.localName === 'thead' ? 'columnheader' : 'rowheader');
+          for (const f of /** @type {NodeListOf<HTMLElement>} */ (c.querySelectorAll(FOCUSABLE))) {
+            // A tabindex the author wrote is theirs; one a kit control writes (data-tabindex="kit") is not.
+            if (!this.#kept.has(f)) { this.#kept.add(f); if (!f.hasAttribute('tabindex') || f.dataset.tabindex === 'kit') this.#managed.add(f); }
+            if (this.#managed.has(f) && (f.tabIndex !== -1 || !f.hasAttribute('tabindex'))) f.tabIndex = -1;
+          }
+        }
+      }
+    });
+
+    // gridNav writes a tabindex only on the cells it is given, so a cell that leaves them (its row hidden, folded or moved
+    // out) would keep a 0 and be a second tab stop once drawn again: a cell that is not reachable has -1.
+    this.effect(() => {
+      const on = new Set(this.cells().flat());
+      for (const r of this.allRows()) for (const c of r.cells) if (!on.has(/** @type {HTMLElement} */ (c)) && c.getAttribute('tabindex') === '0') /** @type {HTMLElement} */ (c).tabIndex = -1;
+    });
+
+    this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => {
+      const cell = this.cellOf(event.target);
+      if (!cell) return;
+      const [r, c] = this.#where(cell);
+      this.#was = r < 0 ? null : { cell, r, c };
+      if (event.target === cell) reveal(cell);
+    });
+    this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => {
+      const to = /** @type {Node | null} */ (event.relatedTarget);
+      if (to && this.contains(to)) return;
+      // Focus left the grid: by a person (the cell is still drawn), or with its cell (hidden or removed), which #recover mends.
+      queueMicrotask(() => { if (this.#was && drawn(this.#was.cell) && this.contains(this.#was.cell)) this.#was = null; else this.#recover(); });
+    });
+
+    // Into a cell and back out. Registered before gridNav, which reads only a key whose target is a cell.
+    this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const cell = this.cellOf(event.target);
+      if (!cell) return;
+      if ((event.key === 'Enter' || event.key === 'F2') && event.target === cell) {
+        const inner = /** @type {HTMLElement[]} */ ([...cell.querySelectorAll(FOCUSABLE)]).find((f) => drawn(f) && !(/** @type {any} */ (f).disabled) && f.getAttribute('aria-disabled') !== 'true');
+        if (!inner) return;
+        event.preventDefault();
+        inner.focus();
+      } else if (event.key === 'Escape' && event.target !== cell) {
+        event.preventDefault();
+        cell.focus();
+      }
+    });
+
+    this.use(gridNav, { rows: () => this.cells() });
+  }
+}

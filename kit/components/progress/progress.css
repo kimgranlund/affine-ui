@@ -1,0 +1,18 @@
+/* <ui-progress>: the slider's track, with a fill in the accent as long as the value's share of max; indeterminate, still dashes.
+   Source of this component's look. Contract: progress.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+
+/* --pn is the value as a share of max; progress.js keeps it on the element, and removes it while indeterminate. */
+@layer kit {
+  /* tokens */
+  ui-progress {
+    --_progress-height: var(--progress-height, var(--range-track, calc(1em / 3)));
+    --_progress-radius: var(--progress-radius, calc(var(--_progress-height) / 2));
+    --_progress-track-bg: var(--progress-track-bg, var(--color-track, gainsboro));
+    --_progress-fill: var(--progress-fill, var(--color-accent, skyblue));
+    --_progress-dash: var(--progress-dash, var(--range-thumb-width, 0.375em));
+  }
+  ui-progress { box-sizing: border-box; display: block; overflow: hidden; height: var(--_progress-height); border-radius: var(--_progress-radius); background: var(--_progress-track-bg); }
+  ui-progress > [data-part="fill"] { display: block; height: 100%; inline-size: calc(var(--pn, 0) * 100%); border-radius: inherit; background: var(--_progress-fill); }
+  ui-progress:state(indeterminate) > [data-part="fill"] { inline-size: 100%; background: repeating-linear-gradient(to right, var(--_progress-fill) 0, var(--_progress-fill) var(--_progress-dash), transparent var(--_progress-dash), transparent calc(2 * var(--_progress-dash))); }
+  ui-progress[hidden], ui-progress > [data-part][hidden] { display: none !important; }
+}

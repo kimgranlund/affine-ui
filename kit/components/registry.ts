@@ -20,15 +20,23 @@ import tierManifest from './tier/tier.manifest.ts';
 
 // overlays: imports begin
 import popoverManifest from './popover/popover.manifest.ts';
+import tooltipManifest from './tooltip/tooltip.manifest.ts';
+import hoverCardManifest from './hover-card/hover-card.manifest.ts';
 // overlays: imports end
 
 // menus: imports begin
 import menuManifest from './menu/menu.manifest.ts';
 import menuItemManifest from './menu-item/menu-item.manifest.ts';
+import contextMenuManifest from './context-menu/context-menu.manifest.ts';
+import menubarManifest from './menubar/menubar.manifest.ts';
 // menus: imports end
 
 // disclosure-views: imports begin
 import disclosureManifest from './disclosure/disclosure.manifest.ts';
+import accordionManifest from './accordion/accordion.manifest.ts';
+import tabsManifest from './tabs/tabs.manifest.ts';
+import tabManifest from './tab/tab.manifest.ts';
+import tabPanelManifest from './tab-panel/tab-panel.manifest.ts';
 // disclosure-views: imports end
 
 // lists-pickers: imports begin
@@ -40,9 +48,14 @@ import toggleGroupManifest from './toggle-group/toggle-group.manifest.ts';
 // structures: imports begin
 import treeManifest from './tree/tree.manifest.ts';
 import treeItemManifest from './tree-item/tree-item.manifest.ts';
+import gridManifest from './grid/grid.manifest.ts';
+import treegridManifest from './treegrid/treegrid.manifest.ts';
 // structures: imports end
 
 // displays: imports begin
+import avatarManifest from './avatar/avatar.manifest.ts';
+import progressManifest from './progress/progress.manifest.ts';
+import splitterManifest from './splitter/splitter.manifest.ts';
 // displays: imports end
 
 export const components = [
@@ -68,15 +81,23 @@ export const components = [
   // One section per lane of the parity goal (docs/loops/parity/plan.md): a lane writes only between its own two lines, so lanes never touch.
   // overlays: begin
   popoverManifest,
+  tooltipManifest,
+  hoverCardManifest,
   // overlays: end
 
   // menus: begin
   menuManifest,
   menuItemManifest,
+  contextMenuManifest,
+  menubarManifest,
   // menus: end
 
   // disclosure-views: begin
   disclosureManifest,
+  accordionManifest,
+  tabsManifest,
+  tabManifest,
+  tabPanelManifest,
   // disclosure-views: end
 
   // lists-pickers: begin
@@ -88,9 +109,14 @@ export const components = [
   // structures: begin
   treeManifest,
   treeItemManifest,
+  gridManifest,
+  treegridManifest,
   // structures: end
 
   // displays: begin
+  avatarManifest,
+  progressManifest,
+  splitterManifest,
   // displays: end
 
 ];

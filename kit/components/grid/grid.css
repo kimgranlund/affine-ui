@@ -1,0 +1,13 @@
+/* <ui-grid>: the APG data grid on the author's own <table>, which a table recipe draws. The grid adds only the focused cell's ring, inside the cell.
+   Source of this component's look. Contract: grid.manifest.ts. A page links this file after the table recipe's; see kit/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  ui-grid {
+    --_grid-focus-ring: var(--grid-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_grid-focus-offset: var(--grid-focus-offset, -2px);
+  }
+  ui-grid { display: block; }
+  ui-grid[hidden] { display: none !important; }
+  ui-grid > table > * > tr > :is(td, th):focus-visible { outline: var(--_grid-focus-ring); outline-offset: var(--_grid-focus-offset); }
+}

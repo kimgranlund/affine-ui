@@ -14,11 +14,14 @@ export const FILES = [
   'conformance',
   'listbox', 'combobox', 'toggle-group',
   'recipe-alert', 'recipe-breadcrumb', 'recipe-pagination', 'recipe-item', 'recipe-empty', 'recipe-form', 'recipe-skeleton', 'recipe-drawer',
-  'tree', 'tree-item',
+  'tree', 'tree-item', 'grid', 'treegrid',
   'popover',
+  'tooltip', 'hover-card', 'recipe-toast',
   'disclosure',
-  'menu', 'menu-item',
+  'menu', 'menu-item', 'context-menu', 'menubar',
+  'accordion', 'tabs', 'tab', 'tab-panel',
   'recipe-preview', 'block-index',
+  'avatar', 'progress', 'splitter',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));
