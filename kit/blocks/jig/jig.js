@@ -942,12 +942,13 @@ function jig(block, homes, again) {
       li.appendChild(text);
       if (wants && it.need !== undefined && it.need !== values[it.k.path]) {
         var b = document.createElement("button"); b.className = "b"; b.type = "button"; b.textContent = "Apply"; b.setAttribute("aria-label", "Set " + it.k.name + " to " + it.need);
-        b.addEventListener("click", function () { setConstant(it.k.path, it.need, 0, true); });
+        b.applyNeed = function () { setConstant(it.k.path, it.need, 0, true); };
         li.appendChild(b);
       }
       list.appendChild(li);
     });
   }
+  listen($("s-out"), "click", function (e) { var b = e.target.closest("button"); if (b && b.applyNeed) b.applyNeed(); });
   listen($("s-target"), "change", solve);
   listen($("s-value"), "input", solve);
   listen($("snap"), "click", function () { ctx.snap = !ctx.snap; update(); });

@@ -45,7 +45,7 @@ The script is the function `jig()` in `kit/blocks/jig/jig.js`, which `connected(
 
 The contract the page must keep (a checker depends on it):
 - `data-jig="system"` on the panel, `data-jig-canvas` on the canvas, `data-jig-constant="<path>"` on each constant's control.
-- `window.jig.changeSet()` is valid at all times and has no changes at load.
+- `window.jig.changeSet()` is valid at all times and has no changes at load. While the block is out of the document `window.jig` is the last connected block's and answers from its state before removal.
 - `window.jig.importSet(text)` returns refusal reasons, and applies nothing when it refuses.
 - `data-jig-constant` sits on each constant's `ui-number` element: focusing it focuses its spinbutton, and its `value` is the number.
 
