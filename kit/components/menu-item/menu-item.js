@@ -14,6 +14,10 @@
  *   property write, which fires nothing. A refusal leaves every item as it was. A plain item changes nothing: a page listens for its click.
  *   setChecked(checked)   an action: reason `imperative`, no event; false for a plain item, a radio item asked to uncheck, a disabled
  *                         item, no change or a refusal.
+ *   press()               an action: clicks the item as a person does (so its menu closes as it does after a click); false for a disabled
+ *                         item, and for a checkbox or radio item whose click changed nothing or was refused.
+ * A disabled item is silent, as a disabled ui-button is: its click (a pointer's, a key's through its menu, a script's click()) reaches
+ * no listener of the page and not its menu, so the menu stays open.
  * A property write and a form reset fire nothing (it is not a form control).
  * `:state(active)` while it holds focus (its menu moves focus by the arrow keys, typeahead and the pointer), `:state(checked)` on a
  * checked checkbox or radio item, `:state(expanded)` while its submenu is open, `:state(disabled)`.
@@ -37,7 +41,7 @@ export class UIMenuItem extends UIElement {
     disabled: Boolean,
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
-  static agent = Object.freeze({ component: 'menu-item', key: 'checked', state: Object.freeze(['type', 'disabled']), actions: Object.freeze(['setChecked']) });
+  static agent = Object.freeze({ component: 'menu-item', key: 'checked', state: Object.freeze(['type', 'disabled']), actions: Object.freeze(['setChecked', 'press']) });
   static parts = {
     mark: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
     chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
@@ -69,6 +73,17 @@ export class UIMenuItem extends UIElement {
 
   /** An action: checks or unchecks a checkbox item, checks a radio item. @param {boolean} checked @returns {boolean} True if it changed. */
   setChecked(checked) { return this.#propose(!!checked, { reason: 'imperative' }); }
+
+  /** What the last click of an enabled item came to: false when a checkbox or radio item's click changed nothing. */
+  #pressed = true;
+
+  /** An action: clicks the item. @returns {boolean} False if it is disabled, or its click changed nothing or was refused. */
+  press() {
+    if (/** @type {any} */ (this).disabled) return false;
+    this.#pressed = true;
+    this.click();
+    return this.#pressed;
+  }
 
   connected() {
     const self = /** @type {any} */ (this);
@@ -104,11 +119,17 @@ export class UIMenuItem extends UIElement {
     this.listen(this, 'focus', () => this.state('active', true));
     this.listen(this, 'blur', () => this.state('active', false));
     this.state('active', this === document.activeElement);
+    // A disabled item is silent: nobody else hears its click, not the page and not its menu (which would close). The capture phase
+    // reaches it before a listener of the page on the item. A click that bubbles up from its submenu is not its own.
+    this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
+      if (self.disabled && event.target instanceof Element && event.target.closest('ui-menu-item, ui-menu') === this) { event.stopImmediatePropagation(); event.preventDefault(); }
+    }, { capture: true });
     // Its own click, not one that bubbles up from its submenu.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       if (!(event.target instanceof Element) || event.target.closest('ui-menu-item, ui-menu') !== this) return;
-      if (self.type === 'checkbox') this.#propose(!self.checked, { reason: 'item-press', event });
-      else if (self.type === 'radio' && !self.checked) this.#propose(true, { reason: 'item-press', event });
+      if (this.submenu) return;
+      if (self.type === 'checkbox') this.#pressed = this.#propose(!self.checked, { reason: 'item-press', event });
+      else if (self.type === 'radio') this.#pressed = !self.checked && this.#propose(true, { reason: 'item-press', event });
     });
     // A press on a disabled item keeps focus where it is.
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (self.disabled && event.target instanceof Element && event.target.closest('ui-menu-item, ui-menu') === this) event.preventDefault(); });

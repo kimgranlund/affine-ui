@@ -3254,7 +3254,7 @@
       "events": [
         {
           "name": "click",
-          "when": "The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open."
+          "when": "The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. A disabled item fires none to the page."
         },
         {
           "name": "beforechange",
@@ -3350,7 +3350,7 @@
         {
           "part": "target",
           "by": "author",
-          "what": "The element a right click or Shift+F10 opens the menu on, marked data-part=\"target\". It gets tabindex 0 unless the author wrote a tabindex.",
+          "what": "The element a right click or Shift+F10 opens the menu on, marked data-part=\"target\". It gets tabindex 0 unless the author wrote a tabindex. It takes focus, so give it a role and a name (`role=\"group\" aria-label=\"Canvas\"`).",
           "count": "one"
         },
         {
@@ -3394,11 +3394,11 @@
       "examples": [
         {
           "title": "Example",
-          "markup": "<ui-context-menu><div data-part=\"target\">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value=\"cut\">Cut</ui-menu-item><ui-menu-item value=\"copy\">Copy</ui-menu-item><hr><ui-menu-item value=\"paste\">Paste</ui-menu-item></ui-menu></ui-context-menu>"
+          "markup": "<ui-context-menu><div data-part=\"target\" role=\"group\" aria-label=\"Canvas\">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value=\"cut\">Cut</ui-menu-item><ui-menu-item value=\"copy\">Copy</ui-menu-item><hr><ui-menu-item value=\"paste\">Paste</ui-menu-item></ui-menu></ui-context-menu>"
         },
         {
           "title": "Checkable items and a submenu",
-          "markup": "<ui-context-menu><div data-part=\"target\" tabindex=\"0\">Layer 1</div><ui-menu aria-label=\"Layer\"><ui-menu-item type=\"checkbox\" value=\"visible\" checked>Visible</ui-menu-item><ui-menu-item type=\"checkbox\" value=\"locked\">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value=\"front\">Front</ui-menu-item><ui-menu-item value=\"back\">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>"
+          "markup": "<ui-context-menu><div data-part=\"target\" tabindex=\"0\" role=\"group\" aria-label=\"Layer\">Layer 1</div><ui-menu aria-label=\"Layer\"><ui-menu-item type=\"checkbox\" value=\"visible\" checked>Visible</ui-menu-item><ui-menu-item type=\"checkbox\" value=\"locked\">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value=\"front\">Front</ui-menu-item><ui-menu-item value=\"back\">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>"
         }
       ],
       "needs": [],

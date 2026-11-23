@@ -6,7 +6,7 @@ import { drive, mid } from '../harness.js';
 
 /** What `static agent` must hold on each tag of this file. */
 export const agents = {
-  'ui-menu-item': { component: 'menu-item', key: 'checked', state: ['type', 'disabled'], actions: ['setChecked'] },
+  'ui-menu-item': { component: 'menu-item', key: 'checked', state: ['type', 'disabled'], actions: ['setChecked', 'press'] },
   'ui-menu': { component: 'menu', state: ['open'], actions: ['setOpen', 'close'], items: 'items' },
 };
 
@@ -35,6 +35,8 @@ const rows = [
   { name: "ui-menu-item: a script's setChecked(true)", markup, pick: item('grid'), key: 'checked', state, action: ['setChecked', true], as: null, changes: [on('imperative', 'programmatic')] },
   { name: 'ui-menu-item: setChecked(false) on a radio item is refused before any event', markup, pick: item('m'), key: 'checked', state, action: ['setChecked', false], changes: [] },
   { name: 'ui-menu-item: disabled, a dispatched click and setChecked change nothing', markup, pick: item('off'), key: 'checked', state, gesture: async (el) => { await opened(el); el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); el.setChecked(true); }, changes: [] },
+  { name: "ui-menu-item: an agent's press on a checkbox item clicks it as a person does", markup, pick: item('grid'), key: 'checked', state, action: ['press'], withEvent: true, changes: [on('item-press', 'agent')] },
+  { name: "ui-menu-item: an agent's press on a disabled item does nothing", markup, pick: item('off'), key: 'checked', state, action: ['press'], returns: false, changes: [] },
   { name: 'ui-menu-item: a property write fires nothing', markup, pick: item('grid'), key: 'checked', state, gesture: (el) => { el.checked = true; }, changes: [] },
   { name: "ui-menu: an agent's setOpen(true) opens it and proposes nothing", markup, pick: (root) => root.querySelector('ui-menu'), key: 'open', state: (el) => [el.open], action: ['setOpen', true], returns: true, changesState: 'open', changes: [] },
   { name: "ui-menu: an agent's close() closes it and proposes nothing", markup, pick: (root) => root.querySelector('ui-menu'), key: 'open', state: (el) => [el.open], setup: async (el) => { el.open = true; }, action: ['close'], returns: true, changesState: 'open', changes: [] },

@@ -27,7 +27,7 @@ export default defineComponent({
   status: "experimental",
   props: [],
   children: [
-    { part: "target", by: "author", what: "The element a right click or Shift+F10 opens the menu on, marked data-part=\"target\". It gets tabindex 0 unless the author wrote a tabindex.", count: "one" },
+    { part: "target", by: "author", what: "The element a right click or Shift+F10 opens the menu on, marked data-part=\"target\". It gets tabindex 0 unless the author wrote a tabindex. It takes focus, so give it a role and a name (`role=\"group\" aria-label=\"Canvas\"`).", count: "one" },
     { part: "", by: "author", what: "One ui-menu, with no `for`: its items are the commands.", accepts: ["control"], count: "one" },
   ],
   effects: [
@@ -56,9 +56,9 @@ export default defineComponent({
       { says: KEYS[2], markup: `<div><span tabindex="0" id="k-ahead">Ahead</span>${C}</div>`, start: target, before: ["Shift+F10"], keys: ["Shift+Tab"], expect: { focus: "#k-ahead", states: shut } },
     ],
   },
-  example: "<ui-context-menu><div data-part=\"target\">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value=\"cut\">Cut</ui-menu-item><ui-menu-item value=\"copy\">Copy</ui-menu-item><hr><ui-menu-item value=\"paste\">Paste</ui-menu-item></ui-menu></ui-context-menu>",
+  example: "<ui-context-menu><div data-part=\"target\" role=\"group\" aria-label=\"Canvas\">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value=\"cut\">Cut</ui-menu-item><ui-menu-item value=\"copy\">Copy</ui-menu-item><hr><ui-menu-item value=\"paste\">Paste</ui-menu-item></ui-menu></ui-context-menu>",
   examples: [
-    { title: "Checkable items and a submenu", markup: "<ui-context-menu><div data-part=\"target\" tabindex=\"0\">Layer 1</div><ui-menu aria-label=\"Layer\"><ui-menu-item type=\"checkbox\" value=\"visible\" checked>Visible</ui-menu-item><ui-menu-item type=\"checkbox\" value=\"locked\">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value=\"front\">Front</ui-menu-item><ui-menu-item value=\"back\">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>" },
+    { title: "Checkable items and a submenu", markup: "<ui-context-menu><div data-part=\"target\" tabindex=\"0\" role=\"group\" aria-label=\"Layer\">Layer 1</div><ui-menu aria-label=\"Layer\"><ui-menu-item type=\"checkbox\" value=\"visible\" checked>Visible</ui-menu-item><ui-menu-item type=\"checkbox\" value=\"locked\">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value=\"front\">Front</ui-menu-item><ui-menu-item value=\"back\">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>" },
   ],
   rules: [],
   counterExamples: [
