@@ -8,7 +8,6 @@ export default {
     { file: "decisions.md", status: "maintained" },
     { file: "loops/README.md", status: "maintained" },
     { file: "page-structure.md", status: "record", date: "2026-11-22", waitsFor: "the pages goal" },
-    { file: "agent-bridge.md", status: "record", date: "2026-11-22", waitsFor: "the agent bridge goal" },
     { file: "lineage.md", status: "record", date: "2026-11-22", waitsFor: "the user's choice of lineage" },
   ],
   pages: [

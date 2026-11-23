@@ -25,6 +25,9 @@ export default defineRecipe({
   ],
   a11y: { role: "navigation", name: "From aria-label on the nav (\"Breadcrumb\").", keys: ["Tab (the browser's: each link is a stop)"] },
   example: "<nav class=\"breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"#home\">Home</a></li><li><a href=\"#docs\">Docs</a></li><li><a aria-current=\"page\">Recipes</a></li></ol></nav>",
+  examples: [
+    { title: "A link with keyboard focus", markup: "<nav class=\"breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"#home\">Home</a></li><li><a href=\"#docs\">Docs</a></li><li><a aria-current=\"page\">Recipes</a></li></ol></nav>", state: "focus-visible" },
+  ],
   notes: [
     "The separator is generated content with an empty alternative text, so a screen reader does not read it."
   ],

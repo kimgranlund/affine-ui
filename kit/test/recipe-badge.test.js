@@ -31,6 +31,16 @@ for (const f of [10, 14, 22]) {
   });
 }
 
+for (const f of [10, 14, 22]) {
+  await test(`recipe badge at ${f}px: a line that holds one is exactly as tall as a plain line, and it sits in the middle of that line`, async () => {
+    await mount(`<div class="scope" id="w" style="font-size:${f}px"><p id="p" style="margin:0;line-height:var(--line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--line-body)">Some text <span class="badge" id="e">Esc</span> after</p></div>`);
+    const w = $('w'), plain = $('p').getBoundingClientRect(), line = $('q').getBoundingClientRect(), e = $('e').getBoundingClientRect();
+    near(plain.height, token(w, '--line-body'), 'plain line');
+    near(line.height, plain.height, 'line with badge');
+    near(e.top - line.top, line.bottom - e.bottom, 'badge centred in its line');
+  });
+}
+
 for (const scheme of ['light', 'dark']) {
   await test(`recipe badge in ${scheme}: neutral track and ink, accent tint and ink with an accent edge, bad on bench with a bad edge`, async () => {
     await mount(markup(14, `color-scheme:${scheme}`));

@@ -1,4 +1,4 @@
-// Tests of the App Shell, <shell-app> and its private <shell-app-sidebar> (kit/shells/app), measured at F = 10, 14 and 22.
+// Tests of the App Shell, <shell-app> and its private <shell-app-sidebar> (kit/shells/app), measured at F = 10, 14 and 22: the regions, the docked sidebar and the rail, the header, the tier, the narrow page.
 // A test loads its own CSS: kit/test/index.html links components only.
 import '../shells/app/app.define.js';
 import { eq, test, mount, pageSheets } from './harness.js';
@@ -15,7 +15,8 @@ const near = (a, b, what) => { if (Math.abs(a - b) > 0.01) throw new Error(`${wh
 const content = (el) => { const r = el.getBoundingClientRect(), c = getComputedStyle(el), p = (n) => parseFloat(c[n]); return { left: r.left + p('paddingLeft'), right: r.right - p('paddingRight'), top: r.top + p('paddingTop'), bottom: r.bottom - p('paddingBottom') }; };
 /** A token's length at an element's scope, as the browser computes it. */
 const token = (el, name) => { const p = el.appendChild(document.createElement('i')); p.style.cssText = `position:absolute;width:var(${name})`; const w = p.getBoundingClientRect().width; p.remove(); return w; };
-const shellAt = (size, sidebar = true, extra = '') => mount(`<div class="scope" style="font-size:${size}px"><shell-app style="--shell-app-min-height:auto;${extra}">${sidebar ? '<shell-app-sidebar><div data-part="head"><div style="width:120px;height:20px"></div></div><nav data-part="body"><div style="height:30px"></div></nav><div data-part="foot"><div style="height:20px"></div></div></shell-app-sidebar>' : ''}<main><div>One</div><div>Two</div><div>Three</div></main></shell-app></div>`);
+/** A shell 2000px wide, wider than the dock width at every size tested (1460 at F = 22), so the sidebar is docked unless a test sets a width. */
+const shellAt = (size, sidebar = true, extra = '', width = 2000) => mount(`<div class="scope" style="font-size:${size}px"><shell-app style="--shell-app-min-height:auto;width:${width}px;${extra}">${sidebar ? '<shell-app-sidebar><div data-part="head"><div style="width:120px;height:20px"></div></div><nav data-part="body"><div style="height:30px"></div></nav><div data-part="foot"><div style="height:20px"></div></div></shell-app-sidebar>' : ''}<main><div>One</div><div>Two</div><div>Three</div></main></shell-app></div>`);
 
 for (const size of [10, 14, 22]) {
   await test(`shell-app at F ${size}: the regions touch, the parts and main's children are one token from their edges`, async () => {
@@ -41,16 +42,6 @@ for (const size of [10, 14, 22]) {
     near(m.bottom - kids[2].bottom, pm, 'the last child from main\'s bottom');
   });
 }
-
-await test('shell-app: the sidebar is as wide as its content plus padding, and its width property sets it', async () => {
-  const scope = await shellAt(14), shell = scope.firstElementChild, side = shell.querySelector('shell-app-sidebar');
-  near(side.getBoundingClientRect().width, 120 + 2 * token(shell, '--region-padding'), 'content plus both paddings');
-  shell.style.setProperty('--shell-app-sidebar-width', '200px');
-  eq(side.getBoundingClientRect().width, 200, 'the property on an ancestor');
-  scope.style.setProperty('--shell-app-sidebar-width', '250px');
-  shell.style.removeProperty('--shell-app-sidebar-width');
-  eq(side.getBoundingClientRect().width, 250, 'the property set higher up');
-});
 
 for (const size of [10, 14, 22]) {
   await test(`shell-app at F ${size}: the sidebar is as tall as a taller main, its body fills, its foot stays one padding from the bottom`, async () => {
@@ -101,4 +92,92 @@ await test('shell-app: a body taller than the frame: the sidebar is the frame ta
   eq(body.scrollTop, 200, 'the body scrolls');
   const f = foot.getBoundingClientRect(), s = side.getBoundingClientRect();
   eq([f.top >= s.top, f.bottom <= s.bottom, f.bottom <= 400], [true, true, true], 'the foot is inside the sidebar and the frame');
+});
+
+// The lengths, each a line in F, worked out by hand: docked 16F + 16, rail 8F - 42 (H + 2S), header 6F - 34 (H + S), dock width 68F - 36 at the product tier.
+const lines = { 10: { dock: 176, rail: 38, header: 26, bp: 644 }, 14: { dock: 240, rail: 70, header: 50, bp: 916 }, 22: { dock: 368, rail: 134, header: 98, bp: 1460 } };
+const sidebarWidth = async (shell, width) => { shell.style.width = `${width}px`; await settled(); return shell.querySelector('shell-app-sidebar').getBoundingClientRect().width; };
+
+for (const size of [10, 14, 22]) {
+  const l = lines[size];
+  await test(`shell-app at F ${size}: docked (${l.dock}px) at the dock width + 1px, the rail (${l.rail}px) at the dock width (${l.bp}px) and 1px below`, async () => {
+    const scope = await shellAt(size, true, '', l.bp + 1), shell = scope.firstElementChild;
+    near(token(shell, '--shell-dock-width'), l.bp, 'the dock width token is 68F - 36');
+    near(await sidebarWidth(shell, l.bp + 1), l.dock, 'at the dock width + 1px the sidebar is docked, 16F + 16');
+    near(await sidebarWidth(shell, l.bp), l.rail, 'at the dock width the sidebar is the rail, 8F - 42');
+    near(await sidebarWidth(shell, l.bp - 1), l.rail, '1px below the dock width the sidebar is the rail');
+    near(shell.querySelector('main').getBoundingClientRect().left - shell.getBoundingClientRect().left, l.rail, 'main starts where the rail ends');
+  });
+  await test(`shell-app at F ${size}: a header is at least 6F - 34 (${l.header}px) tall, over main and beside the sidebar, with a line under it`, async () => {
+    const scope = await shellAt(size), shell = scope.firstElementChild, main = shell.querySelector('main'), side = shell.querySelector('shell-app-sidebar');
+    const header = shell.insertBefore(Object.assign(document.createElement('header'), { innerHTML: '<strong>Title</strong>' }), main);
+    await settled();
+    const h = header.getBoundingClientRect(), m = main.getBoundingClientRect(), s = side.getBoundingClientRect();
+    near(h.height, l.header, 'a one-line header is the header height');
+    near(h.left, s.right, 'the header starts at the sidebar');
+    near(m.top, h.bottom, 'main starts under the header');
+    near(s.top, h.top, 'the sidebar runs from the top, beside the header');
+    eq(getComputedStyle(header).borderBottomStyle, 'solid', 'a line under the header');
+    header.querySelector('strong').style.cssText = 'display:block;height:300px';
+    near(header.getBoundingClientRect().height, 300 + parseFloat(getComputedStyle(header).borderBottomWidth), 'a taller header grows with its content, its line under it');
+  });
+  await test(`shell-app at F ${size}: data-rail="hide" is shown docked, and in the rail hidden visually with its text still in the name`, async () => {
+    const scope = await shellAt(size, true, '', l.bp + 1), shell = scope.firstElementChild, nav = shell.querySelector('nav');
+    nav.innerHTML = '<a href="#x" id="go"><i style="display:inline-block;width:1em;height:1em"></i><span data-rail="hide">Reports</span></a>';
+    await settled();
+    const label = nav.querySelector('[data-rail="hide"]'), go = nav.querySelector('#go');
+    const seen = () => { const c = getComputedStyle(label), r = label.getBoundingClientRect(); return { w: r.width, clip: c.clipPath, pos: c.position }; };
+    const docked = seen();
+    if (!(docked.w > 10) || docked.clip !== 'none' || docked.pos !== 'static') throw new Error(`docked: the label is not shown: ${JSON.stringify(docked)}`);
+    await sidebarWidth(shell, l.bp);
+    const rail = seen();
+    if (!(rail.w <= 1) || rail.clip === 'none' || rail.pos !== 'absolute') throw new Error(`rail: the label is not hidden: ${JSON.stringify(rail)}`);
+    // What keeps it in the accessible name: still rendered (not display: none, not visibility: hidden), not aria-hidden, its text in the link. The browser's accessibility tree is not read here: a test page has no CDP.
+    const c = getComputedStyle(label);
+    eq([c.display !== 'none', c.visibility, label.closest('[aria-hidden="true"]'), go.textContent.trim(), label.getClientRects().length > 0], [true, 'visible', null, 'Reports', true], 'in the rail the label is rendered, not hidden from the tree, and in the link text');
+    await sidebarWidth(shell, l.bp + 1);
+    eq(seen().pos, 'static', 'docked again, it is shown again');
+  });
+}
+
+await test('shell-app in a content tier at F 14: the dock width follows the tier\'s page margin (272 + 704 + 2 x 57 = 1090, not 68F - 36 = 1052)', async () => {
+  const scope = await mount('<div class="scope" style="font-size:14px"><div class="scope tier-content"><shell-app style="--shell-app-min-height:auto;width:1091px"><shell-app-sidebar><nav data-part="body">x</nav></shell-app-sidebar><main><div>One</div></main></shell-app></div></div>');
+  const shell = scope.querySelector('shell-app');
+  near(token(shell, '--page-margin'), 57, 'the content tier\'s page margin is 1.5 H at 16px text');
+  near(await sidebarWidth(shell, 1091), 272, 'at 1091px the sidebar is docked, 16F + 16 at F 16');
+  near(await sidebarWidth(shell, 1090), 86, 'at 1090px it is the rail, 8F - 42 at F 16');
+  near(await sidebarWidth(shell, 1053), 86, 'at 1053px, above the product line 68F - 36, it is still the rail');
+});
+
+await test('shell-app: in the rail, sixty hidden labels in a long nav scroll with the body and add no height to the page', async () => {
+  const rows = Array.from({ length: 60 }, (_, i) => `<a href="#r${i}" style="display:block;height:30px"><span data-rail="hide">Row ${i}</span></a>`).join('');
+  const stage = await mount(`<iframe style="width:600px;height:400px;border:0" srcdoc="${`<!doctype html><html><head>${pageSheets()}<style>body{margin:0}</style></head><body><shell-app><shell-app-sidebar><div data-part="head">H</div><nav data-part="body">${rows}</nav></shell-app-sidebar><main><div>Short</div></main></shell-app></body></html>`.replaceAll('"', '&quot;')}"></iframe>`);
+  await new Promise((resolve) => { if (stage.contentDocument?.readyState === 'complete' && stage.contentDocument.querySelector('shell-app')) resolve(); else stage.onload = resolve; });
+  const win = stage.contentWindow, doc = stage.contentDocument, label = doc.querySelector('[data-rail="hide"]');
+  await new Promise((r) => win.requestAnimationFrame(() => r()));
+  eq(getComputedStyle(label).position, 'absolute', 'the frame is the rail and the labels are hidden');
+  eq([doc.documentElement.scrollHeight, doc.documentElement.scrollWidth], [400, 600], 'the page is the frame\'s size');
+});
+
+await test('shell-app: a child wider than main does not widen main: main is the shell less the sidebar, with or without a sidebar', async () => {
+  for (const sidebar of [true, false]) {
+    const scope = await shellAt(14, sidebar, '', 600), shell = scope.firstElementChild, main = shell.querySelector('main');
+    main.append(Object.assign(document.createElement('div'), { style: 'width:3000px;height:10px' }));
+    await settled();
+    const side = sidebar ? 70 : 0;
+    near(main.getBoundingClientRect().width, 600 - side, `main's width ${sidebar ? 'beside the rail' : 'alone'}`);
+  }
+});
+
+await test('shell-app: demo/shell.html at 380px and 22px text is the rail and does not scroll sideways', async () => {
+  const stage = await mount(`<iframe style="width:380px;height:600px;border:0" src="${new URL('../../demo/shell.html', import.meta.url).href}"></iframe>`);
+  await new Promise((resolve) => { if (stage.contentDocument?.readyState === 'complete' && stage.contentDocument.querySelector('shell-app')) resolve(); else stage.onload = resolve; });
+  const doc = stage.contentDocument, win = stage.contentWindow;
+  doc.documentElement.style.fontSize = '22px';
+  await win.customElements.whenDefined('shell-app');
+  await new Promise((r) => win.requestAnimationFrame(() => win.requestAnimationFrame(() => r())));
+  eq(win.innerWidth, 380, 'the frame is 380 wide');
+  near(doc.querySelector('shell-app-sidebar').getBoundingClientRect().width, 134, 'the sidebar is the rail, 8F - 42 at F 22');
+  const over = [...doc.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 380.5 && !e.closest('[data-rail="hide"]')).map((e) => e.localName + (e.getAttribute('data-part') ? `[${e.getAttribute('data-part')}]` : ''));
+  eq([doc.documentElement.scrollWidth, over], [380, []], 'the page is no wider than the frame, and nothing reaches past its end');
 });
