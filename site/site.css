@@ -1,0 +1,8 @@
+/* The site's own rules (site/CLAUDE.md): only what no recipe owns. In the layer `site`, after `kit`, so it beats the kit and loses to any unlayered rule.
+   It styles no recipe class (.sheet, .index, .tag, .status, .count, .grid, .story, .specimens): the recipe lanes own those. No length literal. */
+@layer site {
+  /* A word longer than its line (shell-app-sidebar at 22px text, ACCESSIBILITY in a folded label) breaks rather than widening the page at 380px. Inherited, so it sets no recipe's rule. */
+  main#page { overflow-wrap: anywhere; }
+  /* A specimen wraps as the component does in an app: the page's rule above does not reach it. */
+  main#page [data-specimen] { overflow-wrap: normal; }
+}
