@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild } from './lib.mjs';
 import { serve } from './serve.mjs';
+import { contrastLines } from './contrast.mjs';
 
 const fails = [];
 // --only a,b | --only=a,b: component ids and kit/test file names (kit/test/<name>.test.js). Anything else is exit 2, so a typo cannot pass for a run.
@@ -67,6 +68,11 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     for (const [name, value] of Object.entries(want)) { const got = colorGroup.constants.find((c) => c.name === name)?.default; if (got !== value) problems.push(`${name} is ${got}, the package says ${value}`); }
   }
   check(!problems.length, 'tokens/color: every alias and the bad role equal @radix-ui/colors 3.0.0, light and dark', problems.slice(0, 4).join('; '));
+}
+// Contrast (scripts/contrast.mjs): the colour manifest's pairs by APCA Lc in both schemes; the WCAG ratio is printed and never fails.
+{
+  const register = (await read('docs/STATE.md')).split(/^## Open decisions/m)[1]?.split(/^## /m)[0] ?? '';
+  for (const l of contrastLines(colorGroup, [...register.matchAll(/^- \*\*(Q\d+)\*\*/gm)].map((m) => m[1]))) check(l.ok, l.what, l.detail);
 }
 
 // fonts.css changes nothing unless loaded: no token file declares --font-mono (a page's own stays), --font-display defaults to the body face, and only fonts.css reads --font-display or wires a role to a face.
