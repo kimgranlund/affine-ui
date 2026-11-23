@@ -1,9 +1,9 @@
 // The beforechange rows of ui-select: the shape every rows file copies is in ../beforechange.test.js, an example in toggle.js.
 import { drive, mid, listOf } from '../harness.js';
 
-/** What `static agent` must hold on each tag of this file. setOpen and close are methods but not listed: `open` is no change key, and a keyed descriptor's actions each need a row that changes the value. */
+/** What `static agent` must hold on each tag of this file. setOpen and close change `open`, a key under `state`, and no value: their rows say so with `changesState`. */
 export const agents = {
-  'ui-select': { component: 'select', key: 'value', state: ['open', 'placeholder', 'required'], actions: ['setValue'], items: 'items' },
+  'ui-select': { component: 'select', key: 'value', state: ['open', 'placeholder', 'required'], actions: ['setValue', 'setOpen', 'close'], items: 'items' },
 };
 
 const options = '<ui-option value="eu">Europe</ui-option><ui-option value="us">United States</ui-option><ui-option value="jp">Japan</ui-option><ui-option value="de" disabled>Germany</ui-option>';
@@ -32,6 +32,9 @@ const rows = [
   { name: 'ui-select: Alt+Up on the open list', markup: select(), key: 'value', state, gesture: keys('Alt+ArrowUp'), changes: [to('us', 'eu', 'item-press', 'keyboard')] },
   { name: 'ui-select: a real mouse click on an option', markup: select(), key: 'value', state, gesture: mouse('jp'), changes: [to('jp', 'eu', 'item-press', 'mouse')] },
   { name: 'ui-select: a mouse release over an option after the press that opened the list', markup: select(), key: 'value', state, gesture: release('us'), changes: [to('us', 'eu', 'item-press', 'mouse')] },
+  // A page listener that opens the list again after a pick finds it open: the list closes inside the write, before input and change.
+  { name: 'ui-select: a change listener that sets open keeps the list open after a pick', markup: select(), key: 'value', state, setup: (el) => el.addEventListener('change', () => { el.open = true; }), gesture: keys('Enter'), changes: [to('us', 'eu', 'item-press', 'keyboard')], after: { of: (el) => el.open, is: true } },
+  { name: 'ui-select: an input listener that sets open keeps the list open after a pick', markup: select(), key: 'value', state, setup: (el) => el.addEventListener('input', () => { el.open = true; }), gesture: mouse('jp'), changes: [to('jp', 'eu', 'item-press', 'mouse')], after: { of: (el) => el.open, is: true } },
   // The option calls pick() with no event: the select hands it the click being dispatched, so a script's click reads virtual and not programmatic.
   { name: "ui-select: a script's click() on an option", markup: select(), key: 'value', state, gesture: optionClick('us'), changes: [to('us', 'eu', 'item-press', 'virtual')] },
   { name: 'ui-select: Enter on the chosen option is no change, and the list closes', markup: select(), key: 'value', state, gesture: async (el) => { el.focus(); await drive([{ press: 'ArrowDown' }, { press: 'Enter' }]); }, changes: [] },
@@ -45,7 +48,9 @@ const rows = [
   { name: 'ui-select: a placeholder select picks its first value', markup: select(' placeholder="Choose" value=""').replace(' value="eu"', ''), key: 'value', state: (el) => [el.value, el.open], action: ['setValue', 'Europe'], changes: [to('eu', '', 'imperative', 'agent')] },
   { name: "ui-select: items() lists the options", markup: select(), key: 'value', state, action: ['items'], as: null, returns: [{ value: 'eu', label: 'Europe' }, { value: 'us', label: 'United States' }, { value: 'jp', label: 'Japan' }, { value: 'de', label: 'Germany', disabled: true }], changes: [] },
   // The list actions change no value, so no beforechange; they say whether the list changed.
-  { name: 'ui-select: setOpen opens the list and fires nothing', markup: select(), key: 'value', state, action: ['setOpen', true], returns: true, changes: [] },
+  { name: 'ui-select: setOpen opens the list and fires nothing', markup: select(), key: 'value', state, action: ['setOpen', true], returns: true, changes: [], changesState: 'open' },
+  { name: "ui-select: an agent's close closes the open list and fires nothing", markup: select(), key: 'value', state, setup: (el) => { el.open = true; }, action: ['close'], returns: true, changes: [], changesState: 'open' },
+  { name: "ui-select: an agent's setOpen(false) closes the open list", markup: select(), key: 'value', state, setup: (el) => { el.open = true; }, action: ['setOpen', false], returns: true, changes: [], changesState: 'open' },
   { name: 'ui-select: close closes the open list and fires nothing', markup: select(), key: 'value', state, gesture: (el) => { el.open = true; if (el.close() !== true || el.open) throw new Error('close() must close the open list and return true'); }, changes: [] },
   // A browser delivers no real click to a disabled form-associated element, so everything here comes from a script.
   { name: 'ui-select: disabled, a dispatched click on an option and setValue change nothing', markup: select(' disabled'), key: 'value', state, gesture: scriptPick('us'), changes: [] },

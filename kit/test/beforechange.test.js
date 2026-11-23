@@ -20,17 +20,24 @@
 //   events      the order of every event heard; default beforechange, input, change for each change.
 //   refusedEvents  what is heard when every beforechange is refused; default the first beforechange alone.
 //   refused     state after refusing; default the state before the gesture.
+//   setup       async (el) => …, run on each fresh mount before anything is heard (a listener of the page's, typing first).
+//   after       { of: (el) => …, is }: what `of` must read once an allowed run settled (JSON-compared).
+//   changesState  a key the descriptor lists under `state` that the action must change (the select's `open`), for an
+//               action that changes no value: such a row covers that action in the descriptor test.
+//   only        'refused': the row is the refused test alone (where the allowed run differs by engine).
 //
-// Each row is two tests, "allowed" and "refused" (a row with no change is one), and each tag one "descriptor" test, so
+// Each row is two tests, "allowed" and "refused" (a row with no change, or with `only`, is one), and each tag one "descriptor" test, so
 // every engine prints the same lines. Allowed asserts: what an action returns; each detail, its key, that it is frozen
 // and the event's flags; that el[key] still reads `previous` during it; detail.event is an Event for a gesture (which
 // one is not asserted), or absent for an action; the order of events; that each
 // input with a new value comes after exactly one beforechange since the last input, whose detail.value is what el[key]
-// reads at that input, and an input with no new value after none; that no beforechange is left unannounced; how input
+// reads at that input, and an input with no new value after none (a beforechange a listener of the row refused counts for
+// none; a change with a new value and no input before it, a composition cut at blur, pairs as an input does); that no
+// beforechange is left unannounced; `after` and `changesState`; how input
 // and change are built; and that no element outside the control heard a beforechange, input or change (a control nested
 // in another fires its own only). Refused asserts what is heard, what an action returns, and that state() is unchanged.
 // Descriptor asserts `static agent` (`key`, if it has one, and `state` name properties; `actions` name methods), and
-// that each action has an agent row on that tag that changes the value (any agent row, for a descriptor with no key). Last, every ui-<id> folder of
+// that each action has an agent row on that tag that changes the value, or a key under `state` (any agent row, for a descriptor with no key). Last, every ui-<id> folder of
 // kit/components/registry.ts whose class has a non-null `static agent` must be in some family's `agents`: a control's
 // rows turn on when its class gains its descriptor, so a converted control cannot pass with an empty rows file.
 import { stage, eq, test, mount } from './harness.js';
@@ -40,6 +47,8 @@ import * as text from './beforechange/text.js';
 import * as slider from './beforechange/slider.js';
 import * as select from './beforechange/select.js';
 import * as radio from './beforechange/radio.js';
+import { RadioContext } from '../components/radio-group/radio-group.js';
+import { ContextRequestEvent } from '../core/context.js';
 
 const families = [toggle, text, slider, select, radio];
 const CORE = [BEFORECHANGE, 'input', 'change'];
@@ -51,11 +60,12 @@ const start = async (row) => {
   const root = await mount(row.markup);
   const el = row.pick ? row.pick(root) : root;
   tagOf.set(row, el.localName);
+  if (row.setup) { await row.setup(el); await el.settled; }
   const log = [], strays = [];
   for (const type of [...CORE, ...(row.log ?? [])]) {
     el.addEventListener(type, (e) => {
       if (CORE.includes(type) ? e.target !== el : !el.contains(e.target)) return;
-      log.push({ type, now: el[row.key], ctor: e.constructor.name, bubbles: e.bubbles, composed: e.composed, cancelable: e.cancelable, inputType: e.inputType ?? null, data: e.data ?? null, detail: e.detail });
+      log.push({ type, event: e, now: el[row.key], ctor: e.constructor.name, bubbles: e.bubbles, composed: e.composed, cancelable: e.cancelable, inputType: e.inputType ?? null, data: e.data ?? null, detail: e.detail });
     }, { capture: !CORE.includes(type) }); // a further type is heard as its dispatch starts, before the control's own listener
   }
   // Outside the control: a beforechange, an input or a change on any other element that is not inside it (a part's own native input is).
@@ -84,6 +94,7 @@ const allowed = async (row) => {
   const { el, log, strays, stop } = await start(row);
   try {
     let announced = el[row.key]; // the value the last input announced: before the gesture, the starting one
+    const stateBefore = row.changesState ? el[row.changesState] : undefined;
     const returned = await run(row, el);
     if (row.action) eq(returned, row.returns ?? row.changes.length > 0, `${row.action[0]}() returns`);
     const proposals = log.filter((l) => l.type === BEFORECHANGE);
@@ -96,7 +107,12 @@ const allowed = async (row) => {
     eq(log.map((l) => l.type), row.events ?? row.changes.flatMap(() => CORE), 'the order of events heard');
     let pending = [];
     for (const l of log.filter((x) => CORE.includes(x.type))) {
-      if (l.type === BEFORECHANGE) { pending.push(l); continue; }
+      if (l.type === BEFORECHANGE) { if (!l.event.defaultPrevented) pending.push(l); continue; }
+      if (l.type === 'change' && pending.length && !Object.is(l.now, announced)) {
+        eq(pending.length, 1, `one beforechange before the change of ${JSON.stringify(l.now)}`);
+        eq(pending[0].detail.value, l.now, 'detail.value is what the property reads at its change');
+        announced = l.now; pending = [];
+      }
       if (l.type === 'input') {
         const fresh = !Object.is(l.now, announced);
         eq(pending.length, fresh ? 1 : 0, fresh ? `one beforechange before the input of ${JSON.stringify(l.now)}` : 'no beforechange before an input that re-announces');
@@ -106,7 +122,9 @@ const allowed = async (row) => {
       const made = l.type === 'input' ? row.input ?? plainInput : plainInput;
       eq([l.ctor, l.bubbles, l.composed, l.inputType, l.data], [made.ctor, true, made.composed, made.inputType, made.data], `how ${l.type} is built`);
     }
-    eq(pending.length, 0, 'every beforechange is announced by an input');
+    eq(pending.length, 0, 'every beforechange is announced by an input or a change');
+    if (row.after) eq(JSON.parse(JSON.stringify(row.after.of(el))), row.after.is, 'what an allowed run leaves');
+    if (row.changesState) eq(el[row.changesState] !== stateBefore, true, `${row.action?.[0] ?? 'the gesture'} changes ${row.changesState}`);
     eq(strays, [], 'no element outside the control heard a beforechange, input or change');
   } finally { stop(); }
 };
@@ -125,7 +143,7 @@ const refused = async (row) => {
 
 for (const family of families) {
   for (const row of family.default) {
-    await test(`beforechange: ${row.name}, allowed`, () => allowed(row));
+    if (row.only !== 'refused') await test(`beforechange: ${row.name}, allowed`, () => allowed(row));
     if (row.changes.length) await test(`beforechange: ${row.name}, refused`, () => refused(row));
   }
   for (const [tag, expected] of Object.entries(family.agents)) {
@@ -136,11 +154,24 @@ for (const family of families) {
       // A control with no value (ui-button: press) has no key; then only state and actions are checked.
       eq([...('key' in descriptor ? [descriptor.key] : []), ...(descriptor.state ?? [])].filter((p) => !(p in el)), [], 'key, if any, and state name properties');
       eq(descriptor.actions.filter((a) => typeof el[a] !== 'function'), [], 'actions name methods');
-      const covered = family.default.filter((r) => r.action && ('as' in r ? r.as : 'agent') === 'agent' && tagOf.get(r) === tag && (r.changes.length || !('key' in descriptor))).map((r) => r.action[0]); // a value-less control's actions propose nothing
+      const covered = family.default.filter((r) => r.action && ('as' in r ? r.as : 'agent') === 'agent' && tagOf.get(r) === tag && (r.changes.length || (r.changesState && descriptor.state?.includes(r.changesState)) || !('key' in descriptor))).map((r) => r.action[0]); // a value-less control's actions propose nothing
       eq(descriptor.actions.filter((a) => !covered.includes(a)), [], 'actions with no agent row on this tag that changes the value');
     });
   }
 }
+// RadioContext is exported and listed under the group's `provides`: a consumer's select(value), with one argument as before the
+// change path, selects through it with reason `imperative` (it carries no event).
+await test('beforechange: ui-radio-group: RadioContext select(value) with one argument selects', async () => {
+  const group = await mount('<ui-radio-group aria-label="Plan" value="team"><ui-radio value="free">Free</ui-radio><ui-radio value="team">Team</ui-radio></ui-radio-group>');
+  const heard = [];
+  for (const type of CORE) group.addEventListener(type, (e) => heard.push(type === BEFORECHANGE ? [type, e.detail.value, e.detail.previous, e.detail.reason, e.detail.source] : [type]));
+  let api = null;
+  group.firstElementChild.dispatchEvent(new ContextRequestEvent(RadioContext, (s) => { api = s.value; }));
+  eq(api !== null, true, 'the group answers a RadioContext request');
+  api.select('free');
+  await group.settled;
+  eq([group.value, heard], ['free', [[BEFORECHANGE, 'free', 'team', 'imperative', 'programmatic'], ['input'], ['change']]], 'selected, through the change path');
+});
 await test('beforechange: every kit control with a static agent is in a family\'s agents', async () => {
   const registry = await (await fetch(new URL('../components/registry.ts', import.meta.url))).text();
   const ids = [...registry.matchAll(/from '\.\/([\w-]+)\/\1\.manifest\.ts'/g)].map((m) => m[1]);

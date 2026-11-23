@@ -789,7 +789,7 @@
       "events": [
         {
           "name": "beforechange",
-          "when": "Before each new value from a pick or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (a click on an option, a release over one, Enter, Space, Alt+Up or Tab on the open list) or `imperative` (`setValue()`); `detail.value` is the value the property will read. Cancel it to refuse the pick: `value` stays, the list still closes as after any pick, and no input or change fires. Never for a property write, a form reset, the choice settling when options arrive or leave, `setOpen()` or `close()`; `open` is not a change key."
+          "when": "Before each new value from a pick or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (a click on an option, a release over one, Enter, Space, Alt+Up or Tab on the open list) or `imperative` (`setValue()`); `detail.value` is the value the property will read. Cancel it to refuse the pick: `value` stays, the list still closes as after any pick, and no input or change fires. An allowed pick closes the list before input and change, so their listeners may open it again. Never for a property write, a form reset, the choice settling when options arrive or leave, `setOpen()` or `close()`; `open` is not a change key."
         },
         {
           "name": "input",
@@ -1323,7 +1323,7 @@
       "events": [
         {
           "name": "beforechange",
-          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped value the property will read. Reason `step-key` (a key), `track-press` (the press that jumps the thumb), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused press or move leaves the thumb where it is and the drag carries on, and the release fires change only if an allowed move changed the value. The restore after a pointercancel is not cancelable. Never for a property write, a form reset, or the release's change."
+          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped value the property will read. Reason `step-key` (a key), `track-press` (the press that jumps the thumb), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused press or move leaves the thumb where it is and the drag carries on, and the release fires change only if the press or an allowed move left the value other than it was at the press. The restore after a pointercancel is not cancelable. Never for a property write, a form reset, or the release's change."
         },
         {
           "name": "input",

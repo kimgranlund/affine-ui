@@ -6,9 +6,13 @@
  *
  * Its value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
  *   a radio's click, or Space on it       beforechange with reason `item-press` and the event, then input and change;
- *   an arrow key on a radio               the same with reason `list-navigation`: focus moves to the next enabled radio
- *                                         first, then that radio is proposed. A refusal leaves the value and the focus there;
+ *   an arrow key on a radio               focus moves to the next enabled radio and a `click` is dispatched on it, as a
+ *                                         native radio group does; that click proposes it with reason `list-navigation` and
+ *                                         the key's event. A page that stops the click stops the selection. A refusal leaves
+ *                                         the value and the focus there;
  *   setValue(value or label), select(value)  the actions a script or an agent calls: reason `imperative`, no event.
+ * RadioContext's select(value, how?) is what a radio calls; with one argument, as before the change path, it proposes with
+ * reason `imperative` and no event. It returns what proposeChange returns (false while the group is disabled).
  * An action returns true if the value changed, false if disabled, unmatched, unchanged or refused. A radio that is
  * disabled is never matched. items() lists the radios: [{ value, label, disabled }].
  * A property write, a form reset and a restore fire nothing.
@@ -18,7 +22,7 @@ import { signal } from '../../core/signals.js';
 import { createContext } from '../../core/context.js';
 
 /**
- * @typedef {{ value: import('../../core/signals.js').Signal<string>, disabled: { readonly value: boolean }, select: (value: string, how: { reason: 'item-press', event: Event }) => void }} RadioGroup
+ * @typedef {{ value: import('../../core/signals.js').Signal<string>, disabled: { readonly value: boolean }, select: (value: string, how?: { reason: import('../../core/change.js').ChangeReason, event?: Event }) => boolean }} RadioGroup
  * @type {import('../../core/context.js').Context<RadioGroup | null>}
  */
 export const RadioContext = createContext('radio-group', null);
@@ -28,6 +32,8 @@ export class UIRadioGroup extends UIFormElement {
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'radio-group', key: 'value', state: Object.freeze(['required']), actions: Object.freeze(['setValue', 'select']), items: 'items' });
   #children = signal(0);
+  /** The arrow key whose click on the next radio is being dispatched: that click is list navigation, not a press. @type {KeyboardEvent | null} */
+  #navigating = null;
 
   /** @returns {HTMLElement[]} */
   #radios() { return [...this.querySelectorAll('ui-radio')].filter((r) => !/** @type {any} */ (r).disabled); }
@@ -59,7 +65,10 @@ export class UIRadioGroup extends UIFormElement {
     this.provide(RadioContext, {
       value: this.prop('value'),
       disabled: this.computed(() => this.isDisabled),
-      select: (value, how) => { if (!this.isDisabled) this.proposeChange('value', value, how); },
+      select: (value, how = { reason: 'imperative' }) => {
+        if (this.isDisabled) return false;
+        return this.proposeChange('value', value, this.#navigating ? { reason: 'list-navigation', event: how.event ?? this.#navigating } : how);
+      },
     });
     // Radios may arrive or leave later: the tab stop follows.
     const observer = new MutationObserver(() => { this.#children.value++; });
@@ -80,7 +89,9 @@ export class UIRadioGroup extends UIFormElement {
       e.preventDefault();
       const next = radios[(at + step + radios.length) % radios.length];
       next.focus();
-      if (!this.isDisabled) this.proposeChange('value', /** @type {any} */ (next).value, { reason: 'list-navigation', event: e });
+      // The click a native radio group dispatches on the radio an arrow selects: the radio's click listener proposes it.
+      this.#navigating = e;
+      try { next.click(); } finally { this.#navigating = null; }
     });
   }
 }
