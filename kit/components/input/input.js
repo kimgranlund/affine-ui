@@ -8,7 +8,7 @@
  * <span data-part="text">, is typed into and carries the textbox role and the name.
  * What is written before the text sits at the start of the box: an icon, or a text affix (<span>http://</span>).
  * The text part is created at the end, so to put anything after the text (a <span> affix, a <kbd> key hint, a
- * nested <ui-button size="sm"> or <ui-switch>) the author writes the part where it goes: <span data-part="text"></span>.
+ * nested <ui-button size="sm"> or <ui-switch size="sm">) the author writes the part where it goes: <span data-part="text"></span>.
  * The anatomy is a button's: icon boxes one margin from the edge, text two.
  * `type` is text, email, url, tel or search. It sets the keyboard hint (inputmode) and spell checking the way
  * a native input does, unless the author wrote their own on the element; email and url also check the value.

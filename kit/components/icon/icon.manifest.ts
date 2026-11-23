@@ -48,7 +48,7 @@ export default defineComponent({
     { title: "A size that is not one of the three", markup: "<ui-icon name=\"user\" size=\"xl\"></ui-icon>", breaks: "enum-value", fix: "<ui-icon name=\"user\" size=\"lg\"></ui-icon>" },
   ],
   behaviour: [
-    "An unregistered name is fetched once per page from jsDelivr, at @phosphor-icons/core 2.1.1, regular weight. Every viewer's browser makes that request, and offline the icon is blank: the box keeps its size. `settled` does not wait for an icon file.",
+    "An unregistered name is fetched once per page from jsDelivr, at @phosphor-icons/core 2.1.1, bold weight (the file <name>-bold.svg). Every viewer's browser makes that request, and offline the icon is blank: the box keeps its size. `settled` does not wait for an icon file.",
     "registerIcons({ name: pathData }) draws a name at once with no request. Path data is on a 256 grid.",
     "setIconSource(base) loads from your own host; setIconSource((name) => url) for a weight whose files carry a suffix; setIconSource(null) loads nothing.",
     "Only the path data of a fetched file is used; its markup is never inserted. Names are lowercase letters, digits and hyphens.",

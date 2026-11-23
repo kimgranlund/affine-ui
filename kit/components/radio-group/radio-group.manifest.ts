@@ -20,6 +20,11 @@ export default defineComponent({
     { name: "value", type: "string", default: "", note: "The value. A string, as in a native control.", role: "state" },
     { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
     { name: "required", type: "boolean", default: false, role: "state" },
+    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The size of every radio in it that has no size of its own, by a rule in radio.css on this attribute; a radio's own size wins. The group's own layout does not change.", role: "config", valueNotes: {
+      sm: "A dense place, or a group beside label-sized text: every mark F.",
+      md: "A long or dense list of options, where a lighter mark reads better: every mark between F and S.",
+      lg: "The default: every mark fills its slot, S.",
+    } },
   ],
   children: [
     { part: "", by: "author", what: "ui-radio elements, at any depth.", accepts: ["option", "group"], count: "many" },

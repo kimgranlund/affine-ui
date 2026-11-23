@@ -111,15 +111,32 @@
 /* Small controls: Marks (checkbox, radio, switch) and a control nested in another control's slot.
    Source of truth for this group. Manifest: small.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
-  --mark-step: 2px;  /* a checkbox, radio or switch is the body size plus this */
   --mark-corner: 0.25;  /* checkbox corner as a share of the mark */
+  --range-thumb-share: 0.5;  /* a range's handle is this share of the mark of its size (the user's rule N) */
+  --range-track-cut: 8px;  /* a range's track is what is left of the mark after this, over the parts below (rule N) */
+  --range-track-parts: 3;
 }
 
 :root, .scope, ui-tier {
-  --mark: calc(var(--F) + var(--mark-step));
+  --mark-sm: var(--icon-sm);  /* a mark is an icon's drawing: sm, md and the default are the icon sizes */
+  --mark-md: var(--icon-md);
+  --mark: var(--icon-lg);
+  --mark-radius-sm: calc(var(--mark-corner) * var(--mark-sm));
+  --mark-radius-md: calc(var(--mark-corner) * var(--mark-md));
   --mark-radius: calc(var(--mark-corner) * var(--mark));
+  --switch-width-sm: calc(2 * var(--mark-sm) - 4 * var(--border));
+  --switch-width-md: calc(2 * var(--mark-md) - 4 * var(--border));
   --switch-width: calc(2 * var(--mark) - 4 * var(--border));
+  --switch-thumb-sm: calc(var(--mark-sm) - 4 * var(--border));
+  --switch-thumb-md: calc(var(--mark-md) - 4 * var(--border));
   --switch-thumb: calc(var(--mark) - 4 * var(--border));
+  --range-thumb-sm: calc(var(--range-thumb-share) * var(--mark-sm));
+  --range-thumb-md: calc(var(--range-thumb-share) * var(--mark-md));
+  --range-thumb: calc(var(--range-thumb-share) * var(--mark));
+  --range-track-sm: max(calc((var(--mark-sm) - var(--range-track-cut)) / var(--range-track-parts)), var(--border));
+  --range-track-md: max(calc((var(--mark-md) - var(--range-track-cut)) / var(--range-track-parts)), var(--border));
+  --range-track: max(calc((var(--mark) - var(--range-track-cut)) / var(--range-track-parts)), var(--border));
+  --range-thumb-width: max(var(--inset), 2 * var(--border));
   --nested-height: var(--slot);
 }
 

@@ -52,7 +52,7 @@ function jig(block, homes, again) {
     { id: "spacing", tune: true, title: "Gaps", note: "Gaps inside a control and between controls in a row." },
     { id: "control", tune: true, title: "Control proportions", note: "The look inside a control, not its size or spacing." },
     { id: "roles", tune: true, title: "Type roles", note: "Where each role's line sits. Body is F." },
-    { id: "small", tune: true, title: "Small controls", note: "Checkbox, radio and switch. A nested control needs no constants: it is the slot." },
+    { id: "small", tune: true, title: "Small controls", note: "Checkbox, radio and switch. A mark is an icon size (sm, md, lg the default), so it has no dial of its own: the corner is its one constant. A nested control needs no constants: it is the slot." },
     { id: "field", tune: true, title: "Level 1 · Field", note: "A label, a control and its help text." },
     { id: "group", tune: true, title: "Level 2 · Group", note: "Fields that belong together." },
     { id: "surface", tune: true, title: "Level 3 · Surface", note: "Cards and dialogs: their padding, and the gap between groups inside." },
@@ -82,7 +82,6 @@ function jig(block, homes, again) {
     { group: "tiers", path: "/tier/brand", prop: "--tier-brand", label: "Brand", unitLabel: "×", unit: "", min: 1, max: 8, step: 0.5 },
     { group: "tiers", path: "/tier/content-text", prop: "--tier-content-text", label: "Content text", unitLabel: "+px", unit: "px", min: 0, max: 8, step: 1, hint: "F on a content page = product F + this" },
     { group: "tiers", path: "/tier/brand-text", prop: "--tier-brand-text", label: "Brand text", unitLabel: "+px", unit: "px", min: 0, max: 8, step: 1, hint: "F on a brand page = product F + this" },
-    { group: "small", path: "/mark/step", prop: "--mark-step", label: "Mark", unitLabel: "+px", unit: "px", min: -2, max: 8, step: 1, hint: "checkbox, radio, switch height = F + step" },
     { group: "small", path: "/mark/corner", prop: "--mark-corner", label: "Corner ƒ", hint: "checkbox corner × mark", min: 0, max: 0.5, step: 0.05 },
     { group: "field", path: "/field/gap-factor", prop: "--field-gap-factor", label: "Gap ƒ", hint: "× margin", min: 0, max: 4, step: 0.25 },
     { group: "group", path: "/group/gap-factor", prop: "--group-gap-factor", label: "Gap ƒ", hint: "× height", min: 0, max: 2, step: 0.05 },
@@ -113,7 +112,9 @@ function jig(block, homes, again) {
     { target: "--text-heading", label: "Heading size", formula: "S + offset, at least sub-heading + role gap" },
     { target: "--text-display", label: "Display size", formula: "tier × (2 × S + offset), at least heading + 2 × role gap" },
     { target: "--leading", label: "Leading", formula: "S − F, added to every size for its line height" },
-    { target: "--mark", label: "Mark", formula: "F + mark step" },
+    { target: "--mark-sm", label: "Mark sm", formula: "icon sm: F" },
+    { target: "--mark-md", label: "Mark md", formula: "icon md: F + blend × (S − F)" },
+    { target: "--mark", label: "Mark (lg, the default)", formula: "icon lg: S" },
     { target: "--switch-width", label: "Switch width", formula: "2 × mark − 4 × B" },
     { target: "--nested-height", label: "Nested control height", formula: "S" },
     { target: "--nested-radius", label: "Nested control radius", formula: "radius − margin" },
@@ -236,16 +237,20 @@ function jig(block, homes, again) {
       '<ui-button variant="primary">' + ico(PLUS, "md") + "New member</ui-button>" +
     "</div></section>" +
     '<section><h3>Small, nested and joined</h3><div class="pgx" style="padding:0;background:none">' +
-        '<ui-card id="small-card" heading="Small, nested and joined controls"><p data-part="description">Marks sit in a slot box. A nested control is the slot.</p>' +
+        '<ui-card id="small-card" heading="Small, nested and joined controls"><p data-part="description">Marks sit in a slot box, at the icon sizes sm, md and lg. A nested control is the slot.</p>' +
           "<ui-stack>" +
             '<div class="row" style="column-gap:var(--surface-padding)">' +
               "<ui-checkbox checked>Email me updates</ui-checkbox><ui-checkbox>Weekly digest</ui-checkbox>" +
               '<ui-radio-group value="monthly" aria-label="Billing period" style="flex-direction:row;gap:var(--surface-padding)"><ui-radio value="monthly">Monthly</ui-radio><ui-radio value="yearly">Yearly</ui-radio></ui-radio-group>' +
               "<ui-switch checked>Public profile</ui-switch><ui-switch>Beta features</ui-switch>" +
             "</div>" +
+            '<div class="row" id="mark-sizes" style="column-gap:var(--surface-padding)">' +
+              '<ui-checkbox size="sm" checked>sm</ui-checkbox><ui-checkbox size="md" checked>md</ui-checkbox><ui-checkbox checked>lg</ui-checkbox>' +
+              '<ui-switch size="sm" checked>sm</ui-switch><ui-switch size="md" checked>md</ui-switch><ui-switch checked>lg</ui-switch>' +
+            "</div>" +
             field("n-invite", "text", "Invite link", 'value="northwind.example/join/rana" readonly', ico(USER, "md"), '<ui-button size="sm" id="nested-btn">Copy</ui-button>') +
             field("n-filter", "search", "Filter members", 'value="design"', ico(SEARCH, "md"), '<ui-button size="sm" variant="quiet" aria-label="Clear the filter">' + ico(CLOSE, "sm") + "</ui-button>") +
-            field("n-notify", "text", "Notifications", 'value="Notify me about replies" readonly', ico(BELL, "md"), '<ui-switch checked aria-label="Notify me about replies"></ui-switch>') +
+            field("n-notify", "text", "Notifications", 'value="Notify me about replies" readonly', ico(BELL, "md"), '<ui-switch size="sm" checked aria-label="Notify me about replies"></ui-switch>') +
             "<ui-join>" + field("n-email", "email", "Email to invite", 'placeholder="name@company.com"', ico(USER, "md")) + '<ui-button variant="primary">Invite</ui-button></ui-join>' +
             '<ui-join style="align-self:flex-start"><ui-button aria-pressed="true">Day</ui-button><ui-button aria-pressed="false">Week</ui-button><ui-button aria-pressed="false">Month</ui-button></ui-join>' +
           "</ui-stack>" +
@@ -384,8 +389,8 @@ function jig(block, homes, again) {
     L.heading = { a: ss, b: so + v["/type/heading-offset"] };
     L.display = { a: 2 * ss, b: 2 * so + v["/type/display-offset"] };
     L.lead = { a: ss - 1, b: so };
-    L.mark = { a: 1, b: v["/mark/step"] };
-    L.sw = { a: 2, b: 2 * v["/mark/step"] - 4 * v["/border-width"] };
+    L.mark = L.S;                                                             /* a mark is an icon's drawing: sm F, md, and lg S, the default */
+    L.sw = { a: 2 * L.S.a, b: 2 * L.S.b - 4 * v["/border-width"] };
     L.r = { a: v["/radius/slope"], b: v["/radius/offset"] };                   /* before the pill cap */
     L.fieldGap = scale(L.M, v["/field/gap-factor"]);
     L.groupGap = scale(L.H, v["/group/gap-factor"]);
@@ -415,7 +420,7 @@ function jig(block, homes, again) {
   /* Where two lines meet, or null when they are parallel. */
   function meet(p, q) { var d = p.a - q.a; return Math.abs(d) < 1e-9 ? null : (q.b - p.b) / d; }
   var LINE_OF = { "--slot": "S", "--margin": "M", "--inset": "I", "--gutter": "G", "--row-gap": "rowGap", "--control-height": "H", "--icon-sm": "F", "--icon-md": "md", "--icon-lg": "S",
-    "--text-edge": "T", "--text-title": "title", "--text-label": "label", "--text-heading": "heading", "--text-subheading": "sub", "--text-display": "display", "--leading": "lead", "--mark": "mark", "--switch-width": "sw", "--nested-height": "S", "--control-radius": "r", "--field-gap": "fieldGap", "--group-gap": "groupGap", "--surface-padding": "card", "--dialog-padding": "dialog",
+    "--text-edge": "T", "--text-title": "title", "--text-label": "label", "--text-heading": "heading", "--text-subheading": "sub", "--text-display": "display", "--leading": "lead", "--mark-sm": "F", "--mark-md": "md", "--mark": "mark", "--switch-width": "sw", "--nested-height": "S", "--control-radius": "r", "--field-gap": "fieldGap", "--group-gap": "groupGap", "--surface-padding": "card", "--dialog-padding": "dialog",
     "--region-padding": "region", "--page-margin": "page" };
   var CHAIN = [["fieldGap", "field gap"], ["groupGap", "group gap"], ["card", "card padding"], ["region", "sidebar padding"], ["page", "page margin"]];
   var LEVELS = CHAIN.concat([["dialog", "dialog padding"]]);
@@ -455,8 +460,8 @@ function jig(block, homes, again) {
         if (Math.abs(a - d["--text-edge"]) > 0.05) return "the prefix starts " + round(a) + "px in, and the text edge is " + d["--text-edge"];
         return Math.abs(h - a) > 0.05 && "the help text starts " + round(h - a) + "px away from the prefix"; } },
     { id: "P7", text: "A mark never outgrows the slot, from 10px to 22px", fails: function (v) {
-        var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.mark, n) > val(L.S, n) + 1e-9; });
-        return bad.length && "at " + bad[0] + "px the mark is " + round(val(L.mark, bad[0])) + " and the slot is " + round(val(L.S, bad[0])); } },
+        var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.md, n) > val(L.S, n) + 1e-9; });
+        return bad.length && "at " + bad[0] + "px the medium mark (icon md) is " + round(val(L.md, bad[0])) + " and the slot is " + round(val(L.S, bad[0])); } },
     { id: "P8", text: "A nested control sits one margin from the top, side and bottom of its host", fails: function (v, d) {
         var inner = $("nested-btn"); if (!inner) return "";
         var a = inner.getBoundingClientRect(), b = inner.parentElement.getBoundingClientRect(), gaps = [a.top - b.top, b.right - a.right, b.bottom - a.bottom].map(round);
@@ -481,7 +486,7 @@ function jig(block, homes, again) {
     x = meet(L.H, { a: 0, b: 44 }); if (x !== null) out.push("Controls reach a 44px touch target at " + round(x) + "px text, so from " + Math.ceil(x - 1e-9) + "px up");
     x = meet(L.label, { a: 0, b: 10 }); if (x !== null) out.push("Label text reaches 10px at " + round(x) + "px text; below that it is smaller");
     x = meet(L.sub, L.title); if (x !== null) out.push("Sub-heading equals Title at " + round(x) + "px text; below that the heading roles bunch up");
-    x = meet(L.mark, L.S); if (x !== null) out.push("A mark fills the slot at " + round(x) + "px text");
+    x = meet(L.md, L.S); if (x !== null) out.push("A medium mark fills the slot at " + round(x) + "px text");
     x = meet(L.r, scale(L.H, 0.5)); if (x !== null) out.push("The radius equals a pill at " + round(x) + "px text; " + (L.r.a < L.H.a / 2 ? "smaller" : "larger") + " sizes are capped at a pill");
     return out;
   }

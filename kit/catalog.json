@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.31.0",
+  "version": "0.32.0",
   "kinds": [
     "form-control",
     "action",
@@ -680,7 +680,7 @@
         {
           "part": "",
           "by": "author",
-          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\" or a ui-switch.",
+          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\" or a ui-switch size=\"sm\".",
           "accepts": [
             "icon",
             "text",
@@ -753,7 +753,7 @@
         },
         {
           "id": "nests-small-controls",
-          "text": "A ui-button written inside an input is small: set size=\"sm\". A ui-switch inside one takes no size."
+          "text": "A ui-button, ui-switch or ui-checkbox written inside an input is small: set size=\"sm\" (a switch's track and a checkbox's box are then one text size tall)."
         }
       ],
       "examples": [
@@ -768,6 +768,10 @@
         {
           "title": "An input with a small button nested inside",
           "markup": "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button size=\"sm\">Paste</ui-button></ui-input>"
+        },
+        {
+          "title": "An input with a small switch nested inside",
+          "markup": "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch size=\"sm\" aria-label=\"Match case\"></ui-switch></ui-input>"
         }
       ],
       "needs": [],
@@ -1465,7 +1469,7 @@
       ],
       "base": "UIFormElement",
       "status": "stable",
-      "summary": "A slider. The element is the control: it draws a thick track that breaks around a tall thumb, and takes part in a form itself.",
+      "summary": "A slider. The element is the control: it draws a track that breaks around a pill handle, the accent where filled, and takes part in a form itself.",
       "use": "A number the person sets by dragging within a range, where the exact figure matters less than the position: volume, size, a threshold.",
       "load": {
         "css": [
@@ -1528,18 +1532,35 @@
           "type": "number",
           "default": 1,
           "role": "config"
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "valueNotes": {
+            "sm": "A lighter range for a dense place, or beside sm checkboxes and radios: a handle half of F.",
+            "md": "A lighter range than the default, beside md marks in a long or dense form.",
+            "lg": "The default: beside default checkboxes, radios and switches, a handle half the slot tall."
+          },
+          "default": "lg",
+          "role": "config",
+          "note": "Rule N: the handle is half the mark of the same size tall (F, between F and S, or S) and as wide as the inset; the track is (mark - 8px) / 3. The slider stays one control tall and as wide, so the whole row takes the press."
         }
       ],
       "children": [
         {
           "part": "track",
           "by": "element",
-          "what": "The thick track, at the end, aria-hidden. It breaks one thumb-width around the thumb."
+          "what": "The track, at the end, aria-hidden, fully rounded. It breaks one thumb-width around the thumb."
         },
         {
           "part": "thumb",
           "by": "element",
-          "what": "The pill thumb, at the end, aria-hidden."
+          "what": "The handle: a full pill, at the end, aria-hidden."
         }
       ],
       "effects": [],
@@ -1599,6 +1620,10 @@
         {
           "title": "In a field: the field names it",
           "markup": "<ui-field label=\"Volume\"><ui-slider name=\"volume\"></ui-slider></ui-field>"
+        },
+        {
+          "title": "A lighter range beside medium marks",
+          "markup": "<ui-slider name=\"zoom\" size=\"md\" aria-label=\"Zoom\"></ui-slider>"
         },
         {
           "title": "A coarser step",
@@ -1666,6 +1691,23 @@
           "type": "boolean",
           "default": false,
           "role": "state"
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "valueNotes": {
+            "sm": "A lighter mark for a dense place: a table row, a compact list, beside label-sized text, or nested in an input (its rule asks for it): F.",
+            "md": "A lighter mark than the default where the box should not fill the slot: a long list of options, a dense form: between F and S.",
+            "lg": "The default: the box fills its slot as an icon's box does, beside body text in a form or a settings list: S."
+          },
+          "default": "lg",
+          "role": "config",
+          "note": "The mark is an icon's drawing: F, between F and S, or S. The row stays one slot tall, so only lg, the default, fills it."
         }
       ],
       "children": [
@@ -1749,6 +1791,10 @@
         {
           "title": "No visible text: aria-label names it",
           "markup": "<ui-checkbox name=\"mute\" aria-label=\"Mute\"></ui-checkbox>"
+        },
+        {
+          "title": "A small box in a dense list",
+          "markup": "<ui-checkbox name=\"done\" size=\"sm\">Done</ui-checkbox>"
         }
       ],
       "needs": [],
@@ -1813,6 +1859,23 @@
           "default": false,
           "role": "state",
           "note": "True while the switch is on."
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "valueNotes": {
+            "sm": "A lighter switch for a dense place: nested in a ui-input (the input's rule asks for it), a table row, beside label-sized text: F.",
+            "md": "A lighter switch than the default in a long or dense settings list: between F and S.",
+            "lg": "The default: the track fills its slot, beside body text in a form or a settings list: S."
+          },
+          "default": "lg",
+          "role": "config",
+          "note": "The track is one mark tall, an icon's drawing: F, between F and S, or S. Its width is two marks less four borders, its thumb a mark less four borders. The row stays one slot tall, so only lg, the default, fills it."
         }
       ],
       "children": [
@@ -1896,6 +1959,10 @@
         {
           "title": "No visible text: aria-label names it",
           "markup": "<ui-switch name=\"dark\" aria-label=\"Dark mode\"></ui-switch>"
+        },
+        {
+          "title": "A lighter switch in a dense list",
+          "markup": "<ui-switch name=\"wifi\" size=\"md\" checked>Wi-Fi</ui-switch>"
         }
       ],
       "needs": [],
@@ -1951,6 +2018,23 @@
           "type": "boolean",
           "default": false,
           "role": "state"
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "valueNotes": {
+            "sm": "A dense place, or a group beside label-sized text: every mark F.",
+            "md": "A long or dense list of options, where a lighter mark reads better: every mark between F and S.",
+            "lg": "The default: every mark fills its slot, S."
+          },
+          "default": "lg",
+          "role": "config",
+          "note": "The size of every radio in it that has no size of its own, by a rule in radio.css on this attribute; a radio's own size wins. The group's own layout does not change."
         }
       ],
       "children": [
@@ -2066,6 +2150,23 @@
           "default": false,
           "role": "state",
           "note": "Takes no click or Space, and is dimmed; a disabled group disables every radio in it."
+        },
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md",
+            "lg"
+          ],
+          "valueNotes": {
+            "sm": "A lighter mark for a dense place: a compact list, beside label-sized text: F. Set it on the group to size every radio in it.",
+            "md": "A lighter mark than the default in a long list of options: between F and S. Set it on the group to size every radio in it.",
+            "lg": "The default: the mark fills its slot, beside body text in a form: S. Write it on one radio only to keep it full size in a group of another size."
+          },
+          "default": "lg",
+          "role": "config",
+          "note": "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins. The row stays one slot tall, so only lg, the default, fills it."
         }
       ],
       "children": [
@@ -2120,6 +2221,10 @@
         {
           "title": "A disabled radio, in its group",
           "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"solo\" disabled>Solo</ui-radio></ui-radio-group>"
+        },
+        {
+          "title": "A small group, with one radio kept at full size",
+          "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\" size=\"sm\"><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"solo\" size=\"lg\">Solo</ui-radio></ui-radio-group>"
         }
       ],
       "needs": [
@@ -3119,7 +3224,7 @@
     {
       "tag": "ui-tree",
       "kinds": [
-        "group"
+        "control"
       ],
       "base": "UIElement",
       "status": "experimental",
@@ -3153,7 +3258,7 @@
           "by": "author",
           "what": "The top-level ui-tree-item elements; their children sit in each item's group part.",
           "accepts": [
-            "part"
+            "option"
           ],
           "count": "many"
         }
@@ -3185,6 +3290,11 @@
           "name": "disabled",
           "means": "Takes no key or click; every item reads as disabled.",
           "reach": "the disabled attribute"
+        },
+        {
+          "name": "empty",
+          "means": "No item can be active (there is none, or none is enabled and visible): with visible focus the tree draws the focus ring on itself.",
+          "reach": "set by the element, from its items"
         }
       ],
       "a11y": {
@@ -3196,7 +3306,7 @@
           "Right opens a closed item, or moves to its first child",
           "Left closes an open item, or moves to its parent",
           "Enter and Space select the active item",
-          "A letter moves to the next visible item whose label starts with it"
+          "A letter moves to the first visible item whose label starts with what was typed; the same letter again steps to the next"
         ],
         "pattern": {
           "name": "Tree View",
@@ -3226,7 +3336,8 @@
     {
       "tag": "ui-tree-item",
       "kinds": [
-        "part"
+        "option",
+        "control"
       ],
       "base": "UIElement",
       "status": "experimental",
@@ -3283,7 +3394,7 @@
           "by": "author",
           "what": "The child items; the element gives it role group when it has none.",
           "accepts": [
-            "part"
+            "option"
           ],
           "count": "many",
           "order": "last"
@@ -3423,6 +3534,11 @@
           "title": "A button inside an input that is not small",
           "markup": "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button>Paste</ui-button></ui-input>",
           "fix": "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button size=\"sm\">Paste</ui-button></ui-input>"
+        },
+        {
+          "title": "A switch inside an input that is not small",
+          "markup": "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch aria-label=\"Match case\"></ui-switch></ui-input>",
+          "fix": "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch size=\"sm\" aria-label=\"Match case\"></ui-switch></ui-input>"
         }
       ]
     },
@@ -3617,6 +3733,13 @@
       ]
     },
     "ui-tree": {
+      "nested-interactive": [
+        {
+          "title": "A tree inside a link",
+          "markup": "<a href=\"/files\"><ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree></a>",
+          "fix": "<ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>"
+        }
+      ],
       "needs-name": [
         {
           "title": "A tree with no name",

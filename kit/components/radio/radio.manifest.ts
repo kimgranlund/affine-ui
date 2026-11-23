@@ -15,6 +15,11 @@ export default defineComponent({
   props: [
     { name: "value", type: "string", default: "", note: "What the group's value becomes when this radio is chosen. It is checked while the group's value equals it.", role: "id", required: true },
     { name: "disabled", type: "boolean", default: false, note: "Takes no click or Space, and is dimmed; a disabled group disables every radio in it.", role: "state" },
+    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins. The row stays one slot tall, so only lg, the default, fills it.", role: "config", valueNotes: {
+      sm: "A lighter mark for a dense place: a compact list, beside label-sized text: F. Set it on the group to size every radio in it.",
+      md: "A lighter mark than the default in a long list of options: between F and S. Set it on the group to size every radio in it.",
+      lg: "The default: the mark fills its slot, beside body text in a form: S. Write it on one radio only to keep it full size in a group of another size.",
+    } },
   ],
   children: [
     { part: "mark", by: "element", what: "The round mark, before the label." },
@@ -28,14 +33,14 @@ export default defineComponent({
   ],
   provides: [],
   consumes: ["RadioContext"],
-  tokens: ["--border", "--gutter", "--mark", "--nested-radius", "--slot"],
+  tokens: ["--border", "--gutter", "--mark", "--mark-md", "--mark-sm", "--nested-radius", "--slot"],
   colors: ["--color-accent", "--color-ink", "--color-on-accent", "--color-paper"],
   properties: [
     { name: "--radio-gap", default: "var(--gutter, 0.4375em)" },
     { name: "--radio-min-height", default: "max(var(--slot, 1.5em), var(--_radio-mark-size))" },
     { name: "--radio-radius", default: "var(--nested-radius, 0.1875em)" },
     { name: "--radio-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
-    { name: "--radio-mark-size", default: "var(--mark, 1.125em)" },
+    { name: "--radio-mark-size", default: "var(--mark, 1.5em)" },
     { name: "--radio-mark-margin", default: "calc((var(--_radio-min-height) - var(--_radio-mark-size)) / 2)" },
     { name: "--radio-mark-border-width", default: "var(--border, 1px)" },
     { name: "--radio-mark-border-color", default: "var(--color-ink, black)" },
@@ -44,6 +49,14 @@ export default defineComponent({
     { name: "--radio-dot-size", default: "calc(var(--_radio-mark-size) / 2 - var(--_radio-mark-border-width))" },
     { name: "--radio-dot-radius", default: "50%" },
     { name: "--radio-dot-bg", default: "transparent" },
+    { name: "--radio-sm-min-height", default: "max(var(--slot, 1.5em), var(--_radio-sm-mark-size))", note: "Size sm, its own or its group's: the row, as the root's." },
+    { name: "--radio-sm-mark-size", default: "var(--mark-sm, 1em)" },
+    { name: "--radio-sm-mark-margin", default: "calc((var(--_radio-sm-min-height) - var(--_radio-sm-mark-size)) / 2)" },
+    { name: "--radio-sm-dot-size", default: "calc(var(--_radio-sm-mark-size) / 2 - var(--_radio-mark-border-width))" },
+    { name: "--radio-md-min-height", default: "max(var(--slot, 1.5em), var(--_radio-md-mark-size))", note: "Size lg, its own or its group's: the row, as the root's." },
+    { name: "--radio-md-mark-size", default: "var(--mark-md, 1.25em)" },
+    { name: "--radio-md-mark-margin", default: "calc((var(--_radio-md-min-height) - var(--_radio-md-mark-size)) / 2)" },
+    { name: "--radio-md-dot-size", default: "calc(var(--_radio-md-mark-size) / 2 - var(--_radio-mark-border-width))" },
     { name: "--radio-checked-mark-bg", default: "var(--color-accent, skyblue)" },
     { name: "--radio-checked-mark-border-color", default: "var(--color-accent, skyblue)" },
     { name: "--radio-checked-dot-bg", default: "var(--color-on-accent, black)" },
@@ -54,6 +67,7 @@ export default defineComponent({
   example: "<ui-radio value=\"team\">Team</ui-radio>",
   examples: [
     { title: "A disabled radio, in its group", markup: "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"solo\" disabled>Solo</ui-radio></ui-radio-group>" },
+    { title: "A small group, with one radio kept at full size", markup: "<ui-radio-group aria-label=\"Plan\" value=\"team\" size=\"sm\"><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"solo\" size=\"lg\">Solo</ui-radio></ui-radio-group>" },
   ],
   rules: [
     { id: "needs-text", text: "A radio is named by its text alone: write the label inside it." },

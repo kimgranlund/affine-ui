@@ -10,7 +10,7 @@ import { RadioContext } from '../radio-group/radio-group.js';
 
 export class UIRadio extends UIElement {
   static role = 'radio';
-  static props = { value: String, disabled: Boolean };
+  static props = { value: String, disabled: Boolean, size: { type: String, values: ['sm', 'md', 'lg'], default: 'lg' } };
   static parts = { mark: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } } };
 
   connected() {
