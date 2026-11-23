@@ -1,0 +1,40 @@
+/* <ui-otp>: `length` slots, each one control wide and tall, with a gap between. The slots are drawn behind the one real text part, which lies over
+   them with its text transparent and its caret shown: in a monospace face with the letter spacing of a slot and a gap less one character,
+   and an indent of half a slot less half a character, the character at index i sits in slot i and the caret between slots.
+   Source of this component's look. Contract: otp.manifest.ts. A page links this file, after text/text.css; see kit/CLAUDE.md.
+   The text part's own rules are in ../text/text.css (this file comes after them, so its colour and box win). The text is as wide as a character
+   is in the element's own face (`ch`), which is how a slot's width and a character's are related. */
+@layer kit {
+  /* tokens */
+  ui-otp {
+    --_otp-cell-size: var(--otp-cell-size, var(--control-height, 2.375em));
+    --_otp-gap: var(--otp-gap, var(--margin, 0.4375em));
+    --_otp-border-width: var(--otp-border-width, var(--border, 1px));
+    --_otp-border-color: var(--otp-border-color, var(--color-edge, lightgray));
+    --_otp-active-border-color: var(--otp-active-border-color, var(--color-accent, skyblue));
+    --_otp-radius: var(--otp-radius, var(--control-radius, 0.625em));
+    --_otp-bg: var(--otp-bg, var(--color-paper, whitesmoke));
+    --_otp-fg: var(--otp-fg, var(--color-ink, black));
+    --_otp-text-color: var(--otp-text-color, transparent);
+    --_otp-font: var(--otp-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_otp-font-size: var(--otp-font-size, var(--text-body, 1em));
+    --_otp-placeholder-fg: var(--otp-placeholder-fg, var(--color-muted, dimgray));
+    --_otp-user-invalid-border-color: var(--otp-user-invalid-border-color, var(--color-bad, crimson));
+    --_otp-focus-ring: var(--otp-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_otp-focus-offset: var(--otp-focus-offset, 2px);
+    --_otp-disabled-opacity: var(--otp-disabled-opacity, 0.45);
+  }
+  ui-otp { box-sizing: border-box; position: relative; display: inline-block; max-width: 100%; direction: ltr; color: var(--_otp-fg); font-family: var(--_otp-font); font-size: var(--_otp-font-size); cursor: text; vertical-align: top; }
+  ui-otp[hidden] { display: none !important; }
+  ui-otp > [data-part="cells"] { display: flex; gap: var(--_otp-gap); }
+  ui-otp > [data-part="cells"] > [data-part="cell"] { box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--_otp-cell-size); height: var(--_otp-cell-size);
+    border: var(--_otp-border-width) solid var(--_otp-border-color); border-radius: var(--_otp-radius); background: var(--_otp-bg); }
+  ui-otp > [data-part="cells"] > [data-part="cell"][data-placeholder]::before { content: attr(data-placeholder) / ""; color: var(--_otp-placeholder-fg); }
+  ui-otp:focus-within > [data-part="cells"] > [data-part="cell"][data-active] { border-color: var(--_otp-active-border-color); }
+  ui-otp > [data-part="text"] { position: absolute; inset: 0; padding: 0; padding-inline-start: calc((var(--_otp-cell-size) - 1ch) / 2); overflow: hidden;
+    line-height: var(--_otp-cell-size); letter-spacing: calc(var(--_otp-cell-size) + var(--_otp-gap) - 1ch); color: var(--_otp-text-color); caret-color: var(--_otp-fg); }
+  ui-otp:state(empty) > [data-part="text"]::before { content: none; }
+  ui-otp:focus-within { outline: var(--_otp-focus-ring); outline-offset: var(--_otp-focus-offset); }
+  ui-otp:state(user-invalid) > [data-part="cells"] > [data-part="cell"] { border-color: var(--_otp-user-invalid-border-color); }
+  ui-otp:state(disabled) { opacity: var(--_otp-disabled-opacity); cursor: default; }
+}

@@ -43,6 +43,9 @@ import tabPanelManifest from './tab-panel/tab-panel.manifest.ts';
 import listboxManifest from './listbox/listbox.manifest.ts';
 import comboboxManifest from './combobox/combobox.manifest.ts';
 import toggleGroupManifest from './toggle-group/toggle-group.manifest.ts';
+import calendarManifest from './calendar/calendar.manifest.ts';
+import otpManifest from './otp/otp.manifest.ts';
+import datePickerManifest from './date-picker/date-picker.manifest.ts';
 // lists-pickers: imports end
 
 // structures: imports begin
@@ -104,6 +107,9 @@ export const components = [
   listboxManifest,
   comboboxManifest,
   toggleGroupManifest,
+  calendarManifest,
+  otpManifest,
+  datePickerManifest,
   // lists-pickers: end
 
   // structures: begin

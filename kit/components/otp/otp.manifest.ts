@@ -1,0 +1,108 @@
+import { defineComponent } from '../../manifest.ts';
+
+/** The lines of a11y.keys: each is the `says` of keymap rows, which npm run check drives in three engines. */
+const KEYS = [
+  "Typing fills the slots from the first, and stops at the last",
+  "Left and Right move the caret between the slots",
+  "Enter commits the code: change fires, and the form submits",
+];
+
+const otp = (extra = '') => `<ui-otp aria-label="Verification code" length="4"${extra}></ui-otp>`;
+const text = '[data-part="text"]';
+const slot = (n: number) => `[data-part="cells"] > [data-part="cell"]:nth-child(${n})`;
+
+/** <ui-otp>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "otp",
+  tag: "ui-otp",
+  class: "UIOtp",
+  base: "UITextElement",
+  file: "otp.js",
+  css: "otp.css",
+  kinds: ["form-control", "control"],
+  summary: "A one-time code: a row of slots, one per character, over one real text box. The value is the code typed.",
+  use: "A short code the person copies from a message: a verification code, a PIN. It has no SMS autofill (a loss D22 accepts).",
+  status: "experimental",
+  props: [
+    { name: "name", type: "string", default: "", note: "The key the code is submitted under.", role: "id" },
+    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
+    { name: "required", type: "boolean", default: false, note: "An empty code is valueMissing; a partial one is tooShort.", role: "state" },
+    { name: "value", type: "string", default: "", attribute: false, note: "A property only: the code typed. Writing it fires no event.", role: "state" },
+    { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the code until value is written, and what a form reset returns to.", role: "config" },
+    { name: "readonly", type: "boolean", default: false, note: "Not editable, still focusable and submitted.", role: "state" },
+    { name: "placeholder", type: "string", default: "", note: "Shown, muted, in the empty slots: its character at the slot's place, or one character in every empty slot.", role: "content" },
+    { name: "maxlength", type: "number", default: 6, note: "Not settable: it reads `length`, 6 by default. Typing and paste stop there.", role: "config" },
+    { name: "minlength", type: "number", default: 0, note: "The base's; `length` is the length that counts, so leave it.", role: "config" },
+    { name: "length", type: "number", default: 6, note: "How many slots, and how many characters. A whole number from 1; anything else reads as 6.", role: "config" },
+  ],
+  children: [
+    { part: "cells", by: "element", what: "The slots, drawn behind the text: an aria-hidden span of `length` cells, each showing its character. Created first.", accepts: [] },
+    { part: "text", by: "element", what: "The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute, over the slots with its text transparent. Created last.", accepts: [] },
+  ],
+  effects: [
+    { on: "*", does: "Makes `length` cells, writes each one's character, the placeholder's, and data-filled and data-active (the caret's slot, while the text has focus); marks :state(complete) when the code is full" },
+  ],
+  events: [
+    { name: "beforechange", when: "Before each new value, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the code stays. Never for a property write or a form reset.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
+    { name: "input", when: "On each user edit, `setValue()` or `clear()`." },
+    { name: "change", when: "The user commits (blur, or Enter) after editing, as in ui-input." },
+  ],
+  states: [
+    { name: "disabled", means: "Takes no input and is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },
+    { name: "invalid", means: "The code is missing, too short or too long, or a script set a custom message.", reach: "set by the element from its value, or by a script's setCustomValidity()" },
+    { name: "user-invalid", means: "Invalid and the person has been told: every slot's border takes the bad colour.", reach: "set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()" },
+    { name: "empty", means: "The value is empty.", reach: "set by the element from its value" },
+    { name: "complete", means: "The value has `length` characters.", reach: "typing as many characters as there are slots" },
+  ],
+  provides: [],
+  consumes: [],
+  tokens: ["--border", "--control-height", "--control-radius", "--margin", "--text-body"],
+  colors: ["--color-accent", "--color-bad", "--color-edge", "--color-ink", "--color-muted", "--color-paper"],
+  properties: [
+    { name: "--otp-cell-size", default: "var(--control-height, 2.375em)", note: "A slot's width and height, and the line height of the text over them." },
+    { name: "--otp-gap", default: "var(--margin, 0.4375em)", note: "Between slots. The text's letter spacing is a slot and this gap less one character, so keep both here." },
+    { name: "--otp-border-width", default: "var(--border, 1px)" },
+    { name: "--otp-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--otp-active-border-color", default: "var(--color-accent, skyblue)", note: "The slot the caret is in, while the text has focus." },
+    { name: "--otp-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--otp-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--otp-fg", default: "var(--color-ink, black)", note: "The characters and the caret." },
+    { name: "--otp-text-color", default: "transparent", note: "The text part over the slots: transparent, so the slots show through. The caret is --otp-fg." },
+    { name: "--otp-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)", note: "Monospace: a character is one `ch`, which is how it is centred in its slot." },
+    { name: "--otp-font-size", default: "var(--text-body, 1em)" },
+    { name: "--otp-placeholder-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--otp-user-invalid-border-color", default: "var(--color-bad, crimson)", note: "While the control is user-invalid: every slot's border." },
+    { name: "--otp-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "Drawn around all the slots while the text has focus." },
+    { name: "--otp-focus-offset", default: "2px" },
+    { name: "--otp-disabled-opacity", default: "0.45", note: "While disabled." },
+  ],
+  a11y: { role: "textbox (on the text part; the slots are aria-hidden)", name: "A ui-field around it, a label element for its id, or aria-label on the element.", keys: KEYS,
+    pattern: null,
+    tabStops: 1,
+    keymap: [
+      { says: KEYS[0], markup: otp(), start: "tab", keys: ["1", "2"], expect: { focus: text, attrs: { [slot(1)]: { "data-filled": "" }, [slot(2)]: { "data-filled": "" }, [slot(3)]: { "data-filled": null } }, states: { empty: false, complete: false }, changes: 0 } },
+      { says: KEYS[0], markup: otp(), start: "tab", before: ["1", "2", "3"], keys: ["4", "5"], expect: { states: { complete: true }, attrs: { [slot(4)]: { "data-filled": "" } }, changes: 0 } },
+      { says: KEYS[1], markup: otp(), start: "tab", before: ["1", "2", "3"], keys: ["ArrowLeft"], expect: { attrs: { [slot(3)]: { "data-active": "" }, [slot(4)]: { "data-active": null } }, changes: 0 } },
+      { says: KEYS[1], markup: otp(), start: "tab", before: ["1", "2", "3", "ArrowLeft", "ArrowLeft"], keys: ["ArrowRight"], expect: { attrs: { [slot(3)]: { "data-active": "" } }, changes: 0 } },
+      { says: KEYS[2], markup: otp(), start: "tab", before: ["1", "2", "3", "4"], keys: ["Enter"], expect: { focus: text, changes: 1 } },
+    ],
+  },
+  example: "<ui-otp name=\"code\" aria-label=\"Verification code\" length=\"6\" inputmode=\"numeric\" required></ui-otp>",
+  examples: [
+    { title: "Four slots, with a placeholder, named by a ui-field", markup: "<ui-field label=\"PIN\"><ui-otp name=\"pin\" length=\"4\" placeholder=\"0\" inputmode=\"numeric\"></ui-otp></ui-field>" },
+  ],
+  rules: [
+    { id: "needs-name", text: "A code field needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element." },
+  ],
+  counterExamples: [
+    { title: "A code field with no name", markup: "<ui-otp name=\"code\" length=\"6\"></ui-otp>", breaks: "needs-name", fix: "<ui-otp name=\"code\" length=\"6\" aria-label=\"Verification code\"></ui-otp>" },
+  ],
+  behaviour: [
+    "The value is the characters typed, up to `length`, submitted under `name`. Any character may be typed: the element checks no pattern, so set inputmode=\"numeric\" for digits (it is copied to the text part). Picked, not confirmed: no digits-only filter, no auto-advance or auto-submit when complete.",
+    "Backspace and Delete edit the text where the caret is, as in any text box. No keymap row says so: the check runs each row again with the element disabled, where focus stays on the page, and WebKit treats Backspace there as Back.",
+    "One real textbox lies over the slots with its text transparent and its caret visible, so selection, paste (cut to `length`, a line break dropped), undo, IME and the keys are the browser's. The slots only show what the text holds: character i in slot i. A script that makes the text part's font or letter spacing differ from the element's moves the characters out of their slots.",
+    "Validity: required and empty is valueMissing; a value of some characters fewer than `length` is tooShort, at once (not only after an edit); a script write of more is tooLong. A form reset returns the code to the value attribute.",
+    "Geometry: each slot is one control wide and tall (`--otp-cell-size`), a margin apart, with the control's corner and a border; nothing else is drawn around them but the focus ring while the text has focus. Direction is always left to right.",
+    "Picked, not confirmed: `maxlength` cannot be set (it is `length`); the `complete` state; a placeholder of one character fills every empty slot.",
+  ],
+});

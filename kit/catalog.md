@@ -93,6 +93,17 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-combobox` | form-control, control | `list` | author | option, div | many |  |
 |  |  | `text` | element | nothing | many |  |
 | `ui-toggle-group` | group | (unmarked) | author | action | many |  |
+| `ui-calendar` | control | `prev` | element | nothing | many |  |
+|  |  | `title` | element | nothing | many |  |
+|  |  | `next` | element | nothing | many |  |
+|  |  | `grid` | element | nothing | many |  |
+|  |  | `row` | element | nothing | many |  |
+|  |  | `weekday` | element | nothing | many |  |
+|  |  | `day` | element | nothing | many |  |
+| `ui-otp` | form-control, control | `cells` | element | nothing | many |  |
+|  |  | `text` | element | nothing | many |  |
+| `ui-date-picker` | form-control, control | `calendar` | element | nothing | many |  |
+|  |  | `text` | element | nothing | many |  |
 | `ui-tree` | control | (unmarked) | author | option | many |  |
 | `ui-tree-item` | option, control | `toggle` | element |  |  | ui-tree; under ui-tree |
 |  |  | (unmarked) | author | text, icon | many |  |
@@ -1419,6 +1430,143 @@ Many pressed, with icon buttons and a disabled one:
 
 ```html
 <ui-toggle-group aria-label="Text style" multiple value="b"><ui-button value="b" aria-label="Bold"><ui-icon name="text-b"></ui-icon></ui-button><ui-button value="i" aria-label="Italic"><ui-icon name="text-italic"></ui-icon></ui-button><ui-button value="u" aria-label="Underline" disabled><ui-icon name="text-underline"></ui-icon></ui-button></ui-toggle-group>
+```
+
+### ui-calendar
+
+control; experimental. One month of days as a grid, with previous and next month controls: the APG date grid. The value is an ISO date, yyyy-mm-dd.
+
+Use: Choosing a day from a month on the page itself, or inside a date picker's popup.
+
+Load: `kit/components/calendar/calendar.css`, then `kit/components/calendar/calendar.define.js`.
+
+Attributes:
+- `value` string, state. The chosen day, an ISO date yyyy-mm-dd, or empty. A property and the attribute; a write fires no event. A text that is not a real date is no selection.
+- `min` string, config. The first day that may be chosen, an ISO date; empty for none.
+- `max` string, config. The last day that may be chosen, an ISO date; empty for none.
+- `week-start` number, config, default `1`. The weekday of the first column, 0 Sunday to 6 Saturday. Anything else reads as 1, Monday.
+- `disabled` boolean, state. Nothing can be chosen or moved: the days and the month controls leave the tab order.
+
+Inside:
+- `data-part="prev"`, by element: The previous month control: a span with role button, named "Previous month". Created first.
+- `data-part="title"`, by element: The month and year, in the document's language, aria-live polite; it names the grid.
+- `data-part="next"`, by element: The next month control: a span with role button, named "Next month".
+- `data-part="grid"`, by element: The date grid: role grid, a row of seven weekday headers and six rows of seven day cells. A day of another month is an empty cell with aria-hidden.
+- `data-part="row"`, by element: A role row inside the grid: one of weekday headers, then six of days.
+- `data-part="weekday"`, by element: A column header of the grid: the narrow weekday name, with the long name as aria-label.
+- `data-part="day"`, by element: A gridcell: a day of the month shown (its number, with the full date as aria-label), or an empty aria-hidden cell of another month.
+- On everything inside: Writes aria-selected on the chosen day, aria-disabled on a day outside min and max, data-today on today, an aria-label with the full date, and a tabindex: 0 on the day that holds focus, -1 on every other.
+
+Events: `beforechange` Before a new value, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `item-press` (a click, Enter or Space on a day) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse. Never for a property write, a key that only moves focus, or a month control. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` A day was chosen, or setValue() or clear() changed the value. `change` As input: a calendar has no edit to commit later.
+
+States: `disabled` Nothing can be chosen or moved to; it is dimmed. (the disabled attribute).
+
+Accessibility: role grid (on the created grid part, named by the month title; rows take row, days gridcell, headers columnheader). The month and year name the grid by themselves; the page need give none. Keys: Right and Left move to the next and previous day, across weeks and months; Down and Up move to the same weekday of the next and previous week; Home and End move to the first and last day of the week; Page Down and Page Up move to the same day of the next and previous month; with Shift, of the next and previous year; Enter and Space choose the focused day. Pattern: [Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/).
+
+Example:
+
+```html
+<ui-calendar aria-label="Departure" value="2026-11-18"></ui-calendar>
+```
+
+Limited to a range, weeks starting on Sunday:
+
+```html
+<ui-calendar aria-label="Departure" value="2026-11-18" min="2026-11-10" max="2026-12-20" week-start="0"></ui-calendar>
+```
+
+In another language:
+
+```html
+<div lang="de"><ui-calendar aria-label="Departure" value="2026-11-18"></ui-calendar></div>
+```
+
+### ui-otp
+
+form-control, control; experimental. A one-time code: a row of slots, one per character, over one real text box. The value is the code typed.
+
+Use: A short code the person copies from a message: a verification code, a PIN. It has no SMS autofill (a loss D22 accepts).
+
+Load: `kit/components/text/text.css`, `kit/components/otp/otp.css`, then `kit/components/otp/otp.define.js`.
+
+Attributes:
+- `name` string, id. The key the code is submitted under.
+- `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
+- `required` boolean, state. An empty code is valueMissing; a partial one is tooShort.
+- `value` string, config. The value attribute: the code until value is written, and what a form reset returns to.
+- `readonly` boolean, state. Not editable, still focusable and submitted.
+- `placeholder` string, content. Shown, muted, in the empty slots: its character at the slot's place, or one character in every empty slot.
+- `maxlength` number, config, default `6`. Not settable: it reads `length`, 6 by default. Typing and paste stop there.
+- `minlength` number, config, default `0`. The base's; `length` is the length that counts, so leave it.
+- `length` number, config, default `6`. How many slots, and how many characters. A whole number from 1; anything else reads as 6.
+
+Inside:
+- `data-part="cells"`, by element: The slots, drawn behind the text: an aria-hidden span of `length` cells, each showing its character. Created first.
+- `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute, over the slots with its text transparent. Created last.
+- On everything inside: Makes `length` cells, writes each one's character, the placeholder's, and data-filled and data-active (the caret's slot, while the text has focus); marks :state(complete) when the code is full.
+
+Events: `beforechange` Before each new value, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the code stays. Never for a property write or a form reset. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` On each user edit, `setValue()` or `clear()`. `change` The user commits (blur, or Enter) after editing, as in ui-input.
+
+States: `disabled` Takes no input and is dimmed. (the disabled attribute, or a disabled fieldset above); `invalid` The code is missing, too short or too long, or a script set a custom message. (set by the element from its value, or by a script's setCustomValidity()); `user-invalid` Invalid and the person has been told: every slot's border takes the bad colour. (set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()); `empty` The value is empty. (set by the element from its value); `complete` The value has `length` characters. (typing as many characters as there are slots).
+
+Accessibility: role textbox (on the text part; the slots are aria-hidden). A ui-field around it, a label element for its id, or aria-label on the element. Keys: Typing fills the slots from the first, and stops at the last; Left and Right move the caret between the slots; Enter commits the code: change fires, and the form submits.
+Rule `needs-name`: A code field needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element.
+
+Example:
+
+```html
+<ui-otp name="code" aria-label="Verification code" length="6" inputmode="numeric" required></ui-otp>
+```
+
+Four slots, with a placeholder, named by a ui-field:
+
+```html
+<ui-field label="PIN"><ui-otp name="pin" length="4" placeholder="0" inputmode="numeric"></ui-otp></ui-field>
+```
+
+### ui-date-picker
+
+form-control, control; experimental. A text box that takes a date typed as yyyy-mm-dd, and a ui-calendar that opens under it to choose one. The value is the text.
+
+Use: One calendar date, typed or chosen from a month: a departure, a due date, a birthday. The page registers ui-calendar too.
+
+Load: `kit/components/text/text.css`, `kit/components/date-picker/date-picker.css`, then `kit/components/date-picker/date-picker.define.js`.
+
+Attributes:
+- `name` string, id. The key the text is submitted under.
+- `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
+- `required` boolean, state. Empty text is valueMissing.
+- `value` string, config. The value attribute: the text until value is written, and what a form reset returns to.
+- `readonly` boolean, state. Not editable: the calendar still opens and its keys move, and choosing a day only closes it. Still focusable and submitted.
+- `placeholder` string, content. Shown, muted, while the text is empty: write yyyy-mm-dd.
+- `maxlength` number, config, default `Infinity`. Typing and paste stop at it.
+- `minlength` number, config, default `0`. Too short only after the user has edited the text.
+- `min` string, config. The first date that may be chosen or typed, an ISO date; empty for none. Passed to the calendar.
+- `max` string, config. The last date that may be chosen or typed, an ISO date; empty for none. Passed to the calendar.
+- `week-start` number, config, default `1`. The weekday of the calendar's first column, 0 Sunday to 6 Saturday; anything else reads as 1, Monday.
+
+Inside:
+- `data-part="calendar"`, by element: The ui-calendar in a manual popover under the box, role dialog named "Choose date". Created at the end; an author's own ui-calendar marked data-part="calendar" is used instead. The element writes its value, min, max, week-start and disabled as attributes.
+- `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role combobox with aria-haspopup="dialog", aria-expanded and aria-controls, the name and every aria attribute. Created at the end.
+- On everything inside: Writes its value, min, max, week-start and disabled from the text and the props, so it shows the date typed; refuses its own change and proposes the same date as this element's text.
+
+Events: `beforechange` Before each new text, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition), `item-press` (a click, Enter or Space on a day) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the text stays; a refused choice leaves the calendar closed. Never for a property write, a form reset or the calendar opening or closing. The calendar's own beforechange is stopped at the calendar, and its input and change never fire. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` On each user edit, a choice, `setValue()` or `clear()`. `change` A choice of a day changed the text; or the user commits (blur, Enter in the text) after editing, as in ui-input.
+
+States: `disabled` Takes no input, never opens and is dimmed. (the disabled attribute, or a disabled fieldset above); `invalid` The text is empty and required, or is no date (badInput), or is outside min and max, or a script set a custom message. (set by the element from its value, or by a script's setCustomValidity()); `user-invalid` Invalid and the person has been told: its border takes the bad colour. (set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()); `empty` The text is empty: the placeholder shows. (set by the element from its value); `open` The calendar is showing under the box. (Down or Alt+Down, a press in the box, or the open property; closed by a choice, Escape, Alt+Up, a press outside, focus leaving, or open = false).
+
+Accessibility: role combobox (on the text part, with aria-haspopup="dialog", aria-expanded and aria-controls); the calendar is a dialog named "Choose date" holding a grid. A ui-field around it, a label element for its id, or aria-label on the element. Keys: Down and Alt+Down open the calendar and move focus to the day it shows; Alt+Up closes the calendar and returns focus to the text; Escape closes the calendar and returns focus to the text; Enter or Space on a day chooses it: its date becomes the text, the calendar closes and focus returns to the text; Typing a date as yyyy-mm-dd shows it in the calendar. Pattern: [Date Picker Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/).
+Rule `needs-name`: A date picker needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element.
+
+Example:
+
+```html
+<ui-date-picker name="departure" aria-label="Departure" placeholder="yyyy-mm-dd" min="2026-01-01" required></ui-date-picker>
+```
+
+Named by a ui-field, weeks starting on Sunday:
+
+```html
+<ui-field label="Due date"><ui-date-picker name="due" placeholder="yyyy-mm-dd" week-start="0"></ui-date-picker></ui-field>
 ```
 
 ### ui-tree
