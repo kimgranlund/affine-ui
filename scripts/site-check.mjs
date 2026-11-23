@@ -116,7 +116,7 @@ function pageProblems(r, w, out, routePaths) {
     if (!got) say('no Notes part');
     else if (JSON.stringify(got) !== JSON.stringify(w.notes.map(squash))) say(`notes ${JSON.stringify(got).slice(0, 120)}, expected ${JSON.stringify(w.notes.map(squash)).slice(0, 120)}`);
   } else if (notes) say('a Notes part no manifest calls for');
-  const figures = [...r.html.matchAll(/<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<\/div><\/figure>/g)].map((m) => ({ size: Number(m[1]), markup: m[2].replace(SUFFIX, '') }));
+  const figures = [...r.html.matchAll(/<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ size: Number(m[1]), markup: m[2].replace(SUFFIX, '') }));
   if (figures.length !== w.specimens.length) say(`${figures.length} specimens, expected ${w.specimens.length}`);
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && (g.size !== s.size || g.markup !== s.markup)) say(`specimen ${i + 1} shows ${g.markup.slice(0, 70)} at ${g.size}px, expected ${s.markup.slice(0, 70)} at ${s.size}px`); });
   if (w.grid) {
@@ -216,7 +216,7 @@ export async function siteStatic({ check }) {
     ['an invalid example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)/, '$1<ui-button variant="huge">x</ui-button>')), data, 'specimens', 'enum-value'],
     ['the head summary replaced by the use text', swapIn('/components/button', (h) => h.replace(/(<p data-part="summary">)[^<]*/, '$1Use it for an action.')), data, 'parts', '/components/button: head summary'],
     ['the Use part dropped', swapIn('/components/button', (h) => h.replace(cut('use'), '')), data, 'parts', '/components/button: no Use part'],
-    ['a specimen showing another example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)[\s\S]*?(<\/div><\/figure>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/components/button: specimen 1 shows'],
+    ['a specimen showing another example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)[\s\S]*?(<!--\/specimen--><\/div><\/figure>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/components/button: specimen 1 shows'],
     ['an index link to #/nowhere', built.replace('href="#/components/button"', 'href="#/nowhere/button"'), data, 'parts', 'a link to #/nowhere/button'],
     ['the kicker without its kinds', swapIn('/components/button', (h) => h.replace(/(<header data-part="head"><p[^>]*>)[^<]*/, '$1Component')), data, 'parts', '/components/button: kicker'],
     ['a recipe without its notes', notesRecipe ? swapIn(`/recipes/${notesRecipe}`, (h) => h.replace(cut('notes'), '')) : built, data, 'parts', `/recipes/${notesRecipe}: no Notes part`],
