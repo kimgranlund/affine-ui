@@ -16,6 +16,7 @@ export const FILES = [
   'recipe-alert', 'recipe-breadcrumb', 'recipe-pagination', 'recipe-item', 'recipe-empty', 'recipe-form', 'recipe-skeleton', 'recipe-drawer',
   'tree', 'tree-item',
   'popover',
+  'tooltip', 'hover-card', 'recipe-toast',
   'disclosure',
   'menu', 'menu-item', 'context-menu', 'menubar',
   'recipe-preview', 'block-index',

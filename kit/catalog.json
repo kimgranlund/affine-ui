@@ -2663,6 +2663,226 @@
       "joinable": false
     },
     {
+      "tag": "ui-tooltip",
+      "kinds": [
+        "surface"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A tooltip: a short text that describes its trigger, shown beside it in the top layer while the pointer is over it or it has focus.",
+      "use": "A short description of a control whose own name is not enough: the keyboard shortcut of a button, what an icon button does in a few words. Never the only name of a control (give it aria-label), and never anything a person must press.",
+      "load": {
+        "css": [
+          "kit/components/tooltip/tooltip.css"
+        ],
+        "define": "kit/components/tooltip/tooltip.define.js"
+      },
+      "props": [
+        {
+          "name": "for",
+          "type": "string",
+          "default": "",
+          "role": "id",
+          "required": true,
+          "note": "The id of its trigger, in the same document. The tooltip is anchored to it and describes it."
+        },
+        {
+          "name": "open",
+          "attribute": false,
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange."
+        },
+        {
+          "name": "side",
+          "type": "enum",
+          "values": [
+            "below",
+            "above",
+            "start",
+            "end"
+          ],
+          "valueNotes": {
+            "below": "Under the trigger, its start edge at the trigger's: the usual place.",
+            "above": "Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.",
+            "start": "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
+            "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left."
+          },
+          "default": "below",
+          "role": "config",
+          "note": "Where it opens beside the trigger; it flips to the other side when it does not fit."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Its text: a few words, phrasing only. Nothing a person can press or focus: it takes no focus, so a link or a button inside could never be reached.",
+          "accepts": [
+            "text"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "Shows its text in the top layer, beside the trigger, while the pointer is over the trigger or the tooltip or the trigger has focus; appends its id to the trigger's aria-describedby"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforetoggle",
+          "when": "The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false."
+        },
+        {
+          "name": "toggle",
+          "when": "The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same."
+        }
+      ],
+      "states": [
+        {
+          "name": "open",
+          "means": "It is showing beside its trigger.",
+          "reach": "the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both, focus leaving the trigger, Escape, the open property or close()"
+        }
+      ],
+      "a11y": {
+        "role": "tooltip (on the element); the trigger's aria-describedby gets its id, after any ids the author wrote",
+        "name": "None needed: it describes its trigger, whose own name stays.",
+        "keys": [
+          "Tab onto the trigger opens it; focus stays on the trigger",
+          "Escape closes it; focus stays on the trigger"
+        ],
+        "pattern": {
+          "name": "Tooltip",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/"
+        },
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-button id=\"tip-save\">Save</ui-button><ui-tooltip for=\"tip-save\">Saves the draft</ui-tooltip>"
+        },
+        {
+          "title": "Above its trigger",
+          "markup": "<ui-button id=\"tip-undo\">Undo</ui-button><ui-tooltip for=\"tip-undo\" side=\"above\">Undo the last change</ui-tooltip>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-hover-card",
+      "kinds": [
+        "surface"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A hover card: more about its trigger (a person, a link, a row), shown beside it in the top layer while the pointer is over the trigger or the card, or the trigger has focus.",
+      "use": "A preview a person gets by pointing: who a name is, where a link goes, the details of a row. Never the only way to reach what it holds: put that on the page the trigger leads to, since a touch screen has no hover.",
+      "load": {
+        "css": [
+          "kit/components/hover-card/hover-card.css"
+        ],
+        "define": "kit/components/hover-card/hover-card.define.js"
+      },
+      "props": [
+        {
+          "name": "for",
+          "type": "string",
+          "default": "",
+          "role": "id",
+          "required": true,
+          "note": "The id of its trigger, in the same document. The card is anchored to it, and the trigger's aria-details names it."
+        },
+        {
+          "name": "open",
+          "attribute": false,
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange."
+        },
+        {
+          "name": "side",
+          "type": "enum",
+          "values": [
+            "below",
+            "above",
+            "start",
+            "end"
+          ],
+          "valueNotes": {
+            "below": "Under the trigger, its start edge at the trigger's: the usual place, for a name or a link in running text.",
+            "above": "Over the trigger: for a trigger near the bottom of the page.",
+            "start": "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
+            "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar or a list. Not mirrored in right to left."
+          },
+          "default": "below",
+          "role": "config",
+          "note": "Where it opens beside the trigger; it flips to the other side when it does not fit."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Its content: text, a heading, an image, links and buttons. Nothing inside takes focus when it opens; Tab from the trigger reaches it when the card follows the trigger in the document."
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "Shows what is inside in the top layer, beside the trigger, while the pointer is over the trigger or the card or focus is on the trigger or in the card; names itself in the trigger's aria-details"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforetoggle",
+          "when": "The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false."
+        },
+        {
+          "name": "toggle",
+          "when": "The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same."
+        }
+      ],
+      "states": [
+        {
+          "name": "open",
+          "means": "It is showing beside its trigger.",
+          "reach": "the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both while neither holds focus, Escape, a press outside, focus moving outside, the open property or close()"
+        }
+      ],
+      "a11y": {
+        "role": "none of its own; the trigger's aria-details names it, unless the author wrote one",
+        "name": "None needed: it holds more about its trigger, whose own name stays.",
+        "keys": [
+          "Tab onto the trigger opens it; focus stays on the trigger",
+          "Tab from the trigger moves into it when it follows the trigger",
+          "Escape closes it and focus returns to the trigger",
+          "Tab out of it closes it"
+        ],
+        "pattern": null,
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-button id=\"hc-ada\">Ada Lovelace</ui-button><ui-hover-card for=\"hc-ada\"><strong>Ada Lovelace</strong><p>Analyst, Difference Engine team.</p></ui-hover-card>"
+        },
+        {
+          "title": "Beside a row, to its right",
+          "markup": "<ui-button id=\"hc-row\">Build 412</ui-button><ui-hover-card for=\"hc-row\" side=\"end\"><strong>Build 412</strong><p>Passed in 90 seconds.</p></ui-hover-card>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
       "tag": "ui-menu",
       "kinds": [
         "control"
@@ -4128,6 +4348,31 @@
           "title": "A popover with no trigger",
           "markup": "<ui-popover aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>",
           "fix": "<ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>"
+        }
+      ]
+    },
+    "ui-tooltip": {
+      "accepts": [
+        {
+          "title": "A tooltip that holds a link",
+          "markup": "<ui-button id=\"tip-help\">Help</ui-button><ui-tooltip for=\"tip-help\">See <a href=\"/help\">the guide</a></ui-tooltip>",
+          "fix": "<ui-button id=\"tip-help\">Help</ui-button><ui-tooltip for=\"tip-help\">Opens the guide</ui-tooltip>"
+        }
+      ],
+      "missing-prop": [
+        {
+          "title": "A tooltip with no trigger",
+          "markup": "<ui-tooltip>Saves the draft</ui-tooltip>",
+          "fix": "<ui-button id=\"tip-save\">Save</ui-button><ui-tooltip for=\"tip-save\">Saves the draft</ui-tooltip>"
+        }
+      ]
+    },
+    "ui-hover-card": {
+      "missing-prop": [
+        {
+          "title": "A hover card with no trigger",
+          "markup": "<ui-hover-card><p>Analyst.</p></ui-hover-card>",
+          "fix": "<a id=\"hc-ada\" href=\"#ada\">Ada Lovelace</a><ui-hover-card for=\"hc-ada\"><p>Analyst.</p></ui-hover-card>"
         }
       ]
     },
