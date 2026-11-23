@@ -1,0 +1,13 @@
+/* <ui-context-menu>: a block around its target part and its ui-menu; it draws only the target's focus ring. The menu is ui-menu's, opened at a point.
+   Source of this component's look. Contract: context-menu.manifest.ts. A page links this file after menu.css and menu-item.css; see kit/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  ui-context-menu {
+    --_context-menu-focus-ring: var(--context-menu-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_context-menu-focus-offset: var(--context-menu-focus-offset, 0px);
+  }
+  ui-context-menu { display: block; }
+  ui-context-menu[hidden] { display: none !important; }
+  ui-context-menu > [data-part="target"]:focus-visible { outline: var(--_context-menu-focus-ring); outline-offset: var(--_context-menu-focus-offset); }
+}
