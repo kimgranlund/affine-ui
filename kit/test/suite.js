@@ -14,7 +14,7 @@ export const FILES = [
   'conformance',
   'listbox',
   'recipe-alert', 'recipe-breadcrumb', 'recipe-pagination', 'recipe-item', 'recipe-empty', 'recipe-form', 'recipe-skeleton', 'recipe-drawer',
-  'tree', 'tree-item',
+  'tree', 'tree-item', 'grid', 'treegrid',
   'popover',
   'disclosure',
   'menu', 'menu-item',

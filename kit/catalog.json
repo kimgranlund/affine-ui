@@ -3481,6 +3481,178 @@
         }
       ],
       "joinable": false
+    },
+    {
+      "tag": "ui-grid",
+      "kinds": [
+        "control"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "The APG data grid on the author's own table: one tab stop, and the arrow keys move between its cells. It adds no look but the focused cell's ring.",
+      "use": "A table a person moves around cell by cell from the keyboard, or whose cells hold controls: a results sheet, a list of builds with actions.",
+      "load": {
+        "css": [
+          "kit/components/grid/grid.css"
+        ],
+        "define": "kit/components/grid/grid.define.js"
+      },
+      "props": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "One native <table>, drawn by a table recipe (table.table, table.index) or the page. Its cells may hold links and kit controls, each reached by Enter.",
+          "accepts": [
+            "table",
+            "a",
+            "action",
+            "control",
+            "form-control"
+          ],
+          "count": "one"
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "Writes role grid on the table, row on each row, and gridcell, columnheader or rowheader on each cell, where the author wrote no role; copies its own aria-label and aria-labelledby onto a table that has no name; gives every drawn cell a tabindex, one of them 0, and no undrawn cell a 0; and gives every control inside a cell tabindex -1, unless the author wrote its tabindex"
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": "grid (on the table; rows and cells take row, gridcell, columnheader and rowheader)",
+        "name": "aria-label or aria-labelledby on the element, copied onto the table when it has none of its own.",
+        "keys": [
+          "Right and Left move to the next and previous cell in the row",
+          "Down and Up move to the cell in the same column of the next and previous row",
+          "Home and End move to the first and last cell of the row",
+          "Ctrl+Home and Ctrl+End move to the first cell of the first row and the last cell of the last row",
+          "Page Down and Page Up move ten rows down and up",
+          "Enter moves into the control a cell holds; Escape moves back to the cell"
+        ],
+        "pattern": {
+          "name": "Grid",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A grid has no name of its own: give it aria-label or aria-labelledby."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-grid aria-label=\"Builds\"><table class=\"table\"><thead><tr><th>Build</th><th>Branch</th><th data-figure>Time</th></tr></thead><tbody><tr><td>412</td><td>loop/412</td><td data-figure>52s</td></tr><tr><td>411</td><td>loop/411</td><td data-figure>51s</td></tr><tr><td>410</td><td>loop/410</td><td data-figure>50s</td></tr></tbody></table></ui-grid>"
+        },
+        {
+          "title": "Cells that hold links, on the index recipe",
+          "markup": "<ui-grid aria-label=\"Builds\"><table class=\"index\"><thead><tr><th>Build</th><th>Branch</th><th data-figure>Time</th></tr></thead><tbody><tr><td>412</td><td><a href=\"#b412\">main</a></td><td data-figure>62s</td></tr><tr><td>411</td><td><a href=\"#b411\">loop/grid</a></td><td data-figure>58s</td></tr><tr><td>410</td><td><a href=\"#b410\">loop/tree</a></td><td data-figure>70s</td></tr></tbody></table></ui-grid>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-treegrid",
+      "kinds": [
+        "control"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "The APG treegrid on the author's own table: ui-grid's cells and keys, with body rows in levels that open and close.",
+      "use": "A table whose rows nest and open level by level, with columns beside the hierarchy: files with sizes, a budget by category.",
+      "load": {
+        "css": [
+          "kit/components/treegrid/treegrid.css"
+        ],
+        "define": "kit/components/treegrid/treegrid.define.js"
+      },
+      "props": [
+        {
+          "name": "expanded",
+          "type": "string",
+          "default": "",
+          "role": "state",
+          "note": "The keys of the open parent rows, space-separated: a row's key is its data-value, else its first cell's text, with each run of white space as one -. A parent whose key is empty never opens; two parents with one key open together."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "One native <table>, drawn by a table recipe or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.",
+          "accepts": [
+            "table",
+            "a",
+            "action",
+            "control",
+            "form-control"
+          ],
+          "count": "one"
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before `expanded` changes from a gesture or an action, with reason `press` (Right, Left, a click on a caret) or `imperative` (expand, collapse, toggle). Cancel it to refuse: the row stays as it was.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "When a row opens or closes, from a person, an action or an agent."
+        },
+        {
+          "name": "change",
+          "when": "As input."
+        }
+      ],
+      "states": [],
+      "a11y": {
+        "role": "treegrid (on the table; rows and cells take row, gridcell, columnheader and rowheader)",
+        "name": "aria-label or aria-labelledby on the element, copied onto the table when it has none of its own.",
+        "keys": [
+          "Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell",
+          "Left on an open parent's first cell closes it; on any other row's first cell it moves to its parent row",
+          "Down and Up move to the cell in the same column of the next and previous shown row",
+          "Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid",
+          "Enter moves into the control a cell holds; Escape moves back to the cell"
+        ],
+        "pattern": {
+          "name": "Treegrid",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A treegrid has no name of its own: give it aria-label or aria-labelledby."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-treegrid aria-label=\"Files\"><table class=\"index\"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody><tr data-value=\"kit\"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level=\"2\" data-value=\"core\"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level=\"3\"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level=\"3\"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level=\"2\"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr></tbody></table></ui-treegrid>"
+        },
+        {
+          "title": "Two levels open, on the table recipe",
+          "markup": "<ui-treegrid aria-label=\"Files\" expanded=\"kit core\"><table class=\"table\"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody><tr data-value=\"kit\"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level=\"2\" data-value=\"core\"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level=\"3\"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level=\"3\"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level=\"2\"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr></tbody></table></ui-treegrid>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
     }
   ],
   "corrections": {
@@ -3760,6 +3932,24 @@
           "title": "A tree item outside a tree",
           "markup": "<ui-tree-item value=\"a\">A</ui-tree-item>",
           "fix": "<ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>"
+        }
+      ]
+    },
+    "ui-grid": {
+      "needs-name": [
+        {
+          "title": "A grid with no name",
+          "markup": "<ui-grid><table class=\"table\"><tbody><tr><td>412</td></tr></tbody></table></ui-grid>",
+          "fix": "<ui-grid aria-label=\"Builds\"><table class=\"table\"><tbody><tr><td>412</td></tr></tbody></table></ui-grid>"
+        }
+      ]
+    },
+    "ui-treegrid": {
+      "needs-name": [
+        {
+          "title": "A treegrid with no name",
+          "markup": "<ui-treegrid><table class=\"index\"><tbody><tr><td>kit</td></tr></tbody></table></ui-treegrid>",
+          "fix": "<ui-treegrid aria-label=\"Files\"><table class=\"index\"><tbody><tr><td>kit</td></tr></tbody></table></ui-treegrid>"
         }
       ]
     }

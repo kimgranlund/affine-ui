@@ -36,6 +36,8 @@ const STATES = {
   switch: ['focus-visible'],
   'radio-group': ['focus-visible'],
   tree: ['focus-visible'],
+  grid: ['focus-visible'],
+  treegrid: ['focus-visible'],
   disclosure: ['focus-visible'],
   listbox: ['focus-visible', 'user-invalid'],
 };
