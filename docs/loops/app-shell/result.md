@@ -11,3 +11,11 @@
 **For `demo/CLAUDE.md`:** the tree gains `shell.html   the App Shell page: shell-app with its sidebar and a main, loaded by check as a page (not built into demo/dist, not published)` and `shell.js   its define imports`. Author: "`shell.html` links the sidebar's CSS before `app.css` and imports only `kit/shells/app/app.define.js`, never the private folder."
 
 **Waits for the user's lengths:** sidebar width token and value; collapsed rail; the breakpoint where the sidebar becomes a drawer; a header region and height; a content measure. Nothing built or picked for them.
+
+## Fix after the review
+
+- The sidebar is `align-self: stretch`: as tall as the shell (capped at the viewport, body scrolling inside), its ground and line run the full height.
+- The body bleeds out one sidebar padding on each side (negative margin) and pads itself by the same, so a control at its edge keeps its whole focus ring inside the scroll box; the content stays one padding from the edge and from the next part. The tests measure the body's content box for that reason.
+- New proofs, each red with its rule removed in three engines: the fill (taller main), the cap and scroll and foot in view (body taller than the frame), and a control 4px inside the scroll box at F 10, 14, 22.
+- Sentences made true: "without it main spans the shell's width"; `demo/shell.html` no longer prints a version.
+- Still open, not fixed: main is on fractional pixels (73.86 / 121.67 / 215.84 wide at F 10 / 14 / 22) with a content-wide sidebar; at 380px and F 22 the page scrolls sideways. Both wait for the shell's lengths.

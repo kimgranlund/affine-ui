@@ -12,7 +12,7 @@ export default defineShell({
   summary: "The frame of an application page: an optional sidebar, then the author's main, touching.",
   props: [],
   children: [
-    { part: "sidebar", by: "author", what: "A shell-app-sidebar, first child. Optional: without it main fills the shell." },
+    { part: "sidebar", by: "author", what: "A shell-app-sidebar, first child. Optional: without it main spans the shell's width." },
     { part: "main", by: "author", what: "The author's main element: padded one page margin, its children one page margin apart. Required." },
   ],
   events: [
