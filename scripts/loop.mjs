@@ -74,10 +74,10 @@ if (cmd === 'start') {
 } else if (cmd === 'reported') {
   if (!existsSync(marker)) die(`no review of ${slug} is out`);
   git(['worktree', 'remove', '--force', reviewAt]); rmSync(marker);
-  console.log(`review of ${slug} back after ${Math.round((Date.now() - Date.parse(readFileSync(join(main, 'docs/loops', slug, 'log.md'), 'utf8').match(/\| (\S+) \| start/)?.[1] ?? now())) / 60000)} min from the lane's start`);
+  console.log(`review of ${slug} back at ${now()}; its worktree is removed`);
 } else if (cmd === 'finish') {
   if (!existsSync(lane)) die(`no lane ${slug}`);
-  if (git(['status', '--porcelain'], lane).stdout.split('\n').some((l) => l && !l.endsWith('node_modules'))) die('the lane has uncommitted changes: gate it first');
+  if (git(['status', '--porcelain'], lane).stdout.split('\n').some((l) => l && !l.endsWith('node_modules') && !l.endsWith(`docs/loops/${slug}/log.md`))) die('the lane has uncommitted changes: gate it first'); // its own log is committed below
   ensureNext();
   if (git(['status', '--porcelain'], next).stdout.split('\n').some((l) => l && !l.endsWith('node_modules'))) die('loop/next has uncommitted changes');
   log(lane, ['finish', 'merged into loop/next']);
