@@ -46,6 +46,92 @@ export const choices: Choice[] = [
       { when: 'Yes, in every other case', use: 'ui-field' },
     ],
   },
+  {
+    id: 'menu-or-select',
+    question: 'A button opens a list. What does picking from it do?',
+    options: [
+      { when: 'It runs an action or changes a setting, and no value of a form is kept', use: 'ui-menu' },
+      { when: 'It sets one value of a form, and the box then shows the chosen option', use: 'ui-select' },
+    ],
+  },
+  {
+    id: 'type-or-pick',
+    question: 'The person chooses a value from a list under a box. May they type it?',
+    options: [
+      { when: 'Yes: they may type a value of their own, or the list is too long to scan and is filtered as they type', use: 'ui-combobox' },
+      { when: 'No: they pick one of the listed options and only those', use: 'ui-select' },
+    ],
+  },
+  {
+    id: 'list-in-view',
+    question: 'The person picks from a list. Should the list stay in view?',
+    options: [
+      { when: 'Yes: it stays on the page, at most eight rows tall before it scrolls, and one or many may be picked', use: 'ui-listbox' },
+      { when: 'No: the box shows only the chosen option and the list opens under it', use: 'ui-select' },
+    ],
+  },
+  {
+    id: 'few-in-view',
+    question: 'The person picks among a few options, all in view. What does the pick do?',
+    options: [
+      { when: 'It is one answer, held as a value of the form', use: 'ui-radio-group' },
+      { when: 'It acts at once on something on the page, one or many pressed: text alignment, a view mode, formatting', use: 'ui-toggle-group' },
+      { when: 'It shows the panel of content that belongs to that option, one panel at a time', use: 'ui-tabs' },
+    ],
+  },
+  {
+    id: 'sections',
+    question: 'Content is split into sections the person opens or switches between. How many, and how are they read?',
+    options: [
+      { when: 'One section they may open or skip: details under a summary line, an optional part of a form', use: 'ui-disclosure' },
+      { when: 'Several sections of one page, opened one at a time: questions and answers, settings grouped by topic', use: 'ui-accordion' },
+      { when: 'Several views of one subject, one shown at a time, that they switch between often', use: 'ui-tabs' },
+    ],
+  },
+  {
+    id: 'one-at-a-time',
+    question: 'Content is shown one piece at a time. What are the pieces?',
+    options: [
+      { when: 'A few slides of one subject (photos, steps, cards) the person moves along, and not content they must all see', use: 'ui-carousel' },
+      { when: 'Views of one subject, each named by its tab, that they switch between often', use: 'ui-tabs' },
+    ],
+  },
+  {
+    id: 'over-the-page',
+    question: 'Something opens over the page. What does the person do with it?',
+    options: [
+      { when: 'Reads a short description of a control whose own name is not enough, and presses nothing in it', use: 'ui-tooltip' },
+      { when: 'Gets a preview by pointing at a name, a link or a row, of what is also reachable on the page it leads to', use: 'ui-hover-card' },
+      { when: 'Works in place with content and controls opened from a button, without leaving the page', use: 'ui-popover' },
+      { when: 'Answers or finishes a task, with the rest of the page shut until they close it', use: 'a native <dialog class="dialog">' },
+    ],
+  },
+  {
+    id: 'icon-words',
+    question: 'A button shows only an icon. Are the words it needs its name or a description?',
+    options: [
+      { when: 'Its name: what the button is, which every icon button needs', use: 'ui-button aria-label="…"' },
+      { when: 'A description beside the name it already has: its keyboard shortcut, what it does in a few words', use: 'ui-tooltip' },
+    ],
+  },
+  {
+    id: 'rows',
+    question: 'Data sits in rows or in levels. How does the person work with it?',
+    options: [
+      { when: 'They read it in rows and columns, and no cell holds a control', use: 'a native <table class="table">' },
+      { when: 'They move cell by cell from the keyboard, or its cells hold controls', use: 'ui-grid' },
+      { when: 'Its rows nest and open level by level, with columns beside the hierarchy', use: 'ui-treegrid' },
+      { when: 'A hierarchy with no columns, opened level by level, from which they pick one item', use: 'ui-tree' },
+    ],
+  },
+  {
+    id: 'date',
+    question: 'The person gives a calendar date. Where is the month shown?',
+    options: [
+      { when: 'In a popup under a box they may also type the date in, as one value of a form', use: 'ui-date-picker' },
+      { when: 'On the page itself, always in view; it holds no value of a form, so the page reads it', use: 'ui-calendar' },
+    ],
+  },
 ];
 
 export default choices;
