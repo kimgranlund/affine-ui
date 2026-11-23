@@ -360,13 +360,15 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       const unmarked = n.children.filter((x) => !blank(x) && !(x.type === 'element' && has(x, 'data-part')));
       if (reached(n).some((x) => kindsOf(x).includes('icon')) && !unmarked.map(textOf).join('').trim() && !named(n)) mark('icon-only-needs-name', n, `${n.tag} holds an icon and no text: give it aria-label`);
     },
+    // A label element, and a field, name only a form-associated element (kind form-control); any other tag (a toggle group, tabs, a progress bar) is named by aria-label or aria-labelledby alone.
     'needs-name': (n) => {
-      if (named(n) || (attr(n, 'id') && labelled.has(attr(n, 'id')))) return;
+      const labelable = kindsOf(n).includes('form-control');
+      if (named(n) || (labelable && attr(n, 'id') && labelled.has(attr(n, 'id')))) return;
       for (const a of ancestors(n)) {
-        if (a.tag === 'label') return;
+        if (labelable && a.tag === 'label') return;
         if (kindsOf(a).includes('field') && controlsIn(a)[0] === n) return;
       }
-      if (!fragment) mark('needs-name', n, `${n.tag} has no name: put it in a ui-field with a label, or give it aria-label or aria-labelledby (a placeholder or a title is not a name)`);
+      if (!fragment) mark('needs-name', n, `${n.tag} has no name: ${labelable ? 'put it in a ui-field with a label, or give it' : 'a ui-field or a label element does not name it; give it'} aria-label or aria-labelledby (a placeholder or a title is not a name)`);
     },
     // An option (kind option: ui-option, ui-radio) is named by its text alone; any other tag with this rule (a checkbox, a switch) also by aria-label on the element, as their manifests say.
     'needs-text': (n) => { if (!textOf(n).trim() && (kindsOf(n).includes('option') || !attr(n, 'aria-label')?.trim())) mark('needs-text', n, `${n.tag} has no text: write its text inside it${kindsOf(n).includes('option') ? '' : ', or give it aria-label'}`); },

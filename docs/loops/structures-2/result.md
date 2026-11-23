@@ -11,7 +11,7 @@ Status: record of the F5 siblings lane (docs/loops/parity/plan.md, "F5 structure
 - The name is written on `<ui-grid>` (where the validator's `needs-name` and the agent bridge read it) and mirrored to the table (where the role and the gate read it). The roles are written explicitly (see the gate below).
 - Header cells are navigable; colspan/rowspan are not modelled; no value, selection, sort or `disabled` on either.
 - An author's own `tabindex` on something inside a cell is kept (it is then a second tab stop: the author's choice).
-- Treegrid: cell focus only, no row focus; `expanded` as keys of rows (not a prop on `<tr>`, which cannot be a custom element); `data-folded` rather than the author's `hidden`; levels 2–8 indent by one step each through attribute selectors (CSS reads no number from `aria-level`; no channel exists), deeper rows sit at level 8; a script's `click()` toggles nothing; when a parent closes through the change path while focus is under it, focus goes to its first cell.
+- Treegrid: cell focus only, no row focus; `expanded` as keys of rows (not a prop on `<tr>`, which cannot be a custom element); `data-folded` rather than the author's `hidden`; levels 2–8 indent by one step each, deeper rows sit at level 8 (since `structures-2-fix` the element writes `data-level`, at most 8, and the CSS indents by it; this lane read `aria-level` in attribute selectors); a script's `click()` toggles nothing; when a parent closes through the change path while focus is under it, focus goes to its first cell.
 - `reveal` rounds each step away from zero: WebKit scrolls in whole pixels, and a cell 0.56px out failed. A second reveal in a microtask, added on a guess, stayed green as a mutant and was removed.
 
 ## What the core or the gate got wrong
