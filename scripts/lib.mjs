@@ -84,6 +84,8 @@ export const cssFiles = (c) => [...(c.base === 'UIToggleElement' ? ['toggle/togg
 // ---- the layers above components (kit/recipes, kit/blocks, kit/shells): their registries, and one list of every element of every layer ----
 /** A registry's list; [] when the file does not exist (a layer not made yet). */
 const registry = async (path) => ((await readFile(at(path)).then(() => true, () => false)) ? (await import(at(path))).default ?? [] : []);
+/** Whether a registry file that exists lacks a default export (a list exported only by name reads as empty, and check says why). */
+export const registryLacksDefault = async (path) => (await readFile(at(path)).then(() => true, () => false)) && !('default' in (await import(at(path))));
 export const recipes = () => registry('kit/recipes/registry.ts');
 export const blocks = () => registry('kit/blocks/registry.ts');
 export const shells = () => registry('kit/shells/registry.ts');
@@ -97,7 +99,7 @@ export async function privateComponents() {
       const dir = `kit/${layer}/${e.name}/components`;
       if (!(await readdir(at(dir)).catch(() => null))) continue;
       const list = (await readdir(at(dir))).includes('registry.ts') ? await registry(`${dir}/registry.ts`) : null; // null: a components folder with no registry
-      out.push({ layer, owner: e.name, dir, list });
+      out.push({ layer, owner: e.name, dir, list, ...(list !== null && await registryLacksDefault(`${dir}/registry.ts`) ? { noDefault: true } : {}) });
     }
   }
   return out;
