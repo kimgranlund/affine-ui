@@ -5,7 +5,7 @@ build.mjs       writes every generated file (the table below)
 check.mjs       says whether the repo is sound; site-check.mjs holds the site's lines, contrast.mjs the APCA measure
 lib.mjs         how the generated files are made; build and check share it, so they cannot disagree
 validate.mjs    checks markup against kit/catalog.json (npm run validate), for check and by hand
-serve.mjs       a static server for the demo, the tests and the jig; it builds kit/test/kit.iife.js (every define file, in memory, once per server, on the first request) for kit/test/parse.html and sandboxed frames
+serve.mjs       a static server for the demo, the tests and the jig, whose root `/` is the site generated from the source at each request; it builds kit/test/kit.iife.js (every define file, in memory, once per server, on the first request) for kit/test/parse.html and sandboxed frames
 loop.mjs        the build-loop's bookkeeping (.claude/CLAUDE.md); its header lists the commands
 ```
 
