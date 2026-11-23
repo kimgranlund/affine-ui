@@ -34,8 +34,8 @@ export default defineComponent({
   ],
   states: [
     { name: "disabled", means: "Takes no input, ends a drag in progress and is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },
-    { name: "invalid", means: "A script set a custom message: a slider always has a value, so required alone never makes it invalid.", reach: "set by the element itself, not by the page" },
-    { name: "user-invalid", means: "The slider is invalid and the person has been told: after a change or a failed submit.", reach: "set by the element itself, not by the page" },
+    { name: "invalid", means: "A script set a custom message: a slider always has a value, so required alone never makes it invalid.", reach: "only by a script's setCustomValidity()" },
+    { name: "user-invalid", means: "The slider is invalid and the person has been told: after a change, a failed submit or a script's checkValidity().", reach: "set by the element itself, not by the page" },
   ],
   provides: [],
   consumes: [],

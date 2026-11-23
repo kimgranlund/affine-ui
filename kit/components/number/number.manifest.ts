@@ -12,7 +12,7 @@ export default defineComponent({
   summary: "A value box: a unit, a number the user types, and arrow keys that step it inside min and max.",
   use: "A quantity the person types or steps with the arrow keys, inside min and max.",
   avoid: [
-    { when: "An identifier made of digits: a code, a phone number, a card number", instead: "ui-input", why: "It is a spinbutton: the arrow keys step it and a value that is not a number is refused, which an identifier is not." },
+    { when: "An identifier made of digits: a code, a phone number, a card number", instead: "ui-input", why: "It is a spinbutton: the arrow keys step the value, and text that is not a number makes it invalid, so the form is not submitted; an identifier is text, not a quantity." },
   ],
   status: "stable",
   props: [
@@ -45,8 +45,8 @@ export default defineComponent({
   ],
   states: [
     { name: "disabled", means: "Takes no input and is dimmed; its element children other than the text part are inert.", reach: "the disabled attribute, or a disabled fieldset above" },
-    { name: "invalid", means: "The value breaks a constraint of the control (required, length, type, pattern, range).", reach: "set by the element from its value, not by the page" },
-    { name: "user-invalid", means: "Invalid and the person has been told (after a commit that followed an edit, or a failed submit): its border takes the bad colour.", reach: "set by the element, not by the page" },
+    { name: "invalid", means: "The value is required and empty, too short or too long, not a number, or outside min and max; or a script set a custom message.", reach: "set by the element from its value, or by a script's setCustomValidity()" },
+    { name: "user-invalid", means: "Invalid and the person has been told (after a commit that followed an edit, a failed submit, or a script's checkValidity()): its border takes the bad colour.", reach: "set by the element, not by the page" },
     { name: "empty", means: "The value is empty: the placeholder shows.", reach: "set by the element from its value, not by the page" },
   ],
   provides: [],

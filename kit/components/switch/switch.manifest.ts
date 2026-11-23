@@ -12,7 +12,7 @@ export default defineComponent({
   summary: "A switch. The element is the control; its children are its label.",
   use: "A setting the person turns on or off: public profile, notifications, dark mode.",
   avoid: [
-    { when: "When the form is submitted", instead: "ui-checkbox", why: "A switch has the switch role and is announced as on or off, a setting; a choice that is one value of a form read at submit has the checkbox role." },
+    { when: "It takes effect only when the form is submitted", instead: "ui-checkbox", why: "A switch has the switch role and is announced as on or off, a setting; a choice that is one value of a form read at submit has the checkbox role." },
   ],
   status: "stable",
   props: [
@@ -33,10 +33,10 @@ export default defineComponent({
     { name: "change", when: "When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does." },
   ],
   states: [
-    { name: "checked", means: "The switch is on: the track takes the accent ground, the thumb moves across and the value is submitted.", reach: "the checked attribute, or the person's press" },
+    { name: "checked", means: "The switch is on: the track takes the accent ground, the thumb moves across and the value is submitted.", reach: "the checked attribute or property, the person's press, setChecked() or toggle()" },
     { name: "disabled", means: "Takes no press and is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },
-    { name: "invalid", means: "The switch is required and off, or a script set a custom message.", reach: "set by the element itself, not by the page" },
-    { name: "user-invalid", means: "The switch is invalid and the person has been told: after a change or a failed submit.", reach: "set by the element itself, not by the page" },
+    { name: "invalid", means: "The switch is required and off, or a script set a custom message.", reach: "set by the element from required and checked, or by a script's setCustomValidity()" },
+    { name: "user-invalid", means: "The switch is invalid and the person has been told: after a change, a failed submit or a script's checkValidity().", reach: "set by the element itself, not by the page" },
   ],
   provides: [],
   consumes: [],

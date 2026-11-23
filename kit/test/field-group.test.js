@@ -24,3 +24,16 @@ await test('ui-field-group: a named group whose layout reaches its fields; a fie
   await settled();
   eq([getComputedStyle(title).display, px(group, 'borderTopWidth'), getComputedStyle(a).display], ['none', 0, 'none'], 'a cleared heading and a hidden field take no room');
 });
+
+await test('ui-field-group: a field written layout="auto" lays out exactly as one with no layout attribute', async () => {
+  const f = await form('<ui-field-group layout="inline" id="g1"><ui-field label="A" id="a1"><ui-input name="a"></ui-input></ui-field><ui-field label="B" layout="auto" id="b1"><ui-input name="b"></ui-input></ui-field></ui-field-group><ui-field-group layout="hidden" id="g2"><ui-field label="C" id="a2"><ui-input name="c"></ui-input></ui-field><ui-field label="D" layout="auto" id="b2"><ui-input name="d"></ui-input></ui-field></ui-field-group>');
+  await soon();
+  const look = (id) => {
+    const field = f.querySelector(id), label = field.querySelector('[data-part="label"]'), box = field.querySelector('ui-input');
+    const fs = getComputedStyle(field), ls = getComputedStyle(label);
+    return [fs.display, fs.gridTemplateColumns, ls.position, ls.display, label.getBoundingClientRect().width, label.getBoundingClientRect().height, box.getBoundingClientRect().left - field.getBoundingClientRect().left];
+  };
+  eq(look('#b1'), look('#a1'), 'inline group: auto is as no attribute');
+  eq(look('#b2'), look('#a2'), 'hidden group: auto is as no attribute');
+  eq([look('#a1')[0], look('#a2')[2]], ['grid', 'absolute'], 'and each is the group\'s layout');
+});

@@ -358,7 +358,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
   const rules = {
     'icon-only-needs-name': (n, c) => {
       const unmarked = n.children.filter((x) => !blank(x) && !(x.type === 'element' && has(x, 'data-part')));
-      if (reached(n).some((x) => kit(x)?.kinds.includes('icon')) && !unmarked.map(textOf).join('').trim() && !named(n)) mark('icon-only-needs-name', n, `${n.tag} holds an icon and no text: give it aria-label`);
+      if (reached(n).some((x) => kindsOf(x).includes('icon')) && !unmarked.map(textOf).join('').trim() && !named(n)) mark('icon-only-needs-name', n, `${n.tag} holds an icon and no text: give it aria-label`);
     },
     'needs-name': (n) => {
       if (named(n) || (attr(n, 'id') && labelled.has(attr(n, 'id')))) return;
@@ -408,7 +408,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     for (const a of n.attrs) {
       const p = c.props.find((p) => p.attribute !== false && (p.attribute || kebab(p.name)) === a.name);
       if (!p) {
-        if (!(GLOBAL.has(a.name) || (FORM_GLOBAL.has(a.name) && c.kinds.includes('form-control')) || a.name.startsWith('aria-') || a.name.startsWith('data-'))) err('unknown-attribute', n, a.name.startsWith('on') ? `${a.name}: an event handler attribute; add a listener in script` : `${a.name} is not a prop of ${n.tag} and not a global attribute`);
+        if (!(GLOBAL.has(a.name) || (FORM_GLOBAL.has(a.name) && kindsOf(n).includes('form-control')) || a.name.startsWith('aria-') || a.name.startsWith('data-'))) err('unknown-attribute', n, a.name.startsWith('on') ? `${a.name}: an event handler attribute; add a listener in script` : `${a.name} is not a prop of ${n.tag} and not a global attribute`);
         continue;
       }
       if (p.type === 'enum' && !p.values.includes(a.value)) err('enum-value', n, `${a.name}="${a.value}" is not one of ${p.values.join(', ')}`);

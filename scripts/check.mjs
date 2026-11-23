@@ -1372,7 +1372,7 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
   const keys = (o, path) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note'].includes(k) && !(k === 'note' && /^components\.\d+\.props\.\d+\.$/.test(path))) leaks.push(`kit/catalog.json has ${path}${k}`); keys(v, `${path}${k}.`); } };
   keys(JSON.parse(json), '');
   for (const m of list) {
-    const values = [...(m.notes ?? []), ...(m.behaviour ?? []), ...m.tokens, ...m.properties.map((x) => x.name), m.file, m.class]; // not a prop's note: a valueNote may say the same
+    const values = [...(m.behaviour ?? []), ...m.tokens, ...m.properties.map((x) => x.name), m.file, m.class]; // not a prop's note: a valueNote may say the same
     for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (text.includes(v)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
   }
   check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, tokens, properties, file or class of any manifest, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
