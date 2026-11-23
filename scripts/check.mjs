@@ -1453,6 +1453,20 @@ const PARSER_FORMS = [
     for (const a of wantAdvice) if (!r.advice.some((x) => x.id === a)) faults.push(`${what}: expected advice ${a}, got [${r.advice.map((x) => x.id).join(', ')}]`);
   }
   {
+    // needs-name: a label element and a field name a form control only, so a group that is none (a toggle group) is unnamed by either, and the message does not send it to a field.
+    const group = fx('toggles', ['group'], { children: [part('', 'author', ['action'])], rules: ['needs-name'] });
+    const gcat = fixtureCatalog([...fixtureComponents.map((m) => (m.id === 'field' ? { ...m, children: m.children.map((c) => (c.part === '' ? { ...c, accepts: [...c.accepts, 'group'] } : c)) } : m)), group]);
+    const g = '<ui-button>L</ui-button>';
+    for (const [what, markup, want] of [
+      ['in a field', `<ui-field label="A"><ui-toggles>${g}</ui-toggles></ui-field>`, true], ['by a label for its id', `<label for="t">A</label><ui-toggles id="t">${g}</ui-toggles>`, true],
+      ['inside a label', `<label>A <ui-toggles>${g}</ui-toggles></label>`, true], ['by aria-label', `<ui-toggles aria-label="A">${g}</ui-toggles>`, false],
+      ['a form control inside a label', '<label>A <ui-input></ui-input></label>', false],
+    ]) { const ids = validate(markup, gcat).errors.map((e) => e.id); if (ids.includes('needs-name') !== want) faults.push(`needs-name, a group that is no form control ${what}: expected ${want ? '' : 'no '}needs-name, got [${ids.join(', ')}]`); }
+    const said = (markup) => validate(markup, gcat).errors.find((e) => e.id === 'needs-name')?.message ?? '';
+    if (!said(`<ui-field label="A"><ui-toggles>${g}</ui-toggles></ui-field>`).includes('does not name it')) faults.push(`needs-name tells a group that is no form control to use a field: ${said(`<ui-field label="A"><ui-toggles>${g}</ui-toggles></ui-field>`)}`);
+    if (!said('<ui-input></ui-input>').includes('put it in a ui-field')) faults.push(`needs-name no longer offers a field to a form control: ${said('<ui-input></ui-input>')}`);
+  }
+  {
     // The CLI's report names the fix of the manifest that owns the fault, though it is reported on the child.
     const lines = markupReport(validate('<ui-card heading="x"><div data-part="actions"><ui-input aria-label="E"></ui-input></div></ui-card>', cat), cat);
     if (!lines.some((l) => l.startsWith('  fix: An input among the actions: '))) faults.push(`report: no fix: line for the card's accepts error, got ${lines.join(' | ')}`);
