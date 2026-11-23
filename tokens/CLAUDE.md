@@ -14,7 +14,7 @@ reset.css                  SOURCE: the page base (font, background, colour, body
 fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono from Google Fonts and wires type roles to them
 ```
 
-Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `color`, `motion`. The geometry is explained in `docs/model.md`.
+Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `color`, `motion`. The geometry is explained in `docs/model.md`.
 
 ## Consume
 
