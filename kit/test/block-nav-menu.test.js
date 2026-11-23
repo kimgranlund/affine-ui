@@ -2,7 +2,7 @@
 // Trusted keys and presses through drive(). Each fixture has three disclosures, one of them in a hidden item, so a path that lands on
 // the wrong one shows. A test loads its own CSS: kit/test/index.html links components only.
 import '../blocks/nav-menu/nav-menu.define.js';
-import { stage, eq, test, mount, drive, press, wait, mid } from './harness.js';
+import { stage, eq, test, mount, drive, press, wait, mid, pageSheets, until } from './harness.js';
 import { settled } from '../core/signals.js';
 
 for (const href of ['../components/disclosure/disclosure.css', '../recipes/dialog/dialog.css', '../blocks/nav-menu/nav-menu.css']) {
@@ -11,14 +11,16 @@ for (const href of ['../components/disclosure/disclosure.css', '../recipes/dialo
   await new Promise((resolve) => { link.onload = link.onerror = resolve; });
 }
 
-// Playwright's WebKit does not Tab to a native link or button, so the fixture gives each one tabindex 0: the keys under test are the block's, not the engine's Tab setting.
+// Safari's Tab skips native links and buttons unless its setting is on, and Playwright's WebKit is Safari's default: there Option+Tab reaches them, so `tab` presses that.
+const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Firefox/.test(navigator.userAgent);
+const tab = (shift = false) => press(`${webkit ? 'Alt+' : ''}${shift ? 'Shift+' : ''}Tab`);
 const item = (id, label, links, { open = false, hidden = false, summary = 'button' } = {}) => `<li${hidden ? ' hidden' : ''}><ui-disclosure id="d-${id}"${open ? ' open' : ''}>`
-  + (summary === 'button' ? `<button data-part="summary" type="button" tabindex="0" id="s-${id}">${label}</button>` : `<span data-part="summary" id="s-${id}">${label}</span>`)
-  + `<ul data-part="panel">${links.map((l) => `<li><a href="#${id}-${l}" tabindex="0" id="a-${id}-${l}"${l === 'two' && id === 'prod' ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul></ui-disclosure></li>`;
-const menu = (opts = {}) => `<block-nav-menu id="nm" aria-label="Main"><ul><li><a href="#home" tabindex="0" id="home">Home</a></li>${item('prod', 'Products', ['one', 'two', 'three'], opts.prod)}${item('co', 'Company', ['about', 'jobs'], opts.co)}`
-  + `${item('hid', 'Hidden', ['x'], { hidden: true, ...opts.hid })}<li><a href="#last" tabindex="0" id="last">Last</a></li></ul></block-nav-menu>`;
+  + (summary === 'button' ? `<button data-part="summary" type="button" id="s-${id}">${label}</button>` : `<span data-part="summary" id="s-${id}">${label}</span>`)
+  + `<ul data-part="panel">${links.map((l) => `<li><a href="#${id}-${l}" id="a-${id}-${l}"${l === 'two' && id === 'prod' ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul></ui-disclosure></li>`;
+const menu = (opts = {}) => `<block-nav-menu id="nm" aria-label="Main"><ul><li><a href="#home" id="home">Home</a></li>${item('prod', 'Products', ['one', 'two', 'three'], opts.prod)}${item('co', 'Company', ['about', 'jobs'], opts.co)}`
+  + `${item('hid', 'Hidden', ['x'], { hidden: true, ...opts.hid })}<li><a href="#last" id="last">Last</a></li></ul></block-nav-menu>`;
 const fixture = async (opts = {}) => {
-  const w = await mount(`<div class="scope" style="font-size:14px"><button id="before" type="button" tabindex="0">Before</button>${menu(opts)}<button id="after" type="button" tabindex="0">After</button></div>`);
+  const w = await mount(`<div class="scope" style="font-size:14px"><button id="before" type="button">Before</button>${menu(opts)}<button id="after" type="button">After</button></div>`);
   const f = { w, nm: w.querySelector('#nm') };
   const d = (id) => w.querySelector(`#d-${id}`);
   Object.assign(f, { d, s: (id) => w.querySelector(`#s-${id}`), open: () => [...w.querySelectorAll('ui-disclosure')].filter((x) => x.hasAttribute('open') && !x.closest('[hidden]')).map((x) => x.id.slice(2)) });
@@ -51,9 +53,9 @@ await test('block-nav-menu: a closed panel is not drawn and its links are not Ta
   eq(stops(f), ['home', 's-prod', 's-co', 'last'], 'closed: the links and buttons of the bar only; the hidden item has none');
   f.w.querySelector('#before').focus();
   const seen = [];
-  for (let i = 0; i < 4; i++) { await press('Tab'); seen.push(where()); }
+  for (let i = 0; i < 4; i++) { await tab(); seen.push(where()); }
   eq(seen, ['home', 's-prod', 's-co', 'last'], 'Tab order');
-  await press('Tab');
+  await tab();
   eq(where(), 'after', 'then out');
   f.s('prod').focus();
   await press('ArrowDown');
@@ -103,9 +105,9 @@ await test('block-nav-menu: Escape closes the open panel and puts focus on its b
   await press('Escape');
   eq(f.open(), [], 'nothing open: nothing');
   f.s('prod').focus();
-  await press('Enter', 'Tab');
+  await press('Enter'); await tab();
   eq([where(), f.open()], ['a-prod-one', ['prod']], 'focus in the panel');
-  await press('Tab');
+  await tab();
   await press('Escape');
   eq([where(), f.open(), f.d('prod').querySelector('[data-part="panel"]').hidden], ['s-prod', [], true], 'Escape from a link: closed, focus on its button');
   await press('Enter', 'Escape');
@@ -128,16 +130,16 @@ await test('block-nav-menu: a hidden item is never the open one and never takes 
 await test('block-nav-menu: focus leaving the open item closes it: Tab past the last link, Shift+Tab off the button, to another item, a press outside; focus inside it does not', async () => {
   const f = await fixture();
   f.s('prod').focus();
-  await press('Enter', 'Tab', 'Tab', 'Tab');
+  await press('Enter'); await tab(); await tab(); await tab();
   eq([where(), f.open()], ['a-prod-three', ['prod']], 'the last link, still open');
-  await press('Tab');
+  await tab();
   eq([where(), f.open()], ['s-co', []], 'Tab past the last link: the next item takes focus, the panel closes');
   await press('Enter');
   eq(f.open(), ['co'], 'the next item opened');
   f.s('prod').focus();
   await press('Enter');
   f.s('prod').focus();
-  await press('Shift+Tab');
+  await tab(true);
   eq([where(), f.open()], ['home', []], 'Shift+Tab off the open button');
   f.s('co').focus();
   await press('Enter');
@@ -190,7 +192,7 @@ await test('block-nav-menu: inside a modal dialog Escape closes the panel and le
   const f = { w, s: (id) => w.querySelector(`#s-${id}`), open: () => [...w.querySelectorAll('ui-disclosure[open]')].map((x) => x.id) };
   w.showModal();
   f.s('prod').focus();
-  await press('Enter', 'Tab');
+  await press('Enter'); await tab();
   eq([where(), f.open()], ['a-prod-one', ['d-prod']], 'a link in the panel');
   await press('Escape');
   eq([w.open, where(), f.open()], [true, 's-prod', []], 'the panel closed, the dialog open, focus on the button');
@@ -210,9 +212,9 @@ await test('block-nav-menu: an open item hidden by a class, a style or visibilit
   document.head.append(style);
   try {
     for (const how of ['class="gone"', 'class="ghost"', 'style="display: none"', 'style="visibility: hidden"', 'hidden']) {
-      const w = await mount(`<div class="scope" style="font-size:14px"><block-nav-menu id="nm" aria-label="Main"><ul><li><a href="#h" id="home" tabindex="0">Home</a></li>`
-        + `<li ${how}><ui-disclosure id="d-x" open><button data-part="summary" type="button" tabindex="0" id="s-x">X</button><ul data-part="panel"><li><a href="#x" tabindex="0">x</a></li></ul></ui-disclosure></li>`
-        + `${item('prod', 'Products', ['one'])}<li><a href="#hl" id="hl" tabindex="0" ${how}>Hidden link</a></li></ul></block-nav-menu></div>`);
+      const w = await mount(`<div class="scope" style="font-size:14px"><block-nav-menu id="nm" aria-label="Main"><ul><li><a href="#h" id="home">Home</a></li>`
+        + `<li ${how}><ui-disclosure id="d-x" open><button data-part="summary" type="button" id="s-x">X</button><ul data-part="panel"><li><a href="#x" id="ax">x</a></li></ul></ui-disclosure></li>`
+        + `${item('prod', 'Products', ['one'])}<li><a href="#hl" id="hl" ${how}>Hidden link</a></li></ul></block-nav-menu></div>`);
       const open = () => [...w.querySelectorAll('ui-disclosure[open]')].map((x) => x.id);
       w.querySelector('#s-prod').focus();
       await press('Enter');
@@ -221,6 +223,163 @@ await test('block-nav-menu: an open item hidden by a class, a style or visibilit
       await press('Escape');
       eq([document.activeElement.id, w.querySelector('#d-prod').hasAttribute('open')], ['s-prod', false], `${how}: Escape closes the visible one and lands on its button`);
       if (how === 'hidden' || how === 'style="display: none"' || how === 'class="gone"') eq(w.querySelector('#hl').getClientRects().length, 0, `${how}: the hidden link is not drawn`);
+      // The Tab stops themselves: from the first link, Tab never lands on the hidden link or in the hidden item (visibility: hidden is never focusable either).
+      w.querySelector('#home').focus();
+      const seen = [];
+      for (let i = 0; i < 3; i++) { await tab(); seen.push(document.activeElement.id); }
+      eq(seen.filter((id) => id === 'hl' || id === 'ax' || id === 's-x'), [], `${how}: Tab skips the hidden link and the hidden item (${seen})`);
     }
   } finally { style.remove(); }
+});
+
+// ---- the fix lane (docs/loops/blocks-2-fix/result.md) ----
+
+/** A menu with a disclosure inside a panel: Products holds two nested ones (Sub one, Sub two), Company is a sibling of Products. */
+const NESTED = (extra = '') => `<block-nav-menu id="nm" aria-label="Main"><ul><li><a href="#home" id="home">Home</a></li>`
+  + `<li><ui-disclosure id="d-prod"><button data-part="summary" type="button" id="s-prod">Products</button><ul data-part="panel"><li><a href="#p1" id="a-p1">P one</a></li>`
+  + `<li><ui-disclosure id="d-sub1"><button data-part="summary" type="button" id="s-sub1">Sub one</button><ul data-part="panel"><li><a href="#x1" id="a-x1">X one</a></li></ul></ui-disclosure></li>`
+  + `<li><ui-disclosure id="d-sub2"><button data-part="summary" type="button" id="s-sub2">Sub two</button><ul data-part="panel"><li><a href="#x2" id="a-x2">X two</a></li></ul></ui-disclosure></li></ul></ui-disclosure></li>`
+  + `${item('co', 'Company', ['about'])}${extra}</ul></block-nav-menu>`;
+const opened = (w) => [...w.querySelectorAll('ui-disclosure')].filter((x) => x.hasAttribute('open') && !x.closest('[hidden]')).map((x) => x.id.slice(2));
+
+await test('block-nav-menu: the role is navigation, and the state open follows the open panel, also when a class or a style hides it', async () => {
+  const style = document.createElement('style');
+  style.textContent = '.gone { display: none; }';
+  document.head.append(style);
+  try {
+    const f = await fixture();
+    eq([f.nm.internals.role, f.nm.matches(':state(open)')], ['navigation', false], 'a landmark; nothing open');
+    f.s('prod').focus();
+    await press('Enter');
+    eq(f.nm.matches(':state(open)'), true, 'open');
+    f.d('prod').parentElement.className = 'gone';
+    await settle();
+    eq(f.nm.matches(':state(open)'), false, 'hidden by a class: no longer open');
+    f.d('prod').parentElement.className = '';
+    await settle();
+    eq(f.nm.matches(':state(open)'), true, 'shown again: open');
+    f.d('prod').parentElement.style.display = 'none';
+    await settle();
+    eq(f.nm.matches(':state(open)'), false, 'hidden by a style: no longer open');
+    f.d('prod').parentElement.style.display = '';
+    await press('Escape');
+    eq(f.nm.matches(':state(open)'), false, 'closed');
+  } finally { style.remove(); }
+});
+
+await test('block-nav-menu: a closed panel is not drawn; Escape with focus outside the open item closes it and leaves focus where it is', async () => {
+  const f = await fixture();
+  eq(f.d('prod').querySelector('[data-part="panel"]').getClientRects().length, 0, 'closed: not drawn');
+  f.w.querySelector('#before').focus();
+  f.d('prod').open = true;
+  await settle();
+  eq([f.open(), where()], [['prod'], 'before'], 'opened by a write, focus elsewhere');
+  await press('Escape');
+  eq([f.open(), where()], [[], 'before'], 'Escape closed it and did not pull focus to its button');
+});
+
+await test('block-nav-menu: a summary wrapped in a heading: a held Enter presses it once', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px"><block-nav-menu id="nm" aria-label="Main"><ul><li><ui-disclosure id="d-h"><h3><button data-part="summary" type="button" id="s-h">Heading</button></h3><ul data-part="panel"><li><a href="#h1">One</a></li></ul></ui-disclosure></li></ul></block-nav-menu></div>`);
+  const changes = [];
+  w.querySelector('#nm').addEventListener('change', () => changes.push(1));
+  w.querySelector('#s-h').focus();
+  await drive([{ keydown: 'Enter' }, { keydown: 'Enter' }, { keydown: 'Enter' }, { keyup: 'Enter' }]);
+  await settle();
+  eq([opened(w), changes.length], [['h'], 1], 'one press: open, one change');
+});
+
+await test('block-nav-menu: two open at connect: only the first is open as the page is parsed, before any observer runs', async () => {
+  stage.innerHTML = `<div class="scope" style="font-size:14px">${menu({ prod: { open: true }, co: { open: true } })}</div>`;
+  eq([...stage.querySelectorAll('ui-disclosure[open]')].map((x) => x.id), ['d-prod'], 'at once');
+});
+
+await test('block-nav-menu: a summary takes the focus ring inside its box, one ring width in (a keyboard focus)', async () => {
+  const f = await fixture();
+  f.w.querySelector('#before').focus();
+  await tab();
+  await tab();
+  eq(where(), 's-prod', 'on the button');
+  eq(getComputedStyle(f.s('prod')).outlineOffset, '-2px', 'inside');
+});
+
+await test('block-nav-menu: a disclosure nested in a panel opens beside its parent; it closes only its siblings of the same list; a disclosure of the bar closes them all', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px">${NESTED()}</div>`);
+  const s = (id) => w.querySelector(`#s-${id}`);
+  s('prod').focus();
+  await press('Enter');
+  eq(opened(w), ['prod'], 'the parent');
+  s('sub1').focus();
+  await press('Enter');
+  eq(opened(w), ['prod', 'sub1'], 'the nested one opens and its parent stays open');
+  s('sub2').focus();
+  await press('Enter');
+  eq(opened(w), ['prod', 'sub2'], 'a nested sibling closes the other nested one only');
+  s('co').focus();
+  await press('Enter');
+  eq(opened(w), ['co'], 'one of the bar closes the parent, and what was inside it is not drawn');
+  w.querySelector('#d-prod').open = true;
+  await settle();
+  eq(opened(w).includes('co'), false, 'a property write on the parent closes the sibling');
+  w.querySelector('#d-sub1').open = true;
+  await settle();
+  eq(opened(w), ['prod', 'sub1'], 'a write on the nested one leaves the parent');
+});
+
+await test('block-nav-menu: following a link in a panel closes the panel and the panels around it', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px">${NESTED()}</div>`);
+  const s = (id) => w.querySelector(`#s-${id}`);
+  await click(s('prod'));
+  await click(s('sub1'));
+  eq(opened(w), ['prod', 'sub1'], 'both open');
+  await click(w.querySelector('#a-x1'));
+  eq(opened(w), [], 'a link of the nested panel: both close');
+  await click(s('prod'));
+  await click(w.querySelector('#a-p1'));
+  eq(opened(w), [], 'a link of the first panel');
+  await click(s('co'));
+  eq(opened(w), ['co'], 'a click on a summary is not a link: it opens');
+  await click(w.querySelector('#home'));
+  eq(opened(w), [], 'a link of the bar: focus left, closed');
+});
+
+await test('block-nav-menu: at 380px, in both directions, long labels wrap and every panel lies inside the viewport, first, middle and last, with no sideways scroll', async () => {
+  const kit = new URL('../blocks/nav-menu/nav-menu.define.js', import.meta.url).href;
+  const long = 'A rather long label that has to wrap somewhere, and then goes on past the width of a phone';
+  const many = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'].map((n) => `<li><ui-disclosure id="d-${n}"><button data-part="summary" type="button" id="s-${n}">${n}</button><ul data-part="panel"><li><a href="#${n}1">${long} (${n})</a></li><li><a href="#${n}2">${'Pneumonoultramicroscopic'.repeat(3)} ${n}</a></li></ul></ui-disclosure></li>`).join('');
+  for (const dir of ['ltr', 'rtl']) {
+    const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${pageSheets()}<script type="module" src="${kit}"></script><body style="margin:0"><div class="scope" dir="${dir}" style="font-size:14px"><block-nav-menu id="nm" aria-label="Main"><ul><li><a href="#h">${'Supercalifragilistic'.repeat(4)}</a></li>${many}</ul></block-nav-menu></div>` });
+    frame.style.cssText = 'display:block;width:380px;height:600px;border:0';
+    stage.replaceChildren(frame);
+    await until(() => frame.contentWindow?.customElements?.get('block-nav-menu') && frame.contentDocument.querySelector('#d-Alpha')?.settled, 8000);
+    const doc = frame.contentDocument, root = doc.documentElement;
+    eq(root.scrollWidth <= root.clientWidth, true, `${dir}: the bar does not scroll sideways (${root.scrollWidth} of ${root.clientWidth})`);
+    let shifted = 0;
+    for (const n of ['Alpha', 'Gamma', 'Epsilon']) {
+      const d = doc.querySelector(`#d-${n}`), panel = d.querySelector('[data-part="panel"]');
+      d.open = true;
+      await d.settled; await wait(30); await d.settled;
+      const r = panel.getBoundingClientRect();
+      eq([r.left >= 0, r.right <= root.clientWidth, root.scrollWidth <= root.clientWidth], [true, true, true], `${dir} ${n}: the panel lies inside the viewport (${Math.round(r.left)} to ${Math.round(r.right)} of ${root.clientWidth}), no sideways scroll (${root.scrollWidth})`);
+      shifted += panel.style.translate ? 1 : 0;
+      const link = panel.querySelector('a');
+      eq(link.getBoundingClientRect().height > parseFloat(getComputedStyle(link).minHeight), true, `${dir} ${n}: a long label wraps onto more than one line`);
+      d.open = false;
+      await d.settled; await wait(30);
+    }
+    eq(shifted > 0, true, `${dir}: at least one panel needed the shift`);
+    frame.remove();
+  }
+});
+
+await test('block-nav-menu: a disclosure that is not upgraded yet is closed by its attribute, as the page is parsed', async () => {
+  const el = new URL('../core/element.js', import.meta.url).href, cls = new URL('../blocks/nav-menu/nav-menu.js', import.meta.url).href;
+  const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${pageSheets()}<body style="margin:0"><div class="scope" style="font-size:14px"><block-nav-menu id="nm" aria-label="Main"><ul>`
+    + `<li><a href="#h" id="home">Home</a></li><li><ui-disclosure id="d-a" open><button data-part="summary" type="button">A</button><ul data-part="panel"><li><a href="#a" id="la">A</a></li></ul></ui-disclosure></li>`
+    + `<li><ui-disclosure id="d-b" open><button data-part="summary" type="button">B</button><ul data-part="panel"><li><a href="#b">b</a></li></ul></ui-disclosure></li></ul></block-nav-menu></div>`
+    + `<script type="module">import { define } from '${el}'; import { BlockNavMenu } from '${cls}'; define('block-nav-menu', BlockNavMenu); window.ready = true;</script>` });
+  frame.style.cssText = 'display:block;width:380px;height:400px;border:0';
+  stage.replaceChildren(frame);
+  await until(() => frame.contentWindow?.ready, 8000);
+  const doc = frame.contentDocument;
+  eq([!!frame.contentWindow.customElements.get('ui-disclosure'), [...doc.querySelectorAll('ui-disclosure[open]')].map((x) => x.id)], [false, ['d-a']], 'the disclosures are not defined, and only the first is open');
 });

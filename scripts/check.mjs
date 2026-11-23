@@ -1956,7 +1956,9 @@ async function dragAlong(page, selector, from, to) {
   } finally { if (down) await page.mouse.up(); }
 }
 /** The longest a browser's kit suite may take, in ms. See scripts/CLAUDE.md for how it was picked. */
-const SUITE_BOUND_MS = 60000;
+// The kit part's bounds catch a hang, not a slow suite: the suite grows with every component. The page is stalled when no test starts for SUITE_STALL_MS (the slowest test takes about 4s);
+// the checks that follow the suite on that page have SUITE_BOUND_MS; and the whole part has SUITE_CAP_MS, for a page that keeps starting tests and never ends (a test that reloads it).
+const SUITE_BOUND_MS = 60000, SUITE_STALL_MS = 20000, SUITE_CAP_MS = 300000;
 /** The longest the demo and the jig may take together on one engine, in ms. */
 const PAGES_BOUND_MS = 180000;
 const first = (e) => String(e?.message ?? e).split('\n')[0];
@@ -2051,8 +2053,14 @@ if (!process.argv.includes('--static')) {
     await exposeDrive(page);
     // The suite has a hard bound (SUITE_BOUND_MS, scripts/CLAUDE.md). A page that hangs never answers Playwright, so the bound is a timer on this side: when it fires the engine fails, its browser is closed and the next engine runs.
     // Everything on the suite page (goto, the wait, every evaluate) is inside kitPart, which is raced against the bound below. goto has no timeout of its own: a page that hangs before load must be reported as a timeout, not as a finished suite.
+    // For the timeout's message and the `time` line: when the suite page finished, and how often it loaded (a second load is a test that navigated it, a form submit for instance, and the suite then starts over).
+    const kitStart = Date.now(); let suiteMs = null, loads = 0, beat = Date.now();
+    await page.exposeFunction('suiteBeat', () => { beat = Date.now(); });
+    page.on('load', () => { loads++; });
     const kitPart = (async () => {
     const results = await (async () => { await page.goto(`${base}/kit/test/${partial ? `?only=${onlyFiles.join(',')}` : ''}`, { timeout: 0 }); const h = await page.waitForFunction(() => window.results, null, { timeout: 0 }); return h.jsonValue(); })().catch(() => null);
+    suiteMs = Date.now() - kitStart; beat = Date.now();
+    if (results && process.env.SUITE_TIMES) { const by = {}; for (const r of results) { const k = r.name.split(/[:,]/)[0]; by[k] = (by[k] ?? 0) + (r.ms ?? 0); } console.log(`time  ${name}: slowest groups: ${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(', ')}`); console.log(`time  ${name}: slowest tests: ${[...results].sort((x, y) => (y.ms ?? 0) - (x.ms ?? 0)).slice(0, 12).map((r) => `${r.name.slice(0, 60)} ${r.ms}ms`).join(' | ')}`); }
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.error);
 
@@ -2204,7 +2212,17 @@ if (!process.argv.includes('--static')) {
     }
     await page.close();
     })();
-    const kitEnd = await bounded(kitPart, SUITE_BOUND_MS);
+    // The bound, on this side (a hung page answers nothing): stalled, past the checks' bound, or past the cap.
+    let why = '';
+    const kitEnd = await new Promise((done) => {
+      const timer = setInterval(() => {
+        const quiet = Date.now() - beat;
+        why = suiteMs === null && quiet > SUITE_STALL_MS ? `no test started for ${SUITE_STALL_MS / 1000}s` : suiteMs !== null && quiet > SUITE_BOUND_MS ? `the checks after the suite took more than ${SUITE_BOUND_MS / 1000}s` : Date.now() - kitStart > SUITE_CAP_MS ? `the whole part took more than ${SUITE_CAP_MS / 1000}s` : '';
+        if (why) { clearInterval(timer); done(TIMED_OUT); }
+      }, 250);
+      kitPart.then(() => { clearInterval(timer); done(undefined); }, (error) => { clearInterval(timer); done({ error }); });
+    });
+    kitPart.catch(() => {});
     if (kitEnd?.error) {
       abandoned = true;
       report(false, `${name}: kit suite failed: ${first(kitEnd.error)}`, `a call on the suite page /kit/test/ threw before the suite and its checks finished. The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
@@ -2213,10 +2231,16 @@ if (!process.argv.includes('--static')) {
     }
     if (kitEnd === TIMED_OUT) {
       abandoned = true;
-      report(false, `${name}: kit suite timed out after ${SUITE_BOUND_MS / 1000}s`, `the suite page /kit/test/ did not finish in ${SUITE_BOUND_MS / 1000}s (a normal run takes a few seconds): a test or a component hangs, usually a loop that never ends or a wait that is never met. Run the page in a browser and look at the console and the last test that printed. The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
+      // Where it stopped. The page may not answer, so the question has a bound of its own.
+      const at = suiteMs !== null ? null : await Promise.race([page.evaluate(() => ({ running: window.running, ran: window.ran })).catch(() => null), new Promise((r) => setTimeout(() => r(null), 2000))]);
+      const where = suiteMs !== null ? `The suite page finished in ${(suiteMs / 1000).toFixed(1)}s; the checks that follow it on that page did not.`
+        : at?.running ? `The suite page had not finished: ${at.ran} tests were done and "${at.running}" was running.` : 'The suite page had not finished and did not answer when asked which test was running.';
+      const loaded = loads > 1 ? ` The page loaded ${loads} times: a test navigated it (a form that was submitted, for instance), and the suite started over.` : '';
+      report(false, `${name}: kit suite timed out: ${why}`, `the suite page /kit/test/ stopped: a test or a component hangs, usually a loop that never ends or a wait that is never met (a slow suite does not trip this: the bound is ${SUITE_STALL_MS / 1000}s without a test starting, ${SUITE_BOUND_MS / 1000}s for the checks after the suite, ${SUITE_CAP_MS / 1000}s in all). ${where}${loaded} The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
       await closeBrowser(browser);
       continue;
     }
+    console.log(`time  ${name}: the kit suite page finished in ${(suiteMs / 1000).toFixed(1)}s and its checks ${((Date.now() - kitStart - suiteMs) / 1000).toFixed(1)}s after${loads > 1 ? `; the page loaded ${loads} times` : ''}`);
 
     // the demo and the jig, bounded together by PAGES_BOUND_MS: a call on a hung page never returns
     const pagesPart = partial && !only.has('pages') ? Promise.resolve() : (async () => {

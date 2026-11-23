@@ -2,7 +2,7 @@
 // Trusted keys and presses through drive(). Every fixture has a hidden command, a hidden group, a disabled command and two groups, so a
 // path that lands on the wrong item shows. A test loads its own CSS: kit/test/index.html links components only.
 import '../blocks/command/command.define.js';
-import { stage, eq, test, mount, drive, press, wait, mid, textOf, listOf } from './harness.js';
+import { stage, eq, test, mount, drive, press, wait, mid, textOf, listOf, pageSheets, until } from './harness.js';
 import { settled } from '../core/signals.js';
 
 for (const href of ['../components/combobox/combobox.css', '../components/option/option.css', '../components/button/button.css', '../recipes/dialog/dialog.css', '../recipes/drawer/drawer.css', '../blocks/command/command.css']) {
@@ -16,10 +16,10 @@ const CMDS = '<div role="group" aria-label="File"><ui-option value="new">New fil
   + '<div role="group" aria-label="Secret" hidden><ui-option value="secret">Secret thing</ui-option></div>'
   + '<ui-option value="quit">Quit</ui-option>';
 const TRIGGER = '<button data-part="trigger" id="trg">Commands</button>';
-const block = (trigger = TRIGGER) => `<block-command id="bc">${trigger}<dialog data-part="dialog" class="dialog" aria-label="Commands"><ui-combobox aria-label="Command"><div data-part="list">${CMDS}</div></ui-combobox></dialog></block-command>`;
+const block = (trigger = TRIGGER, { inside = '', cmds = CMDS } = {}) => `<block-command id="bc">${trigger}<dialog data-part="dialog" class="dialog" aria-label="Commands"><ui-combobox aria-label="Command"><div data-part="list">${cmds}</div></ui-combobox>${inside}</dialog></block-command>`;
 /** A form around the block, a button before and after it; every submit and every command is logged. */
-const fixture = async ({ trigger, size = 14, dir = '', extra = '' } = {}) => {
-  const w = await mount(`<div class="scope"${dir} style="font-size:${size}px"><form id="f"><button type="button" id="before">Before</button>${block(trigger)}<button type="button" id="after">After</button>${extra}</form></div>`);
+const fixture = async ({ trigger, size = 14, dir = '', extra = '', inside = '', cmds = CMDS } = {}) => {
+  const w = await mount(`<div class="scope"${dir} style="font-size:${size}px"><form id="f"><button type="button" id="before">Before</button>${block(trigger, { inside, cmds })}<button type="button" id="after">After</button>${extra}</form></div>`);
   const f = { w, form: w.querySelector('#f'), bc: w.querySelector('#bc'), submits: [], commands: [] };
   f.form.addEventListener('submit', (e) => { e.preventDefault(); f.submits.push(1); });
   f.bc.addEventListener('command', (e) => f.commands.push(e.detail.value));
@@ -292,4 +292,191 @@ await test('block-command: Up and Down move the active command, wrapping, and sk
   await press('ArrowDown', 'ArrowDown');
   eq(active(), 'Zoom in', 'the hidden command is not between Open file and Zoom in');
   f.bc.close();
+});
+
+// ---- the fix lane (docs/loops/blocks-2-fix/result.md) ----
+
+const VALUES = '<ui-option value="new">New file</ui-option><ui-option value="">Blank</ui-option><ui-option>Plain</ui-option>'
+  + '<ui-option value="dup">First twin</ui-option><ui-option value="dup">Second twin</ui-option><ui-option value="off" disabled>Off</ui-option>';
+const ran = (f) => f.commands.slice();
+
+await test('block-command: a command whose value is the text typed runs, by Enter and by a click; so does one with value="" and one with no value attribute; the text stays what was typed', async () => {
+  const f = await fixture({ cmds: VALUES });
+  const opt = (label) => [...f.cb.querySelectorAll('ui-option')].find((o) => o.textContent === label);
+  await open(f);
+  await type(f, 'new');
+  await press('ArrowDown', 'Enter');
+  await settle(f);
+  eq([ran(f), f.dlg.open, f.cb.value, f.submits.length], [['new'], false, 'new', 0], 'typed the whole value, Enter: ran, text kept');
+  await open(f);
+  await type(f, 'new');
+  await click(opt('New file'));
+  await settle(f);
+  eq([ran(f), f.dlg.open], [['new', 'new'], false], 'typed the whole value, click: ran');
+  await open(f);
+  await press('ArrowDown', 'ArrowDown', 'Enter');
+  await settle(f);
+  eq([ran(f), f.dlg.open], [['new', 'new', ''], false], 'value="" on empty text, Enter: ran with value ""');
+  await open(f);
+  await click(opt('Blank'));
+  await settle(f);
+  eq([ran(f), f.dlg.open], [['new', 'new', '', ''], false], 'value="" on empty text, click: ran');
+  await open(f);
+  await type(f, 'Plain');
+  await press('ArrowDown', 'Enter');
+  await settle(f);
+  eq([ran(f), f.dlg.open, f.cb.value], [['new', 'new', '', '', 'Plain'], false, 'Plain'], 'no value attribute, typed exactly, Enter: the text is the value');
+  await open(f);
+  await type(f, 'Plain');
+  await click(opt('Plain'));
+  await settle(f);
+  eq([ran(f).slice(5), f.dlg.open], [['Plain'], false], 'no value attribute, typed exactly, click');
+});
+
+await test('block-command: the text stays what was typed after a command, by Enter and by a click; an option in the dialog that is not the combobox\'s runs nothing', async () => {
+  const f = await fixture({ cmds: VALUES, inside: '<ui-option id="stray" value="stray">Stray</ui-option>' });
+  await open(f);
+  await type(f, 'ne');
+  await press('ArrowDown', 'Enter');
+  await settle(f);
+  eq([ran(f), f.cb.value], [['new'], 'ne'], 'Enter: the text is not rewritten to the value');
+  await open(f);
+  await type(f, 'ne');
+  await click(f.cb.querySelector('ui-option[value="new"]'));
+  await settle(f);
+  eq([ran(f), f.cb.value], [['new', 'new'], 'ne'], 'a click: the same');
+  await open(f);
+  f.dlg.querySelector('#stray').click();
+  await settle(f);
+  eq([ran(f).length, f.dlg.open], [2, true], 'a stray option of the page\'s own: not a command');
+  f.bc.close();
+});
+
+await test('block-command: two commands with one value: the one pressed, or the one active, is reported', async () => {
+  const f = await fixture({ cmds: VALUES });
+  const seen = [];
+  f.bc.addEventListener('command', (e) => seen.push(e.detail.label));
+  await open(f);
+  await click([...f.cb.querySelectorAll('ui-option')].find((o) => o.textContent === 'Second twin'));
+  await settle(f);
+  eq(seen, ['Second twin'], 'a click on the second: the second');
+  await open(f);
+  await type(f, 'dup');
+  await press('ArrowDown', 'ArrowDown', 'Enter');
+  await settle(f);
+  eq(seen, ['Second twin', 'Second twin'], 'Down, Down, Enter: the second again');
+});
+
+await test('block-command: a click on a disabled command, or on the list\'s padding, runs nothing and leaves the palette open; Alt+Enter and Ctrl+Enter on an active command run nothing', async () => {
+  const f = await fixture({ cmds: VALUES });
+  await open(f);
+  await click([...f.cb.querySelectorAll('ui-option')].find((o) => o.textContent === 'Off'));
+  await settle(f);
+  eq([ran(f), f.dlg.open], [[], true], 'a disabled command');
+  const b = f.list.getBoundingClientRect();
+  await drive([{ down: [Math.round(b.left + 2), Math.round(b.top + 2)] }, { up: [Math.round(b.left + 2), Math.round(b.top + 2)] }]);
+  await settle(f);
+  eq([ran(f), f.dlg.open], [[], true], 'the list\'s padding');
+  await press('ArrowDown');
+  for (const k of ['Alt+Enter', 'Control+Enter', 'Meta+Enter']) {
+    await press(k);
+    await settle(f);
+    eq([ran(f), f.dlg.open], [[], true], `${k} with a command active: nothing`);
+  }
+  await press('Enter');
+  await settle(f);
+  eq(ran(f), ['new'], 'a plain Enter then runs it');
+});
+
+await test('block-command: Enter on another element in the dialog is that element\'s own: a button the author put there is pressed', async () => {
+  const f = await fixture({ inside: '<button type="button" id="inner">Inner</button>' });
+  const log = [];
+  f.dlg.querySelector('#inner').addEventListener('click', () => log.push(1));
+  await open(f);
+  f.dlg.querySelector('#inner').focus();
+  await press('Enter');
+  eq([log.length, ran(f), f.dlg.open], [1, [], true], 'pressed, ran nothing, palette open');
+  f.bc.close();
+});
+
+await test('block-command: focus goes back to the opener when the browser leaves it on an outer dialog; and to a trigger a click did not focus', async () => {
+  const w = await mount(`<dialog id="outer" tabindex="-1" class="dialog" aria-label="Outer"><button id="o-first" type="button">First</button>${block()}</dialog>`);
+  const bc = w.querySelector('#bc'), dlg = bc.querySelector('dialog'), first = w.querySelector('#o-first');
+  w.showModal();
+  // WebKit leaves focus on the outer dialog when the inner one closes: make every engine do it, as close() returns.
+  const real = dlg.close.bind(dlg);
+  dlg.close = (...a) => { real(...a); w.focus(); };
+  first.focus();
+  bc.open();
+  await bc.querySelector('ui-combobox').settled; await wait(0);
+  eq(dlg.open, true, 'open');
+  bc.close();
+  await wait(30);
+  eq([dlg.open, document.activeElement === first], [false, true], 'open() with focus on a button of the outer dialog: back on it, not on the dialog');
+  w.close();
+  // A trigger whose press does not focus it (Safari's buttons): the block remembers the pressed trigger.
+  const f = await fixture();
+  f.trg.addEventListener('mousedown', (e) => e.preventDefault());
+  document.activeElement?.blur();
+  await click(f.trg);
+  await settle(f);
+  eq(f.dlg.open, true, 'opened by the click');
+  f.bc.close();
+  await wait(30);
+  eq(where(), 'trg', 'focus is on the trigger it was pressed on');
+});
+
+await test('block-command: a second click on the trigger, and a click on the backdrop, keep focus in the text: typing is not lost and the list opens again', async () => {
+  const f = await fixture();
+  f.trg.focus();
+  const at = mid(f.trg);
+  await drive([{ down: at }, { up: at }, { down: at }, { up: at }]);
+  await settle(f);
+  eq([f.dlg.open, where()], [true, 'text'], 'a double click: open, focus in the text');
+  await type(f, 'zo');
+  eq([f.cb.value, f.dlg.open, f.list.matches(':popover-open')], ['zo', true, true], 'typing lands in the text and the list shows');
+  await drive([{ down: [2, 2] }, { up: [2, 2] }]);
+  await settle(f);
+  eq([f.dlg.open, where()], [true, 'text'], 'a click on the backdrop: open, focus in the text');
+  await type(f, 'o');
+  eq([f.cb.value, f.list.matches(':popover-open'), shown(f)], ['zoo', true, ['Zoom in', 'Zoom out']], 'typing after it filters and shows the list again');
+  f.bc.close();
+});
+
+await test('block-command: the dialog hangs one page margin from the top and the list fits under the box at 14, 16, 18 and 22px, in 1280x600 and 380x600: nothing covers the text', async () => {
+  const kit = new URL('../blocks/command/command.define.js', import.meta.url).href;
+  const many = Array.from({ length: 12 }, (_, i) => `<ui-option value="c${i}">Command number ${i}</ui-option>`).join('');
+  for (const [width, height] of [[1280, 600], [380, 600]]) {
+    const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${pageSheets()}<script type="module" src="${kit}"></script><body style="margin:0"><div class="scope" id="sc">${block(TRIGGER, { cmds: many })}</div>` });
+    frame.style.cssText = `display:block;width:${width}px;height:${height}px;border:0`;
+    stage.replaceChildren(frame);
+    await until(() => frame.contentWindow?.customElements?.get('block-command') && frame.contentDocument.querySelector('#bc')?.querySelector('ui-combobox')?.settled, 8000);
+    const doc = frame.contentDocument, bc = doc.querySelector('#bc'), cb = bc.querySelector('ui-combobox'), sc = doc.querySelector('#sc');
+    for (const F of [14, 16, 18, 22]) {
+      const at = `${F}px in ${width}x${height}`;
+      sc.style.fontSize = `${F}px`;
+      bc.open();
+      await cb.settled; await new Promise((r) => frame.contentWindow.requestAnimationFrame(() => frame.contentWindow.requestAnimationFrame(r)));
+      const text = cb.querySelector('[data-part="text"]'), list = cb.querySelector('[data-part="list"]'), t = text.getBoundingClientRect(), box = cb.getBoundingClientRect(), l = list.getBoundingClientRect();
+      const probe = doc.createElement('i'); probe.style.cssText = 'position:absolute;width:var(--page-margin)'; sc.append(probe); const top = probe.getBoundingClientRect().width; probe.remove();
+      near(bc.querySelector('dialog').getBoundingClientRect().top, top, `${at}: the dialog is one page margin from the top`);
+      const over = doc.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+      eq([list.matches(':popover-open'), cb.contains(over) && !list.contains(over)], [true, true], `${at}: the list shows and the text's centre is the text box, not the list (${over?.localName})`);
+      eq(l.top >= box.bottom, true, `${at}: the list starts at or below the box (list ${Math.round(l.top)}, box ${Math.round(box.bottom)})`);
+      eq(l.bottom <= height, true, `${at}: the list ends inside the viewport (${Math.round(l.bottom)} of ${height})`);
+      bc.close();
+      await new Promise((r) => frame.contentWindow.setTimeout(r, 30));
+    }
+    frame.remove();
+  }
+});
+
+await test('block-command: a dialog the author wrote open has opened true and the state open; closing it clears the state', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px">${block().replace('<dialog ', '<dialog open ')}</div>`);
+  const bc = w.querySelector('#bc');
+  await settled(); await wait(30);
+  eq([bc.opened, bc.matches(':state(open)')], [true, true], 'open from the markup');
+  bc.close();
+  await wait(30);
+  eq([bc.opened, bc.matches(':state(open)')], [false, false], 'closed');
 });
