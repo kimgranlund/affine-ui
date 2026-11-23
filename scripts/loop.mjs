@@ -54,6 +54,11 @@ if (cmd === 'start') {
 } else if (cmd === 'gate') {
   if (!existsSync(lane)) die(`no lane ${slug}`);
   if (!message) die('give the commit message');
+  // A merge left half done, or a conflict marker in a tracked file, is never gated: a page with a marker in it can still load and pass.
+  const unmerged = git(['diff', '--name-only', '--diff-filter=U'], lane).stdout.trim();
+  if (unmerged) die(`the lane has an unfinished merge: ${unmerged.split('\n').join(', ')}. Settle it, commit, then gate`);
+  const marked = git(['grep', '-lE', '^(<<<<<<<|>>>>>>>) ', '--', '.', ':!docs', ':!scripts/loop.mjs'], lane).stdout.trim();
+  if (marked) die(`a conflict marker is in ${marked.split('\n').join(', ')}: settle it, then gate`);
   const t0 = Date.now();
   const b = run('npm', ['run', 'build'], lane); if (b.status) die('the build failed');
   const c = run('npm', ['run', 'check'], lane, true);
@@ -93,11 +98,18 @@ if (cmd === 'start') {
       git(['add', '--', 'kit/test/suite.js'], lane); bad.splice(bad.indexOf('kit/test/suite.js'), 1);
       if (!bad.length) { const k0 = git(['commit', '-m', msg.replace('\n\n', ' (both sides of the test list kept)\n\n')], lane); if (k0.status) die(k0.stdout + k0.stderr); console.log('synced; kit/test/suite.js: both sides kept'); process.exit(0); }
     }
-    const generated = (f) => /^(demo\/dist\/|jig\/dist\/|tokens\/tokens\.[a-z]+\.css$|kit\/catalog\.)/.test(f);
+    // kit/test/index.html is a list of stylesheet links every component lane appends to: keep both sides' lines, each once.
+    if (bad.includes('kit/test/index.html')) {
+      const f = join(lane, 'kit/test/index.html');
+      writeFileSync(f, readFileSync(f, 'utf8').replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*\n/gm, (_, ours, theirs) => theirs + ours.split('\n').filter((l) => l.trim() && !theirs.split('\n').includes(l)).map((l) => l + '\n').join('')));
+      git(['add', '--', 'kit/test/index.html'], lane); bad.splice(bad.indexOf('kit/test/index.html'), 1);
+      if (!bad.length) { const k1 = git(['commit', '-m', msg.replace('\n\n', ' (both sides of the test page\'s links kept)\n\n')], lane); if (k1.status) die(k1.stdout + k1.stderr); console.log('synced; kit/test/index.html: both sides kept'); process.exit(0); }
+    }
+    const generated = (f) => /^(demo\/dist\/|jig\/dist\/|site\/dist\/|tokens\/tokens\.[a-z]+\.css$|kit\/catalog\.)/.test(f);
     if (!bad.every(generated)) die(`conflicts to settle by hand in ${lane}: ${bad.join(', ') || m.stderr}`);
     git(['checkout', '--theirs', '--', ...bad], lane);
     const b = run('npm', ['run', 'build'], lane); if (b.status) die('the rebuild after the merge failed');
-    git(['add', '-A', '--', 'demo/dist', 'jig/dist', 'tokens', 'kit'], lane);
+    git(['add', '-A', '--', ...['demo/dist', 'jig/dist', 'site/dist', 'tokens', 'kit'].filter((p) => existsSync(join(lane, p)))], lane);
     const k = git(['commit', '-m', msg.replace('\n\n', ' (generated files rebuilt)\n\n')], lane); if (k.status) die(k.stdout + k.stderr);
     console.log(`synced; generated files rebuilt: ${bad.join(', ')}`);
   } else console.log('synced');
