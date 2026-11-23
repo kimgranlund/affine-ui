@@ -46,6 +46,9 @@ export default defineShell({
   ],
   a11y: { role: null, name: "None. The landmarks are the author's main and nav.", keys: [] },
   example: "<shell-app style=\"--shell-app-min-height: auto\"><shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav></shell-app-sidebar><header><strong>Overview</strong></header><main><p>One</p><p>Two</p></main></shell-app>",
+  examples: [
+    { title: "Narrower than the dock width: the sidebar is the rail", markup: "<div style=\"inline-size: 20em\"><shell-app style=\"--shell-app-min-height: auto\"><shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav></shell-app-sidebar><header><strong>Overview</strong></header><main><p>One</p><p>Two</p></main></shell-app></div>" },
+  ],
   notes: [
     "The sidebar and main touch with no gap: the sidebar's own end border is the only line between them.",
     "Docking is a clamp on the first column, not a query and not a script: above the breakpoint the column is the docked width, at the breakpoint and below it is the rail. The breakpoint is the shell's own width against --shell-dock-width, which follows the tier's page margin.",
