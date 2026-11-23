@@ -8,17 +8,25 @@ export default defineComponent({
   base: "UIElement",
   file: "option.js",
   css: "option.css",
-  level: "part",
+  kinds: ["option", "part"],
   summary: "One choice in the list of a ui-select. Selected is whether it is the option the select's value names (the first of two options with the same value); active is whether the select names it as the active option.",
+  use: "One choice in the list of a ui-select.",
+  status: "stable",
   props: [
-    { name: "value", type: "string", default: "", note: "What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value=\"\" for an empty value." },
-    { name: "disabled", type: "boolean", default: false, note: "Cannot be picked or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen and then disabled stays chosen." },
+    { name: "value", type: "string", default: "", note: "What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value=\"\" for an empty value.", role: "id" },
+    { name: "disabled", type: "boolean", default: false, note: "Cannot be picked or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen and then disabled stays chosen.", role: "state" },
   ],
+  within: ["ui-select > [data-part=list]"],
   children: [
-    { part: "", by: "author", what: "The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen." },
+    { part: "", by: "author", what: "The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen.", accepts: ["text", "icon"], count: "many" },
   ],
+  effects: [],
   events: [],
-  states: ["selected", "active", "disabled"],
+  states: [
+    { name: "selected", means: "It is the option the select's value names, the first of two with the same value: its text is weight 500 and the select shows it in its box.", reach: "the select's value: a pick, or the select's value written" },
+    { name: "active", means: "It is the option the select names as active, the one aria-activedescendant points at: the row is tinted.", reach: "the select's keyboard, or a pointer moving over it" },
+    { name: "disabled", means: "Cannot be picked or made active; its text is muted.", reach: "the disabled attribute" },
+  ],
   provides: [],
   consumes: ["SelectContext"],
   tokens: ["--control-height", "--gutter", "--margin", "--nested-radius"],
@@ -35,7 +43,17 @@ export default defineComponent({
   ],
   a11y: { role: "option (on the element, with aria-selected and aria-disabled)", name: "Its text.", keys: ["None of its own: the select handles the keys"] },
   example: "<ui-option value=\"eu\">Europe</ui-option>",
-  notes: [
+  examples: [
+    { title: "A disabled option, and one with an icon", markup: "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\"><ui-icon name=\"globe\"></ui-icon>Europe</ui-option><ui-option value=\"us\" disabled>United States</ui-option></div></ui-select>" },
+  ],
+  rules: [
+    { id: "needs-text", text: "An option is named by its text alone: write the label inside it." },
+  ],
+  counterExamples: [
+    { title: "An option outside a select's list", markup: "<div><ui-option value=\"eu\">Europe</ui-option></div>", breaks: "within", fix: "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option></div></ui-select>" },
+    { title: "An option with no text", markup: "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\"></ui-option></div></ui-select>", breaks: "needs-text", fix: "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option></div></ui-select>" },
+  ],
+  behaviour: [
     "Write it inside the select's list part, at any depth. It has an id if you gave none: the select's aria-activedescendant names it.",
     "The row is one control tall with its text one margin in, so the list's text lines up with the box's text. The corner is the nested radius. The active row is tinted and the selected row is weight 500.",
     "With a leading ui-icon the row's text sits after the icon and a gutter (35 at 14px), where a box with an icon has its text at 30: the two do not line up.",

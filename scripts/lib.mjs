@@ -180,6 +180,45 @@ export const FORM_BASES = ['UIFormElement', 'UITextElement', 'UIToggleElement'];
 const TABLE_KINDS = { icon: ['icon', 'part'], button: ['action', 'form-control', 'control'], field: ['field'], 'field-group': ['group'], input: ['form-control', 'control'], number: ['form-control', 'control'], textarea: ['form-control', 'control'],
   select: ['form-control', 'control'], option: ['option', 'part'], slider: ['form-control', 'control'], checkbox: ['form-control', 'control'], switch: ['form-control', 'control'], 'radio-group': ['group', 'form-control'], radio: ['option', 'control'],
   stack: ['group'], card: ['surface'], join: ['group'], tier: ['page'] };
+/**
+ * The rest of THE TABLE's row per id (children's accepts, count and order, within, rules, required props), for `onTheTable`. One change from the plan's table: a card's actions accept a native `a` as well
+ * as an action, since kit/choices.ts sends navigation to `a native <a href>`. It goes with the transition, with TABLE_KINDS.
+ */
+const row = (part, accepts, more = {}) => ({ part, ...(accepts ? { accepts } : {}), ...more });
+export const TABLE = {
+  icon: { children: [row('glyph'), row('', ['svg'], { count: 'optional' })] },
+  button: { children: [row('', ['text', 'icon']), row('submit')], rules: ['icon-only-needs-name'] },
+  field: { children: [row('label', ['text']), row('', ['form-control', 'input', 'select', 'textarea']), row('help', ['text'])], rules: ['field-needs-label', 'field-one-control'] },
+  'field-group': { children: [row('heading', ['text']), row('', ['field', 'form-control', 'group'])] },
+  input: { children: [row('', ['icon', 'text', 'action', 'form-control']), row('text', [])], rules: ['needs-name', 'nests-small-controls'] },
+  number: { children: [row('', ['icon'], { count: 'optional', order: 'first' }), row('unit', ['text']), row('text')], rules: ['needs-name'] },
+  textarea: { children: [row('text')], rules: ['needs-name'] },
+  select: { children: [row('', ['icon'], { count: 'optional', order: 'first' }), row('list', ['option']), row('value'), row('chevron')], rules: ['needs-name'] },
+  option: { children: [row('', ['text', 'icon'])], within: ['ui-select > [data-part=list]'], rules: ['needs-text'] },
+  slider: { children: [row('track'), row('thumb')], rules: ['needs-name'] },
+  checkbox: { children: [row('mark'), row('', ['text', 'icon'])], rules: ['needs-text'] },
+  switch: { children: [row('track'), row('', ['text', 'icon'])], rules: ['needs-text'] },
+  'radio-group': { children: [row('', ['option', 'group'])], rules: ['needs-name'] },
+  radio: { children: [row('mark'), row('', ['text', 'icon'])], rules: ['needs-text'], required: ['value'] },
+  stack: { children: [row('')] },
+  card: { children: [row('heading', ['text']), row('description', ['text']), row(''), row('actions', ['action', 'a'])] },
+  join: { children: [row('', ['form-control'])], rules: ['join-needs-joinable'] },
+  tier: { children: [row('')] },
+};
+/** A catalog as it will be once every manifest is on the schema: each component off it (`legacy`) that has a row in TABLE takes that row; one on the schema keeps its own. A copy; the catalog given is not changed. */
+export function onTheTable(cat) {
+  const out = structuredClone(cat);
+  for (const c of out.components) {
+    const t = c.legacy && c.tag.startsWith('ui-') && TABLE[c.tag.slice(3)];
+    if (!t) continue;
+    delete c.legacy;
+    c.children = t.children.map((ch) => ({ ...(c.children.find((x) => x.part === ch.part) ?? { by: ch.part === '' ? 'author' : 'element', what: '' }), ...ch }));
+    if (t.within) c.within = t.within;
+    c.rules = (t.rules ?? []).map((id) => ({ id, text: id }));
+    for (const r of t.required ?? []) { const p = c.props.find((x) => x.name === r); if (p) p.required = true; }
+  }
+  return out;
+}
 /** A manifest's kinds: its own on the schema; off it, THE TABLE's for its id, else its level and `form-control` when its base is a form base. Every read of `level` goes through here. */
 export const kindsOf = (m) => m.kinds ?? (m.tag === `ui-${m.id}` && TABLE_KINDS[m.id]) ?? [...new Set([m.level, ...(FORM_BASES.includes(m.base) ? ['form-control'] : [])])];
 /** Whether a stylesheet's text (any case, any space after `var(`, comments ignored) reads --radius-start, which ui-join sets: then the component is joinable. */
@@ -195,13 +234,13 @@ export function catalogFrom({ components: comps, choices, kinds, version, css })
   const corrections = {};
   const out = comps.map((m) => {
     for (const x of m.counterExamples ?? []) ((corrections[m.tag] ??= {})[x.breaks] ??= []).push(pick(x, ['title', 'markup', 'fix']));
-    const props = m.props.map((p) => ({ ...pick(p, ['name', 'attribute', 'type', 'values', 'valueNotes', 'role', 'required']), default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default }));
+    const props = m.props.map((p) => pick({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default }, ['name', 'attribute', 'type', 'values', 'valueNotes', 'default', 'role', 'required', 'note']));
     return {
       ...pick(m, ['tag']),
       kinds: kindsOf(m),
       ...pick(m, ['base', 'status', 'summary', 'use', 'avoid']),
       load: { css: cssFiles(m).map((f) => `kit/components/${f}`), define: `kit/components/${m.id}/${m.id}.define.js` },
-      props: props.map((p) => pick(p, ['name', 'attribute', 'type', 'values', 'valueNotes', 'default', 'role', 'required'])),
+      props,
       children: m.children.map((c) => pick(c, ['part', 'by', 'what', 'accepts', 'count', 'order'])),
       ...pick(m, ['within', 'effects']),
       events: m.events.map((e) => pick(e, ['name', 'when', 'detail', 'value'])),
@@ -242,7 +281,7 @@ export async function catalogText(cat) {
   for (const m of c.components) {
     const sit = [...(m.within ?? []), ...m.needs.map((n) => `under ${n.from.join(' or ')}`)].join('; ') || '';
     const rows = m.children.length ? m.children : [{ part: '', by: 'author' }];
-    rows.forEach((ch, i) => L.push(`| ${i ? '' : code(m.tag)} | ${i ? '' : m.kinds.join(', ')} | ${ch.part ? code(ch.part) : '(unmarked)'} | ${ch.by} | ${m.legacy && !ch.accepts ? 'not stated' : ch.accepts ? (ch.accepts.length ? ch.accepts.join(', ') : 'nothing') : 'anything'} | ${ch.count ?? (ch.accepts ? 'many' : '')}${ch.order && ch.order !== 'any' ? `, ${ch.order}` : ''} | ${i ? '' : cell(sit)} |`));
+    rows.forEach((ch, i) => L.push(`| ${i ? '' : code(m.tag)} | ${i ? '' : m.kinds.join(', ')} | ${ch.part ? code(ch.part) : '(unmarked)'} | ${ch.by} | ${ch.by === 'element' && !ch.accepts ? '' : m.legacy && !ch.accepts ? 'not stated' : ch.accepts ? (ch.accepts.length ? ch.accepts.join(', ') : 'nothing') : 'anything'} | ${ch.count ?? (ch.accepts ? 'many' : '')}${ch.order && ch.order !== 'any' ? `, ${ch.order}` : ''} | ${i ? '' : cell(sit)} |`));
   }
   L.push('', 'Kinds: ' + c.kinds.join(', ') + '. `text` is text and the phrasing tags (span, strong, em, code, br…).', '');
   L.push('## Components', '');
@@ -257,7 +296,7 @@ export async function catalogText(cat) {
         if (p.attribute === false) continue;
         const name = p.attribute || p.name.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase());
         const values = p.type === 'enum' ? `: ${p.values.map((v) => (p.valueNotes?.[v] ? `${code(v)} (${cell(p.valueNotes[v])})` : code(v))).join(', ')}` : '';
-        L.push(`- ${code(name)} ${p.type}${p.role ? `, ${p.role}` : ''}${p.required ? ', required' : ''}${p.default !== '' && p.default !== false ? `, default ${code(p.default)}` : ''}${values}`);
+        L.push(`- ${code(name)} ${p.type}${p.role ? `, ${p.role}` : ''}${p.required ? ', required' : ''}${p.default !== '' && p.default !== false ? `, default ${code(p.default)}` : ''}${values}${p.note ? `. ${cell(p.note)}` : ''}`);
       }
     }
     L.push('', 'Inside:');
