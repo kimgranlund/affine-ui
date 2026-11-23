@@ -25,6 +25,8 @@ import popoverManifest from './popover/popover.manifest.ts';
 // menus: imports begin
 import menuManifest from './menu/menu.manifest.ts';
 import menuItemManifest from './menu-item/menu-item.manifest.ts';
+import contextMenuManifest from './context-menu/context-menu.manifest.ts';
+import menubarManifest from './menubar/menubar.manifest.ts';
 // menus: imports end
 
 // disclosure-views: imports begin
@@ -74,6 +76,8 @@ export const components = [
   // menus: begin
   menuManifest,
   menuItemManifest,
+  contextMenuManifest,
+  menubarManifest,
   // menus: end
 
   // disclosure-views: begin

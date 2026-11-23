@@ -1,0 +1,12 @@
+/* <ui-menubar>: one row of ui-menu-item bar items, each one control tall as in a menu, with no box of its own; each bar item's ui-menu opens below it.
+   Source of this component's look. Contract: menubar.manifest.ts. A page links this file after menu.css and menu-item.css; see kit/CLAUDE.md. */
+
+/* The bar items touch, as the rows of a menu do: the gap is an input, 0 by default, named so a page can open it. */
+@layer kit {
+  /* tokens */
+  ui-menubar {
+    --_menubar-gap: var(--menubar-gap, 0px);
+  }
+  ui-menubar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_menubar-gap); }
+  ui-menubar[hidden], ui-menubar > ui-menu-item[hidden] { display: none !important; }
+}

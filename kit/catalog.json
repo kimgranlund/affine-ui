@@ -2861,7 +2861,8 @@
         }
       ],
       "within": [
-        "ui-menu"
+        "ui-menu",
+        "ui-menubar"
       ],
       "effects": [],
       "events": [
@@ -2938,6 +2939,146 @@
         {
           "title": "An item that holds a submenu, with an icon",
           "markup": "<div><ui-button id=\"send-menu\">Send</ui-button><ui-menu for=\"send-menu\"><ui-menu-item><ui-icon name=\"globe\"></ui-icon>Share to<ui-menu><ui-menu-item value=\"mail\">Mail</ui-menu-item><ui-menu-item value=\"chat\">Chat</ui-menu-item></ui-menu></ui-menu-item><ui-menu-item value=\"print\">Print</ui-menu-item></ui-menu></div>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-context-menu",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A target and the ui-menu it opens at the pointer on a right click, or at the target on Shift+F10. The menu is a ui-menu opened with openAt; the element only wires the two.",
+      "use": "Commands on a thing a person points at (a canvas, a row, a file) that would crowd the page as buttons, offered beside the same commands elsewhere: a context menu is hidden until asked for.",
+      "load": {
+        "css": [
+          "kit/components/context-menu/context-menu.css"
+        ],
+        "define": "kit/components/context-menu/context-menu.define.js"
+      },
+      "props": [],
+      "children": [
+        {
+          "part": "target",
+          "by": "author",
+          "what": "The element a right click or Shift+F10 opens the menu on, marked data-part=\"target\". It gets tabindex 0 unless the author wrote a tabindex.",
+          "count": "one"
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "One ui-menu, with no `for`: its items are the commands.",
+          "accepts": [
+            "control"
+          ],
+          "count": "one"
+        }
+      ],
+      "effects": [
+        {
+          "on": "control",
+          "does": "Opens its ui-menu with openAt at the pointer or at the target, after moving focus to the target"
+        }
+      ],
+      "events": [
+        {
+          "name": "contextmenu",
+          "when": "The platform's, on the target: prevented by the element when it opens the menu. A page that prevents it first keeps the menu shut."
+        }
+      ],
+      "states": [],
+      "a11y": {
+        "role": null,
+        "name": "None of its own: the target is the author's element, named as the author names it; the menu is a ui-menu with no trigger, so it has no name unless the author gives it aria-label.",
+        "keys": [
+          "Shift+F10 on the target opens the menu at the target, on its first item",
+          "Escape closes the menu, focus back on the target",
+          "Tab and Shift+Tab close the menu, and focus moves on from the target"
+        ],
+        "pattern": {
+          "name": "Menu and Menubar",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
+        },
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-context-menu><div data-part=\"target\">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value=\"cut\">Cut</ui-menu-item><ui-menu-item value=\"copy\">Copy</ui-menu-item><hr><ui-menu-item value=\"paste\">Paste</ui-menu-item></ui-menu></ui-context-menu>"
+        },
+        {
+          "title": "Checkable items and a submenu",
+          "markup": "<ui-context-menu><div data-part=\"target\" tabindex=\"0\">Layer 1</div><ui-menu aria-label=\"Layer\"><ui-menu-item type=\"checkbox\" value=\"visible\" checked>Visible</ui-menu-item><ui-menu-item type=\"checkbox\" value=\"locked\">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value=\"front\">Front</ui-menu-item><ui-menu-item value=\"back\">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-menubar",
+      "kinds": [
+        "control"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A row of menu triggers, the bar items, each opening its own ui-menu below it: the WAI-ARIA menubar. The bar is one Tab stop, the arrows move along it, and Left and Right go from one open menu to the next.",
+      "use": "An application's top menus (File, Edit, View) kept on screen, where each holds a menu of commands.",
+      "load": {
+        "css": [
+          "kit/components/menubar/menubar.css"
+        ],
+        "define": "kit/components/menubar/menubar.define.js"
+      },
+      "props": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "ui-menu-item bar items, each with an id, and for each that has a menu, a ui-menu whose `for` is that id, inside the bar. A bar item with no menu is an action: a page listens for its click.",
+          "accepts": [
+            "option",
+            "control"
+          ],
+          "count": "many"
+        }
+      ],
+      "effects": [
+        {
+          "on": "option",
+          "does": "Its ui-menu-item children are the bar items: one of them is the Tab stop, and the arrow keys and typeahead move focus among them"
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": "menubar (on the element); each bar item is a menuitem, and each that has a menu gets aria-haspopup=menu, aria-expanded and aria-controls from it",
+        "name": "aria-label or aria-labelledby on the element, written by the author.",
+        "keys": [
+          "On a bar item: Right and Left move to the next and previous bar item and wrap; Home and End go to the first and the last; a typed character moves to a bar item that starts with it; a disabled bar item is skipped",
+          "On a bar item: Enter, Space or Down opens its menu on the first item; Up opens it on the last",
+          "In an open menu: Right closes it and opens the next bar item's menu, Left the previous one's, skipping a disabled bar item and wrapping",
+          "Escape closes the menu, focus back on its bar item, and the arrows move along the bar again",
+          "The bar is one Tab stop: Tab and Shift+Tab close every open menu and leave the bar"
+        ],
+        "pattern": {
+          "name": "Menu and Menubar",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
+        },
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-menubar aria-label=\"App\"><ui-menu-item id=\"bar-file\">File</ui-menu-item><ui-menu for=\"bar-file\"><ui-menu-item value=\"new\">New</ui-menu-item><ui-menu-item value=\"open\">Open</ui-menu-item></ui-menu><ui-menu-item id=\"bar-edit\">Edit</ui-menu-item><ui-menu for=\"bar-edit\"><ui-menu-item value=\"cut\">Cut</ui-menu-item><ui-menu-item value=\"copy\">Copy</ui-menu-item></ui-menu></ui-menubar>"
+        },
+        {
+          "title": "A disabled bar item, a submenu and a checkbox item",
+          "markup": "<ui-menubar aria-label=\"Editor\"><ui-menu-item id=\"ed-file\">File</ui-menu-item><ui-menu for=\"ed-file\"><ui-menu-item value=\"new\">New</ui-menu-item><ui-menu-item>Export<ui-menu><ui-menu-item value=\"pdf\">PDF</ui-menu-item><ui-menu-item value=\"png\">PNG</ui-menu-item></ui-menu></ui-menu-item></ui-menu><ui-menu-item id=\"ed-tools\" disabled>Tools</ui-menu-item><ui-menu for=\"ed-tools\"><ui-menu-item value=\"spell\">Spelling</ui-menu-item></ui-menu><ui-menu-item id=\"ed-view\">View</ui-menu-item><ui-menu for=\"ed-view\"><ui-menu-item type=\"checkbox\" value=\"grid\" checked>Grid</ui-menu-item></ui-menu></ui-menubar>"
         }
       ],
       "needs": [],
@@ -4012,6 +4153,24 @@
           "title": "An item with no text",
           "markup": "<ui-menu><ui-menu-item value=\"copy\"></ui-menu-item></ui-menu>",
           "fix": "<ui-menu><ui-menu-item value=\"copy\">Copy</ui-menu-item></ui-menu>"
+        }
+      ]
+    },
+    "ui-context-menu": {
+      "count": [
+        {
+          "title": "Two menus",
+          "markup": "<ui-context-menu><div data-part=\"target\">Canvas</div><ui-menu><ui-menu-item>Cut</ui-menu-item></ui-menu><ui-menu><ui-menu-item>Copy</ui-menu-item></ui-menu></ui-context-menu>",
+          "fix": "<ui-context-menu><div data-part=\"target\">Canvas</div><ui-menu><ui-menu-item>Cut</ui-menu-item><ui-menu-item>Copy</ui-menu-item></ui-menu></ui-context-menu>"
+        }
+      ]
+    },
+    "ui-menubar": {
+      "accepts": [
+        {
+          "title": "A link as a bar item, where a page's navigation belongs",
+          "markup": "<ui-menubar aria-label=\"Site\"><a href=\"/help\">Help</a></ui-menubar>",
+          "fix": "<nav aria-label=\"Site\"><a href=\"/help\">Help</a></nav>"
         }
       ]
     },
