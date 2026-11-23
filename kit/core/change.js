@@ -9,14 +9,18 @@
  *                             once run() returns or throws. It covers only
  *                             what run() does synchronously: wrap again what an action changes after an `await`.
  *   sourceOf(event?)          the source an event reads as, by itself (no scope):
- *                             - a trusted pointer or mouse event: its pointerType; a click with none reads the last trusted
- *                               pointer's type, or `virtual` when it has no detail (assistive technology, Enter on a button);
+ *                             - a trusted pointer or mouse event: its pointerType. A trusted click with none reads, in order:
+ *                               the source of a trusted click on a label with the same timeStamp (the click a label forwards
+ *                               to its control: WebKit gives it detail 0 and no pointerType), the last trusted pointer's type
+ *                               when it has a detail, else `virtual` (assistive technology, Enter or Space on a native button);
  *                             - a trusted KeyboardEvent: `keyboard`; a trusted InputEvent: `keyboard`, except a drop
  *                               (`insertFromDrop`, `deleteByDrag`), which reads the last trusted pointer's type (`mouse` if none);
  *                             - an untrusted PointerEvent other than a click, with a pointerType: that type (a script's touch or pen);
  *                             - an event fired while a trusted key or pointer event is still being dispatched: that event's
- *                               source, so the click() that press() makes from Space reads `keyboard`;
- *                             - any other untrusted click: `virtual`;
+ *                               source, so the click() that press() makes from Space reads `keyboard`, and a script's click()
+ *                               inside a real click's listener reads `mouse`;
+ *                             - any other click: `virtual`. That is a script's el.click() or label.click() outside a trusted
+ *                               dispatch (in a timer after a real click, too), and a trusted click with no source of its own;
  *                             - anything else: `programmatic`. No event is always `programmatic`, even during a dispatch:
  *                               a handler passes the event it handles.
  *   resolveSource(reason, event?)  the source a change reports: `agent` when the innermost scope is withSource('agent'), whatever else holds;
@@ -25,6 +29,8 @@
  *
  * Trusted events are watched by capture listeners on the window, added when this module first runs. "Still being
  * dispatched" is the event's own eventPhase, which the browser sets back to NONE when its dispatch ends.
+ *   lastPointerType()         the type of the last trusted pointerdown, as a ChangeSource, or null before any: read-only,
+ *                             for a test (a drop reads it, and a mouse-only driver cannot tell it from the fallback).
  */
 
 export const BEFORECHANGE = 'beforechange';
@@ -56,6 +62,15 @@ let active = null;
 /** @type {ChangeSource | null} The type of the last trusted pointer press. */
 let lastPointer = null;
 
+/** @type {{ timeStamp: number, source: ChangeSource } | null} The last trusted click on a label that had a source of its own. */
+let labelClick = null;
+
+/** @type {WeakMap<Event, ChangeSource>} A click a label forwarded, with the source of the label's click. */
+const forwarded = new WeakMap();
+
+/** @returns {ChangeSource | null} */
+export const lastPointerType = () => lastPointer;
+
 /** @param {string} type @returns {ChangeSource} */
 const pointerSource = (type) => (type === 'touch' || type === 'pen' || type === 'mouse' ? type : 'mouse');
 
@@ -63,6 +78,13 @@ if (typeof window !== 'undefined') {
   /** @param {Event} event */
   const seen = (event) => {
     if (!event.isTrusted) return;
+    if (event.type === 'click') {
+      // Read before `active` moves: a forwarded click is told by the stamp of the label's click, whose dispatch has ended.
+      if (labelClick && labelClick.timeStamp === event.timeStamp && !trustedSource(event)) forwarded.set(event, labelClick.source);
+      const target = /** @type {Element | null} */ (event.target instanceof Element ? event.target : null);
+      const own = target?.closest('label') ? trustedSource(event) : null;
+      labelClick = own ? { timeStamp: event.timeStamp, source: own } : null;
+    }
     active = new WeakRef(event);
     if (event.type === 'pointerdown' && 'pointerType' in event && /** @type {PointerEvent} */ (event).pointerType) lastPointer = pointerSource(/** @type {PointerEvent} */ (event).pointerType);
   };
@@ -84,6 +106,8 @@ const trustedSource = (event) => {
     const type = /** @type {PointerEvent} */ (event).pointerType;
     if (type) return pointerSource(type);
     if (event.type !== 'click') return lastPointer ?? 'mouse';
+    const label = forwarded.get(event);
+    if (label) return label;
     return event.detail > 0 ? lastPointer ?? 'mouse' : null;
   }
   return null;
