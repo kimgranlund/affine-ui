@@ -2,15 +2,15 @@
 
 A UI system in which every length is a line of the font size F of its scope: `S = 2F − 8`, `H = 4F − 26`. Nothing is rounded.
 Two principles (D27 in `docs/decisions.md`): the codebase is the context, and the design system is derived mathematically; a value that is not derived is an input, named once with its reason.
-Three parts, one source of truth each: **tokens** (the system), **kit** (light-DOM web components that read the tokens, one CSS file each), **jig** (a live panel that tunes the tokens against the kit).
+Four parts, one source of truth each: **tokens** (the system), **kit** (light-DOM web components that read the tokens, one CSS file each, and the recipes, blocks and shells above them), **jig** (a live panel that tunes the tokens against the kit), **site** (Affine's own pages, generated from the registries).
 
 ## Commands
 
 ```bash
-npm run build          # regenerate tokens/tokens.*.css, jig/dist/, demo/dist/
-npm run check          # everything: manifests, generated files, Node tests, browser tests, the jig
+npm run build          # regenerate tokens/tokens.*.css, kit/catalog.*, jig/dist/, demo/dist/, site/dist/
+npm run check          # everything: manifests, generated files, Node tests, browser tests in three engines, the jig, the site
 npm run check:static   # the same without a browser
-npm run serve          # http://127.0.0.1:8080/demo/ and /jig/dist/jig.html (modules need a server)
+npm run serve          # http://127.0.0.1:8080/demo/, /jig/dist/jig.html, /site/dist/site.html (modules need a server)
 ```
 
 Node 22.18 or later (it runs the `.ts` manifests directly). No framework and no runtime dependency in the code; `ui-icon` loads icon files from a CDN at run time (decision D21).
@@ -30,23 +30,26 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | Folder | Holds | Entry |
 |---|---|---|
 | `tokens/` | The system: constants and derived tokens, one folder per group | `tokens/CLAUDE.md` |
-| `kit/` | `core/` (signals, templates, context, base classes) and `components/` (a class, a CSS file and a manifest each), and `recipes/`, `blocks/`, `shells/` (the layers above) | `kit/CLAUDE.md` |
+| `kit/` | `core/` (signals, templates, base classes, shared behaviour) and `components/` (a class, a CSS file and a manifest each) | `kit/CLAUDE.md` |
+| `kit/recipes/`, `kit/blocks/`, `kit/shells/` | The layers above components: markup and CSS on a native element, elements that compose components, the frame of a page | a `CLAUDE.md` in each |
 | `jig/` | The tuning panel, as a source file and a build | `jig/CLAUDE.md` |
-| `demo/` | A page that uses the kit as an app would | `demo/CLAUDE.md` |
-| `scripts/` | build, check, serve | `scripts/CLAUDE.md` |
-| `.claude/` | Three agents (planner, builder, reviewer) and the `build-loop` skill that runs them as a graph | `.claude/CLAUDE.md` |
-| `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each loop run's plan, log and probes), `registry.ts` (every document's status, every published page's kind), `lineage.md` and `page-structure.md` (records to act on) | `docs/loops/README.md` |
+| `demo/` | A page that uses the kit as an app would, and a page for the App Shell | `demo/CLAUDE.md` |
+| `site/` | Affine's own site: one generated file, a page per registry entry | `site/CLAUDE.md` |
+| `scripts/` | build, check (with the site's lines and contrast), serve, validate, and the build-loop's bookkeeping | `scripts/CLAUDE.md` |
+| `.claude/` | Three agents (planner, builder, reviewer) and the `build-loop` skill: goals as lanes, merged one gate at a time | `.claude/CLAUDE.md` |
+| `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each run's plan, log, result and probes), `registry.ts` (every document's status, every published page's kind), `lineage.md` and `page-structure.md` (records to act on) | `docs/loops/README.md` |
 
 To find what exists, read a registry, not the folders:
 
 - `tokens/registry.ts`: every token group. Each group has `<id>/<id>.manifest.ts`.
 - `kit/components/registry.ts`: every component. Each has `<id>/<id>.manifest.ts`.
+- `kit/recipes/registry.ts`, `kit/blocks/registry.ts`, `kit/shells/registry.ts`: every recipe, block and shell, the same way.
 
 A manifest is the contract. To use a component or a token, read its manifest, not its source. To generate markup, read `kit/catalog.md` and check it with `npm run validate`.
 
 ## Rules that always apply
 
-- **Never edit a generated file**: `tokens/tokens.*.css`, `kit/catalog.json`, `kit/catalog.md`, `jig/dist/**`, `demo/dist/**`. Edit the source and run `npm run build`.
+- **Never edit a generated file**: `tokens/tokens.*.css`, `kit/catalog.json`, `kit/catalog.md`, `jig/dist/**`, `demo/dist/**`, `site/dist/**`. Edit the source and run `npm run build`.
 - **No shadow roots.** A component is a light-DOM element styled by the CSS file beside it; see `kit/CLAUDE.md`.
 - **No length literals in a component, except a token's fallback in `em` (its value at F = 16) and a listed property's default.** Read derived tokens (`--control-height`, `--slot`, `--margin`, …). `check` fails on any `px` value above 2 and on any other `em`.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.
