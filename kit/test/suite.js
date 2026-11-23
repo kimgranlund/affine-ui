@@ -13,6 +13,7 @@ export const FILES = [
   'disclosure-core', 'dismiss', 'live',
   'conformance',
   'recipe-alert', 'recipe-breadcrumb', 'recipe-pagination', 'recipe-item', 'recipe-empty', 'recipe-form', 'recipe-skeleton', 'recipe-drawer',
+  'tree', 'tree-item',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));

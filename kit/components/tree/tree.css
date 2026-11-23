@@ -1,0 +1,13 @@
+/* <ui-tree>: its items in a column. Focus stays on the tree; the focus ring is drawn on the active item's row.
+   Source of this component's look. Contract: tree.manifest.ts. A page links this file, then tree-item.css; see kit/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  ui-tree {
+    --_tree-focus-ring: var(--tree-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_tree-focus-offset: var(--tree-focus-offset, -2px);
+  }
+  ui-tree { display: block; outline: none; }
+  ui-tree[hidden] { display: none !important; }
+  ui-tree:focus-visible ui-tree-item:state(active)::before { outline: var(--_tree-focus-ring); outline-offset: var(--_tree-focus-offset); }
+}

@@ -31,6 +31,8 @@ import tierManifest from './tier/tier.manifest.ts';
 // lists-pickers: imports end
 
 // structures: imports begin
+import treeManifest from './tree/tree.manifest.ts';
+import treeItemManifest from './tree-item/tree-item.manifest.ts';
 // structures: imports end
 
 // displays: imports begin
@@ -70,6 +72,8 @@ export const components = [
   // lists-pickers: end
 
   // structures: begin
+  treeManifest,
+  treeItemManifest,
   // structures: end
 
   // displays: begin
