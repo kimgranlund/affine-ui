@@ -84,7 +84,12 @@ if (cmd === 'start') {
     // kit/test/suite.js is a list every lane appends one line to: keep both sides' lines.
     if (bad.includes('kit/test/suite.js')) {
       const f = join(lane, 'kit/test/suite.js');
-      writeFileSync(f, readFileSync(f, 'utf8').replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*\n/gm, '$2$1'));
+      writeFileSync(f, readFileSync(f, 'utf8').replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*\n/gm, (_, ours, theirs) => {
+        // A name the other side already lists is dropped from this side's lines, so no test file runs twice.
+        const have = new Set(theirs.match(/'[^']+'/g) ?? []);
+        const kept = ours.split('\n').map((l) => l.replace(/'[^']+',? ?/g, (n) => (have.has(n.replace(/,? ?$/, '')) ? '' : n))).filter((l) => l.trim()).map((l) => l.replace(/\s+$/, '') + '\n').join('');
+        return theirs + kept;
+      }));
       git(['add', '--', 'kit/test/suite.js'], lane); bad.splice(bad.indexOf('kit/test/suite.js'), 1);
       if (!bad.length) { const k0 = git(['commit', '-m', msg.replace('\n\n', ' (both sides of the test list kept)\n\n')], lane); if (k0.status) die(k0.stdout + k0.stderr); console.log('synced; kit/test/suite.js: both sides kept'); process.exit(0); }
     }
