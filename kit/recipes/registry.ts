@@ -15,6 +15,10 @@ import separator from './separator/separator.manifest.ts';
 // overlays: imports begin
 // overlays: imports end
 
+// pages: imports begin
+import sheet from './sheet/sheet.manifest.ts';
+// pages: imports end
+
 export const recipes: RecipeManifest[] = [
   dialog,
 
@@ -31,6 +35,10 @@ export const recipes: RecipeManifest[] = [
 
   // overlays: begin
   // overlays: end
+
+  // pages: begin
+  sheet,
+  // pages: end
 
 ];
 
