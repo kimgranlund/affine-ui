@@ -39,4 +39,10 @@ export default defineTokens({
     "A range's handle is half the mark of its size and as wide as the inset (at least two borders); its track is (mark - 8px) / 3, at least one border",
     "A nested control is one slot tall and sits one margin from the top, side and bottom of its host",
   ],
+  system: "geometry",
+  layers: [
+    { id: "primitive", name: "Constants", what: "The mark corner share and the range's rule N: inputs.", setBy: ["kit"], readBy: ["tokens"] },
+    { id: "semantic", name: "Derived lengths", what: "The marks of a check box, a radio and a switch, the range's handle and track, at sm, md and the default, and the nested control height.", setBy: ["nobody"], readBy: ["components", "pages"] },
+    { id: "implementation", name: "Component properties", what: "A component's own properties (D25), whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
+  ],
 });

@@ -253,6 +253,625 @@
       ]
     }
   ],
+  "type": {
+    "roles": [
+      {
+        "id": "display",
+        "name": "Display",
+        "markup": "ty t-display",
+        "line": "4F - 26",
+        "at14": {
+          "sm": 22,
+          "md": 30,
+          "lg": 38
+        },
+        "lineHeight": "size + leading",
+        "weight": {
+          "plain": "600",
+          "fonts": "800"
+        },
+        "face": {
+          "plain": "inter",
+          "fonts": "inter-tight"
+        },
+        "tracking": "-0.01em",
+        "tierMultiplied": true,
+        "elements": [
+          "h1"
+        ],
+        "what": "The largest role, and the only one a tier multiplies.",
+        "use": "The name of a page or a brand statement, once per page. With `fonts.css` it is Inter Tight 800 in every tier.",
+        "avoid": [
+          {
+            "when": "the heading of a card or a dialog",
+            "instead": "title",
+            "why": "Display grows with the tier; a card's heading must not"
+          },
+          {
+            "when": "a second large line on the same page",
+            "instead": "heading"
+          }
+        ]
+      },
+      {
+        "id": "heading",
+        "name": "Heading",
+        "markup": "ty t-heading",
+        "line": "2F - 8",
+        "at14": {
+          "sm": 18,
+          "md": 20,
+          "lg": 24
+        },
+        "lineHeight": "size + leading",
+        "weight": {
+          "plain": "600",
+          "fonts": "600"
+        },
+        "face": {
+          "plain": "inter",
+          "fonts": "inter-tight"
+        },
+        "tierMultiplied": false,
+        "elements": [
+          "h1",
+          "h2"
+        ],
+        "what": "A section's heading on a prose page.",
+        "use": "Headings of a page to read (a guide, an article), under its Display: `<h2 class=\"ty t-heading\">`.",
+        "avoid": [
+          {
+            "when": "the heading of a card or a dialog",
+            "instead": "title"
+          },
+          {
+            "when": "a reference sheet",
+            "instead": "label",
+            "why": "a sheet uses three sizes, label, body and Display, and one weight step"
+          }
+        ]
+      },
+      {
+        "id": "subheading",
+        "name": "Sub-heading",
+        "markup": "ty t-subheading",
+        "line": "2F - 10",
+        "at14": {
+          "sm": 16,
+          "md": 18,
+          "lg": 22
+        },
+        "lineHeight": "size + leading",
+        "weight": {
+          "plain": "600",
+          "fonts": "600"
+        },
+        "face": {
+          "plain": "inter",
+          "fonts": "inter-tight"
+        },
+        "tierMultiplied": false,
+        "elements": [
+          "h2",
+          "h3"
+        ],
+        "what": "A heading one step under Heading, on a prose page.",
+        "use": "The second level of headings on a page to read.",
+        "avoid": [
+          {
+            "when": "the heading of a card or a dialog",
+            "instead": "title"
+          },
+          {
+            "when": "a reference sheet",
+            "instead": "label",
+            "why": "a sheet uses three sizes, label, body and Display, and one weight step"
+          }
+        ]
+      },
+      {
+        "id": "title",
+        "name": "Title",
+        "markup": "ty t-title",
+        "line": "F + 2",
+        "at14": {
+          "sm": 14,
+          "md": 16,
+          "lg": 18
+        },
+        "lineHeight": "size + leading",
+        "weight": {
+          "plain": "600",
+          "fonts": "600"
+        },
+        "face": {
+          "plain": "inter",
+          "fonts": "inter"
+        },
+        "tierMultiplied": false,
+        "elements": [
+          "h2",
+          "h3",
+          "span"
+        ],
+        "what": "The heading of a card or a dialog: the body size plus 2px.",
+        "use": "A card's, dialog's, drawer's or alert's heading, and the name of a block of controls (a form layout).",
+        "avoid": [
+          {
+            "when": "a heading between sections of a prose page",
+            "instead": "subheading"
+          }
+        ]
+      },
+      {
+        "id": "body",
+        "name": "Body",
+        "markup": "ty t-body",
+        "line": "F",
+        "at14": {
+          "sm": 12,
+          "md": 14,
+          "lg": 16
+        },
+        "lineHeight": "size + leading",
+        "weight": {
+          "plain": "400",
+          "fonts": "400"
+        },
+        "face": {
+          "plain": "inter",
+          "fonts": "inter"
+        },
+        "tierMultiplied": false,
+        "elements": [
+          "p",
+          "span"
+        ],
+        "what": "Running text, at the scope's own size.",
+        "use": "Paragraphs and the text of a row.",
+        "avoid": [
+          {
+            "when": "a label, help text or text inside a control",
+            "instead": "label"
+          }
+        ]
+      },
+      {
+        "id": "label",
+        "name": "Label",
+        "markup": "ty t-label",
+        "line": "F - 2",
+        "at14": {
+          "sm": 10,
+          "md": 12,
+          "lg": 14
+        },
+        "lineHeight": "size + leading",
+        "weight": {
+          "plain": "400",
+          "fonts": "400"
+        },
+        "face": {
+          "plain": "inter",
+          "fonts": "inter"
+        },
+        "tierMultiplied": false,
+        "elements": [
+          "label",
+          "span",
+          "p"
+        ],
+        "what": "The smallest role: F − 2, never under 9px.",
+        "use": "Labels, help text and text in nested controls, and the labels of a reference sheet. The kicker sits on it.",
+        "avoid": [
+          {
+            "when": "running text",
+            "instead": "body"
+          }
+        ]
+      }
+    ],
+    "modifiers": [
+      {
+        "id": "kicker",
+        "name": "Kicker",
+        "markup": "t-kicker",
+        "on": [
+          "label"
+        ],
+        "sets": {
+          "color": "var(--color-muted, dimgray)",
+          "weight": "500",
+          "tracking": "0.16em",
+          "transform": "uppercase",
+          "face": "ibm-plex-mono"
+        },
+        "elements": [
+          "span",
+          "p"
+        ],
+        "what": "A short line in muted, widely spaced capitals, in IBM Plex Mono with `fonts.css`.",
+        "use": "On a label, above a name or beside a part: a sheet number, a part label, the kind of thing a heading names (`class=\"ty t-label t-kicker\"`).",
+        "avoid": [
+          {
+            "when": "the only heading of a section",
+            "instead": "title",
+            "why": "a kicker sits beside a name; it is never a heading by itself"
+          }
+        ]
+      },
+      {
+        "id": "subtitle",
+        "name": "Subtitle",
+        "markup": "t-subtitle",
+        "on": [
+          "body",
+          "title",
+          "label"
+        ],
+        "sets": {
+          "color": "var(--color-muted, dimgray)"
+        },
+        "elements": [
+          "span",
+          "p"
+        ],
+        "what": "Muted text beside a name: the role's own size in the muted colour.",
+        "use": "One line under a heading or a title that says what the thing above it is (`class=\"ty t-body t-subtitle\"`)."
+      }
+    ],
+    "faces": [
+      {
+        "id": "inter",
+        "name": "Inter",
+        "family": "\"Inter\", \"Segoe UI\", system-ui, sans-serif",
+        "token": "--font-body",
+        "source": "Google Fonts, imported by tokens/fonts.css; without it, a copy installed on the device, else the next face of the stack",
+        "weights": [
+          400,
+          500,
+          600
+        ],
+        "usedBy": [
+          "title",
+          "body",
+          "label"
+        ],
+        "what": "The body face: every role renders in its stack without `fonts.css`.",
+        "use": "`reset.css` sets it on the root. A component reads no face but the mono one."
+      },
+      {
+        "id": "inter-tight",
+        "name": "Inter Tight",
+        "family": "\"Inter Tight\", \"Inter\", \"Segoe UI\", system-ui, sans-serif",
+        "token": "--font-display",
+        "source": "Google Fonts, imported by tokens/fonts.css",
+        "weights": [
+          600,
+          800
+        ],
+        "usedBy": [
+          "display",
+          "heading",
+          "subheading"
+        ],
+        "what": "The display face, for Display, Heading and Sub-heading; `color.css` declares `--font-display` as the body stack until `fonts.css` redefines it.",
+        "use": "Link `tokens/fonts.css`; only it reads `--font-display`."
+      },
+      {
+        "id": "ibm-plex-mono",
+        "name": "IBM Plex Mono",
+        "family": "\"IBM Plex Mono\", ui-monospace, Menlo, monospace",
+        "token": "--font-mono",
+        "source": "Google Fonts, imported by tokens/fonts.css",
+        "weights": [
+          400,
+          500
+        ],
+        "usedBy": [
+          "kicker"
+        ],
+        "what": "The mono face: the kicker, a number's text and a mono textarea; `--font-mono` is declared in no token file.",
+        "use": "With `fonts.css` it is IBM Plex Mono; without it a component reads `--font-mono` with its own monospace fallback, and a page may set its own."
+      },
+      {
+        "id": "system-ui",
+        "name": "System UI",
+        "family": "system-ui, sans-serif",
+        "token": null,
+        "source": "the device",
+        "weights": [],
+        "usedBy": [],
+        "what": "The reset's fallback when `tokens.color.css` is not linked, so `--font-body` is not declared.",
+        "use": "Nothing to set: it is what a page without the colour tokens renders in."
+      }
+    ]
+  },
+  "color": {
+    "layers": [
+      {
+        "id": "primitive",
+        "name": "Scales",
+        "what": "The 31 scales of `tokens/color/source/radix-hct.dtcg.json`: steps 1 to 12 and a1 to a12 in each mode, and 050 to 950, in the optional `tokens/tokens.palettes.css`. No token of this manifest; a page reads one only to remap an alias.",
+        "setBy": [
+          "kit"
+        ],
+        "readBy": [
+          "pages"
+        ]
+      },
+      {
+        "id": "semantic",
+        "name": "Aliases and roles",
+        "what": "The two aliases `--neutral-1` to `-12` and `--accent-1` to `-12`, which a page remaps, and the eleven roles and the focus ring, which point at their steps and which components read; the two face stacks also live here (`color.css`).",
+        "setBy": [
+          "kit",
+          "page"
+        ],
+        "readBy": [
+          "tokens",
+          "components",
+          "pages"
+        ]
+      },
+      {
+        "id": "implementation",
+        "name": "Component properties",
+        "what": "Each component's own colour properties (D25), whose defaults read a role: a button's background property defaults to `var(--color-bench, white)`. Described here only; each is in its component's manifest.",
+        "setBy": [
+          "kit",
+          "page"
+        ],
+        "readBy": [
+          "components"
+        ]
+      }
+    ],
+    "roles": [
+      {
+        "name": "--color-paper",
+        "kind": "role",
+        "value": "light-dark(var(--neutral-2), var(--neutral-1))",
+        "what": "The page's ground, and the face of what sits flush on it: neutral 2 in light, neutral 1 in dark.",
+        "use": "The ground of a page (`reset.css`) and of the App Shell, and the face of a text control, a list, a menu, a popover and a tooltip.",
+        "avoid": [
+          {
+            "when": "a raised surface (a card, a dialog) or a button's face",
+            "instead": "--color-bench"
+          }
+        ]
+      },
+      {
+        "name": "--color-bench",
+        "kind": "role",
+        "value": "light-dark(var(--neutral-1), var(--neutral-2))",
+        "what": "The ground of a raised surface and a button's face: neutral 1 in light, neutral 2 in dark, the lighter of the two in both modes.",
+        "use": "A card, a dialog, a drawer, an alert, a button's face and a kbd.",
+        "avoid": [
+          {
+            "when": "the page's own ground",
+            "instead": "--color-paper"
+          }
+        ]
+      },
+      {
+        "name": "--color-ink",
+        "kind": "role",
+        "value": "var(--neutral-12)",
+        "what": "Text and icons: neutral 12.",
+        "use": "Every text that must be read, on paper, bench or tint; it meets the threshold for body text (Lc 75) on paper and bench.",
+        "avoid": [
+          {
+            "when": "secondary text (help, a subtitle, a kicker)",
+            "instead": "--color-muted"
+          }
+        ],
+        "on": [
+          "--color-paper",
+          "--color-bench",
+          "--color-tint",
+          "--color-track"
+        ]
+      },
+      {
+        "name": "--color-muted",
+        "kind": "role",
+        "value": "var(--neutral-11)",
+        "what": "Secondary text: neutral 11.",
+        "use": "Help text, a subtitle, a kicker, a table's secondary column. It meets the threshold for other text (Lc 60), not for body text (Lc 75).",
+        "avoid": [
+          {
+            "when": "running text or a paragraph",
+            "instead": "--color-ink",
+            "why": "muted is under Lc 75"
+          }
+        ],
+        "on": [
+          "--color-paper",
+          "--color-bench",
+          "--color-tint"
+        ]
+      },
+      {
+        "name": "--color-line",
+        "kind": "role",
+        "value": "var(--neutral-6)",
+        "what": "A line that separates rows and parts: neutral 6.",
+        "use": "A separator, a table's rules, a card's border, a tab list's rule, a menu's separator.",
+        "avoid": [
+          {
+            "when": "the border of a control or a popup",
+            "instead": "--color-edge"
+          }
+        ],
+        "on": [
+          "--color-paper",
+          "--color-bench"
+        ]
+      },
+      {
+        "name": "--color-edge",
+        "kind": "role",
+        "value": "var(--neutral-7)",
+        "what": "A control's border: neutral 7.",
+        "use": "The border of a button, an input, a select, a popup and a dialog.",
+        "avoid": [
+          {
+            "when": "a line between rows or parts",
+            "instead": "--color-line"
+          }
+        ],
+        "on": [
+          "--color-paper",
+          "--color-bench"
+        ]
+      },
+      {
+        "name": "--color-accent",
+        "kind": "role",
+        "value": "var(--accent-9)",
+        "what": "The one accent: accent 9.",
+        "use": "A solid: a primary button, a checked mark, a switch's checked track, a slider's fill and handle, a progress bar, a calendar's chosen day, a carousel's selected dot.",
+        "avoid": [
+          {
+            "when": "a selected or pressed ground under ink",
+            "instead": "--color-tint"
+          },
+          {
+            "when": "text",
+            "instead": "--color-ink",
+            "why": "the accent is measured as a border, not as text"
+          }
+        ],
+        "on": [
+          "--color-track",
+          "--color-paper",
+          "--color-bench"
+        ]
+      },
+      {
+        "name": "--color-on-accent",
+        "kind": "role",
+        "value": "light-dark(white, white)",
+        "what": "Text and marks on the accent: white in both modes; it does not follow a remap of the accent.",
+        "use": "A primary button's label, a check box's tick, a radio's dot, a calendar's chosen day. The switch's knob is a literal white of its own (D35), not this role.",
+        "avoid": [
+          {
+            "when": "text on paper or bench",
+            "instead": "--color-ink"
+          }
+        ],
+        "on": [
+          "--color-accent",
+          "--color-track"
+        ]
+      },
+      {
+        "name": "--color-tint",
+        "kind": "role",
+        "value": "var(--accent-5)",
+        "what": "A selected, pressed or active ground: accent 5.",
+        "use": "The ground of a selected option, tab or tree item, a pressed button and the active row of a list; ink sits on it.",
+        "avoid": [
+          {
+            "when": "a solid fill",
+            "instead": "--color-accent"
+          }
+        ]
+      },
+      {
+        "name": "--color-bad",
+        "kind": "role",
+        "value": "light-dark(#7b0011, #ffbebb)",
+        "what": "An error: red 11 of each mode, a literal that does not follow a remap.",
+        "use": "An error's text, an invalid control's border, an alert or toast of `data-tone=\"bad\"`.",
+        "on": [
+          "--color-paper",
+          "--color-bench"
+        ]
+      },
+      {
+        "name": "--color-track",
+        "kind": "role",
+        "value": "var(--neutral-4)",
+        "what": "The rail a control runs on: neutral 4.",
+        "use": "A switch's and a slider's track, a progress bar's rail, an avatar's and a skeleton's ground.",
+        "avoid": [
+          {
+            "when": "a border",
+            "instead": "--color-edge"
+          }
+        ],
+        "on": [
+          "--color-paper",
+          "--color-bench"
+        ]
+      },
+      {
+        "name": "--focus-ring",
+        "kind": "ring",
+        "value": "2px solid var(--accent-8)",
+        "what": "The focus outline: `2px solid` accent 8, a whole `outline` value.",
+        "use": "`outline: var(--focus-ring)` on `:focus-visible`, read through a component's own `--<id>-focus-ring`.",
+        "on": [
+          "--color-paper",
+          "--color-bench"
+        ]
+      }
+    ],
+    "aliases": [
+      {
+        "names": [
+          "--neutral-1",
+          "--neutral-2",
+          "--neutral-3",
+          "--neutral-4",
+          "--neutral-5",
+          "--neutral-6",
+          "--neutral-7",
+          "--neutral-8",
+          "--neutral-9",
+          "--neutral-10",
+          "--neutral-11",
+          "--neutral-12"
+        ],
+        "what": "The neutral scale's twelve steps, each `light-dark(light, dark)`: slate in light and sand in dark.",
+        "use": "Remap one on `:root`, in a rule after `tokens.color.css`, to change the page's neutral in both modes; the roles that point at it follow. A page's own stylesheet may read a step; a component never does.",
+        "avoid": [
+          {
+            "when": "in a component stylesheet",
+            "instead": "--color-line",
+            "why": "components read roles only, so a page's remap reaches them"
+          }
+        ]
+      },
+      {
+        "names": [
+          "--accent-1",
+          "--accent-2",
+          "--accent-3",
+          "--accent-4",
+          "--accent-5",
+          "--accent-6",
+          "--accent-7",
+          "--accent-8",
+          "--accent-9",
+          "--accent-10",
+          "--accent-11",
+          "--accent-12"
+        ],
+        "what": "The accent scale's twelve steps, each `light-dark(light, dark)`: sky in light and blue in dark. A page has one accent.",
+        "use": "Remap one on `:root`, after `tokens.color.css`, to change the accent in both modes (`--accent-9: var(--violet-9)` with `tokens.palettes.css`); the accent, tint and focus ring follow. A component never reads a step.",
+        "avoid": [
+          {
+            "when": "in a component stylesheet",
+            "instead": "--color-accent",
+            "why": "components read roles only"
+          }
+        ]
+      }
+    ]
+  },
   "components": [
     {
       "tag": "ui-icon",

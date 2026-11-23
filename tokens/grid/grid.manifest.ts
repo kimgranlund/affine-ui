@@ -17,4 +17,10 @@ export default defineTokens({
     "The gutter is a line in F with whole coefficients, so it is whole at every whole F",
     "A column is (the page's width - 11 gutters) / 12, a share of the width the page has: the one length of a page that is not a line in F, by the user's decision of 2026-11-23 (\"column widths should be relative to viewport width\"). It is not rounded and is no token",
   ],
+  system: "geometry",
+  layers: [
+    { id: "primitive", name: "Constants", what: "The column count and the gutter factor: inputs.", setBy: ["kit"], readBy: ["tokens"] },
+    { id: "semantic", name: "Derived lengths", what: "The gutter between two columns, a line in F. A column's width is a share of the page's width and is no token.", setBy: ["nobody"], readBy: ["components", "pages"] },
+    { id: "implementation", name: "Component properties", what: "A recipe's own properties, whose defaults read a token here. Described here only; each is in its recipe's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
+  ],
 });
