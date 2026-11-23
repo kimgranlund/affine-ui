@@ -27,7 +27,8 @@
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
     "check:static": "node scripts/check.mjs --static",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "validate": "node scripts/validate.mjs"
   },
   "devDependencies": {
     "@radix-ui/colors": "3.0.0",

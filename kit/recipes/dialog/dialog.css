@@ -24,7 +24,7 @@
     padding: var(--_recipe-dialog-padding); border: var(--_recipe-dialog-border-width) solid var(--_recipe-dialog-border-color);
     border-radius: var(--_recipe-dialog-radius); background: var(--_recipe-dialog-bg); color: var(--_recipe-dialog-fg); }
   dialog.dialog[open] { display: flex; flex-direction: column; gap: var(--_recipe-dialog-gap); }
-  dialog.dialog > [hidden] { display: none !important; }
+  dialog.dialog[hidden], dialog.dialog > [hidden] { display: none !important; }
   dialog.dialog > * { margin-block: 0; } /* the gap spaces the children; a p's own margins would add to it */
   dialog.dialog > [data-part="heading"] { display: block; margin: 0; font-size: var(--_recipe-dialog-heading-font-size); line-height: var(--_recipe-dialog-heading-line-height); font-weight: var(--_recipe-dialog-heading-font-weight); }
   dialog.dialog > [data-part="description"] { margin: 0; color: var(--_recipe-dialog-description-fg); }

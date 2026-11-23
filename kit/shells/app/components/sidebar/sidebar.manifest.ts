@@ -35,6 +35,7 @@ export default defineComponent({
   a11y: { role: null, name: "None. Put a nav in the body for the landmark.", keys: [] },
   example: "<shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav><div data-part=\"foot\">Help</div></shell-app-sidebar>",
   notes: [
-    "It is sticky at the top of the shell, so it stays in view as the page scrolls.",
+    "The body's box reaches one --shell-app-sidebar-padding past its content on every side (it bleeds into the sidebar's padding and gap and pads itself by the same), so a control at its edge keeps its whole focus ring inside the scroll box. The content stays one padding from the sidebar's edge and from the next part.",
+    "It is as tall as the shell, so its ground and line run the full height; it is sticky at the top of the shell, so it stays in view as the page scrolls.",
   ],
 });

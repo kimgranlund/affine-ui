@@ -124,7 +124,7 @@ await test('openDialog: a second call while open neither throws nor opens anythi
   eq([await state(first), await state(second), await state(third)], [['resolved', 'ok'], ['resolved', 'ok'], ['resolved', 'ok']], 'all three');
 });
 
-await test('openDialog: { modal: false } opens with show(); a div rejects with TypeError, a dialog out of the document with InvalidStateError', async () => {
+await test('openDialog: { modal: false } opens with show(); a div rejects with TypeError, a modal dialog out of the document with InvalidStateError', async () => {
   await mount(markup(14));
   const d = $('d'), done = openDialog(d, { modal: false });
   await settled();
@@ -136,6 +136,57 @@ await test('openDialog: { modal: false } opens with show(); a div rejects with T
   const fake = { open: false, returnValue: '', ownerDocument: document, showModal() { this.open = true; }, show() { this.open = true; }, addEventListener() {}, removeEventListener() {}, contains: () => false };
   eq(await state(openDialog(/** @type {any} */ (fake))), ['rejected', 'TypeError'], 'an object shaped like a dialog');
   eq(await state(openDialog(document.createElement('dialog'))), ['rejected', 'InvalidStateError'], 'a dialog out of the document');
+});
+
+await test('openDialog: a close followed by openDialog in one task resolves the first call with its value and leaves the second pending; a page close listener that reopens does not change the first', async () => {
+  await mount(markup(14));
+  const d = $('d'), p1 = openDialog(d);
+  await settled();
+  d.close('first');
+  const p2 = openDialog(d);
+  eq(await within(p1), 'first', 'the first call'); // the close event is a task of its own
+  eq([await state(p2), d.open, d.matches(':modal')], ['pending', true, true], 'second pending, open');
+  d.close('second');
+  eq(await within(p2), 'second', 'the second gets the next close');
+  let again;
+  d.addEventListener('close', () => { again ??= openDialog(d); }, { once: true });
+  const p3 = openDialog(d);
+  await settled();
+  d.close('one');
+  eq(await within(p3), 'one', 'a reopening listener');
+  eq([await state(again), d.open], ['pending', true], 'its call pending, open');
+  d.close('two');
+  eq(await within(again), 'two', 'and its call gets the next');
+});
+
+await test('openDialog: a dialog of an iframe (another window) opens and resolves', async () => {
+  await mount(markup(14));
+  const frame = document.createElement('iframe');
+  frame.srcdoc = '<!doctype html><dialog id="x"></dialog>';
+  await new Promise((r) => { frame.addEventListener('load', r, { once: true }); $('d').parentElement.append(frame); });
+  const x = frame.contentDocument.getElementById('x');
+  eq(x instanceof HTMLDialogElement, false, 'not this window\'s class');
+  const p = openDialog(x);
+  eq([await state(p), x.open], ['pending', true], 'open, pending');
+  x.close('f');
+  eq(await within(p), 'f', 'resolves');
+});
+
+await test('openDialog: a failed open leaves no close listener on the dialog', async () => {
+  await mount(markup(14));
+  const d = document.createElement('dialog'), log = [];
+  const add = d.addEventListener.bind(d), remove = d.removeEventListener.bind(d);
+  d.addEventListener = (t, ...r) => { if (t === 'close') log.push('+'); return add(t, ...r); };
+  d.removeEventListener = (t, ...r) => { if (t === 'close') log.push('-'); return remove(t, ...r); };
+  eq(await state(openDialog(d)), ['rejected', 'InvalidStateError'], 'rejects');
+  eq(log.filter((x) => x === '+').length, log.filter((x) => x === '-').length, `close listeners added and removed equally (${log.join('')})`);
+});
+
+await test('recipe dialog: hidden on the root is not displayed even when open', async () => {
+  await mount(markup(14));
+  const d = $('d');
+  d.setAttribute('open', ''); d.hidden = true;
+  eq(getComputedStyle(d).display, 'none', 'display');
 });
 
 await test('recipe dialog: a ui-select inside the open modal shows its list above the dialog and a pick sets its value; Escape with the list open closes the list only, a second closes the dialog', async () => {

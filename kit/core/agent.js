@@ -19,16 +19,23 @@
  * A component, as snapshot shows it, in this key order (UI SDK's object order):
  *   { ref, component, actions, label?, [key]: value ?? null, ...state, items?, confirm?, buttons?, disabled? }
  *   - label: the accessible name: aria-labelledby's text, else aria-label, else the text of the labels whose `control` it is,
- *     else (a button) its own text. state: each descriptor `state` key only when it says something (not '', null, false
+ *     else (a button) its own text. A text leaves out what is inside data-agent-hidden or aria-hidden="true", and a
+ *     labelledby target or label inside data-agent-hidden counts for nothing; the same holds for `buttons` and for matching. state: each descriptor `state` key only when it says something (not '', null, false
  *     or undefined), except `open`, always shown. items: the descriptor's `items` method, as { value, label }, when 10 or fewer.
  *   - actions: the descriptor's, plus `press` when it holds buttons; none while disabled (`isDisabled`, else `disabled`) or
  *     `readonly`, and then `disabled: true`.
  *   - Marks, each covering its element and everything inside:
  *       data-agent-hidden    never listed, queried, acted on or reported;
  *       data-agent-secret, or a type or autocomplete attribute matching password, current-password, new-password,
- *                            one-time-code or cc-*: a value that is not '' or null, previous, and item labels read
- *                            "[redacted]" everywhere; acting on it is allowed;
- *       data-agent-confirm   `confirm` shows its text; see act.
+ *                            one-time-code or cc-*: in snapshot, query, act's changes, values and appeared, the key reads
+ *                            "[redacted]" unless '' or null, and a state key that is not a boolean or empty does too (an
+ *                            array, such as errors, item by item); item labels, an action's result that is not a boolean,
+ *                            and the message of an action that throws ("<action> on <label> (<ref>) failed: [redacted]")
+ *                            are redacted; in subscribe, value and previous always read "[redacted]", empty or not (UI
+ *                            SDK's registry.ts). A press on a button inside the mark counts. Acting on it is allowed;
+ *       data-agent-confirm   with or without text: `confirm` shows it trimmed, cut at 200, "This needs a person." when
+ *                            empty, and the distinct marks over the element and its buttons joined by "; " (UI SDK's
+ *                            marks.ts); see act.
  *
  * snapshot() → AgentComponent[]: at most 100; past that, the open ones (`open: true`) are kept, the rest fill up in order,
  *   and the list ends with { ref: 'more', component: 'more', more: <left out>, use: 'query', actions: [] }.
@@ -42,7 +49,7 @@
  *     ł, ø, đ, æ that do not decompose. Of several that match alike, those that take the action; still several: refused,
  *     listing all the refs. A ref whose element left the document fails, and the failed step is listed with `gone: [ref]`.
  *   - `allow(step, { signal })` is asked before every step, with { ref, component, label?, action, args, confirm? }. A step
- *     inside data-agent-confirm with no allow fails: `Needs a person: "<text>". Ask them to <press "x" | make this change>
+ *     inside data-agent-confirm (for a press on an owner: its button inside one, the owner's mark included) with no allow fails: `Needs a person: "<text>". Ask them to <press "x" | make this change>
  *     themselves.` A false answer: `The person said no to "<text>".` on a confirm step, else `The app refused <action> on
  *     <ref>.` No answer within `timeout` ms fails the step; aborting `signal` cancels it (`<action> on <ref> was cancelled.`).
  *   - A `beforechange` that the step's call caused, on the element or inside it, and that ended refused, fails the step:
@@ -62,6 +69,8 @@
  *     element that was not refused, once its dispatch has ended (a microtask, or the element's next change event, whichever
  *     comes first). id is the element's id, or its ref without one. A key in the descriptor's `commits` is reported once, at
  *     the element's change, with `previous` from before the interaction; one that ends where it began is not reported.
+ *     An interaction on a `commits` key whose next beforechange does not start from the last value heard (it ended with
+ *     no change event, or a silent write came between) starts anew, with that beforechange's previous.
  *     A property write, a reset or a restore fires no beforechange, so subscribe never hears it.
  * registerTools(agent, { allow })
  *   - Throws without an `allow` function. Where document.modelContext is absent it registers nothing. Else it registers the
@@ -119,23 +128,45 @@ const wordsOf = (text) => ` ${fold(text)} `.replace(/[^\p{L}\p{N}]+/gu, ' ');
 const inMark = (el, selector) => !!el.closest(selector);
 const isHidden = (/** @type {Element} */ el) => inMark(el, '[data-agent-hidden]');
 const isSecret = (/** @type {Element} */ el) => inMark(el, '[data-agent-secret]') || SECRET.test(`${el.getAttribute('type')} ${el.getAttribute('autocomplete')}`);
-const confirmOf = (/** @type {Element} */ el) => el.closest('[data-agent-confirm]')?.getAttribute('data-agent-confirm') || undefined;
+/**
+ * The confirm text over any of `els`, as UI SDK's marks.ts: each mark trimmed, cut at 200, "This needs a person." when
+ * empty, the distinct ones joined by "; ". @param {Element[]} els @returns {string | undefined}
+ */
+const confirmOf = (...els) => {
+  const texts = new Set();
+  for (const el of els) {
+    const text = el.closest('[data-agent-confirm]')?.getAttribute('data-agent-confirm');
+    if (text != null) texts.add(text.trim().slice(0, 200) || 'This needs a person.');
+  }
+  return texts.size ? [...texts].join('; ') : undefined;
+};
 
-/** @param {Element} el */
-const textOf = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+/** Its text, without the text of a data-agent-hidden or aria-hidden="true" element inside (UI SDK's textOf). @param {Element} el */
+const textOf = (el) => {
+  let text = '';
+  /** @param {Node} node */
+  const walk = (node) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) text += child.textContent;
+      else if (child instanceof Element && !child.hasAttribute('data-agent-hidden') && child.getAttribute('aria-hidden') !== 'true') walk(child);
+    }
+  };
+  walk(el);
+  return text.replace(/\s+/g, ' ').trim();
+};
 
 /** The element's accessible name, as far as the kit's elements need it. @param {Element} el @returns {string} */
 const nameOf = (el) => {
   const ids = el.getAttribute('aria-labelledby');
   if (ids) {
     const root = /** @type {Document | ShadowRoot} */ (el.getRootNode());
-    const text = ids.split(/\s+/).map((id) => root.getElementById?.(id)).filter(Boolean).map((l) => textOf(/** @type {Element} */ (l))).join(' ').trim();
+    const text = ids.split(/\s+/).map((id) => root.getElementById?.(id)).filter((l) => l && !isHidden(/** @type {Element} */ (l))).map((l) => textOf(/** @type {Element} */ (l))).join(' ').trim();
     if (text) return text;
   }
   const own = el.getAttribute('aria-label')?.trim();
   if (own) return own;
   const root = /** @type {ParentNode} */ (el.getRootNode());
-  const labels = [...root.querySelectorAll('label')].filter((l) => /** @type {HTMLLabelElement} */ (l).control === el);
+  const labels = [...root.querySelectorAll('label')].filter((l) => /** @type {HTMLLabelElement} */ (l).control === el && !isHidden(l));
   const text = labels.map(textOf).join(' ').trim();
   if (text) return text;
   return descriptorOf(el)?.component === 'button' ? textOf(el) : '';
@@ -146,6 +177,17 @@ const isOff = (el) => !!(el.isDisabled ?? el.disabled) || !!el.readonly;
 
 /** @param {unknown} value */
 const redact = (value) => (value !== '' && value != null ? REDACTED : value);
+
+/**
+ * What a secret element's key or state shows: the key redacted unless empty; a state that is a boolean or empty as it is,
+ * an array item by item, anything else "[redacted]". Not secret: the value. @param {Element} el @param {string} key @param {unknown} value
+ */
+const shown = (el, key, value) => {
+  if (!isSecret(el)) return value;
+  if (key === descriptorOf(el)?.key) return redact(value);
+  if (typeof value === 'boolean' || value === '' || value == null) return value;
+  return Array.isArray(value) ? value.map(() => REDACTED) : REDACTED;
+};
 
 /** @param {unknown} value */
 const empty = (value) => value === '' || value == null || value === false;
@@ -183,22 +225,21 @@ const itemsOf = (el) => {
 function describe(el) {
   const d = /** @type {AgentDescriptor} */ (descriptorOf(el));
   const self = /** @type {any} */ (el);
-  const secret = isSecret(el);
   /** @type {AgentComponent} */
   const out = { ref: refOf(el), component: d.component, actions: [] };
   const label = nameOf(el);
   if (label) out.label = label;
-  if (d.key) out[d.key] = secret ? redact(self[d.key] ?? null) : self[d.key] ?? null;
+  if (d.key) out[d.key] = shown(el, d.key, self[d.key] ?? null);
   for (const key of d.state ?? []) {
     const value = self[key];
     if (key === 'open') out.open = !!value;
-    else if (!empty(value)) out[key] = value;
+    else if (!empty(value)) out[key] = shown(el, key, value);
   }
   const items = itemsOf(el);
   if (items?.length && items.length <= 10) out.items = items;
-  const confirm = confirmOf(el);
-  if (confirm) out.confirm = confirm;
   const buttons = buttonsIn(el);
+  const confirm = confirmOf(el, ...buttons);
+  if (confirm) out.confirm = confirm;
   if (buttons.length) out.buttons = buttons.map(nameOf);
   if (isOff(el)) out.disabled = true;
   else {
@@ -214,14 +255,12 @@ const keysOf = (el) => {
   return [...(d.key ? [d.key] : []), ...(d.state ?? [])];
 };
 
-/** @param {Element} el */
+/** The key and state as they are, unredacted: compared, never returned (`shown` redacts what leaves). @param {Element} el */
 const stateOf = (el) => {
   const self = /** @type {any} */ (el);
-  const secret = isSecret(el);
   /** @type {Record<string, unknown>} */
   const out = {};
-  const d = descriptorOf(el);
-  for (const key of keysOf(el)) out[key] = secret && key === d?.key ? redact(self[key] ?? null) : self[key] ?? null;
+  for (const key of keysOf(el)) out[key] = self[key] ?? null;
   return out;
 };
 
@@ -330,7 +369,7 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
       const was = before.get(ref);
       if (!was) continue;
       for (const key of Object.keys(now.state)) {
-        if (differs(was.state[key], now.state[key])) changes.push({ component: now.component, ...(now.label && { label: now.label }), key, value: now.state[key] });
+        if (differs(was.state[key], now.state[key])) changes.push({ component: now.component, ...(now.label && { label: now.label }), key, value: shown(now.el, key, now.state[key]) });
       }
     }
     const left = [...before.keys()].filter((ref) => !after.has(ref));
@@ -338,8 +377,29 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
     return { after, changes, gone };
   };
 
-  /** @param {Element} el @param {string} action @param {unknown[]} args */
-  const call = async (el, action, args) => {
+  /** The button a `press` on its owner names. @param {Element} el @param {unknown[]} args @returns {Element} */
+  const buttonFor = (el, args) => {
+    const text = typeof args[0] === 'string' ? args[0] : undefined;
+    const buttons = buttonsIn(el);
+    const button = text === undefined ? (buttons.length === 1 ? buttons[0] : undefined) : buttons.find((b) => fold(nameOf(b)) === fold(text)) ?? (() => {
+      const near = buttons.filter((b) => wordsOf(nameOf(b)).includes(wordsOf(text)));
+      if (near.length > 1) throw new Error(`"${text}" names ${near.length} buttons in ${refOf(el)}. Use the whole text of one.`);
+      return near[0];
+    })();
+    if (!button) throw new Error(`${refOf(el)} has no button "${text ?? ''}". Its buttons: ${buttons.map(nameOf).join(', ') || 'none'}.`);
+    if (isOff(button)) throw new Error(`The button "${nameOf(button)}" in ${refOf(el)} is disabled.`);
+    return button;
+  };
+
+  /**
+   * Runs the step's method, or presses `button`. On a secret target (the element, or the button) an error reads
+   * `<action> on <label or kind> (<ref>) failed: [redacted]` and a result "[redacted]", as UI SDK's agent.ts.
+   * @param {Element} el @param {string} action @param {unknown[]} args @param {Element | undefined} button
+   */
+  const call = async (el, action, args, button) => {
+    const self = /** @type {any} */ (el);
+    if (!button && typeof self[action] !== 'function') throw new Error(`${refOf(el)} has no method ${action}.`);
+    const secret = isSecret(el) || (!!button && isSecret(button));
     /** @type {CustomEvent[]} */
     const heard = [];
     const hear = (/** @type {Event} */ e) => { if (e.target instanceof Node && (e.target === el || el.contains(e.target))) heard.push(/** @type {CustomEvent} */ (e)); };
@@ -349,28 +409,21 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
     let result;
     try {
       result = withSource('agent', () => {
-        const self = /** @type {any} */ (el);
-        if (action === 'press' && !descriptorOf(el)?.actions.includes('press')) {
-          const text = typeof args[0] === 'string' ? args[0] : undefined;
-          const buttons = buttonsIn(el);
-          const button = text === undefined ? (buttons.length === 1 ? buttons[0] : undefined) : buttons.find((b) => fold(nameOf(b)) === fold(text)) ?? (() => {
-            const near = buttons.filter((b) => wordsOf(nameOf(b)).includes(wordsOf(text)));
-            if (near.length > 1) throw new Error(`"${text}" names ${near.length} buttons in ${refOf(el)}. Use the whole text of one.`);
-            return near[0];
-          })();
-          if (!button) throw new Error(`${refOf(el)} has no button "${text ?? ''}". Its buttons: ${buttons.map(nameOf).join(', ') || 'none'}.`);
-          if (isOff(button)) throw new Error(`The button "${nameOf(button)}" in ${refOf(el)} is disabled.`);
+        if (button) {
           const b = /** @type {any} */ (button);
           return typeof b.press === 'function' ? b.press() : b.click();
         }
-        if (typeof self[action] !== 'function') throw new Error(`${refOf(el)} has no method ${action}.`);
         return self[action](...args);
       });
       if (result && typeof (/** @type {any} */ (result).then) === 'function') result = await result;
+    } catch (error) {
+      if (!secret) throw error;
+      throw new Error(`${action} on ${nameOf(el) || descriptorOf(el)?.component} (${refOf(el)}) failed: ${REDACTED}`);
     } finally {
       doc.removeEventListener(BEFORECHANGE, hear, true);
     }
     await /** @type {any} */ (el).settled;
+    if (secret && typeof result !== 'boolean') result = redact(result);
     return { result, refused: heard.some((e) => e.defaultPrevented) };
   };
 
@@ -387,7 +440,9 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
     }
     /** @type {AgentAction} */
     const asked = { ref: seen.ref, component: seen.component, ...(seen.label && { label: seen.label }), action, args };
-    const confirm = confirmOf(el);
+    // A press on an owner lands on one of its buttons: a mark on it, or between it and the owner, is read too.
+    const button = action === 'press' && !descriptorOf(el)?.actions.includes('press') ? buttonFor(el, args) : undefined;
+    const confirm = confirmOf(button ?? el);
     if (confirm) asked.confirm = confirm;
     const checks = /** @type {Allow[]} */ ([allow, turn.allow].filter(Boolean));
     if (confirm && !checks.length) {
@@ -399,7 +454,8 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
       if (!ok) throw new Error(confirm && refusedBy === allow ? `The person said no to "${confirm}".` : `The app refused ${action} on ${seen.ref}.`);
       if (!onPage(el)) throw Object.assign(new Error(`${seen.ref} has left the page.`), { gone: [seen.ref] });
     }
-    const { result, refused } = await call(el, action, args);
+    if (button && !onPage(button)) throw new Error(`The button "${nameOf(button)}" in ${seen.ref} has left the page.`);
+    const { result, refused } = await call(el, action, args, button);
     if (refused) throw new Error(`The app refused ${action} on ${seen.ref}.`);
     return { ref: seen.ref, result };
   };
@@ -414,7 +470,7 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
       const ref = refOf(el);
       const state = stateOf(el);
       const was = before.get(ref);
-      fields.push({ name: `${ref} ${nameOf(el) || d.component}`, value: state[d.key], first: touched.has(ref) || !was || differs(was.state[d.key], state[d.key]) });
+      fields.push({ name: `${ref} ${nameOf(el) || d.component}`, value: shown(el, d.key, state[d.key]), first: touched.has(ref) || !was || differs(was.state[d.key], state[d.key]) });
     }
     const kept = new Set(fields.filter((f) => f.first));
     for (const f of fields) if (kept.size < LIMIT) kept.add(f);
@@ -504,7 +560,7 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
     const doc = root.nodeType === Node.DOCUMENT_NODE ? /** @type {Document} */ (root) : /** @type {Element} */ (root).ownerDocument;
     /** @type {Set<CustomEvent>} */
     const pending = new Set();
-    /** @type {WeakMap<Element, Map<string, { previous: unknown, reason: string, source: string }>>} */
+    /** @type {WeakMap<Element, Map<string, { previous: unknown, last: unknown, reason: string, source: string }>>} */
     const started = new WeakMap();
     /** @param {Element} el @param {string} key @param {unknown} value @param {unknown} previous @param {string} reason @param {string} source */
     const send = (el, key, value, previous, reason, source) => {
@@ -523,8 +579,10 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
       if (descriptorOf(el)?.commits?.includes(key)) {
         let keys = started.get(el);
         if (!keys) started.set(el, (keys = new Map()));
+        // An interaction that ended with no change event (a cancelled drag), or a silent write since: this one starts anew.
         const begun = keys.get(key);
-        keys.set(key, { previous: begun ? begun.previous : previous, reason, source });
+        const goesOn = begun && !differs(begun.last, previous);
+        keys.set(key, { previous: goesOn ? begun.previous : previous, last: value, reason, source });
         return;
       }
       send(el, key, value, previous, reason, source);
