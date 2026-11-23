@@ -1,0 +1,126 @@
+// @ts-check
+/**
+ * popup.js: the base of every popup the kit floats (popover, tooltip, menu, a row preview, a floating panel). The Popover
+ * API puts it in the top layer, CSS anchor positioning places it, and no script places or follows it: no listener on
+ * scroll or resize, no frame, no observer. It imports nothing.
+ *
+ *   const release = anchorPopup(panel, button);      // panel: an element with a popover attribute
+ *   await showPopup(panel);                           // resolves at the panel's `toggle`
+ *   const off = onToggle(panel, (open, event) => { … });
+ *
+ * anchorPopup(popup, anchor) → release
+ *   - Names the anchor `--ui-anchor-<n>` (one name per anchor, from a module counter) and sets it as the popup's inline
+ *     `position-anchor`. The anchor keeps any `anchor-name` the author gave it: the inline value becomes the computed
+ *     names it had before, then the kit's. Several popups on one anchor share its name.
+ *   - A popup has one anchor: anchoring it again moves it, and the earlier release then leaves its `position-anchor` alone.
+ *   - release() puts back what was there: the popup's inline `position-anchor` (or none), and, when no popup uses the
+ *     anchor any more, its inline `anchor-name` (or none). It never writes `none`. Calling it twice does nothing.
+ *   - It does not open the popup or read layout, so it may run before or after showPopup.
+ * showPopup(popup) → Promise<void>, hidePopup(popup) → Promise<void>
+ *   - Call showPopover() or hidePopover() and resolve at the next `toggle` of the popup. They resolve at once when there
+ *     is nothing to wait for: it was already in that state, or a `beforetoggle` listener cancelled the show. A show and
+ *     a hide in one task fire one coalesced `toggle`, which settles both. Read `:popover-open` for the state after.
+ *   - They reject with the browser's error: a NotSupportedError when the element has no popover attribute, an
+ *     InvalidStateError when it is not in a document.
+ * onToggle(popup, (open, event) => void) → off
+ *   - Calls back at every `toggle` of the popup, with open = event.newState === 'open': the kit's own show and hide, and
+ *     the browser's light dismiss of a popover="auto" (a press outside, Escape). off() stops it.
+ *
+ * What the popup's CSS must carry (anchor features of Chrome 129, Firefox 147 and Safari 26 only; decision D29):
+ *   position-area: bottom span-right;         two physical keywords. Not `bottom` alone or with span-all: at the floor
+ *                                             both let the popup overflow the viewport. No block-/inline- keywords.
+ *   position-try-fallbacks: flip-block;       above when it overflows below. flip-block mirrors the margins too.
+ *   inset: 0; margin: 0; margin-top: <gap>;   no `auto` inset or margin: the UA sheet's margin auto is resolved to 0 by
+ *                                             position-area only after the floor (Chrome 143). The gap is a token.
+ *   width: max-content; max-width: <cap>; max-height: <cap>;   lengths from tokens. It flips only when its margin box
+ *                                             overflows the area: a cap of calc(100% - <gap>) never does, so never flips.
+ *                                             It is not `place`'s "more room above": it flips when the box does not fit
+ *                                             below and does fit above, else it stays below and overflows.
+ *   min-width: anchor-size(width);            allowed (to match the anchor's width); anchor-size() in an inset or a
+ *                                             margin is not (Chrome 132).
+ * Not to be used, as later than the floor: anchor-scope, showPopover({ source }), popover="hint", position-visibility,
+ * position-try-order, flip-x and flip-y, position-anchor: none or normal. Names are unique, so no anchor-scope is needed.
+ * An anchor under a transform or zoom is placed as if untransformed in Firefox and below Chrome 144 and Safari 27.
+ * The popup must be a popover (in the top layer), so any element of the document may be its anchor; it need not be a
+ * child of it. A popover="auto" closes on a press on its own anchor (no invoker at the floor); a component handles that.
+ */
+
+let count = 0;
+
+/** @type {WeakMap<Element, { name: string, users: number, inline: string, priority: string }>} */
+const anchors = new WeakMap();
+/** @type {WeakMap<HTMLElement, object>} the binding that last anchored each popup */
+const owners = new WeakMap();
+
+/** @param {Element} el @returns {CSSStyleDeclaration} */
+const styleOf = (el) => /** @type {HTMLElement} */ (el).style;
+
+/** @param {CSSStyleDeclaration} style @param {string} prop @param {string} value @param {string} priority */
+const restore = (style, prop, value, priority) => { if (value) style.setProperty(prop, value, priority); else style.removeProperty(prop); };
+
+/**
+ * @param {HTMLElement} popup @param {Element} anchor
+ * @returns {() => void}
+ */
+export function anchorPopup(popup, anchor) {
+  let entry = anchors.get(anchor);
+  if (!entry) {
+    const style = styleOf(anchor);
+    const inline = style.getPropertyValue('anchor-name'), priority = style.getPropertyPriority('anchor-name');
+    const had = getComputedStyle(anchor).getPropertyValue('anchor-name').trim();
+    entry = { name: `--ui-anchor-${++count}`, users: 0, inline, priority };
+    style.setProperty('anchor-name', had && had !== 'none' ? `${had}, ${entry.name}` : entry.name, priority);
+    anchors.set(anchor, entry);
+  }
+  entry.users++;
+  const own = entry;
+  const pstyle = popup.style;
+  const before = { value: pstyle.getPropertyValue('position-anchor'), priority: pstyle.getPropertyPriority('position-anchor') };
+  const prior = owners.get(popup);
+  const binding = { before: prior ? /** @type {any} */ (prior).before : before };
+  owners.set(popup, binding);
+  pstyle.setProperty('position-anchor', own.name, before.priority);
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    if (owners.get(popup) === binding) {
+      owners.delete(popup);
+      restore(pstyle, 'position-anchor', binding.before.value, binding.before.priority);
+    }
+    if (--own.users === 0) {
+      anchors.delete(anchor);
+      restore(styleOf(anchor), 'anchor-name', own.inline, own.priority);
+    }
+  };
+}
+
+/** @param {HTMLElement} popup @param {boolean} open */
+async function toggleTo(popup, open) {
+  if (popup.matches(':popover-open') === open) return;
+  /** @type {() => void} */
+  let stop = () => {};
+  const toggled = new Promise((resolve) => {
+    popup.addEventListener('toggle', resolve, { once: true });
+    stop = () => { popup.removeEventListener('toggle', resolve); resolve(undefined); };
+  });
+  try { open ? popup.showPopover() : popup.hidePopover(); } catch (error) { stop(); throw error; }
+  if (popup.matches(':popover-open') !== open) stop(); // a cancelled beforetoggle: no toggle will come
+  await toggled;
+}
+
+/** @param {HTMLElement} popup @returns {Promise<void>} */
+export const showPopup = (popup) => toggleTo(popup, true);
+
+/** @param {HTMLElement} popup @returns {Promise<void>} */
+export const hidePopup = (popup) => toggleTo(popup, false);
+
+/**
+ * @param {HTMLElement} popup @param {(open: boolean, event: ToggleEvent) => void} fn
+ * @returns {() => void}
+ */
+export function onToggle(popup, fn) {
+  const handler = (/** @type {Event} */ event) => fn(/** @type {ToggleEvent} */ (event).newState === 'open', /** @type {ToggleEvent} */ (event));
+  popup.addEventListener('toggle', handler);
+  return () => popup.removeEventListener('toggle', handler);
+}

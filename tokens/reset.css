@@ -2,3 +2,5 @@
 :root { font-family: var(--font-body, system-ui, sans-serif); background: var(--color-paper, whitesmoke); color: var(--color-ink, black); }
 /* On body, not the root: an element that declares --F cannot take its line height from a token (Firefox reads it as a cycle and voids the tokens). */
 body { line-height: var(--line-body, 1.5em); }
+/* The kit's live regions (kit/core/live.js): in the accessibility tree, not drawn. */
+[data-kit-live] { position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
