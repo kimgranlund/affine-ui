@@ -6,3 +6,4 @@ Written by `scripts/loop.mjs`; times are the clock's, UTC.
 |---|---|---|
 | 2026-11-23T10:02:45Z | start | from loop/next at 5e71088 |
 | 2026-11-23T10:42:21Z | checkpoint | committed without a gate |
+| 2026-11-23T10:48:41Z | gate | green: 5725 passes (Chromium 1798, Firefox 1797, WebKit 1797), 0 FAIL, 0 skip, 3 stale, 380 s |
