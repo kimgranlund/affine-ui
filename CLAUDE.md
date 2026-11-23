@@ -30,7 +30,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | Folder | Holds | Entry |
 |---|---|---|
 | `tokens/` | The system: constants and derived tokens, one folder per group | `tokens/CLAUDE.md` |
-| `kit/` | `core/` (signals, templates, context, base classes) and `components/` (a class, a CSS file and a manifest each) | `kit/CLAUDE.md` |
+| `kit/` | `core/` (signals, templates, context, base classes) and `components/` (a class, a CSS file and a manifest each), and `recipes/`, `blocks/`, `shells/` (the layers above) | `kit/CLAUDE.md` |
 | `jig/` | The tuning panel, as a source file and a build | `jig/CLAUDE.md` |
 | `demo/` | A page that uses the kit as an app would | `demo/CLAUDE.md` |
 | `scripts/` | build, check, serve | `scripts/CLAUDE.md` |
@@ -51,7 +51,7 @@ A manifest is the contract. To use a component or a token, read its manifest, no
 - **No length literals in a component, except a token's fallback in `em` (its value at F = 16) and a listed property's default.** Read derived tokens (`--control-height`, `--slot`, `--margin`, …). `check` fails on any `px` value above 2 and on any other `em`.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.
 - **Manifest, class and stylesheet change together.** `check` compares them: props, defaults, tokens, tag.
-- **Add to the registry** when you add a component or a token group.
+- **Add to the registry** when you add a component, a recipe, a block, a shell or a token group.
 - **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. A fallback is an exact ratio, never truncated digits. See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.
 - **Record a decision of the user's by committing it.** A change that only records it in `docs/` may be committed without asking: add files by path and say so in the report.

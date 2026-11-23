@@ -10,6 +10,9 @@
   "exports": {
     "./core/*": "./kit/core/*",
     "./components/*": "./kit/components/*",
+    "./recipes/*": "./kit/recipes/*",
+    "./blocks/*": "./kit/blocks/*",
+    "./shells/*": "./kit/shells/*",
     "./reset.css": "./tokens/reset.css",
     "./tokens.geometry.css": "./tokens/tokens.geometry.css",
     "./tokens.color.css": "./tokens/tokens.color.css",
@@ -17,7 +20,7 @@
     "./fonts.css": "./tokens/fonts.css"
   },
   "sideEffects": [
-    "./kit/components/*/*.define.js",
+    "./kit/**/*.define.js",
     "**/*.css"
   ],
   "scripts": {
