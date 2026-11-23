@@ -1,0 +1,51 @@
+/* <ui-disclosure>: one column. Row one is the summary, H tall, its text one margin, a slot and a gutter from the start; the caret, a slot,
+   lies over that row one margin in and lets a press through. Row two is the panel, its content under the summary's text.
+   The summary's text size is its own property, so a heading around it gives structure, not size. In RTL the caret turns the other way.
+   Source of this component's look. Contract: disclosure.manifest.ts. A page links this file; see kit/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  ui-disclosure {
+    --_disclosure-summary-min-height: var(--disclosure-summary-min-height, var(--control-height, 2.375em));
+    --_disclosure-summary-font-size: var(--disclosure-summary-font-size, var(--text-body, 1em));
+    --_disclosure-summary-line-height: var(--disclosure-summary-line-height, var(--line-body, 1.5em));
+    --_disclosure-summary-padding-inline: var(--disclosure-summary-padding-inline, calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em)) var(--text-edge, 0.875em));
+    --_disclosure-summary-radius: var(--disclosure-summary-radius, var(--control-radius, 0.625em));
+    --_disclosure-summary-fg: var(--disclosure-summary-fg, var(--color-ink, black));
+    --_disclosure-focus-ring: var(--disclosure-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_disclosure-focus-offset: var(--disclosure-focus-offset, 0px);
+    --_disclosure-caret-size: var(--disclosure-caret-size, var(--slot, 1.5em));
+    --_disclosure-caret-margin-inline: var(--disclosure-caret-margin-inline, var(--margin, 0.4375em));
+    --_disclosure-caret-margin-block: var(--disclosure-caret-margin-block, calc((var(--_disclosure-summary-min-height) - var(--_disclosure-caret-size)) / 2));
+    --_disclosure-caret-glyph-size: var(--disclosure-caret-glyph-size, var(--icon-md, 1.25em));
+    --_disclosure-caret-fg: var(--disclosure-caret-fg, var(--color-muted, dimgray));
+    --_disclosure-caret-rotate: var(--disclosure-caret-rotate, -90deg);
+    --_disclosure-open-caret-rotate: var(--disclosure-open-caret-rotate, 0deg);
+    --_disclosure-duration: var(--disclosure-duration, var(--motion-duration, 0.12s));
+    --_disclosure-easing: var(--disclosure-easing, var(--motion-easing, ease));
+    --_disclosure-panel-padding-inline-start: var(--disclosure-panel-padding-inline-start, calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em)));
+    --_disclosure-panel-padding-block-end: var(--disclosure-panel-padding-block-end, var(--margin, 0.4375em));
+    --_disclosure-disabled-opacity: var(--disclosure-disabled-opacity, 0.45);
+  }
+  ui-disclosure { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  ui-disclosure[hidden], ui-disclosure > [hidden] { display: none !important; }
+  ui-disclosure > :is(h1, h2, h3, h4, h5, h6) { grid-row: 1; grid-column: 1; margin: 0; font-size: var(--_disclosure-summary-font-size); }
+  ui-disclosure > [data-part="summary"], ui-disclosure > :is(h1, h2, h3, h4, h5, h6) > [data-part="summary"] {
+    box-sizing: border-box; display: block; width: 100%; min-height: var(--_disclosure-summary-min-height); grid-row: 1; grid-column: 1;
+    padding-block: calc((var(--_disclosure-summary-min-height) - var(--_disclosure-summary-line-height)) / 2); padding-inline: var(--_disclosure-summary-padding-inline);
+    margin: 0; border: 0; border-radius: var(--_disclosure-summary-radius); background: none; color: var(--_disclosure-summary-fg);
+    font: inherit; font-size: var(--_disclosure-summary-font-size); line-height: var(--_disclosure-summary-line-height); text-align: start; appearance: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
+  ui-disclosure > [data-part="summary"]:focus-visible, ui-disclosure > :is(h1, h2, h3, h4, h5, h6) > [data-part="summary"]:focus-visible {
+    outline: var(--_disclosure-focus-ring); outline-offset: var(--_disclosure-focus-offset); }
+  ui-disclosure > [data-part="caret"] { grid-row: 1; grid-column: 1; z-index: 1; align-self: start; justify-self: start; display: grid; place-items: center;
+    width: var(--_disclosure-caret-size); height: var(--_disclosure-caret-size); margin-block: var(--_disclosure-caret-margin-block); margin-inline: var(--_disclosure-caret-margin-inline);
+    color: var(--_disclosure-caret-fg); rotate: var(--_disclosure-caret-rotate); transition: rotate var(--_disclosure-duration) var(--_disclosure-easing); pointer-events: none; }
+  ui-disclosure > [data-part="caret"] > svg { width: var(--_disclosure-caret-glyph-size); height: var(--_disclosure-caret-glyph-size); fill: currentColor; }
+  ui-disclosure:state(open) > [data-part="caret"] { rotate: var(--_disclosure-open-caret-rotate); }
+  ui-disclosure:dir(rtl) > [data-part="caret"] { rotate: calc(-1 * var(--_disclosure-caret-rotate)); }
+  ui-disclosure:dir(rtl):state(open) > [data-part="caret"] { rotate: calc(-1 * var(--_disclosure-open-caret-rotate)); }
+  ui-disclosure:state(disabled) > [data-part="summary"], ui-disclosure:state(disabled) > :is(h1, h2, h3, h4, h5, h6) > [data-part="summary"], ui-disclosure:state(disabled) > [data-part="caret"] {
+    opacity: var(--_disclosure-disabled-opacity); cursor: default; }
+  ui-disclosure > [data-part="panel"] { grid-row: 2; grid-column: 1; padding-inline-start: var(--_disclosure-panel-padding-inline-start); padding-block-end: var(--_disclosure-panel-padding-block-end); }
+  @media (prefers-reduced-motion: reduce) { ui-disclosure > [data-part="caret"] { transition: none; } }
+}

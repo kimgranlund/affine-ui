@@ -26,6 +26,7 @@ import popoverManifest from './popover/popover.manifest.ts';
 // menus: imports end
 
 // disclosure-views: imports begin
+import disclosureManifest from './disclosure/disclosure.manifest.ts';
 // disclosure-views: imports end
 
 // lists-pickers: imports begin
@@ -68,6 +69,7 @@ export const components = [
   // menus: end
 
   // disclosure-views: begin
+  disclosureManifest,
   // disclosure-views: end
 
   // lists-pickers: begin
