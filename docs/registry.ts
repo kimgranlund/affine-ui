@@ -9,7 +9,7 @@ export default {
     { file: "loops/README.md", status: "maintained" },
     { file: "vocabulary.json", status: "maintained" },
     { file: "page-structure.md", status: "record", date: "2026-11-22", waitsFor: "the pages goal" },
-    { file: "lineage.md", status: "record", date: "2026-11-22", waitsFor: "the user's choice of lineage" },
+    { file: "lineage.md", status: "record", date: "2026-11-23", waitsFor: "the derivations it lists as gaps" },
   ],
   pages: [
     { title: "Small Control Sizes", url: "https://claude.ai/artifact/SndZsxLSRcRnGh82Ky139P", kind: "snapshot", asOf: "2026-11-23" },
