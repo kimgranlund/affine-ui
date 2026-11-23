@@ -25,8 +25,9 @@ export default defineComponent({
     { part: "chevron", by: "element", what: "A span holding a caret-up-down svg (Phosphor), at the end, aria-hidden. An author may write their own instead." },
   ],
   events: [
-    { name: "input", when: "A pick changed the value (a click, Enter, Space, Alt+Up or Tab on the open list, or a mouse release over an option)." },
-    { name: "change", when: "A pick changed the value." },
+    { name: "beforechange", when: "Before each new value from a pick or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (a click on an option, a release over one, Enter, Space, Alt+Up or Tab on the open list) or `imperative` (`setValue()`); `detail.value` is the value the property will read. Cancel it to refuse the pick: `value` stays, the list still closes as after any pick, and no input or change fires. Never for a property write, a form reset, the choice settling when options arrive or leave, `setOpen()` or `close()`; `open` is not a change key." },
+    { name: "input", when: "A pick changed the value (a click, Enter, Space, Alt+Up or Tab on the open list, or a mouse release over an option), or `setValue()` or an agent's action did." },
+    { name: "change", when: "A pick changed the value, or `setValue()` or an agent's action did." },
   ],
   states: ["disabled", "invalid", "user-invalid", "open", "placeholder"],
   provides: ["SelectContext"],
@@ -69,6 +70,7 @@ export default defineComponent({
   ] },
   example: "<ui-select name=\"region\" placeholder=\"Choose a region\" required><ui-icon name=\"globe\"></ui-icon><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option><ui-option value=\"us\">United States</ui-option></div></ui-select>",
   notes: [
+    "Actions for a script or an agent: `setValue(valueOrLabel)` picks the option that value, or else that label (case ignored), names, as a pick does but with reason `imperative` and no event, and leaves the list as it is; it returns true only if the value changed (false when disabled, when no enabled option is named, for the value it has, or when refused). `setOpen(open)` and `close()` open and close the list and return true if it changed. `items()` returns `[{ value, label, disabled? }]`. The element's `static agent` lists `setValue` alone: a descriptor action needs a row that changes the value, and `open` is a property here, not a method.",
     "A mouse press anywhere on the box toggles the list, as a native select does; a touch or pen opens it on the tap, so a press that turns into a scroll (pointercancel) opens nothing. A click on an enabled option picks it, closes the list and fires input and change when the value changed; so does releasing the mouse over an enabled option after the press that opened the list (a release back on the box leaves it open). Escape closes it without a pick, and a press outside closes it and picks nothing. A disabled select, its own or a fieldset's, does none of it.",
     "open always says whether the list is showing: the browser or the page hiding the list (hidePopover(), removing or replacing the list part), moving the select to another parent, removing it, and a box that scrolls out of view in a scrolling ancestor close it, and one press then opens it again.",
     "Text sits two margins from the start, or M + S + G after an icon. The chevron is a slot box with an md glyph, one margin from the end, and text stops one gutter before it.",

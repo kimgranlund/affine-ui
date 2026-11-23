@@ -24,6 +24,7 @@ export class UIRadio extends UIElement {
       this.state('checked', checked);
       this.state('disabled', self.disabled || !!group.value?.disabled.value);
     });
-    this.listen(this, 'click', () => { if (!self.disabled) group.value?.select(self.value); });
+    // A click, and Space through press(): the one place a user picks it. The arrow keys are the group's.
+    this.listen(this, 'click', (/** @type {Event} */ event) => { if (!self.disabled) group.value?.select(self.value, { reason: 'item-press', event }); });
   }
 }

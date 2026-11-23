@@ -7,9 +7,9 @@ core/signals.js      signal, computed, effect, scope, untracked, settled, schedu
 core/html.js         html`…`, render, repeat, when, classes (for a page's own elements; kit components do not render)
 core/jsx.js          h, Fragment, For, mount: JSX bound to signals, for blocks and pages; a file that uses JSX needs a compile step
 core/context.js      createContext; provide and consume travel as a context-request event
-core/element.js      UIElement, define: props, parts, effects, listeners, behaviours
-core/form.js         UIFormElement
-core/dialog.js       openDialog: the dialog recipe's script (kit/recipes/dialog)
+core/element.js      UIElement, define: props, parts, effects, listeners, behaviours, proposeChange, static agent
+core/form.js         UIFormElement; core/change.js: beforechange, withSource, sourceOf
+core/dialog.js       openDialog: the dialog recipe's script (kit/recipes/dialog); core/agent.js: createAgent (snapshot, act, query, subscribe), agentTools, registerTools
 components/registry.ts            every component; recipes/, blocks/, shells/: the layers above, each with a CLAUDE.md
 components/<id>/<id>.js           the class: importing it registers nothing
 components/<id>/<id>.define.js    registers it
@@ -17,7 +17,7 @@ components/<id>/<id>.css          its look: plain CSS on the tag, in the cascade
 components/<id>/<id>.manifest.ts  its contract, typed by manifest.ts (kit/manifest.ts)
 components/toggle/                UIToggleElement and toggle.css, shared by checkbox and switch (not an element)
 components/text/                  UITextElement and text.css, the base of input, number and textarea (not an element)
-components/shared.js              press, commit, tabStop, place, anchored (a popup's placement and dismissal)
+components/shared.js              press, tabStop, place, anchored (a popup's placement and dismissal)
 test/                signals tests (Node) and the browser suite
 ```
 
@@ -66,7 +66,7 @@ Rules:
 - **Geometry.** An icon box is `--slot` square, one `--margin` from the outer edge; text sits two. A nested control is `--nested-height` tall. No `px` literal above 2.
 - **Lifecycle.** Start everything in `connected()` with `this.effect`, `this.listen`, `this.use`, `this.provide`, `this.consume`. They stop on disconnect; do not write teardown.
 - **Timing.** A manifest states a moment as "settled when `settled` resolves"; tests `await el.settled`. It waits for effects, holds and mutation observers, never for the network, an undefined element or other observers (IntersectionObserver); a disconnected element is settled at once. New deferred work is a promise, `async` and `await`; `hold()` it if `settled` must wait. Older code still uses a timer, `queueMicrotask` or a `.then` chain (`field.js`, `text.js`, `icon.js`).
-- **Forms.** A custom control overrides `formValue()`, `problem()` and `restore()`, and fires `commit(this)`. Its own handlers check `isDisabled`: the browser does not stop a custom element's input when disabled.
+- **Forms.** A custom control overrides `formValue()`, `problem()` and `restore()`; it changes its value only through `this.proposeChange(key, value, { reason, event })`, which fires `beforechange`, then `input` and `change`, and declares `static agent` (`core/element.js`). Its own handlers check `isDisabled`: the browser does not stop a custom element's input when disabled.
 - **Accessibility.** `static role` puts the role on the element; `tabStop()` and `press` give it a tab stop and keys. Never overwrite an `aria-label` or `tabindex` the author wrote.
 
 Known gaps are in `docs/STATE.md`.

@@ -13,6 +13,8 @@ import { UITextElement, caretToEnd } from '../text/text.js';
 export class UITextarea extends UITextElement {
   static multiline = true;
   static props = { mono: Boolean, rows: { type: Number, default: 2 } };
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. */
+  static agent = Object.freeze({ component: 'textarea', key: 'value', state: Object.freeze(['placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox', 'aria-multiline': 'true' } } };
 
   connected() {

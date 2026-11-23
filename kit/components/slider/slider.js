@@ -18,9 +18,18 @@
  * (pointercancel: the browser took the touch for a scroll) puts the value back to the last one committed, fires one input for it if the press fired any, and no change; a
  * lost pointer capture ends the drag like a release. The element sets touch-action: pan-y. A press takes
  * focus from the browser, not from a script call: a script focus() after a pointer press would draw the focus ring.
+ *
+ * Its value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`, passed the snapped value:
+ *   a key                         beforechange with reason `step-key`, then input and change;
+ *   the press                     `track-press`, then input; each move of the drag `drag`, then input;
+ *   the release                   announce('change'), no beforechange, only if an allowed move left the value other than at the press;
+ *   a cancelled pointer's restore `drag`, not cancelable, then input if the press fired one;
+ *   setValue(value), increment(), decrement()   the actions: reason `imperative`, input then change, no event.
+ * A refused key changes nothing. A refused press or move leaves the thumb where it is and the drag carries on. Each action
+ * returns true if the value changed, false if it was disabled, unchanged or refused.
  */
 import { UIFormElement } from '../../core/form.js';
-import { commit, tabStop } from '../shared.js';
+import { tabStop } from '../shared.js';
 
 /** @param {number} number */
 const clean = (number) => parseFloat(number.toPrecision(15));
@@ -42,6 +51,8 @@ export class UISlider extends UIFormElement {
     step: { type: Number, default: 1 },
   };
   static resets = [];
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). A drag is reported once, at its change. */
+  static agent = Object.freeze({ component: 'slider', key: 'value', state: Object.freeze(['min', 'max', 'step']), actions: Object.freeze(['setValue', 'increment', 'decrement']), commits: Object.freeze(['value']) });
   static parts = {
     track: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
     thumb: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
@@ -86,14 +97,24 @@ export class UISlider extends UIFormElement {
     super.formResetCallback();
   }
 
-  /** Sets a new value from the user and tells the page. @param {number} number @param {boolean} [announce] fire change too */
-  #set(number, announce = false) {
+  /**
+   * Proposes the snapped value for a number: false if it is no change, or refused.
+   * @param {number} number @param {import('../../core/change.js').ChangeReason} reason @param {Event} [event] @param {'commit' | 'input'} [announce]
+   */
+  #propose(number, reason, event, announce = 'commit') {
     const next = String(this.#snap(number));
     if (next === this.value) return false;
-    this.value = next;
-    if (announce) commit(this); else this.dispatchEvent(new Event('input', { bubbles: true }));
-    return true;
+    return this.proposeChange('value', next, { reason, event, announce });
   }
+
+  /** An action: proposes a value (a number or its text), snapped, reason `imperative`. @param {unknown} value @returns {boolean} True if it changed. */
+  setValue(value) { return !this.isDisabled && this.#propose(parse(String(value)), 'imperative'); }
+
+  /** An action: one step more. @returns {boolean} True if it changed. */
+  increment() { return !this.isDisabled && this.#propose(Number(this.value) + this.#range.step, 'imperative'); }
+
+  /** An action: one step less. @returns {boolean} True if it changed. */
+  decrement() { return !this.isDisabled && this.#propose(Number(this.value) - this.#range.step, 'imperative'); }
 
   /** Ends a drag at once, without an event; set by connected(). @type {() => void} */
   #endDrag = () => {};
@@ -146,35 +167,35 @@ export class UISlider extends UIFormElement {
       }[/** @type {string} */ (event.key)];
       if (to === undefined) return;
       event.preventDefault();
-      if (this.#set(to, true) && before !== '') before = this.value;
+      if (this.#propose(to, 'step-key', event) && before !== '') before = this.value;
     });
 
     // A press jumps the thumb under the pointer, and the pointer is held until release.
-    /** @param {PointerEvent} event */
-    const follow = (event) => {
+    /** @param {PointerEvent} event @param {'track-press' | 'drag'} reason */
+    const follow = (event, reason) => {
       const box = this.getBoundingClientRect(), width = thumb.getBoundingClientRect().width;
       if (box.width === 0) return; // hidden, or not laid out: there is no track to read a position from
       const share = box.width > width ? (event.clientX - box.left - width / 2) / (box.width - width) : 0;
       const { min, max } = this.#range;
-      if (this.#set(min + Math.min(1, Math.max(0, share)) * (max - min))) heard = true;
+      if (this.#propose(min + Math.min(1, Math.max(0, share)) * (max - min), reason, event, 'input')) heard = true;
     };
     const release = () => {
       if (before === '') return;
       const moved = !this.isDisabled && before !== this.value;
       before = '';
-      if (moved) this.dispatchEvent(new Event('change', { bubbles: true }));
+      if (moved) this.announce('change');
     };
     // A cancelled pointer (the browser took a touch for a scroll) changed nothing: back to the last committed value, with one
     // input for the restored value if the press fired any (so the last input heard is the value), and no change.
-    const cancel = () => {
+    const cancel = (/** @type {Event} */ event) => {
       if (before === '') return;
       const was = before, told = heard;
       before = '';
       heard = false;
       // Disabled mid-drag: the drag is over and nothing fires; the dragged value stays, as it does when a move ends the drag.
       if (this.isDisabled || this.value === was) return;
-      this.value = was;
-      if (told) this.dispatchEvent(new Event('input', { bubbles: true }));
+      // The restore cannot be refused: the drag is over and the listeners must be told the value they last heard is gone.
+      this.proposeChange('value', was, { reason: 'drag', event, announce: told ? 'input' : 'none', cancelable: false });
     };
     this.listen(this, 'pointerdown', (/** @type {PointerEvent} */ event) => {
       if (this.isDisabled || event.button !== 0 || !event.isPrimary) return;
@@ -182,14 +203,14 @@ export class UISlider extends UIFormElement {
       heard = false;
       held = event.pointerId;
       try { this.setPointerCapture(event.pointerId); } catch { /* a pointer that has gone */ }
-      follow(event);
+      follow(event, 'track-press');
     });
     this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => {
       if (before === '' || !this.hasPointerCapture(event.pointerId)) return;
       if (this.isDisabled) { before = ''; heard = false; return; }
       // The drag is the primary button's: once it is up the drag is over, whatever other button is down (Firefox sends no pointerup then).
       if (!(event.buttons & 1)) { release(); return; }
-      follow(event);
+      follow(event, 'drag');
     });
     this.listen(this, 'pointerup', release);
     this.listen(this, 'pointercancel', cancel);
