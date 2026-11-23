@@ -10,7 +10,8 @@
  *     label?: (item) => string     what an item's text is; default its trimmed textContent. Compared lowercased.
  *     disabled?: (item) => boolean an item never matched.
  *     timeout = 500                the string is cleared this many ms after its last key.
- *   The rule, per printable key (one character, no Alt, Ctrl or Meta, not prevented, not typed into an editable element):
+ *   The rule, per printable key (one character, no Alt, Ctrl or Meta, not prevented, not typed into an editable element, and whose target is root or
+ *   one of items(): a key from a nested list, a button or a link inside root is left alone):
  *     1. The character joins the string, and the timer restarts.
  *     2. The first enabled item, from the start, whose label starts with the string is the match.
  *     3. Else, when the string is one character repeated ("aa"), the match is the next enabled item after current() that
@@ -51,6 +52,7 @@ export function typeahead(root, options) {
   root.addEventListener('keydown', (event) => {
     const k = event.key;
     if (k.length !== 1 || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || editable(event.target)) return;
+    if (event.target !== root && !items().includes(/** @type {HTMLElement} */ (event.target))) return;
     if (k === ' ') {
       if (!typed) return;
       event.stopPropagation();

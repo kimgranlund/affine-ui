@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>block-trigger in a frame</title>
+<!-- A page for an iframe in kit/test/block-trigger.test.js. ?key= is the storage key (empty by default), ?place= the starting place.
+     It loads the test kit as a classic script, so a sandboxed frame (an opaque origin, where a module would need CORS) runs it too,
+     and it reports to its parent by postMessage, which a sandboxed frame can still do: { trigger: { defined, place, shown, open, storage, errors } }. -->
+<link rel="stylesheet" href="../../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../../tokens/tokens.color.css">
+<link rel="stylesheet" href="../../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../../tokens/reset.css">
+<link rel="stylesheet" href="../components/icon/icon.css">
+<link rel="stylesheet" href="../blocks/trigger/components/handle/handle.css">
+<link rel="stylesheet" href="../blocks/trigger/trigger.css">
+<body>
+<block-trigger><block-trigger-handle data-part="handle" aria-label="Open the menu">+</block-trigger-handle></block-trigger>
+<script>
+  window.errors = [];
+  addEventListener('error', (e) => errors.push(String(e.message)));
+  addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
+  const q = new URLSearchParams(location.search), trigger = document.querySelector('block-trigger');
+  trigger.setAttribute('storage-key', q.get('key') ?? '');
+  if (q.get('place')) trigger.setAttribute('place', q.get('place'));
+</script>
+<script src="kit.iife.js"></script>
+<script>
+  window.report = () => {
+    let storage = 'ok';
+    try { void localStorage.length; } catch (e) { storage = e.name; }
+    parent.postMessage({ trigger: { defined: !!customElements.get('block-trigger'), place: trigger.place, shown: trigger.shown, open: trigger.matches(':popover-open'), storage, errors } }, '*');
+  };
+  customElements.whenDefined('block-trigger').then(() => setTimeout(report));
+</script>

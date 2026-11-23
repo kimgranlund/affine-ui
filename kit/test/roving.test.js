@@ -241,12 +241,70 @@ await test('roving: the radio group hears the same click, Space and arrow keys a
 });
 
 await test('roving: the radio group under dir="rtl", and disabled', async () => {
-  const root = await mount('<ui-radio-group aria-label="Plan" value="free" dir="rtl"><ui-radio value="free">Free</ui-radio><ui-radio value="team">Team</ui-radio></ui-radio-group>');
+  const root = await mount('<ui-radio-group aria-label="Plan" value="free" dir="rtl"><ui-radio value="free">Free</ui-radio><ui-radio value="team">Team</ui-radio><ui-radio value="org">Org</ui-radio></ui-radio-group>');
   const [free] = root.querySelectorAll('ui-radio');
   free.focus();
   await keys('ArrowLeft');
-  eq(root.value, 'team', 'Left is forward in RTL');
+  eq(root.value, 'team', 'Left is forward in RTL (back from the first would wrap to the last)');
+  await keys('ArrowRight');
+  eq(root.value, 'free', 'Right is back in RTL (forward from the second would be the third)');
   root.disabled = true;
   await settled();
-  eq([...root.querySelectorAll('ui-radio')].map((r) => r.tabIndex), [-1, -1], 'a disabled group has no tab stop');
+  eq([...root.querySelectorAll('ui-radio')].map((r) => r.tabIndex), [-1, -1, -1], 'a disabled group has no tab stop');
+});
+
+await test('roving: Alt, Ctrl, Meta and a key someone prevented are left alone', async () => {
+  const { items } = await setup(list(3));
+  items()[0].focus();
+  for (const k of ['Alt+ArrowDown', 'Control+ArrowDown', 'Meta+ArrowDown', 'Control+End']) {
+    await keys(k);
+    eq([focused(), lastPrevented], [0, false], k);
+  }
+  document.addEventListener('keydown', (e) => e.preventDefault(), { capture: true, once: true });
+  await keys('ArrowDown');
+  eq(focused(), 0, 'a keydown prevented before it reached root');
+  await keys('ArrowDown');
+  eq(focused(), 1, 'and the next one moves');
+});
+
+await test('roving: active mode ignores a key whose target is inside root, and Up from no item goes to the last', async () => {
+  let current = null;
+  const sets = [];
+  const { root, items } = await setup(list(4, ' tabindex="0"', () => ' tabindex="-1"'), {
+    mode: 'active', active: { get: () => current, set: (el) => { current = el; sets.push(idx(el)); } },
+  });
+  items()[1].focus();
+  await keys('ArrowDown');
+  eq([sets, lastPrevented], [[], false], 'a key typed on an item inside root is not roving\'s');
+  root.focus();
+  await keys('ArrowUp');
+  eq([sets, idx(current)], [[3], 3], 'Up from no current item goes to the last');
+});
+
+await test('roving: Home and End land on enabled items, and the Page keys never wrap', async () => {
+  const { items } = await setup(list(5, '', (i) => (i === 0 || i === 4 ? ' data-off' : '')), { wrap: true });
+  items()[2].focus();
+  await keys('Home'); eq(focused(), 1, 'Home skips a disabled first item');
+  await keys('End'); eq(focused(), 3, 'End skips a disabled last item');
+  await keys('PageDown'); eq([focused(), lastPrevented], [3, true], 'Page Down at the last stays, though wrap is on');
+  await keys('Home', 'PageUp'); eq([focused(), lastPrevented], [1, true], 'Page Up at the first stays, though wrap is on');
+  await keys('ArrowUp'); eq(focused(), 3, 'while an arrow does wrap');
+});
+
+await test('gridNav: Alt, Meta, Ctrl with an arrow and a prevented key are left alone', async () => {
+  const root = await mount('<div role="grid"><div role="row"><div role="gridcell">a</div><div role="gridcell">b</div></div><div role="row"><div role="gridcell">c</div><div role="gridcell">d</div></div></div>');
+  const rows = () => [...root.querySelectorAll('[role=row]')].map((row) => [...row.children]);
+  gridNav(root, { rows });
+  await settled();
+  const at = () => document.activeElement.textContent;
+  rows()[0][0].focus();
+  for (const k of ['Alt+ArrowRight', 'Meta+ArrowRight', 'Control+ArrowRight', 'Control+ArrowDown']) {
+    await keys(k);
+    eq([at(), lastPrevented], ['a', false], k);
+  }
+  document.addEventListener('keydown', (e) => e.preventDefault(), { capture: true, once: true });
+  await keys('ArrowRight');
+  eq(at(), 'a', 'a keydown prevented before it reached root');
+  await keys('ArrowRight');
+  eq(at(), 'b', 'and the next one moves');
 });

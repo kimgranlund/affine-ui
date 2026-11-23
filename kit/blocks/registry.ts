@@ -1,9 +1,11 @@
 /** Every block of the kit (kit/blocks/CLAUDE.md). Add a block here when you add its folder; `npm run check` fails on a folder that is missing. */
 import type { LayerManifest } from '../manifest.ts';
 import jigManifest from './jig/jig.manifest.ts';
+import triggerManifest from './trigger/trigger.manifest.ts';
 
 export const blocks: LayerManifest[] = [
   jigManifest,
+  triggerManifest,
 ];
 
 export default blocks;
