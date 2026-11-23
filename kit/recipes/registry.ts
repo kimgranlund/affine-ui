@@ -21,6 +21,7 @@ import drawer from './drawer/drawer.manifest.ts';
 // recipes-rest: imports end
 
 // overlays: imports begin
+import toast from './toast/toast.manifest.ts';
 // overlays: imports end
 
 // pages: imports begin
@@ -58,6 +59,7 @@ export const recipes: RecipeManifest[] = [
   // recipes-rest: end
 
   // overlays: begin
+  toast,
   // overlays: end
 
   // pages: begin

@@ -2663,6 +2663,226 @@
       "joinable": false
     },
     {
+      "tag": "ui-tooltip",
+      "kinds": [
+        "surface"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A tooltip: a short text that describes its trigger, shown beside it in the top layer while the pointer is over it or it has focus.",
+      "use": "A short description of a control whose own name is not enough: the keyboard shortcut of a button, what an icon button does in a few words. Never the only name of a control (give it aria-label), and never anything a person must press.",
+      "load": {
+        "css": [
+          "kit/components/tooltip/tooltip.css"
+        ],
+        "define": "kit/components/tooltip/tooltip.define.js"
+      },
+      "props": [
+        {
+          "name": "for",
+          "type": "string",
+          "default": "",
+          "role": "id",
+          "required": true,
+          "note": "The id of its trigger, in the same document. The tooltip is anchored to it and describes it."
+        },
+        {
+          "name": "open",
+          "attribute": false,
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange."
+        },
+        {
+          "name": "side",
+          "type": "enum",
+          "values": [
+            "below",
+            "above",
+            "start",
+            "end"
+          ],
+          "valueNotes": {
+            "below": "Under the trigger, its start edge at the trigger's: the usual place.",
+            "above": "Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.",
+            "start": "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
+            "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left."
+          },
+          "default": "below",
+          "role": "config",
+          "note": "Where it opens beside the trigger; it flips to the other side when it does not fit."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Its text: a few words, phrasing only. Nothing a person can press or focus: it takes no focus, so a link or a button inside could never be reached.",
+          "accepts": [
+            "text"
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "Shows its text in the top layer, beside the trigger, while the pointer is over the trigger or the tooltip or the trigger has focus; appends its id to the trigger's aria-describedby"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforetoggle",
+          "when": "The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false."
+        },
+        {
+          "name": "toggle",
+          "when": "The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same."
+        }
+      ],
+      "states": [
+        {
+          "name": "open",
+          "means": "It is showing beside its trigger.",
+          "reach": "the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both, focus leaving the trigger, Escape, the open property or close()"
+        }
+      ],
+      "a11y": {
+        "role": "tooltip (on the element); the trigger's aria-describedby gets its id, after any ids the author wrote",
+        "name": "None needed: it describes its trigger, whose own name stays.",
+        "keys": [
+          "Tab onto the trigger opens it; focus stays on the trigger",
+          "Escape closes it; focus stays on the trigger"
+        ],
+        "pattern": {
+          "name": "Tooltip",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/"
+        },
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-button id=\"tip-save\">Save</ui-button><ui-tooltip for=\"tip-save\">Saves the draft</ui-tooltip>"
+        },
+        {
+          "title": "Above its trigger",
+          "markup": "<ui-button id=\"tip-undo\">Undo</ui-button><ui-tooltip for=\"tip-undo\" side=\"above\">Undo the last change</ui-tooltip>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-hover-card",
+      "kinds": [
+        "surface"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A hover card: more about its trigger (a person, a link, a row), shown beside it in the top layer while the pointer is over the trigger or the card, or the trigger has focus.",
+      "use": "A preview a person gets by pointing: who a name is, where a link goes, the details of a row. Never the only way to reach what it holds: put that on the page the trigger leads to, since a touch screen has no hover.",
+      "load": {
+        "css": [
+          "kit/components/hover-card/hover-card.css"
+        ],
+        "define": "kit/components/hover-card/hover-card.define.js"
+      },
+      "props": [
+        {
+          "name": "for",
+          "type": "string",
+          "default": "",
+          "role": "id",
+          "required": true,
+          "note": "The id of its trigger, in the same document. The card is anchored to it, and the trigger's aria-details names it."
+        },
+        {
+          "name": "open",
+          "attribute": false,
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange."
+        },
+        {
+          "name": "side",
+          "type": "enum",
+          "values": [
+            "below",
+            "above",
+            "start",
+            "end"
+          ],
+          "valueNotes": {
+            "below": "Under the trigger, its start edge at the trigger's: the usual place, for a name or a link in running text.",
+            "above": "Over the trigger: for a trigger near the bottom of the page.",
+            "start": "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
+            "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar or a list. Not mirrored in right to left."
+          },
+          "default": "below",
+          "role": "config",
+          "note": "Where it opens beside the trigger; it flips to the other side when it does not fit."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Its content: text, a heading, an image, links and buttons. Nothing inside takes focus when it opens; Tab from the trigger reaches it when the card follows the trigger in the document."
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "Shows what is inside in the top layer, beside the trigger, while the pointer is over the trigger or the card or focus is on the trigger or in the card; names itself in the trigger's aria-details"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforetoggle",
+          "when": "The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false."
+        },
+        {
+          "name": "toggle",
+          "when": "The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same."
+        }
+      ],
+      "states": [
+        {
+          "name": "open",
+          "means": "It is showing beside its trigger.",
+          "reach": "the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both while neither holds focus, Escape, a press outside, focus moving outside, the open property or close()"
+        }
+      ],
+      "a11y": {
+        "role": "none of its own; the trigger's aria-details names it, unless the author wrote one",
+        "name": "None needed: it holds more about its trigger, whose own name stays.",
+        "keys": [
+          "Tab onto the trigger opens it; focus stays on the trigger",
+          "Tab from the trigger moves into it when it follows the trigger",
+          "Escape closes it and focus returns to the trigger",
+          "Tab out of it closes it"
+        ],
+        "pattern": null,
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-button id=\"hc-ada\">Ada Lovelace</ui-button><ui-hover-card for=\"hc-ada\"><strong>Ada Lovelace</strong><p>Analyst, Difference Engine team.</p></ui-hover-card>"
+        },
+        {
+          "title": "Beside a row, to its right",
+          "markup": "<ui-button id=\"hc-row\">Build 412</ui-button><ui-hover-card for=\"hc-row\" side=\"end\"><strong>Build 412</strong><p>Passed in 90 seconds.</p></ui-hover-card>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
       "tag": "ui-menu",
       "kinds": [
         "control"
@@ -2861,7 +3081,8 @@
         }
       ],
       "within": [
-        "ui-menu"
+        "ui-menu",
+        "ui-menubar"
       ],
       "effects": [],
       "events": [
@@ -2938,6 +3159,146 @@
         {
           "title": "An item that holds a submenu, with an icon",
           "markup": "<div><ui-button id=\"send-menu\">Send</ui-button><ui-menu for=\"send-menu\"><ui-menu-item><ui-icon name=\"globe\"></ui-icon>Share to<ui-menu><ui-menu-item value=\"mail\">Mail</ui-menu-item><ui-menu-item value=\"chat\">Chat</ui-menu-item></ui-menu></ui-menu-item><ui-menu-item value=\"print\">Print</ui-menu-item></ui-menu></div>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-context-menu",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A target and the ui-menu it opens at the pointer on a right click, or at the target on Shift+F10. The menu is a ui-menu opened with openAt; the element only wires the two.",
+      "use": "Commands on a thing a person points at (a canvas, a row, a file) that would crowd the page as buttons, offered beside the same commands elsewhere: a context menu is hidden until asked for.",
+      "load": {
+        "css": [
+          "kit/components/context-menu/context-menu.css"
+        ],
+        "define": "kit/components/context-menu/context-menu.define.js"
+      },
+      "props": [],
+      "children": [
+        {
+          "part": "target",
+          "by": "author",
+          "what": "The element a right click or Shift+F10 opens the menu on, marked data-part=\"target\". It gets tabindex 0 unless the author wrote a tabindex.",
+          "count": "one"
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "One ui-menu, with no `for`: its items are the commands.",
+          "accepts": [
+            "control"
+          ],
+          "count": "one"
+        }
+      ],
+      "effects": [
+        {
+          "on": "control",
+          "does": "Opens its ui-menu with openAt at the pointer or at the target, after moving focus to the target"
+        }
+      ],
+      "events": [
+        {
+          "name": "contextmenu",
+          "when": "The platform's, on the target: prevented by the element when it opens the menu. A page that prevents it first keeps the menu shut."
+        }
+      ],
+      "states": [],
+      "a11y": {
+        "role": null,
+        "name": "None of its own: the target is the author's element, named as the author names it; the menu is a ui-menu with no trigger, so it has no name unless the author gives it aria-label.",
+        "keys": [
+          "Shift+F10 on the target opens the menu at the target, on its first item",
+          "Escape closes the menu, focus back on the target",
+          "Tab and Shift+Tab close the menu, and focus moves on from the target"
+        ],
+        "pattern": {
+          "name": "Menu and Menubar",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
+        },
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-context-menu><div data-part=\"target\">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value=\"cut\">Cut</ui-menu-item><ui-menu-item value=\"copy\">Copy</ui-menu-item><hr><ui-menu-item value=\"paste\">Paste</ui-menu-item></ui-menu></ui-context-menu>"
+        },
+        {
+          "title": "Checkable items and a submenu",
+          "markup": "<ui-context-menu><div data-part=\"target\" tabindex=\"0\">Layer 1</div><ui-menu aria-label=\"Layer\"><ui-menu-item type=\"checkbox\" value=\"visible\" checked>Visible</ui-menu-item><ui-menu-item type=\"checkbox\" value=\"locked\">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value=\"front\">Front</ui-menu-item><ui-menu-item value=\"back\">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-menubar",
+      "kinds": [
+        "control"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A row of menu triggers, the bar items, each opening its own ui-menu below it: the WAI-ARIA menubar. The bar is one Tab stop, the arrows move along it, and Left and Right go from one open menu to the next.",
+      "use": "An application's top menus (File, Edit, View) kept on screen, where each holds a menu of commands.",
+      "load": {
+        "css": [
+          "kit/components/menubar/menubar.css"
+        ],
+        "define": "kit/components/menubar/menubar.define.js"
+      },
+      "props": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "ui-menu-item bar items, each with an id, and for each that has a menu, a ui-menu whose `for` is that id, inside the bar. A bar item with no menu is an action: a page listens for its click.",
+          "accepts": [
+            "option",
+            "control"
+          ],
+          "count": "many"
+        }
+      ],
+      "effects": [
+        {
+          "on": "option",
+          "does": "Its ui-menu-item children are the bar items: one of them is the Tab stop, and the arrow keys and typeahead move focus among them"
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": "menubar (on the element); each bar item is a menuitem, and each that has a menu gets aria-haspopup=menu, aria-expanded and aria-controls from it",
+        "name": "aria-label or aria-labelledby on the element, written by the author.",
+        "keys": [
+          "On a bar item: Right and Left move to the next and previous bar item and wrap; Home and End go to the first and the last; a typed character moves to a bar item that starts with it; a disabled bar item is skipped",
+          "On a bar item: Enter, Space or Down opens its menu on the first item; Up opens it on the last",
+          "In an open menu: Right closes it and opens the next bar item's menu, Left the previous one's, skipping a disabled bar item and wrapping",
+          "Escape closes the menu, focus back on its bar item, and the arrows move along the bar again",
+          "The bar is one Tab stop: Tab and Shift+Tab close every open menu and leave the bar"
+        ],
+        "pattern": {
+          "name": "Menu and Menubar",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/"
+        },
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-menubar aria-label=\"App\"><ui-menu-item id=\"bar-file\">File</ui-menu-item><ui-menu for=\"bar-file\"><ui-menu-item value=\"new\">New</ui-menu-item><ui-menu-item value=\"open\">Open</ui-menu-item></ui-menu><ui-menu-item id=\"bar-edit\">Edit</ui-menu-item><ui-menu for=\"bar-edit\"><ui-menu-item value=\"cut\">Cut</ui-menu-item><ui-menu-item value=\"copy\">Copy</ui-menu-item></ui-menu></ui-menubar>"
+        },
+        {
+          "title": "A disabled bar item, a submenu and a checkbox item",
+          "markup": "<ui-menubar aria-label=\"Editor\"><ui-menu-item id=\"ed-file\">File</ui-menu-item><ui-menu for=\"ed-file\"><ui-menu-item value=\"new\">New</ui-menu-item><ui-menu-item>Export<ui-menu><ui-menu-item value=\"pdf\">PDF</ui-menu-item><ui-menu-item value=\"png\">PNG</ui-menu-item></ui-menu></ui-menu-item></ui-menu><ui-menu-item id=\"ed-tools\" disabled>Tools</ui-menu-item><ui-menu for=\"ed-tools\"><ui-menu-item value=\"spell\">Spelling</ui-menu-item></ui-menu><ui-menu-item id=\"ed-view\">View</ui-menu-item><ui-menu for=\"ed-view\"><ui-menu-item type=\"checkbox\" value=\"grid\" checked>Grid</ui-menu-item></ui-menu></ui-menubar>"
         }
       ],
       "needs": [],
@@ -3828,6 +4189,301 @@
         }
       ],
       "joinable": false
+    },
+    {
+      "tag": "ui-avatar",
+      "kinds": [
+        "part"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A picture of a person or a thing in a circle one control tall, with fallback text shown while the image is missing, loading or broken.",
+      "use": "A person, a team or an account beside its name or on its own: in a list row, a header, a comment, a menu.",
+      "load": {
+        "css": [
+          "kit/components/avatar/avatar.css"
+        ],
+        "define": "kit/components/avatar/avatar.define.js"
+      },
+      "props": [
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md"
+          ],
+          "valueNotes": {
+            "sm": "Inside a control or a dense row, beside text of the body size: one slot square, the fallback in the label size.",
+            "md": "The usual size, on a row beside a control: one control tall, the fallback in the body size."
+          },
+          "default": "md",
+          "role": "config",
+          "note": "md is one control tall (H), sm one slot (S, the nested height)."
+        }
+      ],
+      "children": [
+        {
+          "part": "image",
+          "by": "author",
+          "what": "An <img data-part=\"image\"> with alt=\"\": the element's own name is the one read. Shown once it has loaded; hidden in the fallback state."
+        },
+        {
+          "part": "fallback",
+          "by": "author",
+          "what": "A span marked data-part=\"fallback\" with short text (initials, one short word), shown while the image is missing, loading or broken.",
+          "accepts": [
+            "text"
+          ]
+        }
+      ],
+      "effects": [],
+      "events": [],
+      "states": [
+        {
+          "name": "fallback",
+          "means": "No image is drawn: the fallback text is shown and the image part hidden.",
+          "reach": "no image part, one that is not an img, one not yet loaded, or one whose load failed"
+        }
+      ],
+      "a11y": {
+        "role": "img (on the element)",
+        "name": "aria-label on the element (or aria-labelledby): the person's or thing's name. The image's alt and the fallback's text are not read: an img role's content is presentational.",
+        "keys": []
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "An avatar needs a name: give it aria-label or aria-labelledby with the person's or thing's name. The fallback text is not its name."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-avatar aria-label=\"Kim Ba\"><span data-part=\"fallback\">KB</span></ui-avatar>"
+        },
+        {
+          "title": "With an image, the fallback shown until it loads",
+          "markup": "<ui-avatar aria-label=\"Kim Ba\"><img data-part=\"image\" src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='teal'/%3E%3C/svg%3E\" alt=\"\"><span data-part=\"fallback\">KB</span></ui-avatar>"
+        },
+        {
+          "title": "One slot tall, inside a dense row",
+          "markup": "<ui-avatar size=\"sm\" aria-label=\"Design team\"><span data-part=\"fallback\">D</span></ui-avatar>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-progress",
+      "kinds": [
+        "part"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, still dashes across it.",
+      "use": "How much of a task is done, an upload, a step of a long job, when the share is known; with no value, that work is going on and its length is not known.",
+      "load": {
+        "css": [
+          "kit/components/progress/progress.css"
+        ],
+        "define": "kit/components/progress/progress.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "default": "",
+          "role": "state",
+          "note": "A plain decimal number, held inside 0 and max. Absent, empty or not a number (spaces, hex, words): indeterminate."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": 100,
+          "role": "config",
+          "note": "The value at which the bar is full. 0 or less, or not a number, reads as 100."
+        }
+      ],
+      "children": [
+        {
+          "part": "fill",
+          "by": "element",
+          "what": "The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes."
+        }
+      ],
+      "effects": [],
+      "events": [],
+      "states": [
+        {
+          "name": "indeterminate",
+          "means": "No value: the fill spans the track in dashes that do not move, and aria-valuenow and aria-valuetext are absent.",
+          "reach": "no value attribute, an empty one, or one that is not a number"
+        }
+      ],
+      "a11y": {
+        "role": "progressbar (on the element, with aria-valuemin 0, aria-valuemax, and while it has a value aria-valuenow and aria-valuetext)",
+        "name": "aria-label or aria-labelledby on the element: what is in progress.",
+        "keys": []
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A progress bar needs a name: give it aria-label or aria-labelledby saying what is in progress."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-progress value=\"40\" aria-label=\"Upload\"></ui-progress>"
+        },
+        {
+          "title": "Indeterminate: no value",
+          "markup": "<ui-progress aria-label=\"Preparing the export\"></ui-progress>"
+        },
+        {
+          "title": "A count of steps",
+          "markup": "<ui-progress value=\"3\" max=\"8\" aria-label=\"Steps done\"></ui-progress>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-splitter",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "Two panes and a handle between them that the person drags or moves with the keys: the WAI-ARIA window splitter. The handle is one gutter wide with a line one border thick.",
+      "use": "Two regions whose split the person sets: a sidebar beside content, a list above its detail, a source beside its preview.",
+      "load": {
+        "css": [
+          "kit/components/splitter/splitter.css"
+        ],
+        "define": "kit/components/splitter/splitter.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "number",
+          "default": 50,
+          "role": "state",
+          "note": "The start pane's share of the room, in percent: read snapped to a step from min and held inside min and max. A key, a drag or an action changes it through beforechange; a property write changes it silently. The attribute follows the property."
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "default": 0,
+          "role": "config",
+          "note": "The start pane's smallest share, held inside 0 to 100."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": 100,
+          "role": "config",
+          "note": "The start pane's largest share, held inside min to 100."
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "default": 1,
+          "role": "config",
+          "note": "What one arrow key moves; 0 or less, or not a number, reads as 1."
+        },
+        {
+          "name": "orientation",
+          "type": "enum",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "valueNotes": {
+            "horizontal": "The panes side by side, start at the inline start: a sidebar beside content. Left and Right move the handle, mirrored in a right-to-left page.",
+            "vertical": "The panes stacked, start on top: a list above its detail. Up and Down move the handle. Give the splitter a height."
+          },
+          "default": "horizontal",
+          "role": "config",
+          "note": "Which way the panes lie. The handle's aria-orientation is the other: a handle between panes side by side is a vertical line."
+        }
+      ],
+      "children": [
+        {
+          "part": "start",
+          "by": "author",
+          "what": "The first pane, the one value measures: the inline-start one, or the top one when vertical. Gets an id when it has none, for the handle's aria-controls."
+        },
+        {
+          "part": "handle",
+          "by": "element",
+          "what": "The handle, a span created right after the start pane: role separator, a tab stop, aria-valuenow, -valuemin, -valuemax, -orientation, -controls, and aria-labelledby naming the element's name. One gutter wide, with a line one border thick down its middle."
+        },
+        {
+          "part": "end",
+          "by": "author",
+          "what": "The second pane, which takes the rest."
+        }
+      ],
+      "effects": [],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new value from a key, a drag or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped number the property will read. Reason `step-key` (an arrow key, Home, End), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused move leaves the handle where it is and the drag carries on. The restore after a pointercancel is not cancelable. Never for a property write or the release's change.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "Each time the value changes during a drag, at a key, and on `setValue()`, `increment()`, `decrement()` or an agent's action. A cancelled pointer fires one for the restored value if the drag fired any."
+        },
+        {
+          "name": "change",
+          "when": "At the release of a drag that left the value other than at the press, and at a key, `setValue()`, `increment()`, `decrement()` or an agent's action."
+        }
+      ],
+      "states": [],
+      "a11y": {
+        "role": "group (on the element, named by its aria-label); the created handle is a separator with aria-valuenow, aria-valuemin, aria-valuemax, aria-orientation and aria-controls",
+        "name": "aria-label (or aria-labelledby) on the element, naming the start pane (\"Sidebar\"); the handle is named by the same through aria-labelledby.",
+        "keys": [
+          "Left and Right Arrow move the handle of a horizontal splitter one step, mirrored right to left",
+          "Up and Down Arrow move the handle of a vertical splitter one step",
+          "Home and End move the handle to min and max"
+        ],
+        "pattern": {
+          "name": "Window Splitter",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A splitter needs a name: give it aria-label or aria-labelledby naming its start pane; the handle is named by it."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-splitter aria-label=\"Sidebar\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
+        },
+        {
+          "title": "A narrower start and limits",
+          "markup": "<ui-splitter value=\"30\" min=\"15\" max=\"60\" aria-label=\"Sidebar\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
+        },
+        {
+          "title": "Stacked, with a height",
+          "markup": "<ui-splitter orientation=\"vertical\" aria-label=\"List\" style=\"height:20em\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
+        },
+        {
+          "title": "A coarser step",
+          "markup": "<ui-splitter step=\"5\" aria-label=\"Source\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
     }
   ],
   "corrections": {
@@ -4042,6 +4698,31 @@
         }
       ]
     },
+    "ui-tooltip": {
+      "accepts": [
+        {
+          "title": "A tooltip that holds a link",
+          "markup": "<ui-button id=\"tip-help\">Help</ui-button><ui-tooltip for=\"tip-help\">See <a href=\"/help\">the guide</a></ui-tooltip>",
+          "fix": "<ui-button id=\"tip-help\">Help</ui-button><ui-tooltip for=\"tip-help\">Opens the guide</ui-tooltip>"
+        }
+      ],
+      "missing-prop": [
+        {
+          "title": "A tooltip with no trigger",
+          "markup": "<ui-tooltip>Saves the draft</ui-tooltip>",
+          "fix": "<ui-button id=\"tip-save\">Save</ui-button><ui-tooltip for=\"tip-save\">Saves the draft</ui-tooltip>"
+        }
+      ]
+    },
+    "ui-hover-card": {
+      "missing-prop": [
+        {
+          "title": "A hover card with no trigger",
+          "markup": "<ui-hover-card><p>Analyst.</p></ui-hover-card>",
+          "fix": "<a id=\"hc-ada\" href=\"#ada\">Ada Lovelace</a><ui-hover-card for=\"hc-ada\"><p>Analyst.</p></ui-hover-card>"
+        }
+      ]
+    },
     "ui-menu": {
       "accepts": [
         {
@@ -4064,6 +4745,24 @@
           "title": "An item with no text",
           "markup": "<ui-menu><ui-menu-item value=\"copy\"></ui-menu-item></ui-menu>",
           "fix": "<ui-menu><ui-menu-item value=\"copy\">Copy</ui-menu-item></ui-menu>"
+        }
+      ]
+    },
+    "ui-context-menu": {
+      "count": [
+        {
+          "title": "Two menus",
+          "markup": "<ui-context-menu><div data-part=\"target\">Canvas</div><ui-menu><ui-menu-item>Cut</ui-menu-item></ui-menu><ui-menu><ui-menu-item>Copy</ui-menu-item></ui-menu></ui-context-menu>",
+          "fix": "<ui-context-menu><div data-part=\"target\">Canvas</div><ui-menu><ui-menu-item>Cut</ui-menu-item><ui-menu-item>Copy</ui-menu-item></ui-menu></ui-context-menu>"
+        }
+      ]
+    },
+    "ui-menubar": {
+      "accepts": [
+        {
+          "title": "A link as a bar item, where a page's navigation belongs",
+          "markup": "<ui-menubar aria-label=\"Site\"><a href=\"/help\">Help</a></ui-menubar>",
+          "fix": "<nav aria-label=\"Site\"><a href=\"/help\">Help</a></nav>"
         }
       ]
     },
@@ -4150,6 +4849,33 @@
           "title": "A tree item outside a tree",
           "markup": "<ui-tree-item value=\"a\">A</ui-tree-item>",
           "fix": "<ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>"
+        }
+      ]
+    },
+    "ui-avatar": {
+      "needs-name": [
+        {
+          "title": "An avatar with only initials, and no name",
+          "markup": "<ui-avatar><span data-part=\"fallback\">KB</span></ui-avatar>",
+          "fix": "<ui-avatar aria-label=\"Kim Ba\"><span data-part=\"fallback\">KB</span></ui-avatar>"
+        }
+      ]
+    },
+    "ui-progress": {
+      "needs-name": [
+        {
+          "title": "A progress bar with no name",
+          "markup": "<ui-progress value=\"40\"></ui-progress>",
+          "fix": "<ui-progress value=\"40\" aria-label=\"Upload\"></ui-progress>"
+        }
+      ]
+    },
+    "ui-splitter": {
+      "needs-name": [
+        {
+          "title": "A splitter with no name",
+          "markup": "<ui-splitter><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>",
+          "fix": "<ui-splitter aria-label=\"Sidebar\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
         }
       ]
     }

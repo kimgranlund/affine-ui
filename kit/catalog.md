@@ -71,10 +71,15 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-join` | group | (unmarked) | author | form-control | many |  |
 | `ui-tier` | page | (unmarked) | author | anything | many |  |
 | `ui-popover` | surface | (unmarked) | author | anything |  |  |
+| `ui-tooltip` | surface | (unmarked) | author | text | many |  |
+| `ui-hover-card` | surface | (unmarked) | author | anything |  |  |
 | `ui-menu` | control | (unmarked) | author | option, hr, div | many |  |
-| `ui-menu-item` | option, control | (unmarked) | author | text, icon, control | many | ui-menu |
+| `ui-menu-item` | option, control | (unmarked) | author | text, icon, control | many | ui-menu; ui-menubar |
 |  |  | `mark` | element |  |  |  |
 |  |  | `chevron` | element |  |  |  |
+| `ui-context-menu` | group | `target` | author | anything | one |  |
+|  |  | (unmarked) | author | control | one |  |
+| `ui-menubar` | control | (unmarked) | author | option, control | many |  |
 | `ui-disclosure` | group | `summary` | author | text, icon | many |  |
 |  |  | (unmarked) | author | h1, h2, h3, h4, h5, h6 | optional, first |  |
 |  |  | `caret` | element |  |  |  |
@@ -89,6 +94,12 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-tree-item` | option, control | `toggle` | element |  |  | ui-tree; under ui-tree |
 |  |  | (unmarked) | author | text, icon | many |  |
 |  |  | `group` | author | option | many, last |  |
+| `ui-avatar` | part | `image` | author | anything |  |  |
+|  |  | `fallback` | author | text | many |  |
+| `ui-progress` | part | `fill` | element |  |  |  |
+| `ui-splitter` | group | `start` | author | anything |  |  |
+|  |  | `handle` | element |  |  |  |
+|  |  | `end` | author | anything |  |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -896,6 +907,74 @@ Above its trigger, named by a heading inside:
 <ui-button id="reply">Reply</ui-button><ui-popover for="reply" side="above" aria-labelledby="reply-title"><strong id="reply-title">Quick reply</strong><ui-input name="reply" aria-label="Message"></ui-input></ui-popover>
 ```
 
+### ui-tooltip
+
+surface; experimental. A tooltip: a short text that describes its trigger, shown beside it in the top layer while the pointer is over it or it has focus.
+
+Use: A short description of a control whose own name is not enough: the keyboard shortcut of a button, what an icon button does in a few words. Never the only name of a control (give it aria-label), and never anything a person must press.
+
+Load: `kit/components/tooltip/tooltip.css`, then `kit/components/tooltip/tooltip.define.js`.
+
+Attributes:
+- `for` string, id, required. The id of its trigger, in the same document. The tooltip is anchored to it and describes it.
+- `side` enum, config, default `below`: `below` (Under the trigger, its start edge at the trigger's: the usual place.), `above` (Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.), `start` (Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.), `end` (Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left.). Where it opens beside the trigger; it flips to the other side when it does not fit.
+
+Inside:
+- unmarked, by author: Its text: a few words, phrasing only. Nothing a person can press or focus: it takes no focus, so a link or a button inside could never be reached.
+- On everything inside: Shows its text in the top layer, beside the trigger, while the pointer is over the trigger or the tooltip or the trigger has focus; appends its id to the trigger's aria-describedby.
+
+Events: `beforetoggle` The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false. `toggle` The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same.
+
+States: `open` It is showing beside its trigger. (the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both, focus leaving the trigger, Escape, the open property or close()).
+
+Accessibility: role tooltip (on the element); the trigger's aria-describedby gets its id, after any ids the author wrote. None needed: it describes its trigger, whose own name stays. Keys: Tab onto the trigger opens it; focus stays on the trigger; Escape closes it; focus stays on the trigger. Pattern: [Tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/).
+
+Example:
+
+```html
+<ui-button id="tip-save">Save</ui-button><ui-tooltip for="tip-save">Saves the draft</ui-tooltip>
+```
+
+Above its trigger:
+
+```html
+<ui-button id="tip-undo">Undo</ui-button><ui-tooltip for="tip-undo" side="above">Undo the last change</ui-tooltip>
+```
+
+### ui-hover-card
+
+surface; experimental. A hover card: more about its trigger (a person, a link, a row), shown beside it in the top layer while the pointer is over the trigger or the card, or the trigger has focus.
+
+Use: A preview a person gets by pointing: who a name is, where a link goes, the details of a row. Never the only way to reach what it holds: put that on the page the trigger leads to, since a touch screen has no hover.
+
+Load: `kit/components/hover-card/hover-card.css`, then `kit/components/hover-card/hover-card.define.js`.
+
+Attributes:
+- `for` string, id, required. The id of its trigger, in the same document. The card is anchored to it, and the trigger's aria-details names it.
+- `side` enum, config, default `below`: `below` (Under the trigger, its start edge at the trigger's: the usual place, for a name or a link in running text.), `above` (Over the trigger: for a trigger near the bottom of the page.), `start` (Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.), `end` (Right of the trigger, its top at the trigger's top: for a trigger in a sidebar or a list. Not mirrored in right to left.). Where it opens beside the trigger; it flips to the other side when it does not fit.
+
+Inside:
+- unmarked, by author: Its content: text, a heading, an image, links and buttons. Nothing inside takes focus when it opens; Tab from the trigger reaches it when the card follows the trigger in the document.
+- On everything inside: Shows what is inside in the top layer, beside the trigger, while the pointer is over the trigger or the card or focus is on the trigger or in the card; names itself in the trigger's aria-details.
+
+Events: `beforetoggle` The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false. `toggle` The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same.
+
+States: `open` It is showing beside its trigger. (the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both while neither holds focus, Escape, a press outside, focus moving outside, the open property or close()).
+
+Accessibility: role none of its own; the trigger's aria-details names it, unless the author wrote one. None needed: it holds more about its trigger, whose own name stays. Keys: Tab onto the trigger opens it; focus stays on the trigger; Tab from the trigger moves into it when it follows the trigger; Escape closes it and focus returns to the trigger; Tab out of it closes it.
+
+Example:
+
+```html
+<ui-button id="hc-ada">Ada Lovelace</ui-button><ui-hover-card for="hc-ada"><strong>Ada Lovelace</strong><p>Analyst, Difference Engine team.</p></ui-hover-card>
+```
+
+Beside a row, to its right:
+
+```html
+<ui-button id="hc-row">Build 412</ui-button><ui-hover-card for="hc-row" side="end"><strong>Build 412</strong><p>Passed in 90 seconds.</p></ui-hover-card>
+```
+
 ### ui-menu
 
 control; experimental. A menu of actions, opened by its trigger (a menu button), at the end of an item as a submenu, or at a point. The element is the menu: a popover in the top layer, placed by CSS anchor positioning, with focus on its items while it is open.
@@ -955,6 +1034,7 @@ Inside:
 - `data-part="mark"`, by element: A span at the start, aria-hidden, holding a tick svg for a checkbox, or a dot drawn in CSS for a radio, shown while checked; not shown on a plain item.
 - `data-part="chevron"`, by element: A span at the end, aria-hidden, holding a caret-right svg (Phosphor, bold), made while the item holds a submenu.
 - Sits only inside `ui-menu`.
+- Sits only inside `ui-menubar`.
 
 Events: `click` The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. `beforechange` Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` `checked` changed by a click or setChecked(). `change` `checked` changed by a click or setChecked().
 
@@ -979,6 +1059,61 @@ An item that holds a submenu, with an icon:
 
 ```html
 <div><ui-button id="send-menu">Send</ui-button><ui-menu for="send-menu"><ui-menu-item><ui-icon name="globe"></ui-icon>Share to<ui-menu><ui-menu-item value="mail">Mail</ui-menu-item><ui-menu-item value="chat">Chat</ui-menu-item></ui-menu></ui-menu-item><ui-menu-item value="print">Print</ui-menu-item></ui-menu></div>
+```
+
+### ui-context-menu
+
+group; experimental. A target and the ui-menu it opens at the pointer on a right click, or at the target on Shift+F10. The menu is a ui-menu opened with openAt; the element only wires the two.
+
+Use: Commands on a thing a person points at (a canvas, a row, a file) that would crowd the page as buttons, offered beside the same commands elsewhere: a context menu is hidden until asked for.
+
+Load: `kit/components/context-menu/context-menu.css`, then `kit/components/context-menu/context-menu.define.js`.
+
+Inside:
+- `data-part="target"`, by author: The element a right click or Shift+F10 opens the menu on, marked data-part="target". It gets tabindex 0 unless the author wrote a tabindex.
+- unmarked, by author: One ui-menu, with no `for`: its items are the commands.
+- On each control inside: Opens its ui-menu with openAt at the pointer or at the target, after moving focus to the target.
+
+Events: `contextmenu` The platform's, on the target: prevented by the element when it opens the menu. A page that prevents it first keeps the menu shut.
+
+Accessibility: role none. None of its own: the target is the author's element, named as the author names it; the menu is a ui-menu with no trigger, so it has no name unless the author gives it aria-label. Keys: Shift+F10 on the target opens the menu at the target, on its first item; Escape closes the menu, focus back on the target; Tab and Shift+Tab close the menu, and focus moves on from the target. Pattern: [Menu and Menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/).
+
+Example:
+
+```html
+<ui-context-menu><div data-part="target">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy">Copy</ui-menu-item><hr><ui-menu-item value="paste">Paste</ui-menu-item></ui-menu></ui-context-menu>
+```
+
+Checkable items and a submenu:
+
+```html
+<ui-context-menu><div data-part="target" tabindex="0">Layer 1</div><ui-menu aria-label="Layer"><ui-menu-item type="checkbox" value="visible" checked>Visible</ui-menu-item><ui-menu-item type="checkbox" value="locked">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value="front">Front</ui-menu-item><ui-menu-item value="back">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>
+```
+
+### ui-menubar
+
+control; experimental. A row of menu triggers, the bar items, each opening its own ui-menu below it: the WAI-ARIA menubar. The bar is one Tab stop, the arrows move along it, and Left and Right go from one open menu to the next.
+
+Use: An application's top menus (File, Edit, View) kept on screen, where each holds a menu of commands.
+
+Load: `kit/components/menubar/menubar.css`, then `kit/components/menubar/menubar.define.js`.
+
+Inside:
+- unmarked, by author: ui-menu-item bar items, each with an id, and for each that has a menu, a ui-menu whose `for` is that id, inside the bar. A bar item with no menu is an action: a page listens for its click.
+- On each option inside: Its ui-menu-item children are the bar items: one of them is the Tab stop, and the arrow keys and typeahead move focus among them.
+
+Accessibility: role menubar (on the element); each bar item is a menuitem, and each that has a menu gets aria-haspopup=menu, aria-expanded and aria-controls from it. aria-label or aria-labelledby on the element, written by the author. Keys: On a bar item: Right and Left move to the next and previous bar item and wrap; Home and End go to the first and the last; a typed character moves to a bar item that starts with it; a disabled bar item is skipped; On a bar item: Enter, Space or Down opens its menu on the first item; Up opens it on the last; In an open menu: Right closes it and opens the next bar item's menu, Left the previous one's, skipping a disabled bar item and wrapping; Escape closes the menu, focus back on its bar item, and the arrows move along the bar again; The bar is one Tab stop: Tab and Shift+Tab close every open menu and leave the bar. Pattern: [Menu and Menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/).
+
+Example:
+
+```html
+<ui-menubar aria-label="App"><ui-menu-item id="bar-file">File</ui-menu-item><ui-menu for="bar-file"><ui-menu-item value="new">New</ui-menu-item><ui-menu-item value="open">Open</ui-menu-item></ui-menu><ui-menu-item id="bar-edit">Edit</ui-menu-item><ui-menu for="bar-edit"><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy">Copy</ui-menu-item></ui-menu></ui-menubar>
+```
+
+A disabled bar item, a submenu and a checkbox item:
+
+```html
+<ui-menubar aria-label="Editor"><ui-menu-item id="ed-file">File</ui-menu-item><ui-menu for="ed-file"><ui-menu-item value="new">New</ui-menu-item><ui-menu-item>Export<ui-menu><ui-menu-item value="pdf">PDF</ui-menu-item><ui-menu-item value="png">PNG</ui-menu-item></ui-menu></ui-menu-item></ui-menu><ui-menu-item id="ed-tools" disabled>Tools</ui-menu-item><ui-menu for="ed-tools"><ui-menu-item value="spell">Spelling</ui-menu-item></ui-menu><ui-menu-item id="ed-view">View</ui-menu-item><ui-menu for="ed-view"><ui-menu-item type="checkbox" value="grid" checked>Grid</ui-menu-item></ui-menu></ui-menubar>
 ```
 
 ### ui-disclosure
@@ -1275,4 +1410,129 @@ An open parent, with a disabled child:
 
 ```html
 <ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs" expanded>Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api" disabled>API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item></ui-tree>
+```
+
+### ui-avatar
+
+part; experimental. A picture of a person or a thing in a circle one control tall, with fallback text shown while the image is missing, loading or broken.
+
+Use: A person, a team or an account beside its name or on its own: in a list row, a header, a comment, a menu.
+
+Load: `kit/components/avatar/avatar.css`, then `kit/components/avatar/avatar.define.js`.
+
+Attributes:
+- `size` enum, config, default `md`: `sm` (Inside a control or a dense row, beside text of the body size: one slot square, the fallback in the label size.), `md` (The usual size, on a row beside a control: one control tall, the fallback in the body size.). md is one control tall (H), sm one slot (S, the nested height).
+
+Inside:
+- `data-part="image"`, by author: An <img data-part="image"> with alt="": the element's own name is the one read. Shown once it has loaded; hidden in the fallback state.
+- `data-part="fallback"`, by author: A span marked data-part="fallback" with short text (initials, one short word), shown while the image is missing, loading or broken.
+
+States: `fallback` No image is drawn: the fallback text is shown and the image part hidden. (no image part, one that is not an img, one not yet loaded, or one whose load failed).
+
+Accessibility: role img (on the element). aria-label on the element (or aria-labelledby): the person's or thing's name. The image's alt and the fallback's text are not read: an img role's content is presentational.
+Rule `needs-name`: An avatar needs a name: give it aria-label or aria-labelledby with the person's or thing's name. The fallback text is not its name.
+
+Example:
+
+```html
+<ui-avatar aria-label="Kim Ba"><span data-part="fallback">KB</span></ui-avatar>
+```
+
+With an image, the fallback shown until it loads:
+
+```html
+<ui-avatar aria-label="Kim Ba"><img data-part="image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='teal'/%3E%3C/svg%3E" alt=""><span data-part="fallback">KB</span></ui-avatar>
+```
+
+One slot tall, inside a dense row:
+
+```html
+<ui-avatar size="sm" aria-label="Design team"><span data-part="fallback">D</span></ui-avatar>
+```
+
+### ui-progress
+
+part; experimental. A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, still dashes across it.
+
+Use: How much of a task is done, an upload, a step of a long job, when the share is known; with no value, that work is going on and its length is not known.
+
+Load: `kit/components/progress/progress.css`, then `kit/components/progress/progress.define.js`.
+
+Attributes:
+- `value` string, state. A plain decimal number, held inside 0 and max. Absent, empty or not a number (spaces, hex, words): indeterminate.
+- `max` number, config, default `100`. The value at which the bar is full. 0 or less, or not a number, reads as 100.
+
+Inside:
+- `data-part="fill"`, by element: The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes.
+
+States: `indeterminate` No value: the fill spans the track in dashes that do not move, and aria-valuenow and aria-valuetext are absent. (no value attribute, an empty one, or one that is not a number).
+
+Accessibility: role progressbar (on the element, with aria-valuemin 0, aria-valuemax, and while it has a value aria-valuenow and aria-valuetext). aria-label or aria-labelledby on the element: what is in progress.
+Rule `needs-name`: A progress bar needs a name: give it aria-label or aria-labelledby saying what is in progress.
+
+Example:
+
+```html
+<ui-progress value="40" aria-label="Upload"></ui-progress>
+```
+
+Indeterminate: no value:
+
+```html
+<ui-progress aria-label="Preparing the export"></ui-progress>
+```
+
+A count of steps:
+
+```html
+<ui-progress value="3" max="8" aria-label="Steps done"></ui-progress>
+```
+
+### ui-splitter
+
+group; experimental. Two panes and a handle between them that the person drags or moves with the keys: the WAI-ARIA window splitter. The handle is one gutter wide with a line one border thick.
+
+Use: Two regions whose split the person sets: a sidebar beside content, a list above its detail, a source beside its preview.
+
+Load: `kit/components/splitter/splitter.css`, then `kit/components/splitter/splitter.define.js`.
+
+Attributes:
+- `value` number, state, default `50`. The start pane's share of the room, in percent: read snapped to a step from min and held inside min and max. A key, a drag or an action changes it through beforechange; a property write changes it silently. The attribute follows the property.
+- `min` number, config, default `0`. The start pane's smallest share, held inside 0 to 100.
+- `max` number, config, default `100`. The start pane's largest share, held inside min to 100.
+- `step` number, config, default `1`. What one arrow key moves; 0 or less, or not a number, reads as 1.
+- `orientation` enum, config, default `horizontal`: `horizontal` (The panes side by side, start at the inline start: a sidebar beside content. Left and Right move the handle, mirrored in a right-to-left page.), `vertical` (The panes stacked, start on top: a list above its detail. Up and Down move the handle. Give the splitter a height.). Which way the panes lie. The handle's aria-orientation is the other: a handle between panes side by side is a vertical line.
+
+Inside:
+- `data-part="start"`, by author: The first pane, the one value measures: the inline-start one, or the top one when vertical. Gets an id when it has none, for the handle's aria-controls.
+- `data-part="handle"`, by element: The handle, a span created right after the start pane: role separator, a tab stop, aria-valuenow, -valuemin, -valuemax, -orientation, -controls, and aria-labelledby naming the element's name. One gutter wide, with a line one border thick down its middle.
+- `data-part="end"`, by author: The second pane, which takes the rest.
+
+Events: `beforechange` Before each new value from a key, a drag or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped number the property will read. Reason `step-key` (an arrow key, Home, End), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused move leaves the handle where it is and the drag carries on. The restore after a pointercancel is not cancelable. Never for a property write or the release's change. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` Each time the value changes during a drag, at a key, and on `setValue()`, `increment()`, `decrement()` or an agent's action. A cancelled pointer fires one for the restored value if the drag fired any. `change` At the release of a drag that left the value other than at the press, and at a key, `setValue()`, `increment()`, `decrement()` or an agent's action.
+
+Accessibility: role group (on the element, named by its aria-label); the created handle is a separator with aria-valuenow, aria-valuemin, aria-valuemax, aria-orientation and aria-controls. aria-label (or aria-labelledby) on the element, naming the start pane ("Sidebar"); the handle is named by the same through aria-labelledby. Keys: Left and Right Arrow move the handle of a horizontal splitter one step, mirrored right to left; Up and Down Arrow move the handle of a vertical splitter one step; Home and End move the handle to min and max. Pattern: [Window Splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/).
+Rule `needs-name`: A splitter needs a name: give it aria-label or aria-labelledby naming its start pane; the handle is named by it.
+
+Example:
+
+```html
+<ui-splitter aria-label="Sidebar"><div data-part="start">Navigation</div><div data-part="end">Content</div></ui-splitter>
+```
+
+A narrower start and limits:
+
+```html
+<ui-splitter value="30" min="15" max="60" aria-label="Sidebar"><div data-part="start">Navigation</div><div data-part="end">Content</div></ui-splitter>
+```
+
+Stacked, with a height:
+
+```html
+<ui-splitter orientation="vertical" aria-label="List" style="height:20em"><div data-part="start">Navigation</div><div data-part="end">Content</div></ui-splitter>
+```
+
+A coarser step:
+
+```html
+<ui-splitter step="5" aria-label="Source"><div data-part="start">Navigation</div><div data-part="end">Content</div></ui-splitter>
 ```

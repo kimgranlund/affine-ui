@@ -35,7 +35,7 @@ export default defineComponent({
     { name: "value", type: "string", default: "", note: "What a page tells the items apart by; items() of the menu reports it, or the label when it is empty.", role: "id" },
     { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys and the pointer, a click does nothing and keeps the menu open; muted.", role: "state" },
   ],
-  within: ["ui-menu"],
+  within: ["ui-menu", "ui-menubar"],
   children: [
     { part: "", by: "author", what: "The label: text, optionally with one leading ui-icon; and, last, at most one ui-menu, its submenu.", accepts: ["text", "icon", "control"], count: "many" },
     { part: "mark", by: "element", what: "A span at the start, aria-hidden, holding a tick svg for a checkbox, or a dot drawn in CSS for a radio, shown while checked; not shown on a plain item." },

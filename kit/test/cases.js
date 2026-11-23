@@ -39,6 +39,8 @@ const STATES = {
   disclosure: ['focus-visible'],
   tab: ['focus-visible'],
   listbox: ['focus-visible', 'user-invalid'],
+  'context-menu': ['focus-visible'],
+  splitter: ['focus-visible'],
 };
 /** Components that are only seen in a state: an option is not drawn until its list is open. */
 const ALWAYS_IN_A_STATE = new Set(['option']);
