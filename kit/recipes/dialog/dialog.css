@@ -1,0 +1,33 @@
+/* <dialog class="dialog">: the dialog recipe. A dialog box with ui-card[level="dialog"]'s values: padded --dialog-padding,
+   its children --surface-padding apart, the description right under the heading, the actions in a row.
+   Source of this recipe's look. Contract: dialog.manifest.ts. A page links this file after the CSS of the components inside it; see kit/recipes/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  dialog.dialog {
+    --_recipe-dialog-padding: var(--recipe-dialog-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
+    --_recipe-dialog-radius: var(--recipe-dialog-radius, var(--dialog-radius, 1.5em));
+    --_recipe-dialog-gap: var(--recipe-dialog-gap, var(--surface-padding, 1.5em));
+    --_recipe-dialog-border-width: var(--recipe-dialog-border-width, var(--border, 1px));
+    --_recipe-dialog-border-color: var(--recipe-dialog-border-color, var(--color-edge, lightgray));
+    --_recipe-dialog-bg: var(--recipe-dialog-bg, var(--color-bench, white));
+    --_recipe-dialog-fg: var(--recipe-dialog-fg, var(--color-ink, black));
+    --_recipe-dialog-heading-font-size: var(--recipe-dialog-heading-font-size, var(--text-title, 1.125em));
+    --_recipe-dialog-heading-line-height: var(--recipe-dialog-heading-line-height, var(--line-title, calc(26em / 18)));
+    --_recipe-dialog-heading-font-weight: var(--recipe-dialog-heading-font-weight, 600);
+    --_recipe-dialog-description-fg: var(--recipe-dialog-description-fg, var(--color-muted, dimgray));
+    --_recipe-dialog-actions-gap: var(--recipe-dialog-actions-gap, var(--row-gap, 0.875em));
+    --_recipe-dialog-inset: var(--recipe-dialog-inset, var(--page-margin, 2.375em));
+  }
+  dialog.dialog { box-sizing: border-box; min-width: 0; overflow: auto;
+    max-width: calc(100% - 2 * var(--_recipe-dialog-inset)); max-height: calc(100% - 2 * var(--_recipe-dialog-inset));
+    padding: var(--_recipe-dialog-padding); border: var(--_recipe-dialog-border-width) solid var(--_recipe-dialog-border-color);
+    border-radius: var(--_recipe-dialog-radius); background: var(--_recipe-dialog-bg); color: var(--_recipe-dialog-fg); }
+  dialog.dialog[open] { display: flex; flex-direction: column; gap: var(--_recipe-dialog-gap); }
+  dialog.dialog > [hidden] { display: none !important; }
+  dialog.dialog > * { margin-block: 0; } /* the gap spaces the children; a p's own margins would add to it */
+  dialog.dialog > [data-part="heading"] { display: block; margin: 0; font-size: var(--_recipe-dialog-heading-font-size); line-height: var(--_recipe-dialog-heading-line-height); font-weight: var(--_recipe-dialog-heading-font-weight); }
+  dialog.dialog > [data-part="description"] { margin: 0; color: var(--_recipe-dialog-description-fg); }
+  dialog.dialog > [data-part="heading"]:not([hidden]) + [data-part="description"] { margin-top: calc(-1 * var(--_recipe-dialog-gap)); }
+  dialog.dialog > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: var(--_recipe-dialog-actions-gap); }
+}
