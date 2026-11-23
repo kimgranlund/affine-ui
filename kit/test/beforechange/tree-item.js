@@ -1,5 +1,7 @@
 // The beforechange rows of ui-tree-item's `expanded` (the tree's Right and Left, a click on the toggle part; toggle, expand and collapse):
-// the shape every rows file copies is in ../beforechange.test.js. Until beforechange.test.js imports ./beforechange/<id>.js, ../tree.test.js runs these rows.
+// the shape every rows file copies is in ../beforechange.test.js.
+import '../../components/tree/tree.define.js';
+import '../../components/tree-item/tree-item.define.js';
 import { drive, mid } from '../harness.js';
 
 /** What `static agent` must hold on each tag of this file. */

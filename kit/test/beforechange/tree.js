@@ -1,5 +1,6 @@
-// The beforechange rows of ui-tree (Enter, Space and a click select; setValue and select): the shape every rows file copies is in ../beforechange.test.js.
-// An item's `expanded` is the tree-item family (./tree-item.js). Until beforechange.test.js imports ./beforechange/<id>.js, ../tree.test.js runs these rows.
+// The beforechange rows of ui-tree (Enter, Space and a click select; setValue and select): the shape every rows file copies is in ../beforechange.test.js. An item's `expanded` is ./tree-item.js.
+import '../../components/tree/tree.define.js';
+import '../../components/tree-item/tree-item.define.js';
 import { drive, mid } from '../harness.js';
 
 /** What `static agent` must hold on each tag of this file. */

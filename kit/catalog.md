@@ -830,7 +830,7 @@ Events: `beforechange` Before each new value from a gesture or an action. `detai
 
 States: `disabled` Takes no key or click; every item reads as disabled. (the disabled attribute).
 
-Accessibility: role tree (on the element). aria-label or aria-labelledby on the element. Keys: Down and Up move to the next and previous visible item; Home and End move to the first and last visible item; Right opens a closed item, or moves to its first child; Left closes an open item, or moves to its parent; Enter and Space select the active item; A letter moves to the next visible item whose label starts with it.
+Accessibility: role tree (on the element). aria-label or aria-labelledby on the element. Keys: Down and Up move to the next and previous visible item; Home and End move to the first and last visible item; Right opens a closed item, or moves to its first child; Left closes an open item, or moves to its parent; Enter and Space select the active item; A letter moves to the next visible item whose label starts with it. Pattern: [Tree View](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
 Rule `needs-name`: A tree has no name of its own: give it aria-label or aria-labelledby.
 
 Example:
@@ -869,7 +869,7 @@ Events: `beforechange` Before `expanded` changes from a gesture or an action, wi
 
 States: `expanded` A parent that is open: its group is shown and its caret turned. (the expanded attribute, the tree's Right and Left, or a click on the toggle part); `selected` The tree's value equals its value: the row takes the tint. (the tree's value: Enter, Space or a click on the row, or the value written); `active` The tree's active item, which aria-activedescendant names; with the tree's visible focus, its row has the focus ring. (the tree's keys, a click, or the tree's selected item); `disabled` Skipped by the keys and never selected or opened; drawn in the muted colour. (the disabled attribute, or a disabled tree).
 
-Accessibility: role treeitem (on the element). Its label text. Keys: Right opens it when it is closed; Left closes it when it is open.
+Accessibility: role treeitem (on the element). Its label text. Keys: Right opens it when it is closed; Left closes it when it is open. Pattern: [Tree View](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
 
 Example:
 

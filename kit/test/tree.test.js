@@ -1,12 +1,10 @@
 // Tests of ui-tree with ui-tree-item (kit/components/tree, kit/components/tree-item): the pilot of the structures family in
 // docs/loops/parity/plan.md. Keys and clicks are trusted, through drive(). Each assertion states the opposite first where there is one.
-// Last, the beforechange rows of ./beforechange/tree.js and tree-item.js, run here until beforechange.test.js imports them by id.
+// The beforechange rows are ./beforechange/tree.js and tree-item.js, run by beforechange.test.js.
 import '../components/tree/tree.define.js';
 import '../components/tree-item/tree-item.define.js';
 import { stage, eq, test, mount, drive, mid } from './harness.js';
-import { BEFORECHANGE, withSource } from '../core/change.js';
-import * as treeRows from './beforechange/tree.js';
-import * as itemRows from './beforechange/tree-item.js';
+import { BEFORECHANGE } from '../core/change.js';
 
 const FILES = '<ui-tree aria-label="Files" value="docs" id="t"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide<div data-part="group"><ui-tree-item value="deep">Deep</ui-tree-item></div></ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item><ui-tree-item value="license">License</ui-tree-item></ui-tree>';
 const around = (inner) => `<div><span tabindex="0" id="before">Before</span>${inner}<span tabindex="0" id="after">After</span></div>`;
@@ -222,60 +220,4 @@ await test('ui-tree: geometry at 10, 14 and 22px: a control-height row, the togg
   }
 });
 
-// ---- the beforechange rows: a short runner of the shape of ../beforechange.test.js (details, the order heard, nothing outside, a refusal changes nothing) ----
-const CORE = [BEFORECHANGE, 'input', 'change'];
-const start = async (row) => {
-  const root = await mount(row.markup);
-  const el = row.pick ? row.pick(root) : root;
-  const log = [], strays = [];
-  for (const type of CORE) el.addEventListener(type, (e) => { if (e.target === el) log.push({ type, detail: e.detail, now: el[row.key], cancelable: e.cancelable }); });
-  const stray = (e) => { if (e.target !== el && !el.contains(e.target)) strays.push(`${e.type} on ${e.target.localName}`); };
-  for (const type of CORE) document.addEventListener(type, stray, { capture: true });
-  return { el, log, strays, stop: () => { for (const type of CORE) document.removeEventListener(type, stray, { capture: true }); } };
-};
-const run = async (row, el) => {
-  let returned;
-  if (row.action) { const [name, ...args] = row.action; const call = () => el[name](...args); const as = 'as' in row ? row.as : 'agent'; returned = as ? withSource(as, call) : call(); }
-  else await row.gesture(el);
-  await el.settled;
-  return returned;
-};
-for (const family of [treeRows, itemRows]) {
-  for (const row of family.default) {
-    await test(`beforechange: ${row.name}, allowed`, async () => {
-      const { el, log, strays, stop } = await start(row);
-      try {
-        const returned = await run(row, el);
-        if (row.action) eq(returned, row.returns ?? row.changes.length > 0, `${row.action[0]}() returns`);
-        const proposals = log.filter((l) => l.type === BEFORECHANGE);
-        eq(proposals.map(({ detail: { value, previous, reason, source } }) => ({ value, previous, reason, source })), row.changes, 'the beforechange details');
-        for (const p of proposals) eq([p.detail.key, Object.isFrozen(p.detail), p.cancelable, p.now === p.detail.previous, row.action ? p.detail.event === undefined : p.detail.event instanceof Event], [row.key, true, true, true, true], 'key, frozen, cancelable, previous during it, the event');
-        eq(log.map((l) => l.type), row.changes.flatMap(() => CORE), 'the order of events heard');
-        eq(strays, [], 'no element outside the control heard a beforechange, input or change');
-      } finally { stop(); }
-    });
-    if (row.changes.length) await test(`beforechange: ${row.name}, refused`, async () => {
-      const { el, log, stop } = await start(row);
-      try {
-        el.addEventListener(BEFORECHANGE, (e) => { if (e.target === el) e.preventDefault(); });
-        const before = JSON.stringify(row.state(el));
-        const returned = await run(row, el);
-        if (row.action) eq(returned, false, `${row.action[0]}() returns when refused`);
-        eq(log.map((l) => l.type), [BEFORECHANGE], 'only the beforechange is heard');
-        eq(JSON.stringify(row.state(el)), before, 'what refusing leaves');
-      } finally { stop(); }
-    });
-  }
-  for (const [tag, expected] of Object.entries(family.agents)) {
-    await test(`beforechange: ${tag}'s static agent, and an agent row for each of its actions`, async () => {
-      const el = await mount(`<${tag}></${tag}>`);
-      const d = el.constructor.agent;
-      eq(JSON.parse(JSON.stringify(d)), expected, 'static agent');
-      eq([d.key, ...(d.state ?? [])].filter((p) => !(p in el)), [], 'key and state name properties');
-      eq(d.actions.filter((a) => typeof el[a] !== 'function'), [], 'actions name methods');
-      const covered = family.default.filter((r) => r.action && ('as' in r ? r.as : 'agent') === 'agent' && r.changes.length).map((r) => r.action[0]);
-      eq(d.actions.filter((a) => !covered.includes(a)), [], 'actions with no agent row that changes the value');
-    });
-  }
-}
 stage.replaceChildren();
