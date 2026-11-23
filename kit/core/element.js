@@ -35,8 +35,9 @@
  * The change path (core/change.js has the event's name, the reasons and the sources). A control changes its value
  * only through it, never by firing input or change itself:
  *   proposeChange(key, value, { reason, event?, announce = 'commit', input?, cancelable = true, write? }) → boolean
- *     1. Nothing happens, and it returns false, when `value` equals what this[key] reads (a declared prop's value is
- *        coerced to its type first, so `value` is what the property will read).
+ *     1. Nothing happens, and it returns false, when `value` equals what this[key] reads: a declared prop's value is
+ *        coerced to its type first. Where the class overrides the accessor (ui-slider, ui-select), the caller passes the
+ *        value the property will read, snapped or resolved: proposeChange does not normalise it, and compares it as given.
  *     2. Fires `beforechange` on the element: a CustomEvent, bubbling and composed, cancelable unless `cancelable` is false.
  *        Its detail is frozen: { key, value, previous, reason, source, event }, with source = resolveSource(reason, event).
  *        During the dispatch this[key] still reads `previous`. preventDefault() refuses: it returns false, and nothing
@@ -45,6 +46,14 @@
  *     4. Announces: 'commit' fires input then change, 'input' fires input, 'none' fires nothing. input is
  *        new InputEvent('input', { bubbles: true, composed: true, ...input }) when `input` (an InputEventInit) is given,
  *        else new Event('input', { bubbles: true }); change is new Event('change', { bubbles: true }).
+ *     Re-entry: a beforechange listener that proposes a value for the same key, and has it written, supersedes this call.
+ *     The listener's value is written and announced once, with its own previous (listeners of this beforechange that
+ *     run after it read that value); this call then writes and fires nothing
+ *     more, and returns true only if that value is the one it proposed. So a listener that proposes the same value fires
+ *     one input and one change, and one that proposes another value acts as if it had refused and proposed. A change
+ *     proposed from an input or change listener is not re-entry: it runs in full. A chain from input listeners fires
+ *     each input in turn and then each change, every change reading the last value; one from change listeners fires
+ *     input and change for each value in turn.
  *     The dispatch, the write and the announcements run inside withSource(source): a change their listeners cause with no
  *     event of its own reads that source too, unless its reason is `imperative` (then `programmatic`, or `agent` in an agent scope).
  *   announce(type, input?)   type 'input', 'change' or 'commit' (both): re-announces a value already approved, with the
@@ -180,6 +189,8 @@ export class UIElement extends HTMLElement {
   #holds = new Set();
   /** @type {(() => void) | null} Ends the pending period: called on teardown. */
   #wake = null;
+  /** @type {Map<string, number>} How many times the change path has written each key: a nested proposal shows as a new count. */
+  #written = new Map();
   /** Reads of `settled` while its period was pending: a period that was read during a round goes round again. */
   #reads = 0;
 
@@ -376,8 +387,12 @@ export class UIElement extends HTMLElement {
     const detail = Object.freeze({ key, value: next, previous, reason, source, event });
     return withSource(source, () => {
       const proposal = new CustomEvent(BEFORECHANGE, { detail, bubbles: true, composed: true, cancelable });
+      const count = this.#written.get(key) ?? 0;
       this.dispatchEvent(proposal);
       if (proposal.defaultPrevented) return false;
+      // A listener's own proposal was written during the dispatch: it stands, announced, and this one ends here.
+      if ((this.#written.get(key) ?? 0) !== count) return Object.is(self[key], next);
+      this.#written.set(key, count + 1);
       if (write) write(next); else self[key] = next;
       if (announce !== 'none') this.announce(announce, input);
       return true;

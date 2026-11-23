@@ -39,3 +39,36 @@ Fetched `packages/core/src/foundation/kernel/details.ts`, `page/agent/agent.ts` 
 - `withSource` across an `await` is documented, not tested.
 - Run only on the changed `element.js`: the `change`, `element`, `checkbox` and `switch` files and the placeholders. The rest of the suite, the build, the demo, the jig and the full check did not run.
 - No control uses the path yet; that is lane B. `kit/CLAUDE.md` is unchanged; its replacement lines are for the orchestrator.
+
+## The fix after review (loop/change-path-fix, 2026-11-22)
+
+Files: `kit/core/change.js`, `kit/core/element.js`, `kit/test/change.test.js` (19 tests, five new). Nothing committed; git not run.
+
+### What changed
+- **A label's forwarded click (DONE 1).** The capture listener now notes the last trusted click on a label that has a source of its own, with its `timeStamp`. A trusted click with no `pointerType` and the same stamp is the click the label forwarded, and reads the label click's source. WebKit forwards with `detail` 0, no `pointerType` and the label's stamp, after the label's dispatch has ended; Chromium and Firefox give the forwarded click `pointerType: 'mouse'` already. A script's `el.click()` and `label.click()` in a timer after a real click still read `virtual` in all three: untrusted clicks never enter the rule, and a later stamp never matches.
+- **Sentences (DONE 2).** The `sourceOf` header of change.js states the label rule and when `virtual` is read. Enter and Space on a native button read `virtual`, measured in all three engines. element.js step 1 has the reviewer's wording verbatim.
+- **Re-entry (DONE 4), fixed.** A per-key count of path writes is taken before `beforechange`. If a listener's own proposal for the same key was written during the dispatch, the outer call writes and fires nothing more. It returns true only if the value is the one it proposed. So the same value fires one `input` and one `change`, and another value is written once with a true `previous`: the inner one now wins, where the outer won before. A plain property write from a listener is not counted, and keeps its old log. A chain proposed from `input` listeners is not re-entry and still fires three `change` events at the last value; one from `change` listeners fires `input` and `change` per value in turn (measured in Chromium). The header says both.
+- **`lastPointerType()`**: a new read-only export, for a test only (below).
+
+### Red on the old code, with the new tests (three engines)
+The old `change.js` had one line appended, `export const lastPointerType = () => lastPointer;`, so that the new test file would load.
+- WebKit: "a real click on a label …": `got [["virtual"],["virtual"],["virtual"]]`.
+- All three: "a beforechange listener … supersedes": the log ends `input@b, change@b, input@b, change@b`.
+
+### Mutations on the fix, each alone, three engines (each red in all three unless noted)
+- `bubbles` dropped from the `InputEvent`: "an input with an init bubbles …", `got []`.
+- `pointerdown`, `pointerup`, `mousedown`, `mouseup` or `click` dropped from the watch list, each alone: "an action inside a trusted … listener". The missing entry reads `programmatic`/`virtual`. Dropping `click` also turns the WebKit label test red.
+- The `lastPointer` assignment dropped: the same test, `lastPointerType()` `got null`.
+- The trusted `InputEvent` branch returning null, and the click `detail` branch always reading `lastPointer`: "typing reads keyboard, and a native button … reads virtual".
+- The forwarded lookup dropped: the label test, red in WebKit only (by design).
+- The re-entry guard dropped: the re-entry test.
+
+### Green
+`node scripts/check.mjs --only change,element,agent`: every change, element and agent line passes in Chromium, Firefox and WebKit, with 0 skip. The only FAILs are the two "jig/demo dist is current" lines, since this lane runs no build. probe3 now gives `mouse` for WebKit's label clicks on `ui-checkbox` and `ui-switch`. probe2's re-entry rows give the logs above; its label row prints no source.
+
+### Not small, or not done
+- `lastPointer` cannot be told from its `mouse` fallback with a mouse-only driver, and `scripts/` is out of bounds, so no touch or pen. Its test reads the new export `lastPointerType()`. That adds surface the orchestrator may reject, and the touch and pen values stay undriven.
+- The label rule rests on the forwarded click's stamp equal to the label click's, seen in Playwright's WebKit only, not in a real Safari.
+- No component in `kit/components`, `kit/blocks` or `kit/shells` calls `proposeChange` yet, so no caller depends on the outer call's return.
+- `touchstart`, `touchend` and `pointercancel` in the watch list have no test, for the same reason.
+- The plan's DESIGN 2 sentence "`withSource('agent')` always wins" is the stale one. In the code and the lane's contract, the innermost scope wins (a pen scope inside an agent scope reads pen). The code is left as it is.
