@@ -13,13 +13,14 @@ loop.mjs    the build-loop's bookkeeping: `start`, `gate` (build, check, commit 
 | Command | Does | Exit |
 |---|---|---|
 | `npm run build` | `tokens/tokens.geometry.css`, `tokens/tokens.color.css`, `tokens/tokens.motion.css`, `jig/dist/jig.html`, `demo/dist/demo.html` | 0, or throws |
-| `npm run check` | All checks below | 0 passed · 1 a check failed · 2 could not run |
+| `npm run check` | All checks below. Read every line: `skip` means an engine was not installed, so that engine is unverified | 0 passed · 1 a check failed · 2 could not run |
 | `npm run check:static` | The same without the browser checks | as above |
 | `npm run serve [port]` | Serves the repo root | — |
 
 What `check` covers, in order:
 
 1. **tokens**: the registry lists every group; each manifest's constants, defaults and formulas equal its stylesheet; `tokens.geometry.css`, `tokens.color.css` and `tokens.motion.css` are current; each of those three and `reset.css` loads alone (a colour fallback is the manifest's); each colour alias and `--color-bad` equal the installed `@radix-ui/colors`.
+   `contrast` lines follow: `scripts/contrast.mjs` measures each pair in the colour manifest's `contrast` list by APCA Lc in both schemes, with the WCAG ratio beside it. A pair under its kind's threshold fails unless it is listed `known` under a question of the register, and then it must still measure under. A self-test holds the formula to apca-w3's own values.
 2. **kit**: the registry lists every component; each manifest's tag, tokens and colours equal its class, define file and stylesheet; no shadow root, slot or token in a class; no `px` above 2; the signals tests.
    A component that lists properties opens its stylesheet with a `/* tokens */` block and keeps the token-block rules (`kit/CLAUDE.md`, Properties): first rule, one token per line, each token read with its fallback (a constant's manifest default, a colour's note), styling rules read only its private names and the channels, and the manifest equals its public names.
    `kit: the token-block rules catch each fault in their fixtures` proves each rule bites. One `var()` parser reads every form: any case, white space or a line break after `var(`.
@@ -55,8 +56,6 @@ What `check` covers, in order:
    The kit part's own `goto`, wait and `jsonValue` are caught where they are made: a throw there is not one `kit suite failed` line: it prints a `kit suite finished` FAIL and then others, and the error's text can be lost.
    The kit suite page also has `window.fontsAsked()`: the Google Fonts stylesheet requests so far (any scheme; answered empty, font files refused). The fonts test asserts the pinned URL once, six faces with `fonts.css`, and a page's own `--font-mono` kept without it.
 The kit suite page has `window.drive(steps)`: trusted `{type}`, `{press}`, `{down|move|up|click: [x, y]}` and `{release: true}`, which lets up a button still held; the suite sends it before each test. Only Chromium has one extra line (a removed `ui-field` is collected): only it lets `check` force a garbage collection.
-
-Read every line: `skip` means an engine was not installed, so that engine is unverified.
 
 ## Author
 

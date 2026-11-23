@@ -59,4 +59,4 @@ Rules for a new value:
 - A rule comparing two lines holds across the range when it holds at both ends (10px and 22px). A floor or cap adds the size where it starts.
 - **No token-driven `line-height` on an element that declares `--F`** (the root, `.scope`, `ui-tier`). Firefox reads `line-height: var(--line-body)` there as a cycle through the registered `--F` and voids the tokens that line height reads, and everything built on them. Put it on `body` or on the children. A literal or an `em` value is fine.
 - A constant the jig should tune also needs a dial: see `jig/CLAUDE.md`.
-- `color` and `motion` are not geometry. Both are left out of the jig build; colour contrast is not machine-checked yet. Reduced motion stays in each component's stylesheet.
+- `color` and `motion` are not geometry. Both are left out of the jig build; contrast is checked in `check` (APCA, `contrast` in the colour manifest). Reduced motion stays in each component's stylesheet.

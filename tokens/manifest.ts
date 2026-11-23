@@ -20,6 +20,18 @@ export type TokenDerived = {
   note?: string;
 };
 
+/** A pair of colours that meet in the kit, measured by `npm run check` (scripts/contrast.mjs) in both schemes. */
+export type ContrastPair = {
+  /** The colour of the text, border, track or ring: a constant of the group. */
+  fg: string;
+  /** The ground it sits on: a constant of the group. */
+  ground: string;
+  /** What it must reach, as APCA Lc: body 75, text 60, large 45, border 30, focus 30. */
+  kind: 'body' | 'text' | 'large' | 'border' | 'focus';
+  /** A question of the user's that holds this pair under its threshold, and the schemes in which it measures under. `check` fails if one of those no longer does. */
+  known?: { question: string; modes: ('light' | 'dark')[] };
+};
+
 export type TokenGroup = {
   /** The folder name and the file stem. */
   id: string;
@@ -33,6 +45,8 @@ export type TokenGroup = {
   derived: TokenDerived[];
   /** What must stay true. Each one is checked by the jig or by `npm run check`, or says that it is not. */
   rules: string[];
+  /** Colour group only: the pairs `npm run check` measures. */
+  contrast?: ContrastPair[];
 };
 
 export const defineTokens = (group: TokenGroup): TokenGroup => group;
