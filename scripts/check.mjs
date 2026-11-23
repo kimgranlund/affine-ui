@@ -2315,11 +2315,12 @@ if (!process.argv.includes('--static')) {
     check(!baseProblems.length, `${name}: the demo has the page base: the root background is the paper, its font the body face, the body line height the body line`, baseProblems.join(' | ') + '. The page must link tokens/reset.css after the token files');
     check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, --font-display must default to the body face, and --font-mono must be declared nowhere but tokens/fonts.css');
     const demoInputs = await inputsOf(page, cdp);
-    const icons = await page.evaluate(() => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') })));
-    const pinned = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@phosphor-icons\/core@\d+\.\d+\.\d+\/assets\/bold\/([a-z0-9-]+)-bold\.svg$/;
-    const wanted = [...new Set(icons.map((i) => i.name))], got = iconsAsked.map((u) => pinned.exec(u)?.[1] ?? u);
-    const iconProblems = [!wanted.length && 'the demo has no ui-icon', !same(got, wanted) && 'asked and on the page differ. ' + diff(got, wanted), icons.some((i) => !i.drawn) && 'not drawn: ' + icons.filter((i) => !i.drawn).map((i) => i.name).join(', ')].filter(Boolean);
-    check(!iconProblems.length, `${name}: the demo loads each icon once, by name, from the pinned Phosphor source (${wanted.length} names)`, iconProblems.join(' | '));
+    // demo/icons.js registers every icon the demo draws and turns the CDN off (D21 stays the kit's default): a page published as one file may not reach it. The route above answers any request, so the line reads the requests and the glyphs.
+    const iconsOf = () => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') }));
+    const iconLine = (found, asked) => [!found.length && 'the page has no ui-icon', found.some((i) => !i.drawn) && 'drawn blank: ' + [...new Set(found.filter((i) => !i.drawn).map((i) => i.name))].join(', ') + ' (add its path data to registerIcons in demo/icons.js)', asked.length && 'requested from the network: ' + asked.join(', ')].filter(Boolean);
+    const icons = await page.evaluate(iconsOf);
+    const iconProblems = iconLine(icons, iconsAsked);
+    check(!iconProblems.length, `${name}: every ui-icon on the demo is drawn from the page's own icons, and none is requested from the network (${new Set(icons.map((i) => i.name)).size} names)`, iconProblems.join(' | '));
     // The colour scheme: no attribute follows the OS preference, and data-theme forces one whatever the OS says. Paper is the root's background, accent a primary button's.
     {
       const read = () => page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.querySelector('ui-button[variant="primary"]')).backgroundColor]);
@@ -2343,7 +2344,8 @@ if (!process.argv.includes('--static')) {
       built.on('pageerror', (e) => builtErrors.push(e.message));
       built.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) builtErrors.push(m.text()); });
       const requested = [];
-      built.on('request', (r) => { if (/^https?:/.test(r.url()) && !/^https:\/\/cdn\.jsdelivr\.net\//.test(r.url()) && r.url() !== `${base}/demo/dist/demo.html`) requested.push(r.url()); });
+      built.on('request', (r) => { if (/^https?:/.test(r.url()) && r.url() !== `${base}/demo/dist/demo.html`) requested.push(r.url()); });
+      iconsAsked = [];
       await built.goto(`${base}/demo/dist/demo.html`);
       await built.waitForFunction(() => customElements.get('demo-rating'), null, { timeout: 15000 }).catch(() => {});
       const b = await built.evaluate(async () => {
@@ -2361,6 +2363,8 @@ if (!process.argv.includes('--static')) {
       });
       const builtProblems = [b.undefinedTags.length && `not defined: ${b.undefinedTags.join(', ')}`, b.height !== 30 && `a ui-button is ${b.height}px tall at 14px text, expected 30`, b.links && `${b.links} stylesheet links left`, b.scripts && `${b.scripts} script with a src left`, requested.length && `requested: ${requested.join(', ')}`, ...builtErrors].filter(Boolean);
       check(!builtProblems.length && b.tags > 0, `${name}: demo/dist/demo.html loads with no error, defines every ui-* tag it holds (${b.tags} tags), and a ui-button is 30px tall at 14px text`, builtProblems.join(' | ') + '. Run `npm run build`; look at demoHtml() in scripts/lib.mjs: every stylesheet and the script must be inlined');
+      const builtIcons = iconLine(await built.evaluate(iconsOf), iconsAsked);
+      check(!builtIcons.length, `${name}: demo/dist/demo.html draws every ui-icon from the page's own icons`, builtIcons.join(' | '));
       await built.close();
     }
     // A real drag on the demo's size slider resizes its scope: the opposite state first (14px text, a 30px control), then the drag.
@@ -2378,11 +2382,14 @@ if (!process.argv.includes('--static')) {
       const other = await context.newPage(), otherErrors = [];
       other.on('pageerror', (e) => otherErrors.push(e.message));
       other.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) otherErrors.push(m.text()); });
+      iconsAsked = [];
       await other.goto(`${base}/demo/${f}`);
       const tagsOn = () => [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => /^(ui|block|shell)-/.test(t)))];
       await other.waitForFunction(`(${tagsOn})().every((t) => customElements.get(t))`, null, { timeout: 5000 }).catch(() => {});
       const o = await other.evaluate(`(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const tags = (${tagsOn})(); return { tags: tags.length, undefinedTags: tags.filter((t) => !customElements.get(t)) }; })()`);
       check(o.tags > 0 && !o.undefinedTags.length && !otherErrors.length, `${name}: demo/${f} loads with no error and defines every ui-, block- and shell- tag it holds (${o.tags} tags)`, [!o.tags && 'it holds no ui-, block- or shell- element', o.undefinedTags.length && `not defined: ${o.undefinedTags.join(', ')}: import its define file in the page's script (a block's or shell's brings what it uses)`, ...otherErrors].filter(Boolean).join(' | '));
+      const otherIcons = iconLine(await other.evaluate(iconsOf), iconsAsked).filter((x) => !x.startsWith('the page has no'));
+      check(!otherIcons.length, `${name}: demo/${f} draws every ui-icon from the page's own icons`, otherIcons.join(' | '));
       await other.close();
     }
 

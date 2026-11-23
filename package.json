@@ -23,6 +23,7 @@
   },
   "sideEffects": [
     "./kit/**/*.define.js",
+    "./demo/icons.js",
     "**/*.css"
   ],
   "scripts": {
