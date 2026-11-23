@@ -26,7 +26,7 @@ export default defineTokens({
     { name: "--switch-thumb-md", formula: "calc(var(--mark-md) - 4 * var(--border))", line: "1.5F - 8" },
     { name: "--switch-thumb", formula: "calc(var(--mark) - 4 * var(--border))", line: "2F - 12" },
     { name: "--range-thumb-sm", formula: "calc(var(--range-thumb-share) * var(--mark-sm))", line: "0.5F", note: "a range's handle at size sm: half the mark" },
-    { name: "--range-thumb-md", formula: "calc(var(--range-thumb-share) * var(--mark-md))", line: "0.75F - 2", note: "a half pixel at an even text size, a quarter at an odd one" },
+    { name: "--range-thumb-md", formula: "calc(var(--range-thumb-share) * var(--mark-md))", line: "0.75F - 2", note: "whole where F is a multiple of 4, a half pixel at the other even sizes, a quarter at an odd one" },
     { name: "--range-thumb", formula: "calc(var(--range-thumb-share) * var(--mark))", line: "F - 4", note: "the default handle, size lg" },
     { name: "--range-track-sm", formula: "max(calc((var(--mark-sm) - var(--range-track-cut)) / var(--range-track-parts)), var(--border))", line: "(F - 8) / 3", note: "never under one border: the floor acts under 11px text" },
     { name: "--range-track-md", formula: "max(calc((var(--mark-md) - var(--range-track-cut)) / var(--range-track-parts)), var(--border))", line: "0.5F - 4", note: "never under one border: it is one at 10px text" },

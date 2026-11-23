@@ -680,7 +680,7 @@
         {
           "part": "",
           "by": "author",
-          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\" or a ui-switch size=\"sm\".",
+          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button, ui-switch or ui-checkbox, each size=\"sm\".",
           "accepts": [
             "icon",
             "text",
@@ -2166,7 +2166,7 @@
           },
           "default": "lg",
           "role": "config",
-          "note": "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins. The row stays one slot tall, so only lg, the default, fills it."
+          "note": "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, lg included. The row stays one slot tall, so only lg, the default, fills it."
         }
       ],
       "children": [
@@ -2198,6 +2198,11 @@
           "name": "disabled",
           "means": "Takes no click or Space; it is dimmed and takes no pointer events.",
           "reach": "the disabled attribute, or a disabled radio group above"
+        },
+        {
+          "name": "sized",
+          "means": "The radio has a size of its own, by attribute or by a property write (also of lg, the default): its group's size does not reach it.",
+          "reach": "a size attribute, or a write to the size property; removing the attribute clears it"
         }
       ],
       "a11y": {
@@ -2660,7 +2665,7 @@
     {
       "tag": "ui-menu",
       "kinds": [
-        "surface"
+        "control"
       ],
       "base": "UIElement",
       "status": "experimental",
@@ -2702,7 +2707,7 @@
           "by": "author",
           "what": "ui-menu-item rows, hr separators and div role=group holding rows. A group's radio items are one set.",
           "accepts": [
-            "part",
+            "option",
             "hr",
             "div"
           ],
@@ -2711,7 +2716,7 @@
       ],
       "effects": [
         {
-          "on": "part",
+          "on": "option",
           "does": "Moves focus among its own items (not a submenu's) with the arrow keys, Home, End, typeahead and the pointer; a click on one that holds no submenu closes the menu"
         }
       ],
@@ -2749,8 +2754,8 @@
           "On the trigger: Enter, Space or Down opens the menu on its first item; Up opens it on the last",
           "Open: Up and Down move to the previous and next item and wrap; Home and End go to the first and the last; a typed character moves to an item that starts with it; disabled items are skipped",
           "Enter on an item activates it and closes the menu, focus back on the trigger",
-          "Escape closes the menu, focus back on the trigger",
-          "Tab closes the menu, and focus moves on from the trigger"
+          "Escape closes only the menu focus is in, focus back on its trigger (a submenu's: its item, and the parent stays open)",
+          "Tab and Shift+Tab close every open menu, and focus moves on from the trigger"
         ],
         "pattern": {
           "name": "Menu Button",
@@ -2779,7 +2784,8 @@
     {
       "tag": "ui-menu-item",
       "kinds": [
-        "part"
+        "option",
+        "control"
       ],
       "base": "UIElement",
       "status": "experimental",
@@ -2839,19 +2845,19 @@
           "accepts": [
             "text",
             "icon",
-            "surface"
+            "control"
           ],
           "count": "many"
         },
         {
           "part": "mark",
           "by": "element",
-          "what": "A span at the start, aria-hidden, holding a tick (checkbox) or a dot (radio) svg, drawn while checked; not shown on a plain item."
+          "what": "A span at the start, aria-hidden, holding a tick svg for a checkbox, or a dot drawn in CSS for a radio, shown while checked; not shown on a plain item."
         },
         {
           "part": "chevron",
           "by": "element",
-          "what": "A span at the end, aria-hidden, holding a caret-right svg (Phosphor), made while the item holds a submenu."
+          "what": "A span at the end, aria-hidden, holding a caret-right svg (Phosphor, bold), made while the item holds a submenu."
         }
       ],
       "within": [

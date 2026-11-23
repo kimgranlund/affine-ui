@@ -4,7 +4,7 @@
  *
  *   <block-trigger place="bottom-right" storage-key="affine-ui-trigger">
  *     <block-trigger-handle data-part="handle" aria-label="Open the menu"><ui-icon name="dots-nine"></ui-icon></block-trigger-handle>
- *     <div data-part="panel">…</div>   optional; hidden and inert until the panel is built
+ *     <div data-part="panel" popover aria-label="Settings">…</div>   optional: what the handle opens
  *   </block-trigger>
  *
  * One floating square at one of eight places at the viewport's edges, one inset in (trigger.css places it by :state(<place>)).
@@ -24,8 +24,21 @@
  *
  * `placed` (detail { place, previous, source: 'pointer' | 'keyboard' | 'avoid' }) fires each time where it shows changes by a
  * person's move or an avoidance. The class writes an inline translate while a drag is under way, and removes it at the release.
+ *
+ * The panel (the `panel` part, found at connect) is an auto popover anchored to the handle (core/popup.js); trigger.css places it
+ * by the place it shows at, on the side away from the nearest edge. The handle opens and closes it on click (Enter, a Space tap,
+ * a press that is no drag), with aria-expanded and aria-controls (core/disclosure.js); role dialog unless the author wrote a role.
+ * On open, focus goes to the first focusable element inside; with none it stays on the handle. It closes on a second click,
+ * Escape (the browser's, so an open ui-select's list inside takes the first one), a press outside, focus leaving it and its
+ * handle (dismissable, `escape: false`), and at the first move of a drag. When it closes and focus was inside, focus goes back to
+ * the handle unless it has moved to an element outside; when it moved into an open modal dialog, it goes back to the handle when
+ * that dialog closes and leaves focus nowhere, on the panel, or in the dialog. `:state(open)` is set while it is open.
  */
 import { UIElement } from '../../core/element.js';
+import { signal } from '../../core/signals.js';
+import { anchorPopup, showPopup, hidePopup, onToggle } from '../../core/popup.js';
+import { disclosure } from '../../core/disclosure.js';
+import { dismissable } from '../../core/dismiss.js';
 
 /** @typedef {'top-left' | 'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left'} Place */
 const PLACES = /** @type {Place[]} */ (['top-left', 'top', 'top-right', 'right', 'bottom-right', 'bottom', 'bottom-left', 'left']);
@@ -51,6 +64,10 @@ const stepFrom = (from, [dx, dy]) => {
 const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const overlaps = (a, b) => a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const centre = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+/** What can take focus inside the panel: the first match that is shown and not inert gets it on open. */
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable]:not([contenteditable="false"]), [tabindex]:not([tabindex="-1"])';
+/** True when focus is nowhere a person would keep it: on body, or on an element no longer drawn. @param {Document} doc */
+const lost = (doc) => { const a = doc.activeElement; return !a || a === doc.body || a === doc.documentElement || (typeof a.checkVisibility === 'function' && !a.checkVisibility()); };
 
 /** @param {string} key @returns {Place | null} */
 const stored = (key) => { if (!key) return null; try { const v = globalThis.localStorage.getItem(key); return PLACES.includes(/** @type {Place} */ (v)) ? /** @type {Place} */ (v) : null; } catch { return null; } };
@@ -74,11 +91,18 @@ export class BlockTrigger extends UIElement {
   #painted = null;
   /** True while a person's move writes `place`, so changed() leaves painting and dodging to #move. */
   #moving = false;
+  /** Whether the panel is open: set by the kit's show and hide, and by the panel's toggle, by its live state. */
+  #open = signal(false);
+  /** Whether focus was inside the panel during this opening. */
+  #held = false;
+  /** @type {HTMLElement | null} The panel part found at connect. */
+  #panelEl = null;
 
   /** Where it shows: `place`, or the place it avoids to. @returns {Place} */
   get shown() { return this.#avoid ?? /** @type {Place} */ (this.place); }
 
   get #handle() { return /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="handle"]')); }
+  get #panel() { return /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="panel"]')); }
 
   connected() {
     const kept = stored(this.storageKey);
@@ -100,7 +124,7 @@ export class BlockTrigger extends UIElement {
       const inside = (/** @type {PointerEvent} */ e) => e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
       win.addEventListener('pointermove', (/** @type {PointerEvent} */ move) => {
         if (move.pointerId !== down.pointerId || (!dragging && inside(move))) return;
-        if (!dragging) { dragging = true; this.state('dragging', true); }
+        if (!dragging) { dragging = true; this.state('dragging', true); this.#open.value = false; }
         this.style.translate = `${move.clientX - down.clientX}px ${move.clientY - down.clientY}px`;
       }, { signal: off.signal });
       win.addEventListener('pointerup', (/** @type {PointerEvent} */ up) => {
@@ -130,15 +154,98 @@ export class BlockTrigger extends UIElement {
     this.listen(doc, 'focusin', () => this.#dodge());
     // Focus that leaves to nothing fires no focusin: look again a task later, after any focusin of the same move.
     this.listen(doc, 'focusout', () => { setTimeout(() => { if (this.isConnected) this.#dodge(); }); });
+
+    this.#wirePanel();
+  }
+
+  /** The panel: anchored to the handle, opened by it, closed by the browser and by dismissable. */
+  #wirePanel() {
+    const panel = this.#panel, handle = this.#handle;
+    this.#panelEl = panel;
+    if (!panel || !handle) return;
+    if (panel.getAttribute('popover') !== 'auto') panel.setAttribute('popover', 'auto');
+    if (!panel.hasAttribute('role')) panel.setAttribute('role', 'dialog');
+    const wroteHaspopup = !handle.hasAttribute('aria-haspopup');
+    if (wroteHaspopup) handle.setAttribute('aria-haspopup', 'dialog');
+    this.use(() => () => { if (wroteHaspopup && handle.getAttribute('aria-haspopup') === 'dialog') handle.removeAttribute('aria-haspopup'); });
+    this.use(() => anchorPopup(panel, handle));
+    this.use(() => disclosure(handle, { target: panel, open: () => this.#open.value, toggle: () => this.#flip() }));
+
+    // #open drives the popover; the popover's toggle drives #open back.
+    this.effect(() => {
+      const want = this.#open.value;
+      if (want === panel.matches(':popover-open')) {
+        // Closed already, with no toggle to come: WebKit hides it for a modal dialog's showModal() and fires none.
+        if (!want) this.#refocus(panel, handle);
+        return;
+      }
+      if (want) {
+        this.#held = false;
+        this.hold(showPopup(panel).catch(() => { this.#open.value = false; }));
+        if (panel.matches(':popover-open')) this.#focusIn(panel); else this.#open.value = false;
+      } else {
+        this.#held ||= panel.contains(this.ownerDocument.activeElement);
+        this.hold(hidePopup(panel).catch(() => {}));
+      }
+    });
+    // The live state, not event.newState: a toggle is a task, and the state may have moved on since it was queued.
+    this.use(() => onToggle(panel, () => {
+      const open = panel.matches(':popover-open');
+      if (this.#open.peek() !== open) this.#open.value = open;
+      if (!open) this.#refocus(panel, handle);
+    }));
+    this.listen(panel, 'focusin', () => { this.#held = true; });
+    this.effect(() => { this.state('open', this.#open.value); });
+    // A press outside, focus leaving: one layer of the document's stack while open. Escape is left to popover="auto", which closes
+    // the topmost layer only and not when a control inside prevented the key (an open ui-select's list takes the first Escape).
+    this.effect(() => {
+      if (!this.#open.value) return;
+      return dismissable(panel, { anchor: handle, escape: false, onDismiss: () => { this.#open.value = false; } });
+    });
+  }
+
+  /** A click on the handle: open or close. #open, not :popover-open: a press on the handle light-dismisses the panel before this click (its toggle comes after). */
+  #flip() {
+    const was = this.#open.peek();
+    this.#open.value = !was;
+    if (was) { const panel = this.#panelEl, handle = this.#handle; if (panel && handle) this.#refocus(panel, handle); }
+  }
+
+  /** @param {HTMLElement} panel */
+  #focusIn(panel) {
+    const first = [...panel.querySelectorAll(FOCUSABLE)].find((el) => !el.closest('[inert]') && (typeof el.checkVisibility !== 'function' || el.checkVisibility()));
+    /** @type {HTMLElement | undefined} */ (first)?.focus();
+  }
+
+  /** Closed: focus back on the handle if it was inside and is now nowhere or still on the panel; if it went into a modal dialog, when that closes. @param {HTMLElement} panel @param {HTMLElement} handle */
+  #refocus(panel, handle) {
+    if (!this.#held) return;
+    this.#held = false;
+    const doc = this.ownerDocument, a = doc.activeElement;
+    if (!handle.isConnected) return;
+    // Under an open modal dialog the handle is inert and cannot take focus: it takes it when the dialog closes. WebKit still has
+    // focus on the hidden panel's control at the toggle, and on the dialog's at its close, so neither moment can be read by focus alone.
+    const found = /** @type {HTMLDialogElement | null} */ (a?.closest('dialog:modal') ?? doc.querySelector('dialog:modal'));
+    const modal = found && !found.contains(handle) ? found : null;
+    if (!modal) { if (lost(doc) || panel.contains(a)) handle.focus(); return; }
+    // The dialog's own focus return aims at the element focused before it opened, which sat in the panel and is hidden now.
+    // Listened for once, through this connection: a disconnect drops it.
+    if (!this.isConnected) return;
+    const owed = () => { const now = doc.activeElement; return handle.isConnected && now !== handle && (lost(doc) || panel.contains(now) || modal.contains(now)); };
+    this.listen(modal, 'close', () => {
+      if (owed()) handle.focus();
+    }, { once: true });
   }
 
   connectedCallback() {
     super.connectedCallback();
     // A move to another parent in one task hides the popover and does not run connected() again: show it again.
     try { if (this.isConnected && this.hasAttribute('popover') && !this.matches(':popover-open')) this.showPopover(); } catch { /* not in a document that shows popovers */ }
+    // The same move hid an open panel; Firefox and WebKit fire no toggle for it, so the record follows the live state here.
+    if (this.isConnected && this.#open.peek() && !this.#panelEl?.matches(':popover-open')) this.#open.value = false;
   }
 
-  disconnected() { this.#press?.off.abort(); this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); }
+  disconnected() { this.#open.value = false; const panel = this.#panelEl; if (panel?.matches(':popover-open')) panel.hidePopover(); this.#press?.off.abort(); this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); }
 
   /** @param {string} name */
   changed(name) { if (name === 'place' && this.isConnected && !this.#moving) { this.#paint(this.shown); this.#dodge(); } }

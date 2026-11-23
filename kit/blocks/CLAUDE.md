@@ -1,6 +1,6 @@
 # kit/blocks/
 
-A block is a light-DOM element that composes components into one piece of a page (the jig, an authentication form). The page writes its regions as `data-part` children; the block wires them.
+A block is a light-DOM element that composes components into one piece of a page: `block-jig` (the jig's script) and `block-trigger` (the floating trigger, with its private `block-trigger-handle`). The page writes its regions as `data-part` children; the block wires them.
 
 ```
 registry.ts                         every block
@@ -28,5 +28,6 @@ registry.ts                         every block
 5. The class may read and print token values (the jig does), so `var(--` and lengths in its script are allowed; no shadow root, no slot, no `define` in the class.
 6. A private component is tagged `block-<id>-<c>`, with properties `--block-<id>-<c>-<role>`. Its define file imports `define` from `../../../../core/element.js`. Its class follows a component's rules: no `var(--`, no `px` above 2. A second user means promoting it to `kit/components`.
 7. Test it in `kit/test/block-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only block-<id>` runs that file, its props line and its headless line, and those of its private components.
+8. A block in the top layer (a popover, as the trigger) is still measured by the headless and reach lines: give its examples `storage-key=""` or the like, so no state a test stored leaks into a case.
 
 `check` prints one line per block for the manifest, class, define file and stylesheet, one for `uses`, one for the tags its class writes, and one per private component.

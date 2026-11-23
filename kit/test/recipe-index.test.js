@@ -62,7 +62,7 @@ for (const f of [10, 14, 22]) {
     const mono = getComputedStyle(probe).fontFamily; probe.remove();
     eq([css('c3').fontFamily, css('c3').fontVariantNumeric, css('c3').textAlign, css('h3').textAlign, css('c3').direction], [mono, 'tabular-nums', 'end', 'end', 'ltr'], 'figure cell');
     eq([css('c2').fontFamily === mono, css('h3').fontVariantNumeric], [false, 'normal'], 'a plain cell and a figure head are not mono');
-    eq([css('c2').overflowWrap, css('c2').textAlign], ['anywhere', 'start'], 'cells wrap anywhere');
+    eq([css('c2').overflowWrap, css('c2').textAlign, css('c3').whiteSpace, css('h2').whiteSpace], ['normal', 'start', 'nowrap', 'nowrap'], 'a text cell wraps at word boundaries; a figure cell and a head cell never wrap');
   });
 }
 
@@ -131,16 +131,43 @@ await test('recipe index: hidden hides the table, the caption, the head, the bod
   eq([css('t').display, h('t')], ['none', 0], 'a hidden table');
 });
 
-await test('recipe index: a cell with a long unbroken word wraps, grows by whole lines and does not widen the table', async () => {
+await test('recipe index: a text cell wraps between words by whole lines and never inside one; a long word widens the table; a figure and a heading never break', async () => {
   await mount(markup(14));
   $('w').style.width = '300px';
-  $('c1').textContent = 'a'.repeat(200);
+  $('c1').textContent = Array.from({ length: 40 }, () => 'word').join(' ');
   await settled();
   const t = $('t'), w = $('w'), H = token(w, '--control-height'), line = token(w, '--line-body');
-  eq(t.getBoundingClientRect().width <= 300.02, true, 'the table stays inside its container');
+  eq(t.getBoundingClientRect().width <= 300.02, true, 'words wrap: the table stays inside its container');
   eq(h('r1') > H, true, 'the row grew');
   near((h('r1') - H) / line, Math.round((h('r1') - H) / line), 'by whole lines');
+  // a figure of many digits and a heading of one word in a narrow table: each stays one line
+  $('c1').textContent = 'button'; $('c3').textContent = '1234567890'; $('h3').textContent = 'Properties';
+  await settled();
+  near(h('r1'), H, 'a long figure is one line');
+  near(h('hr'), H, 'the head row is one line');
+  // a word longer than the container is not broken: the table grows wider than the container instead (the page puts it in a box that scrolls)
+  $('c1').textContent = 'a'.repeat(200);
+  await settled();
+  eq(t.getBoundingClientRect().width > 300.02, true, 'a long word widens the table');
+  near(h('r1'), H, 'and is not broken across lines');
 });
+
+for (const f of [10, 14, 22]) {
+  await test(`recipe index at ${f}px: a column whose heading is data-prose is at least --shell-sidebar-width in a narrow box, and the table grows past the box`, async () => {
+    await mount(markup(f));
+    const w = $('w');
+    w.style.width = '200px';
+    $('c2').textContent = Array.from({ length: 30 }, () => 'word').join(' ');
+    $('h2').setAttribute('data-prose', '');
+    await settled();
+    const min = token(w, '--shell-sidebar-width');
+    eq($('h2').getBoundingClientRect().width >= min - 0.02, true, `the prose column is ${$('h2').getBoundingClientRect().width}, at least ${min}`);
+    eq($('t').getBoundingClientRect().width > 200, true, 'the table is wider than its box');
+    $('h2').removeAttribute('data-prose');
+    await settled();
+    eq($('h2').getBoundingClientRect().width < min, true, 'without the mark the column may be narrower');
+  });
+}
 
 await test('recipe index: a public --recipe-index-* property on an ancestor reaches it', async () => {
   await mount(markup(14, '--recipe-index-padding-block:9px;--recipe-index-padding-inline:21px;--recipe-index-edge-padding:5px;--recipe-index-line-color:rgb(1, 2, 3);--recipe-index-head-line-color:rgb(4, 5, 6);--recipe-index-hover-bg:rgb(7, 8, 9);--recipe-index-border-width:2px;--recipe-index-head-fg:rgb(10, 11, 12);--recipe-index-sorted-fg:rgb(13, 14, 15);--recipe-index-sort-mark-fg:rgb(16, 17, 18)'));

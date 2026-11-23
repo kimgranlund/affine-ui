@@ -66,7 +66,7 @@ export default defineComponent({
     { name: "--checkbox-sm-mark-radius", default: "var(--mark-radius-sm, 0.25em)" },
     { name: "--checkbox-sm-glyph-size", default: "calc(var(--_checkbox-sm-mark-size) - 4 * var(--_checkbox-mark-border-width))" },
     { name: "--checkbox-md-min-height", default: "max(var(--slot, 1.5em), var(--_checkbox-md-mark-size))", note: "Size md: the row, as the root's." },
-    { name: "--checkbox-md-mark-size", default: "var(--mark-md, 1.25em)", note: "Size md: the box, S." },
+    { name: "--checkbox-md-mark-size", default: "var(--mark-md, 1.25em)", note: "Size md: the box, between F and S (1.5F − 4)." },
     { name: "--checkbox-md-mark-margin", default: "calc((var(--_checkbox-md-min-height) - var(--_checkbox-md-mark-size)) / 2)" },
     { name: "--checkbox-md-mark-radius", default: "var(--mark-radius-md, 0.3125em)" },
     { name: "--checkbox-md-glyph-size", default: "calc(var(--_checkbox-md-mark-size) - 4 * var(--_checkbox-mark-border-width))" },

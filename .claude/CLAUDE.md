@@ -1,30 +1,33 @@
 # .claude/
 
-How Claude Code works in this repo: three agents, one skill that runs them as a loop, and the settings.
+How Claude Code works in this repo: three agents, one skill that runs goals as lanes through a merge queue, and the settings.
 
 ```
 agents/planner.md            read-only: a goal into steps, each with a contract and a proof
-agents/builder.md            builds one step, runs the build and the check
+agents/builder.md            builds one step or a mechanical lane, runs the build and the check
 agents/reviewer.md           read-only: reviews merged work against the plan
-skills/build-loop/SKILL.md   the loop: parallel lanes, a merge queue, review by risk
+skills/build-loop/SKILL.md   the loop: lanes that share no file, a merge queue, review by risk
 skills/build-loop/briefs.md  what the orchestrator sends each agent, and the user
-settings.json                commands allowed without a prompt; generated files denied
-launch.json                  the dev server for the preview pane
+settings.json                commands allowed without a prompt; edits to jig/dist denied (its other denies name files that are gone)
+launch.json                  the dev server for the preview pane (npm run serve)
 ```
 
 ## Consume
 
-- **Run the loop:** `/build-loop <goal>`. Each goal is a lane: its own worktree under `.claude/worktrees` on a branch `loop/<slug>`. It never switches the shared checkout, and merges into `main` only at your word.
-- **Use one agent alone:** ask for it by name, for example "have the reviewer look at the last commit".
-- The loop keeps its place in an "In progress" section of `docs/STATE.md` on its branch, and its plan, log and reviewers' probes in a folder under `docs/loops/`. A new session finds the loop's worktree with `git worktree list` and picks it up there.
-- It needs a green `npm run check` on `main` to start, and the orchestrator commits each gated batch: builders share the loop's worktree on disjoint files, and a reviewer gets a detached one, which only sees commits. Uncommitted work in the shared checkout is not part of the base.
+- **Run the loop:** `/build-loop <goal>`; the main session is the orchestrator. Each goal is a lane, owned by one agent, in `.claude/worktrees/lane-<slug>` on a branch `loop/<slug>`. Every step of the bookkeeping is `node scripts/loop.mjs`, never git by hand (`scripts/CLAUDE.md` lists the commands). The shared checkout is never switched.
+- **The queue** is the branch `loop/next`, in `.claude/worktrees/next`. `start` makes a lane from it; `gate` builds, runs the full check and commits only if it is green.
+- `finish` merges the gated commit into `loop/next`, rebuilds, runs the static check and removes the lane; `land` fast-forwards `main` to `loop/next` when `main` has no uncommitted change. A lane behind the queue runs `sync`, then gates again. Merging is at the user's word.
+- **What a lane writes:** its own files and `docs/loops/<slug>/result.md`, never a shared file (`docs/STATE.md`, `docs/decisions.md`, a registry, a guide at its budget). The orchestrator folds the result into those before `finish`; `scripts/loop.mjs` writes the lane's log. `checkpoint` commits a lane without a gate, for a review of work that is red on purpose; `finish` still needs a gate.
+- **Review, by risk:** `review <slug>` makes a detached worktree at the lane's tip for the `reviewer`, and `reported` removes it. Findings go to a fix lane (named `…-fix`), each proven by a test that fails first; a false sentence is fixed at once.
+- **Published pages:** when a build changes `demo/dist/demo.html` or `jig/dist/jig.html`, `check` prints `stale`. Republish the page, then write the hash the line prints into `docs/registry.ts`.
+- **Use one agent alone:** ask for it by name, for example "have the reviewer look at the last commit". A new session finds open lanes with `git worktree list`.
 - Agents and skills load when a session starts. After changing one, start a new session.
 
 ## Author
 
 - **An agent carries a role, not the rules.** The rules are in the root `CLAUDE.md`, the folder `CLAUDE.md` files and the manifests. An agent names those files; it does not copy from them. A rule then changes in one place.
 - `planner` and `reviewer` are read-only: no `Edit` or `Write` in their `tools`. `npm run check` fails if they gain one.
-- Every file path and `npm run` script an agent or the skill names in backticks must exist. `npm run check` fails on one that does not, so rename a file and its mentions together.
+- Every file path and `npm run` script an agent, the skill or this file names in backticks must exist. `npm run check` fails on one that does not, so rename a file and its mentions together.
 - **Models** are pinned by alias (`model:`), so they follow upgrades: planner `opus`, builder `sonnet`, reviewer `fable`. The reviewer must be pinned and differ from the builder, or a review repeats the builder's blind spots; `npm run check` fails otherwise.
 - **Effort** (`effort:`) is high for planner and reviewer, medium for the builder, which runs most often on the smallest task. Raise the builder's only if a real run shows it failing steps.
 - **The loop is measured against one session doing all the work.** Goals run as lanes that share no file, each owned whole by one agent; the orchestrator is the merge queue, gates one lane at a time through `scripts/loop.mjs`, and never waits on a review. Change the design in the skill.

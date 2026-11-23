@@ -18,12 +18,12 @@ const SVG = 'http://www.w3.org/2000/svg';
 export const registerIcons = (icons) => { registry.value = { ...registry.peek(), ...icons }; };
 
 /** Phosphor's bold weight (MIT licence, phosphoricons.com), one svg file per icon named <name>-bold.svg, at a pinned version. */
-export const PHOSPHOR = 'https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/bold/';
-/** The default source: the bold file of a name. @param {string} name */
-const bold = (name) => `${PHOSPHOR}${name}-bold.svg`;
+const FOLDER = 'https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/bold/';
+/** The default source, as a function: setIconSource(PHOSPHOR) restores it. @param {string} name */
+export const PHOSPHOR = (name) => `${FOLDER}${name}-bold.svg`;
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** @type {string | ((name: string) => string) | null} */
-let source = bold;
+let source = PHOSPHOR;
 /** @type {Set<string>} Names already asked for: one request each, and a failed one is not retried. */
 const asked = new Set();
 
