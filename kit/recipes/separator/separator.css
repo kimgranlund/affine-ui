@@ -1,0 +1,12 @@
+/* <hr class="separator">: the separator recipe, a rule in the line colour at the border width. [aria-orientation="vertical"] turns it upright:
+   it takes the height of the row it sits in. Source of this recipe's look. Contract: separator.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  hr.separator {
+    --_recipe-separator-width: var(--recipe-separator-width, var(--border, 1px));
+    --_recipe-separator-color: var(--recipe-separator-color, var(--color-line, gainsboro));
+  }
+  hr.separator { box-sizing: border-box; display: block; margin: 0; border: 0; width: auto; height: var(--_recipe-separator-width); background: var(--_recipe-separator-color); color: inherit; }
+  hr.separator[aria-orientation="vertical"] { display: inline-block; align-self: stretch; width: var(--_recipe-separator-width); height: auto; }
+}
