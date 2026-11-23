@@ -11,6 +11,7 @@ export default {
     { file: "lineage.md", status: "record", date: "2026-11-22", waitsFor: "the user's choice of lineage" },
   ],
   pages: [
+    { title: "Small Control Sizes", url: "https://claude.ai/artifact/SndZsxLSRcRnGh82Ky139P", kind: "snapshot", asOf: "2026-11-23" },
     { title: "Affine Page Structure", url: "https://claude.ai/artifact/PHEYQsFcSGG1BzhaeLJfzm", kind: "snapshot", asOf: "2026-11-22" },
     { title: "Affine UI Runs", url: "https://claude.ai/artifact/3J8GqoN3Zk9QkAiyZ7XjAL", kind: "live" },
     { title: "Affine UI Roadmap", url: "https://claude.ai/artifact/WJpxbEedxcvggvV5RKEx4r", kind: "snapshot", asOf: "2026-11-22" },
