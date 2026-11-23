@@ -1,0 +1,96 @@
+import { defineComponent } from '../../manifest.ts';
+
+const example = "<ui-disclosure><span data-part=\"summary\">Shipping details</span><div data-part=\"panel\"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure>";
+const inHeading = "<ui-disclosure><h3><span data-part=\"summary\">Returns</span></h3><div data-part=\"panel\"><p>Return any item within thirty days.</p></div></ui-disclosure>";
+const opened = "<ui-disclosure open><span data-part=\"summary\">Shipping details</span><div data-part=\"panel\"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure>";
+const summary = '[data-part="summary"]', panel = '[data-part="panel"]';
+const shut = { attrs: { [summary]: { "aria-expanded": "true" }, [panel]: { hidden: null } }, states: { open: true }, changes: 1 };
+const closes = { attrs: { [summary]: { "aria-expanded": "false" }, [panel]: { hidden: "" } }, states: { open: false }, changes: 1 };
+
+/** <ui-disclosure>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "disclosure",
+  tag: "ui-disclosure",
+  class: "UIDisclosure",
+  base: "UIElement",
+  file: "disclosure.js",
+  css: "disclosure.css",
+  kinds: ["group"],
+  summary: "A summary that shows and hides a panel: the WAI-ARIA disclosure pattern. The summary is the button; the panel is hidden while closed.",
+  use: "One section of content the person may open or skip: details under a summary line, an optional part of a form, a long note.",
+  status: "experimental",
+  props: [
+    { name: "open", type: "boolean", default: false, note: "True while the panel is shown. A press or an action changes it through beforechange; a property write changes it silently.", role: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "The summary takes no press and no action, has no tab stop and reads aria-disabled; the panel stays as it is.", role: "state" },
+  ],
+  children: [
+    { part: "summary", by: "author", what: "The button: a span (or a native button) marked data-part=\"summary\", first, or inside a heading that is first. It gets role button (a span), a tab stop, aria-expanded and aria-controls.", accepts: ["text", "icon"], count: "many" },
+    { part: "", by: "author", what: "A heading (h1 to h6) that holds the summary, when the section needs one in the outline.", accepts: ["h1", "h2", "h3", "h4", "h5", "h6"], count: "optional", order: "first" },
+    { part: "caret", by: "element", what: "A span created first, holding a caret-down svg (Phosphor), aria-hidden. It lies over the start of the summary's row, takes no press, and points to the inline end while closed and down while open." },
+    { part: "panel", by: "author", what: "The content it shows and hides, after the summary. The element writes its hidden attribute." },
+  ],
+  effects: [],
+  events: [
+    { name: "beforechange", when: "Before each new value from a press or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `open`, reason `press` (a click, Enter, Space on the summary) or `imperative` (`setOpen()`, `toggle()`). Cancel it to refuse: `open`, aria-expanded and the panel stay as they were, and no input or change fires. Never for a property write.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
+    { name: "input", when: "When the person opens or closes it, or `setOpen()`, `toggle()` or an agent's action does." },
+    { name: "change", when: "When the person opens or closes it, or `setOpen()`, `toggle()` or an agent's action does." },
+  ],
+  states: [
+    { name: "open", means: "The panel is shown and the caret points down.", reach: "the open attribute or property, a press on the summary, setOpen() or toggle()" },
+    { name: "disabled", means: "The summary takes no press and is dimmed.", reach: "the disabled attribute or property" },
+  ],
+  provides: [],
+  consumes: [],
+  tokens: ["--control-height", "--control-radius", "--gutter", "--icon-md", "--line-body", "--margin", "--motion-duration", "--motion-easing", "--slot", "--text-edge"],
+  colors: ["--color-ink", "--color-muted"],
+  properties: [
+    { name: "--disclosure-summary-min-height", default: "var(--control-height, 2.375em)" },
+    { name: "--disclosure-summary-line-height", default: "var(--line-body, 1.5em)", note: "One line sits in the middle of the row; a longer summary wraps and the row grows." },
+    { name: "--disclosure-summary-padding-inline", default: "calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em)) var(--text-edge, 0.875em)", note: "Two values, start then end: the text starts a margin, the caret's slot and a gutter in, and stops two margins from the end." },
+    { name: "--disclosure-summary-radius", default: "var(--control-radius, 0.625em)", note: "The focus ring's corner." },
+    { name: "--disclosure-summary-fg", default: "var(--color-ink, black)" },
+    { name: "--disclosure-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "On the summary." },
+    { name: "--disclosure-focus-offset", default: "0px" },
+    { name: "--disclosure-caret-size", default: "var(--slot, 1.5em)" },
+    { name: "--disclosure-caret-margin-inline", default: "var(--margin, 0.4375em)", note: "From the start of the row to the caret's slot." },
+    { name: "--disclosure-caret-margin-block", default: "calc((var(--_disclosure-summary-min-height) - var(--_disclosure-caret-size)) / 2)", note: "Centres the caret on the row's first line." },
+    { name: "--disclosure-caret-glyph-size", default: "var(--icon-md, 1.25em)" },
+    { name: "--disclosure-caret-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--disclosure-caret-rotate", default: "-90deg", note: "Closed: the caret points to the inline end (mirrored in RTL)." },
+    { name: "--disclosure-open-caret-rotate", default: "0deg" },
+    { name: "--disclosure-duration", default: "var(--motion-duration, 0.12s)", note: "The caret's turn; none under reduced motion." },
+    { name: "--disclosure-easing", default: "var(--motion-easing, ease)" },
+    { name: "--disclosure-panel-padding-inline-start", default: "calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em))", note: "The panel's content starts under the summary's text." },
+    { name: "--disclosure-panel-padding-block-end", default: "var(--margin, 0.4375em)" },
+    { name: "--disclosure-disabled-opacity", default: "0.45" },
+  ],
+  a11y: {
+    role: null,
+    name: "None on the element. The summary is a button named by its text; the panel is named by nothing.",
+    keys: ["Enter and Space on the summary open and close the panel"],
+    pattern: { name: "Disclosure (Show/Hide)", url: "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/" },
+    tabStops: 1,
+    keymap: [
+      { says: "Enter and Space on the summary open and close the panel", start: "tab", keys: ["Enter"], expect: { focus: summary, ...shut } },
+      { says: "Enter and Space on the summary open and close the panel", start: summary, keys: ["Space"], expect: shut },
+      { says: "Enter and Space on the summary open and close the panel", markup: opened, start: summary, keys: ["Enter"], expect: closes },
+      { says: "Enter and Space on the summary open and close the panel", markup: inHeading, start: summary, keys: ["Space"], expect: shut },
+    ],
+  },
+  example,
+  examples: [
+    { title: "Open from the start", markup: opened },
+    { title: "The summary inside a heading", markup: inHeading },
+    { title: "A native button as the summary", markup: "<ui-disclosure><button type=\"button\" data-part=\"summary\">More options</button><div data-part=\"panel\"><p>Advanced settings.</p></div></ui-disclosure>" },
+  ],
+  rules: [],
+  counterExamples: [
+    { title: "A link inside the summary", markup: "<ui-disclosure><span data-part=\"summary\">Shipping, <a href=\"/rates\">see rates</a></span><div data-part=\"panel\"><p>Two days.</p></div></ui-disclosure>", breaks: "accepts", fix: "<ui-disclosure><span data-part=\"summary\">Shipping</span><div data-part=\"panel\"><p>Two days. <a href=\"/rates\">See rates</a>.</p></div></ui-disclosure>" },
+  ],
+  behaviour: [
+    "The summary is found as a direct child or inside a heading child; a nested disclosure's summary in the panel is never this one's.",
+    "A span summary gets role button, a tab stop and press (Enter at key down, Space at key up become a click); a native button keeps its own. The click is the one place a person toggles it.",
+    "The element creates nothing when the summary or the panel is missing, and then does nothing.",
+    "The panel's hidden attribute follows open; nothing hides it before the script runs.",
+  ],
+});
