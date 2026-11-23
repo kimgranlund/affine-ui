@@ -6,7 +6,7 @@ const handle = '[data-part="handle"]';
 const now = (value: string, changes = 1) => ({ attrs: { [handle]: { "aria-valuenow": value } }, changes });
 const sideways = "Left and Right Arrow move the handle of a horizontal splitter one step, mirrored right to left";
 const upDown = "Up and Down Arrow move the handle of a vertical splitter one step";
-const ends = "Home and End move the handle to min and max";
+const ends = "Home and End move the handle to min and to the last step at or under max";
 
 /** <ui-splitter>. Authoring and consuming rules: ../../CLAUDE.md */
 export default defineComponent({
@@ -90,6 +90,8 @@ export default defineComponent({
     "The handle sets touch-action: pan-y when horizontal and pan-x when vertical: a swipe along the handle scrolls the page, one across it drags.",
     "A right-to-left horizontal splitter puts the start pane at the right; Left then moves the handle to the left, which makes the start pane larger, and a drag follows the pointer the same way.",
     "The name is read when the element connects: the handle's aria-labelledby is the element's own aria-labelledby, else the element's id (made when it has none). An id the element made, and an attribute it wrote on the handle, are removed on disconnect.",
+    "The element is a grid of three tracks, start, handle and end (rows when vertical), sized on the element: a pane's own font size, padding or border moves nothing. A drag reads the element's content box, so its own padding and border do not make the handle lag the pointer.",
+    "A drag selects no text: while it is held, the document's selectstart is cancelled (WebKit starts a selection across the panes from a press on the handle). A press inside a pane selects as usual.",
     "A pane may shrink below its content (min-width and min-height 0), and its overflow is the author's: set overflow: auto on a pane to scroll it. The kit sets none, since a scrolling pane is a Tab stop in Firefox.",
     "Enter to collapse and restore (optional in the APG pattern) is not built. There is no disabled state.",
     "The panes are the author's and are never moved or wrapped; the element moves only its own created handle, to right after the start pane.",

@@ -36,11 +36,14 @@ const STATES = {
   switch: ['focus-visible'],
   'radio-group': ['focus-visible'],
   tree: ['focus-visible'],
+  grid: ['focus-visible'],
+  treegrid: ['focus-visible'],
   disclosure: ['focus-visible'],
   tab: ['focus-visible'],
   listbox: ['focus-visible', 'user-invalid'],
   'context-menu': ['focus-visible'],
   splitter: ['focus-visible'],
+  combobox: ['open', 'user-invalid', 'focus-visible'],
 };
 /** Components that are only seen in a state: an option is not drawn until its list is open. */
 const ALWAYS_IN_A_STATE = new Set(['option']);

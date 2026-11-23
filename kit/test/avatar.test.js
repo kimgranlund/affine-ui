@@ -1,7 +1,7 @@
 // Tests of ui-avatar (kit/components/avatar), of the displays family (docs/loops/parity/plan.md, F6).
 // Every expected length is a probe of its token, not a literal. Images are data URIs: nothing goes to the network.
 import '../components/avatar/avatar.define.js';
-import { eq, test, mount, stage } from './harness.js';
+import { eq, test, mount, stage, until, wait } from './harness.js';
 
 const GOOD = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='teal'/%3E%3C/svg%3E";
 const BAD = 'data:image/png;base64,AAAA';
@@ -47,9 +47,10 @@ await test('ui-avatar: shows its image once loaded, and its fallback with no ima
     eq(none.matches(':state(fallback)'), true, `${size || 'md'}: first, no image: the fallback state`);
     eq([shown(none)[1], shown(none)[2][0] > 0], [[0, 0], true], `${size || 'md'}: no image, the fallback is drawn`);
     const [state, img, fb] = shown(good);
+    eq(getComputedStyle(partOf(good, 'image')).opacity, '1', `${size || 'md'}: a loaded image is seen`);
     eq([state, fb], [false, [0, 0]], `${size || 'md'}: a loaded image: no fallback state, the fallback not drawn`);
     near(img[0], side, `${size || 'md'}: the image fills the box across`); near(img[1], side, `${size || 'md'}: and down`);
-    eq([shown(bad)[0], shown(bad)[1], shown(bad)[2][0] > 0], [true, [0, 0], true], `${size || 'md'}: a broken image: the fallback, the image not drawn`);
+    eq([shown(bad)[0], shown(bad)[1], getComputedStyle(partOf(bad, 'image')).opacity, shown(bad)[2][0] > 0], [true, [side, side], '0', true], `${size || 'md'}: a broken image: the fallback; the image keeps its box (so a lazy one is fetched) and is not seen`);
     eq([good.internals.role, good.getAttribute('aria-label')], ['img', 'Kim Ba'], 'role img, named by aria-label');
   }
 });
@@ -77,8 +78,38 @@ await test('ui-avatar: an image that loaded before the element connected is draw
   el.append(...holder.childNodes);
   eq([img.complete, img.naturalWidth > 0], [true, true], 'first: the image has loaded, and no load event will come again');
   stage.replaceChildren(el);
+  // Read at once, in the same task: the connect reads complete and naturalWidth, with no wait for an event or a decode.
+  eq(el.matches(':state(fallback)'), false, 'connected: not the fallback, read from complete and naturalWidth at once');
   await el.settled;
-  eq(el.matches(':state(fallback)'), false, 'connected: not the fallback, read from complete and naturalWidth');
+  eq(el.matches(':state(fallback)'), false, 'and still not once settled');
+});
+
+await test('ui-avatar: a load event for a src that does not decode leaves the fallback on', async () => {
+  const el = await mount(markup('', BAD));
+  await arrived(el);
+  eq(el.matches(':state(fallback)'), true, 'first: a broken image, the fallback');
+  // A load for an earlier src can arrive after the src has changed (Firefox): it counts only when decode() resolves for the src there now.
+  partOf(el, 'image').dispatchEvent(new Event('load'));
+  await el.settled;
+  eq(el.matches(':state(fallback)'), true, 'a load for a src that does not decode: still the fallback');
+});
+
+// An image over http with a query of its own each time, so no cache answers it before the lazy rule is tried. check routes the CDN's
+// host to a local svg (scripts/check.mjs), so nothing goes to the network; the test server's own .svg files are not served as images.
+const fresh = () => `https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/bold/user-bold.svg?n=${Math.random().toString(36).slice(2)}`;
+await test('ui-avatar: a loading="lazy" image is fetched and replaces the fallback, in the viewport and once scrolled into view', async () => {
+  const inView = await mount(`<ui-avatar aria-label="Kim Ba"><img loading="lazy" data-part="image" src="${fresh()}" alt=""><span data-part="fallback">KB</span></ui-avatar>`);
+  const img = partOf(inView, 'image');
+  eq([inView.matches(':state(fallback)'), box(img)[0] > 0, getComputedStyle(img).opacity], [true, true, '0'], 'first: before it loads, the fallback, and the image keeps its box unseen');
+  eq(await until(() => !inView.matches(':state(fallback)')), true, 'in the viewport: it loads and replaces the fallback');
+  eq(getComputedStyle(img).opacity, '1', 'and the image is seen');
+  const wrap = await mount(`<div><div style="height:4000px"></div><ui-avatar aria-label="Kim Ba"><img loading="lazy" data-part="image" src="${fresh()}" alt=""><span data-part="fallback">KB</span></ui-avatar><div style="height:4000px"></div></div>`);
+  const below = wrap.querySelector('ui-avatar');
+  await wait(100);
+  eq(below.matches(':state(fallback)'), true, 'first: far below the fold, still the fallback');
+  below.scrollIntoView({ block: 'center' });
+  eq(await until(() => !below.matches(':state(fallback)')), true, 'scrolled into view: it loads and replaces the fallback');
+  scrollTo(0, 0);
 });
 
 await test('ui-avatar: hidden hides the element, and a hidden image part stays hidden while loaded', async () => {

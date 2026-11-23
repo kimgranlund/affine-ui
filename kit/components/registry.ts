@@ -41,11 +41,15 @@ import tabPanelManifest from './tab-panel/tab-panel.manifest.ts';
 
 // lists-pickers: imports begin
 import listboxManifest from './listbox/listbox.manifest.ts';
+import comboboxManifest from './combobox/combobox.manifest.ts';
+import toggleGroupManifest from './toggle-group/toggle-group.manifest.ts';
 // lists-pickers: imports end
 
 // structures: imports begin
 import treeManifest from './tree/tree.manifest.ts';
 import treeItemManifest from './tree-item/tree-item.manifest.ts';
+import gridManifest from './grid/grid.manifest.ts';
+import treegridManifest from './treegrid/treegrid.manifest.ts';
 // structures: imports end
 
 // displays: imports begin
@@ -98,11 +102,15 @@ export const components = [
 
   // lists-pickers: begin
   listboxManifest,
+  comboboxManifest,
+  toggleGroupManifest,
   // lists-pickers: end
 
   // structures: begin
   treeManifest,
   treeItemManifest,
+  gridManifest,
+  treegridManifest,
   // structures: end
 
   // displays: begin

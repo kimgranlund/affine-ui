@@ -1009,7 +1009,8 @@
       ],
       "within": [
         "ui-select > [data-part=list]",
-        "ui-listbox"
+        "ui-listbox",
+        "ui-combobox > [data-part=list]"
       ],
       "effects": [],
       "events": [],
@@ -1058,7 +1059,8 @@
           "context": "SelectContext",
           "from": [
             "ui-select",
-            "ui-listbox"
+            "ui-listbox",
+            "ui-combobox"
           ]
         }
       ],
@@ -3936,6 +3938,306 @@
       "joinable": false
     },
     {
+      "tag": "ui-combobox",
+      "kinds": [
+        "form-control",
+        "control"
+      ],
+      "base": "UITextElement",
+      "status": "experimental",
+      "summary": "A text box with a list of suggestions: typing filters the ui-option rows the author wrote, which open under the box, and choosing one writes its value into the text. The value is the text, as in ui-input.",
+      "use": "Free text with suggestions: a value the person may type or choose from a list that is too long to scan, filtered as they type.",
+      "load": {
+        "css": [
+          "kit/components/text/text.css",
+          "kit/components/combobox/combobox.css"
+        ],
+        "define": "kit/components/combobox/combobox.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": "",
+          "role": "id",
+          "note": "The key the text is submitted under."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "Also true when a fieldset above is disabled: read isDisabled."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "Empty text is valueMissing."
+        },
+        {
+          "name": "value",
+          "attribute": false,
+          "type": "string",
+          "default": "",
+          "role": "state",
+          "note": "A property only: the text. Choosing an option writes the option's value here. Writing it fires no event."
+        },
+        {
+          "name": "defaultValue",
+          "attribute": "value",
+          "type": "string",
+          "default": "",
+          "role": "config",
+          "note": "The value attribute: the text until value is written, and what a form reset returns to."
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "Not editable: the list still opens and the keys move in it, and a choice only closes it. Still focusable and submitted."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": "",
+          "role": "content",
+          "note": "Shown, muted, while the text is empty."
+        },
+        {
+          "name": "maxlength",
+          "type": "number",
+          "default": "Infinity",
+          "role": "config",
+          "note": "Typing and paste stop at it."
+        },
+        {
+          "name": "minlength",
+          "type": "number",
+          "default": 0,
+          "role": "config",
+          "note": "Too short only after the user has edited the text."
+        }
+      ],
+      "children": [
+        {
+          "part": "list",
+          "by": "author",
+          "what": "A div marked data-part=\"list\" holding the ui-option elements, directly or in a div with role group. The element gives it role listbox, an id, the element's own name and popover=\"manual\", and shows it under the box while open. It writes `hidden` on the options the filter leaves out and takes off only its own. Nothing is moved or copied.",
+          "accepts": [
+            "option",
+            "div"
+          ],
+          "count": "many"
+        },
+        {
+          "part": "text",
+          "by": "element",
+          "what": "The span that is typed into: contenteditable plaintext-only, role combobox with aria-autocomplete=\"list\", aria-expanded, aria-controls and aria-activedescendant, the name and every aria attribute. Created at the end.",
+          "accepts": []
+        }
+      ],
+      "effects": [
+        {
+          "on": "option",
+          "does": "Hides the options the filter leaves out, marks as selected the options whose value is the text, and names the active option with aria-activedescendant and :state(active) while the list is open"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new text, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition, Escape clearing a closed list), `item-press` (a click on an option, Enter on the active option) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the text stays; a refused choice leaves the list closed. A composition step cannot be cancelled. Never for a property write, a form reset or the list opening or closing.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "On each user edit, a choice, an Escape that clears, `setValue()` or `clear()`."
+        },
+        {
+          "name": "change",
+          "when": "A choice of an option changed the text; or the user commits (blur, Enter on a closed list) after editing, as in ui-input."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled",
+          "means": "Takes no input, never opens and is dimmed.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
+        },
+        {
+          "name": "invalid",
+          "means": "The text breaks a constraint (required, minlength, maxlength), or a script set a custom message.",
+          "reach": "set by the element from its value, or by a script's setCustomValidity()"
+        },
+        {
+          "name": "user-invalid",
+          "means": "Invalid and the person has been told: its border takes the bad colour.",
+          "reach": "set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()"
+        },
+        {
+          "name": "empty",
+          "means": "The text is empty: the placeholder shows.",
+          "reach": "set by the element from its value"
+        },
+        {
+          "name": "open",
+          "means": "The list is showing under the box.",
+          "reach": "typing that leaves an option shown, Down, Up or Alt+Down, a press in the box, or the open property; closed by a choice, Escape, Alt+Up, a press outside, focus leaving, typing that leaves no option shown, or open = false"
+        }
+      ],
+      "a11y": {
+        "role": "combobox (on the text part, with aria-autocomplete=\"list\", aria-expanded, aria-controls and aria-activedescendant); the list is a listbox named from the element's own name",
+        "name": "A ui-field around it, a label element for its id, or aria-label on the element.",
+        "keys": [
+          "Typing filters the options to those whose text starts with the text, opens the list on them and leaves no option active",
+          "Down and Up open the list on the first or the last shown option, then move the active option, wrapping; disabled options are skipped",
+          "Alt+Down opens the list with no option active; Alt+Up closes it",
+          "Enter chooses the active option: its value becomes the text and the list closes",
+          "Escape closes an open list and keeps the text; on a closed list it clears the text",
+          "Left, Right, Home and End move the caret and leave no option active"
+        ],
+        "pattern": {
+          "name": "Combobox",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A combobox needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-combobox name=\"city\" aria-label=\"City\" placeholder=\"Type a city\" required><div data-part=\"list\"><ui-option>Amsterdam</ui-option><ui-option>Berlin</ui-option><ui-option>Bern</ui-option><ui-option>Copenhagen</ui-option></div></ui-combobox>"
+        },
+        {
+          "title": "Named by a ui-field, with a disabled option and options in groups",
+          "markup": "<ui-field label=\"Airport\"><ui-combobox name=\"airport\"><div data-part=\"list\"><div role=\"group\" aria-label=\"Netherlands\"><ui-option>Amsterdam</ui-option><ui-option disabled>Eindhoven</ui-option></div><div role=\"group\" aria-label=\"Germany\"><ui-option>Berlin</ui-option></div></div></ui-combobox></ui-field>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-toggle-group",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A set of toggle buttons: the ui-button elements the author writes inside it are pressed by value, one or many, and it is one tab stop with the arrow keys moving among them.",
+      "use": "A choice of one or many among a few options that act at once, shown as buttons in a row: text alignment, a view mode, formatting.",
+      "load": {
+        "css": [
+          "kit/components/toggle-group/toggle-group.css"
+        ],
+        "define": "kit/components/toggle-group/toggle-group.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "attribute": false,
+          "type": "string",
+          "default": "",
+          "role": "state",
+          "note": "A property only: the first pressed value in button order, or '' when none is pressed. In multiple mode read `values`, the array of every pressed value. Writing it presses the buttons with that value alone and fires no event."
+        },
+        {
+          "name": "defaultValue",
+          "attribute": "value",
+          "type": "string",
+          "default": "",
+          "role": "config",
+          "note": "The value attribute: the one value pressed until the first write, and again whenever the attribute changes. Without it nothing is pressed."
+        },
+        {
+          "name": "multiple",
+          "type": "boolean",
+          "default": false,
+          "role": "config",
+          "note": "Many buttons may be pressed: a press toggles one, and the change key is `values`."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "Every button in it is disabled: the group writes disabled on each that has none and takes off only its own."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "ui-button elements, at any depth, each with a value attribute (else its text is its value) and text or an aria-label. The group writes aria-pressed on each; nothing is moved or copied.",
+          "accepts": [
+            "action"
+          ],
+          "count": "many"
+        }
+      ],
+      "effects": [
+        {
+          "on": "action",
+          "does": "Writes aria-pressed on every ui-button inside, writes their tabindex (one tab stop), and writes disabled on them while the group is disabled"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new selection from a press or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`: key `value` (a string) in single mode, `values` (a frozen array, in button order) in multiple mode; reason `press` (a click, Enter or Space on a button) or `imperative` (`setValue()`, `setValues()`). Cancel it to refuse: the selection and aria-pressed stay. Never for a property write, the value attribute or buttons coming and going.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "A press or an action changed the selection."
+        },
+        {
+          "name": "change",
+          "when": "A press or an action changed the selection."
+        }
+      ],
+      "states": [],
+      "a11y": {
+        "role": "group (on the element); each ui-button keeps role button and gets aria-pressed",
+        "name": "aria-label on the element, or a ui-field around it.",
+        "keys": [
+          "Right and Left move focus to the next and the previous button, wrapping; Home and End to the first and the last; disabled buttons are skipped",
+          "Space or Enter presses the focused button: in single mode it alone is pressed, and pressing it again releases it; in multiple mode it toggles"
+        ],
+        "pattern": {
+          "name": "Button",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/button/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A toggle group has no name of its own: give it aria-label, or put it in a ui-field with a label."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-toggle-group aria-label=\"Align\" value=\"l\"><ui-button value=\"l\">Left</ui-button><ui-button value=\"c\">Center</ui-button><ui-button value=\"r\">Right</ui-button></ui-toggle-group>"
+        },
+        {
+          "title": "Many pressed, with icon buttons and a disabled one",
+          "markup": "<ui-toggle-group aria-label=\"Text style\" multiple value=\"b\"><ui-button value=\"b\" aria-label=\"Bold\"><ui-icon name=\"text-b\"></ui-icon></ui-button><ui-button value=\"i\" aria-label=\"Italic\"><ui-icon name=\"text-italic\"></ui-icon></ui-button><ui-button value=\"u\" aria-label=\"Underline\" disabled><ui-icon name=\"text-underline\"></ui-icon></ui-button></ui-toggle-group>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
       "tag": "ui-tree",
       "kinds": [
         "control"
@@ -4191,6 +4493,178 @@
       "joinable": false
     },
     {
+      "tag": "ui-grid",
+      "kinds": [
+        "control"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "The APG data grid on the author's own table: one tab stop, and the arrow keys move between its cells. It adds no look but the focused cell's ring.",
+      "use": "A table a person moves around cell by cell from the keyboard, or whose cells hold controls: a results sheet, a list of builds with actions.",
+      "load": {
+        "css": [
+          "kit/components/grid/grid.css"
+        ],
+        "define": "kit/components/grid/grid.define.js"
+      },
+      "props": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "One native <table>, drawn by a table recipe (table.table, table.index) or the page. Its cells may hold links and kit controls, each reached by Enter.",
+          "accepts": [
+            "table",
+            "a",
+            "action",
+            "control",
+            "form-control"
+          ],
+          "count": "one"
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "Writes role grid on the table, row on each row, and gridcell, columnheader or rowheader on each cell, where the author wrote no role; copies its own aria-label and aria-labelledby onto a table that has no name; gives every drawn cell a tabindex, one of them 0, and no undrawn cell a 0; and gives every control inside a cell tabindex -1, unless the author wrote its tabindex"
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": "grid (on the table; rows and cells take row, gridcell, columnheader and rowheader)",
+        "name": "aria-label or aria-labelledby on the element, copied onto the table when it has none of its own.",
+        "keys": [
+          "Right and Left move to the next and previous cell in the row",
+          "Down and Up move to the cell in the same column of the next and previous row",
+          "Home and End move to the first and last cell of the row",
+          "Ctrl+Home and Ctrl+End move to the first cell of the first row and the last cell of the last row",
+          "Page Down and Page Up move ten rows down and up",
+          "Enter moves into the control a cell holds; Escape moves back to the cell"
+        ],
+        "pattern": {
+          "name": "Grid",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A grid has no name of its own: give it aria-label or aria-labelledby."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-grid aria-label=\"Builds\"><table class=\"table\"><thead><tr><th>Build</th><th>Branch</th><th data-figure>Time</th></tr></thead><tbody><tr><td>412</td><td>loop/412</td><td data-figure>52s</td></tr><tr><td>411</td><td>loop/411</td><td data-figure>51s</td></tr><tr><td>410</td><td>loop/410</td><td data-figure>50s</td></tr></tbody></table></ui-grid>"
+        },
+        {
+          "title": "Cells that hold links, on the index recipe",
+          "markup": "<ui-grid aria-label=\"Builds\"><table class=\"index\"><thead><tr><th>Build</th><th>Branch</th><th data-figure>Time</th></tr></thead><tbody><tr><td>412</td><td><a href=\"#b412\">main</a></td><td data-figure>62s</td></tr><tr><td>411</td><td><a href=\"#b411\">loop/grid</a></td><td data-figure>58s</td></tr><tr><td>410</td><td><a href=\"#b410\">loop/tree</a></td><td data-figure>70s</td></tr></tbody></table></ui-grid>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-treegrid",
+      "kinds": [
+        "control"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "The APG treegrid on the author's own table: ui-grid's cells and keys, with body rows in levels that open and close.",
+      "use": "A table whose rows nest and open level by level, with columns beside the hierarchy: files with sizes, a budget by category.",
+      "load": {
+        "css": [
+          "kit/components/treegrid/treegrid.css"
+        ],
+        "define": "kit/components/treegrid/treegrid.define.js"
+      },
+      "props": [
+        {
+          "name": "expanded",
+          "type": "string",
+          "default": "",
+          "role": "state",
+          "note": "The keys of the open parent rows, space-separated: a row's key is its data-value, else its first cell's text, with each run of white space as one -. A parent whose key is empty never opens; two parents with one key open together."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "One native <table>, drawn by a table recipe or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.",
+          "accepts": [
+            "table",
+            "a",
+            "action",
+            "control",
+            "form-control"
+          ],
+          "count": "one"
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before `expanded` changes from a gesture or an action, with reason `press` (Right, Left, a click on a caret) or `imperative` (expand, collapse, toggle). Cancel it to refuse: the row stays as it was.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "When a row opens or closes, from a person, an action or an agent."
+        },
+        {
+          "name": "change",
+          "when": "As input."
+        }
+      ],
+      "states": [],
+      "a11y": {
+        "role": "treegrid (on the table; rows and cells take row, gridcell, columnheader and rowheader)",
+        "name": "aria-label or aria-labelledby on the element, copied onto the table when it has none of its own.",
+        "keys": [
+          "Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell",
+          "Left on an open parent's first cell closes it; on any other row's first cell it moves to its parent row",
+          "Down and Up move to the cell in the same column of the next and previous shown row",
+          "Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid",
+          "Enter moves into the control a cell holds; Escape moves back to the cell"
+        ],
+        "pattern": {
+          "name": "Treegrid",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A treegrid has no name of its own: give it aria-label or aria-labelledby."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-treegrid aria-label=\"Files\"><table class=\"index\"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody><tr data-value=\"kit\"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level=\"2\" data-value=\"core\"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level=\"3\"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level=\"3\"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level=\"2\"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr></tbody></table></ui-treegrid>"
+        },
+        {
+          "title": "Two levels open, on the table recipe",
+          "markup": "<ui-treegrid aria-label=\"Files\" expanded=\"kit core\"><table class=\"table\"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody><tr data-value=\"kit\"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level=\"2\" data-value=\"core\"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level=\"3\"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level=\"3\"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level=\"2\"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr></tbody></table></ui-treegrid>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
       "tag": "ui-avatar",
       "kinds": [
         "part"
@@ -4226,7 +4700,7 @@
         {
           "part": "image",
           "by": "author",
-          "what": "An <img data-part=\"image\"> with alt=\"\": the element's own name is the one read. Shown once it has loaded; hidden in the fallback state."
+          "what": "An <img data-part=\"image\"> with alt=\"\": the element's own name is the one read. It lies over the whole box; seen once it has loaded, and unseen (opacity 0, its box kept) in the fallback state. loading=\"lazy\" works."
         },
         {
           "part": "fallback",
@@ -4450,7 +4924,7 @@
         "keys": [
           "Left and Right Arrow move the handle of a horizontal splitter one step, mirrored right to left",
           "Up and Down Arrow move the handle of a vertical splitter one step",
-          "Home and End move the handle to min and max"
+          "Home and End move the handle to min and to the last step at or under max"
         ],
         "pattern": {
           "name": "Window Splitter",
@@ -4827,6 +5301,24 @@
         }
       ]
     },
+    "ui-combobox": {
+      "needs-name": [
+        {
+          "title": "A combobox with no name",
+          "markup": "<ui-combobox name=\"city\"><div data-part=\"list\"><ui-option>Amsterdam</ui-option></div></ui-combobox>",
+          "fix": "<ui-combobox name=\"city\" aria-label=\"City\"><div data-part=\"list\"><ui-option>Amsterdam</ui-option></div></ui-combobox>"
+        }
+      ]
+    },
+    "ui-toggle-group": {
+      "needs-name": [
+        {
+          "title": "A toggle group with no name",
+          "markup": "<ui-toggle-group><ui-button value=\"l\">Left</ui-button></ui-toggle-group>",
+          "fix": "<ui-toggle-group aria-label=\"Align\"><ui-button value=\"l\">Left</ui-button></ui-toggle-group>"
+        }
+      ]
+    },
     "ui-tree": {
       "nested-interactive": [
         {
@@ -4849,6 +5341,24 @@
           "title": "A tree item outside a tree",
           "markup": "<ui-tree-item value=\"a\">A</ui-tree-item>",
           "fix": "<ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>"
+        }
+      ]
+    },
+    "ui-grid": {
+      "needs-name": [
+        {
+          "title": "A grid with no name",
+          "markup": "<ui-grid><table class=\"table\"><tbody><tr><td>412</td></tr></tbody></table></ui-grid>",
+          "fix": "<ui-grid aria-label=\"Builds\"><table class=\"table\"><tbody><tr><td>412</td></tr></tbody></table></ui-grid>"
+        }
+      ]
+    },
+    "ui-treegrid": {
+      "needs-name": [
+        {
+          "title": "A treegrid with no name",
+          "markup": "<ui-treegrid><table class=\"index\"><tbody><tr><td>kit</td></tr></tbody></table></ui-treegrid>",
+          "fix": "<ui-treegrid aria-label=\"Files\"><table class=\"index\"><tbody><tr><td>kit</td></tr></tbody></table></ui-treegrid>"
         }
       ]
     },

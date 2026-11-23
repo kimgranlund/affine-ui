@@ -1,0 +1,94 @@
+import { defineComponent } from '../../manifest.ts';
+
+const body = '<tr data-value="kit"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level="2" data-value="core"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level="3"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level="3"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level="2"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr>';
+const files = (expanded: string, cls = 'index') => `<ui-treegrid aria-label="Files"${expanded ? ` expanded="${expanded}"` : ''}><table class="${cls}"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody>${body}</tbody></table></ui-treegrid>`;
+const closed = files('');
+const open = files('kit');
+const first = 'tbody tr:nth-child(1) td:nth-child(1)', core = 'tbody tr:nth-child(2) td:nth-child(1)';
+
+/** <ui-treegrid>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "treegrid",
+  tag: "ui-treegrid",
+  class: "UITreegrid",
+  base: "UIElement",
+  file: "treegrid.js",
+  css: "treegrid.css",
+  kinds: ["control"],
+  summary: "The APG treegrid on the author's own table: ui-grid's cells and keys, with body rows in levels that open and close.",
+  use: "A table whose rows nest and open level by level, with columns beside the hierarchy: files with sizes, a budget by category.",
+  status: "experimental",
+  props: [
+    { name: "expanded", type: "string", default: "", note: "The keys of the open parent rows, space-separated: a row's key is its data-value, else its first cell's text, with each run of white space as one -. A parent whose key is empty never opens; two parents with one key open together.", role: "state" },
+  ],
+  children: [
+    { part: "", by: "author", what: "One native <table>, drawn by a table recipe or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.", accepts: ["table", "a", "action", "control", "form-control"], count: "one" },
+  ],
+  effects: [
+    { on: "*", does: "As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn" },
+  ],
+  events: [
+    { name: "beforechange", when: "Before `expanded` changes from a gesture or an action, with reason `press` (Right, Left, a click on a caret) or `imperative` (expand, collapse, toggle). Cancel it to refuse: the row stays as it was.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
+    { name: "input", when: "When a row opens or closes, from a person, an action or an agent." },
+    { name: "change", when: "As input." },
+  ],
+  states: [],
+  provides: [],
+  consumes: [],
+  tokens: ["--gutter", "--icon-sm", "--slot"],
+  colors: ["--color-muted"],
+  properties: [
+    { name: "--treegrid-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "Drawn on the focused cell while focus is visible." },
+    { name: "--treegrid-focus-offset", default: "-2px", note: "Inside the cell, so a scroller's edge or a neighbouring cell never covers it." },
+    { name: "--treegrid-indent", default: "calc(var(--slot, 1.5em) + var(--gutter, 0.4375em))", note: "How far each level moves the first cell's content in." },
+    { name: "--treegrid-toggle-size", default: "var(--slot, 1.5em)", note: "The box at the start of a body row's first cell that holds the caret." },
+    { name: "--treegrid-caret-size", default: "var(--icon-sm, 1em)" },
+    { name: "--treegrid-caret-inset", default: "calc((var(--_treegrid-toggle-size) - var(--_treegrid-caret-size)) / 2)", note: "Centres the caret in its box." },
+    { name: "--treegrid-gap", default: "var(--gutter, 0.4375em)", note: "Between the caret's box and the cell's text." },
+    { name: "--treegrid-caret-color", default: "var(--color-muted, dimgray)" },
+    { name: "--treegrid-expanded-caret-rotate", default: "90deg" },
+  ],
+  a11y: {
+    role: "treegrid (on the table; rows and cells take row, gridcell, columnheader and rowheader)",
+    name: "aria-label or aria-labelledby on the element, copied onto the table when it has none of its own.",
+    keys: [
+      "Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell",
+      "Left on an open parent's first cell closes it; on any other row's first cell it moves to its parent row",
+      "Down and Up move to the cell in the same column of the next and previous shown row",
+      "Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid",
+      "Enter moves into the control a cell holds; Escape moves back to the cell",
+    ],
+    pattern: { name: "Treegrid", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/" },
+    tabStops: 1,
+    keymap: [
+      { says: "Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell", start: first, keys: ["ArrowRight"], expect: { focus: first, attrs: { "tbody tr:nth-child(1)": { "aria-expanded": "true" }, "tbody tr:nth-child(2)": { "data-folded": null } }, changes: 1 } },
+      { says: "Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell", markup: open, start: first, keys: ["ArrowRight"], expect: { focus: "tbody tr:nth-child(1) td:nth-child(2)", changes: 0 } },
+      { says: "Left on an open parent's first cell closes it; on any other row's first cell it moves to its parent row", markup: open, start: first, keys: ["ArrowLeft"], expect: { focus: first, attrs: { "tbody tr:nth-child(1)": { "aria-expanded": "false" }, "tbody tr:nth-child(2)": { "data-folded": "" } }, changes: 1 } },
+      { says: "Left on an open parent's first cell closes it; on any other row's first cell it moves to its parent row", markup: open, start: "tbody tr:nth-child(5) td:nth-child(1)", keys: ["ArrowLeft"], expect: { focus: first, changes: 0 } },
+      { says: "Down and Up move to the cell in the same column of the next and previous shown row", start: "tbody tr:nth-child(1) td:nth-child(2)", keys: ["ArrowDown"], expect: { focus: "tbody tr:nth-child(6) td:nth-child(2)" } },
+      { says: "Down and Up move to the cell in the same column of the next and previous shown row", markup: open, start: "tbody tr:nth-child(5) td:nth-child(2)", keys: ["ArrowUp"], expect: { focus: "tbody tr:nth-child(2) td:nth-child(2)" } },
+      { says: "Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid", markup: open, start: "tbody tr:nth-child(2) td:nth-child(2)", keys: ["End"], expect: { focus: "tbody tr:nth-child(2) td:nth-child(3)" } },
+      { says: "Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid", markup: open, start: "tbody tr:nth-child(2) td:nth-child(2)", keys: ["Control+End"], expect: { focus: "tbody tr:nth-child(6) td:nth-child(3)" } },
+      { says: "Enter moves into the control a cell holds; Escape moves back to the cell", markup: open.replace('<td>catalog.md</td>', '<td><a href="#catalog">catalog.md</a></td>'), start: "tbody tr:nth-child(5) td:nth-child(1)", keys: ["Enter"], expect: { focus: "a[href='#catalog']" } },
+      { says: "Enter moves into the control a cell holds; Escape moves back to the cell", markup: open.replace('<td>catalog.md</td>', '<td><a href="#catalog">catalog.md</a></td>'), start: "tbody tr:nth-child(5) td:nth-child(1)", before: ["Enter"], keys: ["Escape"], expect: { focus: "tbody tr:nth-child(5) td:nth-child(1)" } },
+    ],
+  },
+  example: closed,
+  examples: [
+    { title: "Two levels open, on the table recipe", markup: files('kit core', 'table') },
+  ],
+  rules: [
+    { id: "needs-name", text: "A treegrid has no name of its own: give it aria-label or aria-labelledby." },
+  ],
+  counterExamples: [
+    { title: "A treegrid with no name", markup: "<ui-treegrid><table class=\"index\"><tbody><tr><td>kit</td></tr></tbody></table></ui-treegrid>", breaks: "needs-name", fix: "<ui-treegrid aria-label=\"Files\"><table class=\"index\"><tbody><tr><td>kit</td></tr></tbody></table></ui-treegrid>" },
+  ],
+  behaviour: [
+    "Everything ui-grid's manifest says holds: one tab stop on a cell, drawn rows and cells only, controls in cells reached by Enter, every focus revealed, focus kept when its row goes, Right and Left mirrored under rtl.",
+    "Cell focus only: there is no row focus. Right and Left open, close and climb on the first drawn cell of a body row; in any other cell they move as in a grid.",
+    "A row under a closed parent is marked data-folded and not drawn, and is never focused, even where a page's own CSS draws it; when a parent closes by a key, a click or an action while focus is in a row under it, focus moves to the parent's first cell (after a property write, to the cell at the same row and column of what is shown). aria-setsize and aria-posinset count folded rows, not rows the author hid.",
+    "A pointer's click in a parent's caret box (the start of its first cell) opens or closes it; elsewhere a click only focuses the cell. A script's click() opens nothing.",
+    "The first cell of each body row starts with a caret box (a ::before) a slot wide and a gutter from the text; each level moves it in by a slot and a gutter, up to level 8.",
+    "An agent's expand, collapse and toggle take a row's key or its first cell's text; items lists the parent rows.",
+  ],
+});

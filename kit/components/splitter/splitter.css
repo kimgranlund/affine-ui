@@ -1,7 +1,7 @@
 /* <ui-splitter>: two panes and a handle between them, one gutter wide, with a line one border thick down its middle.
    Source of this component's look. Contract: splitter.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
-/* --pn is value / 100; splitter.js keeps it on the element. The start pane is that share of the room the handle leaves. */
+/* --pn is value / 100; splitter.js keeps it on the element. The start track is that share of the room the handle leaves. */
 @layer kit {
   /* tokens */
   ui-splitter {
@@ -11,13 +11,16 @@
     --_splitter-focus-ring: var(--splitter-focus-ring, var(--focus-ring, 2px solid deepskyblue));
     --_splitter-focus-offset: var(--splitter-focus-offset, -2px);
   }
-  ui-splitter { box-sizing: border-box; display: flex; min-width: 0; min-height: 0; }
-  ui-splitter[orientation="vertical"] { flex-direction: column; }
-  ui-splitter > [data-part="start"] { box-sizing: border-box; flex: none; flex-basis: calc(var(--pn, 0.5) * (100% - var(--_splitter-handle-size))); min-width: 0; min-height: 0; }
-  ui-splitter > [data-part="end"] { box-sizing: border-box; flex: 1 1 0; min-width: 0; min-height: 0; }
-  ui-splitter > [data-part="handle"] { box-sizing: border-box; display: block; flex: none; align-self: stretch; width: var(--_splitter-handle-size); cursor: col-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  /* A grid on the element: the track sizes resolve on the element, so a pane with its own font size moves nothing, and a pane's padding stays inside its track. */
+  ui-splitter { box-sizing: border-box; display: grid; min-width: 0; min-height: 0;
+    grid-template-columns: calc(var(--pn, 0.5) * (100% - var(--_splitter-handle-size))) var(--_splitter-handle-size) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  ui-splitter[orientation="vertical"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(var(--pn, 0.5) * (100% - var(--_splitter-handle-size))) var(--_splitter-handle-size) minmax(0, 1fr); }
+  ui-splitter > [data-part="start"] { box-sizing: border-box; grid-area: 1 / 1; min-width: 0; min-height: 0; }
+  ui-splitter > [data-part="end"] { box-sizing: border-box; grid-area: 1 / 3; min-width: 0; min-height: 0; }
+  ui-splitter > [data-part="handle"] { box-sizing: border-box; display: block; grid-area: 1 / 2; cursor: col-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none;
     background: linear-gradient(var(--_splitter-line-color), var(--_splitter-line-color)) center / var(--_splitter-line-width) 100% no-repeat; }
-  ui-splitter[orientation="vertical"] > [data-part="handle"] { width: auto; height: var(--_splitter-handle-size); cursor: row-resize; touch-action: pan-x; background-size: 100% var(--_splitter-line-width); }
+  ui-splitter[orientation="vertical"] > [data-part="handle"] { grid-area: 2 / 1; cursor: row-resize; touch-action: pan-x; background-size: 100% var(--_splitter-line-width); }
+  ui-splitter[orientation="vertical"] > [data-part="end"] { grid-area: 3 / 1; }
   ui-splitter > [data-part="handle"]:focus-visible { outline: var(--_splitter-focus-ring); outline-offset: var(--_splitter-focus-offset); }
   ui-splitter[hidden], ui-splitter > [data-part][hidden] { display: none !important; }
 }
