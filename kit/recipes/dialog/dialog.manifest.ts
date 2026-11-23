@@ -36,7 +36,11 @@ export default defineRecipe({
   ],
   a11y: { role: "dialog", name: "From aria-labelledby, which names the heading's id.", keys: ["Escape (the browser's: closes a modal dialog, returnValue '')", "Tab (the browser's: a modal dialog keeps focus inside)"] },
   example: "<dialog class=\"dialog\" open aria-labelledby=\"dialog-h\"><h2 data-part=\"heading\" id=\"dialog-h\">Delete the file?</h2><p data-part=\"description\">It cannot be undone.</p><p>The file and its history go.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Delete</ui-button></form></dialog>",
+  examples: [
+    { title: "Alert dialog", markup: "<dialog class=\"dialog\" role=\"alertdialog\" open aria-labelledby=\"alert-dialog-h\" aria-describedby=\"alert-dialog-d\"><h2 data-part=\"heading\" id=\"alert-dialog-h\">Delete the file?</h2><p data-part=\"description\" id=\"alert-dialog-d\">It cannot be undone.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\" autofocus>Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Delete</ui-button></form></dialog>" },
+  ],
   notes: [
+    "An alert dialog is the same recipe with role=\"alertdialog\", aria-describedby on the message, and autofocus on the safe action (Cancel), so that openDialog's showModal puts focus there and not on the destructive one.",
     "There is no ui-dialog: the element is the browser's own dialog, with its top layer, its backdrop (::backdrop, unstyled), its focus trap when modal and its Escape.",
     "A click on the backdrop does not close it, and the recipe sets no closedby.",
     "Escape with a ui-select list open inside a modal dialog, measured in Chromium, Firefox and WebKit: the first Escape closes the list only (the select cancels the keydown, so the browser sends the dialog no close request); the second closes the dialog and resolves ''. The list is a popover, so it shows above the modal dialog in the top layer.",

@@ -1,0 +1,28 @@
+import { defineRecipe } from '../../manifest.ts';
+
+/** <div class="skeleton">. Authoring and consuming rules: ../CLAUDE.md */
+export default defineRecipe({
+  id: "skeleton",
+  summary: "A placeholder for content that has not arrived: a track-coloured bar one body line tall, or with data-shape=\"circle\" a control-height disc. It does not move.",
+  element: "div",
+  selector: "div.skeleton",
+  css: "skeleton.css",
+  script: null,
+  exports: [],
+  children: [],
+  tokens: ["--control-height", "--control-radius", "--line-body"],
+  colors: ["--color-track"],
+  properties: [
+    { name: "--recipe-skeleton-bg", default: "var(--color-track, gainsboro)" },
+    { name: "--recipe-skeleton-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--recipe-skeleton-height", default: "var(--line-body, 1.5em)", note: "Set a height (or width) on the element itself for any other size." },
+    { name: "--recipe-skeleton-circle-size", default: "var(--control-height, 2.375em)", note: "The width and height of data-shape=\"circle\"." },
+    { name: "--recipe-skeleton-circle-radius", default: "50%" },
+  ],
+  a11y: { role: null, name: "None: it is empty. Put aria-hidden=\"true\" on each one and aria-busy=\"true\" on the region that is loading.", keys: [] },
+  example: "<div aria-busy=\"true\"><div class=\"skeleton\" aria-hidden=\"true\"></div></div>",
+  notes: [
+    "No shimmer, no pulse: how a placeholder moves, and for how long, is the user's to choose (docs/loops/parity/plan.md, For the register).",
+    "The width is the container's; write a width (and a height) on the element for a shorter bar.",
+  ],
+});
