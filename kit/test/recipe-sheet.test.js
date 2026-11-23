@@ -43,6 +43,22 @@ for (const f of [10, 14, 22]) {
     near(box('p1').width, 3 * fold, 'the part is as wide as the sheet');
   });
 
+  await test(`recipe sheet at ${f}px: a part marked data-wide keeps the label column, the gutter and the fold, and its body runs to the sheet's end`, async () => {
+    const fold = await probe(f);
+    await widthTo(f, 3 * fold);
+    $('p1').setAttribute('data-wide', '');
+    await settled();
+    const w = $('w');
+    near(box('l1').width, 4 * token(w, '--control-height'), 'label width');
+    near(cbox('b1').left - box('l1').right, token(w, '--page-margin'), 'gutter');
+    near(box('b1').right, box('p1').right, 'the wide body ends at the part');
+    eq(cbox('b1').width > token(w, '--shell-measure') + 1, true, 'the wide body is wider than one measure');
+    near(cbox('b2').width, token(w, '--shell-measure'), 'a part without it stays one measure');
+    $('s').style.width = `${fold}px`;
+    await settled();
+    near(box('l1').width, box('p1').width, 'at the fold the label of a wide part is above its body');
+  });
+
   await test(`recipe sheet at ${f}px: beside at the fold + 1px, above at the fold and below it, with no media query`, async () => {
     const fold = await probe(f);
     const state = () => ({ beside: Math.abs(box('l1').top - cbox('b1').top) < 0.02 && cbox('b1').left >= box('l1').right - 0.02, above: cbox('b1').top >= box('l1').bottom - 0.02 && Math.abs(cbox('b1').left - box('l1').left) < 0.02 });

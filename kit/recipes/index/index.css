@@ -1,6 +1,6 @@
 /* <table class="index">: the index recipe, a ruled list of what exists. Every row is one control tall (--control-height) wherever it holds text, a tag or a count: a cell is one body line between a margin above and a margin less a border below, its rule inside its box.
    Cells are padded one text edge at each side and the first and last of a row sit flush, so the text lines up with the sheet's; the head is muted at label size over a rule of the edge colour; a column marked data-figure is end-aligned and its
-   body cells are mono with tabular figures; a sorted heading (aria-sort) is ink with an arrow after it, in ink; a row under the pointer is tinted; cells wrap anywhere. Parts: the caption, the head (thead) and the body (tbody).
+   body cells are mono with tabular figures; a sorted heading (aria-sort) is ink with an arrow after it, in ink; a row under the pointer is tinted. A text cell wraps at word boundaries only, so a word longer than its column widens the table (put it in a box that scrolls: a sheet's body); a head cell and a figure cell never wrap; a column whose heading is marked data-prose is at least a sidebar wide. Parts: the caption, the head (thead) and the body (tbody).
    The head cells set their own font size, so their fallbacks are over 14, the label at 16px (as badge.css). Source of this recipe's look. Contract: index.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md. */
 
 @layer kit {
@@ -28,10 +28,11 @@
     --_recipe-index-caption-fg: var(--recipe-index-caption-fg, var(--color-muted, dimgray));
     --_recipe-index-caption-font-size: var(--recipe-index-caption-font-size, var(--text-label, 0.875em));
     --_recipe-index-caption-gap: var(--recipe-index-caption-gap, var(--row-gap, 1em));
+    --_recipe-index-prose-min-width: var(--recipe-index-prose-min-width, var(--shell-sidebar-width, calc(272em / 14)));
   }
   table.index { box-sizing: border-box; width: 100%; border-collapse: separate; border-spacing: 0; color: var(--_recipe-index-fg); }
   table.index > caption { caption-side: top; text-align: start; padding: 0 0 var(--_recipe-index-caption-gap); color: var(--_recipe-index-caption-fg); font-size: var(--_recipe-index-caption-font-size); }
-  table.index :is(th, td) { box-sizing: border-box; text-align: start; vertical-align: middle; overflow-wrap: anywhere;
+  table.index :is(th, td) { box-sizing: border-box; text-align: start; vertical-align: middle; overflow-wrap: normal;
     padding-block: var(--_recipe-index-padding-block) calc(var(--_recipe-index-padding-block) - var(--_recipe-index-border-width)); padding-inline: var(--_recipe-index-padding-inline);
     line-height: var(--_recipe-index-line-height); border: 0 solid var(--_recipe-index-line-color); border-bottom-width: var(--_recipe-index-border-width); }
   table.index :is(th, td):first-child { padding-inline-start: var(--_recipe-index-edge-padding); }
@@ -44,7 +45,9 @@
   table.index > tbody > tr > th { color: var(--_recipe-index-fg); font-size: inherit; font-weight: inherit; }
   table.index :is(th, td)[data-figure] { text-align: end; }
   table.index > tbody > tr > td[data-figure] { font-family: var(--_recipe-index-figure-font); font-variant-numeric: tabular-nums; }
-  table.index > thead > tr > th[aria-sort] { white-space: nowrap; }
+  table.index > thead > tr > th, table.index :is(th, td)[data-figure] { white-space: nowrap; }
+  /* A column of prose (its heading marked data-prose) is never narrower than a sidebar: in a narrow box the table scrolls rather than stacking one word a line. */
+  table.index > thead > tr > th[data-prose] { min-inline-size: var(--_recipe-index-prose-min-width); }
   table.index > thead > tr > th:is([aria-sort="ascending"], [aria-sort="descending"]) { color: var(--_recipe-index-sorted-fg); }
   table.index > thead > tr > th:is([aria-sort="ascending"], [aria-sort="descending"])::after { margin-inline-start: var(--_recipe-index-sort-mark-gap); color: var(--_recipe-index-sort-mark-fg); }
   table.index > thead > tr > th[aria-sort="ascending"]::after { content: "\2191" / ""; }
