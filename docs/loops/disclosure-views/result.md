@@ -27,4 +27,4 @@ Lane F3 of `docs/loops/parity/plan.md`, pilot `ui-disclosure`, 2026-11-22. Green
 - The validator reads a summary inside a heading as `stray-part` advice, and rejects a created part that is not a direct child (so the caret cannot live inside the summary).
 - `core/change.js` reads a native button's key-made click as `virtual`, not `keyboard`.
 - `core/agent.js` labels the element by its own name, so an agent sees a disclosure with no label; it could read the summary's text.
-- `beforechange.test.js` does not import my rows yet. Its "every kit control with a static agent is in a family" line passes only because `disclosure` comes after `beforechange` in `suite.js`; if the define file loads first, it goes red until the conformance lane lands.
+- Since the conformance merge, `beforechange.test.js` runs these rows itself; `disclosure.test.js` no longer does. The gate judges a disabled row "opened" by `:state(open)` after the keys, not by a change, so a row that starts open fails disabled: the close row starts closed and opens with `before`.

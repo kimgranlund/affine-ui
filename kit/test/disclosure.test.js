@@ -1,9 +1,8 @@
 // Tests of ui-disclosure (kit/components/disclosure), the pilot of the disclosure views (docs/loops/parity/plan.md, F3).
 // Every expected length is a probe of its token, not a literal. Keys and the pointer are trusted, through drive.
 import '../components/disclosure/disclosure.define.js';
-import { BEFORECHANGE, withSource } from '../core/change.js';
+import { BEFORECHANGE } from '../core/change.js';
 import { eq, test, mount, drive, mid, press } from './harness.js';
-import rows from './beforechange/disclosure.js';
 
 const summaryOf = (el) => /** @type {HTMLElement} */ (el.querySelector('[data-part="summary"]'));
 const panelOf = (el) => /** @type {HTMLElement} */ (el.querySelector(':scope > [data-part="panel"]'));
@@ -119,37 +118,4 @@ await test('ui-disclosure: disabled, Tab passes it, and a click, a key and an ac
   await el.settled;
   eq([s.hasAttribute('aria-disabled'), s.tabIndex], [false, 0], 'enabled again: aria-disabled gone, the tab stop back');
 });
-
-// The rows of ./beforechange/disclosure.js, run here until kit/test/beforechange.test.js imports ./beforechange/<id>.js (the conformance lane).
-const CORE = [BEFORECHANGE, 'input', 'change'];
-const runRow = async (row, refuse) => {
-  const el = await mount(row.markup);
-  await el.settled;
-  const log = [];
-  for (const type of CORE) el.addEventListener(type, (e) => { if (e.target !== el) return; log.push(type === BEFORECHANGE ? { type, now: el.open, ...e.detail, event: e.detail.event instanceof Event, frozen: Object.isFrozen(e.detail), cancelable: e.cancelable } : { type }); if (refuse && type === BEFORECHANGE) e.preventDefault(); });
-  const before = JSON.stringify(row.state(el));
-  let returned;
-  if (row.action) { const call = () => el[row.action[0]](...row.action.slice(1)); const as = 'as' in row ? row.as : 'agent'; returned = as ? withSource(as, call) : call(); } else await row.gesture(el);
-  await el.settled;
-  return { el, log, before, returned };
-};
-for (const row of rows) {
-  await test(`ui-disclosure beforechange: ${row.name}, allowed`, async () => {
-    const { log, returned } = await runRow(row, false);
-    if (row.action) eq(returned, row.changes.length > 0, `${row.action[0]}() returns`);
-    const details = log.filter((l) => l.type === BEFORECHANGE);
-    eq(details.map(({ value, previous, reason, source }) => ({ value, previous, reason, source })), row.changes, 'the beforechange details');
-    for (const d of details) eq([d.key, d.now, d.frozen, d.cancelable, d.event], ['open', d.previous, true, true, !row.action], 'key open, previous during it, frozen, cancelable, an event for a gesture only');
-    eq(log.map((l) => l.type), row.changes.flatMap(() => CORE), 'beforechange, input, change for each change');
-  });
-  if (row.changes.length) await test(`ui-disclosure beforechange: ${row.name}, refused`, async () => {
-    const { el, log, before, returned } = await runRow(row, true);
-    if (row.action) eq(returned, false, `${row.action[0]}() returns when refused`);
-    eq([log.map((l) => l.type), JSON.stringify(row.state(el))], [[BEFORECHANGE], before], 'only the beforechange heard, and nothing changed');
-  });
-}
-await test("ui-disclosure beforechange: static agent, and its actions are methods", async () => {
-  const el = await mount('<ui-disclosure></ui-disclosure>');
-  eq(JSON.parse(JSON.stringify(el.constructor.agent)), { component: 'disclosure', key: 'open', actions: ['setOpen', 'toggle'] }, 'static agent');
-  eq(['open', 'setOpen', 'toggle'].map((k) => k in el), [true, true, true], 'key and actions exist');
-});
+// Its beforechange rows and its static agent are run by beforechange.test.js, from ./beforechange/disclosure.js.

@@ -73,7 +73,7 @@ export default defineComponent({
     keymap: [
       { says: "Enter and Space on the summary open and close the panel", start: "tab", keys: ["Enter"], expect: { focus: summary, ...shut } },
       { says: "Enter and Space on the summary open and close the panel", start: summary, keys: ["Space"], expect: shut },
-      { says: "Enter and Space on the summary open and close the panel", markup: opened, start: summary, keys: ["Enter"], expect: closes },
+      { says: "Enter and Space on the summary open and close the panel", start: summary, before: ["Enter"], keys: ["Enter"], expect: closes },
       { says: "Enter and Space on the summary open and close the panel", markup: inHeading, start: summary, keys: ["Space"], expect: shut },
     ],
   },

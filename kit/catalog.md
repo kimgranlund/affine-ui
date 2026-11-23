@@ -832,7 +832,7 @@ Events: `beforechange` Before each new value from a press or an action, before t
 
 States: `open` The panel is shown and the caret points down. (the open attribute or property, a press on the summary, setOpen() or toggle()); `disabled` The summary takes no press and is dimmed. (the disabled attribute or property).
 
-Accessibility: role none. None on the element. The summary is a button named by its text; the panel is named by nothing. Keys: Enter and Space on the summary open and close the panel.
+Accessibility: role none. None on the element. The summary is a button named by its text; the panel is named by nothing. Keys: Enter and Space on the summary open and close the panel. Pattern: [Disclosure (Show/Hide)](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/).
 
 Example:
 

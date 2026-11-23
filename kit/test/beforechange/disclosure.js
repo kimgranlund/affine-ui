@@ -1,5 +1,6 @@
 // The beforechange rows of ui-disclosure: the shape every rows file copies is in ../beforechange.test.js. Key `open`.
 // The press lands on the summary part; the row's control (the root) is what proposes.
+import '../../components/disclosure/disclosure.define.js';
 import { drive, mid } from '../harness.js';
 
 /** What `static agent` must hold on each tag of this file. */
