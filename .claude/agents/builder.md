@@ -32,6 +32,8 @@ In a batch with other builders (the brief says so) run neither of these: other f
 1. `npm run build`
 2. `npm run check`. Read every line. It must exit 0 with no `skip` line, the same passes in Firefox and WebKit, and one more in Chromium.
 
+When a step changes what a page looks like, take screenshots at the widths a person will use, read them before you report, and say in FOUND what you saw, because a check on text and boxes passed twice while the page was plainly wrong.
+
 A failing jig rule means the value breaks the system, not that the rule needs loosening.
 
 ## Leave git alone
