@@ -16,7 +16,7 @@ export default defineComponent({
     { name: "value", type: "string", default: "", note: "What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value=\"\" for an empty value.", role: "id" },
     { name: "disabled", type: "boolean", default: false, note: "Cannot be picked or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen and then disabled stays chosen.", role: "state" },
   ],
-  within: ["ui-select > [data-part=list]"],
+  within: ["ui-select > [data-part=list]", "ui-listbox"],
   children: [
     { part: "", by: "author", what: "The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen.", accepts: ["text", "icon"], count: "many" },
   ],

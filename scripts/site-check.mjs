@@ -81,8 +81,8 @@ export function tablesIn(html) {
   }
   return out;
 }
-/** A route's specimens as written in the file: the markup inside each `div.scope[data-specimen]`. */
-export const specimensIn = (html) => [...html.matchAll(/<div class="scope" style="font-size: [\d.]+px" data-specimen>([\s\S]*?)<\/div><\/figure>/g)].map((m) => m[1]);
+/** A route's specimens as written in the file: the markup inside each `div.scope[data-specimen]`, up to its end mark (an example may hold a figure of its own). */
+export const specimensIn = (html) => [...html.matchAll(/<div class="scope" style="font-size: [\d.]+px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => m[1]);
 
 const unesc = (s) => s.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 const SUFFIX = /-(?:[sh](?:10|14|22)|e\d+)(?=["\s])/g;

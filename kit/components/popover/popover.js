@@ -11,14 +11,14 @@
  * `open` is state, a property only, not a change key: writing it shows or hides the popover and fires no beforechange. It follows the
  * browser: its own light dismiss, a cancelled beforetoggle, another auto popover opening. close() is the agent's action.
  * Opening: a click on the trigger (Enter and Space on a button are clicks), `open = true`. On open, focus goes to the first focusable
- * element inside; with none it stays where it was. Closing: a click on the trigger again, Escape, a press outside, focus leaving it, its
+ * element inside; with none it stays where it was. Closing: a click on the trigger again, Escape (the browser's, not dismissable's, so a select's list open inside takes the first one), a press outside, focus leaving it, its
  * trigger and the layers opened from inside it (dismissable, core/dismiss.js), `open = false` or close(). When it closes and focus was
  * inside it, focus goes back to the trigger, unless it has already moved to an element outside (a Tab out, a press on another field).
  * A press on the trigger while open closes it and does not open it again: the browser light-dismisses a popover="auto" on that press,
  * before the click and fires its `toggle` after it (measured in three engines, with a press held 150 ms), so the click reads `open`, which
  * the toggle has not yet changed, and not :popover-open. `open` follows the toggle by the live state, never event.newState. A trigger that is disabled (its `disabled`, or aria-disabled="true") opens nothing.
  * The trigger is looked up by id in the element's root when `for` changes, at connection, and once more when the document finishes
- * parsing, so a trigger written after its popover is found then. Changing a trigger's id later is not followed.
+ * parsing, so a trigger written after its popover is found then. Changing a trigger's id later is not followed, nor is a trigger added or replaced by script after connection: set `for` again.
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
@@ -101,10 +101,11 @@ export class UIPopover extends UIElement {
     this.listen(this, 'focusin', () => { this.#held = true; });
     this.effect(() => { this.state('open', this.open); });
 
-    // Escape, a press outside, focus leaving: one layer of the document's stack while open.
+    // A press outside, focus leaving: one layer of the document's stack while open.
     this.effect(() => {
       if (!this.open) return;
-      return dismissable(this, { anchor: this.#trigger ?? undefined, onDismiss: () => { this.open = false; } });
+      // escape: false: Escape is left to popover="auto", which closes the topmost layer only, so a ui-select's list open inside takes the first Escape.
+      return dismissable(this, { anchor: this.#trigger ?? undefined, escape: false, onDismiss: () => { this.open = false; } });
     });
   }
 
