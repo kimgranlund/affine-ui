@@ -70,6 +70,10 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | `actions` | author | action, a | many |  |
 | `ui-join` | group | (unmarked) | author | form-control | many |  |
 | `ui-tier` | page | (unmarked) | author | anything | many |  |
+| `ui-tree` | group | (unmarked) | author | part | many |  |
+| `ui-tree-item` | part | `toggle` | element |  |  | ui-tree; under ui-tree |
+|  |  | (unmarked) | author | text, icon | many |  |
+|  |  | `group` | author | part | many, last |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -804,4 +808,77 @@ A brand page:
 
 ```html
 <ui-tier tier="brand"><ui-card heading="Welcome"></ui-card></ui-tier>
+```
+
+### ui-tree
+
+group; experimental. A hierarchy of ui-tree-item, one tab stop, from which one item is selected: the APG tree view, single-select.
+
+Use: A hierarchy a person opens level by level and picks one item from: files, a table of contents, nested categories.
+
+Load: `kit/components/tree/tree.css`, then `kit/components/tree/tree.define.js`.
+
+Attributes:
+- `value` string, state. The value of the selected item; empty selects none.
+- `disabled` boolean, state. No tab stop; nothing moves, opens or selects, and every item reads as disabled.
+
+Inside:
+- unmarked, by author: The top-level ui-tree-item elements; their children sit in each item's group part.
+- On each part inside: Writes aria-level, aria-setsize and aria-posinset on every item, selects the item whose value equals its own, and makes one item active (aria-activedescendant on the tree, :state(active) on the item).
+
+Events: `beforechange` Before each new value from a gesture or an action. `detail: { key, value, previous, reason, source, event }`, reason `item-press` (Enter, Space or a click) or `imperative` (select, setValue). Cancel it to refuse: the value stays and the active item stays where the key or click moved it. An item's own beforechange for `expanded` also bubbles through the tree: read event.target. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When an item is selected, by a person, select(), setValue() or an agent; also, bubbling from an item, when one opens or closes. `change` As input.
+
+States: `disabled` Takes no key or click; every item reads as disabled. (the disabled attribute).
+
+Accessibility: role tree (on the element). aria-label or aria-labelledby on the element. Keys: Down and Up move to the next and previous visible item; Home and End move to the first and last visible item; Right opens a closed item, or moves to its first child; Left closes an open item, or moves to its parent; Enter and Space select the active item; A letter moves to the next visible item whose label starts with it.
+Rule `needs-name`: A tree has no name of its own: give it aria-label or aria-labelledby.
+
+Example:
+
+```html
+<ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item><ui-tree-item value="license">License</ui-tree-item></ui-tree>
+```
+
+A tree with an open item and a disabled item:
+
+```html
+<ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs" expanded>Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item><ui-tree-item value="license" disabled>License</ui-tree-item></ui-tree>
+```
+
+### ui-tree-item
+
+part; experimental. One item of a ui-tree: a row with its label, and, when it is a parent, its child items in a group part shown while it is expanded.
+
+Use: An item in a ui-tree; it is a parent when it holds a group part of further items.
+
+Load: `kit/components/tree-item/tree-item.css`, then `kit/components/tree-item/tree-item.define.js`.
+
+Attributes:
+- `value` string, id, required. What the tree's value becomes when this item is selected. It is selected while the tree's value equals it.
+- `expanded` boolean, state. A parent's group is shown. On a leaf it has no effect.
+- `disabled` boolean, state. Skipped by the keys, never selected or opened, and drawn in the muted colour; its child items are not disabled.
+
+Inside:
+- `data-part="toggle"`, by element: A slot-sized box at the start: a caret on a parent, empty on a leaf. A click on it opens or closes the item.
+- unmarked, by author: The label.
+- `data-part="group"`, by author: The child items; the element gives it role group when it has none.
+- Sits only inside `ui-tree`.
+- Sits under `ui-tree` (TreeContext).
+
+Events: `beforechange` Before `expanded` changes from a gesture or an action, with reason `press` (the tree's Right or Left, a click on the toggle part) or `imperative` (toggle, expand, collapse). Cancel it to refuse. It bubbles through its parent items and the tree. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When it opens or closes, from a person, an action or an agent. `change` As input.
+
+States: `expanded` A parent that is open: its group is shown and its caret turned. (the expanded attribute, the tree's Right and Left, or a click on the toggle part); `selected` The tree's value equals its value: the row takes the tint. (the tree's value: Enter, Space or a click on the row, or the value written); `active` The tree's active item, which aria-activedescendant names; with the tree's visible focus, its row has the focus ring. (the tree's keys, a click, or the tree's selected item); `disabled` Skipped by the keys and never selected or opened; drawn in the muted colour. (the disabled attribute, or a disabled tree).
+
+Accessibility: role treeitem (on the element). Its label text. Keys: Right opens it when it is closed; Left closes it when it is open.
+
+Example:
+
+```html
+<ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item></ui-tree>
+```
+
+An open parent, with a disabled child:
+
+```html
+<ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs" expanded>Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api" disabled>API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item></ui-tree>
 ```
