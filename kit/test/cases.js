@@ -35,6 +35,7 @@ const STATES = {
   checkbox: ['focus-visible'],
   switch: ['focus-visible'],
   'radio-group': ['focus-visible'],
+  listbox: ['focus-visible', 'user-invalid'],
 };
 /** Components that are only seen in a state: an option is not drawn until its list is open. */
 const ALWAYS_IN_A_STATE = new Set(['option']);

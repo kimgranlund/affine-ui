@@ -1,0 +1,22 @@
+# lists-pickers: result (pilot `ui-listbox`)
+
+**Shared moves.** `SelectContext` lives in `kit/components/option/context.js` with `isSelected(option)`, `active`, `disabled`, `pick`, `activate`; `select.js` re-exports it and its `isSelected` reads its own `selected` computed. Proof: the sorted `pass` lines of `--only select,option,beforechange,conformance` were identical before and after the move (1188). `text/text.css` carries `ui-combobox`, `ui-otp` and `ui-date-picker` in both selector lists; `check:static` accepts tags with no component yet.
+
+**What a sibling copies** (`listbox/`): a UIFormElement over author items, `roving` in active mode plus `typeahead`, both given `disabled: (o) => this.isDisabled || off(o)`; a capture `click` listener that keeps the event for an item's `pick()`; `#reveal` (scroll the element, never the page); an `active` exposed only while focused (`computed(focused && !disabled ? active : null)`); a `mousedown` preventDefault when disabled; the token block; the keymap rows (`start: 'tab'`, one `says` per line); `kit/test/beforechange/<id>.js` importing its define file; the STATES entry `['focus-visible', 'user-invalid']` so the focus and invalid properties restyle something in the reach lines.
+**What it changes:** the toggle group writes `aria-pressed` on author `ui-button`s instead of providing SelectContext; the combobox moves the list into a popup (core/popup) and keeps focus in its text part, so it reads `typeahead` not at all and filters by `hidden` (the listbox already skips hidden options).
+
+**Picks beyond the plan, not confirmed:**
+- Multiple mode: the change key is `values` (a frozen array, option order); `value` is its first, '' for none. `Prop` has no array type and `proposeChange` coerces a declared prop, so `value` cannot carry many. The static agent's key stays `value`, with `values` under `state`; actions `setValue` and `setValues`.
+- Selection is by value, kept as a list: an unknown value is kept and not read; an option that leaves drops out of `values` and is selected again if it returns; two options with one value select together. The value attribute names one value in both modes.
+- Reasons: arrows, typeahead, Shift-extend and Ctrl+A are `list-navigation`; Space and a click `item-press`. Ctrl+A (or Cmd+A) only selects; it never unselects all. Shift with any moving key selects the whole range from the active option, enabled ones only.
+- Focus makes the selected (else first enabled) option active and selects nothing. Hover moves nothing (`activate` is a no-op). A refused change still moves the active option.
+- Look: a selected row takes `--color-tint`; the active row loses the option's tint and gets the focus ring inside it (offset -2px); the element draws the focus ring on `:focus-visible`. Width `max-content`, capped at 100%.
+- Form: one entry per value in multiple mode (FormData), nothing when none is selected; required means at least one.
+
+**What the plan, core or gate got wrong:**
+- Gate: `KIND_ROLES` in `scripts/check.mjs` has no `listbox` under `control`, so the plan's kinds `form-control, control` fail the schema line; the listbox has `form-control` only. Add `listbox` (and `tablist`, `menu`, `tree`, `grid`) to that table and `ROLE_KINDS`, or the siblings and other families hit it.
+- Plan: `option.manifest.ts` (not in FILES) had to gain `ui-listbox` in `within`, or a listbox's options are refused outside fragments.
+- Note: typeahead's `stopPropagation` at the target already stops the root's own bubble listeners, so the listbox's `defaultPrevented` check is a second guard; its red proof needed a capture listener registered before typeahead.
+- Platform: a disabled form-associated element is not focusable, so keys never reach a disabled listbox; its guards are proven through a real click on an option (a child, which is delivered), a script click and `setValue`, and the gate's disabled pass judges a focus that never lands.
+- Geometry: in a `.scope` at 10px a row's line height is the body's 20px (measured: the scope sets none), taller than H = 14, so a scrolled list's end runs 3px past the last row; a ui-select's list measures the same 4px gap. The owner is the scope or `reset.css`, not the listbox. The test allows exactly those 3px at 10px.
+- `option.manifest.ts` still speaks of a select only: its summary, the `active` state's reach ("only while the list is open") and "exactly one option is selected" are false inside a listbox. For the fold; `use` left alone for `choices.ts`.

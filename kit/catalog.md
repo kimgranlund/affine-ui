@@ -49,7 +49,7 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | `list` | author | option | many |  |
 |  |  | `value` | element |  |  |  |
 |  |  | `chevron` | element |  |  |  |
-| `ui-option` | option, part | (unmarked) | author | text, icon | many | ui-select > [data-part=list]; under ui-select |
+| `ui-option` | option, part | (unmarked) | author | text, icon | many | ui-select > [data-part=list]; ui-listbox; under ui-select or ui-listbox |
 | `ui-number` | form-control, control | (unmarked) | author | icon | optional, first |  |
 |  |  | `unit` | element | text | many |  |
 |  |  | `text` | element |  |  |  |
@@ -70,6 +70,7 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | `actions` | author | action, a | many |  |
 | `ui-join` | group | (unmarked) | author | form-control | many |  |
 | `ui-tier` | page | (unmarked) | author | anything | many |  |
+| `ui-listbox` | form-control | (unmarked) | author | option, div | many |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -349,7 +350,8 @@ Attributes:
 Inside:
 - unmarked, by author: The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen.
 - Sits only inside `ui-select > [data-part=list]`.
-- Sits under `ui-select` (SelectContext).
+- Sits only inside `ui-listbox`.
+- Sits under `ui-select` or `ui-listbox` (SelectContext).
 
 States: `selected` It is the option the select's value names, the first of two with the same value: its text is weight 500 and the select shows it in its box. (the select's value: a pick, the select's value written, or, with no value and no placeholder, being the first enabled option); `active` It is the option the select names as active, the one aria-activedescendant points at: the row is tinted. (only while the list is open: opening starts on the chosen option, or on none when no option is chosen, then the select's keys or a pointer moving over it); `disabled` Cannot be picked or made active; its text is muted. (the disabled attribute).
 
@@ -804,4 +806,48 @@ A brand page:
 
 ```html
 <ui-tier tier="brand"><ui-card heading="Welcome"></ui-card></ui-tier>
+```
+
+### ui-listbox
+
+form-control; experimental. A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.
+
+Use: A choice of one or many among a list that should stay in view, at most eight rows tall before it scrolls.
+
+Load: `kit/components/listbox/listbox.css`, then `kit/components/listbox/listbox.define.js`.
+
+Attributes:
+- `name` string, id. The key the value is submitted under; in multiple mode each selected value is one entry under it.
+- `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
+- `required` boolean, state. No option selected is valueMissing.
+- `value` string, config. The value attribute: the one value selected until the first write, again at a form reset and whenever the attribute changes. Without it nothing is selected.
+- `multiple` boolean, config. Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`.
+
+Inside:
+- unmarked, by author: ui-option elements, at any depth: directly, or in a div with role group and its own aria-label. Nothing is moved or copied; an option with the hidden attribute is left out of the keys and the value.
+- On each option inside: Marks the options whose value is selected, and names the active option with aria-activedescendant and :state(active) while the listbox has focus.
+
+Events: `beforechange` Before each new selection from a key, a click or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`: key `value` (a string) in single mode, `values` (a frozen array, in option order) in multiple mode; reason `list-navigation` (a moving or typed key in single mode, Shift with a moving key or Ctrl+A in multiple), `item-press` (Space, a click) or `imperative` (`setValue()`, `setValues()`). Cancel it to refuse: the selection stays and the active option still moves. Never for a property write, a form reset, the value attribute or options coming and going. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` A key, a click or an action changed the selection. `change` A key, a click or an action changed the selection.
+
+States: `disabled` Takes no key and no click; it is dimmed. (the disabled attribute, or a disabled fieldset above); `invalid` The value is invalid: required and nothing selected, or a custom message is set. (set by the element itself, from its value); `user-invalid` Invalid and the person has been told: the border takes the bad colour. (set by the element itself, after a change, a failed submit or a script's checkValidity()).
+
+Accessibility: role listbox (on the element, with a tab stop, aria-activedescendant, aria-multiselectable and aria-required). A ui-field around it, a label for its id, or aria-label on the element. Keys: Down and Up move the active option one, Page Down and Page Up ten, Home and End to the ends; none wrap. In single mode the option moved to is selected; Space selects the active option in single mode and toggles it in multiple mode; A typed character moves to the first option whose text starts with it; in single mode it is selected; Multiple: the moving keys move the active option and select nothing; Shift with a moving key selects every enabled option from the active one to where it lands; Multiple: Ctrl+A selects every enabled option; Disabled options are skipped. Pattern: [Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/).
+Rule `needs-name`: A listbox has no name of its own: put it in a ui-field with a label, or give it aria-label.
+
+Example:
+
+```html
+<ui-listbox name="region" aria-label="Region" value="us"><ui-option value="eu">Europe</ui-option><ui-option value="us">United States</ui-option><ui-option value="ca">Canada</ui-option></ui-listbox>
+```
+
+Many selected, with a disabled option:
+
+```html
+<ui-listbox name="toppings" aria-label="Toppings" multiple><ui-option value="a">Anchovies</ui-option><ui-option value="b">Basil</ui-option><ui-option value="c" disabled>Capers</ui-option></ui-listbox>
+```
+
+Options in groups:
+
+```html
+<ui-listbox name="city" aria-label="City"><div role="group" aria-label="Europe"><ui-option value="ams">Amsterdam</ui-option><ui-option value="ber">Berlin</ui-option></div><div role="group" aria-label="Asia"><ui-option value="tyo">Tokyo</ui-option></div></ui-listbox>
 ```
