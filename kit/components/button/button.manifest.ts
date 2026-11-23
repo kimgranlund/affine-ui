@@ -18,21 +18,21 @@ export default defineComponent({
   props: [
     { name: "name", type: "string", default: "", note: "The key the value is submitted under.", role: "id" },
     { name: "value", type: "string", default: "", note: "Submitted with the name when this button submits the form.", role: "id" },
-    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
-    { name: "required", type: "boolean", default: false, role: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "The property stays false when a fieldset above is disabled: read isDisabled, which is true in both cases.", role: "state" },
+    { name: "required", type: "boolean", default: false, note: "No effect on a button: it holds no value.", role: "state" },
     { name: "variant", type: "enum", default: "default", values: ["default", "primary", "quiet"], role: "config", valueNotes: {
-      default: "The bench ground with an edge-coloured border and ink text.",
-      primary: "The accent ground and border, with on-accent text.",
-      quiet: "A transparent ground and border, with ink text.",
+      default: "Any action that is not the main one, beside a primary or alone: the bench ground, an edge border and ink text.",
+      primary: "The one main action of a form, card or dialog; at most one per group: the accent ground and border.",
+      quiet: "A secondary action that should not draw the eye, or an icon-only tool: no ground and no border.",
     } },
     { name: "type", type: "enum", default: "button", values: ["button", "submit", "reset"], note: "What activation does to the form.", role: "config", valueNotes: {
-      button: "Activation fires click and does nothing to the form.",
-      submit: "Activation submits its form with this button as the submitter; a hidden native submit part makes it the form's default button for Enter.",
-      reset: "Activation resets its form.",
+      button: "An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.",
+      submit: "The action that sends a form: activation submits the form it sits inside, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.",
+      reset: "Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names.",
     } },
     { name: "size", type: "enum", default: "md", values: ["md", "sm"], note: "sm is a nested control, one slot tall, for the inside of an input.", role: "config", valueNotes: {
-      md: "One control tall.",
-      sm: "A nested control, one slot tall, for the inside of an input.",
+      md: "A button on its own, in a row of controls or a form: one control tall.",
+      sm: "Inside another control or a dense toolbar: a nested control, one slot tall.",
     } },
   ],
   children: [

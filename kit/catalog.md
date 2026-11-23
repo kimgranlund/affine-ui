@@ -111,9 +111,9 @@ Attributes:
 - `value` string, id
 - `disabled` boolean, state
 - `required` boolean, state
-- `variant` enum, config, default `default`: `default` (The bench ground with an edge-coloured border and ink text.), `primary` (The accent ground and border, with on-accent text.), `quiet` (A transparent ground and border, with ink text.)
-- `type` enum, config, default `button`: `button` (Activation fires click and does nothing to the form.), `submit` (Activation submits its form with this button as the submitter; a hidden native submit part makes it the form's default button for Enter.), `reset` (Activation resets its form.)
-- `size` enum, config, default `md`: `md` (One control tall.), `sm` (A nested control, one slot tall, for the inside of an input.)
+- `variant` enum, config, default `default`: `default` (Any action that is not the main one, beside a primary or alone: the bench ground, an edge border and ink text.), `primary` (The one main action of a form, card or dialog; at most one per group: the accent ground and border.), `quiet` (A secondary action that should not draw the eye, or an icon-only tool: no ground and no border.)
+- `type` enum, config, default `button`: `button` (An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.), `submit` (The action that sends a form: activation submits the form it sits inside, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.), `reset` (Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names.)
+- `size` enum, config, default `md`: `md` (A button on its own, in a row of controls or a form: one control tall.), `sm` (Inside another control or a dense toolbar: a nested control, one slot tall.)
 
 Inside:
 - unmarked, by author: The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label.
