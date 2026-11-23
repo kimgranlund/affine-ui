@@ -9,6 +9,7 @@ export default {
     { file: "loops/README.md", status: "maintained" },
     { file: "manifest-review.md", status: "record", date: "2026-11-22", waitsFor: "the manifest schema goal" },
     { file: "agent-bridge.md", status: "record", date: "2026-11-22", waitsFor: "the agent bridge goal" },
+    { file: "lineage.md", status: "record", date: "2026-11-22", waitsFor: "the user's choice of lineage" },
   ],
   pages: [
     { title: "Affine UI Runs", url: "https://claude.ai/artifact/3J8GqoN3Zk9QkAiyZ7XjAL", kind: "live" },
