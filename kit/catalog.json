@@ -4621,7 +4621,7 @@
       "effects": [
         {
           "on": "*",
-          "does": "As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn"
+          "does": "As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), data-level (the level, at most 8, which the stylesheet indents by), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn"
         }
       ],
       "events": [

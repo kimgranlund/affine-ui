@@ -12,7 +12,7 @@
  * table had neither when the grid first met it, the grid copies both onto it, where the role is.
  *
  * Focus. gridNav() (../../core/roving.js) gives the cells a roving tabindex, one tab stop, over the drawn rows and cells only:
- * a row or cell that is `hidden`, or inside a hidden or undrawn element (checkVisibility), is never focused. The header row is
+ * a row or cell that is `hidden`, or inside a hidden or undrawn element (checkVisibility, with visibility: hidden and collapse), is never focused. The header row is
  * a row like the others. Keys, on a focused cell:
  *   Right, Left (mirrored under rtl)  the next and previous cell in the row, stopping at its ends.
  *   Down, Up                          the cell in the same column of the next and previous drawn row, clamped to its length.
@@ -21,13 +21,18 @@
  *   Enter, F2                         into the cell: focus moves to the first drawn, enabled control inside it.
  *   Escape (from inside a cell)       back to the cell, unless the control used Escape itself (defaultPrevented).
  * Every control inside a cell (FOCUSABLE) has tabindex -1, re-asserted whenever a tabindex in the grid changes, so the grid
- * keeps one tab stop, unless the author wrote its tabindex (a kit control's own, data-tabindex="kit", is not the author's): Tab from a control leaves the grid, Shift+Tab goes to its cell. A pointer reaches a control directly.
+ * keeps one tab stop, unless the author wrote its tabindex (a kit control's own, data-tabindex="kit" from press() or "roving" from roving(),
+ * is not the author's, so a ui-radio-group or ui-tabs in a cell adds no stop): Tab from a control leaves the
+ * grid, Shift+Tab goes to its cell. A pointer reaches a control directly.
  * Every way a cell takes focus (a key, a click, Escape, focus coming back after its row went) reveals it inside each
  * scrolling box around it, then the page, on both axes, by the least that shows the whole cell; the ring is inside the
  * cell (a negative offset), so a revealed cell's ring is never clipped.
  * When the focused cell, or the cell holding the focused control, is hidden or removed, focus moves to the cell at the same
- * row and column of what is drawn now (clamped), so it never falls to the page.
- * Rows and cells added, removed or hidden after connect take part at once (a MutationObserver on the grid). Colspan and
+ * row and column of what is drawn now (clamped), so it never falls to the page; a focused cell taken out and put back (a sort
+ * appends the rows again) gets the focus back.
+ * Rows and cells added, removed or hidden after connect take part at once (a MutationObserver on the grid: children, `hidden`,
+ * and `style` and `class` on the table's parts). A hide from a stylesheet rule or a media query changes no attribute, so
+ * it is unseen until the next key, focus or change of those: if it hides the row that holds the tab stop, Tab skips the grid till then. Colspan and
  * rowspan are not modelled: a spanned cell is one cell of its own row. A nested table is not a grid of its own.
  */
 import { UIElement } from '../../core/element.js';
@@ -43,8 +48,11 @@ export const attr = (el, name, value) => {
   if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
 };
 
-/** Drawn: neither it nor anything above it is hidden or display: none. @param {Element} el */
-export const drawn = (el) => el.isConnected && el.checkVisibility();
+/** Drawn: neither it nor anything above it is hidden, display: none, visibility: hidden or visibility: collapse. @param {Element} el */
+export const drawn = (el) => el.isConnected && el.checkVisibility({ visibilityProperty: true });
+
+/** The elements whose style or class may hide a row or a cell: the table's own parts, and the grid. */
+const PARTS = new Set(['table', 'caption', 'colgroup', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'ui-grid', 'ui-treegrid']);
 
 /**
  * Scrolls each scrolling box around an element, and then the page, by the least that puts the whole element inside, on
@@ -86,6 +94,10 @@ export class UIGrid extends UIElement {
   #managed = new WeakSet();
   /** Tables the grid has met. */
   #met = new WeakSet();
+  /** The grid's observer, so a pending record can be taken at once (#drain). @type {MutationObserver | null} */
+  #observer = null;
+  /** A row or cell holding focus was taken out of the document since focus last entered a cell: if it is back and focus is on the page, the grid puts it back. */
+  #removed = false;
 
   /** The role written on the table. */
   get gridRole() { return 'grid'; }
@@ -119,10 +131,31 @@ export class UIGrid extends UIElement {
     return [-1, -1];
   }
 
-  /** Focus left with the cell it was on: put it on the drawn cell at the same row and column, clamped. */
+  /** The records of the grid's observer: a style or class counts only on a part of the table; a removal of the focused cell is noted. @param {MutationRecord[]} records */
+  #onRecords(records) {
+    const was = this.#was;
+    let bump = false;
+    for (const rec of records) {
+      if (rec.type === 'attributes' && (rec.attributeName === 'style' || rec.attributeName === 'class') && !PARTS.has(/** @type {Element} */ (rec.target).localName)) continue;
+      bump = true;
+      if (was) for (const n of rec.removedNodes) if (n === was.cell || n.contains(was.cell)) this.#removed = true;
+    }
+    if (bump) { this.tick.value++; this.#recover(); }
+  }
+
+  /** Takes the observer's pending records now. */
+  #drain() { const records = this.#observer?.takeRecords(); if (records?.length) this.#onRecords(records); }
+
+  /** Focus left with the cell it was on: put it on the drawn cell at the same row and column, clamped; a cell that was moved (taken out and put back) takes it again. */
   #recover() {
     const was = this.#was;
-    if (!was || (drawn(was.cell) && this.contains(was.cell))) return;
+    if (!was) return;
+    if (drawn(was.cell) && this.contains(was.cell)) {
+      const a = document.activeElement;
+      if (this.#removed && (!a || a === document.body)) was.cell.focus();
+      this.#removed = false;
+      return;
+    }
     const a = document.activeElement;
     if (a && a !== document.body && a !== was.cell && !was.cell.contains(a)) { this.#was = null; return; }
     const grid = this.cells();
@@ -134,9 +167,9 @@ export class UIGrid extends UIElement {
   connected() {
     // Rows and cells added, removed or hidden, and a tabindex or a name changed, re-run what reads tick.
     this.use((/** @type {HTMLElement} */ root) => {
-      const observer = new MutationObserver(() => { this.tick.value++; this.#recover(); });
-      observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'tabindex', 'aria-label', 'aria-labelledby', 'aria-level', 'data-value', 'data-folded'] });
-      return () => observer.disconnect();
+      const observer = this.#observer = new MutationObserver((records) => this.#onRecords(records));
+      observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style', 'class', 'tabindex', 'aria-label', 'aria-labelledby', 'aria-level', 'data-value', 'data-folded'] });
+      return () => { observer.disconnect(); this.#observer = null; };
     });
 
     // The roles, the table's name and the controls' tabindex.
@@ -152,18 +185,11 @@ export class UIGrid extends UIElement {
           if (!c.hasAttribute('role')) c.setAttribute('role', c.localName === 'td' ? 'gridcell' : r.parentElement?.localName === 'thead' ? 'columnheader' : 'rowheader');
           for (const f of /** @type {NodeListOf<HTMLElement>} */ (c.querySelectorAll(FOCUSABLE))) {
             // A tabindex the author wrote is theirs; one a kit control writes (data-tabindex="kit") is not.
-            if (!this.#kept.has(f)) { this.#kept.add(f); if (!f.hasAttribute('tabindex') || f.dataset.tabindex === 'kit') this.#managed.add(f); }
+            if (!this.#kept.has(f)) { this.#kept.add(f); if (!f.hasAttribute('tabindex') || f.dataset.tabindex === 'kit' || f.dataset.tabindex === 'roving') this.#managed.add(f); }
             if (this.#managed.has(f) && (f.tabIndex !== -1 || !f.hasAttribute('tabindex'))) f.tabIndex = -1;
           }
         }
       }
-    });
-
-    // gridNav writes a tabindex only on the cells it is given, so a cell that leaves them (its row hidden, folded or moved
-    // out) would keep a 0 and be a second tab stop once drawn again: a cell that is not reachable has -1.
-    this.effect(() => {
-      const on = new Set(this.cells().flat());
-      for (const r of this.allRows()) for (const c of r.cells) if (!on.has(/** @type {HTMLElement} */ (c)) && c.getAttribute('tabindex') === '0') /** @type {HTMLElement} */ (c).tabIndex = -1;
     });
 
     this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => {
@@ -171,13 +197,19 @@ export class UIGrid extends UIElement {
       if (!cell) return;
       const [r, c] = this.#where(cell);
       this.#was = r < 0 ? null : { cell, r, c };
+      this.#removed = false;
       if (event.target === cell) reveal(cell);
     });
     this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => {
       const to = /** @type {Node | null} */ (event.relatedTarget);
       if (to && this.contains(to)) return;
       // Focus left the grid: by a person (the cell is still drawn), or with its cell (hidden or removed), which #recover mends.
-      queueMicrotask(() => { if (this.#was && drawn(this.#was.cell) && this.contains(this.#was.cell)) this.#was = null; else this.#recover(); });
+      queueMicrotask(() => {
+        const before = this.#was;
+        this.#drain();
+        if (this.#was !== before) return; // the pending records moved the focus already
+        if (this.#was && drawn(this.#was.cell) && this.contains(this.#was.cell) && !this.#removed) this.#was = null; else this.#recover();
+      });
     });
 
     // Into a cell and back out. Registered before gridNav, which reads only a key whose target is a cell.
