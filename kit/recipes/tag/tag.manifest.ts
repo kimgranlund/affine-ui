@@ -1,0 +1,37 @@
+import { defineRecipe } from '../../manifest.ts';
+
+/** <span class="tag">. Authoring and consuming rules: ../CLAUDE.md */
+export default defineRecipe({
+  id: "tag",
+  summary: "A name in the mono face, one nested control tall: a margin at each side, a line of the edge colour, no fill. Its margin makes its box one body line, so a line that holds one is no taller than a plain line.",
+  element: "span",
+  selector: "span.tag",
+  css: "tag.css",
+  script: null,
+  exports: [],
+  children: [
+    { part: "", by: "author", what: "Short text: a name, a path, a version. No interactive content." },
+  ],
+  tokens: ["--border", "--line-body", "--margin", "--nested-height", "--nested-radius", "--text-label"],
+  colors: ["--color-edge", "--color-ink"],
+  properties: [
+    { name: "--recipe-tag-height", default: "var(--nested-height, calc(24em / 14))" },
+    { name: "--recipe-tag-padding-inline", default: "var(--margin, 0.5em)" },
+    { name: "--recipe-tag-radius", default: "var(--nested-radius, calc(3em / 14))" },
+    { name: "--recipe-tag-font-size", default: "var(--text-label, 0.875em)" },
+    { name: "--recipe-tag-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
+    { name: "--recipe-tag-line-height", default: "1" },
+    { name: "--recipe-tag-line-box", default: "var(--line-body, calc(24em / 14))" },
+    { name: "--recipe-tag-border-width", default: "var(--border, 1px)" },
+    { name: "--recipe-tag-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--recipe-tag-bg", default: "transparent" },
+    { name: "--recipe-tag-fg", default: "var(--color-ink, black)" },
+  ],
+  a11y: { role: null, name: "Its text.", keys: [] },
+  example: "<span class=\"tag\">ui-button</span>",
+  notes: [
+    "Not a button: it takes no pointer and no focus. For a status use span.status, for a number span.count.",
+    "The edge is the edge colour at one border: a pair under Lc 30 that the colour manifest accepts (D26). The text, in ink, carries the meaning.",
+    "Each fallback is over 14, the tag's own font size at 16px (as span.badge).",
+  ],
+});

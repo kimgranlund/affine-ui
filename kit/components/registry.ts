@@ -19,12 +19,14 @@ import joinManifest from './join/join.manifest.ts';
 import tierManifest from './tier/tier.manifest.ts';
 
 // overlays: imports begin
+import popoverManifest from './popover/popover.manifest.ts';
 // overlays: imports end
 
 // menus: imports begin
 // menus: imports end
 
 // disclosure-views: imports begin
+import disclosureManifest from './disclosure/disclosure.manifest.ts';
 // disclosure-views: imports end
 
 // lists-pickers: imports begin
@@ -60,12 +62,14 @@ export const components = [
 
   // One section per lane of the parity goal (docs/loops/parity/plan.md): a lane writes only between its own two lines, so lanes never touch.
   // overlays: begin
+  popoverManifest,
   // overlays: end
 
   // menus: begin
   // menus: end
 
   // disclosure-views: begin
+  disclosureManifest,
   // disclosure-views: end
 
   // lists-pickers: begin
