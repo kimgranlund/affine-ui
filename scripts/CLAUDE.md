@@ -5,6 +5,7 @@ build.mjs   writes every generated file
 check.mjs   says whether the repo is sound
 serve.mjs   a static server for the demo, the tests and the jig; it also builds `/kit/test/kit.iife.js` (every define file, bundled in memory once per server, on the first request) for `kit/test/parse.html`
 lib.mjs     how the generated files are made; build and check share it, so they cannot disagree
+loop.mjs    the build-loop's bookkeeping: `start`, `gate` (build, check, commit only if green), `review`, `reported`, `finish` (merge with the undo point), `now`
 ```
 
 ## Consume
@@ -60,9 +61,8 @@ Read every line: `skip` means an engine was not installed, so that engine is unv
 ## Author
 
 - A new generated file gets a function in `lib.mjs`, a write in `build.mjs` and an "is current" check in `check.mjs`. All three, or the check cannot catch a stale file.
-- A check prints `pass` or `FAIL` and one line that says what to do. It never fixes anything.
+- A check prints `pass` or `FAIL` and one line that says what to do; it never fixes anything. When you add one, break what it guards once, run it, see it fail, then restore: a check that cannot fail hides the bug it was written for.
 - When a test asserts a state after an action (focus, validity, a class), first put the element in the opposite state and assert that: an earlier step in the same test may already have produced it.
-- When you add a check or a test, break what it guards once, run it, see it fail, then restore: one that cannot fail hides the bug it was written for.
 - `lib.mjs` parses the token stylesheets by their shape (see `tokens/CLAUDE.md`). If you change that shape, change `sections()` with it.
 - The full jig contract checker lives in the design plugin's ui-kit-inspector skill, outside this repo. `check.mjs` covers the same ground more briefly.
 - When a check finds something in source text (an import, a `var()`, a link), parse it or strip comments first, and prove a commented-out, a spaced and an upper-case form each go red, because the browser reads forms a pattern misses and the pattern counts code that never runs.
