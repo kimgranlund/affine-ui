@@ -46,10 +46,14 @@ stage.addEventListener('invalid', (e) => e.preventDefault(), true);
 export const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
 
 export const test = async (name, fn) => {
+  // What `check` names when the suite's bound fires: the test that was running and how many had finished.
+  window.running = name; window.ran = results.length; window.suiteBeat?.();
   // A test that failed between a down and its up leaves the mouse button pressed: let it up before the next test (a no-op when no button is held, or without window.drive).
   await window.drive?.([{ release: true }]);
   stage.replaceChildren();
+  const began = performance.now();
   try { await fn(); results.push({ name, ok: true }); } catch (error) { results.push({ name, ok: false, error: String(error.message ?? error) }); }
+  results.at(-1).ms = Math.round(performance.now() - began);
 };
 
 export const mount = async (markup) => { stage.innerHTML = markup; await settled(); await settled(); return stage.firstElementChild; };
