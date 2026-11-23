@@ -79,6 +79,10 @@ await test('conformance: roles are named and owned, and id references resolve', 
   eq(faults('<t-conf></t-conf>'), ['<t-conf> (button) has no name'], 'no name');
   eq(faults('<t-conf title="Go"></t-conf>'), ['<t-conf> (button) has no name'], 'a title is no name');
   eq(faults('<div role="option">A</div>'), ['<div> (option) is not owned by listbox'], 'an option outside a listbox');
+  eq(faults('<div role="listbox" aria-label="L"><div role="option">A</div></div><div role="option">B</div>').length, 1, 'an option with no id beside a listbox is not owned by it');
+  eq(faults('<div role="tree" aria-label="T"><div role="treeitem">A<div role="group"><div role="treeitem">B<div role="group"><div role="treeitem">C</div></div></div></div></div></div>'), [], 'a treeitem in a group in a treeitem is owned by the tree');
+  eq(faults('<div role="tree" aria-label="T"><div role="treeitem">A<div role="treeitem">B</div></div></div>').length, 1, 'a treeitem directly inside a treeitem, with no group, is not owned');
+  eq(faults('<div role="treeitem">A<div role="group"><div role="treeitem">B</div></div></div>').length, 2, 'nested treeitems outside a tree are not owned');
   eq(faults('<div role="listbox" aria-label="L"></div>'), ['<div> (listbox) owns no option'], 'a listbox with no option');
   eq(faults('<t-conf aria-controls="nope">Go</t-conf>'), ["<t-conf> (button)'s aria-controls names nope, which is not in the document"], 'a dangling aria-controls');
 });
