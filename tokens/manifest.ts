@@ -28,8 +28,8 @@ export type ContrastPair = {
   ground: string;
   /** What it must reach, as APCA Lc: body 75, text 60, large 45, border 30, focus 30. */
   kind: 'body' | 'text' | 'large' | 'border' | 'focus';
-  /** A question of the user's that holds this pair under its threshold, and the schemes in which it measures under. `check` fails if one of those no longer does. */
-  known?: { question: string; modes: ('light' | 'dark')[] };
+  /** A question of the user's that holds this pair under its threshold, or the decision by which the user accepted it there, and the schemes in which it measures under. `check` fails if one of those no longer does. */
+  known?: { question: string; modes: ('light' | 'dark')[] } | { decision: string; modes: ('light' | 'dark')[] };
 };
 
 export type TokenGroup = {

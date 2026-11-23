@@ -71,7 +71,7 @@ function resolveValue(constants, value, mode, seen) {
 
 /**
  * Every pair of the colour group's `contrast` list in both schemes, as lines for check: { ok, what, detail }.
- * A pair names fg and ground (constants), a kind, and optionally `known: { question, modes }`: a measure under the threshold that a question of the user's holds open.
+ * A pair names fg and ground (constants), a kind, and optionally `known: { question, modes }`: a measure under the threshold that a question of the user's holds open, or `known: { decision, modes }`: one the user accepted, by the decision named.
  * A known mode must measure under (else the list has rotted); any other mode must reach the threshold.
  */
 export function contrastLines(group, openQuestions = []) {
@@ -84,14 +84,15 @@ export function contrastLines(group, openQuestions = []) {
     const label = `${p.fg.replace(/^--(color-)?/, '')} on ${p.ground.replace(/^--(color-)?/, '')}`;
     const need = threshold[p.kind];
     if (need === undefined) { lines.push({ ok: false, what: `contrast: ${label}: kind "${p.kind}"`, detail: `kind is one of ${Object.keys(threshold).join(', ')}` }); continue; }
-    if (p.known && !openQuestions.includes(p.known.question)) lines.push({ ok: false, what: `contrast: ${label} names ${p.known.question}`, detail: `${p.known.question} is not an entry of the "Open decisions" register in docs/STATE.md: drop the exception or restore the question` });
+    if (p.known?.decision && !/^D\d+$/.test(p.known.decision)) lines.push({ ok: false, what: `contrast: ${label} names ${p.known.decision}`, detail: 'an accepted measure names the decision that accepted it, as D<n> (docs/decisions.md)' });
+    if (p.known && !p.known.decision && !openQuestions.includes(p.known.question)) lines.push({ ok: false, what: `contrast: ${label} names ${p.known.question}`, detail: `${p.known.question} is not an entry of the "Open decisions" register in docs/STATE.md: drop the exception or restore the question` });
     for (const mode of ['light', 'dark']) {
       let fg, bg;
       try { fg = resolve(group.constants, p.fg, mode); bg = resolve(group.constants, p.ground, mode); } catch (e) { lines.push({ ok: false, what: `contrast: ${label}, ${mode}`, detail: e.message }); continue; }
       const l = Math.abs(lc(fg, bg)), r = ratio(fg, bg);
       const shown = `Lc ${l.toFixed(1)} (WCAG ${r.toFixed(1)}), ${p.kind} needs ${need}`;
       const known = p.known?.modes.includes(mode);
-      if (known) lines.push({ ok: l < need, what: `contrast: ${label}, ${mode}: ${shown}; known under, ${p.known.question}`, detail: `it now reaches ${need}: remove ${mode} from this pair's \`known.modes\` in the colour manifest (${p.known.question} may be answered)` });
+      if (known) lines.push({ ok: l < need, what: `contrast: ${label}, ${mode}: ${shown}; ${p.known.decision ? `accepted under, ${p.known.decision}` : `known under, ${p.known.question}`}`, detail: `it now reaches ${need}: remove ${mode} from this pair's \`known.modes\` in the colour manifest (${p.known.question} may be answered)` });
       else lines.push({ ok: l >= need, what: `contrast: ${label}, ${mode}: ${shown}`, detail: `under ${need}: change the colour, or decide it with the user and list it as known under a question in the colour manifest` });
     }
   }
