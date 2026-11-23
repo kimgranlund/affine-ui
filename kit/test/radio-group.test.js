@@ -31,3 +31,27 @@ await test('ui-radio and ui-radio-group: size sm, md and lg at 10, 14 and 22px; 
     eq(medium, [want(icon.md), want(icon.sm), want(icon.lg)], `${F}px: in a group of size md, a radio with none is md; sm and lg keep their own`);
   }
 });
+
+await test('ui-radio: in a sized group a radio\'s own size wins when it is set as a property, to any of the three values, lg included', async () => {
+  const mark = (el) => r2(el.querySelector('[data-part="mark"]').getBoundingClientRect().width);
+  const icon = await iconSizes(14);
+  const row = await mount(`<div class="scope" style="font-size:14px"><ui-radio-group value="a" aria-label="Small" size="sm"><ui-radio value="a"></ui-radio><ui-radio value="b"></ui-radio><ui-radio value="c" size="lg"></ui-radio><ui-radio value="d"></ui-radio></ui-radio-group></div>`);
+  const [never, written, attr, later] = row.querySelectorAll('ui-radio');
+  await settled();
+  eq([mark(never), mark(written), mark(attr), mark(later)], [icon.sm, icon.sm, icon.lg, icon.sm], 'first: a group of size sm sizes the radios with none of their own, and not the one written size="lg"');
+  written.size = 'lg';
+  await settled();
+  eq([mark(written), written.hasAttribute('size'), mark(never)], [icon.lg, false, icon.sm], 'a property write of lg (the default, so no attribute) is the radio\'s own size; a radio never written still follows the group');
+  written.size = 'md';
+  eq([mark(written), written.getAttribute('size')], [icon.md, 'md'], 'to md');
+  written.size = 'lg';
+  eq([mark(written), written.hasAttribute('size')], [icon.lg, false], 'and back to lg: the attribute goes, the mark stays lg');
+  attr.size = 'sm';
+  attr.size = 'lg';
+  eq([mark(attr), attr.hasAttribute('size')], [icon.lg, false], 'a radio written size="lg", set to sm and then lg by property, is lg and has no attribute');
+  later.size = 'md';
+  eq(mark(later), icon.md, 'a radio set to md by property is md');
+  later.removeAttribute('size');
+  await settled();
+  eq([mark(written), mark(later)], [icon.lg, icon.sm], 'an author removing the size attribute returns that radio to its group (later); a radio at lg with no attribute stays its own (written)');
+});

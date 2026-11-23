@@ -661,3 +661,22 @@ await test('ui-input, ui-number, ui-textarea: a control moved to a shadow root i
     eq(part.getAttribute('aria-labelledby'), 'sl2', `${tag}: a label added there names it`);
   }
 });
+
+await test('ui-input, ui-number, ui-textarea: a page rule `:focus-visible { outline }` outside any layer gives the text part no ring of its own; the control draws the one ring', async () => {
+  const rule = document.head.appendChild(document.createElement('style'));
+  rule.textContent = ':focus-visible { outline: 2px solid red; outline-offset: 2px; }';
+  try {
+    const f = await form('<ui-input aria-label="a"></ui-input><ui-number aria-label="b"></ui-number><ui-textarea aria-label="c"></ui-textarea>');
+    await settled();
+    const rows = [];
+    for (const box of f.children) {
+      box.focus();
+      await drive([{ press: 'Shift+Tab' }, { press: 'Tab' }]);
+      await settled();
+      const part = textOf(box), p = getComputedStyle(part), h = getComputedStyle(box);
+      rows.push([box.localName, document.activeElement === part, part.matches(':focus-visible'), p.outlineStyle, h.outlineStyle, h.outlineWidth]);
+    }
+    eq(rows.map((r) => r.slice(0, 4)), [['ui-input', true, true, 'none'], ['ui-number', true, true, 'none'], ['ui-textarea', true, true, 'none']], 'keyboard focus is in the text part, which draws no outline whatever the page says');
+    eq(rows.map((r) => [r[4], r[5]]), [['solid', '2px'], ['solid', '2px'], ['solid', '2px']], 'the control draws its own ring');
+  } finally { rule.remove(); }
+});

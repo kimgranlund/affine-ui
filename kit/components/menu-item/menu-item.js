@@ -5,7 +5,7 @@
  * <ui-menu-item>Share<ui-menu><ui-menu-item>Email</ui-menu-item></ui-menu></ui-menu-item>   an item that holds a submenu
  *
  * `type` gives the role: item → menuitem, checkbox → menuitemcheckbox, radio → menuitemradio (with aria-checked through the
- * internals). It creates a mark part at the start (a tick for a checked checkbox, a dot for a checked radio, hidden on a plain
+ * internals). It creates a mark part at the start (a tick for a checked checkbox, a dot drawn in CSS for a checked radio, hidden on a plain
  * item) and, while it holds a ui-menu child, a chevron part at the end. Its menu owns the keys, the focus and the closing; the item
  * owns its value:
  *   a click (a real one, or the one its menu makes from Enter or Space) on an enabled item that holds no submenu: a checkbox item
@@ -23,10 +23,9 @@
 import { UIElement } from '../../core/element.js';
 import { CHECK } from '../icon/marks.js';
 
-/** Phosphor caret-right, regular weight (MIT licence, phosphoricons.com), on a 256 grid. Kept here: kit/components/icon/marks.js does not hold it. */
-const CARET_RIGHT = 'M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z';
-/** A dot of radius 40 on the 256 grid: the kit's own, not Phosphor's. */
-const DOT = 'M168,128a40,40,0,1,1-40-40A40,40,0,0,1,168,128Z';
+/** Phosphor caret-right, bold weight (MIT licence), on a 256 grid: the path of caret-right-bold.svg in @phosphor-icons/core 2.1.1
+ * (cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/bold/). Kept here until kit/components/icon/marks.js holds the bold marks. */
+const CARET_RIGHT = 'M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z';
 const ROLES = { item: 'menuitem', checkbox: 'menuitemcheckbox', radio: 'menuitemradio' };
 
 export class UIMenuItem extends UIElement {
@@ -82,8 +81,9 @@ export class UIMenuItem extends UIElement {
       this.internals.ariaDisabled = self.disabled ? 'true' : null;
       this.state('checked', checkable && self.checked);
       this.state('disabled', self.disabled);
-      const path = mark.querySelector('path'), d = type === 'radio' ? DOT : CHECK;
-      if (path && path.getAttribute('d') !== d) path.setAttribute('d', d);
+      // The tick; a radio item draws its dot in CSS (menu-item.css), sized by --menu-item-dot-size, as ui-radio does.
+      const path = mark.querySelector('path');
+      if (path && path.getAttribute('d') !== CHECK) path.setAttribute('d', CHECK);
     });
     // The chevron and the name follow a submenu added or removed, and the item's own text.
     const follow = () => {
@@ -106,11 +106,11 @@ export class UIMenuItem extends UIElement {
     this.state('active', this === document.activeElement);
     // Its own click, not one that bubbles up from its submenu.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
-      if (!(event.target instanceof Element) || event.target.closest('ui-menu-item') !== this) return;
+      if (!(event.target instanceof Element) || event.target.closest('ui-menu-item, ui-menu') !== this) return;
       if (self.type === 'checkbox') this.#propose(!self.checked, { reason: 'item-press', event });
       else if (self.type === 'radio' && !self.checked) this.#propose(true, { reason: 'item-press', event });
     });
     // A press on a disabled item keeps focus where it is.
-    this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (self.disabled && event.target instanceof Element && event.target.closest('ui-menu-item') === this) event.preventDefault(); });
+    this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (self.disabled && event.target instanceof Element && event.target.closest('ui-menu-item, ui-menu') === this) event.preventDefault(); });
   }
 }
