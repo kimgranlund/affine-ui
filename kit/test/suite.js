@@ -8,6 +8,7 @@ export const FILES = [
   'recipe-dialog', 'shell-app', 'block-jig',
   'change', 'beforechange', 'agent', 'agent-demo',
   'recipe-table', 'recipe-badge', 'recipe-kbd', 'recipe-separator',
+  'popup-anchor',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));
