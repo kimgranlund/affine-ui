@@ -52,6 +52,10 @@
   --tier-content-text: 2px;  /* a content page sets its text this much larger than product */
   --tier-brand-text: 4px;  /* a brand page sets its text this much larger than product */
   --tier: 1;  /* the product tier */
+  /* Shell */
+  --shell-sidebar-slope: 16;
+  --shell-sidebar-offset: 16px;  /* sidebar width = slope * F + offset */
+  --shell-measure-factor: 44;  /* x F: the width of a column of text, about 44 characters wide */
 }
 .host, .host .scope {
   /* Control */
@@ -118,6 +122,12 @@
   --page-margin: calc(var(--tier) * var(--page-factor) * var(--control-height));
   /* Space tiers */
   --tier-inner: max(1, calc(var(--tier) / 2));  /* a tier at half strength, for inside a surface */
+  /* Shell */
+  --shell-sidebar-width: calc(var(--shell-sidebar-slope) * var(--F) + var(--shell-sidebar-offset));
+  --shell-rail-width: calc(var(--control-height) + 2 * var(--slot));  /* a control and a slot of room each side */
+  --shell-header-height: calc(var(--control-height) + var(--slot));
+  --shell-measure: calc(var(--shell-measure-factor) * var(--F));
+  --shell-dock-width: calc(var(--shell-sidebar-width) + var(--shell-measure) + 2 * var(--page-margin));  /* the page width at which the sidebar docks beside the content */
 }
 .tier-product, ui-tier { --tier: 1; }
 .tier-content, ui-tier[tier="content"] { --tier: var(--tier-content); font-size: calc(1em + var(--tier-content-text)); }
@@ -311,6 +321,10 @@ h3 { font-family: var(--display); font-weight: 500; font-size: 1.1rem; margin: 0
   --tier-content-text: 2px;  /* a content page sets its text this much larger than product */
   --tier-brand-text: 4px;  /* a brand page sets its text this much larger than product */
   --tier: 1;  /* the product tier */
+  /* Shell */
+  --shell-sidebar-slope: 16;
+  --shell-sidebar-offset: 16px;  /* sidebar width = slope * F + offset */
+  --shell-measure-factor: 44;  /* x F: the width of a column of text, about 44 characters wide */
 }
 .jig, .tool {
   /* Control */
@@ -377,6 +391,12 @@ h3 { font-family: var(--display); font-weight: 500; font-size: 1.1rem; margin: 0
   --page-margin: calc(var(--tier) * var(--page-factor) * var(--control-height));
   /* Space tiers */
   --tier-inner: max(1, calc(var(--tier) / 2));  /* a tier at half strength, for inside a surface */
+  /* Shell */
+  --shell-sidebar-width: calc(var(--shell-sidebar-slope) * var(--F) + var(--shell-sidebar-offset));
+  --shell-rail-width: calc(var(--control-height) + 2 * var(--slot));  /* a control and a slot of room each side */
+  --shell-header-height: calc(var(--control-height) + var(--slot));
+  --shell-measure: calc(var(--shell-measure-factor) * var(--F));
+  --shell-dock-width: calc(var(--shell-sidebar-width) + var(--shell-measure) + 2 * var(--page-margin));  /* the page width at which the sidebar docks beside the content */
 }
 
 .jig, .tool { --text-pad: calc(var(--text-edge) - var(--border)); }  /* text padding measured from the outer edge */
@@ -538,7 +558,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 </head>
 <body>
 
-<block-jig sha256="537903440bccbe9a3cbbed45fe4d9599569a6110fe6f03b4f73a49a053deec52" version="0.31.0">
+<block-jig sha256="ef5c629a322b5b1a2678204a7e99a0900eeb77c98e338d9abec27d9aac402016" version="0.31.0">
 <aside data-part="panel" class="jig" data-jig="system" aria-label="System constants">
   <div class="jig-head">
     <div class="jig-top"><h1>Affine Geometry Jig</h1><ui-button id="jig-collapse" aria-expanded="true">Hide</ui-button></div>
@@ -639,7 +659,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
     <!-- everything inside reads the host tokens -->
   </div>
 </main>
-<script type="application/json" data-part="homes">{"--slot-slope":"tokens/control/control.css","--slot-offset":"tokens/control/control.css","--border":"tokens/control/control.css","--mg":"tokens/control/control.css","--margin-offset":"tokens/control/control.css","--gutter-factor":"tokens/control/control.css","--row-gap-factor":"tokens/control/control.css","--row-gap-floor":"tokens/control/control.css","--icon-md-blend":"tokens/control/control.css","--radius-slope":"tokens/radius/radius.css","--radius-offset":"tokens/radius/radius.css","--corner-factor":"tokens/radius/radius.css","--title-step":"tokens/type/type.css","--label-step":"tokens/type/type.css","--subheading-offset":"tokens/type/type.css","--heading-offset":"tokens/type/type.css","--display-offset":"tokens/type/type.css","--type-step":"tokens/type/type.css","--role-gap":"tokens/type/type.css","--text-floor":"tokens/type/type.css","--mark-step":"tokens/small/small.css","--mark-corner":"tokens/small/small.css","--field-gap-factor":"tokens/levels/levels.css","--group-gap-factor":"tokens/levels/levels.css","--surface-factor":"tokens/levels/levels.css","--dialog-factor":"tokens/levels/levels.css","--region-factor":"tokens/levels/levels.css","--page-factor":"tokens/levels/levels.css","--tier-content":"tokens/tiers/tiers.css","--tier-brand":"tokens/tiers/tiers.css","--tier-content-text":"tokens/tiers/tiers.css","--tier-brand-text":"tokens/tiers/tiers.css","--tier":"tokens/tiers/tiers.css","--neutral-1":"tokens/color/color.css","--neutral-2":"tokens/color/color.css","--neutral-3":"tokens/color/color.css","--neutral-4":"tokens/color/color.css","--neutral-5":"tokens/color/color.css","--neutral-6":"tokens/color/color.css","--neutral-7":"tokens/color/color.css","--neutral-8":"tokens/color/color.css","--neutral-9":"tokens/color/color.css","--neutral-10":"tokens/color/color.css","--neutral-11":"tokens/color/color.css","--neutral-12":"tokens/color/color.css","--accent-1":"tokens/color/color.css","--accent-2":"tokens/color/color.css","--accent-3":"tokens/color/color.css","--accent-4":"tokens/color/color.css","--accent-5":"tokens/color/color.css","--accent-6":"tokens/color/color.css","--accent-7":"tokens/color/color.css","--accent-8":"tokens/color/color.css","--accent-9":"tokens/color/color.css","--accent-10":"tokens/color/color.css","--accent-11":"tokens/color/color.css","--accent-12":"tokens/color/color.css","--color-paper":"tokens/color/color.css","--color-bench":"tokens/color/color.css","--color-ink":"tokens/color/color.css","--color-muted":"tokens/color/color.css","--color-line":"tokens/color/color.css","--color-edge":"tokens/color/color.css","--color-accent":"tokens/color/color.css","--color-on-accent":"tokens/color/color.css","--color-tint":"tokens/color/color.css","--color-bad":"tokens/color/color.css","--color-track":"tokens/color/color.css","--font-body":"tokens/color/color.css","--font-display":"tokens/color/color.css","--focus-ring":"tokens/color/color.css","--motion-duration":"tokens/motion/motion.css","--motion-easing":"tokens/motion/motion.css"}</script>
+<script type="application/json" data-part="homes">{"--slot-slope":"tokens/control/control.css","--slot-offset":"tokens/control/control.css","--border":"tokens/control/control.css","--mg":"tokens/control/control.css","--margin-offset":"tokens/control/control.css","--gutter-factor":"tokens/control/control.css","--row-gap-factor":"tokens/control/control.css","--row-gap-floor":"tokens/control/control.css","--icon-md-blend":"tokens/control/control.css","--radius-slope":"tokens/radius/radius.css","--radius-offset":"tokens/radius/radius.css","--corner-factor":"tokens/radius/radius.css","--title-step":"tokens/type/type.css","--label-step":"tokens/type/type.css","--subheading-offset":"tokens/type/type.css","--heading-offset":"tokens/type/type.css","--display-offset":"tokens/type/type.css","--type-step":"tokens/type/type.css","--role-gap":"tokens/type/type.css","--text-floor":"tokens/type/type.css","--mark-step":"tokens/small/small.css","--mark-corner":"tokens/small/small.css","--field-gap-factor":"tokens/levels/levels.css","--group-gap-factor":"tokens/levels/levels.css","--surface-factor":"tokens/levels/levels.css","--dialog-factor":"tokens/levels/levels.css","--region-factor":"tokens/levels/levels.css","--page-factor":"tokens/levels/levels.css","--tier-content":"tokens/tiers/tiers.css","--tier-brand":"tokens/tiers/tiers.css","--tier-content-text":"tokens/tiers/tiers.css","--tier-brand-text":"tokens/tiers/tiers.css","--tier":"tokens/tiers/tiers.css","--shell-sidebar-slope":"tokens/shell/shell.css","--shell-sidebar-offset":"tokens/shell/shell.css","--shell-measure-factor":"tokens/shell/shell.css","--neutral-1":"tokens/color/color.css","--neutral-2":"tokens/color/color.css","--neutral-3":"tokens/color/color.css","--neutral-4":"tokens/color/color.css","--neutral-5":"tokens/color/color.css","--neutral-6":"tokens/color/color.css","--neutral-7":"tokens/color/color.css","--neutral-8":"tokens/color/color.css","--neutral-9":"tokens/color/color.css","--neutral-10":"tokens/color/color.css","--neutral-11":"tokens/color/color.css","--neutral-12":"tokens/color/color.css","--accent-1":"tokens/color/color.css","--accent-2":"tokens/color/color.css","--accent-3":"tokens/color/color.css","--accent-4":"tokens/color/color.css","--accent-5":"tokens/color/color.css","--accent-6":"tokens/color/color.css","--accent-7":"tokens/color/color.css","--accent-8":"tokens/color/color.css","--accent-9":"tokens/color/color.css","--accent-10":"tokens/color/color.css","--accent-11":"tokens/color/color.css","--accent-12":"tokens/color/color.css","--color-paper":"tokens/color/color.css","--color-bench":"tokens/color/color.css","--color-ink":"tokens/color/color.css","--color-muted":"tokens/color/color.css","--color-line":"tokens/color/color.css","--color-edge":"tokens/color/color.css","--color-accent":"tokens/color/color.css","--color-on-accent":"tokens/color/color.css","--color-tint":"tokens/color/color.css","--color-bad":"tokens/color/color.css","--color-track":"tokens/color/color.css","--font-body":"tokens/color/color.css","--font-display":"tokens/color/color.css","--focus-ring":"tokens/color/color.css","--motion-duration":"tokens/motion/motion.css","--motion-easing":"tokens/motion/motion.css"}</script>
 </block-jig>
 
 <style id="kit-css">/* GENERATED by scripts/build.mjs from kit/components/<id>/<id>.css. Do not edit: change the component stylesheet and run `npm run build`.
