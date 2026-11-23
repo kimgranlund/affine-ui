@@ -17,6 +17,28 @@
   </header>
   <main id="page"></main>
 </shell-app>
+<!-- The trigger (kit/blocks/trigger): its panel holds the page's controls. The two dialogs sit outside the panel, so opening one closes the panel and its close puts focus back on the handle. -->
+<block-trigger>
+  <block-trigger-handle data-part="handle" aria-label="Open the settings"></block-trigger-handle>
+  <div data-part="panel" popover aria-label="Settings">
+    <ui-stack>
+      <ui-field label="Theme"><ui-select name="theme" data-site="theme"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select></ui-field>
+      <ui-field label="Text size" help="14px"><ui-slider name="text-size" min="10" max="22" value="14" data-site="size"></ui-slider></ui-field>
+      <ui-field label="Zoom" help="100%"><ui-slider name="zoom" min="50" max="200" step="10" value="100" data-site="zoom"></ui-slider></ui-field>
+      <ui-button data-site="everything">Show everything</ui-button>
+      <ui-button data-site="tune">Tune</ui-button>
+    </ui-stack>
+  </div>
+</block-trigger>
+<dialog class="dialog site-everything" data-site="everything-dialog" aria-labelledby="site-everything-h">
+  <h2 data-part="heading" id="site-everything-h">Everything</h2>
+  <form method="dialog" data-part="actions"><ui-button type="submit" value="close">Close</ui-button></form>
+</dialog>
+<dialog class="dialog site-tune" data-site="tune-dialog" aria-labelledby="site-tune-h">
+  <h2 data-part="heading" id="site-tune-h">Tune</h2>
+  <iframe title="The jig" data-srcdoc="__JIG__"></iframe>
+  <form method="dialog" data-part="actions"><ui-button type="submit" value="close">Close</ui-button></form>
+</dialog>
 <!--PAGES-->
 <script type="module">/*ENTRY*/</script>
 </body>

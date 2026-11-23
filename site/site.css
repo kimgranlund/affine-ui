@@ -4,17 +4,32 @@
   /* The shell paints the paper; it takes the ink with it. reset.css colours :root, and a published artifact's frame sets `body { color: #000 }`, which every page would inherit: in dark, ink-less text on the dark paper. */
   shell-app { color: var(--color-ink); }
   /* A link is ink and underlined: the browser's own blue and purple belong to no scheme of the kit, and the sheet keeps its one accent for marks (no colour role is measured for link text). Not inside a specimen: `@layer site` beats `@layer kit`, and a recipe colours its own links (breadcrumb). */
-  shell-app a:any-link:not([data-specimen] *) { color: inherit; }
+  shell-app a:any-link:not([data-specimen] *), dialog.site-everything a:any-link:not([data-specimen] *) { color: inherit; }
   /* A word longer than its line (shell-app-sidebar at 22px text, ACCESSIBILITY in a folded label) breaks rather than widening the page at 380px. Inherited, so it sets no recipe's rule. */
   main#page { overflow-wrap: anywhere; }
   /* A specimen wraps as the component does in an app: the page's rule above does not reach it. */
   main#page [data-specimen] { overflow-wrap: normal; }
   /* A name in running text, a grid cell or the index (`<code>`) is in the kit's mono face, not the browser's generic monospace, which draws a serifed face at a smaller size. */
-  main#page code:not([data-specimen] *) { font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
+  :is(main#page, dialog.site-everything) code:not([data-specimen] *) { font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
   /* The h1 takes focus after a navigation (site.js) so a screen reader starts at the page: it is a target, not a control. Its box is the sheet's width, so a ring would run across the page:
      no ring from a click or a script, and from the keyboard one around the words only. */
   main#page h1[tabindex="-1"] { inline-size: fit-content; max-inline-size: 100%; }
   main#page h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
   /* The shell's header is a row that does not wrap, padded one page margin each side (240px of content at 380px and 22px text): its items wrap inside one bar of the site's own. */
+  /* Zoom (the trigger's panel, site.js) scales the specimens only: the sheet, its tables and the row previews keep their size. */
+  main#page .specimens { zoom: var(--site-zoom, 1); }
+  /* The index leaves room beside its rows for a row's preview (9H, kit/recipes/preview, and one --margin to it), so a preview opens beside its row and not over the rows;
+     where that room would leave the index narrower than a sidebar and a measure (--shell-sidebar-width, the Name column's least width, and --shell-measure for the rest: the table's least width is 43F to 52F at 10 to 22px text, under 60F + 16),
+     the index takes the whole width and a preview folds. The second term is the switch: huge below the threshold, negative above it. */
+  main#page block-index, dialog.site-everything > block-index {
+    max-inline-size: max(calc(100% - 9 * var(--control-height) - var(--margin)), calc((var(--shell-sidebar-width) + var(--shell-measure) + 9 * var(--control-height) + var(--margin) - 100%) * 999));
+  }
+  /* "Tune": the jig fills the dialog, which the dialog recipe keeps one inset from each edge of the viewport. */
+  dialog.site-tune[open] { inline-size: 100%; block-size: 100%; }
+  dialog.site-tune > iframe { flex: 1 1 auto; inline-size: 100%; min-block-size: 0; border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); }
+  /* "Show everything": the index is as wide as the dialog lets it be; a wide table scrolls inside the index recipe's own box. */
+  dialog.site-everything[open] { inline-size: 100%; }
+  /* It scrolls inside itself; its padding, given back by the margin, keeps the focus ring of the search and the rows inside the scroll box, which would cut it. */
+  dialog.site-everything > block-index { display: block; min-block-size: 0; overflow: auto; padding: var(--margin); margin: calc(-1 * var(--margin)); }
   .site-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--row-gap); overflow-wrap: anywhere; }
 }

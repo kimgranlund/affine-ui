@@ -102,13 +102,13 @@ export function suffixIds(markup, suffix) {
 }
 
 const cell = (text, isFigure) => (isFigure ? `<td data-figure>${esc(text)}</td>` : `<td>${esc(text)}</td>`);
-function tableHtml(tb, label, cells) {
+function tableHtml(tb, label, cells, { part: isPart = false } = {}) {
   const figs = FIGURES[tb.id] ?? [];
   const head = tb.columns.map((c) => `<th scope="col"${figs.includes(c) ? ' data-figure' : ''}${(PROSE[tb.id] ?? []).includes(c) ? ' data-prose' : ''}${tb.id === 'index' && c === 'Name' ? ' aria-sort="ascending"' : ''}>${esc(c)}</th>`).join('');
   const body = tb.rows.map((r, i) => `<tr>${r.map((v, j) => (cells?.[i]?.[j] ?? cell(v, figs.includes(tb.columns[j])))).join('')}</tr>`).join('');
-  return `<table class="index" data-table="${tb.id}" aria-labelledby="${label}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  return `<table class="index"${isPart ? ' data-part="table"' : ''} data-table="${tb.id}" aria-labelledby="${label}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
-/** A sheet part: a label (with a span.count when `count` is given) beside a body. A part that holds a table or the grid is `wide`: it runs to the sheet's end, past the measure prose keeps. */
+/** A sheet part: a label (with a span.count when `count` is given) beside a body. A part that holds a table is `wide`: it runs to the sheet's end, past the measure prose keeps. */
 const part = (id, label, body, { count, wide = false } = {}) => `<section data-part="part"${wide ? ' data-wide' : ''} aria-labelledby="site-${id}"><h2 data-part="label" class="ty t-label t-kicker" id="site-${id}">${esc(label)}${count === undefined ? '' : ` <span class="count">${count}</span>`}</h2><div data-part="body">${body}</div></section>`;
 /** A table's part, counted by its rows; the two tables that always hold one row (accessibility, uses) carry no count. */
 const ONE_ROW = ['a11y', 'uses'];
@@ -128,13 +128,27 @@ const atSizes = (markup, prefix) => SIZES.map((size) => ({ markup, size, caption
 const others = (examples) => examples.map((e, i) => ({ markup: e.markup, size: 14, caption: `${e.title}, 14px`, suffix: `e${i + 1}` }));
 const notesPart = (notes) => (notes?.length ? part('notes', 'Notes', `<ul>${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`) : '');
 
+/** A row's preview (block-index, kit/blocks/index): a template of the entry's live specimen at 14px text, then the Preview button for touch. Its scope names data-specimen after data-preview, so specimensIn and the figure rule do not read it as a specimen. */
+export const PREVIEW_SIZE = 14;
+const previewHtml = (markup, suffix) => (markup == null ? '' : `<template data-part="preview"><div class="scope" data-specimen data-preview style="font-size: ${PREVIEW_SIZE}px">${suffixIds(markup, suffix)}</div></template><ui-button data-part="preview-button" tabindex="-1" size="sm">Preview</ui-button>`);
+/** The index of entries inside block-index, with its search: each row's first cell is its link, its summary and its preview. */
+function indexHtml(entries, label, { search = 'Filter' } = {}) {
+  const tb = { id: 'index', columns: COLUMNS.index, rows: entries.map((e) => [`${e.name} ${e.summary}`, e.kind, e.status, ...e.counts.map(String)]) };
+  const cells = entries.map((e, i) => [
+    `<td><a href="#${e.path}"><code>${esc(e.name)}</code></a> <span data-part="summary">${esc(e.summary)}</span>${previewHtml(e.preview, `p${i + 1}`)}</td>`,
+    `<td><span class="tag">${esc(e.kind)}</span></td>`,
+    `<td>${e.status ? `<span class="status" data-status="${esc(e.status)}">${esc(e.status)}</span>` : ''}</td>`,
+  ]);
+  return { table: tb, html: `<block-index><ui-input data-part="search" type="search" aria-label="${esc(search)}" placeholder="Filter by name or summary"></ui-input>${tableHtml(tb, label, cells, { part: true })}<div class="preview" data-part="preview" popover="manual"></div></block-index>` };
+}
+
 const page = (path, title, kind, id, body, tbs, spec) => ({ path, title: `${title} · Affine UI`, kind, id, tables: tbs, specimens: spec, html: `<article class="sheet" aria-labelledby="site-title">${body}</article>` });
 
 export function sitePagesFrom({ catalog, components, recipes, blocks, shells, tokens, version }) {
   const values = tokenValues(tokens);
   const byTag = new Map(catalog.components.map((c) => [c.tag, c]));
   const routes = [];
-  const entries = []; // the Home index: one row per page but Home and the grid
+  const entries = []; // the Home index: one row per page but Home and Components
 
   for (const m of components) {
     const c = byTag.get(m.tag);
@@ -145,7 +159,7 @@ export function sitePagesFrom({ catalog, components, recipes, blocks, shells, to
     const use = `<p>${esc(c.use)}</p>${(c.avoid ?? []).length ? `<ul>${c.avoid.map((a) => `<li>Not when ${esc(a.when)}: use <code>${esc(a.instead)}</code>. ${esc(a.why)}</li>`).join('')}</ul>` : ''}`;
     const body = head(`Component · ${(c.kinds ?? []).join(', ')}`, m.tag, c.summary) + part('use', 'Use', use) + part('specimens', 'Specimens', live.html) + (more ? part('examples', 'Examples', more.html) : '') + tbs.map((tb) => tablePart(tb)).join('');
     routes.push(page(`/components/${m.id}`, m.tag, 'component', m.id, body, tbs, [...live.markup, ...(more?.markup ?? [])]));
-    entries.push({ name: m.tag, path: `/components/${m.id}`, summary: c.summary, kind: 'component', status: c.status ?? '', counts: [c.props.length, c.children.length, (m.properties ?? []).length] });
+    entries.push({ name: m.tag, path: `/components/${m.id}`, summary: c.summary, kind: 'component', status: c.status ?? '', counts: [c.props.length, c.children.length, (m.properties ?? []).length], preview: first.markup });
   }
   for (const r of recipes) {
     const tbs = tables('recipe', r);
@@ -156,7 +170,7 @@ export function sitePagesFrom({ catalog, components, recipes, blocks, shells, to
     const shown = asCode ? part('example', 'Example', codes(`${r.selector}, the example`, all.map((e) => ({ markup: e.markup, title: `${e.title}, markup` })))) : part('specimens', 'Specimens', live.html) + (more ? part('examples', 'Examples', more.html) : '');
     const body = head(`Recipe · ${r.element}`, r.selector, r.summary) + shown + tbs.map((tb) => tablePart(tb)).join('') + notesPart(r.notes);
     routes.push(page(`/recipes/${r.id}`, r.selector, 'recipe', r.id, body, tbs, asCode ? [] : [...live.markup, ...(more?.markup ?? [])]));
-    entries.push({ name: r.selector, path: `/recipes/${r.id}`, summary: r.summary, kind: 'recipe', status: '', counts: [0, r.children.length, r.properties.length] });
+    entries.push({ name: r.selector, path: `/recipes/${r.id}`, summary: r.summary, kind: 'recipe', status: '', counts: [0, r.children.length, r.properties.length], preview: asCode ? null : r.example });
   }
   for (const [kind, list, folder] of [['block', blocks, 'blocks'], ['shell', shells, 'shells']]) {
     for (const b of list) {
@@ -166,7 +180,7 @@ export function sitePagesFrom({ catalog, components, recipes, blocks, shells, to
       const shown = live ? part('specimens', 'Specimens', live.html) : part('example', 'Example', codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }]));
       const body = head(`${kind === 'block' ? 'Block' : 'Shell'}${b.level ? ` · ${b.level}` : ''}`, b.tag, b.summary) + shown + tbs.map((tb) => tablePart(tb)).join('') + notesPart(b.notes);
       routes.push(page(`/${folder}/${b.id}`, b.tag, kind, b.id, body, tbs, live ? live.markup : []));
-      entries.push({ name: b.tag, path: `/${folder}/${b.id}`, summary: b.summary, kind, status: b.status ?? '', counts: [b.props.length, b.regions.length, b.properties.length] });
+      entries.push({ name: b.tag, path: `/${folder}/${b.id}`, summary: b.summary, kind, status: b.status ?? '', counts: [b.props.length, b.regions.length, b.properties.length], preview: live ? b.example : null });
     }
   }
   for (const g of tokens) {
@@ -178,12 +192,7 @@ export function sitePagesFrom({ catalog, components, recipes, blocks, shells, to
 
   // Home: the index of everything, sorted by name, then the story of the control group.
   entries.sort((a, b) => a.name.localeCompare(b.name, 'en'));
-  const index = { id: 'index', columns: COLUMNS.index, rows: entries.map((e) => [`${e.name} ${e.summary}`, e.kind, e.status, ...e.counts.map(String)]) };
-  const indexCells = entries.map((e) => [
-    `<td><a href="#${e.path}"><code>${esc(e.name)}</code></a> <span data-part="summary">${esc(e.summary)}</span></td>`,
-    `<td><span class="tag">${esc(e.kind)}</span></td>`,
-    `<td>${e.status ? `<span class="status" data-status="${esc(e.status)}">${esc(e.status)}</span>` : ''}</td>`,
-  ]);
+  const index = indexHtml(entries, 'site-index');
   const control = tokens.find((g) => g.id === 'control');
   const height = control?.derived.find((d) => d.name === '--control-height');
   const button = byTag.get('ui-button');
@@ -194,12 +203,12 @@ export function sitePagesFrom({ catalog, components, recipes, blocks, shells, to
     const letter = /^(\w+) =/.exec(height.note ?? '')?.[1] ?? 'H';
     story = part('story', 'Story', `<section class="story" aria-label="${esc(control.title)}"><p data-part="lede">${esc(control.summary)}</p>${fig.html}<p data-part="figure">ui-button at ${SIZES.join(', ')}px text: one control height each</p><p data-part="formula">${esc(`${letter} = ${printLine(height.line)}`)}</p>${code(`${height.name}: ${height.formula};`, `${height.name}, the formula`)}</section>`);
   }
-  const homeBody = head(`Affine UI ${version}`, 'Everything', 'Every component, recipe, block, shell and token group, each a page generated from its manifest.') + part('index', TITLES.index, tableHtml(index, 'site-index', indexCells), { count: index.rows.length, wide: true }) + story;
-  routes.unshift(page('/', 'Home', 'home', '', homeBody, [index], storySpecimens));
+  const homeBody = head(`Affine UI ${version}`, 'Everything', 'Every component, recipe, block, shell and token group, each a page generated from its manifest.') + part('index', TITLES.index, index.html, { count: index.table.rows.length, wide: true }) + story;
+  routes.unshift(page('/', 'Home', 'home', '', homeBody, [index.table], storySpecimens));
 
-  // The grid of components.
-  const grid = `<ul class="grid">${components.map((m) => `<li><a href="#/components/${m.id}"><code>${esc(m.tag)}</code></a><p data-part="summary">${esc(byTag.get(m.tag).summary)}</p></li>`).join('')}</ul>`;
-  routes.splice(1, 0, page('/components', 'Components', 'grid', '', head(`Affine UI ${version}`, 'Components', `The ${components.length} components of the kit.`) + part('grid', 'All', grid, { count: components.length, wide: true }), [], []));
+  // The components, as an index of their own inside block-index (it wires a table only), in registry order.
+  const grid = indexHtml(entries.filter((e) => e.kind === 'component').sort((a, b) => components.findIndex((m) => m.tag === a.name) - components.findIndex((m) => m.tag === b.name)), 'site-grid');
+  routes.splice(1, 0, page('/components', 'Components', 'grid', '', head(`Affine UI ${version}`, 'Components', `The ${components.length} components of the kit.`) + part('grid', 'All', grid.html, { count: components.length, wide: true }), [grid.table], []));
   return { routes };
 }
 

@@ -1,6 +1,6 @@
 // The site's check lines (site/CLAUDE.md), called from check.mjs: `siteStatic` in the static sections, `siteBrowser` once per engine inside its own bound.
 // The static lines read site/dist/site.html as built and hold it to the manifests by a second derivation written here, not by site/pages.mjs, so a fault in the generator cannot pass for its own expectation.
-// Held to the manifests: each route and its tables; per page the title, the kicker, the h1, the summary, a component's Use part, a recipe's, block's and shell's Notes, which example each specimen shows at which size, the grid's cells, the Home index's links, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on "is current" alone.
+// Held to the manifests: each route and its tables; per page the title, the kicker, the h1, the summary, a component's Use part, a recipe's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on "is current" alone.
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
 import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, recipeItems } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
@@ -41,37 +41,49 @@ export function expected({ catalog, components, recipes, blocks, shells, tokens,
     const c = catalog.components.find((x) => x.tag === m.tag);
     const page = info(m.tag, `Component · ${(c.kinds ?? []).join(', ')}`, m.tag, c.summary, { use: { text: c.use, avoid: (c.avoid ?? []).map((a) => `Not when ${a.when}: use ${a.instead}. ${a.why}`) }, specimens: [...atSizes(c.examples[0].markup), ...others(c.examples.slice(1))] });
     out[`/components/${m.id}`] = { page, tables: keep({ settings: settings(c.props), parts: parts(c.children), events: events(c.events), states: states(c.states), a11y: a11y(c.a11y), properties: props(m.properties), rules: rules(c.rules) }) };
-    index.push([m.tag, c.summary, 'component', c.status || '', c.props.length, c.children.length, (m.properties || []).length, `/components/${m.id}`]);
+    index.push([m.tag, c.summary, 'component', c.status || '', c.props.length, c.children.length, (m.properties || []).length, `/components/${m.id}`, c.examples[0].markup]);
   }
   for (const r of recipes) {
     const shown = r.element === 'dialog' ? [] : [...atSizes(r.example), ...others(r.examples ?? [])];
     const page = info(r.selector, `Recipe · ${r.element}`, r.selector, r.summary, { notes: r.notes ?? [], specimens: shown });
     out[`/recipes/${r.id}`] = { page, tables: keep({ parts: parts(r.children), exports: (r.exports || []).map((e) => [e.name, e.signature, e.what || '']), a11y: a11y(r.a11y), properties: props(r.properties) }) };
-    index.push([r.selector, r.summary, 'recipe', '', 0, r.children.length, r.properties.length, `/recipes/${r.id}`]);
+    index.push([r.selector, r.summary, 'recipe', '', 0, r.children.length, r.properties.length, `/recipes/${r.id}`, r.element === 'dialog' ? null : r.example]);
   }
   for (const [kind, folder, list] of [['block', 'blocks', blocks], ['shell', 'shells', shells]]) for (const b of list) {
     const page = info(b.tag, `${kind === 'block' ? 'Block' : 'Shell'}${b.level ? ` · ${b.level}` : ''}`, b.tag, b.summary, { notes: b.notes ?? [], specimens: kind === 'shell' ? atSizes(b.example) : [] });
     out[`/${folder}/${b.id}`] = { page, tables: keep({ settings: settings(b.props), regions: b.regions.map((r) => [r.part, r.required ? 'yes' : 'no', r.what]), uses: [[b.uses.components.join(', '), b.uses.recipes.join(', ')]], events: events(b.events), states: states(b.states), a11y: a11y(b.a11y), properties: props(b.properties), rules: rules(b.rules) }) };
-    index.push([b.tag, b.summary, kind, b.status || '', b.props.length, b.regions.length, b.properties.length, `/${folder}/${b.id}`]);
+    index.push([b.tag, b.summary, kind, b.status || '', b.props.length, b.regions.length, b.properties.length, `/${folder}/${b.id}`, kind === 'shell' ? b.example : null]);
   }
   for (const g of tokens) {
     out[`/tokens/${g.id}`] = { page: info(g.title, 'Token group', g.title, g.summary), tables: keep({ constants: g.constants.map((c) => [c.name, c.default, c.note || '']), derived: g.derived.map((d) => [d.name, d.formula, minus(d.line)]), rules: rules(g.rules) }) };
-    index.push([g.title, g.summary, 'token group', '', g.constants.length, 0, g.derived.length, `/tokens/${g.id}`]);
+    index.push([g.title, g.summary, 'token group', '', g.constants.length, 0, g.derived.length, `/tokens/${g.id}`, null]);
   }
   index.sort((a, b) => a[0].localeCompare(b[0], 'en'));
   const height = tokens.find((g) => g.id === 'control')?.derived.find((d) => d.name === '--control-height');
   const button = catalog.components.find((c) => c.tag === 'ui-button');
-  out['/'] = { page: info('Home', `Affine UI ${version}`, 'Everything', 'Every component, recipe, block, shell and token group, each a page generated from its manifest.', { specimens: height && button ? atSizes(button.examples[0].markup) : [], links: index.map((r) => [r[0], r[7]]) }), tables: { index: index.map(([n, s, ...rest]) => [`${n} ${s}`, ...rest.slice(0, 5).map(String)]) } };
-  out['/components'] = { page: info('Components', `Affine UI ${version}`, 'Components', `The ${components.length} components of the kit.`, { grid: components.map((m) => [m.tag, catalog.components.find((x) => x.tag === m.tag).summary]) }), tables: {} };
+  out['/'] = { page: info('Home', `Affine UI ${version}`, 'Everything', 'Every component, recipe, block, shell and token group, each a page generated from its manifest.', { specimens: height && button ? atSizes(button.examples[0].markup) : [], links: index.map((r) => [r[0], r[7]]), previews: index.map((r) => [`#${r[7]}`, r[8]]) }), tables: { index: index.map(([n, s, ...rest]) => [`${n} ${s}`, ...rest.slice(0, 5).map(String)]) } };
+  // The components page: the components alone, in registry order, as an index inside block-index (it wires a table, not a grid).
+  const comps = components.map((m) => index.find((r) => r[7] === `/components/${m.id}`));
+  out['/components'] = { page: info('Components', `Affine UI ${version}`, 'Components', `The ${components.length} components of the kit.`, { links: comps.map((r) => [r[0], r[7]]), previews: comps.map((r) => [`#${r[7]}`, r[8]]) }), tables: { index: comps.map(([n, s, ...rest]) => [`${n} ${s}`, ...rest.slice(0, 5).map(String)]) } };
   return out;
 }
 
 // ---- reading the built file ----
 /** Each route's template, cut by the comment that ends it: `[{ path, title, html }]`. */
 export const routesOf = (html) => [...html.matchAll(/<template data-route="([^"]*)" data-title="([^"]*)">([\s\S]*?)<\/template><!--\/route-->/g)].map((m) => ({ path: m[1], title: m[2], html: m[3] }));
-const elementsIn = (nodes, out = []) => { for (const n of nodes) if (n.type === 'element') { out.push(n); elementsIn(n.children, out); } return out; };
+// A <template> inside a page (a row's preview) is read as the browser reads it: its content is apart, in no table, text or id of the page.
+const elementsIn = (nodes, out = []) => { for (const n of nodes) if (n.type === 'element') { out.push(n); if (n.tag !== 'template') elementsIn(n.children, out); } return out; };
 const attr = (n, name) => n.attrs.find((a) => a.name === name)?.value;
-const textOf = (n) => (n.type === 'text' ? n.text : n.type === 'element' ? n.children.map(textOf).join('') : '');
+/** A row's own text: no template's content, and not its Preview button's, as block-index filters it and as the browser walk reads a cell. */
+const textOf = (n) => (n.type === 'text' ? n.text : n.type === 'element' && n.tag !== 'template' && attr(n, 'data-part') !== 'preview-button' ? n.children.map(textOf).join('') : '');
+/** Each body row of a page's index, as written: its link and the markup of its preview template (null for none), and whether a Preview button follows it. */
+export const PREVIEW = /<template data-part="preview"><div class="scope" data-specimen data-preview style="font-size: ([\d.]+)px">([\s\S]*?)<\/div><\/template>(<ui-button data-part="preview-button" tabindex="-1" size="sm">Preview<\/ui-button>)?/;
+export function previewsIn(html) {
+  // each template is cut out first and stood for by a mark, so a table inside a preview is not read as rows of the index
+  const found = [];
+  const flat = html.replace(new RegExp(PREVIEW.source, 'g'), (all, size, markup, button) => `\u0000${found.push({ size: Number(size), markup, button: !!button }) - 1}\u0000`);
+  return [...flat.matchAll(/<tr><td><a href="([^"]*)">([\s\S]*?)<\/td>/g)].map((m) => { const k = /\u0000(\d+)\u0000/.exec(m[2]); const p = k ? found[Number(k[1])] : null; return { href: m[1], size: p ? p.size : null, markup: p ? p.markup : null, button: !!p?.button }; });
+}
 /** The tables of a route's markup: `{ id: { columns, rows } }`, each cell its text with white space collapsed. */
 export function tablesIn(html) {
   const out = {};
@@ -86,7 +98,7 @@ export const specimensIn = (html) => [...html.matchAll(/<div class="scope" style
 
 const unesc = (s) => s.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 const SUFFIX = /-(?:[sh](?:10|14|22)|e\d+)(?=["\s])/g;
-/** The parts of one page held to the manifest by a derivation of its own: title, head, Use, Notes, specimens, grid and links. */
+/** The parts of one page held to the manifest by a derivation of its own: title, head, Use, Notes, specimens, links and the index rows' previews. */
 function pageProblems(r, w, out, routePaths) {
   const nodes = parse(r.html).nodes;
   const els = elementsIn(nodes);
@@ -119,13 +131,20 @@ function pageProblems(r, w, out, routePaths) {
   const figures = [...r.html.matchAll(/<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ size: Number(m[1]), markup: m[2].replace(SUFFIX, '') }));
   if (figures.length !== w.specimens.length) say(`${figures.length} specimens, expected ${w.specimens.length}`);
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && (g.size !== s.size || g.markup !== s.markup)) say(`specimen ${i + 1} shows ${g.markup.slice(0, 70)} at ${g.size}px, expected ${s.markup.slice(0, 70)} at ${s.size}px`); });
-  if (w.grid) {
-    const cells = els.filter((n) => n.tag === 'li' && elementsIn(n.children).some((c) => c.tag === 'code')).map((li) => [text(elementsIn(li.children).find((c) => c.tag === 'code')), text(elementsIn(li.children).find((c) => attr(c, 'data-part') === 'summary'))]);
-    if (JSON.stringify(cells) !== JSON.stringify(w.grid.map((c) => c.map(squash)))) say(`grid cells ${JSON.stringify(cells).slice(0, 120)}, expected ${JSON.stringify(w.grid).slice(0, 120)}`);
-  }
   if (w.links) {
     const rows = els.filter((n) => n.tag === 'tr').map((tr) => elementsIn(tr.children).find((c) => c.tag === 'a')).filter(Boolean).map((a) => [text(a), attr(a, 'href')]);
     if (JSON.stringify(rows) !== JSON.stringify(w.links.map(([n, p]) => [n, `#${p}`]))) say(`index links ${JSON.stringify(rows).slice(0, 140)}, expected ${JSON.stringify(w.links.map(([n, p]) => [n, `#${p}`])).slice(0, 140)}`);
+  }
+  if (w.previews) {
+    // each row's preview is its entry's first example at 14px with ids suffixed per row, and a Preview button follows it; a row with no example has neither
+    const got = previewsIn(r.html);
+    if (got.length !== w.previews.length) say(`${got.length} index rows with a link first, expected ${w.previews.length}`);
+    w.previews.forEach(([href, markup], i) => {
+      const g = got[i];
+      if (!g) return;
+      const bare = g.markup?.replace(/-p\d+(?=["\s])/g, '') ?? null;
+      if (g.href !== href || bare !== markup || (markup !== null && (g.size !== 14 || !g.button))) say(`index row ${i + 1} (${g.href}): preview ${g.markup === null ? 'none' : `${(bare ?? '').slice(0, 60)} at ${g.size}px${g.button ? '' : ' with no Preview button'}`}, expected ${markup === null ? 'none' : `${markup.slice(0, 60)} at 14px with its button`}`);
+    });
   }
   for (const m of r.html.matchAll(/href="(#\/[^"]*)"/g)) if (!routePaths.includes(m[1].slice(1))) say(`a link to ${m[1]}, which no page answers`);
 }
@@ -194,7 +213,7 @@ export async function siteStatic({ check }) {
   const assets = assetProblems(built, items);
   check(!p.routes.length, `site: every registry entry has a page (${routesOf(built).length} pages)`, `${p.routes.join('; ')}: the generator is site/pages.mjs; a registry entry it skips has no page. Run \`npm run build\``);
   check(!p.tables.length, "site: each page's tables equal their manifests", `${p.tables.slice(0, 6).join('; ')}${p.tables.length > 6 ? `; and ${p.tables.length - 6} more` : ''}. The rows come from the manifests (kit/catalog.json for components); look at tables() in site/pages.mjs, then run \`npm run build\``);
-  check(!p.parts.length, "site: each page's title, kicker, h1, summary, Use, Notes, specimens, grid and links equal their manifests, and every # link names a page", `${p.parts.slice(0, 6).join('; ')}${p.parts.length > 6 ? `; and ${p.parts.length - 6} more` : ''}. Look at the page's own function in site/pages.mjs (sitePagesFrom), then run \`npm run build\``);
+  check(!p.parts.length, "site: each page's title, kicker, h1, summary, Use, Notes, specimens, index links and row previews equal their manifests, and every # link names a page", `${p.parts.slice(0, 6).join('; ')}${p.parts.length > 6 ? `; and ${p.parts.length - 6} more` : ''}. Look at the page's own function in site/pages.mjs (sitePagesFrom), then run \`npm run build\``);
   check(!assets.length, `site: every registered stylesheet and define file is in the file (${items.length} items)`, `${assets.slice(0, 6).join('; ')}. siteAssets in scripts/lib.mjs builds them from the registries; run \`npm run build\``);
   check(!p.specimens.length, 'site: every specimen passes validate and no id repeats on a page', `${p.specimens.slice(0, 6).join('; ')}: a specimen is a manifest example with its ids suffixed (suffixIds in site/pages.mjs); fix the example in its manifest, or the suffix`);
 
@@ -220,6 +239,8 @@ export async function siteStatic({ check }) {
     ['an index link to #/nowhere', built.replace('href="#/components/button"', 'href="#/nowhere/button"'), data, 'parts', 'a link to #/nowhere/button'],
     ['the kicker without its kinds', swapIn('/components/button', (h) => h.replace(/(<header data-part="head"><p[^>]*>)[^<]*/, '$1Component')), data, 'parts', '/components/button: kicker'],
     ['a recipe without its notes', notesRecipe ? swapIn(`/recipes/${notesRecipe}`, (h) => h.replace(cut('notes'), '')) : built, data, 'parts', `/recipes/${notesRecipe}: no Notes part`],
+    ['a row preview showing another example', swapIn('/', (h) => h.replace(/(<template data-part="preview"><div class="scope" data-specimen data-preview style="font-size: 14px">)[\s\S]*?(<\/div><\/template>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/: index row 1'],
+    ['a row preview without its Preview button', swapIn('/components', (h) => h.replace(/(<\/div><\/template>)<ui-button data-part="preview-button" tabindex="-1" size="sm">Preview<\/ui-button>/, '$1')), data, 'parts', 'with no Preview button'],
     ['every title X', built.replace(/data-title="[^"]*"/g, 'data-title="X"').replace(/(<h1[^>]*>)[^<]*/g, '$1X'), data, 'parts', '/components/button: title "X"'],
   ];
   const brokenAsset = (edit) => assetProblems(edit(built), items);
@@ -236,7 +257,7 @@ export async function siteStatic({ check }) {
     const got = siteProblems(html, d)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, the Use part dropped, another example in a specimen, an index link to #/nowhere, the kicker without its kinds, a recipe without its notes, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, the Use part dropped, another example in a specimen, an index link to #/nowhere, the kicker without its kinds, a recipe without its notes, a row preview showing another example, a row preview without its button, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -270,7 +291,8 @@ const walk = (opts) => async ({ paths, probe, size }) => {
     await frame();
     const tpl = [...document.querySelectorAll('template[data-route]')].find((t) => t.dataset.route === path);
     const r = { path, ok: !!tpl, rendered: !!main.querySelector('article.sheet h1'), title: document.title === tpl?.dataset.title, focused: document.activeElement === main.querySelector('h1'), undefinedTags: [...new Set([...main.querySelectorAll('*')].map((e) => e.localName).filter((t) => /^(ui|block|shell)-/.test(t) && !customElements.get(t)))] };
-    r.tables = Object.fromEntries([...main.querySelectorAll('table[data-table]')].map((t) => [t.dataset.table, { columns: [...t.querySelectorAll('thead th')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), rows: [...t.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((c) => c.textContent.replace(/\s+/g, ' ').trim())) }]));
+    r.blankIcons = [...document.querySelectorAll('ui-icon')].filter((i) => i.getAttribute('name') && !i.querySelector(':scope > svg[data-part="glyph"]')).map((i) => i.getAttribute('name'));
+    r.tables = Object.fromEntries([...main.querySelectorAll('table[data-table]')].map((t) => [t.dataset.table, { columns: [...t.querySelectorAll('thead th')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()), rows: [...t.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((c) => { const x = /** @type {Element} */ (c.cloneNode(true)); x.querySelectorAll('[data-part="preview-button"]').forEach((b) => b.remove()); return x.textContent.replace(/\s+/g, ' ').trim(); })) }]));
     const html = document.documentElement;
     r.width = html.scrollWidth; r.client = html.clientWidth;
     // what sticks out: elements past the edge with no ancestor that clips them (text that overflows its box shows as its box, so look inside the first one named)
@@ -304,7 +326,8 @@ export async function siteBrowser({ context, base, name, check }) {
   const { routes } = await sitePages();
   const paths = routes.map((r) => r.path);
   // a page may ask for its own document and the answered icon and font hosts, nothing else: a link into site/ is a request the single file must not make
-  const allowedFor = (own) => (u) => u.split('#')[0] === own || /^https:\/\/cdn\.jsdelivr\.net\//.test(u) || /^https?:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u) || u.startsWith('data:');
+  // since the trigger (L11) not even an icon: the site registers each one it draws (site/site.js) and turns the CDN source off; fonts.css's Google Fonts are the one host left
+  const allowedFor = (own) => (u) => u.split('#')[0] === own || /^https?:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u) || u.startsWith('data:') || u === 'about:srcdoc';
   const open = async (url) => {
     const page = await context.newPage();
     const errors = [], requests = [];
@@ -320,8 +343,8 @@ export async function siteBrowser({ context, base, name, check }) {
   // 1. every page loads clean
   const site = await open(`${base}/site/dist/site.html`);
   const walked = await site.page.evaluate(walk(), { paths, probe: true });
-  const loadBad = [...walked.flatMap((r) => [!r.ok && `${r.path}: no template`, !r.rendered && `${r.path}: nothing rendered in main#page`, !r.title && `${r.path}: the title is not the template's`, !r.focused && r.path !== '/' && `${r.path}: the h1 is not focused after the navigation`, r.undefinedTags.length && `${r.path}: not defined: ${r.undefinedTags.join(', ')}`].filter(Boolean)), ...site.errors.map((e) => `error: ${e}`), ...site.requests.map((u) => `requested ${u}`)];
-  check(!loadBad.length, `${name}: site loads every page clean, every tag defined (${walked.length} pages; no request but icons and fonts, both answered)`, `${loadBad.slice(0, 8).join(' | ')}. The router is site/site.js; a tag's define file comes into the bundle from its registry (siteAssets in scripts/lib.mjs)`);
+  const loadBad = [...walked.flatMap((r) => [!r.ok && `${r.path}: no template`, !r.rendered && `${r.path}: nothing rendered in main#page`, !r.title && `${r.path}: the title is not the template's`, !r.focused && r.path !== '/' && `${r.path}: the h1 is not focused after the navigation`, r.undefinedTags.length && `${r.path}: not defined: ${r.undefinedTags.join(', ')}`, r.blankIcons?.length && `${r.path}: ui-icon drawn blank: ${[...new Set(r.blankIcons)].join(', ')} (add its path data to registerIcons in site/site.js)`].filter(Boolean)), ...site.errors.map((e) => `error: ${e}`), ...site.requests.map((u) => `requested ${u}`)];
+  check(!loadBad.length, `${name}: site loads every page clean, every tag defined (${walked.length} pages; no request but fonts.css's Google Fonts, answered; no icon from the CDN, and every ui-icon drawn)`, `${loadBad.slice(0, 8).join(' | ')}. The router is site/site.js; a tag's define file comes into the bundle from its registry (siteAssets in scripts/lib.mjs)`);
 
   // 1b. a first load at a hash that is not a route shows Home (a click on a specimen's own #p2 link changes nothing, but a reload there must not be blank)
   const homeTitle = routes.find((r) => r.path === '/')?.title;
@@ -367,14 +390,226 @@ export async function siteBrowser({ context, base, name, check }) {
   const counted = await h.page.evaluate(async (path) => {
     const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     location.hash = '#/components'; await frame();
-    const li = document.querySelectorAll('#page ul.grid > li').length;
+    const li = document.querySelectorAll('#page block-index > table[data-table="index"] > tbody > tr').length;
     location.hash = `#${path}`; await frame();
     const rows = (id) => document.querySelectorAll(`#page table[data-table="${id}"] tbody tr`).length;
     return { components: li, settings: rows('settings'), properties: rows('properties'), words: document.querySelector('#page [data-part="head"] [data-part="summary"]')?.textContent.trim().split(/\s+/).length ?? 0 };
   }, heavy.heavy);
-  if (JSON.stringify(counted) !== JSON.stringify({ components: heavy.counts.components, settings: heavy.counts.settings, properties: heavy.counts.properties, words: heavy.counts.words })) heavyBad.push(`the heavy page holds ${JSON.stringify(counted)}, expected ${heavy.counts.components} grid cells, ${heavy.counts.settings} settings rows, ${heavy.counts.properties} property rows and a ${heavy.counts.words}-word summary`);
+  if (JSON.stringify(counted) !== JSON.stringify({ components: heavy.counts.components, settings: heavy.counts.settings, properties: heavy.counts.properties, words: heavy.counts.words })) heavyBad.push(`the heavy page holds ${JSON.stringify(counted)}, expected ${heavy.counts.components} component rows, ${heavy.counts.settings} settings rows, ${heavy.counts.properties} property rows and a ${heavy.counts.words}-word summary`);
   heavyBad.push(...h.errors.map((e) => `error: ${e}`));
   check(!heavyBad.length, `${name}: the heavy fixture site does not scroll sideways at 380px at 22px text (${heavy.counts.components} components, ${heavy.counts.settings} settings rows, a ${heavy.counts.words}-word summary, ${heavy.counts.properties} properties, a very long default)`, `${heavyBad.slice(0, 6).join(' | ')}. heavySite() in scripts/site-check.mjs builds it`);
   await h.page.close();
   await context.unroute(`${base}/site/heavy.html`);
+
+  await siteWiring({ open, base, name, check });
+}
+
+/** The host a published frame wraps the site in (docs/loops/site-wiring): its style is unlayered and comes after the site's. */
+export const HOST_STYLE = ':root{color-scheme:light} body{margin:0;background:#fff;color:#000}';
+
+/** The trigger, its panel, the two dialogs and the row previews, driven with trusted keys and clicks (docs/loops/pages/plan.md, L11). Each line starts from empty storage. */
+async function siteWiring({ open, base, name, check }) {
+  const url = `${base}/site/dist/site.html`;
+  const fresh = async (hash = '', { host = false } = {}) => {
+    const o = await open(`${url}${hash}`);
+    await o.page.evaluate(() => { try { localStorage.clear(); } catch {} });
+    await o.page.reload();
+    await o.page.waitForFunction(() => customElements.get('block-trigger') && document.querySelector('block-trigger')?.matches(':popover-open'), null, { timeout: 15000 }).catch(() => {});
+    if (host) await o.page.addStyleTag({ content: HOST_STYLE });
+    return o;
+  };
+  const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const openPanel = async (page) => {
+    await page.focus('block-trigger-handle');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    return page.evaluate(() => document.querySelector('block-trigger > [data-part="panel"]')?.matches(':popover-open'));
+  };
+  // a throw inside one line (a click that times out) is a FAIL of that line, and the next runs
+  const line = async (label, fn) => { try { await fn(); } catch (e) { check(false, `${name}: site: ${label} ran to its end`, `${String(e.message).split('\n').slice(0, 3).join(' / ')}. In siteWiring, scripts/site-check.mjs`); } };
+  const done = async (o, bad) => { bad.push(...o.errors.map((e) => `error: ${e}`), ...o.requests.map((u) => `requested ${u}`)); await o.page.close(); };
+
+  // a. Space and an arrow move the trigger one place, stored: a reload shows it there
+  await line('the keyboard move', async () => {
+    const o = await fresh(); const bad = [];
+    const before = await o.page.evaluate(() => document.querySelector('block-trigger').place);
+    await o.page.focus('block-trigger-handle');
+    await o.page.keyboard.down('Space'); await o.page.keyboard.press('ArrowLeft'); await o.page.keyboard.up('Space');
+    await settle(o.page);
+    const moved = await o.page.evaluate(() => document.querySelector('block-trigger').place);
+    await o.page.reload(); await o.page.waitForFunction(() => customElements.get('block-trigger'), null, { timeout: 15000 }).catch(() => {}); await settle(o.page);
+    const after = await o.page.evaluate(() => document.querySelector('block-trigger').place);
+    if (before !== 'bottom-right' || moved !== 'bottom' || after !== 'bottom') bad.push(`place ${before}, then ${moved} after Space+ArrowLeft, then ${after} after a reload; expected bottom-right, bottom, bottom`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: Space and ArrowLeft move the trigger from bottom-right to bottom, and a reload keeps it there`, `${bad.join(' | ')}. The trigger is block-trigger in site/index.html, with its default storage-key`);
+  });
+
+  // b. the panel opens toward the middle from the top-left and from the bottom-right, with no shadow on the trigger, its handle or the panel
+  await line('the panel placement', async () => {
+    const o = await fresh(); const bad = [];
+    for (const place of ['top-left', 'bottom-right']) {
+      await o.page.evaluate((p) => { document.querySelector('block-trigger').place = p; }, place);
+      await settle(o.page);
+      if (!(await openPanel(o.page))) { bad.push(`${place}: Enter on the handle opened no panel`); continue; }
+      const g = await o.page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(); const sh = (s) => getComputedStyle(document.querySelector(s)).boxShadow; return { h: box('block-trigger-handle').toJSON(), p: box('block-trigger > [data-part="panel"]').toJSON(), w: innerWidth, hh: innerHeight, shadows: [sh('block-trigger'), sh('block-trigger-handle'), sh('block-trigger > [data-part="panel"]')] }; });
+      const ok = place === 'top-left' ? g.p.top >= g.h.bottom - 0.5 && g.p.left >= g.h.left - 0.5 : g.p.bottom <= g.h.top + 0.5 && g.p.right <= g.h.right + 0.5;
+      if (!ok) bad.push(`${place}: the panel at ${Math.round(g.p.left)},${Math.round(g.p.top)} to ${Math.round(g.p.right)},${Math.round(g.p.bottom)}, the handle at ${Math.round(g.h.left)},${Math.round(g.h.top)} to ${Math.round(g.h.right)},${Math.round(g.h.bottom)}: not toward the middle`);
+      if (g.p.left < -0.5 || g.p.top < -0.5 || g.p.right > g.w + 0.5 || g.p.bottom > g.hh + 0.5) bad.push(`${place}: the panel leaves the viewport`);
+      if (g.shadows.some((x) => x !== 'none')) bad.push(`${place}: a box-shadow on the trigger, handle or panel: ${g.shadows.join(' / ')}`);
+      await o.page.keyboard.press('Escape'); await settle(o.page);
+    }
+    await done(o, bad);
+    check(!bad.length, `${name}: site: the trigger's panel opens toward the middle from the top-left (below, to the right) and the bottom-right (above, to the left), inside the viewport, and the trigger, handle and panel have no box-shadow`, `${bad.join(' | ')}. The panel is block-trigger's; its markup is in site/index.html`);
+  });
+
+  // c. Theme: the panel's select writes data-theme and changes the paper, under the published frame's host style too, and a reload keeps it; Text size and Zoom write the root font size and the specimens' zoom, kept by a reload
+  await line('the settings', async () => {
+    const bad = [];
+    for (const host of [false, true]) {
+      const o = await fresh('#/components/button', { host });
+      const paper = () => o.page.evaluate(() => getComputedStyle(document.querySelector('shell-app')).backgroundColor);
+      const before = await paper();
+      await openPanel(o.page);
+      await o.page.click('ui-select[data-site="theme"]', { timeout: 5000 }); await settle(o.page);
+      await o.page.click('ui-select[data-site="theme"] ui-option[value="dark"]', { timeout: 5000 }); await settle(o.page);
+      const dark = await paper(), attr = await o.page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+      if (attr !== 'dark' || dark === before) bad.push(`${host ? 'under the host style' : 'alone'}: data-theme ${attr}, the paper ${before} then ${dark}; expected dark and another colour`);
+      if (!host) {
+        for (const [sel, key] of [['size', 'End'], ['zoom', 'End']]) { await o.page.focus(`ui-slider[data-site="${sel}"]`); await o.page.keyboard.press(key); }
+        await settle(o.page);
+        const read = () => o.page.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), size: getComputedStyle(document.documentElement).fontSize, zoom: getComputedStyle(document.querySelector('#page .specimens')).zoom, sheet: getComputedStyle(document.querySelector('#page article.sheet')).zoom }));
+        const now = await read();
+        await o.page.reload(); await o.page.waitForFunction(() => customElements.get('block-trigger'), null, { timeout: 15000 }).catch(() => {}); await settle(o.page);
+        const kept = await read();
+        for (const [when, v] of [['set', now], ['after a reload', kept]]) if (v.theme !== 'dark' || v.size !== '22px' || v.zoom !== '2' || v.sheet !== '1') bad.push(`${when}: theme ${v.theme}, root font size ${v.size}, specimens zoom ${v.zoom}, sheet zoom ${v.sheet}; expected dark, 22px, 2 and 1`);
+      }
+      await done(o, bad);
+    }
+    check(!bad.length, `${name}: site: the panel's Theme select writes data-theme and changes the paper (alone and under the published frame's host style); Text size at its end is a 22px root, Zoom at its end zooms the specimens to 2 and the sheet not; a reload keeps all three`, `${bad.join(' | ')}. The settings are wired in site/site.js; zoom is site.css's --site-zoom on .specimens`);
+  });
+
+  // d. at 380px and 22px text set from the panel, Home, the components page and the open modal index do not scroll sideways
+  await line('the narrow page', async () => {
+    const o = await fresh(); const bad = [];
+    await o.page.setViewportSize({ width: 380, height: 800 });
+    await openPanel(o.page);
+    await o.page.focus('ui-slider[data-site="size"]'); await o.page.keyboard.press('End'); await settle(o.page);
+    const wide = (where) => o.page.evaluate((w) => { const d = document.documentElement; return d.scrollWidth > d.clientWidth ? `${w}: ${d.scrollWidth}px wide in ${d.clientWidth}` : ''; }, where);
+    for (const hash of ['#/', '#/components']) { await o.page.evaluate((h) => { location.hash = h; }, hash); await settle(o.page); const w = await wide(hash); if (w) bad.push(w); }
+    await openPanel(o.page);
+    await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page);
+    const dlg = await o.page.evaluate(() => { const d = document.querySelector('dialog.site-everything'); const r = d.getBoundingClientRect(); return { open: d.open, left: r.left, right: r.right, w: innerWidth, size: getComputedStyle(document.documentElement).fontSize }; });
+    if (!dlg.open) bad.push('the modal index did not open');
+    else if (dlg.left < -0.5 || dlg.right > dlg.w + 0.5) bad.push(`the modal index runs from ${dlg.left} to ${dlg.right} in ${dlg.w}`);
+    const w = await wide('the modal index open'); if (w) bad.push(w);
+    if (dlg.size !== '22px') bad.push(`the root font size is ${dlg.size}, not 22px`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: at 380px with 22px text set from the panel, Home, the components page and the open modal index do not scroll sideways`, `${bad.join(' | ')}. A wide table scrolls inside its sheet part or inside the dialog's block-index (site/site.css)`);
+  });
+
+  // e. the modal index: "sel" filters; Down reaches the rows, which arrows move over, and Enter on ui-select's row goes to its page and closes the dialog; Escape closes a row's preview, then the dialog, and focus is on the handle; no shadow on the dialog or the preview
+  await line('the modal index', async () => {
+    const o = await fresh(); const bad = [];
+    const showAll = async () => { await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page); };
+    await showAll();
+    const total = await o.page.evaluate(() => document.querySelector('dialog.site-everything block-index')?.count);
+    await o.page.keyboard.type('sel'); await settle(o.page);
+    const shown = await o.page.evaluate(() => ({ count: document.querySelector('dialog.site-everything block-index').count, hrefs: [...document.querySelectorAll('dialog.site-everything tbody > tr')].filter((tr) => !tr.hidden).map((tr) => tr.querySelector('a').getAttribute('href')) }));
+    if (!(shown.count < total) || !shown.hrefs.includes('#/components/select')) bad.push(`"sel" shows ${shown.count} of ${total} rows (${shown.hrefs.join(', ')}); expected fewer, ui-select's among them`);
+    await o.page.keyboard.press('ArrowDown');
+    const first = await o.page.evaluate(() => document.activeElement?.getAttribute('href'));
+    if (first !== shown.hrefs[0]) bad.push(`Down from the search focused ${first}, expected the first row shown, ${shown.hrefs[0]}`);
+    // the filter reads each row's summary too, so the first row "sel" shows need not be ui-select's: Down walks to it
+    const toSelect = async () => { for (let i = 0; i <= shown.hrefs.length && (await o.page.evaluate(() => document.activeElement?.getAttribute('href'))) !== '#/components/select'; i++) await o.page.keyboard.press('ArrowDown'); await settle(o.page); };
+    await toSelect();
+    const shadows = await o.page.evaluate(() => [getComputedStyle(document.querySelector('dialog.site-everything')).boxShadow, getComputedStyle(document.querySelector('dialog.site-everything .preview')).boxShadow, document.querySelector('dialog.site-everything .preview').matches(':popover-open'), document.activeElement?.getAttribute('href')]);
+    if (shadows[3] !== '#/components/select') bad.push(`Down never reached ui-select's row (focus on ${shadows[3]})`);
+    if (!shadows[2]) bad.push("ui-select's row, focused by a key, opened no preview in the modal");
+    if (shadows[0] !== 'none' || shadows[1] !== 'none') bad.push(`a box-shadow on the modal or its preview: ${shadows[0]} / ${shadows[1]}`);
+    await o.page.keyboard.press('Enter'); await settle(o.page); await settle(o.page);
+    const went = await o.page.evaluate(() => ({ hash: location.hash, open: document.querySelector('dialog.site-everything').open, h1: document.activeElement === document.querySelector('#page h1') }));
+    if (went.hash !== '#/components/select' || went.open || !went.h1) bad.push(`Enter on ui-select's row: hash ${went.hash}, dialog ${went.open ? 'open' : 'closed'}, focus ${went.h1 ? 'on' : 'not on'} the page's h1; expected #/components/select, closed, on`);
+    await showAll();
+    await toSelect();
+    const esc = [];
+    for (let i = 0; i < 2; i++) { await o.page.keyboard.press('Escape'); await settle(o.page); esc.push(await o.page.evaluate(() => ({ preview: document.querySelector('dialog.site-everything .preview').matches(':popover-open'), open: document.querySelector('dialog.site-everything').open, handle: document.activeElement === document.querySelector('block-trigger-handle') }))); }
+    if (esc[0].preview || !esc[0].open) bad.push(`the first Escape: preview ${esc[0].preview ? 'open' : 'closed'}, dialog ${esc[0].open ? 'open' : 'closed'}; expected the preview closed and the dialog open`);
+    if (esc[1].open || !esc[1].handle) bad.push(`the second Escape: dialog ${esc[1].open ? 'open' : 'closed'}, focus ${esc[1].handle ? 'on' : 'not on'} the handle; expected closed, on`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: in the modal index "sel" filters, Down goes to the first row shown, arrows reach ui-select's row, whose preview opens, and Enter goes to #/components/select with the dialog closed and the h1 focused; Escape closes the preview, then the dialog, with focus on the handle; no box-shadow on the modal or the preview`, `${bad.join(' | ')}. The dialog and its wiring are in site/index.html and site/site.js; the rows are block-index's`);
+  });
+
+  // f. a Home row's preview opens from its link and a control inside it can be operated
+  await line('the row preview', async () => {
+    const o = await fresh(); const bad = [];
+    await o.page.evaluate(() => document.querySelector('#page block-index a[href="#/components/switch"]').focus());
+    await settle(o.page);
+    const opened = await o.page.evaluate(() => { const p = document.querySelector('#page block-index > .preview'); return { open: p?.matches(':popover-open'), has: !!p?.querySelector('ui-switch'), checked: p?.querySelector('ui-switch')?.checked }; });
+    if (!opened.open || !opened.has) bad.push(`focus on ui-switch's row: preview ${opened.open ? 'open' : 'closed'}, ${opened.has ? 'holding' : 'not holding'} a ui-switch`);
+    await o.page.keyboard.press('Tab'); await o.page.keyboard.press('Space'); await settle(o.page);
+    const after = await o.page.evaluate(() => { const sw = document.querySelector('#page block-index > .preview ui-switch'); return { focus: document.activeElement === sw, checked: sw?.checked }; });
+    if (!after.focus || after.checked === opened.checked) bad.push(`Tab then Space in the preview: focus ${after.focus ? 'on' : 'not on'} its ui-switch, checked ${opened.checked} then ${after.checked}`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: a Home row's preview opens when its link is focused, Tab enters it and Space toggles the ui-switch inside`, `${bad.join(' | ')}. The row's template is written by previewHtml in site/pages.mjs; the preview is block-index's`);
+  });
+
+  // g. Tune: the jig opens in the dialog's iframe, from its srcdoc, with an empty change set
+  await line('the room beside the rows', async () => {
+    // h. at 1200px the index leaves a preview's width (9H) and a margin beside its rows, on Home and in the modal, at 14 and 22px text; at 380px it fills its part. With "system" under the host style, a dark system gives the dark paper.
+    const o = await fresh('', { host: true }); const bad = [];
+    await o.page.setViewportSize({ width: 1200, height: 800 });
+    const room = (scope) => o.page.evaluate((sc) => {
+      const probe = document.createElement('div'); probe.style.inlineSize = 'calc(9 * var(--control-height) + var(--margin))'; document.body.append(probe);
+      const need = probe.getBoundingClientRect().width; probe.remove();
+      const row = document.querySelector(`${sc} block-index > table > tbody > tr:not([hidden])`)?.getBoundingClientRect();
+      const part = document.querySelector(`${sc} block-index`)?.parentElement?.getBoundingClientRect();
+      return { need, room: row ? innerWidth - row.right : -1, rowW: row?.width ?? 0, partW: part?.width ?? 0 };
+    }, scope);
+    const starts = [];
+    for (const [size, width] of [[14, 1400], [22, 2400]]) {
+      await o.page.setViewportSize({ width, height: 800 });
+      await o.page.evaluate((f) => { document.documentElement.style.fontSize = `${f}px`; }, size); await settle(o.page);
+      // where the room starts: the index's part one measure, 9H and a margin wide; the page is as much wider as the part's surroundings
+      starts.push(await o.page.evaluate(([f, w]) => { const probe = document.createElement('div'); probe.style.inlineSize = 'calc(var(--shell-sidebar-width) + var(--shell-measure) + 9 * var(--control-height) + var(--margin))'; document.body.append(probe); const t = probe.getBoundingClientRect().width; probe.remove(); const part = document.querySelector('#page block-index').parentElement.getBoundingClientRect().width; return `${f}px text: a part of ${+t.toFixed(2)}px, a page of ${Math.round(t + w - part)}px`; }, [size, width]));
+      const home = await room('#page');
+      if (home.room < home.need - 0.5) bad.push(`Home at ${width}px and ${size}px text: ${Math.round(home.room)}px beside the rows, a preview needs ${Math.round(home.need)}`);
+      await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page);
+      const modal = await room('dialog.site-everything');
+      if (modal.room < modal.need - 0.5) bad.push(`the modal at ${width}px and ${size}px text: ${Math.round(modal.room)}px beside the rows, a preview needs ${Math.round(modal.need)}`);
+      await o.page.keyboard.press('Escape'); await settle(o.page);
+      await o.page.evaluate(() => { const d = document.querySelector('dialog.site-everything'); if (d.open) d.close(); }); await settle(o.page);
+    }
+    await o.page.setViewportSize({ width: 380, height: 800 }); await settle(o.page);
+    const narrow = await room('#page');
+    if (Math.abs(narrow.rowW - narrow.partW) > 1 && narrow.rowW < narrow.partW) bad.push(`at 380px the rows are ${Math.round(narrow.rowW)}px in a ${Math.round(narrow.partW)}px part: the index should fill it`);
+    await o.page.emulateMedia({ colorScheme: 'dark' }); await settle(o.page);
+    const sys = await o.page.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), paper: getComputedStyle(document.querySelector('shell-app')).backgroundColor }));
+    await o.page.emulateMedia({ colorScheme: 'light' }); await settle(o.page);
+    const light = await o.page.evaluate(() => getComputedStyle(document.querySelector('shell-app')).backgroundColor);
+    if (sys.theme !== 'dark' || sys.paper === light) bad.push(`"system" with a dark system under the host style: data-theme ${sys.theme}, paper ${sys.paper} (light ${light}); expected dark and another colour`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: Home's and the modal's index leave 9H and a margin beside their rows at 1400px with 14px text and 2400px with 22px (the room starts at ${starts.join('; ')}), at 380px Home's fills its part, and "system" follows a dark system under the published frame's host style`, `${bad.join(' | ')}. The room is site.css's max-inline-size on block-index; the scheme is theme() in site/site.js`);
+  });
+
+  await line('Tune', async () => {
+    const o = await fresh(); const bad = [];
+    const before = await o.page.evaluate(() => document.querySelector('dialog.site-tune iframe').hasAttribute('srcdoc'));
+    if (before) bad.push('the iframe holds the jig before Tune is pressed');
+    await openPanel(o.page);
+    await o.page.click('[data-site="tune"]', { timeout: 5000 });
+    const frame = o.page.frame({ url: 'about:srcdoc' }) ?? o.page.frames().find((f) => f !== o.page.mainFrame());
+    let set = null;
+    try { await frame.waitForFunction(() => window.jig, null, { timeout: 15000 }); set = await frame.evaluate(() => window.jig.changeSet()); } catch (e) { bad.push(`the jig did not start in the iframe: ${e.message.split('\n')[0]}`); }
+    if (set && set.changes.length) bad.push(`its change set holds ${set.changes.length} changes`);
+    const open = await o.page.evaluate(() => document.querySelector('dialog.site-tune').open);
+    if (!open) bad.push('the Tune dialog is not open');
+    // focus is in the frame: Escape there must still close Tune, and focus goes back to the handle
+    const inFrame = await o.page.evaluate(() => document.activeElement?.localName);
+    if (frame) await frame.evaluate(() => document.querySelector('ui-slider, ui-number, button, [tabindex]')?.focus());
+    await o.page.keyboard.press('Escape'); await settle(o.page);
+    const after = await o.page.evaluate(() => ({ open: document.querySelector('dialog.site-tune').open, handle: document.activeElement === document.querySelector('block-trigger-handle') }));
+    if (after.open || !after.handle) bad.push(`Escape with focus in the jig (${inFrame}): Tune ${after.open ? 'stays open' : 'closed'}, focus ${after.handle ? 'on' : 'not on'} the handle`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: Tune opens the built jig in an iframe given its srcdoc on the first press, its change set is empty, and Escape with focus in the jig closes Tune with focus on the handle`, `${bad.join(' | ')}. The jig is inlined by siteJig in scripts/lib.mjs and given to the iframe by site/site.js`);
+  });
 }
