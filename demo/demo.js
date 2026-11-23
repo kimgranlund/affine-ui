@@ -1,4 +1,5 @@
 // The demo's own code: two components grown from the foundation, and the page wiring.
+import './icons.js';
 import { UIElement, define } from '../kit/core/element.js';
 import { UIFormElement } from '../kit/core/form.js';
 import { html, repeat } from '../kit/core/html.js';
