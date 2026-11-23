@@ -32,14 +32,13 @@
   block-nav-menu li { position: relative; min-width: 0; }
   block-nav-menu :is(li, a[href], ul, ol)[hidden] { display: none !important; }
   block-nav-menu a[href] { box-sizing: border-box; display: flex; align-items: center; min-height: var(--_block-nav-menu-link-height); line-height: var(--_block-nav-menu-link-line-height); padding-inline: var(--_block-nav-menu-link-padding-inline);
-    border-radius: var(--_block-nav-menu-link-radius); color: var(--_block-nav-menu-link-fg); text-decoration: none; white-space: nowrap; }
+    border-radius: var(--_block-nav-menu-link-radius); color: var(--_block-nav-menu-link-fg); text-decoration: none; overflow-wrap: anywhere; }
   block-nav-menu a[href]:hover, block-nav-menu ui-disclosure > [data-part="summary"]:hover { background: var(--_block-nav-menu-hover-bg); }
   block-nav-menu a[href]:focus-visible { outline: var(--_block-nav-menu-focus-ring); outline-offset: var(--_block-nav-menu-focus-offset); }
   block-nav-menu a[href][aria-current="page"] { background: var(--_block-nav-menu-current-bg); font-weight: var(--_block-nav-menu-current-font-weight); }
   block-nav-menu ui-disclosure > [data-part="summary"]:focus-visible { outline-offset: var(--_block-nav-menu-focus-offset); }
   block-nav-menu ui-disclosure:has([aria-current="page"]) > [data-part="summary"] { font-weight: var(--_block-nav-menu-current-font-weight); }
-  block-nav-menu ui-disclosure > [data-part="panel"] { box-sizing: border-box; position: absolute; z-index: 1; inset-block-start: 100%; inset-inline-start: 0; margin: 0; margin-block-start: var(--_block-nav-menu-panel-offset);
+  block-nav-menu ui-disclosure > [data-part="panel"] { box-sizing: border-box; position: absolute; z-index: 1; width: max-content; inset-block-start: 100%; inset-inline-start: 0; margin: 0; margin-block-start: var(--_block-nav-menu-panel-offset);
     padding: var(--_block-nav-menu-panel-padding); border: var(--_block-nav-menu-panel-border-width) solid var(--_block-nav-menu-panel-border-color); border-radius: var(--_block-nav-menu-panel-radius);
     background: var(--_block-nav-menu-panel-bg); color: var(--_block-nav-menu-panel-fg); box-shadow: none; }
-  block-nav-menu ui-disclosure > [data-part="panel"][hidden] { display: none !important; }
 }
