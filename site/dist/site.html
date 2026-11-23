@@ -284,6 +284,9 @@ ui-tier { display: block; }
 <style>
 /* The page base. Loadable alone: every token has a fallback. */
 :root { font-family: var(--font-body, system-ui, sans-serif); background: var(--color-paper, whitesmoke); color: var(--color-ink, black); }
+/* The ground and the text colour are on the body too: a host that wraps the page in its own document may paint the body (a published artifact's frame sets it white with black text),
+   and that would cover the root's ground and stop the ink from being inherited. */
+body { background: var(--color-paper, whitesmoke); color: var(--color-ink, black); }
 /* On body, not the root: an element that declares --F cannot take its line height from a token (Firefox reads it as a cycle and voids the tokens). */
 body { line-height: var(--line-body, 1.5em); }
 /* The kit's live regions (kit/core/live.js): in the accessibility tree, not drawn. */
