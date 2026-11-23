@@ -69,7 +69,7 @@ export type ComponentManifest = {
   /** Its stylesheet, beside the class. A page links it, after its base's file. */
   css: string;
   /**
-   * What it can be. It holds the old level's value, and `form-control` exactly when the base is UIFormElement, UITextElement or UIToggleElement.
+   * What it can be. What it can be: `form-control` exactly when the base is UIFormElement, UITextElement or UIToggleElement.
    * Layout-only (a page's own native control may sit in it): `field`, `group`, `surface` or `page`, and none of `control`, `form-control`, `part` or `option`.
    */
   kinds: Kind[];
@@ -110,7 +110,7 @@ export type ComponentManifest = {
   /** One example, read by the headless and reach lines and kit/test/cases.js. Validated as a fragment. */
   example: string;
   /** More examples (state variants), validated as fragments and mounted in every engine. */
-  examples?: { title: string; markup: string }[];
+  examples: { title: string; markup: string }[];
   rules: Rule[];
   /** At least one. */
   counterExamples: CounterExample[];
@@ -121,7 +121,8 @@ export type ComponentManifest = {
 /** A block's or shell's private component (shell-app-sidebar) keeps a level and notes, like its owner; the validator reads public components only. */
 export type PrivateManifest = Omit<LayerManifest, 'regions' | 'uses' | 'private'>;
 
-export const defineComponent = <T extends ComponentManifest | PrivateManifest>(manifest: T): T => manifest;
+export const defineComponent = <T extends ComponentManifest>(manifest: T): T => manifest;
+export const definePrivateComponent = <T extends PrivateManifest>(manifest: T): T => manifest;
 
 /**
  * A recipe: markup and CSS with no element of its own, in kit/recipes/<id>/ as <id>.css and <id>.manifest.ts, listed in kit/recipes/registry.ts.
