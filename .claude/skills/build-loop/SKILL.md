@@ -11,6 +11,8 @@ What 2026-11-22 showed: the orchestrator is the serial bottleneck and the source
 
 Rules live in the root `CLAUDE.md`, the folder `CLAUDE.md` files and the manifests; agents read them. Briefs follow `.claude/skills/build-loop/briefs.md`. All bookkeeping is `node scripts/loop.mjs`: never make or remove a worktree, commit, merge or write a time by hand.
 
+**Before starting a lane, ask whether the user is waiting on the result.** If so it is a layer, not a lane: one purpose, in the served tree, through `node scripts/stack.mjs` (`add`, `start`, `done`); a `batch` at a pause gives the full check and the tag to publish from (`.claude/CLAUDE.md`).
+
 ## Lanes
 
 A lane is one goal in its own worktree, owned by one agent that plans, builds and checks it and reports in 200 words. Run as many lanes at once as share no file.

@@ -20,6 +20,8 @@ launch.json                  the dev server for the preview pane (npm run serve)
 - **What a lane writes:** its own files and `docs/loops/<slug>/result.md`, never a shared file (`docs/STATE.md`, `docs/decisions.md`, a registry, a guide at its budget). The orchestrator folds the result into those before `finish`; `scripts/loop.mjs` writes the lane's log. `checkpoint` commits a lane without a gate, for a review of work that is red on purpose; `finish` still needs a gate.
 - **Review, by risk:** `review <slug>` makes a detached worktree at the lane's tip for the `reviewer`, and `reported` removes it. Findings go to a fix lane (named `…-fix`), each proven by a test that fails first; a false sentence is fixed at once.
 - **Published pages:** when a build changes `demo/dist/demo.html` or `jig/dist/jig.html`, `check` prints `stale`. Republish the page, then write the hash the line prints into `docs/registry.ts`.
+- **Work the user is waiting on** runs as layers in the main checkout, the tree the dev server serves, through `node scripts/stack.mjs` (its header lists the commands; D48). A layer has a folder under `docs/loops/stack/`, a declared scope and one commit; two are active together only when their scopes do not overlap, and are finished one after the other.
+- `batch` runs the full check on a clean snapshot of HEAD and tags it `green-<n>`; publish only from a green tag. Lanes remain for work the user is not waiting on.
 - **Use one agent alone:** ask for it by name, for example "have the reviewer look at the last commit". A new session finds open lanes with `git worktree list`.
 - Agents and skills load when a session starts. After changing one, start a new session.
 
