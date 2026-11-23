@@ -2,16 +2,18 @@
 
 Status: maintained.
 
-One folder per run of the build-loop, written by its orchestrator on the loop's branch and merged with it. It is the run's record: what a later session, or the next goal, needs from it.
+One folder per lane of the build-loop (`.claude/CLAUDE.md`), on the lane's branch and merged with it; a fix lane after a review is named `…-fix`. It is the lane's record: what a later session, or the next goal, needs from it.
 
 ```
-<slug>/plan.md     the planner's plan, and each replan under a dated heading
-<slug>/log.md      one line per node left: step, node, verdict, round, minutes
+<slug>/plan.md     the planner's plan, when the goal had one, and each replan under a dated heading
+<slug>/log.md      written by scripts/loop.mjs: one row per command, the clock's time (UTC) and its result (a gate's passes per engine)
+<slug>/result.md   the lane's report: what it built, its picks, what it found, sentences for the guides
 <slug>/probes/     the reviewers' probe scripts, unedited, in a folder per review
 ```
 
-- **The log** is for tuning the loop: which steps needed rounds, where reviews failed, how long a node takes. Read it before changing a cap or an agent's effort.
-- **Probes** are scratch quality and `npm run check` does not run them. Their paths are stale. Read one for its scenarios; a step may turn a probe into a test.
+- **The result** is folded by the orchestrator into `docs/STATE.md`, the registries and the guides at the merge; a pick not confirmed goes in the register. What stays in the file is history.
+- **The log** is for tuning the loop: which lanes needed a second gate, how long a gate takes, when a review went out. Read it before changing a cap or an agent's effort.
+- **Probes** are scratch quality and `npm run check` does not run them. Their paths are stale. Read one for its scenarios before running it (some, in `change-controls` and `change-path`, restore files with `git checkout -- .`, which wipes uncommitted work); a step may turn a probe into a test.
 - The two runs before this folder existed kept nothing here.
 
 ## The run board

@@ -49,6 +49,7 @@
     border-radius: var(--_input-kbd-radius); background: var(--_input-kbd-bg); color: var(--_input-kbd-fg); font: inherit; font-size: var(--_input-kbd-font-size); }
   ui-input > [data-part="text"] ~ ui-switch { min-height: 0; }
   ui-input > [data-part="text"] ~ ui-switch[size="sm"] { margin-inline-end: var(--_input-switch-margin); }
+  ui-input > [data-part="text"] ~ ui-switch[size="md"] { margin-inline-end: calc(var(--_input-switch-margin) / 2); }
   ui-input:focus-within { outline: var(--_input-focus-ring); outline-offset: var(--_input-focus-offset); }
   ui-input:state(user-invalid) { border-color: var(--_input-user-invalid-border-color); }
   ui-input:state(disabled) { opacity: var(--_input-disabled-opacity); cursor: default; }

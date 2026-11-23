@@ -15,7 +15,7 @@ export default defineComponent({
   props: [
     { name: "value", type: "string", default: "", note: "What the group's value becomes when this radio is chosen. It is checked while the group's value equals it.", role: "id", required: true },
     { name: "disabled", type: "boolean", default: false, note: "Takes no click or Space, and is dimmed; a disabled group disables every radio in it.", role: "state" },
-    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins. The row stays one slot tall, so only lg, the default, fills it.", role: "config", valueNotes: {
+    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, lg included. The row stays one slot tall, so only lg, the default, fills it.", role: "config", valueNotes: {
       sm: "A lighter mark for a dense place: a compact list, beside label-sized text: F. Set it on the group to size every radio in it.",
       md: "A lighter mark than the default in a long list of options: between F and S. Set it on the group to size every radio in it.",
       lg: "The default: the mark fills its slot, beside body text in a form: S. Write it on one radio only to keep it full size in a group of another size.",
@@ -30,6 +30,7 @@ export default defineComponent({
   states: [
     { name: "checked", means: "The group's value equals its value: the mark is filled with the accent and holds a dot.", reach: "the group's value: a click or Space on it, the group's arrow keys, or the group's value written" },
     { name: "disabled", means: "Takes no click or Space; it is dimmed and takes no pointer events.", reach: "the disabled attribute, or a disabled radio group above" },
+    { name: "sized", means: "The radio has a size of its own, by attribute or by a property write (also of lg, the default): its group's size does not reach it.", reach: "a size attribute, or a write to the size property; removing the attribute clears it" },
   ],
   provides: [],
   consumes: ["RadioContext"],
@@ -53,7 +54,7 @@ export default defineComponent({
     { name: "--radio-sm-mark-size", default: "var(--mark-sm, 1em)" },
     { name: "--radio-sm-mark-margin", default: "calc((var(--_radio-sm-min-height) - var(--_radio-sm-mark-size)) / 2)" },
     { name: "--radio-sm-dot-size", default: "calc(var(--_radio-sm-mark-size) / 2 - var(--_radio-mark-border-width))" },
-    { name: "--radio-md-min-height", default: "max(var(--slot, 1.5em), var(--_radio-md-mark-size))", note: "Size lg, its own or its group's: the row, as the root's." },
+    { name: "--radio-md-min-height", default: "max(var(--slot, 1.5em), var(--_radio-md-mark-size))", note: "Size md, its own or its group's: the row, as the root's." },
     { name: "--radio-md-mark-size", default: "var(--mark-md, 1.25em)" },
     { name: "--radio-md-mark-margin", default: "calc((var(--_radio-md-min-height) - var(--_radio-md-mark-size)) / 2)" },
     { name: "--radio-md-dot-size", default: "calc(var(--_radio-md-mark-size) / 2 - var(--_radio-mark-border-width))" },

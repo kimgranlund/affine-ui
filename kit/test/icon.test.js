@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { setIconSource } from '../components/icon/icon.js';
+import { setIconSource, PHOSPHOR } from '../components/icon/icon.js';
 import { icons } from './icons.js';
 import { eq, test, mount, soon, data, wait, until, raceTimer } from './harness.js';
 
@@ -38,5 +38,17 @@ await test('ui-icon: settled does not wait for an icon file that never arrives',
     setIconSource('https://icons.invalid/');
     const icon = await mount('<ui-icon name="settled-never-arrives"></ui-icon>');
     eq(await raceTimer(icon.settled), 'settled', 'settled beats a 200 ms timer while the fetch is open');
+  } finally { window.fetch = real; setIconSource(null); }
+});
+
+await test('ui-icon: setIconSource(PHOSPHOR) restores the default, which asks for the bold file of a name', async () => {
+  const real = window.fetch, urls = [];
+  window.fetch = (url) => { urls.push(String(url)); return Promise.resolve(new Response('', { status: 404 })); };
+  try {
+    setIconSource(null);
+    setIconSource(PHOSPHOR);
+    await mount('<ui-icon name="restore-probe"></ui-icon>');
+    await until(() => urls.length > 0);
+    eq(urls, ['https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/bold/restore-probe-bold.svg'], 'the restored source asks for <name>-bold.svg in the pinned bold folder, not <name>.svg');
   } finally { window.fetch = real; setIconSource(null); }
 });
