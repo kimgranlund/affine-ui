@@ -19,7 +19,7 @@ export default defineComponent({
     } },
   ],
   children: [
-    { part: "image", by: "author", what: "An <img data-part=\"image\"> with alt=\"\": the element's own name is the one read. Shown once it has loaded; hidden in the fallback state." },
+    { part: "image", by: "author", what: "An <img data-part=\"image\"> with alt=\"\": the element's own name is the one read. It lies over the whole box; seen once it has loaded, and unseen (opacity 0, its box kept) in the fallback state. loading=\"lazy\" works." },
     { part: "fallback", by: "author", what: "A span marked data-part=\"fallback\" with short text (initials, one short word), shown while the image is missing, loading or broken.", accepts: ["text"] },
   ],
   effects: [],
@@ -53,7 +53,8 @@ export default defineComponent({
     { title: "An avatar with only initials, and no name", markup: "<ui-avatar><span data-part=\"fallback\">KB</span></ui-avatar>", breaks: "needs-name", fix: "<ui-avatar aria-label=\"Kim Ba\"><span data-part=\"fallback\">KB</span></ui-avatar>" },
   ],
   behaviour: [
-    "The state follows the image's load and error events, heard in the capture phase on the element. When the element connects, an image that is already complete counts as drawn only if it has a natural width, so an svg with no width and height that loaded before the element was defined shows the fallback until it loads again.",
+    "The state follows the image's load and error events, heard in the capture phase on the element. When the element connects, an image that is already complete counts as drawn at once only if it has a natural width, which a broken image and one with no src lack; any other image is asked through img.decode(), and a load counts once decode() resolves for the src the image then holds (so an svg with no size, and an earlier src's late load in Firefox, are told apart from a broken image). `settled` waits for that answer once the image has arrived, never for an image still to be fetched.",
+    "In the fallback state the image is unseen (opacity 0) and keeps its box over the fallback, so a loading=\"lazy\" image is still fetched when it comes into view, and replaces the fallback when it loads.",
     "A change of the image's src is seen when its load or error event arrives; until then the avatar keeps what it showed.",
     "The parts are found when the element connects: an image added later is not watched until it connects again.",
     "The image fills the box and is cropped to it (object-fit: cover).",

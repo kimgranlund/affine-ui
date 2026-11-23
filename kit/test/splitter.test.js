@@ -3,7 +3,7 @@
 // PointerEvents (drive has no touch step), as the slider's tests send it.
 import '../components/splitter/splitter.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, stage, drive, press } from './harness.js';
+import { eq, test, mount, stage, drive, press, until } from './harness.js';
 
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
@@ -247,16 +247,18 @@ await test('ui-splitter: hidden hides the element and each part; the focus ring 
 });
 
 const abs = (path) => new URL(path, import.meta.url).href;
-const frameOf = async (tokens) => {
+const frameOf = async (tokens, inner = `<ui-splitter aria-label="a" style="height:100px">${panes}</ui-splitter>`, read = null) => {
   const links = [...(tokens ? ['geometry', 'color', 'motion'].map((n) => `../../tokens/tokens.${n}.css`).concat('../../tokens/reset.css') : []), '../components/splitter/splitter.css'].map((h) => `<link rel="stylesheet" href="${abs(h)}">`).join('');
-  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<script type="module" src="${abs('../components/splitter/splitter.define.js')}"></script><body style="margin:0;font-size:16px"><div class="scope" style="font-size:16px;width:400px"><ui-splitter aria-label="a" style="height:100px">${panes}</ui-splitter></div>` });
+  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<script type="module" src="${abs('../components/splitter/splitter.define.js')}"></script><body style="margin:0;font-size:16px"><div class="scope" style="font-size:16px;width:400px">${inner}</div>` });
   f.style.cssText = 'width:500px;height:200px;border:0;display:block';
   await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
   const d = f.contentDocument, w = f.contentWindow;
   await w.customElements.whenDefined('ui-splitter');
-  const el = d.querySelector('ui-splitter'); await el.settled;
+  const els = [...d.querySelectorAll('ui-splitter')];
+  for (const e of els) await e.settled;
+  const el = els[0];
   const h = el.querySelector('[data-part="handle"]');
-  const out = [h.getBoundingClientRect().width, el.querySelector('[data-part="start"]').getBoundingClientRect().width, w.getComputedStyle(h).backgroundSize];
+  const out = read ? read(els) : [h.getBoundingClientRect().width, el.querySelector('[data-part="start"]').getBoundingClientRect().width, w.getComputedStyle(h).backgroundSize];
   f.remove();
   return out;
 };
@@ -265,4 +267,95 @@ await test('ui-splitter: at 16px it measures the same with the token files and w
   const withTokens = await frameOf(true), without = await frameOf(false);
   eq(withTokens, [7, 196.5, '1px 100%'], 'first: with the tokens, a 7px gutter, half of 393 for the start pane, a 1px line');
   eq(without, withTokens, 'without the tokens: the same');
+});
+
+await test('ui-splitter: panes with a font size of their own do not move the split, with the token files and without', async () => {
+  stage.replaceChildren();
+  const big = (v) => `<ui-splitter aria-label="a" value="${v}" style="height:60px"><div data-part="start" style="font-size:32px">N</div><div data-part="end" style="font-size:32px">C</div></ui-splitter>`;
+  const widths = (els) => els.map((e) => ['start', 'handle', 'end'].map((n) => Math.round(e.querySelector(`:scope > [data-part="${n}"]`).getBoundingClientRect().width * 100) / 100));
+  for (const tokens of [true, false]) {
+    const got = await frameOf(tokens, big(100) + big(50) + big(0), widths);
+    eq(got, [[393, 7, 0], [196.5, 7, 196.5], [0, 7, 393]], `${tokens ? 'with' : 'without'} the tokens, 32px panes in 16px text: at 100, 50 and 0 the panes share the 393 the 7px handle leaves`);
+  }
+});
+
+await test('ui-splitter: with padding and a border on the element, the handle keeps up with the pointer', async () => {
+  const root = await mount(`<div class="scope" style="font-size:14px;margin:20px;width:400px"><ui-splitter aria-label="Sidebar" step="0.01" style="height:80px;padding:0 20px;border:3px solid">${panes}</ui-splitter></div>`);
+  const el = root.firstElementChild, h = part(el, 'handle');
+  el.scrollIntoView(); await el.settled;
+  const room = 400 - 2 * 20 - 2 * 3 - h.getBoundingClientRect().width;
+  const r = h.getBoundingClientRect(), x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2);
+  eq(Math.round(part(el, 'start').getBoundingClientRect().width * 100) / 100, Math.round(room / 2 * 100) / 100, 'first: the start pane is half the content box\'s room');
+  await drive([{ down: [x, y] }, { move: [x + 100, y] }]);
+  const moved = h.getBoundingClientRect().left - r.left;
+  await drive([{ up: [x + 100, y] }]);
+  near(el.value, 50 + (100 / room) * 100, 'the value moved by 100 pixels of the content box\'s room');
+  eq(Math.abs(moved - 100) < 0.1, true, `the handle moved with the pointer: ${moved}`);
+});
+
+await test('ui-splitter: a drag across the panes selects no text, while held and after', async () => {
+  getSelection().removeAllRanges();
+  const root = await mount(`<div><p>Text above the splitter</p><ui-splitter aria-label="Sidebar" style="width:400px;height:60px"><div data-part="start">Navigation text here</div><div data-part="end">Content text over here and more of it</div></ui-splitter><p>Text below the splitter</p></div>`);
+  const el = root.querySelector('ui-splitter'), r = part(el, 'handle').getBoundingClientRect(), x = Math.round(r.left + r.width / 2), y = Math.round(r.top + 8);
+  eq(getSelection().isCollapsed, true, 'first: nothing selected');
+  await drive([{ down: [x, y] }, { move: [x + 60, y] }, { move: [x + 120, y + 2] }]);
+  const held = [getSelection().toString(), getSelection().isCollapsed, el.value > 50];
+  await drive([{ move: [x - 150, y + 2] }, { up: [x - 150, y + 2] }]);
+  eq(held, ['', true, true], 'while the drag is held over the end pane: it moved, and nothing is selected');
+  eq([getSelection().toString(), getSelection().isCollapsed], ['', true], 'after the release: nothing selected');
+  // The guard is the drag's: a press in a pane still selects text as a page's own would.
+  const t = part(el, 'end').getBoundingClientRect();
+  await drive([{ down: [Math.round(t.left + 4), Math.round(t.top + 8)] }, { move: [Math.round(t.left + 80), Math.round(t.top + 8)] }, { up: [Math.round(t.left + 80), Math.round(t.top + 8)] }]);
+  eq(getSelection().toString().length > 0, true, 'a drag inside a pane still selects its text');
+  getSelection().removeAllRanges();
+});
+
+await test('ui-splitter: a move of another pointer during a drag moves nothing; the drag\'s own pointer still does', async () => {
+  const { el, handle, log, mid, room } = await rig();
+  const [x, y] = mid();
+  const send = (type, init = {}) => handle.dispatchEvent(new PointerEvent(type, { pointerId: 77, isPrimary: true, bubbles: true, cancelable: true, pointerType: 'touch', button: 0, buttons: 1, clientX: x, clientY: y, ...init }));
+  send('pointerdown');
+  send('pointermove', { pointerId: 78, isPrimary: false, clientX: x + 40 });
+  eq([el.value, log], [50, []], 'a second finger\'s move, while the first holds the drag: nothing');
+  send('pointermove', { clientX: x + 40 });
+  const v = Math.round((0.5 + 40 / room) * 100);
+  eq([el.value, log], [v, [`input:${v}`]], 'the drag\'s own pointer moves it');
+  send('pointerup', { clientX: x + 40, buttons: 0 });
+});
+
+await test('ui-splitter: the drag ends at a move with the primary button up, with one change, and a later move does nothing', async () => {
+  const { el, handle, log, mid, room } = await rig();
+  const [x, y] = mid();
+  const send = (type, init = {}) => handle.dispatchEvent(new PointerEvent(type, { pointerId: 77, isPrimary: true, bubbles: true, cancelable: true, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: y, ...init }));
+  send('pointerdown'); send('pointermove', { clientX: x + 40 });
+  const v = Math.round((0.5 + 40 / room) * 100);
+  eq(log, [`input:${v}`], 'first: dragged, input');
+  send('pointermove', { clientX: x + 80, buttons: 2 });
+  eq([el.value, log], [v, [`input:${v}`, `change:${v}`]], 'a move with only another button down ends the drag: change, no following');
+  send('pointermove', { clientX: x + 120 });
+  eq([el.value, log.length], [v, 2], 'a later move with the button down again does nothing');
+});
+
+await test('ui-splitter: a drag whose capture is lost ends with one change, and a later move does nothing', async () => {
+  const { el, handle, log, mid } = await rig();
+  let id = null;
+  handle.addEventListener('pointerdown', (e) => { id = e.pointerId; });
+  const [x, y] = mid();
+  await drive([{ down: [x, y] }, { move: [x + 40, y] }]);
+  const v = el.value;
+  eq([v > 50, log], [true, [`input:${v}`]], 'first: mid-drag, no change yet');
+  handle.releasePointerCapture(id);
+  // The browser delivers the lost capture with the next pointer event: a move that, followed, would leave the value where it is.
+  await drive([{ move: [x + 40, y + 1] }]);
+  await until(() => log.length === 2, 500);
+  eq(log, [`input:${v}`, `change:${v}`], 'the lost capture ends the drag and commits');
+  await drive([{ move: [x + 100, y] }, { up: [x + 100, y] }]);
+  eq([el.value, log.length], [v, 2], 'later moves and the release do nothing');
+});
+
+await test('ui-splitter: touch-action lets a swipe along the handle scroll and keeps one across it for the drag', async () => {
+  const wrap = await mount(`<ui-splitter aria-label="a">${panes}</ui-splitter><ui-splitter aria-label="b" orientation="vertical" style="height:200px">${panes}</ui-splitter>`);
+  const [row, col] = stage.querySelectorAll('ui-splitter');
+  eq([getComputedStyle(part(row, 'handle')).touchAction, getComputedStyle(part(col, 'handle')).touchAction], ['pan-y', 'pan-x'], 'side by side pan-y, stacked pan-x');
+  void wrap;
 });

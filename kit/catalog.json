@@ -4700,7 +4700,7 @@
         {
           "part": "image",
           "by": "author",
-          "what": "An <img data-part=\"image\"> with alt=\"\": the element's own name is the one read. Shown once it has loaded; hidden in the fallback state."
+          "what": "An <img data-part=\"image\"> with alt=\"\": the element's own name is the one read. It lies over the whole box; seen once it has loaded, and unseen (opacity 0, its box kept) in the fallback state. loading=\"lazy\" works."
         },
         {
           "part": "fallback",
@@ -4924,7 +4924,7 @@
         "keys": [
           "Left and Right Arrow move the handle of a horizontal splitter one step, mirrored right to left",
           "Up and Down Arrow move the handle of a vertical splitter one step",
-          "Home and End move the handle to min and max"
+          "Home and End move the handle to min and to the last step at or under max"
         ],
         "pattern": {
           "name": "Window Splitter",
