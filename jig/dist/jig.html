@@ -225,17 +225,18 @@ ui-tier { display: block; }
 /* Layout idea: a workbench. The panel of knobs sits on the left and stays put;
    the canvas on the right holds the drawing, real components and the whole system. */
 :root {
-  --paper: #f4f6f7;
-  --bench: #ffffff;
-  --ink: #16212b;
-  --muted: #5b6b78;
-  --line: #d3dbe1; --edge: #7f8d99;
-  --accent: #0c6f78;
+  /* The kit's default roles (tokens/color/color.css, D34): slate and sky in light, sand and blue in dark, written out here because this page inlines no colour tokens. */
+  --paper: #f1edef;
+  --bench: #fbf7f7;
+  --ink: #2e2f32;
+  --muted: #4d4d53;
+  --line: #bbbabf; --edge: #a9a9af;
+  --accent: #3d8ba1;
   --on-accent: #ffffff;
-  --tint: #cfe6e8;
-  --bad: #a3341f;
-  --bench-light: #ffffff; --track-on: #16212b; --track-off: #cfd7dd; --thumb: #16212b;
-  --box-bg: #ffffff; --box-ink: #16212b; --box-unit: #7a8894; --box-line: #b9c4cc;
+  --tint: #bcccd2;
+  --bad: #961c28;
+  --bench-light: #fbf7f7; --track-on: #2e2f32; --track-off: #d9d6da; --thumb: #2e2f32;
+  --box-bg: #fbf7f7; --box-ink: #2e2f32; --box-unit: #67686f; --box-line: #a9a9af;
   --display: "IBM Plex Serif", Georgia, serif;
   --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -243,18 +244,18 @@ ui-tier { display: block; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --paper: #10171d; --bench: #18222b; --ink: #e6edf2; --muted: #93a3b0;
-    --line: #2d3b47; --edge: #6b7f8f; --accent: #5cc4cc; --on-accent: #06262a; --tint: #1f4a50; --bad: #ff9d87;
-    --bench-light: #223040; --track-on: #e6edf2; --track-off: #3a4855; --thumb: #ffffff;
-    --box-bg: #f4f7f9; --box-ink: #16212b; --box-unit: #7a8894; --box-line: #8fa0ad;
+    --paper: #111110; --bench: #1e1e1d; --ink: #e6e3e0; --muted: #cbc8c4;
+    --line: #63625f; --edge: #767572; --accent: #518de5; --on-accent: #ffffff; --tint: #435064; --bad: #ffb0ad;
+    --bench-light: #2f2e2d; --track-on: #e6e3e0; --track-off: #3f3e3c; --thumb: #ffffff;
+    --box-bg: #f1edef; --box-ink: #2e2f32; --box-unit: #67686f; --box-line: #96969d;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #10171d; --bench: #18222b; --ink: #e6edf2; --muted: #93a3b0;
-  --line: #2d3b47; --edge: #6b7f8f; --accent: #5cc4cc; --on-accent: #06262a; --tint: #1f4a50; --bad: #ff9d87;
-  --bench-light: #223040; --track-on: #e6edf2; --track-off: #3a4855; --thumb: #ffffff;
-  --box-bg: #f4f7f9; --box-ink: #16212b; --box-unit: #7a8894; --box-line: #8fa0ad;
+  --paper: #111110; --bench: #1e1e1d; --ink: #e6e3e0; --muted: #cbc8c4;
+  --line: #63625f; --edge: #767572; --accent: #518de5; --on-accent: #ffffff; --tint: #435064; --bad: #ffb0ad;
+  --bench-light: #2f2e2d; --track-on: #e6e3e0; --track-off: #3f3e3c; --thumb: #ffffff;
+  --box-bg: #f1edef; --box-ink: #2e2f32; --box-unit: #67686f; --box-line: #96969d;
 }
 
 *, ::before, ::after { box-sizing: border-box; }
