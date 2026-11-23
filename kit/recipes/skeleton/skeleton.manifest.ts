@@ -21,6 +21,9 @@ export default defineRecipe({
   ],
   a11y: { role: null, name: "None: it is empty. Put aria-hidden=\"true\" on each one and aria-busy=\"true\" on the region that is loading.", keys: [] },
   example: "<div aria-busy=\"true\"><div class=\"skeleton\" aria-hidden=\"true\"></div></div>",
+  examples: [
+    { title: "Circle", markup: "<div aria-busy=\"true\"><div class=\"skeleton\" data-shape=\"circle\" aria-hidden=\"true\"></div></div>" },
+  ],
   notes: [
     "No shimmer, no pulse: how a placeholder moves, and for how long, is the user's to choose (docs/loops/parity/plan.md, For the register).",
     "The width is the container's; write a width (and a height) on the element for a shorter bar.",
