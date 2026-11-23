@@ -79,7 +79,7 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | (unmarked) | author | h1, h2, h3, h4, h5, h6 | optional, first |  |
 |  |  | `caret` | element |  |  |  |
 |  |  | `panel` | author | anything |  |  |
-| `ui-listbox` | form-control | (unmarked) | author | option, div | many |  |
+| `ui-listbox` | form-control, control | (unmarked) | author | option, div | many |  |
 | `ui-tree` | control | (unmarked) | author | option | many |  |
 | `ui-tree-item` | option, control | `toggle` | element |  |  | ui-tree; under ui-tree |
 |  |  | (unmarked) | author | text, icon | many |  |
@@ -356,23 +356,23 @@ Named by a ui-field:
 
 ### ui-option
 
-option, part; stable. One choice in the list of a ui-select. Selected is whether it is the option the select's value names (the first of two options with the same value); active is whether the select names it as the active option.
+option, part; stable. One choice in the list of a ui-select or in a ui-listbox. Selected is whether the list's value names it; active is whether the list names it as the active option.
 
-Use: One choice in the list of a ui-select.
+Use: One choice in the list of a ui-select or in a ui-listbox.
 
 Load: `kit/components/option/option.css`, then `kit/components/option/option.define.js`.
 
 Attributes:
-- `value` string, id. What the select's value becomes when this option is picked. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value="" for an empty value.
-- `disabled` boolean, state. Cannot be picked or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen and then disabled stays chosen.
+- `value` string, id. What the select's or listbox's value becomes when this option is picked or selected. Without a value attribute it is the option's trimmed text, as a native option's is, and follows the text; write value="" for an empty value.
+- `disabled` boolean, state. Cannot be picked, selected by a key or a click, or made active, and is muted. The select's choice of a first or fallback option skips it; one that is chosen or selected and then disabled stays so.
 
 Inside:
-- unmarked, by author: The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen.
+- unmarked, by author: The label: text, optionally with one leading ui-icon. A select shows this text in its box when the option is chosen; typeahead in either list matches it.
 - Sits only inside `ui-select > [data-part=list]`.
 - Sits only inside `ui-listbox`.
 - Sits under `ui-select` or `ui-listbox` (SelectContext).
 
-States: `selected` It is the option the select's value names, the first of two with the same value: its text is weight 500 and the select shows it in its box. (the select's value: a pick, the select's value written, or, with no value and no placeholder, being the first enabled option); `active` It is the option the select names as active, the one aria-activedescendant points at: the row is tinted. (only while the list is open: opening starts on the chosen option, or on none when no option is chosen, then the select's keys or a pointer moving over it); `disabled` Cannot be picked or made active; its text is muted. (the disabled attribute).
+States: `selected` The list's value names it: in a select the first of two options with the same value, in a listbox both. Its text is weight 500; a select shows it in its box, a listbox gives the row its selected ground. (the list's value: in a select a pick, a write, or, with no value and no placeholder, being the first enabled option; in a listbox a key, a click, a write or the value attribute); `active` It is the option the list names as active, the one aria-activedescendant points at: in a select the row is tinted, in a listbox it is ringed. (in a select only while the list is open: opening starts on the chosen option, or on none, then the keys or a pointer moving over it; in a listbox only while it has focus: focus starts on the selected option, else the first, then the keys or a click); `disabled` Cannot be picked or made active; its text is muted. (the disabled attribute).
 
 Accessibility: role option (on the element, with aria-selected and aria-disabled). Its text. Keys: None of its own: the select handles the keys.
 Rule `needs-text`: An option is named by its text alone: write the label inside it.
@@ -1026,7 +1026,7 @@ A native button as the summary:
 
 ### ui-listbox
 
-form-control; experimental. A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.
+form-control, control; experimental. A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.
 
 Use: A choice of one or many among a list that should stay in view, at most eight rows tall before it scrolls.
 
@@ -1035,7 +1035,7 @@ Load: `kit/components/listbox/listbox.css`, then `kit/components/listbox/listbox
 Attributes:
 - `name` string, id. The key the value is submitted under; in multiple mode each selected value is one entry under it.
 - `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
-- `required` boolean, state. No option selected is valueMissing.
+- `required` boolean, state. An empty value is valueMissing: in single mode nothing selected or the option whose value is '', in multiple mode nothing selected.
 - `value` string, config. The value attribute: the one value selected until the first write, again at a form reset and whenever the attribute changes. Without it nothing is selected.
 - `multiple` boolean, config. Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`.
 

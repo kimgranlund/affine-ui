@@ -11,6 +11,8 @@ const KEYS = [
 ];
 
 const one = (value: string) => `<ui-listbox aria-label="Region"${value ? ` value="${value}"` : ''}><ui-option value="eu">Europe</ui-option><ui-option value="us">United States</ui-option><ui-option value="ca">Canada</ui-option></ui-listbox>`;
+// Five options, starting from the middle one, so that Down is not End and Up is not Home.
+const five = '<ui-listbox aria-label="Region" value="ca"><ui-option value="eu">Europe</ui-option><ui-option value="us">United States</ui-option><ui-option value="ca">Canada</ui-option><ui-option value="cl">Chile</ui-option><ui-option value="mx">Mexico</ui-option></ui-listbox>';
 const many = '<ui-listbox aria-label="Toppings" multiple><ui-option value="a">Anchovies</ui-option><ui-option value="b">Basil</ui-option><ui-option value="c">Capers</ui-option><ui-option value="d">Dill</ui-option></ui-listbox>';
 const twelve = `<ui-listbox aria-label="Letter">${'abcdefghijkl'.split('').map((c) => `<ui-option value="${c}">${c.toUpperCase()}</ui-option>`).join('')}</ui-listbox>`;
 const sel = (v: string) => `ui-option[value="${v}"]:state(selected)`;
@@ -23,14 +25,14 @@ export default defineComponent({
   base: "UIFormElement",
   file: "listbox.js",
   css: "listbox.css",
-  kinds: ["form-control"],
+  kinds: ["form-control", "control"],
   summary: "A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.",
   use: "A choice of one or many among a list that should stay in view, at most eight rows tall before it scrolls.",
   status: "experimental",
   props: [
     { name: "name", type: "string", default: "", note: "The key the value is submitted under; in multiple mode each selected value is one entry under it.", role: "id" },
     { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
-    { name: "required", type: "boolean", default: false, note: "No option selected is valueMissing.", role: "state" },
+    { name: "required", type: "boolean", default: false, note: "An empty value is valueMissing: in single mode nothing selected or the option whose value is '', in multiple mode nothing selected.", role: "state" },
     { name: "value", type: "string", default: "", attribute: false, note: "A property only: the first selected value in option order, or '' when none is selected. In multiple mode read `values`, the array of every selected value. Writing it selects the options with that value alone and fires no event.", role: "state" },
     { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the one value selected until the first write, again at a form reset and whenever the attribute changes. Without it nothing is selected.", role: "config" },
     { name: "multiple", type: "boolean", default: false, note: "Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`.", role: "config" },
@@ -75,10 +77,10 @@ export default defineComponent({
     pattern: { name: "Listbox", url: "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/" },
     tabStops: 1,
     keymap: [
-      { says: KEYS[0], markup: one('us'), start: "tab", keys: ["ArrowDown"], expect: { focus: "ui-listbox", active: 'ui-option[value="ca"]', states: { [sel('ca')]: true, [sel('us')]: false }, changes: 1 } },
-      { says: KEYS[0], markup: one('us'), start: "tab", keys: ["ArrowUp"], expect: { active: 'ui-option[value="eu"]', states: { [sel('eu')]: true }, changes: 1 } },
-      { says: KEYS[0], markup: one('us'), start: "tab", keys: ["Home"], expect: { active: 'ui-option[value="eu"]', states: { [sel('eu')]: true }, changes: 1 } },
-      { says: KEYS[0], markup: one('us'), start: "tab", keys: ["End"], expect: { active: 'ui-option[value="ca"]', states: { [sel('ca')]: true }, changes: 1 } },
+      { says: KEYS[0], markup: five, start: "tab", keys: ["ArrowDown"], expect: { focus: "ui-listbox", active: 'ui-option[value="cl"]', states: { [sel('cl')]: true, [sel('ca')]: false }, changes: 1 } },
+      { says: KEYS[0], markup: five, start: "tab", keys: ["ArrowUp"], expect: { active: 'ui-option[value="us"]', states: { [sel('us')]: true }, changes: 1 } },
+      { says: KEYS[0], markup: five, start: "tab", keys: ["Home"], expect: { active: 'ui-option[value="eu"]', states: { [sel('eu')]: true }, changes: 1 } },
+      { says: KEYS[0], markup: five, start: "tab", keys: ["End"], expect: { active: 'ui-option[value="mx"]', states: { [sel('mx')]: true }, changes: 1 } },
       { says: KEYS[0], markup: one('ca'), start: "tab", before: ["ArrowUp"], keys: ["ArrowDown", "ArrowDown"], expect: { active: 'ui-option[value="ca"]', states: { [sel('ca')]: true }, changes: 1 } },
       { says: KEYS[0], markup: twelve, start: "tab", keys: ["PageDown"], expect: { active: 'ui-option[value="k"]', states: { [sel('k')]: true }, changes: 1 } },
       { says: KEYS[0], markup: twelve, start: "tab", before: ["End"], keys: ["PageUp"], expect: { active: 'ui-option[value="b"]', states: { [sel('b')]: true }, changes: 1 } },
@@ -106,15 +108,16 @@ export default defineComponent({
     { title: "A listbox with no name", markup: "<ui-listbox name=\"region\"><ui-option value=\"eu\">Europe</ui-option></ui-listbox>", breaks: "needs-name", fix: "<ui-listbox name=\"region\" aria-label=\"Region\"><ui-option value=\"eu\">Europe</ui-option></ui-listbox>" },
   ],
   behaviour: [
-    "Selection is by value: `values` is the values of the selected options in option order, each once, a frozen array; `value` is its first, or ''. A value no option has is kept and not read: an option that arrives later with it is selected, and one that leaves takes its value out of what `values` reads until it comes back. Two options with one value are selected together. Single mode reads only the first selected value in option order.",
-    "The value attribute names one value, in both modes; to start with many selected, write `values`. A change of the attribute, and a form reset, put the selection back to it; writing `value` or `values` fires no event.",
-    "The form gets the value in single mode and one entry per selected value under `name` in multiple mode; nothing when none is selected. Required and nothing selected is valueMissing.",
-    "Actions for a script or an agent: `setValue(valueOrLabel)` selects that one option (a value first, then a label ignoring case); `setValues(list)` selects the options a list names, leaving out disabled and unknown ones (in single mode the first). Both go through the change path with reason `imperative` and return true only if the selection changed. `items()` returns `[{ value, label, disabled? }]`. The static agent's key is `value`; in multiple mode an agent reads `values`, listed under its state.",
-    "Focus stays on the element. On focus the active option is the first selected enabled option, else the first enabled one; it is shown (ringed, :state(active)) only while the listbox has focus. A click selects (single) or toggles (multiple) the clicked option and makes it active; hovering moves nothing. A refused change leaves the selection and the active option where the key moved it.",
+    "Selection is by value: `values` is the values of the selected options in option order, each once, a frozen array; `value` is its first, or ''. A value no option has is kept and not read: an option that arrives later with it is selected, and one that leaves takes its value out of what `values` reads until it comes back. Two options with one value both read selected. Single mode reads only the first selected value in option order.",
+    "An option whose value is '' (value=\"\") is a value like any other, as in ui-select: a key, a click, the attribute value=\"\" or a write of '' select it, and `value` then reads '' as it does with nothing selected (`values` tells them apart: [''] or []); it is submitted as '', and in single mode required reads it as missing, as a select does. Moving onto it when nothing is selected changes no `value`, so it is selected with no event, as a select's pick of it is. Picked, not confirmed. The value attribute names one value, in both modes; to start with many selected, write `values`. A change of the attribute, and a form reset, put the selection back to it; writing `value` or `values` fires no event.",
+    "The form gets the value in single mode and one entry per selected value under `name` in multiple mode; nothing when none is selected. Required: in single mode an empty `value` (nothing selected, or the option whose value is '') is valueMissing, in multiple mode nothing selected.",
+    "Actions for a script or an agent: `setValue(valueOrLabel)` selects that one option (a value first, then a label ignoring case); `setValues(list)` selects the options a list names, leaving out disabled and unknown ones (in single mode the first of them in option order). Both go through the change path with reason `imperative` and return true only if the selection changed. `items()` returns `[{ value, label, disabled? }]`. The static agent's key is `value`; in multiple mode an agent reads `values`, listed under its state.",
+    "Focus stays on the element. On focus the active option stays where it was if it is still there and enabled; else it is the first selected enabled option, else the first enabled one. Focus by a key (Tab) scrolls the list to show it; focus by a press leaves the scroll as it is, so the first click on any row in view lands on that row; it is shown (ringed, :state(active)) only while the listbox has focus. A click selects (single) or toggles (multiple) the clicked option and makes it active; hovering moves nothing. A refused change leaves the selection and the active option where the key moved it.",
     "Shift with an arrow, Page, Home or End selects every enabled option from the active one to where it lands, the two ends included, and keeps what was selected. Ctrl+A (or Cmd+A) selects every enabled option and keeps the disabled ones that were. Typed keys never extend.",
     "Typeahead matches the start of an option's text, ignoring case, from the first option; the same character again steps on from the active one; the string resets 500 ms after the last key, and Space belongs to it while it lives, so a letter then Space neither selects nor toggles. A held Space acts once. (These sentences need a timer or a held key, which a keymap row cannot hold.)",
-    "Options may be added, removed, hidden, relabelled or disabled at any time: the keys and the value follow. An active option that leaves or becomes disabled is dropped, and the next key starts from the first. The listbox scrolls itself, never the page, to show the active option.",
+    "Options may be added, removed, hidden, relabelled or disabled at any time: the keys and the value follow. An option that is hidden, or sits in a hidden element inside the listbox (a hidden group), is left out: never active, never reached by a key, not read in the value and not in `items()`. An active option that leaves or becomes disabled is dropped, and the next key starts from an end: Down and Page Down from the first enabled option, Up and Page Up from the last. A listbox removed and appended again shows no active option until it is focused. The listbox scrolls itself, never the page, to show the active option.",
     "Geometry: rows are one control tall (ui-option's own) inside one margin of padding, the border counted, so the listbox is n control heights plus two margins tall, capped at eight rows (8H + 2M) where it scrolls. It has the control's corner, a border and no shadow. A selected row has the tint ground; the active row is ringed inside its row with the focus ring, and the listbox draws the focus ring outside when it is focused by the keyboard.",
     "A disabled listbox, its own or a fieldset's, takes no key, no click and no focus by a press, and shows no active option.",
+    "A selected option that becomes disabled stays selected and is still submitted; keys and clicks cannot change it. A selected row has weight 500 and the listbox is as wide as its widest row, so its width can grow by a few pixels when the widest row is selected (picked, not confirmed: no token-only rule reserves the bold width).",
   ],
 });
