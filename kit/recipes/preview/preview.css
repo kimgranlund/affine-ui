@@ -1,0 +1,37 @@
+/* <div class="preview">: the preview recipe, a live specimen beside the row it belongs to. Nine controls wide (9H), capped at the viewport less a margin
+   at each side; the bench ground, a line of the edge colour, the surface radius and padding. No shadow: the edge, the gap and the ground separate it.
+   As a popover (popover="manual", anchored to a row by kit/core/popup.js) it sits in the top layer to the right of its anchor, one --margin away, its
+   top at the anchor's; when it does not fit there, the try --recipe-preview-below puts it under the anchor, one --margin below, at its start edge,
+   and --recipe-preview-above above it when there is no room under it either.
+   It covers what is below it, it does not push it down. Without a popover attribute it is drawn in flow, one gap under what precedes it (a specimen on a page, the headless line).
+   Source of this recipe's look. Contract: preview.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  div.preview {
+    --_recipe-preview-width: var(--recipe-preview-width, calc(9 * var(--control-height, 2.375em)));
+    --_recipe-preview-max-width: var(--recipe-preview-max-width, calc(100vw - 2 * var(--margin, 0.4375em)));
+    --_recipe-preview-max-height: var(--recipe-preview-max-height, calc(100vh - 2 * var(--margin, 0.4375em)));
+    --_recipe-preview-gap: var(--recipe-preview-gap, var(--margin, 0.4375em));
+    --_recipe-preview-padding: var(--recipe-preview-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
+    --_recipe-preview-border-width: var(--recipe-preview-border-width, var(--border, 1px));
+    --_recipe-preview-border-color: var(--recipe-preview-border-color, var(--color-edge, lightgray));
+    --_recipe-preview-radius: var(--recipe-preview-radius, var(--surface-radius, 1.0625em));
+    --_recipe-preview-bg: var(--recipe-preview-bg, var(--color-bench, white));
+    --_recipe-preview-fg: var(--recipe-preview-fg, var(--color-ink, black));
+  }
+  /* In flow it stands one gap under what it belongs to, and scrolls inside itself past its cap, as the popover does. */
+  div.preview { box-sizing: border-box; width: var(--_recipe-preview-width); max-width: var(--_recipe-preview-max-width);
+    margin: var(--_recipe-preview-gap) 0 0; max-height: var(--_recipe-preview-max-height); overflow: auto;
+    padding: var(--_recipe-preview-padding); border: var(--_recipe-preview-border-width) solid var(--_recipe-preview-border-color);
+    border-radius: var(--_recipe-preview-radius); background: var(--_recipe-preview-bg); color: var(--_recipe-preview-fg); box-shadow: none; }
+  div.preview[hidden] { display: none !important; }
+  /* A popover: closed, not drawn; open, beside its anchor and under it when it does not fit. No inset or margin is auto (popup.js). */
+  div.preview[popover]:not(:popover-open) { display: none !important; }
+  div.preview[popover] { position: fixed; position-area: right span-bottom; position-try-fallbacks: --recipe-preview-below, --recipe-preview-above;
+    inset: 0; margin: 0; margin-left: var(--_recipe-preview-gap); height: max-content; }
+  /* Under the anchor, at its start edge, the gap above. Not flip-start: it swaps width and height too, so the folded box was no longer 9H wide. */
+  @position-try --recipe-preview-below { position-area: bottom span-right; margin: var(--_recipe-preview-gap) 0 0 0; }
+  /* Then above it, the gap below, when there is no room under the anchor either. */
+  @position-try --recipe-preview-above { position-area: top span-right; margin: 0 0 var(--_recipe-preview-gap) 0; }
+}

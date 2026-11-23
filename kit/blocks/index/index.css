@@ -1,0 +1,19 @@
+/* <block-index>: an index table whose rows are one Tab stop, filtered by an optional search, each row showing a live preview beside it.
+   It lays out its regions in a column: the search, one row gap, the table; the preview is a popover in the top layer (the preview recipe).
+   The focused row has the focus ring inside its box (a negative offset), so a part that scrolls sideways around the table does not cut it.
+   The preview button is for a pointer that cannot hover: where one can, it is not drawn. No shadow anywhere. Contract: index.manifest.ts. */
+
+@layer kit {
+  /* tokens */
+  block-index {
+    --_block-index-gap: var(--block-index-gap, var(--row-gap, 0.875em));
+    --_block-index-focus-ring: var(--block-index-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_block-index-focus-offset: var(--block-index-focus-offset, -2px);
+  }
+  block-index { display: flex; flex-direction: column; gap: var(--_block-index-gap); min-width: 0; box-shadow: none; }
+  block-index[hidden], block-index > [hidden], block-index > table > tbody > tr[hidden] { display: none !important; }
+  block-index > [data-part="search"] { align-self: stretch; }
+  block-index > table > tbody > tr:has(:focus-visible) { outline: var(--_block-index-focus-ring); outline-offset: var(--_block-index-focus-offset); }
+  block-index > table > tbody > tr > * > a[href]:focus-visible { outline: none; }
+  @media (hover: hover) { block-index > table > tbody > tr [data-part="preview-button"] { display: none; } }
+}

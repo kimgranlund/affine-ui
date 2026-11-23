@@ -32,6 +32,7 @@ import count from './count/count.manifest.ts';
 import grid from './grid/grid.manifest.ts';
 import story from './story/story.manifest.ts';
 import specimens from './specimens/specimens.manifest.ts';
+import preview from './preview/preview.manifest.ts';
 // pages: imports end
 
 export const recipes: RecipeManifest[] = [
@@ -68,6 +69,7 @@ export const recipes: RecipeManifest[] = [
   grid,
   story,
   specimens,
+  preview,
   // pages: end
 
 ];
