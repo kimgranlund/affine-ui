@@ -1,0 +1,29 @@
+/* <ui-tab>: one row H tall, its text two margins in from each end, on the tint ground while selected. Its text size is its own
+   property. The focus ring is drawn just inside its edge, so the list's sideways scroll never cuts it.
+   Source of this component's look. Contract: tab.manifest.ts. A page links tabs.css, then this file; see kit/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  ui-tab {
+    --_tab-min-height: var(--tab-min-height, var(--control-height, 2.375em));
+    --_tab-font-size: var(--tab-font-size, var(--text-body, 1em));
+    --_tab-line-height: var(--tab-line-height, var(--line-body, 1.5em));
+    --_tab-padding-inline: var(--tab-padding-inline, var(--text-edge, 0.875em));
+    --_tab-radius: var(--tab-radius, var(--control-radius, 0.625em));
+    --_tab-fg: var(--tab-fg, var(--color-muted, dimgray));
+    --_tab-selected-fg: var(--tab-selected-fg, var(--color-ink, black));
+    --_tab-selected-bg: var(--tab-selected-bg, var(--color-tint, paleturquoise));
+    --_tab-focus-ring: var(--tab-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_tab-focus-offset: var(--tab-focus-offset, -2px);
+    --_tab-disabled-opacity: var(--tab-disabled-opacity, 0.45);
+  }
+  ui-tab {
+    box-sizing: border-box; display: block; flex: none; min-height: var(--_tab-min-height);
+    padding-block: calc((var(--_tab-min-height) - var(--_tab-line-height)) / 2); padding-inline: var(--_tab-padding-inline);
+    border-radius: var(--_tab-radius); color: var(--_tab-fg); font-size: var(--_tab-font-size); line-height: var(--_tab-line-height);
+    white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; outline: none; }
+  ui-tab[hidden] { display: none !important; }
+  ui-tab:state(selected) { background: var(--_tab-selected-bg); color: var(--_tab-selected-fg); }
+  ui-tab:focus-visible { outline: var(--_tab-focus-ring); outline-offset: var(--_tab-focus-offset); }
+  ui-tab:state(disabled) { opacity: var(--_tab-disabled-opacity); cursor: default; }
+}

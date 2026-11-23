@@ -37,6 +37,7 @@ const STATES = {
   'radio-group': ['focus-visible'],
   tree: ['focus-visible'],
   disclosure: ['focus-visible'],
+  tab: ['focus-visible'],
   listbox: ['focus-visible', 'user-invalid'],
   'context-menu': ['focus-visible'],
   splitter: ['focus-visible'],

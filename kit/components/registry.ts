@@ -33,6 +33,10 @@ import menubarManifest from './menubar/menubar.manifest.ts';
 
 // disclosure-views: imports begin
 import disclosureManifest from './disclosure/disclosure.manifest.ts';
+import accordionManifest from './accordion/accordion.manifest.ts';
+import tabsManifest from './tabs/tabs.manifest.ts';
+import tabManifest from './tab/tab.manifest.ts';
+import tabPanelManifest from './tab-panel/tab-panel.manifest.ts';
 // disclosure-views: imports end
 
 // lists-pickers: imports begin
@@ -86,6 +90,10 @@ export const components = [
 
   // disclosure-views: begin
   disclosureManifest,
+  accordionManifest,
+  tabsManifest,
+  tabManifest,
+  tabPanelManifest,
   // disclosure-views: end
 
   // lists-pickers: begin
