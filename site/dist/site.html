@@ -1431,15 +1431,19 @@ body { line-height: var(--line-body, 1.5em); }
   main#page { overflow-wrap: anywhere; }
   /* A specimen wraps as the component does in an app: the page's rule above does not reach it. */
   main#page [data-specimen] { overflow-wrap: normal; }
+  /* The shell's header is a row that does not wrap, padded one page margin each side (240px of content at 380px and 22px text): its items wrap inside one bar of the site's own. */
+  .site-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--row-gap); overflow-wrap: anywhere; }
 }
 </style>
 </head>
 <body>
 <shell-app>
   <header>
-    <a href="#/" class="ty t-title">Affine UI</a>
-    <nav aria-label="Site"><a href="#/components">Components</a></nav>
-    <span class="ty t-label t-kicker">0.31.0</span>
+    <div class="site-bar">
+      <a href="#/" class="ty t-title">Affine UI</a>
+      <nav aria-label="Site"><a href="#/components">Components</a></nav>
+      <span class="ty t-label t-kicker">0.31.0</span>
+    </div>
   </header>
   <main id="page"></main>
 </shell-app>
