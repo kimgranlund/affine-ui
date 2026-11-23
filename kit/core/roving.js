@@ -8,7 +8,7 @@
  *     items: () => HTMLElement[]   every item a move may land on, in order, disabled ones included; leave out, or name in `disabled`,
  *                                  an item that cannot take focus (hidden, display: none): roving does not test for it. Read at each key.
  *     orientation = 'vertical'     'vertical': Up and Down; 'horizontal': Left and Right; 'both': all four, Down and Right
- *                                  forward. Left and Right are logical: under a computed `direction: rtl` on root, Left is forward.
+ *                                  forward. Left and Right are logical: Left is forward where the items' container (the parent of the item, or root in active mode) computes `direction: rtl`. An item's own `dir` does not count: its container draws it.
  *     wrap = false                 an arrow past the last enabled item goes to the first, and back.
  *     page = 10                    Page Down and Page Up move this many enabled items, clamped, never wrapping; 0 leaves them alone.
  *     ends = true                  Home and End go to the first and last enabled item; false leaves them alone.
@@ -32,16 +32,18 @@
  *   added, removed and hidden by a script. It writes a tabindex only when it differs, and exactly one item of items() is the
  *   stop after any such change: an item that leaves items() (still in root) is reset to -1. A hide by a stylesheet rule or a
  *   media query changes no attribute, so it is seen only at the next re-run (a key, a focus or any of the above). Its first
- *   write on an item sets data-tabindex="kit" (as press() does), the mark by which ui-grid knows a kit control's tabindex.
- *   Left and Right read the direction of the event's target (an item, or root in active mode), so a dir on a table or cell counts.
+ *   write on an item sets data-tabindex="roving" (tabStop() in components/shared.js writes "kit" or "author"), the mark by which ui-grid knows a kit control's tabindex.
  *
  *   gridNav(root, options) → cleanup        focus mode only; roving tabindex over the cells.
  *     rows: () => HTMLElement[][]  the cells, row by row. Read at each key.
  *     wrap = false                 Right past a row's last cell goes to the next row's first, Left before its first to the
  *                                  previous row's last. Up and Down never wrap.
  *     page = 10                    Page Down and Page Up move this many rows, clamped.
+ *     parts?: (el) => boolean      the elements whose `style` or `class` may hide a row or a cell (default: every element, so any style or
+ *                                  class change under root re-reads every cell). ui-grid names the table's own parts, so a style write on a
+ *                                  span inside a cell costs nothing.
  *     onMove?: (cell, event) => void
- *     Keys: Left and Right (logical in RTL) within a row; Up and Down to the same column in the next row, clamped to its
+ *     Keys: Left and Right within a row, logical where the cell's parent (its row, which inherits the table's) computes rtl; Up and Down to the same column in the next row, clamped to its
  *     length; Home and End to the row's first and last cell; Ctrl+Home and Ctrl+End to the first cell of the first row and
  *     the last cell of the last row. Only a keydown whose target is a cell, with no Alt or Meta (Ctrl only with Home and End).
  *     Its tab stop is the cell last focused, else the first; it follows cells added and removed as roving's does.
@@ -51,12 +53,12 @@ import { signal, effect } from './signals.js';
 
 const WATCH = { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'style', 'class'] };
 
-/** Whether the keys mirror where `el` is: its own computed direction (a table or a cell may set one the root does not). @param {Element} el */
+/** Whether the keys mirror where `el` is: its computed direction. Pass what lays the items out (their parent), never an item. @param {Element} el */
 const rtl = (el) => getComputedStyle(el).direction === 'rtl';
 
 /**
  * Sets el.tabIndex only when it differs: the tab-stop observer must not see its own write. The first write marks the element
- * data-tabindex="roving" (press() in components/shared.js treats a mark it did not write as the author's: it writes no tabindex), so
+ * data-tabindex="roving" (tabStop() in components/shared.js writes a tabindex only where the mark is "kit", so it leaves a "roving" item alone), so
  * a container (ui-grid) can tell a kit control's tabindex from an author's.
  * @param {HTMLElement} el @param {number} n
  */
@@ -67,11 +69,13 @@ const setTab = (el, n) => {
 
 /**
  * The tab-stop binding both behaviours share: one effect, re-run by the signals `stop` reads and by mutations of root.
- * @param {HTMLElement} root @param {() => HTMLElement[]} all @param {() => HTMLElement | null} stop @returns {() => void}
+ * @param {HTMLElement} root @param {() => HTMLElement[]} all @param {() => HTMLElement | null} stop @param {(el: Element) => boolean} [parts] @returns {() => void}
  */
-function tabStops(root, all, stop) {
+function tabStops(root, all, stop, parts) {
   const tick = signal(0);
-  const observer = new MutationObserver(() => { tick.value++; });
+  const observer = new MutationObserver((records) => {
+    if (records.some((r) => !parts || r.type !== 'attributes' || (r.attributeName !== 'style' && r.attributeName !== 'class') || parts(/** @type {Element} */ (r.target)))) tick.value++;
+  });
   observer.observe(root, WATCH);
   /** The items written last time: one that has left `all()` and is still in root gets -1, so it is never a second stop when it returns. */
   let written = new Set();
@@ -127,7 +131,7 @@ export function roving(root, options) {
     let from;
     if (mode === 'focus') { if (!items().includes(target)) return; from = target; }
     else { if (target !== root) return; from = current(); }
-    const flip = rtl(target) ? -1 : 1;
+    const flip = rtl(mode === 'focus' ? target.parentElement ?? target : root) ? -1 : 1;
     const v = orientation !== 'horizontal', h = orientation !== 'vertical';
     /** @type {HTMLElement | null | undefined} */
     let to;
@@ -164,12 +168,13 @@ export function roving(root, options) {
  * @property {() => HTMLElement[][]} rows
  * @property {boolean} [wrap]
  * @property {number} [page]
+ * @property {(el: Element) => boolean} [parts]
  * @property {(cell: HTMLElement, event: KeyboardEvent) => void} [onMove]
  */
 
 /** @param {HTMLElement} root @param {GridOptions} options @returns {() => void} */
 export function gridNav(root, options) {
-  const { rows, wrap = false, page = 10, onMove } = options;
+  const { rows, wrap = false, page = 10, parts, onMove } = options;
   const abort = new AbortController();
   const last = signal(/** @type {HTMLElement | null} */ (null));
   const cells = () => rows().flat();
@@ -183,7 +188,7 @@ export function gridNav(root, options) {
     const grid = rows().filter((row) => row.length), target = /** @type {HTMLElement} */ (event.target);
     const [r, c] = find(grid, target);
     if (r < 0) return;
-    const row = grid[r], flip = rtl(target) ? -1 : 1;
+    const row = grid[r], flip = rtl(target.parentElement ?? target) ? -1 : 1;
     const at = (/** @type {number} */ rr, /** @type {number} */ cc) => { const g = grid[Math.max(0, Math.min(rr, grid.length - 1))]; return g[Math.max(0, Math.min(cc, g.length - 1))]; };
     const across = (/** @type {number} */ d) => {
       const cc = c + d;
@@ -212,6 +217,6 @@ export function gridNav(root, options) {
     onMove?.(to, event);
   }, abort);
   root.addEventListener('focusin', (event) => { const t = /** @type {HTMLElement} */ (event.target); if (cells().includes(t)) last.value = t; }, abort);
-  const stops = tabStops(root, cells, () => { const all = cells(), s = last.value; return s && all.includes(s) ? s : all[0] ?? null; });
+  const stops = tabStops(root, cells, () => { const all = cells(), s = last.value; return s && all.includes(s) ? s : all[0] ?? null; }, parts);
   return () => { abort.abort(); stops(); };
 }

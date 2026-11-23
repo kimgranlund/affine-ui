@@ -2,6 +2,7 @@
 // trusted, through drive(). Each assertion states the opposite first where there is one. The fixtures have three rows and three columns
 // at least and start from a middle cell, so a wrong path lands somewhere else. The table recipes' CSS is loaded here.
 import '../components/grid/grid.define.js';
+import '../components/treegrid/treegrid.define.js';
 import '../components/tabs/tabs.define.js';
 import '../components/tab/tab.define.js';
 import '../components/tab-panel/tab-panel.define.js';
@@ -311,4 +312,72 @@ await test('ui-grid: a click on a cell half out of the viewport reveals it by sc
   const after = c.getBoundingClientRect();
   eq([at(), after.bottom <= vh + 0.5, after.top >= -0.5], ['c2-1', true, true], 'a click on its visible half: the page scrolled to show the whole cell');
   window.scrollTo(0, 0);
+});
+
+await test('ui-grid: Left and Right follow the row\'s direction: one cell\'s own dir does not reverse them, a dir on the table does', async () => {
+  await mount(around(table(row(1) + row(2).replace('<td id="c2-1">', '<td id="c2-1" dir="rtl">') + row(3))));
+  await focusOn(cell(2, 0));
+  const seen = [];
+  for (let i = 0; i < 3; i++) { await keys('ArrowRight'); seen.push(at()); }
+  eq(seen, ['c2-1', 'c2-2', 'c2-3'], 'Right from the first cell three times, a middle cell having its own dir: 1, 2, 3');
+  await mount(around(GRID.replace('<table class="table">', '<table class="table" dir="rtl">')));
+  await focusOn(cell(2, 1));
+  await keys('ArrowLeft'); eq(at(), 'c2-2', 'dir="rtl" on the table (below the host): Left is forward');
+  await keys('ArrowRight', 'ArrowRight'); eq(at(), 'c2-0', 'and Right back');
+});
+
+await test('ui-grid: a grid or a treegrid in a cell settles, is one stop of the outer grid, and Enter enters it', async () => {
+  const inner = (tag) => `<${tag} aria-label="inner"><table class="table"><tbody><tr><td id="i0">a</td><td id="i1">b</td></tr><tr><td id="i2">c</td><td id="i3">d</td></tr></tbody></table></${tag}>`;
+  for (const tag of ['ui-grid', 'ui-treegrid']) {
+    let records = 0;
+    const mo = new MutationObserver((r) => { records += r.length; });
+    mo.observe(document, { subtree: true, attributes: true, attributeFilter: ['tabindex'] });
+    await mount(around(table(row(1) + row(2, ['2', inner(tag), '1s', 'p']) + row(3))));
+    await settled(); await soon(); await soon(); await $('ui-grid').settled;
+    const first = records; await soon(); await soon(); await soon();
+    mo.disconnect();
+    eq([records - first, records < 200], [0, true], `${tag} in a cell: tabindex writes stop, and few were made`);
+    $('#before').focus();
+    const seen = [];
+    for (let i = 0; i < 4 && at() !== 'after'; i++) { await keys('Tab'); seen.push(at() === 'after' ? 'after' : /^(td|th)$/.test(document.activeElement.localName) ? (document.activeElement.id.startsWith('i') ? 'inner' : 'cell') : 'other'); }
+    eq(seen, ['cell', 'after'], `${tag} in a cell: Tab order is the outer first cell, then after`);
+    await focusOn(cell(2, 1)); await keys('Enter');
+    eq(at(), 'i0', `${tag} in a cell: Enter goes into it, to its first cell`);
+    await keys('ArrowRight'); eq(at(), 'i1', `${tag} in a cell: the inner grid's own keys work`);
+    await keys('Escape'); eq(at(), 'c2-1', `${tag} in a cell: Escape back to the outer cell`);
+  }
+});
+
+await test('ui-grid: a style or class write inside a cell re-reads nothing; a class that hides a row still does', async () => {
+  await mount(around(table(row(1) + row(2, ['2', '<span id="sp">x</span>', '1s', 'p']) + row(3)) + '<style>.gone{display:none}</style>'));
+  await settled(); await soon(); await $('ui-grid').settled;
+  const proto = Element.prototype, real = proto.checkVisibility;
+  let calls = 0;
+  proto.checkVisibility = function (...a) { calls++; return real.apply(this, a); };
+  try {
+    $('#sp').style.color = 'red'; $('#sp').className = 'x'; await settled(); await soon(); await $('ui-grid').settled;
+    eq(calls, 0, 'a style and a class on a span in a cell: no cell is read again');
+    $('#r2').className = 'gone'; await settled(); await soon(); await $('ui-grid').settled;
+    eq(calls > 0, true, 'a class on a row: the cells are read again');
+  } finally { proto.checkVisibility = real; }
+  eq($('#c2-1').checkVisibility(), false, 'and that row is hidden');
+});
+
+await test('ui-grid: the focused row hidden by a style or a class: focus is on a drawn cell at once', async () => {
+  for (const how of ['style', 'class']) {
+    await mount(around(GRID + '<style>.gone{display:none}</style>'));
+    await focusOn(cell(2, 1));
+    if (how === 'style') $('#r2').style.display = 'none'; else $('#r2').className = 'gone';
+    await settled(); await soon(); await $('ui-grid').settled;
+    eq(at(), 'c3-1', `${how}: focus moved to the cell at the same place`);
+  }
+});
+
+await test('ui-grid: a sort while focus is on a control inside a cell keeps focus on the control', async () => {
+  await mount(around(table([1, 2, 3].map((n) => row(n, [`${n}`, `<button id="b${n}">go</button>`, 'x', 'y'])).join(''))));
+  await focusOn(cell(2, 1)); await keys('Enter');
+  eq(at(), 'b2', 'Enter went into the cell');
+  for (const r of [...$('tbody').rows].reverse()) $('tbody').append(r);
+  await settled(); await soon(); await $('ui-grid').settled;
+  eq(at(), 'b2', 'every row appended in reverse: focus is on the button, not the cell');
 });
