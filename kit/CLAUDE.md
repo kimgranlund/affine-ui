@@ -10,7 +10,7 @@ core/context.js      createContext; provide and consume travel as a context-requ
 core/element.js      UIElement, define: props, parts, effects, listeners, behaviours
 core/form.js         UIFormElement
 core/dialog.js       openDialog: the dialog recipe's script (kit/recipes/dialog)
-components/registry.ts            every component; recipes/, blocks/, shells/: the layers above, each with a CLAUDE.md
+components/registry.ts            every component; recipes/, blocks/, shells/: the layers above; choices.ts, catalog.json, catalog.md: which to use, generated
 components/<id>/<id>.js           the class: importing it registers nothing
 components/<id>/<id>.define.js    registers it
 components/<id>/<id>.css          its look: plain CSS on the tag, in the cascade layer `kit`
@@ -38,7 +38,7 @@ One link and one script line per tag used. A define file registers only its own 
 
 A page links each CSS file once, after its base's (`text/text.css` before `input`, `number` and `textarea`; `toggle/toggle.css` before `checkbox` and `switch`), and the order of the files is the cascade order.
 
-- To use a component, read `components/<id>/<id>.manifest.ts`: `props`, `children`, `events`, `states`, `a11y`, `example`.
+- To use a component, read `components/<id>/<id>.manifest.ts`: `use`, `props`, `children`, `rules`, `examples`; to generate markup, `catalog.md`, checked by `npm run validate`.
 - **Markup is the API.** `children` says what goes inside: a part is a child marked `data-part="<name>"`, written by the author (`by: "author"`) or created by the element (`by: "element"`).
 - **No kit component wraps a native input, select or textarea.** `ui-input`, `ui-number` and `ui-textarea` grow from `UITextElement`, which owns an editable `data-part="text"` span; `ui-slider` and `ui-select` are themselves the control. `value` is a property, never written back to an attribute; the `value` attribute is `defaultValue`. Only `ui-field`'s `<label>` and the hidden submit `<button>` of `ui-button type="submit"` are native parts.
 - **Restyle with plain CSS.** Kit rules sit in `@layer kit`, so any unlayered rule on the tag or a part wins. That cuts both ways: a bare `label {}` rule also beats the kit (it styles no native tag, but `ui-field` creates a `<label>`); put such rules in a layer before `kit`. Examples: `ui-button { … }`, `ui-field > [data-part="label"] { … }`, `ui-checkbox:state(checked) { … }`.
@@ -49,7 +49,7 @@ A page links each CSS file once, after its base's (`text/text.css` before `input
 
 1. Pick the base: `UITextElement` for typed text, `UIToggleElement` for a checked control, `UIFormElement` if the element itself holds a form value or is a button, else `UIElement`.
 2. Copy the nearest folder: `checkbox/` for a control with a created mark, `input/` for typed text (`text/text.css` selects by tag: add the new tag to it, or the text part gets no `white-space` and no placeholder), `slider/` for a control that draws its own parts, `select/` for a popup list, `card/` for a container, `radio-group/` with `radio/` for a provider and its consumers, `stack/` for CSS only.
-3. Write `<id>/<id>.js` (the class, which registers nothing), `<id>/<id>.define.js`, `<id>/<id>.css` and `<id>/<id>.manifest.ts`. List every prop, inherited ones included.
+3. Write `<id>/<id>.js` (the class, which registers nothing), `<id>/<id>.define.js`, `<id>/<id>.css` and `<id>/<id>.manifest.ts`. List every prop, inherited ones included. Fill the schema in `manifest.ts`: `kinds`, `use`, structured `children`, a counter-example per rule.
 4. Add it to `components/registry.ts`.
 5. Add a test to `test/<id>.test.js` (a new file goes in the list in `test/suite.js`; helpers come from `test/harness.js`) that mounts it in a real `<form>` or scope and measures it. Type, press and drag through `drive(...)`: a synthetic event is untrusted. The suite cancels `invalid`.
 6. `npm run build && npm run check`.

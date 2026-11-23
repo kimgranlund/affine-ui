@@ -42,11 +42,11 @@ To find what exists, read a registry, not the folders:
 - `tokens/registry.ts`: every token group. Each group has `<id>/<id>.manifest.ts`.
 - `kit/components/registry.ts`: every component. Each has `<id>/<id>.manifest.ts`.
 
-A manifest is the contract. To use a component or a token, read its manifest, not its source.
+A manifest is the contract. To use a component or a token, read its manifest, not its source. To generate markup, read `kit/catalog.md` and check it with `npm run validate`.
 
 ## Rules that always apply
 
-- **Never edit a generated file**: `tokens/tokens.*.css`, `jig/dist/**`, `demo/dist/**`. Edit the source and run `npm run build`.
+- **Never edit a generated file**: `tokens/tokens.*.css`, `kit/catalog.json`, `kit/catalog.md`, `jig/dist/**`, `demo/dist/**`. Edit the source and run `npm run build`.
 - **No shadow roots.** A component is a light-DOM element styled by the CSS file beside it; see `kit/CLAUDE.md`.
 - **No length literals in a component, except a token's fallback in `em` (its value at F = 16) and a listed property's default.** Read derived tokens (`--control-height`, `--slot`, `--margin`, …). `check` fails on any `px` value above 2 and on any other `em`.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.
