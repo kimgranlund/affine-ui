@@ -19,7 +19,7 @@ export const FILES = [
   'tooltip', 'hover-card', 'recipe-toast',
   'disclosure',
   'menu', 'menu-item', 'context-menu', 'menubar',
-  'accordion', 'tabs', 'tab', 'tab-panel',
+  'accordion', 'tabs', 'tab', 'tab-panel', 'carousel',
   'recipe-preview', 'block-index',
   'avatar', 'progress', 'splitter',
 ];

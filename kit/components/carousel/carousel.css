@@ -1,0 +1,53 @@
+/* <ui-carousel>: a grid of three columns. Row one is the slides, one scroll-snap row, each slide the whole width; row two is the previous control at the
+   start, the picker (one slot-sized tab per slide, a dot in each) between, and the next control at the end, one margin under the slides.
+   The previous control draws the next one's caret mirrored, and both turn under rtl.
+   Source of this component's look. Contract: carousel.manifest.ts. A page links this file; see kit/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  ui-carousel {
+    --_carousel-gap: var(--carousel-gap, var(--margin, 0.4375em));
+    --_carousel-control-size: var(--carousel-control-size, var(--control-height, 2.375em));
+    --_carousel-control-radius: var(--carousel-control-radius, var(--control-radius, 0.625em));
+    --_carousel-glyph-size: var(--carousel-glyph-size, var(--icon-md, 1.25em));
+    --_carousel-fg: var(--carousel-fg, var(--color-ink, black));
+    --_carousel-control-border-width: var(--carousel-control-border-width, var(--border, 1px));
+    --_carousel-control-border-color: var(--carousel-control-border-color, var(--color-edge, lightgray));
+    --_carousel-pick-size: var(--carousel-pick-size, var(--slot, 1.5em));
+    --_carousel-dot-size: var(--carousel-dot-size, calc(var(--icon-md, 1.25em) / 2));
+    --_carousel-dot-radius: var(--carousel-dot-radius, 50%);
+    --_carousel-dot-bg: var(--carousel-dot-bg, var(--color-track, gainsboro));
+    --_carousel-selected-dot-bg: var(--carousel-selected-dot-bg, var(--color-accent, skyblue));
+    --_carousel-focus-ring: var(--carousel-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_carousel-focus-offset: var(--carousel-focus-offset, 2px);
+    --_carousel-disabled-opacity: var(--carousel-disabled-opacity, 0.45);
+  }
+  ui-carousel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--_carousel-gap); min-width: 0; color: var(--_carousel-fg); }
+  ui-carousel[hidden], ui-carousel > [hidden] { display: none !important; }
+  ui-carousel > [data-part="slides"] {
+    grid-row: 1; grid-column: 1 / -1; display: flex; min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scrollbar-width: none; outline: none; }
+  ui-carousel > [data-part="slides"]::-webkit-scrollbar { display: none; }
+  ui-carousel > [data-part="slides"] > * { flex: none; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; scroll-snap-align: start; }
+  ui-carousel > [data-part="slides"] > [hidden] { display: none !important; }
+  ui-carousel:state(disabled) > [data-part="slides"] { overflow-x: hidden; }
+  ui-carousel > [data-part="prev"], ui-carousel > [data-part="next"] {
+    grid-row: 2; box-sizing: border-box; display: grid; place-items: center; width: var(--_carousel-control-size); height: var(--_carousel-control-size);
+    border: var(--_carousel-control-border-width) solid var(--_carousel-control-border-color); border-radius: var(--_carousel-control-radius);
+    color: var(--_carousel-fg); cursor: pointer; outline: none; -webkit-user-select: none; user-select: none; }
+  ui-carousel > [data-part="prev"] { grid-column: 1; }
+  ui-carousel > [data-part="next"] { grid-column: 3; }
+  ui-carousel > :is([data-part="prev"], [data-part="next"]) > svg { width: var(--_carousel-glyph-size); height: var(--_carousel-glyph-size); fill: currentColor; }
+  ui-carousel > [data-part="prev"] > svg { transform: scaleX(-1); }
+  ui-carousel:dir(rtl) > [data-part="prev"] > svg { transform: none; }
+  ui-carousel:dir(rtl) > [data-part="next"] > svg { transform: scaleX(-1); }
+  ui-carousel > :is([data-part="prev"], [data-part="next"])[aria-disabled="true"] { opacity: var(--_carousel-disabled-opacity); cursor: default; }
+  ui-carousel > [data-part="picker"] { grid-row: 2; grid-column: 2; justify-self: center; display: flex; min-width: 0; }
+  ui-carousel > [data-part="picker"] > [role="tab"] {
+    box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--_carousel-pick-size); height: var(--_carousel-pick-size);
+    border-radius: var(--_carousel-dot-radius); cursor: pointer; outline: none; -webkit-user-select: none; user-select: none; }
+  ui-carousel > [data-part="picker"] > [role="tab"]::before { content: ""; width: var(--_carousel-dot-size); height: var(--_carousel-dot-size); border-radius: var(--_carousel-dot-radius); background: var(--_carousel-dot-bg); }
+  ui-carousel > [data-part="picker"] > [role="tab"][aria-selected="true"]::before { background: var(--_carousel-selected-dot-bg); }
+  ui-carousel > [data-part="picker"] > [role="tab"][aria-disabled="true"] { opacity: var(--_carousel-disabled-opacity); cursor: default; }
+  ui-carousel > :is([data-part="prev"], [data-part="next"]):focus-visible, ui-carousel > [data-part="picker"] > [role="tab"]:focus-visible { outline: var(--_carousel-focus-ring); outline-offset: var(--_carousel-focus-offset); }
+}

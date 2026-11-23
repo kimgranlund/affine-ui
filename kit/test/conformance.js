@@ -50,7 +50,7 @@ const textOf = (el) => {
   walk(el);
   return t.replace(/\s+/g, ' ').trim();
 };
-const shown = (el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('[aria-hidden="true"]');
+const shown = (el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('[aria-hidden="true"], [inert]');
 
 /** The accessible name, by the accname order as far as the kit needs it: aria-labelledby, aria-label, labels, then content for a role named by it. Never title. */
 export function nameOf(el) {

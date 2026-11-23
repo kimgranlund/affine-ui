@@ -3797,6 +3797,127 @@
       "joinable": false
     },
     {
+      "tag": "ui-carousel",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A row of slides that scroll and snap, with previous and next controls and a picker of tabs under them: the WAI-ARIA tabbed carousel, with no automatic rotation.",
+      "use": "A few slides of one subject (photos, steps, cards) shown one at a time, where a person moves along them. Not for content they must all see: use a list or a grid.",
+      "load": {
+        "css": [
+          "kit/components/carousel/carousel.css"
+        ],
+        "define": "kit/components/carousel/carousel.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "default": "",
+          "role": "state",
+          "note": "The value of the selected slide: its value attribute, else its 1-based place among the slides. When no drawn slide has the value written, the first drawn slide is selected and the written value is kept for a slide that later matches."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "No tab stop among its controls; nothing moves or selects, and the slides do not scroll by hand. The selected slide stays."
+        }
+      ],
+      "children": [
+        {
+          "part": "slides",
+          "by": "author",
+          "what": "The slides: its direct children, each with a value attribute (else its place counts). It is a live region (aria-live polite, unless the author wrote one) and not a tab stop. Each slide gets role tabpanel and aria-roledescription slide where it has none, and is inert while it is not the selected slide."
+        },
+        {
+          "part": "prev",
+          "by": "element",
+          "what": "The previous control, a button after the slides. It stays focusable and reads aria-disabled at the first slide."
+        },
+        {
+          "part": "picker",
+          "by": "element",
+          "what": "A tablist of one pick (a span with role tab, no part of its own) per drawn slide, created and removed to match, named by its slide's aria-label else Slide N, controlling its slide; between the two controls; one tab stop, the selected pick."
+        },
+        {
+          "part": "next",
+          "by": "element",
+          "what": "The next control, a button after the picker. It stays focusable and reads aria-disabled at the last slide."
+        }
+      ],
+      "effects": [
+        {
+          "on": "*",
+          "does": "Marks every slide that is not selected inert, ids each slide, and writes role, aria-roledescription and aria-label (Slide N) on a slide that has none, naming it as its pick is."
+        }
+      ],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new value from a control, a key, a hand scroll or an action. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (previous, next, a click on a pick), `list-navigation` (Left, Right, Home, End on the picker), `drag` (a hand scroll that settled on another slide) or `imperative` (select, setValue). Cancel it to refuse: the selected slide stays, and a refused scroll is scrolled back. Never for a property write.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "When a slide is selected by a person, select(), setValue() or an agent."
+        },
+        {
+          "name": "change",
+          "when": "As input."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled",
+          "means": "Takes no key, click or hand scroll.",
+          "reach": "the disabled attribute"
+        }
+      ],
+      "a11y": {
+        "role": "group (the element, with aria-roledescription carousel); the picker part is a tablist, each pick a tab, each slide a tabpanel",
+        "name": "aria-label or aria-labelledby on the element; the controls are named Previous slide and Next slide, each pick by its slide's aria-label or Slide N.",
+        "keys": [
+          "Enter and Space on the previous and next controls go to the previous and next slide, and stop at the ends",
+          "Right and Left on the picker select the next and previous slide, and stop at the ends",
+          "Under right-to-left, Left selects the next slide and Right the previous",
+          "Home and End on the picker select the first and last slide",
+          "Tab goes from the previous control to the picker's selected tab, then to the next control"
+        ],
+        "pattern": {
+          "name": "Carousel",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/"
+        },
+        "tabStops": 3
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A carousel has no name of its own: give the element aria-label or aria-labelledby."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-carousel aria-label=\"Photos\" value=\"a\"><div data-part=\"slides\"><figure value=\"a\"><p>First photo.</p></figure><figure value=\"b\"><p>Second photo.</p></figure><figure value=\"c\"><p>Third photo.</p></figure></div></ui-carousel>"
+        },
+        {
+          "title": "A slide hidden",
+          "markup": "<ui-carousel aria-label=\"Photos\" value=\"a\"><div data-part=\"slides\"><figure value=\"a\"><p>First photo.</p></figure><figure value=\"b\" hidden><p>Second photo.</p></figure><figure value=\"c\"><p>Third photo.</p></figure></div></ui-carousel>"
+        },
+        {
+          "title": "The whole set disabled",
+          "markup": "<ui-carousel aria-label=\"Photos\" value=\"a\" disabled><div data-part=\"slides\"><figure value=\"a\"><p>First photo.</p></figure><figure value=\"b\"><p>Second photo.</p></figure><figure value=\"c\"><p>Third photo.</p></figure></div></ui-carousel>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
       "tag": "ui-listbox",
       "kinds": [
         "form-control",
@@ -5301,6 +5422,15 @@
           "title": "A panel outside a ui-tabs",
           "markup": "<ui-tab-panel value=\"a\"><p>A.</p></ui-tab-panel>",
           "fix": "<ui-tabs aria-label=\"Views\"><div data-part=\"list\"><ui-tab value=\"a\">A</ui-tab></div><ui-tab-panel value=\"a\"><p>A.</p></ui-tab-panel></ui-tabs>"
+        }
+      ]
+    },
+    "ui-carousel": {
+      "needs-name": [
+        {
+          "title": "A carousel with no name",
+          "markup": "<ui-carousel value=\"a\"><div data-part=\"slides\"><figure value=\"a\"><p>One.</p></figure><figure value=\"b\"><p>Two.</p></figure></div></ui-carousel>",
+          "fix": "<ui-carousel aria-label=\"Photos\" value=\"a\"><div data-part=\"slides\"><figure value=\"a\"><p>One.</p></figure><figure value=\"b\"><p>Two.</p></figure></div></ui-carousel>"
         }
       ]
     },

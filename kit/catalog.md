@@ -89,6 +89,10 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | (unmarked) | author | part | many |  |
 | `ui-tab` | option, control | (unmarked) | author | text, icon | many | ui-tabs > [data-part=list]; under ui-tabs |
 | `ui-tab-panel` | part | (unmarked) | author | anything |  | ui-tabs; under ui-tabs |
+| `ui-carousel` | group | `slides` | author | anything |  |  |
+|  |  | `prev` | element |  |  |  |
+|  |  | `picker` | element |  |  |  |
+|  |  | `next` | element |  |  |  |
 | `ui-listbox` | form-control, control | (unmarked) | author | option, div | many |  |
 | `ui-combobox` | form-control, control | `list` | author | option, div | many |  |
 |  |  | `text` | element | nothing | many |  |
@@ -1299,6 +1303,50 @@ Example:
 
 ```html
 <ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel></ui-tabs>
+```
+
+### ui-carousel
+
+group; experimental. A row of slides that scroll and snap, with previous and next controls and a picker of tabs under them: the WAI-ARIA tabbed carousel, with no automatic rotation.
+
+Use: A few slides of one subject (photos, steps, cards) shown one at a time, where a person moves along them. Not for content they must all see: use a list or a grid.
+
+Load: `kit/components/carousel/carousel.css`, then `kit/components/carousel/carousel.define.js`.
+
+Attributes:
+- `value` string, state. The value of the selected slide: its value attribute, else its 1-based place among the slides. When no drawn slide has the value written, the first drawn slide is selected and the written value is kept for a slide that later matches.
+- `disabled` boolean, state. No tab stop among its controls; nothing moves or selects, and the slides do not scroll by hand. The selected slide stays.
+
+Inside:
+- `data-part="slides"`, by author: The slides: its direct children, each with a value attribute (else its place counts). It is a live region (aria-live polite, unless the author wrote one) and not a tab stop. Each slide gets role tabpanel and aria-roledescription slide where it has none, and is inert while it is not the selected slide.
+- `data-part="prev"`, by element: The previous control, a button after the slides. It stays focusable and reads aria-disabled at the first slide.
+- `data-part="picker"`, by element: A tablist of one pick (a span with role tab, no part of its own) per drawn slide, created and removed to match, named by its slide's aria-label else Slide N, controlling its slide; between the two controls; one tab stop, the selected pick.
+- `data-part="next"`, by element: The next control, a button after the picker. It stays focusable and reads aria-disabled at the last slide.
+- On everything inside: Marks every slide that is not selected inert, ids each slide, and writes role, aria-roledescription and aria-label (Slide N) on a slide that has none, naming it as its pick is..
+
+Events: `beforechange` Before each new value from a control, a key, a hand scroll or an action. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (previous, next, a click on a pick), `list-navigation` (Left, Right, Home, End on the picker), `drag` (a hand scroll that settled on another slide) or `imperative` (select, setValue). Cancel it to refuse: the selected slide stays, and a refused scroll is scrolled back. Never for a property write. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When a slide is selected by a person, select(), setValue() or an agent. `change` As input.
+
+States: `disabled` Takes no key, click or hand scroll. (the disabled attribute).
+
+Accessibility: role group (the element, with aria-roledescription carousel); the picker part is a tablist, each pick a tab, each slide a tabpanel. aria-label or aria-labelledby on the element; the controls are named Previous slide and Next slide, each pick by its slide's aria-label or Slide N. Keys: Enter and Space on the previous and next controls go to the previous and next slide, and stop at the ends; Right and Left on the picker select the next and previous slide, and stop at the ends; Under right-to-left, Left selects the next slide and Right the previous; Home and End on the picker select the first and last slide; Tab goes from the previous control to the picker's selected tab, then to the next control. Pattern: [Carousel](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/).
+Rule `needs-name`: A carousel has no name of its own: give the element aria-label or aria-labelledby.
+
+Example:
+
+```html
+<ui-carousel aria-label="Photos" value="a"><div data-part="slides"><figure value="a"><p>First photo.</p></figure><figure value="b"><p>Second photo.</p></figure><figure value="c"><p>Third photo.</p></figure></div></ui-carousel>
+```
+
+A slide hidden:
+
+```html
+<ui-carousel aria-label="Photos" value="a"><div data-part="slides"><figure value="a"><p>First photo.</p></figure><figure value="b" hidden><p>Second photo.</p></figure><figure value="c"><p>Third photo.</p></figure></div></ui-carousel>
+```
+
+The whole set disabled:
+
+```html
+<ui-carousel aria-label="Photos" value="a" disabled><div data-part="slides"><figure value="a"><p>First photo.</p></figure><figure value="b"><p>Second photo.</p></figure><figure value="c"><p>Third photo.</p></figure></div></ui-carousel>
 ```
 
 ### ui-listbox

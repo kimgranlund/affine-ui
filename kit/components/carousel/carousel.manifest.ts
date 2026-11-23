@@ -1,0 +1,110 @@
+import { defineComponent } from '../../manifest.ts';
+
+const slide = (v: string, t: string) => `<figure value="${v}"><p>${t}</p></figure>`;
+const carousel = (attrs = '') => `<ui-carousel aria-label="Photos" value="a"${attrs}><div data-part="slides">${slide('a', 'First photo.')}${slide('b', 'Second photo.')}${slide('c', 'Third photo.')}</div></ui-carousel>`;
+const example = carousel();
+const part = (n: string) => `ui-carousel > [data-part=${n}]`;
+const pick = (n: number) => `ui-carousel > [data-part=picker] > [role=tab]:nth-child(${n})`;
+const sel = (n: number) => ({ [pick(n)]: { "aria-selected": "true" } });
+const KEY_BUTTONS = "Enter and Space on the previous and next controls go to the previous and next slide, and stop at the ends";
+const KEY_ARROWS = "Right and Left on the picker select the next and previous slide, and stop at the ends";
+const KEY_RTL = "Under right-to-left, Left selects the next slide and Right the previous";
+const KEY_ENDS = "Home and End on the picker select the first and last slide";
+const KEY_TAB = "Tab goes from the previous control to the picker's selected tab, then to the next control";
+
+/** <ui-carousel>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "carousel",
+  tag: "ui-carousel",
+  class: "UICarousel",
+  base: "UIElement",
+  file: "carousel.js",
+  css: "carousel.css",
+  kinds: ["group"],
+  summary: "A row of slides that scroll and snap, with previous and next controls and a picker of tabs under them: the WAI-ARIA tabbed carousel, with no automatic rotation.",
+  use: "A few slides of one subject (photos, steps, cards) shown one at a time, where a person moves along them. Not for content they must all see: use a list or a grid.",
+  status: "experimental",
+  props: [
+    { name: "value", type: "string", default: "", note: "The value of the selected slide: its value attribute, else its 1-based place among the slides. When no drawn slide has the value written, the first drawn slide is selected and the written value is kept for a slide that later matches.", role: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "No tab stop among its controls; nothing moves or selects, and the slides do not scroll by hand. The selected slide stays.", role: "state" },
+  ],
+  children: [
+    { part: "slides", by: "author", what: "The slides: its direct children, each with a value attribute (else its place counts). It is a live region (aria-live polite, unless the author wrote one) and not a tab stop. Each slide gets role tabpanel and aria-roledescription slide where it has none, and is inert while it is not the selected slide." },
+    { part: "prev", by: "element", what: "The previous control, a button after the slides. It stays focusable and reads aria-disabled at the first slide." },
+    { part: "picker", by: "element", what: "A tablist of one pick (a span with role tab, no part of its own) per drawn slide, created and removed to match, named by its slide's aria-label else Slide N, controlling its slide; between the two controls; one tab stop, the selected pick." },
+    { part: "next", by: "element", what: "The next control, a button after the picker. It stays focusable and reads aria-disabled at the last slide." },
+  ],
+  effects: [
+    { on: "*", does: "Marks every slide that is not selected inert, ids each slide, and writes role, aria-roledescription and aria-label (Slide N) on a slide that has none, naming it as its pick is." },
+  ],
+  events: [
+    { name: "beforechange", when: "Before each new value from a control, a key, a hand scroll or an action. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (previous, next, a click on a pick), `list-navigation` (Left, Right, Home, End on the picker), `drag` (a hand scroll that settled on another slide) or `imperative` (select, setValue). Cancel it to refuse: the selected slide stays, and a refused scroll is scrolled back. Never for a property write.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
+    { name: "input", when: "When a slide is selected by a person, select(), setValue() or an agent." },
+    { name: "change", when: "As input." },
+  ],
+  states: [
+    { name: "disabled", means: "Takes no key, click or hand scroll.", reach: "the disabled attribute" },
+  ],
+  provides: [],
+  consumes: [],
+  tokens: ["--border", "--control-height", "--control-radius", "--icon-md", "--margin", "--slot"],
+  colors: ["--color-accent", "--color-edge", "--color-ink", "--color-track"],
+  properties: [
+    { name: "--carousel-gap", default: "var(--margin, 0.4375em)", note: "Between the slides and the row of controls, and between the controls and the picker." },
+    { name: "--carousel-control-size", default: "var(--control-height, 2.375em)", note: "The previous and next controls, square." },
+    { name: "--carousel-control-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--carousel-glyph-size", default: "var(--icon-md, 1.25em)", note: "The caret in a control." },
+    { name: "--carousel-fg", default: "var(--color-ink, black)" },
+    { name: "--carousel-control-border-width", default: "var(--border, 1px)" },
+    { name: "--carousel-control-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--carousel-pick-size", default: "var(--slot, 1.5em)", note: "One pick's box, square." },
+    { name: "--carousel-dot-size", default: "calc(var(--icon-md, 1.25em) / 2)", note: "The dot in a pick." },
+    { name: "--carousel-dot-radius", default: "50%" },
+    { name: "--carousel-dot-bg", default: "var(--color-track, gainsboro)" },
+    { name: "--carousel-selected-dot-bg", default: "var(--color-accent, skyblue)" },
+    { name: "--carousel-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
+    { name: "--carousel-focus-offset", default: "2px", note: "Outside the control or the pick." },
+    { name: "--carousel-disabled-opacity", default: "0.45" },
+  ],
+  a11y: {
+    role: "group (the element, with aria-roledescription carousel); the picker part is a tablist, each pick a tab, each slide a tabpanel",
+    name: "aria-label or aria-labelledby on the element; the controls are named Previous slide and Next slide, each pick by its slide's aria-label or Slide N.",
+    keys: [KEY_BUTTONS, KEY_ARROWS, KEY_RTL, KEY_ENDS, KEY_TAB],
+    pattern: { name: "Carousel", url: "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/" },
+    tabStops: 3,
+    keymap: [
+      { says: KEY_BUTTONS, start: part('next'), keys: ["Enter"], expect: { focus: part('next'), attrs: sel(2), changes: 1 } },
+      { says: KEY_BUTTONS, start: part('next'), keys: ["Space"], expect: { focus: part('next'), attrs: sel(2), changes: 1 } },
+      { says: KEY_BUTTONS, markup: carousel().replace('value="a"', 'value="b"'), start: part('prev'), keys: ["Enter"], expect: { focus: part('prev'), attrs: sel(1), changes: 1 } },
+      { says: KEY_ARROWS, start: pick(1), keys: ["ArrowRight"], expect: { focus: pick(2), attrs: sel(2), changes: 1 } },
+      { says: KEY_ARROWS, markup: carousel().replace('value="a"', 'value="b"'), start: pick(2), keys: ["ArrowLeft"], expect: { focus: pick(1), attrs: sel(1), changes: 1 } },
+      { says: KEY_RTL, markup: carousel(' dir="rtl"'), start: pick(1), keys: ["ArrowLeft"], expect: { focus: pick(2), attrs: sel(2), changes: 1 } },
+      { says: KEY_RTL, markup: carousel(' dir="rtl"').replace('value="a"', 'value="b"'), start: pick(2), keys: ["ArrowRight"], expect: { focus: pick(1), attrs: sel(1), changes: 1 } },
+      { says: KEY_ENDS, start: pick(1), keys: ["End"], expect: { focus: pick(3), attrs: sel(3), changes: 1 } },
+      { says: KEY_ENDS, markup: carousel().replace('value="a"', 'value="c"'), start: pick(3), keys: ["Home"], expect: { focus: pick(1), attrs: sel(1), changes: 1 } },
+      { says: KEY_TAB, start: part('prev'), keys: ["Tab"], expect: { focus: pick(1), changes: 0 } },
+      { says: KEY_TAB, start: pick(1), keys: ["Tab"], expect: { focus: part('next'), changes: 0 } },
+    ],
+  },
+  example,
+  examples: [
+    { title: "A slide hidden", markup: example.replace('<figure value="b">', '<figure value="b" hidden>') },
+    { title: "The whole set disabled", markup: carousel(' disabled') },
+  ],
+  rules: [
+    { id: "needs-name", text: "A carousel has no name of its own: give the element aria-label or aria-labelledby." },
+  ],
+  counterExamples: [
+    { title: "A carousel with no name", markup: `<ui-carousel value="a"><div data-part="slides">${slide('a', 'One.')}${slide('b', 'Two.')}</div></ui-carousel>`, breaks: "needs-name", fix: `<ui-carousel aria-label="Photos" value="a"><div data-part="slides">${slide('a', 'One.')}${slide('b', 'Two.')}</div></ui-carousel>` },
+  ],
+  behaviour: [
+    "No automatic rotation: nothing changes the slide but a person or an action. The APG's rotation control is not built.",
+    "Previous and next stop at the first and last slide (they do not wrap), as do Left and Right on the picker; at an end a control reads aria-disabled, keeps focus and does nothing.",
+    "Only drawn slides count: one that is hidden, or in a hidden element, or display: none, or visibility: hidden, is never selected, picked or reached by a key or an action. A hide by a stylesheet rule is seen at the next change or key.",
+    "Slides added, removed, hidden or given another value after connect move the selection by the same rule, silently, and the picker follows. The elements may be defined in any order.",
+    "A change of slide scrolls the slides part so the slide's inline-start edge meets its own (smoothly, or at once under prefers-reduced-motion); `settled` waits for a smooth scroll, up to 1.5 s. Quick presses give one change each.",
+    "A hand scroll (a swipe, a wheel, the keys of a scroller) that settles on another slide proposes it, reason `drag`, once; refused, or while disabled, the slides scroll back. A settle is the scrollend event, or 120 ms after the last scroll where an engine has none.",
+    "A slide that is not selected is inert, so Tab never reaches a control inside it.",
+    "Slides are the width of the slides part unless the page says otherwise. A narrower slide is brought to the inline-start edge too (under rtl, the right one), but the last slides cannot reach it when the scroll ends first: the scroll then stops short, and that slide is never the nearest by position, so a hand scroll cannot pick it.",
+  ],
+});
