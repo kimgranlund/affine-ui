@@ -6,7 +6,8 @@
 //   news, stories  site/news.mjs and site/stories/registry.mjs; the words that are inputs are in site/copy.mjs
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
 
-import { LEDE, LAYERS, LETTERS, KIND_WORDS, TABS, NOT_LIVE, WIDE } from './copy.mjs';
+import { formatMarkup, isMarkup } from './format.mjs';
+import { LEDE, LAYERS, LETTERS, KIND_WORDS, TABS, NOT_LIVE } from './copy.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -138,18 +139,21 @@ export function suffixIds(markup, suffix) {
   return markup.replace(re, (all, name, value) => `${name}="${value.split(/(\s+)/).map((w) => (ids.has(w) ? `${w}-${suffix}` : w)).join('')}"`);
 }
 
-const cell = (text, isFigure, isText) => (isFigure ? `<td data-figure>${rich(text)}</td>` : isText && text !== '–' ? `<td><span data-part="text">${rich(text)}</span></td>` : `<td>${rich(text)}</td>`);
+const cell = (text, isFigure, isText) => (text === '–' ? `<td data-empty${isFigure ? ' data-figure' : ''}>–</td>` : isFigure ? `<td data-figure>${rich(text)}</td>` : isText ? `<td><span data-part="text">${rich(text)}</span></td>` : `<td>${rich(text)}</td>`);
 /** A name, a value or a formula is code: the first column of every table but the prose ones, and these columns by name. */
 const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], rules: ['Id'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], index: ['Sheet'], 'index-lite': ['Sheet'], stories: ['Sheet'] };
-const codeCell = (text, isFigure) => (text === '–' ? '<td>–</td>' : `<td${isFigure ? ' data-figure' : ''}><code>${esc(text)}</code></td>`);
-function tableHtml(tb, label, cells, { part: isPart = false } = {}) {
+const codeCell = (text, isFigure, sheet) => (text === '–' ? `<td data-empty${isFigure ? ' data-figure' : ''}>–</td>` : `<td${isFigure ? ' data-figure' : ''}${sheet ? ' data-sheet' : ''}><code>${esc(text)}</code></td>`);
+function tableHtml(tb, label, cells, { part: isPart = false, groups = null } = {}) {
   const figs = FIGURES[tb.id] ?? [];
   const mono = MONO[tb.id] ?? [];
   const texts = TEXT[tb.id] ?? [];
   const head = tb.columns.map((c, j) => `<th scope="col" data-span="${tb.spans[j]}"${figs.includes(c) ? ' data-figure' : ''}${(PROSE[tb.id] ?? []).includes(c) ? ' data-prose' : ''}>${esc(c)}</th>`).join('');
   const detail = (i, v) => { const d = tb.details?.[i]; return d ? `<td><span data-part="text">${rich(v.slice(0, v.length - d.length - 1))}</span> <code data-part="detail">${esc(d)}</code></td>` : null; };
-  const body = tb.rows.map((r, i) => `<tr>${r.map((v, j) => (cells?.[i]?.[j] ?? (tb.id === 'events' && j === 1 ? detail(i, v) : null) ?? (mono.includes(tb.columns[j]) ? codeCell(v, figs.includes(tb.columns[j])) : cell(v, figs.includes(tb.columns[j]), texts.includes(tb.columns[j]))))).join('')}</tr>`).join('');
-  return `<table class="index" data-grid${isPart ? ' data-part="table"' : ''} data-table="${tb.id}" aria-labelledby="${label}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  const rowsHtml = tb.rows.map((r, i) => `<tr>${r.map((v, j) => (cells?.[i]?.[j] ?? (tb.id === 'events' && j === 1 ? detail(i, v) : null) ?? (mono.includes(tb.columns[j]) ? codeCell(v, figs.includes(tb.columns[j]), tb.columns[j] === 'Sheet') : cell(v, figs.includes(tb.columns[j]), texts.includes(tb.columns[j]))))).join('')}</tr>`);
+  // A grouped table: a tbody per group, a heading row (th[scope=rowgroup]) first in each; block-index reads it (kit/blocks/index).
+  let at = 0;
+  const body = groups ? groups.map((g) => { const rows = rowsHtml.slice(at, at + g.rows); at += g.rows; return `<tbody>${g.head}${rows.join('')}</tbody>`; }).join('') : `<tbody>${rowsHtml.join('')}</tbody>`;
+  return `<table class="index" data-grid${isPart ? ' data-part="table"' : ''} data-table="${tb.id}" aria-labelledby="${label}"><thead><tr>${head}</tr></thead>${body}</table>`;
 }
 /** A sheet part: a label (with a bare mono count after it when `count` is given) beside a body. */
 const part = (id, label, body, { count } = {}) => `<section data-part="part" aria-labelledby="site-${id}"><h2 data-part="label" class="ty t-label t-kicker" id="site-${id}">${esc(label)}${count === undefined ? '' : ` <code data-count>${count}</code>`}</h2><div data-part="body">${body}</div></section>`;
@@ -158,14 +162,14 @@ const ONE_ROW = ['a11y', 'uses'];
 const tablePart = (tb, cells) => (tb.rows.length ? part(tb.id, TITLES[tb.id], tableHtml(tb, `site-${tb.id}`, cells), { count: ONE_ROW.includes(tb.id) ? undefined : tb.rows.length }) : '');
 /** The head of a sheet, laid as a part: the sheet number in the label column, then the kicker, the name in the display role and the summary in the body. */
 const head = (sheet, kicker, name, summary, tier = '') => `<header data-part="head"><p data-part="label" class="ty t-label t-kicker">SHEET ${esc(sheet)}</p><div data-part="body"${tier ? ` class="scope tier-${tier}"` : ''}><p class="ty t-label t-kicker">${esc(kicker)}</p><h1 class="ty t-display" id="site-title" tabindex="-1">${esc(name)}</h1><p data-part="summary" class="ty t-title">${rich(summary)}</p></div></header>`;
-/** Markup shown as code, in the story recipe's code part: a scrolling pre, so it is focusable and named. */
-const code = (text, name) => `<pre data-part="code" tabindex="0" aria-label="${esc(name)}">${esc(text)}</pre>`;
+/** Markup shown as code, in the story recipe's code part: a pre that keeps its lines, focusable and named, and its Copy button after it. Markup is printed formatted (site/format.mjs), anything else as written; Copy copies what is printed (site.js). */
+const code = (text, name) => `<pre data-part="code" tabindex="0" aria-label="${esc(name)}">${esc(isMarkup(text) ? formatMarkup(text) : text)}</pre><ui-button data-part="copy" size="sm" aria-label="Copy ${esc(name)}">Copy</ui-button>`;
 const codes = (name, list) => `<section class="story" data-ruled aria-label="${esc(name)}">${list.map((c) => code(c.markup, c.title)).join('')}</section>`;
 
 /** Specimens of one example at each size, or each example at one size: `div.specimens > figure[data-part=specimen] > figcaption + div.scope`. Returns the html and the markup of each specimen as written. */
-function specimens(list, wide = []) {
+function specimens(list) {
   const out = [];
-  const figures = list.map(({ markup, size, caption, suffix }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"${wide.includes(caption) ? ' data-wide' : ''}><figcaption>${esc(caption)}</figcaption><div class="scope" style="font-size: ${size}px" data-specimen>${m}<!--/specimen--></div></figure>`; });
+  const figures = list.map(({ markup, size, caption, suffix }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"><figcaption>${esc(caption)}</figcaption><div class="scope" style="font-size: ${size}px" data-specimen>${m}<!--/specimen--></div></figure>`; });
   return { html: `<div class="specimens">${figures.join('')}</div>`, markup: out };
 }
 const atSizes = (markup, prefix) => SIZES.map((size) => ({ markup, size, caption: `${size}px`, suffix: `${prefix}${size}` }));
@@ -179,18 +183,21 @@ export const counterCodes = (list) => (list ?? []).flatMap((x) => [x.markup, x.f
 /** A row's preview (block-index, kit/blocks/index): a template of the entry's live specimen at 14px text, then the Preview button for touch. Its scope names data-specimen after data-preview, so specimensIn and the figure rule do not read it as a specimen. */
 export const PREVIEW_SIZE = 14;
 const previewHtml = (markup, suffix) => (markup == null ? '' : `<template data-part="preview"><div class="scope" data-specimen data-preview style="font-size: ${PREVIEW_SIZE}px">${suffixIds(markup, suffix)}</div></template><ui-button data-part="preview-button" tabindex="-1" size="sm">Preview</ui-button>`);
-/** The index of entries inside block-index, with its search: each row's first cell is its link and its preview. A table with no status among its rows has no Status column. */
-function indexHtml(entries, label, { search = 'Filter' } = {}) {
+/** The index of entries inside block-index, with its search: each row's first cell is its link and its preview. A table with no status among its rows has no Status column.
+ *  With `groups` (`[{ label, path, entries }]`) the rows are grouped: a tbody each, headed by a row (th[scope=rowgroup]) with a link to the layer's page and the count (tabindex -1: block-index moves over the rows only). A group with no status at all leaves no empty cells: its text takes the status column too. */
+function indexHtml(entries, label, { search = 'Filter', groups = null } = {}) {
   const lite = entries.every((e) => !e.status);
   const id = lite ? 'index-lite' : 'index';
   const tb = table(id, entries.map((e) => [e.sheet, e.name, firstSentence(e.summary), ...(lite ? [] : [e.status || ''])]));
+  const bare = new Set(groups ? groups.filter((g) => g.entries.every((e) => !e.status)).flatMap((g) => g.entries) : []);
   const cells = entries.map((e, i) => [
     undefined,
     `<td><a href="#${e.path}"><code>${esc(e.name)}</code></a>${previewHtml(e.preview, `p${i + 1}`)}</td>`,
-    undefined,
-    ...(lite ? [] : [`<td>${e.status ? esc(e.status) : '–'}</td>`]),
+    !lite && bare.has(e) ? `<td colspan="2"><span data-part="text">${rich(firstSentence(e.summary))}</span></td>` : undefined,
+    ...(lite ? [] : [bare.has(e) ? '' : `<td>${e.status ? esc(e.status) : '–'}</td>`]),
   ]);
-  return { table: tb, html: `<block-index><ui-input data-part="search" type="search" aria-label="${esc(search)}" placeholder="Filter by name or summary"></ui-input>${tableHtml(tb, label, cells, { part: true })}<div class="preview" data-part="preview" popover="manual"></div></block-index>` };
+  const head = (g) => `<tr><th scope="rowgroup" colspan="${tb.columns.length}"><a href="#${g.path}" tabindex="-1"><code>${esc(g.label)}</code></a> <code data-count>${g.entries.length}</code></th></tr>`;
+  return { table: tb, html: `<block-index><ui-input data-part="search" type="search" aria-label="${esc(search)}" placeholder="Filter by name or summary"></ui-input>${tableHtml(tb, label, cells, { part: true, groups: groups ? groups.map((g) => ({ head: head(g), rows: g.entries.length })) : null })}<div class="preview" data-part="preview" popover="manual"></div></block-index>` };
 }
 
 const page = (path, title, kind, id, sheet, body, tbs, spec, codeList = []) => ({ path, title: `${sheet} ${title} · Affine UI`, kind, id, sheet, tables: tbs, specimens: spec, codes: codeList, html: `<article class="sheet" aria-labelledby="site-title">${body}</article>` });
@@ -243,7 +250,7 @@ export function sitePagesFrom({ catalog, components, recipes, blocks, shells, to
     const sheet = sheetNumber(L.components, n + 1);
     const tbs = tables('component', c, { manifest: m });
     const [first, ...rest] = c.examples;
-    const live = specimens(atSizes(first.markup, 's'), WIDE[`/components/${m.id}`]), more = rest.length ? specimens(others(rest), WIDE[`/components/${m.id}`]) : null;
+    const live = specimens(atSizes(first.markup, 's')), more = rest.length ? specimens(others(rest)) : null;
     const use = `<p>${rich(c.use)}</p>${(c.avoid ?? []).length ? `<ul>${c.avoid.map((a) => `<li>Not when ${rich(a.when)}: use <code>${esc(a.instead)}</code>. ${rich(a.why)}</li>`).join('')}</ul>` : ''}`;
     const body = head(sheet, `Component · ${kindWords(c)}`, m.tag, c.summary) + part('use', 'Use', use) + part('specimens', 'Specimens', live.html) + part('markup', 'Markup', codes(`${m.tag}, the example`, [{ markup: first.markup, title: 'Example, markup' }])) + counterPart(m.counterExamples) + (more ? part('examples', 'Examples', more.html) : '') + tbs.map((tb) => tablePart(tb)).join('') + notesPart(m.behaviour, 'Behaviour');
     routes.push(page(`/components/${m.id}`, m.tag, 'component', m.id, sheet, body, tbs, [...live.markup, ...(more?.markup ?? [])], [first.markup, ...counterCodes(m.counterExamples)]));
@@ -255,7 +262,7 @@ export function sitePagesFrom({ catalog, components, recipes, blocks, shells, to
     const all = [{ title: 'Example', markup: r.example }, ...(r.examples ?? [])];
     // A recipe on a native dialog is shown as code: its example is written open, and an open dialog sits over the page.
     const asCode = r.element === 'dialog';
-    const live = asCode ? null : specimens(atSizes(r.example, 's'), WIDE[`/recipes/${r.id}`]), more = !asCode && all.length > 1 ? specimens(others(all.slice(1)), WIDE[`/recipes/${r.id}`]) : null;
+    const live = asCode ? null : specimens(atSizes(r.example, 's')), more = !asCode && all.length > 1 ? specimens(others(all.slice(1))) : null;
     const shown = asCode ? part('example', 'Example', codes(`${r.selector}, the example`, all.map((e) => ({ markup: e.markup, title: `${e.title}, markup` })))) : part('specimens', 'Specimens', live.html) + part('markup', 'Markup', codes(`${r.selector}, the example`, [{ markup: r.example, title: 'Example, markup' }])) + (more ? part('examples', 'Examples', more.html) : '');
     const body = head(sheet, `Recipe · ${r.element}`, r.selector, r.summary) + shown + tbs.map((tb) => tablePart(tb)).join('') + notesPart(r.notes);
     routes.push(page(`/recipes/${r.id}`, r.selector, 'recipe', r.id, sheet, body, tbs, asCode ? [] : [...live.markup, ...(more?.markup ?? [])], asCode ? all.map((e) => e.markup) : [r.example]));
@@ -287,6 +294,7 @@ export function sitePagesFrom({ catalog, components, recipes, blocks, shells, to
     const sheet = sheetNumber(L.stories, n + 1);
     const b = storyBody(st, ctx);
     routes.push(page(`/stories/${st.slug}`, st.title, 'story', st.slug, sheet, head(sheet, 'Story', st.title, st.summary) + b.html, b.tables, b.specimens, b.codes));
+    entries.push({ name: st.title, path: `/stories/${st.slug}`, summary: st.summary, kind: 'story', status: '', sheet, layer: 'stories', preview: null });
   });
   const storyRows = table('stories', stories.map((st, i) => [sheetNumber(L.stories, i + 1), st.title, firstSentence(st.summary)]));
   const storyCells = stories.map((st) => [undefined, `<td><a href="#/stories/${st.slug}">${esc(st.title)}</a></td>`]);
@@ -300,8 +308,9 @@ export function sitePagesFrom({ catalog, components, recipes, blocks, shells, to
   routes.push(page('/stories', 'Stories', 'grid', '', sheetNumber(L.stories, 0), head(sheetNumber(L.stories, 0), `Affine UI ${version}`, 'Stories', `The ${stories.length} stories: short arguments with live specimens.`) + part('index', 'Index', tableHtml(storyRows, 'site-index', storyCells), { count: stories.length }), [storyRows], []));
 
   // Home: the rule, the layers, the start, the news and the index of everything.
-  const everything = entries; // already in layer then registry order
-  const index = indexHtml(everything, 'site-index');
+  // Home's index is one filterable table grouped by layer, each group under a heading that links to the layer's page: Components, Recipes, Blocks and shells, Tokens, Stories; each in sheet order within its layer (blocks, then shells).
+  const groups = [['Components', '/components', ['components']], ['Recipes', '/recipes', ['recipes']], ['Blocks and shells', '/blocks', ['blocks', 'shells']], ['Tokens', '/tokens', ['tokens']], ['Stories', '/stories', ['stories']]].map(([label, path, layers]) => ({ label, path, entries: of(...layers) }));
+  const index = indexHtml(groups.flatMap((g) => g.entries), 'site-index', { groups });
   const control = tokens.find((g) => g.id === 'control');
   const height = control?.derived.find((d) => d.name === '--control-height');
   const button = byTag.get('ui-button');

@@ -11,12 +11,12 @@
     --_recipe-table-line-height: var(--recipe-table-line-height, var(--line-body, 1.5em));
     --_recipe-table-padding-inline: var(--recipe-table-padding-inline, var(--text-edge, 0.875em));
     --_recipe-table-fg: var(--recipe-table-fg, var(--color-ink, black));
-    --_recipe-table-head-fg: var(--recipe-table-head-fg, var(--color-muted, dimgray));
+    --_recipe-table-head-fg: var(--recipe-table-head-fg, var(--color-quiet, gray));
     --_recipe-table-head-font-weight: var(--recipe-table-head-font-weight, 500);
     --_recipe-table-sorted-fg: var(--recipe-table-sorted-fg, var(--color-ink, black));
     --_recipe-table-caret-fg: var(--recipe-table-caret-fg, var(--color-accent, skyblue));
     --_recipe-table-caret-gap: var(--recipe-table-caret-gap, var(--gutter, 0.4375em));
-    --_recipe-table-caption-fg: var(--recipe-table-caption-fg, var(--color-muted, dimgray));
+    --_recipe-table-caption-fg: var(--recipe-table-caption-fg, var(--color-quiet, gray));
     --_recipe-table-caption-gap: var(--recipe-table-caption-gap, var(--row-gap, 0.875em));
     --_recipe-table-figure-font: var(--recipe-table-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
   }

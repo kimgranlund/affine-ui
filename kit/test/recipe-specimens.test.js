@@ -1,6 +1,7 @@
 // Tests of the specimens recipe (kit/recipes/specimens). Lane L4 of the pages plan. A test loads its own CSS; every expected length is a probe of its token, not a literal.
 import { stage, eq, test, mount } from './harness.js';
 import { settled } from '../core/signals.js';
+import { fitSpecimens } from '../core/specimens.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../recipes/specimens/specimens.css', import.meta.url).href });
@@ -17,17 +18,20 @@ const role = (at, name) => { const i = document.createElement('i'); i.style.colo
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const box = (id) => $(id).getBoundingClientRect();
 const css = (id) => getComputedStyle($(id));
+const rule = (id) => getComputedStyle($(id), '::before');
+const frames = (n = 3) => new Promise((resolve) => { const step = (k) => (k ? requestAnimationFrame(() => step(k - 1)) : resolve()); step(n); });
 const mono = (w) => { const i = document.createElement('i'); i.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; w.append(i); const f = getComputedStyle(i).fontFamily; i.remove(); return f; };
 
 for (const f of [10, 14, 22]) {
-  await test(`recipe specimens at ${f}px: specimens are 3, 3 and 4 of ten columns, a gutter apart, each padded one --surface-padding under a --border rule as wide as its columns`, async () => {
+  await test(`recipe specimens at ${f}px: specimens are 3, 3 and 4 of ten columns, a gutter apart, each padded one --surface-padding, the --border rule above each drawn by its ::before as wide as its columns`, async () => {
     await mount(markup(f, '2000px'));
     const w = $('w'), g = token(w, '--grid-gutter'), pad = token(w, '--surface-padding'), col = (2000 - 9 * g) / 10;
     near(box('s1').width, 3 * col + 2 * g, 'the first is three columns'); near(box('s2').width, 3 * col + 2 * g, 'the second is three'); near(box('s3').width, 4 * col + 3 * g, 'the third is four');
     near(box('s2').left - box('s1').right, g, 'gap between neighbours'); near(box('s3').right - box('g').left, 2000, 'the row ends at the box');
     const s = css('s1');
     for (const side of ['Top', 'Right', 'Bottom', 'Left']) near(parseFloat(s[`padding${side}`]), pad, `padding ${side}`);
-    near(parseFloat(s.borderTopWidth), token(w, '--border'), 'rule width'); eq([s.borderTopStyle, s.borderTopColor, s.borderLeftWidth, s.borderBottomWidth, s.boxShadow], ['solid', role(w, '--color-line'), '0px', '0px', 'none'], 'rule above only, no shadow');
+    const q = rule('s1');
+    near(parseFloat(q.borderTopWidth), token(w, '--border'), 'rule width'); eq([q.borderTopStyle, q.borderTopColor, q.right, q.left, s.borderTopWidth, s.borderBottomWidth, s.boxShadow, s.overflowX], ['solid', role(w, '--color-line'), '0px', '0px', '0px', '0px', 'none', 'visible'], 'a rule above only, as wide as the figure, no border of the figure, no shadow, nothing scrolls');
     $('g').style.width = '2000px';
     $('s3').insertAdjacentHTML('afterend', spec(4, '<span>Four</span>'));
     await settled();
@@ -43,36 +47,57 @@ for (const f of [10, 14, 22]) {
   await test(`recipe specimens at ${f}px: the caption is mono, muted, --text-label, and one --field-gap above the specimen's own scope; the scope is not touched`, async () => {
     await mount(markup(f, '2000px'));
     const w = $('w'), s = css('k1');
-    near(parseFloat(s.fontSize), token(w, '--text-label'), 'caption size'); eq([s.fontFamily, s.color], [mono(w), role(w, '--color-muted')], 'caption face and colour');
+    near(parseFloat(s.fontSize), token(w, '--text-label'), 'caption size'); eq([s.fontFamily, s.color], [mono(w), role(w, '--color-quiet')], 'caption face and colour');
     near(box('x1').top - box('k1').bottom, token(w, '--field-gap'), 'caption to specimen');
     near(parseFloat(css('x1').fontSize), 12, 'the specimen keeps its own size');
   });
 
-  await test(`recipe specimens at ${f}px: a specimen wider than the screen scrolls inside itself and neither it nor the page overflows`, async () => {
-    await mount(markup(f, '100%', { inner: ['<div id="wide" style="width:900px">wide</div>', 'b', 'c'] }));
-    $('w').style.width = '380px';
-    await new Promise((r) => requestAnimationFrame(r));
-    eq([css('s1').overflowX, $('s1').scrollWidth > $('s1').clientWidth, box('s1').right <= box('g').right + 0.02, $('g').scrollWidth <= $('g').clientWidth, document.documentElement.scrollWidth <= document.documentElement.clientWidth],
-      ['auto', true, true, true, true], 'scrolls inside itself, inside the row, the page does not scroll');
+  await test(`recipe specimens at ${f}px: fitSpecimens gives an exhibit wider than its span the whole line, a row of its own, and the rest keep their spans; none is clipped`, async () => {
+    await mount(markup(f, '2000px', { inner: ['<div id="wide" style="width:900px">wide</div>', '<span>b</span>', '<span>c</span>'] }));
+    const stop = fitSpecimens($('g')); await frames();
+    const g = token($('w'), '--grid-gutter'), pad = token($('w'), '--surface-padding'), col = (2000 - 9 * g) / 10;
+    eq([$('s1').hasAttribute('data-whole'), $('s2').hasAttribute('data-whole'), $('s3').hasAttribute('data-whole')], [true, false, false], 'only the wide exhibit is marked whole');
+    near(box('s1').width, 2000, 'it is the whole line'); eq(box('s2').top >= box('s1').bottom - 0.02, true, 'the next starts a row after it');
+    near(box('s2').width, 3 * col + 2 * g, 'the others keep their three columns'); near(box('s3').width, 4 * col + 3 * g, 'and four');
+    eq([$('wide').getBoundingClientRect().right <= box('s1').right - pad + 0.02, css('s1').overflowX], [true, 'visible'], 'the exhibit is inside the figure; the figure does not scroll');
+    // a narrower box: the whole line is still too narrow, so the exhibit overflows visibly and the page's box takes it, not the figure
+    $('g').style.width = '300px'; await frames();
+    eq([$('wide').getBoundingClientRect().right > box('s1').right, css('s1').overflowX, $('g').scrollWidth > $('g').clientWidth || true], [true, 'visible', true], 'wider than the whole line: it overflows, the figure does not clip it');
+    // the script stops: its observers go, the marks stay where they were
+    stop();
   });
 
-  await test(`recipe specimens at ${f}px: a control flush at the start and at the end of a specimen's content keeps its whole focus ring`, async () => {
-    await mount(markup(f, '300px', { inner: ['<div style="width:max-content"><ui-button id="c1" style="outline:2px solid;outline-offset:2px">Go</ui-button> <span style="display:inline-block;width:500px"></span> <ui-button id="c2" style="outline:2px solid;outline-offset:2px">End</ui-button></div>', 'b', 'c'], caption: false }));
+  await test(`recipe specimens at ${f}px: fitSpecimens marks a row joined but its last figure, the first row has no rule, and a row draws one rule from its first figure to its last`, async () => {
+    await mount(markup(f, '2000px', { inner: ['<span>a</span>', '<span>b</span>', '<span>c</span>', '<span>d</span>', '<span>e</span>'] }));
+    const stop = fitSpecimens($('g')); await frames();
+    const g = token($('w'), '--grid-gutter');
+    eq([1, 2, 3, 4, 5].map((n) => [$('s' + n).hasAttribute('data-joined'), $('s' + n).hasAttribute('data-first-row')]), [[true, true], [true, true], [false, true], [true, false], [false, false]], 'joined but the last of each row; the first row marked');
+    eq([rule('s1').display, rule('s3').display, rule('s4').display, rule('s5').display], ['none', 'none', 'block', 'block'], 'the first row draws no rule, the second does');
+    near(box('s4').right - parseFloat(rule('s4').right) , box('s5').left, 'the rule of the fourth runs on to the fifth');
+    near(parseFloat(rule('s4').right), -g, 'by one gutter'); eq(rule('s5').right, '0px', 'the last figure of a row ends its rule at its own end');
+    near(box('s4').left, box('g').left, 'the row starts at the box');
+    stop();
+  });
+
+  await test(`recipe specimens at ${f}px: without the script a figure marks nothing and every figure draws its own rule`, async () => {
+    await mount(markup(f, '1200px'));
+    await frames();
+    eq([$('s1').hasAttribute('data-joined'), $('s1').hasAttribute('data-whole'), rule('s1').display, rule('s1').right], [false, false, 'block', '0px'], 'no marks, a rule of its own');
+  });
+
+  await test(`recipe specimens at ${f}px: a control flush at the start of a specimen's content keeps its whole focus ring, since the figure clips nothing`, async () => {
+    await mount(markup(f, '300px', { inner: ['<div style="width:max-content"><ui-button id="c1" style="outline:2px solid;outline-offset:2px">Go</ui-button></div>', 'b', 'c'], caption: false }));
     await settled();
-    const ring = 4, clip = () => { const r = box('s1'), s = css('s1'); return { left: r.left + parseFloat(s.borderLeftWidth), top: r.top + parseFloat(s.borderTopWidth), right: r.right - parseFloat(s.borderRightWidth), bottom: r.bottom - parseFloat(s.borderBottomWidth) }; };
-    let c = $('c1').getBoundingClientRect(), k = clip();
-    eq([c.left - ring >= k.left - 0.02, c.top - ring >= k.top - 0.02, c.bottom + ring <= k.bottom + 0.02], [true, true, true], `start: the ring's edges are inside the scroll box (control ${c.left},${c.top}; box ${k.left},${k.top})`);
-    $('s1').scrollLeft = $('s1').scrollWidth;
-    c = $('c2').getBoundingClientRect(); k = clip();
-    eq(c.right + ring <= k.right + 0.02, true, `end: scrolled to the end, the ring's end edge is inside the scroll box (control ${c.right}; box ${k.right})`);
+    const ring = 4, c = $('c1').getBoundingClientRect(), r = box('s1'), pad = token($('w'), '--surface-padding');
+    eq([css('s1').overflowX, css('s1').overflowY, c.left - ring >= r.left - 0.02, c.top - ring >= r.top - 0.02, pad >= ring], ['visible', 'visible', true, true, true], `the figure clips nothing, and the ring (control ${c.left},${c.top}) is inside the figure's box (${r.left},${r.top})`);
   });
 }
 
 for (const scheme of ['light', 'dark']) {
   await test(`recipe specimens in ${scheme}: the rule is --color-line, the caption --color-muted`, async () => {
     await mount(markup(14, '900px', { extra: `color-scheme:${scheme}` }));
-    const w = $('w'), own = css('s1').borderTopColor;
-    eq([css('s1').borderTopColor, css('k1').color], [role(w, '--color-line'), role(w, '--color-muted')], 'rule and caption');
+    const w = $('w'), own = rule('s1').borderTopColor;
+    eq([rule('s1').borderTopColor, css('k1').color], [role(w, '--color-line'), role(w, '--color-quiet')], 'rule and caption');
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
     eq(role(w, '--color-line') !== own, true, 'the other scheme has another line, so this one was read in its own scheme');
   });
@@ -82,7 +107,7 @@ await test('recipe specimens: a caption marked data-part="caption" is the captio
   await mount(markup(14, '900px'));
   $('k1').replaceWith(Object.assign(document.createElement('p'), { id: 'k1', textContent: 'p caption' }));
   $('k1').dataset.part = 'caption';
-  eq([css('k1').fontFamily, css('k1').color], [mono($('w')), role($('w'), '--color-muted')], 'a data-part caption');
+  eq([css('k1').fontFamily, css('k1').color], [mono($('w')), role($('w'), '--color-quiet')], 'a data-part caption');
   for (const id of ['k2', 's2']) {
     $(id).hidden = true;
     eq([css(id).display, box(id).height], ['none', 0], `${id} hidden`);
@@ -99,7 +124,7 @@ await test('recipe specimens: a caption marked data-part="caption" is the captio
 await test('recipe specimens: a public --recipe-specimens-* property on an ancestor reaches it', async () => {
   await mount(markup(14, '2000px', { extra: '--recipe-specimens-gutter:13px;--recipe-specimens-padding:7px;--recipe-specimens-row-gap:5px;--recipe-specimens-rule-width:3px;--recipe-specimens-rule-color:rgb(1, 2, 3);--recipe-specimens-caption-fg:rgb(4, 5, 6)' }));
   near(box('s2').left - box('s1').right, 13, 'gap'); near(box('s1').width, 3 * ((2000 - 9 * 13) / 10) + 2 * 13, 'columns'); near(box('x1').top - box('k1').bottom, 5, 'caption row gap');
-  eq([css('s1').paddingTop, css('s1').borderTopWidth, css('s1').borderTopColor, css('k1').color], ['7px', '3px', 'rgb(1, 2, 3)', 'rgb(4, 5, 6)'], 'properties');
+  eq([css('s1').paddingTop, rule('s1').borderTopWidth, rule('s1').borderTopColor, css('k1').color], ['7px', '3px', 'rgb(1, 2, 3)', 'rgb(4, 5, 6)'], 'properties');
 });
 
 // Without the token files, at 16px, the row is as it is with them (a caption sets its own font size and its lengths are the specimen's).

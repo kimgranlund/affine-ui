@@ -30,7 +30,7 @@ for (const f of [10, 14, 22]) {
     $('s').style.width = `${token(w, '--shell-measure') / 2}px`;
     near(box('lede').width, token(w, '--shell-measure') / 2, 'the lede fits a narrower story');
     near(parseFloat(css('fig').fontSize), token(w, '--text-label'), 'figure size');
-    eq(css('fig').color, role(w, '--color-muted'), 'figure colour');
+    eq(css('fig').color, role(w, '--color-quiet'), 'figure colour (quiet: structure)');
     eq(css('s').boxShadow, 'none', 'no shadow');
   });
 
@@ -67,11 +67,11 @@ for (const f of [10, 14, 22]) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  await test(`recipe story in ${scheme}: bench, edge, accent rule, muted figure`, async () => {
+  await test(`recipe story in ${scheme}: bench, edge, accent rule, quiet figure`, async () => {
     await mount(markup(14, '900px', `color-scheme:${scheme}`));
     const w = $('w'), own = css('code').backgroundColor;
     eq([css('code').backgroundColor, css('code').borderTopColor, css('fm').borderLeftColor, css('fig').color],
-      [role(w, '--color-bench'), role(w, '--color-edge'), role(w, '--color-accent'), role(w, '--color-muted')], 'colours');
+      [role(w, '--color-bench'), role(w, '--color-edge'), role(w, '--color-accent'), role(w, '--color-quiet')], 'colours');
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
     eq(role(w, '--color-bench') !== own, true, 'the other scheme has another bench, so this one was read in its own scheme');
   });

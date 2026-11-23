@@ -17,10 +17,14 @@
     --_recipe-sheet-label-font-size: var(--recipe-sheet-label-font-size, var(--text-body, 1em));
     --_recipe-sheet-part-padding: var(--recipe-sheet-part-padding, var(--surface-padding, 1.5em));
     --_recipe-sheet-rule-width: var(--recipe-sheet-rule-width, var(--border, 1px));
-    --_recipe-sheet-rule-color: var(--recipe-sheet-rule-color, var(--color-line, gainsboro));
+    --_recipe-sheet-rule-color: var(--recipe-sheet-rule-color, var(--color-edge, lightgray));
     --_recipe-sheet-head-rule-color: var(--recipe-sheet-head-rule-color, var(--color-ink, black));
     --_recipe-sheet-label-line-height: var(--recipe-sheet-label-line-height, var(--line-body, 1.5em));
     --_recipe-sheet-summary-fg: var(--recipe-sheet-summary-fg, var(--color-muted, dimgray));
+    --_recipe-sheet-prose-fg: var(--recipe-sheet-prose-fg, var(--color-muted, dimgray));
+    --_recipe-sheet-label-fg: var(--recipe-sheet-label-fg, var(--color-quiet, gray));
+    --_recipe-sheet-kicker-fg: var(--recipe-sheet-kicker-fg, var(--color-quiet, gray));
+    --_recipe-sheet-count-fg: var(--recipe-sheet-count-fg, var(--color-faint, darkgray));
   }
   article.sheet { box-sizing: border-box; display: block; min-width: 0; }
   article.sheet > * + * { border-top: var(--_recipe-sheet-rule-width) solid var(--_recipe-sheet-rule-color); }
@@ -28,6 +32,11 @@
   article.sheet > :is([data-part="head"], [data-part="part"]) { box-sizing: border-box; padding-block: var(--_recipe-sheet-part-padding); min-width: 0; }
   article.sheet > :is([data-part="part"], [data-part="head"]:has(> [data-part="label"])) { display: flex; flex-wrap: wrap; column-gap: var(--_recipe-sheet-gutter); row-gap: var(--_recipe-sheet-part-padding); align-items: flex-start; }
   article.sheet > [data-part="head"] [data-part="summary"] { color: var(--_recipe-sheet-summary-fg); }
+  /* The four text roles, one decision (the manifest's notes): ink for what a reader scans for (the name of a page or a row, values, figures), muted for prose that is read, quiet for structure (labels, kickers, heads, captions), faint for what only orders the page (a count, a dash, a sheet number in a row). */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(p, ul, ol) { color: var(--_recipe-sheet-prose-fg); }
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="label"] { color: var(--_recipe-sheet-label-fg); }
+  article.sheet > [data-part="head"] > [data-part="body"] > p:not([data-part]) { color: var(--_recipe-sheet-kicker-fg); }
+  article.sheet [data-part="label"] [data-count] { color: var(--_recipe-sheet-count-fg); }
   article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="label"] { box-sizing: border-box; min-width: 0; margin: 0; font-size: var(--_recipe-sheet-label-font-size); line-height: var(--_recipe-sheet-label-line-height);
     flex: 0 0 min(100%, clamp(calc(var(--_recipe-sheet-label-span) * ((100% - (var(--_recipe-sheet-columns) - 1) * var(--_recipe-sheet-gutter)) / var(--_recipe-sheet-columns)) + (var(--_recipe-sheet-label-span) - 1) * var(--_recipe-sheet-gutter)), calc((((var(--_recipe-sheet-label-min) - (var(--_recipe-sheet-label-span) - 1) * var(--_recipe-sheet-gutter)) * var(--_recipe-sheet-columns) / var(--_recipe-sheet-label-span) + (var(--_recipe-sheet-columns) - 1) * var(--_recipe-sheet-gutter)) - 100%) * 99999), 100%)); }
   article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] { box-sizing: border-box; min-width: 0; margin: 0; flex: 1 1 0; overflow-x: auto;

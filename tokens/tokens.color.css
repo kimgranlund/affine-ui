@@ -35,6 +35,8 @@
   --color-bench: light-dark(var(--neutral-1), var(--neutral-2));
   --color-ink: var(--neutral-12);
   --color-muted: var(--neutral-11);
+  --color-quiet: var(--neutral-10);
+  --color-faint: var(--neutral-9);
   --color-line: var(--neutral-6);
   --color-edge: var(--neutral-7);
   --color-accent: var(--accent-9);

@@ -8,7 +8,8 @@
     --_recipe-story-gap: var(--recipe-story-gap, var(--surface-padding, 1.5em));
     --_recipe-story-lede-font-size: var(--recipe-story-lede-font-size, var(--text-title, 1.125em));
     --_recipe-story-lede-measure: var(--recipe-story-lede-measure, var(--shell-measure, calc(704em / 18)));
-    --_recipe-story-figure-fg: var(--recipe-story-figure-fg, var(--color-muted, dimgray));
+    --_recipe-story-figure-fg: var(--recipe-story-figure-fg, var(--color-quiet, gray));
+    --_recipe-story-prose-fg: var(--recipe-story-prose-fg, var(--color-muted, dimgray));
     --_recipe-story-figure-font-size: var(--recipe-story-figure-font-size, var(--text-label, 0.875em));
     --_recipe-story-formula-font: var(--recipe-story-formula-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_recipe-story-formula-font-size: var(--recipe-story-formula-font-size, var(--text-heading, 1.5em));
@@ -27,6 +28,7 @@
   }
   section.story { box-sizing: border-box; display: grid; gap: var(--_recipe-story-gap); min-width: 0; }
   section.story > [data-part] { min-width: 0; margin: 0; }
+  section.story > :is([data-part="lede"], p:not([data-part])) { color: var(--_recipe-story-prose-fg); }
   section.story > [data-part="lede"] { max-width: var(--_recipe-story-lede-measure); font-size: var(--_recipe-story-lede-font-size); }
   section.story > [data-part="figure"] { color: var(--_recipe-story-figure-fg); font-size: var(--_recipe-story-figure-font-size); }
   section.story > [data-part="formula"] { box-sizing: border-box; padding: var(--_recipe-story-formula-padding); border: 0 solid var(--_recipe-story-formula-rule-color); border-inline-start-width: var(--_recipe-story-formula-rule-width);
@@ -35,7 +37,12 @@
     border: var(--_recipe-story-code-border-width) solid var(--_recipe-story-code-border-color); border-radius: var(--_recipe-story-code-radius); background: var(--_recipe-story-code-bg);
     font-family: var(--_recipe-story-code-font); font-size: var(--_recipe-story-code-font-size); }
   /* Ruled (data-ruled): code is mono between two rules of the line colour, padded one surface padding above and below and none at its sides, wrapping, with no box, bench or corner; a formula has no rule at its start. Nothing else is drawn. */
-  section.story[data-ruled] > [data-part="code"] { padding-inline: 0; border-width: var(--_recipe-story-code-border-width) 0; border-color: var(--_recipe-story-ruled-color); border-radius: 0; background: var(--_recipe-story-ruled-bg); white-space: pre-wrap; overflow-wrap: anywhere; }
+  section.story[data-ruled] > [data-part="code"] { padding-inline: 0; border-width: var(--_recipe-story-code-border-width) 0; border-color: var(--_recipe-story-ruled-color); border-radius: 0; background: var(--_recipe-story-ruled-bg); white-space: pre-wrap; overflow-wrap: normal; }
+  /* A code block that starts or ends a body has no rule on that side: the part's rule is there, and two rules a few pixels apart read as a double line. */
+  section.story[data-ruled] > [data-part="code"]:first-child { border-top-width: 0; }
+  section.story[data-ruled] > [data-part="code"]:is(:last-child, :has(+ [data-part="copy"]:last-child)) { border-bottom-width: 0; }
+  /* The Copy button sits under the code it copies, at the inline end. */
+  section.story > [data-part="copy"] { justify-self: end; }
   section.story[data-ruled] > [data-part="formula"] { padding-inline-start: 0; border-inline-start-width: 0; }
   section.story[hidden], section.story > [data-part][hidden] { display: none; }
 }

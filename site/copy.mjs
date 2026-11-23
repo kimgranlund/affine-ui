@@ -33,13 +33,3 @@ export const NOT_LIVE = {
   jig: 'block-jig looks its parts up by id in the whole document, and the page holds the one jig the site opens in Tune.',
   trigger: 'block-trigger is a floating square the page already has: a second would sit over the first and share its stored place.',
 };
-
-/** The specimens that do not fit their three or four columns at 1280px and take the whole line (`data-wide`): a route and the captions of its specimens. Measured with the site's own check, which fails on any other specimen that scrolls its box. */
-export const WIDE = {
-  '/components/calendar': ['22px'],
-  '/components/otp': ['22px'],
-  '/components/tabs': ['22px'],
-  '/recipes/table': ['22px'],
-  '/recipes/index': ['22px', 'A column of prose, 14px', 'On the grid, 14px'],
-  '/recipes/preview': ['14px', '22px'],
-};

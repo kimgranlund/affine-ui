@@ -65,10 +65,10 @@ for (const f of [10, 14, 22]) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  await test(`recipe table in ${scheme}: rules --color-line, text --color-ink, headings and caption --color-muted, the sorted heading --color-ink and its caret --color-accent`, async () => {
+  await test(`recipe table in ${scheme}: rules --color-line, text --color-ink, headings and caption --color-quiet, the sorted heading --color-ink and its caret --color-accent`, async () => {
     await mount(markup(14, `color-scheme:${scheme}`));
     const w = $('w'), at = (id, p = null) => getComputedStyle($(id), p);
-    eq([at('c1').color, at('hp').color, at('cap').color], [role(w, '--color-ink'), role(w, '--color-muted'), role(w, '--color-muted')], 'cell, heading, caption');
+    eq([at('c1').color, at('hp').color, at('cap').color], [role(w, '--color-ink'), role(w, '--color-quiet'), role(w, '--color-quiet')], 'cell, heading, caption');
     eq([at('c1').borderBottomColor, at('hn').borderBottomColor], [role(w, '--color-line'), role(w, '--color-line')], 'rule');
     eq([at('hn').color, at('hn', '::after').color], [role(w, '--color-ink'), role(w, '--color-accent')], 'sorted heading and caret');
     const own = at('c1').color;

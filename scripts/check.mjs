@@ -864,6 +864,8 @@ async function suiteListProblems(text, onDisk) {
 }
 const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mjs')], { encoding: 'utf8' });
 check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | '));
+const formatTests = spawnSync(process.execPath, ['--test', at('site/format.test.mjs')], { encoding: 'utf8' });
+check(formatTests.status === 0, 'site: the markup formatter (Node tests: real manifests\' markup, lossless, stable, wraps at the measure)', formatTests.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | ') || formatTests.stderr.slice(0, 300));
 
 {
   // every file under a folder, relative to the root; only node_modules is left out

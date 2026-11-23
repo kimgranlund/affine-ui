@@ -480,7 +480,7 @@
           "label"
         ],
         "sets": {
-          "color": "var(--color-muted, dimgray)",
+          "color": "var(--color-quiet, gray)",
           "weight": "500",
           "tracking": "0.16em",
           "transform": "uppercase",
@@ -690,6 +690,42 @@
           "--color-paper",
           "--color-bench",
           "--color-tint"
+        ]
+      },
+      {
+        "name": "--color-quiet",
+        "kind": "role",
+        "value": "var(--neutral-10)",
+        "what": "Text that gives a page its structure: neutral 10.",
+        "use": "A table's heads, a part's label, a caption, a kicker: text that must still be read. It meets the threshold for other text (Lc 60) on paper and bench in both schemes. A pick of docs/loops/site-faults, not the user's name or step.",
+        "avoid": [
+          {
+            "when": "prose that is read, or a value",
+            "instead": "--color-muted",
+            "why": "quiet is under the body threshold"
+          }
+        ],
+        "on": [
+          "--color-paper",
+          "--color-bench"
+        ]
+      },
+      {
+        "name": "--color-faint",
+        "kind": "role",
+        "value": "var(--neutral-9)",
+        "what": "Text that only orders a page: neutral 9.",
+        "use": "The dash of an empty cell, a count beside a label, a version, a sheet number in a row. It meets only the large-text threshold (Lc 45). A pick of docs/loops/site-faults, not the user's name or step.",
+        "avoid": [
+          {
+            "when": "text that carries meaning by itself",
+            "instead": "--color-quiet",
+            "why": "faint is under the threshold for text"
+          }
+        ],
+        "on": [
+          "--color-paper",
+          "--color-bench"
         ]
       },
       {

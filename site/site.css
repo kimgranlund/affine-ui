@@ -34,18 +34,29 @@
   /* It scrolls inside itself; its padding, given back by the margin, keeps the focus ring of the search and the rows inside the scroll box, which would cut it. */
   dialog.site-everything > block-index { display: block; min-block-size: 0; overflow: auto; padding: var(--margin); margin: calc(-1 * var(--margin)); }
   /* The bar and its rule sit on the sheet's edges: the shell's header keeps no padding and no rule of its own, the bar has the page margin each side and an ink rule between, as the sheet's parts have the line colour between theirs. */
+  /* Room for the floating trigger (kit/blocks/trigger): it rests one inset in from the edges, one control square, so where it rests the page keeps that and a gutter free, and it covers no content.
+     site.js writes data-rest on the root from the trigger's place: the sides it rests on ("left", "right", "top", "bottom"; a corner has two). A side it rests on takes the reserve where the page margin is less; the bar, the sheet and the grid overlay take the same, so they share their edges.
+     The centre places (top, bottom) cannot be cleared along the page: the content passes under them as it scrolls, so they have room only at the ends of the page: a band under the trigger above the bar, a band at the foot. */
+  html { --site-reserve: calc(var(--region-padding) + var(--control-height) + var(--grid-gutter)); --site-left: var(--page-margin); --site-right: var(--page-margin); }
+  html[data-rest~="left"] { --site-left: max(var(--page-margin), var(--site-reserve)); }
+  html[data-rest~="right"] { --site-right: max(var(--page-margin), var(--site-reserve)); }
+  shell-app > main { padding-left: var(--site-left); padding-right: var(--site-right); }
+  html[data-rest="bottom"] shell-app > main { padding-bottom: max(var(--page-margin), var(--site-reserve)); }
+  html[data-rest="top"] shell-app > header { padding-top: var(--site-reserve); }
   shell-app > header { padding-inline: 0; border-block-end: 0; }
-  .site-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); margin-inline: var(--page-margin); border-block-end: var(--border) solid var(--color-ink); overflow-wrap: anywhere; }
+  .site-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); margin-left: var(--site-left); margin-right: var(--site-right); border-block-end: var(--border) solid var(--color-ink); overflow-wrap: anywhere; }
   /* The tabs are plain words between hairlines: no corner, no ground; the current one is underlined in ink. */
   .site-bar { --block-nav-menu-link-radius: 0px; --block-nav-menu-current-bg: transparent; --block-nav-menu-hover-bg: transparent; --block-nav-menu-gap: 0px; }
   .site-bar block-nav-menu li + li { border-inline-start: var(--border) solid var(--color-line); }
   .site-bar block-nav-menu a[href][aria-current="page"] { text-decoration: underline; text-decoration-thickness: var(--border); text-underline-offset: var(--margin); }
-  .site-bar > :is(a, .t-kicker) { white-space: nowrap; }
+  /* The bar's text roles (the sheet recipe's manifest states the rule): the current tab is ink, the others quiet, the version faint. */
+  .site-bar block-nav-menu a[href]:not([aria-current="page"]) { color: var(--color-quiet); }
+  .site-bar > :is(a, .site-version) { white-space: nowrap; }
   .site-bar > block-nav-menu { flex: 1 1 auto; min-width: 0; }
-  .site-bar > .t-kicker { margin-inline-start: auto; font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
+  .site-bar > .site-version { margin-inline-start: auto; color: var(--color-faint); font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
   /* The twelve columns, over the page when "Show grid" is on: the page margin each side, a gutter between, each column a share of what is left (tokens/grid). */
   .site-grid { display: none; }
-  html[data-grid] .site-grid { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: var(--grid-gutter); padding-inline: var(--page-margin); pointer-events: none; }
+  html[data-grid] .site-grid { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: var(--grid-gutter); padding-left: var(--site-left); padding-right: var(--site-right); pointer-events: none; }
   .site-grid > span { border-inline: var(--border) solid var(--color-edge); }
   /* A sheet's label is mono capitals: the kicker role. A count is bare mono text after its label. */
   main#page [data-part="label"] code { font-family: var(--font-mono, ui-monospace, Menlo, monospace); }

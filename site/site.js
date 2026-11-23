@@ -6,6 +6,8 @@
 // The package's own name: the build pastes this file into a bundle whose root is the repo, and the layer check reads it from site/, and both resolve `affine-ui/…` through package.json's exports.
 import { registerIcons, setIconSource } from 'affine-ui/components/icon/icon.js';
 import { openDialog } from 'affine-ui/core/dialog.js';
+import { fitSpecimens } from 'affine-ui/core/specimens.js';
+import { announce } from 'affine-ui/core/live.js';
 
 /** Every icon the site's specimens and its trigger name, Phosphor's bold weight (MIT licence), @phosphor-icons/core 2.1.1, the path data of `<name>-bold.svg` as ui-icon keeps it: a published page may not reach the CDN.
  *  A specimen that names another icon draws nothing (the source is turned off below, and check fails on an empty ui-icon); add it here. */
@@ -31,8 +33,25 @@ setIconSource(null);
 // The handle's icon is written here, after the icons are registered: one in the markup would connect before them and ask the CDN.
 document.querySelector('block-trigger-handle')?.append(Object.assign(document.createElement('ui-icon'), { name: 'ruler' }));
 
+// Where the trigger rests, as the sides of the page it is on (data-rest, read by site.css): the page keeps room there, so it covers no content. It is the person's place, not a step aside from a focused element: `placed` with
+// source `avoid` is ignored, and `place` is read at the start and on every change of its attribute (a person's move, and a script's).
+const trigger = /** @type {any} */ (document.querySelector('block-trigger'));
+const rest = () => {
+  const place = String(trigger?.place ?? 'bottom-right');
+  const sides = place.split('-');
+  document.documentElement.setAttribute('data-rest', sides.join(' '));
+};
+if (trigger) {
+  customElements.whenDefined('block-trigger').then(() => { rest(); });
+  trigger.addEventListener('placed', (/** @type {CustomEvent} */ e) => { if (e.detail?.source !== 'avoid') rest(); });
+  new MutationObserver(rest).observe(trigger, { attributes: true, attributeFilter: ['place'] });
+  rest();
+}
+
 const main = /** @type {HTMLElement} */ (document.getElementById('page'));
 let shown = /** @type {string | null} */ (null);
+/** Stops the specimens' measuring of the page shown (kit/core/specimens.js): a specimen wider than its span takes a row of its own, and a row draws one rule. */
+let fitting = /** @type {(() => void) | null} */ (null);
 
 // The bar's tab the route is under carries aria-current="page": the first segment of the path, with the shells under Blocks (the pairs are site/copy.mjs's TABS, written into each link's href).
 const UNDER = { shells: 'blocks' };
@@ -53,11 +72,21 @@ function route(focus = true, first = false) {
   if (!tpl || tpl.dataset.route === shown) return;
   shown = tpl.dataset.route ?? null;
   main.replaceChildren(tpl.content.cloneNode(true));
+  fitting?.();
+  fitting = fitSpecimens(main);
   current(tpl.dataset.route ?? '/');
   document.title = tpl.dataset.title ?? document.title;
   window.scrollTo(0, 0);
   if (focus) /** @type {HTMLElement | null} */ (main.querySelector('h1'))?.focus();
 }
+
+// A code sample's Copy button: the text as it is printed, to the clipboard, announced "Copied" (kit/core/live.js). A browser that refuses the clipboard (no permission, an insecure page, a frame) is announced "Copy failed" and nothing throws. Nothing asks for the clipboard before a press.
+main.addEventListener('click', async (e) => {
+  const button = e.target instanceof Element ? e.target.closest('[data-part="copy"]') : null;
+  const pre = button?.previousElementSibling;
+  if (!button || !pre?.matches('pre[data-part="code"]')) return;
+  try { await navigator.clipboard.writeText(pre.textContent ?? ''); await announce('Copied'); } catch { await announce('Copy failed: the browser did not allow the clipboard'); }
+});
 
 addEventListener('hashchange', () => route(true));
 route(false, true);
@@ -85,7 +114,7 @@ main.addEventListener('input', (e) => {
   const F = Number(slider.value);
   scope.style.fontSize = `${F}px`;
   slider.closest('ui-field')?.setAttribute('help', `${F}px`);
-  for (const td of main.querySelectorAll('[data-readout]')) td.textContent = String(Number(read(scope, /** @type {string} */ (td.getAttribute('data-readout'))).toFixed(4)));
+  for (const td of main.querySelectorAll('[data-readout]')) td.textContent = String(read(scope, /** @type {string} */ (td.getAttribute('data-readout'))));
 });
 
 // ---- the trigger's panel (site/index.html): theme and text size, stored; "Show everything" and "Tune" open the dialogs outside the panel ----
