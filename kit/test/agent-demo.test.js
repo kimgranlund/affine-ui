@@ -11,7 +11,7 @@ const started = performance.now();
 /** What each kind lets an agent do, written out: a descriptor that loses an action fails here, not silently. */
 const ACTIONS = {
   input: ['setValue', 'clear'], textarea: ['setValue', 'clear'], 'number-input': ['setValue', 'increment', 'decrement', 'clear'],
-  select: ['setValue'], slider: ['setValue', 'increment', 'decrement'], checkbox: ['setChecked', 'toggle'], switch: ['setChecked', 'toggle'],
+  select: ['setValue', 'setOpen', 'close'], slider: ['setValue', 'increment', 'decrement'], checkbox: ['setChecked', 'toggle'], switch: ['setChecked', 'toggle'],
   'radio-group': ['setValue', 'select'], button: ['press'],
 };
 /** The kit tags that carry a value an agent can change, and the property it lives in. */
@@ -131,6 +131,7 @@ await test('agent-demo: query finds a control by its label', async () => {
 const argsFor = (el, action) => {
   const key = KEYED[el.localName], v = el[key];
   if (action === 'clear') return [];
+  if (action === 'setOpen') return [true];
   if (action === 'setChecked') return [!v];
   if (action === 'toggle' || action === 'increment' || action === 'decrement') return [];
   if (el.localName === 'ui-select' || el.localName === 'ui-radio-group') {
@@ -147,6 +148,7 @@ await test('agent-demo: one act per action changes each keyed control, and a bef
     const key = KEYED[el.localName], { ref } = entry.get(el);
     for (const action of ACTIONS[entry.get(el).component]) {
       const args = argsFor(el, action), before = el[key];
+      const states = el.constructor.agent.state ?? [], stateBefore = Object.fromEntries(states.map((k) => [k, el[k]]));
       const heard = [];
       const hear = (e) => { if (e.target === el) heard.push(e.detail); };
       doc.addEventListener('beforechange', hear, true);
@@ -154,9 +156,19 @@ await test('agent-demo: one act per action changes each keyed control, and a bef
       doc.removeEventListener('beforechange', hear, true);
       const what = `${el.localName} ${ref} ${action}(${args.join(',')})`;
       if (!out.ok) { bad.push(`${what}: ${out.error.message}`); continue; }
+      const changes = out.steps[0]?.changes ?? [];
+      // The descriptor says which: an action that changes its `key` is a value action; one that changes a key under `state` changes that state and asks no beforechange.
+      const stateKey = changes.find((c) => c.key !== key && states.includes(c.key))?.key;
+      if (stateKey && !changes.some((c) => c.key === key)) {
+        if (Object.is(el[stateKey], stateBefore[stateKey])) bad.push(`${what}: ${stateKey} still ${JSON.stringify(stateBefore[stateKey])}`);
+        if (!changes.some((c) => c.key === stateKey && JSON.stringify(c.value) === JSON.stringify(el[stateKey]))) bad.push(`${what}: changes ${JSON.stringify(changes)}, ${stateKey} reads ${JSON.stringify(el[stateKey])}`);
+        if (heard.length) bad.push(`${what}: a state change heard beforechange ${JSON.stringify(heard.map((d) => d.key))}`);
+        if (!Object.is(el[key], before)) bad.push(`${what}: ${key} changed too`);
+        continue;
+      }
       if (Object.is(el[key], before)) bad.push(`${what}: ${key} still ${JSON.stringify(before)}`);
       if (!heard.some((d) => d.source === 'agent' && d.key === key && d.reason === 'imperative')) bad.push(`${what}: heard ${JSON.stringify(heard.map((d) => [d.key, d.source, d.reason]))}`);
-      if (!out.steps[0]?.changes?.some((c) => c.key === key && JSON.stringify(c.value) === JSON.stringify(el[key]))) bad.push(`${what}: changes ${JSON.stringify(out.steps[0]?.changes)}`);
+      if (!changes.some((c) => c.key === key && JSON.stringify(c.value) === JSON.stringify(el[key]))) bad.push(`${what}: changes ${JSON.stringify(out.steps[0]?.changes)}`);
     }
   }
   eq(bad, [], 'acts that did not change their control');
