@@ -155,7 +155,16 @@
         "control"
       ],
       "base": "UIFormElement",
+      "status": "stable",
       "summary": "A button. The element is the control; its children are the label and any icons, in the order written.",
+      "use": "An action on this page: submit, reset, open, toggle, delete.",
+      "avoid": [
+        {
+          "when": "Activating it takes the person somewhere: another page, a section, a file",
+          "instead": "a native <a href>",
+          "why": "It has the button role, and activation does nothing but fire click and, by its type, submit or reset its form: it goes nowhere and is not announced as a link."
+        }
+      ],
       "load": {
         "css": [
           "kit/components/button/button.css"
@@ -166,22 +175,26 @@
         {
           "name": "name",
           "type": "string",
-          "default": ""
+          "default": "",
+          "role": "id"
         },
         {
           "name": "value",
           "type": "string",
-          "default": ""
+          "default": "",
+          "role": "id"
         },
         {
           "name": "disabled",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state"
         },
         {
           "name": "required",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "role": "state"
         },
         {
           "name": "variant",
@@ -191,7 +204,13 @@
             "primary",
             "quiet"
           ],
-          "default": "default"
+          "valueNotes": {
+            "default": "The bench ground with an edge-coloured border and ink text.",
+            "primary": "The accent ground and border, with on-accent text.",
+            "quiet": "A transparent ground and border, with ink text."
+          },
+          "default": "default",
+          "role": "config"
         },
         {
           "name": "type",
@@ -201,7 +220,13 @@
             "submit",
             "reset"
           ],
-          "default": "button"
+          "valueNotes": {
+            "button": "Activation fires click and does nothing to the form.",
+            "submit": "Activation submits its form with this button as the submitter; a hidden native submit part makes it the form's default button for Enter.",
+            "reset": "Activation resets its form."
+          },
+          "default": "button",
+          "role": "config"
         },
         {
           "name": "size",
@@ -210,14 +235,24 @@
             "md",
             "sm"
           ],
-          "default": "md"
+          "valueNotes": {
+            "md": "One control tall.",
+            "sm": "A nested control, one slot tall, for the inside of an input."
+          },
+          "default": "md",
+          "role": "config"
         }
       ],
       "children": [
         {
           "part": "",
           "by": "author",
-          "what": "The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label."
+          "what": "The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label.",
+          "accepts": [
+            "text",
+            "icon"
+          ],
+          "count": "many"
         },
         {
           "part": "submit",
@@ -225,6 +260,7 @@
           "what": "While type is submit: a hidden native submit button, so the form has a default button for Enter and a real submitter."
         }
       ],
+      "effects": [],
       "events": [
         {
           "name": "click",
@@ -233,7 +269,9 @@
       ],
       "states": [
         {
-          "name": "disabled"
+          "name": "disabled",
+          "means": "Takes no activation and fires no click; it is dimmed.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
         }
       ],
       "a11y": {
@@ -243,16 +281,28 @@
           "Enter and Space activate"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "icon-only-needs-name",
+          "text": "An icon and no text makes an icon button: give it aria-label."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
           "markup": "<ui-button variant=\"primary\" type=\"submit\"><ui-icon name=\"plus\"></ui-icon>Send invite</ui-button>"
+        },
+        {
+          "title": "An icon button, named by aria-label",
+          "markup": "<ui-button aria-label=\"Delete\"><ui-icon name=\"trash\"></ui-icon></ui-button>"
+        },
+        {
+          "title": "A quiet button",
+          "markup": "<ui-button variant=\"quiet\">Cancel</ui-button>"
         }
       ],
       "needs": [],
-      "joinable": true,
-      "legacy": true
+      "joinable": true
     },
     {
       "tag": "ui-field",
@@ -1671,5 +1721,15 @@
       "legacy": true
     }
   ],
-  "corrections": {}
+  "corrections": {
+    "ui-button": {
+      "icon-only-needs-name": [
+        {
+          "title": "An icon button with no name",
+          "markup": "<ui-button><ui-icon name=\"trash\"></ui-icon></ui-button>",
+          "fix": "<ui-button aria-label=\"Delete\"><ui-icon name=\"trash\"></ui-icon></ui-button>"
+        }
+      ]
+    }
+  }
 }

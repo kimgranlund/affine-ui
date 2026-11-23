@@ -36,8 +36,8 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |---|---|---|---|---|---|---|
 | `ui-icon` | icon, part | `glyph` | element | not stated |  |  |
 |  |  | (unmarked) | author | not stated |  |  |
-| `ui-button` | action, form-control, control | (unmarked) | author | not stated |  |  |
-|  |  | `submit` | element | not stated |  |  |
+| `ui-button` | action, form-control, control | (unmarked) | author | text, icon | many |  |
+|  |  | `submit` | element | anything |  |  |
 | `ui-field` | field | `label` | element | not stated |  |  |
 |  |  | (unmarked) | author | not stated |  |  |
 |  |  | `help` | element | not stated |  |  |
@@ -99,18 +99,21 @@ Example:
 
 ### ui-button
 
-action, form-control, control. A button. The element is the control; its children are the label and any icons, in the order written.
+action, form-control, control; stable. A button. The element is the control; its children are the label and any icons, in the order written.
+
+Use: An action on this page: submit, reset, open, toggle, delete.
+Avoid when Activating it takes the person somewhere: another page, a section, a file: use `a native <a href>`. It has the button role, and activation does nothing but fire click and, by its type, submit or reset its form: it goes nowhere and is not announced as a link.
 
 Load: `kit/components/button/button.css`, then `kit/components/button/button.define.js`.
 
 Attributes:
-- `name` string
-- `value` string
-- `disabled` boolean
-- `required` boolean
-- `variant` enum, default `default`: `default`, `primary`, `quiet`
-- `type` enum, default `button`: `button`, `submit`, `reset`
-- `size` enum, default `md`: `md`, `sm`
+- `name` string, id
+- `value` string, id
+- `disabled` boolean, state
+- `required` boolean, state
+- `variant` enum, config, default `default`: `default` (The bench ground with an edge-coloured border and ink text.), `primary` (The accent ground and border, with on-accent text.), `quiet` (A transparent ground and border, with ink text.)
+- `type` enum, config, default `button`: `button` (Activation fires click and does nothing to the form.), `submit` (Activation submits its form with this button as the submitter; a hidden native submit part makes it the form's default button for Enter.), `reset` (Activation resets its form.)
+- `size` enum, config, default `md`: `md` (One control tall.), `sm` (A nested control, one slot tall, for the inside of an input.)
 
 Inside:
 - unmarked, by author: The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label.
@@ -119,14 +122,27 @@ Inside:
 
 Events: `click` On activation by pointer, Enter or Space. A disabled button fires none.
 
-States: `disabled`.
+States: `disabled` Takes no activation and fires no click; it is dimmed. (the disabled attribute, or a disabled fieldset above).
 
 Accessibility: role button (on the element). Its text, or aria-label on the element. aria-pressed, aria-expanded and aria-haspopup go on the element too. Keys: Enter and Space activate.
+Rule `icon-only-needs-name`: An icon and no text makes an icon button: give it aria-label.
 
 Example:
 
 ```html
 <ui-button variant="primary" type="submit"><ui-icon name="plus"></ui-icon>Send invite</ui-button>
+```
+
+An icon button, named by aria-label:
+
+```html
+<ui-button aria-label="Delete"><ui-icon name="trash"></ui-icon></ui-button>
+```
+
+A quiet button:
+
+```html
+<ui-button variant="quiet">Cancel</ui-button>
 ```
 
 ### ui-field
