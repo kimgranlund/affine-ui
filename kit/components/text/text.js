@@ -21,6 +21,16 @@
  * Props: name, disabled, required (from UIFormElement); value (a property only, never written to an attribute);
  * defaultValue (the `value` attribute: what a reset returns to, and what value shows until it is written);
  * readonly, placeholder, maxlength (Infinity), minlength (0).
+ * Its value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
+ *   typing, paste, drop, composition   the part is edited first; then beforechange (reason `input-change`, the `input` event, cancelable
+ *                                      unless it is a composition step), then the write and `input`. Refusing puts the part's text back to the
+ *                                      value, caret at the end, fires nothing and leaves the field unmarked (blur is silent). An `input` that
+ *                                      brings no new value (Firefox after compositionend) fires `input` alone, with no beforechange.
+ *   setValue(value), clear()           the actions a script or an agent calls: reason `imperative`, no event; they commit as a user does
+ *                                      (input, change, the field marked) and return true if the value changed, false if disabled, readonly,
+ *                                      unchanged or refused. The value they propose is what the property will read (line breaks dropped).
+ *   blur and Enter                     announce('change') for a value already approved: no beforechange.
+ * A property write, a form reset and the write at compositionend fire nothing.
  * Events, all on the element: `input` on each user edit (an InputEvent, so event.target.value works),
  * `change` when the user commits (blur, or Enter), the user edited since the part took focus (or since the last commit or reset), and
  * the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value during an edit, or a script write
@@ -209,6 +219,8 @@ export class UITextElement extends UIFormElement {
   #byUser = false;
   /** True when the page wrote the value while a composition was running: that write wins over what was composed. */
   #scripted = false;
+  /** True from a refused edit to the end of its task's microtasks. */
+  #refused = false;
 
   /** The part that is typed into. @returns {HTMLElement} */
   get textPart() { return /** @type {HTMLElement} */ (this.ensurePart('text')); }
@@ -311,8 +323,41 @@ export class UITextElement extends UIFormElement {
     const value = /** @type {any} */ (this).value;
     if (value === this.#atFocus) return;
     this.#atFocus = value;
-    this.dispatchEvent(new Event('change', { bubbles: true }));
+    this.announce('change');
   }
+
+  /**
+   * Proposes a new value through the change path and writes it as the user's edit (so tooShort counts, the part follows, the form is told).
+   * @param {string} value What the property will read.
+   * @param {{ reason: import('../../core/change.js').ChangeReason, event?: Event, input?: InputEventInit, cancelable?: boolean, touch?: boolean, announce?: 'commit' | 'input' }} options
+   * `touch` marks the field as a commit does.
+   * @returns {boolean} True if it changed.
+   */
+  proposeText(value, { reason, event, input, cancelable, touch = false, announce = 'commit' }) {
+    const self = /** @type {any} */ (this);
+    return this.proposeChange('value', value, {
+      reason, event, input, cancelable, announce,
+      write: (next) => {
+        this.#edited = true;
+        this.#byUser = true;
+        try { self.value = next; } finally { this.#byUser = false; }
+        this.#sync();
+        this.publish();
+        if (touch) this.touch();
+      },
+    });
+  }
+
+  /** An action: proposes the value, reason `imperative`. @param {string | number} value @returns {boolean} True if it changed. */
+  setValue(value) {
+    if (!this.editable) return false;
+    const text = String(value ?? '');
+    const next = this.#multiline ? text.replace(/\r\n|\r/g, '\n') : text.replace(/[\r\n]+/g, '');
+    return this.proposeText(next, { reason: 'imperative', touch: true, input: next === '' ? { inputType: 'deleteContentBackward', data: null } : { inputType: 'insertReplacementText', data: next } });
+  }
+
+  /** An action: proposes the empty value. @returns {boolean} True if it changed. */
+  clear() { return this.setValue(''); }
 
   /** What Enter does: commit, then submit the form the way a native text field would. A disabled field does nothing. */
   #enter() {
@@ -442,13 +487,26 @@ export class UITextElement extends UIFormElement {
 
     this.listen(part, 'input', (/** @type {InputEvent} */ event) => {
       event.stopPropagation();
-      this.#edited = true;
       this.#scripted = false;
-      this.#byUser = true;
-      try { self.value = this.#read(); } finally { this.#byUser = false; }
-      this.#sync();
-      this.publish();
-      this.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: event.inputType, data: event.data, isComposing: event.isComposing }));
+      const init = { inputType: event.inputType, data: event.data, isComposing: event.isComposing };
+      const next = this.#read();
+      if (next === self.value) {
+        // No new value (Firefox's last input after compositionend, or the rest of a multi-line paste): re-announced, with no beforechange.
+        // Not after a refusal in this task: the browser's remaining inputs of that edit have nothing left to announce.
+        if (this.#refused) { this.#sync(); return; }
+        this.#edited = true;
+        this.#sync();
+        this.publish();
+        this.announce('input', init);
+        return;
+      }
+      // The browser already edited the part. A composition step cannot be refused; any other edit can, and the part goes back to the value.
+      const done = this.proposeText(next, { reason: 'input-change', event, input: init, cancelable: !(event.isComposing || this.#composing), announce: 'input' });
+      if (!done) {
+        this.#sync();
+        this.#refused = true;
+        queueMicrotask(() => { this.#refused = false; });
+      }
     });
 
     this.listen(part, 'beforeinput', (/** @type {InputEvent} */ event) => {

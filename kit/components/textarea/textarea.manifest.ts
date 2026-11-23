@@ -27,8 +27,9 @@ export default defineComponent({
     { part: "text", by: "element", what: "The span that is typed into: contenteditable plaintext-only, role textbox, aria-multiline, the name and every aria attribute. Created at the end." },
   ],
   events: [
-    { name: "input", when: "On each user edit, from the element, so event.target.value is the new value." },
+    { name: "input", when: "On each user edit, and after `setValue()` or `clear()`, from the element, so event.target.value is the new value." },
     { name: "change", when: "When the user commits (blur) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not." },
+    { name: "beforechange", when: "Before each new value from a gesture or an action, after `beforeinput`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value." },
     { name: "beforeinput", when: "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit." },
   ],
   states: ["disabled", "invalid", "user-invalid", "empty"],

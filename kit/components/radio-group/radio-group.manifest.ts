@@ -20,8 +20,9 @@ export default defineComponent({
     { part: "", by: "author", what: "ui-radio elements, at any depth." },
   ],
   events: [
-    { name: "input", when: "When the value changes." },
-    { name: "change", when: "When the value changes." },
+    { name: "beforechange", when: "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, with reason `item-press` (a radio's click or Space), `list-navigation` (an arrow key) or `imperative` (an action). Cancel it to refuse the change: the value stays, and focus stays where an arrow key moved it. Never for a property write or a form reset." },
+    { name: "input", when: "When the user picks a radio, or `setValue()`, `select()` or an agent's action does." },
+    { name: "change", when: "When the user picks a radio, or `setValue()`, `select()` or an agent's action does." },
   ],
   states: ["disabled", "invalid", "user-invalid"],
   provides: ["RadioContext"],

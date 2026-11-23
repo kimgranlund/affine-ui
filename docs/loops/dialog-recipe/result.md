@@ -27,3 +27,10 @@
 - docs/decisions.md D28 as planned. docs/STATE.md Known gaps: the "Not covered" line below.
 
 **Not covered:** screen readers; real touch; a nested dialog or a dialog over a dialog; `closedby` and backdrop clicks (none by choice); the `::backdrop` look (the browser's); older engines; the full `npm run check` (the gate's).
+
+## Fix after review
+
+- `openDialog`: each call keeps a waiter; a reopen of a closed dialog hands the dialog's `returnValue` to the earlier waiters before it resets it, and a `close` event that arrives while the dialog is open again is ignored by the newer call. `d.close('first'); openDialog(d)` gives 'first' and a pending second; a page's reopening `close` listener no longer turns 'one' into ''.
+- `dialog.dialog[hidden]` hides the root when open. Sentences corrected (InvalidStateError is for modal only; inset note); the card's "In the form" link dropped.
+- Tests, each red on the old code and green on the new in Chromium, Firefox and WebKit: close then reopen; an iframe's dialog (brand check, red with `instanceof`); a failed open leaves no `close` listener (red without `stop()`; seen by counting add and remove calls); `hidden` on an open root.
+- `node scripts/check.mjs --only recipe-dialog,button,select,pages` exit 0 with no FAIL or skip; `npm run check:static` exit 0.

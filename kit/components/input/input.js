@@ -37,6 +37,8 @@ export class UIInput extends UITextElement {
     type: { type: String, values: TYPES, default: 'text' },
     pattern: String,
   };
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. */
+  static agent = Object.freeze({ component: 'input', key: 'value', state: Object.freeze(['placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox' } } };
 
   /** The attributes this element wrote on the text part (not the author's own there). @type {Set<string>} */

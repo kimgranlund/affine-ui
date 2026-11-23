@@ -58,6 +58,34 @@ class TestAgentBox extends UIElement {
 }
 define('test-agent-box', TestAgentBox);
 
+class TestAgentSecretField extends UIElement {
+  static props = { value: String };
+  static agent = { component: 'input', key: 'value', state: ['errors'], actions: ['setValue', 'check', 'echo'] };
+  get errors() { return this.value ? [`"${this.value}" is too short`] : undefined; }
+  setValue(v) { return this.proposeChange('value', v, { reason: 'imperative' }); }
+  check() { throw new Error(`"${this.value}" is not a valid value`); }
+  echo() { return this.value; }
+}
+define('test-agent-secret', TestAgentSecretField);
+
+/** An action whose work ends later: a hold of 40 ms that writes a marker. */
+class TestAgentHeld extends UIElement {
+  static props = { value: String };
+  static agent = { component: 'input', key: 'value', actions: ['setValue'] };
+  setValue(v) {
+    const ok = this.proposeChange('value', v, { reason: 'imperative' });
+    this.hold(new Promise((r) => setTimeout(r, 40)).then(() => { this.dataset.late = v; }));
+    return ok;
+  }
+}
+define('test-agent-held', TestAgentHeld);
+
+class TestAgentLeaky extends UIElement {
+  static agent = { component: 'button', actions: ['press'] };
+  press() { throw new Error('leaked hunter2'); }
+}
+define('test-agent-leaky', TestAgentLeaky);
+
 const field = (label, attrs = '') => `<test-agent-field aria-label="${label}" ${attrs}></test-agent-field>`;
 const refRe = /^c\d+$/;
 const thrown = async (fn) => { try { await fn(); return null; } catch (e) { return e.message; } };
@@ -261,6 +289,9 @@ await test('agent: a value read once act resolves is final, and act\'s values ho
   const echo = el.firstElementChild;
   const r = await createAgent().act({ steps: [{ ref: 'Echo', action: 'setValue', args: ['done'] }] });
   eq(echo.dataset.echo, 'done', 'the effect has run');
+  const held = await mount('<test-agent-held aria-label="Held"></test-agent-held>');
+  await createAgent().act({ steps: [{ ref: 'Held', action: 'setValue', args: ['v'] }] });
+  eq(held.dataset.late ?? null, 'v', 'a hold the action made has ended');
   const keys = Object.keys(r.values);
   eq([keys.length, r.values.more, keys[0].endsWith(' Echo')], [101, 2, true], 'values: 100 plus more, the touched one first');
 });
@@ -325,6 +356,97 @@ await test('agent: registerTools needs allow, does nothing without WebMCP, regis
     delete document.modelContext;
   }
   eq('modelContext' in document, false, 'the stub is gone');
+});
+
+await test('agent: a data-agent-confirm with no text is a mark; its text is trimmed and cut at 200 (UI SDK marks.ts)', async () => {
+  const long = 'x'.repeat(250);
+  const host = await mount(`<div><div data-agent-confirm>${field('A')}</div><div data-agent-confirm="">${field('B')}</div><div data-agent-confirm="  ">${field('C')}</div>
+    <div data-agent-confirm="${long}">${field('D')}</div><div data-agent-confirm="  Sends it  ">${field('E')}</div></div>`);
+  const agent = createAgent();
+  eq(agent.snapshot().map((c) => c.confirm), ['This needs a person.', 'This needs a person.', 'This needs a person.', 'x'.repeat(200), 'Sends it'], 'snapshot');
+  const messages = [];
+  for (const ref of ['A', 'B', 'C', 'E']) messages.push((await agent.act({ steps: [{ ref, action: 'setValue', args: ['v'] }] })).error?.message);
+  eq(messages, [...Array(3).fill('Needs a person: "This needs a person.". Ask them to make this change themselves.'), 'Needs a person: "Sends it". Ask them to make this change themselves.'], 'no allow: every one fails');
+  eq([...host.querySelectorAll('test-agent-field')].map((f) => f.value), ['', '', '', '', ''], 'nothing ran');
+  const asked = [];
+  await createAgent({ allow: (step) => { asked.push(step.confirm); return true; } }).act({ steps: [{ ref: 'A', action: 'setValue', args: ['v'] }] });
+  eq(asked, ['This needs a person.'], 'allow is told');
+});
+
+await test('agent: a press reads the confirm on its button, or between it and its owner; snapshot shows it on the owner', async () => {
+  const host = await mount(`<div><test-agent-box aria-label="One"><test-agent-button>Save</test-agent-button><test-agent-button data-agent-confirm="Deletes the project">Delete</test-agent-button></test-agent-box>
+    <test-agent-box aria-label="Two"><div data-agent-confirm="Wipes it"><test-agent-button>Wipe</test-agent-button></div></test-agent-box></div>`);
+  const [, del, wipe] = host.querySelectorAll('test-agent-button');
+  const agent = createAgent();
+  eq(agent.snapshot().map((c) => c.confirm), ['Deletes the project', 'Wipes it'], 'snapshot');
+  let r = await agent.act({ steps: [{ ref: 'One', action: 'press', args: ['Delete'] }] });
+  eq([r.error?.message, del.presses ?? 0], ['Needs a person: "Deletes the project". Ask them to press "Delete" themselves.', 0], 'on the button');
+  r = await agent.act({ steps: [{ ref: 'Two', action: 'press', args: ['Wipe'] }] });
+  eq([r.error?.message, wipe.presses ?? 0], ['Needs a person: "Wipes it". Ask them to press "Wipe" themselves.', 0], 'between');
+  r = await agent.act({ steps: [{ ref: 'One', action: 'press', args: ['Save'] }] });
+  eq(r.ok, true, 'an unmarked button beside it presses');
+  const asked = [];
+  r = await createAgent({ allow: (step) => { asked.push(step.confirm); return true; } }).act({ steps: [{ ref: 'Two', action: 'press', args: ['Wipe'] }, { ref: 'One', action: 'press', args: ['Save'] }] });
+  eq([r.ok, asked, wipe.presses], [true, ['Wipes it', undefined], 1], 'allow is told the button\'s confirm');
+});
+
+await test('agent: no value of a secret element leaves through an error, a state key, a result, changes or subscribe', async () => {
+  const host = await mount(`<div><div data-agent-secret><test-agent-secret aria-label="Token" value="hunter2"></test-agent-secret></div>${field('Pass', 'autocomplete="current-password" value="old1"')}</div>`);
+  const token = host.querySelector('test-agent-secret');
+  const agent = createAgent();
+  const heard = [];
+  const off = agent.subscribe((c) => heard.push(c));
+  const s = agent.snapshot();
+  eq([s[0].value, s[0].errors], ['[redacted]', ['[redacted]']], 'snapshot: the key and errors');
+  const check = await agent.act({ steps: [{ ref: 'Token', action: 'check' }] });
+  eq(check.error, { step: 0, message: `check on Token (${s[0].ref}) failed: [redacted]` }, 'an error');
+  const echo = await agent.act({ steps: [{ ref: 'Token', action: 'echo' }] });
+  eq(echo.steps, [{ step: 0, ref: s[0].ref, result: '[redacted]' }], 'a result');
+  const set = await agent.act({ steps: [{ ref: 'Token', action: 'setValue', args: ['newsecret'] }, { ref: 'Pass', action: 'setValue', args: ['new2'] }] });
+  eq([token.value, host.lastElementChild.value], ['newsecret', 'new2'], 'acted');
+  eq(set.steps.map((st) => st.changes), [
+    [{ component: 'input', label: 'Token', key: 'value', value: '[redacted]' }, { component: 'input', label: 'Token', key: 'errors', value: ['[redacted]'] }],
+    [{ component: 'input', label: 'Pass', key: 'value', value: '[redacted]' }],
+  ], 'changes: a filled value changed to another is listed');
+  eq(await agent.query({ text: 'token' }), [agent.snapshot()[0]], 'query');
+  off();
+  const all = JSON.stringify([s, check, echo, set, heard, agent.snapshot(), await agent.query({ kind: 'input' })]);
+  eq(['hunter2', 'newsecret', 'old1', 'new2'].filter((v) => all.includes(v)), [], 'nowhere');
+  const vault = await mount('<div><test-agent-box aria-label="Vault" autocomplete="current-password"><test-agent-leaky>Reveal</test-agent-leaky></test-agent-box></div>');
+  const leak = await agent.act({ steps: [{ ref: 'Vault', action: 'press', args: ['Reveal'] }] });
+  eq(leak.error.message, `press on Vault (${agent.snapshot()[0].ref}) failed: [redacted]`, 'a press on a button inside an owner secret by autocomplete');
+  vault.remove();
+});
+
+await test('agent: no text inside data-agent-hidden is in a name, a label or a button, or matched by act or query', async () => {
+  const host = await mount(`<div><section data-agent-hidden><span id="hid">Salary 90000</span></section><test-agent-field aria-labelledby="hid"></test-agent-field>
+    <span id="lab">Notes <span data-agent-hidden>internal: fire Bob</span></span><test-agent-field aria-labelledby="lab"></test-agent-field>
+    <test-agent-box aria-label="Tools"><test-agent-button>Send <span data-agent-hidden>to legal</span></test-agent-button></test-agent-box>
+    <test-agent-button>Alone <span data-agent-hidden>hidden words</span></test-agent-button></div>`);
+  const agent = createAgent();
+  const s = agent.snapshot();
+  eq(s.map((c) => [c.label ?? null, c.buttons ?? null]), [[null, null], ['Notes', null], ['Tools', ['Send']], ['Alone', null]], 'names and buttons');
+  eq(JSON.stringify(s).match(/Salary|fire|legal|hidden words/g), null, 'nowhere in snapshot');
+  eq((await agent.act({ steps: [{ ref: 'fire Bob', action: 'setValue', args: ['x'] }] })).error.message.startsWith('No component "fire Bob"'), true, 'act by hidden words');
+  eq((await agent.act({ steps: [{ ref: 'Salary', action: 'setValue', args: ['x'] }] })).error.message.startsWith('No component "Salary"'), true, 'act by a hidden labelledby target');
+  eq((await agent.act({ steps: [{ ref: 'Tools', action: 'press', args: ['Send to legal'] }] })).ok, false, 'press by the hidden words');
+  eq([await agent.query({ text: 'legal' }), await agent.query({ text: 'salary' }), await agent.query({ text: 'bob' })], [[], [], []], 'query');
+  eq((await agent.act({ steps: [{ ref: 'Tools', action: 'press', args: ['Send'] }] })).ok, true, 'press by the shown text');
+  eq(host.querySelector('test-agent-box test-agent-button').presses, 1, 'pressed once');
+});
+
+await test('agent: subscribe on a commits key starts anew after an interaction that ended with no change event', async () => {
+  const range = await mount('<test-agent-range aria-label="Level" value="1"></test-agent-range>');
+  const heard = [];
+  const off = createAgent().subscribe((c) => heard.push([c.previous, c.value]));
+  const move = (v) => range.proposeChange('value', v, { reason: 'drag', event: new PointerEvent('pointermove', { pointerType: 'pen' }), announce: 'input' });
+  move(2); move(1);
+  await wait(0);
+  range.value = 50;
+  move(60); range.announce('change');
+  await wait(0);
+  off();
+  eq(heard, [[50, 60]], 'previous is the value the drag started from');
 });
 
 stage.replaceChildren();

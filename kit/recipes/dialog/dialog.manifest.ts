@@ -32,7 +32,7 @@ export default defineRecipe({
     { name: "--recipe-dialog-heading-font-weight", default: "600" },
     { name: "--recipe-dialog-description-fg", default: "var(--color-muted, dimgray)" },
     { name: "--recipe-dialog-actions-gap", default: "var(--row-gap, 0.875em)" },
-    { name: "--recipe-dialog-inset", default: "var(--page-margin, 2.375em)", note: "The least space between the dialog and each edge of the viewport: its max width and height are 100% minus twice this." },
+    { name: "--recipe-dialog-inset", default: "var(--page-margin, 2.375em)", note: "The least space between a modal dialog and each edge of the viewport (not modal: of its containing block): its max width and height are 100% minus twice this." },
   ],
   a11y: { role: "dialog", name: "From aria-labelledby, which names the heading's id.", keys: ["Escape (the browser's: closes a modal dialog, returnValue '')", "Tab (the browser's: a modal dialog keeps focus inside)"] },
   example: "<dialog class=\"dialog\" open aria-labelledby=\"dialog-h\"><h2 data-part=\"heading\" id=\"dialog-h\">Delete the file?</h2><p data-part=\"description\">It cannot be undone.</p><p>The file and its history go.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Delete</ui-button></form></dialog>",

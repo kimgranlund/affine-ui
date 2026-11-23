@@ -3,6 +3,7 @@
 // Lanes start from and merge into loop/next, in its own worktree (.claude/worktrees/next), so the queue never needs the shared checkout,
 // where other sessions may have uncommitted work; `land` moves main up to it when main is clean.
 //   node scripts/loop.mjs start <slug>            make the lane from main, link node_modules, open its log
+//   node scripts/loop.mjs sync <slug>             take loop/next into the lane; a conflict in generated files alone is rebuilt
 //   node scripts/loop.mjs gate <slug> "<message>" in the lane: build, full check, and commit only if it is green
 //   node scripts/loop.mjs checkpoint <slug> "<message>"  commit with no gate, for a review of a lane that is red on purpose between steps
 //   node scripts/loop.mjs review <slug>           make a detached review worktree at the lane's tip and mark the review out
@@ -64,6 +65,22 @@ if (cmd === 'start') {
   const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');
   if (files.length) { git(['add', '--', ...files], lane); const k = git(['commit', '-m', `${message}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr); }
   console.log(`green: ${summary}; committed ${files.length} files at ${git(['rev-parse', '--short', 'HEAD'], lane).stdout.trim()}`);
+} else if (cmd === 'sync') {
+  // Take loop/next into the lane. A conflict in generated files only is settled by taking theirs and rebuilding; any other conflict is left for a person.
+  if (!existsSync(lane)) die(`no lane ${slug}`);
+  if (git(['status', '--porcelain'], lane).stdout.split('\n').some((l) => l && !l.endsWith('node_modules') && !l.endsWith(`docs/loops/${slug}/log.md`))) die('the lane has uncommitted changes: gate or checkpoint it first');
+  const msg = `Merge loop/next into loop/${slug}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`;
+  const m = git(['merge', 'loop/next', '-m', msg], lane);
+  if (m.status) {
+    const bad = git(['diff', '--name-only', '--diff-filter=U'], lane).stdout.trim().split('\n').filter(Boolean);
+    const generated = (f) => /^(demo\/dist\/|jig\/dist\/|tokens\/tokens\.[a-z]+\.css$|kit\/catalog\.)/.test(f);
+    if (!bad.length || !bad.every(generated)) die(`conflicts to settle by hand in ${lane}: ${bad.join(', ') || m.stderr}`);
+    git(['checkout', '--theirs', '--', ...bad], lane);
+    const b = run('npm', ['run', 'build'], lane); if (b.status) die('the rebuild after the merge failed');
+    git(['add', '-A', '--', 'demo/dist', 'jig/dist', 'tokens', 'kit'], lane);
+    const k = git(['commit', '-m', msg.replace('\n\n', ' (generated files rebuilt)\n\n')], lane); if (k.status) die(k.stdout + k.stderr);
+    console.log(`synced; generated files rebuilt: ${bad.join(', ')}`);
+  } else console.log('synced');
 } else if (cmd === 'checkpoint') {
   // A commit with no gate, for a lane that is red on purpose between steps (a guard line that later steps turn green) and needs a review of what it has.
   if (!existsSync(lane)) die(`no lane ${slug}`);
@@ -103,4 +120,4 @@ if (cmd === 'start') {
   rmSync(join(lane, 'node_modules'), { force: true }); git(['worktree', 'remove', '--force', lane]); git(['branch', '-d', `loop/${slug}`]);
   console.log(`merged into loop/next at ${git(['rev-parse', '--short', 'loop/next']).stdout.trim()} (was ${undo}); static check ${s.status ? 'RED' : 'green'}${dirty.length ? '; generated files rebuilt and committed' : ''}; run the full check in loop/next before landing if another lane merged since this one's gate${existsSync(marker) ? `; a review of ${slug} is still out in its own worktree, which is kept` : ''}`);
   if (s.status) process.exit(1);
-} else die('commands: start, gate, checkpoint, review, reported, finish, land, now');
+} else die('commands: start, sync, gate, checkpoint, review, reported, finish, land, now');

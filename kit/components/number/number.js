@@ -9,6 +9,9 @@
  * rangeOverflow), so the form will not submit it.
  * Arrow keys step it; Shift steps by ten, Alt by a fifth. Before a step is applied the element fires a
  * cancelable `step` event ({ direction, value }), so a host can take the step over (to snap it, say).
+ * Its value changes only through the change path (see text/text.js): a step proposes `value` with reason `step-key` (an arrow key) or
+ * `imperative` (stepBy(), increment(), decrement(), setValue(), clear(): the actions an agent calls). `beforechange` comes after `step`;
+ * refusing it changes nothing and fires no `input` or `change`, and refusing `step` fires no `beforechange`.
  * A step that is applied fires `input` and then `change`, as a native number input does: a step is a commit, so
  * a change a user typed before it is committed with it and blur then fires none. A typed edit alone commits at blur or Enter.
  * A step that would not change the value (at min or max) still fires `step`, so a host can take it over, but no `input` or `change`.
@@ -35,6 +38,8 @@ export class UINumber extends UITextElement {
     step: { type: Number, default: 1 },
     unit: String,
   };
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. */
+  static agent = Object.freeze({ component: 'number-input', key: 'value', state: Object.freeze(['min', 'max', 'step', 'required']), actions: Object.freeze(['setValue', 'increment', 'decrement', 'clear']) });
   static parts = {
     unit: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
     text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'spinbutton' } },
@@ -58,20 +63,26 @@ export class UINumber extends UITextElement {
     return null;
   }
 
-  /** Steps the value. @param {1 | -1} direction @param {number} [factor] */
-  stepBy(direction, factor = 1) {
+  /**
+   * Steps the value: `step` first (cancel it to take the step over), then the change path, key `value`.
+   * A keyboard step passes its event (reason `step-key`); a call with none is an action (reason `imperative`).
+   * @param {1 | -1} direction @param {number} [factor] @param {Event} [event] @returns {boolean} True if the value changed.
+   */
+  stepBy(direction, factor = 1, event) {
     const self = /** @type {any} */ (this);
-    if (!this.editable) return;
+    if (!this.editable) return false;
     const from = Number(self.value);
     const value = this.clamp((Number.isFinite(from) ? from : 0) + direction * self.step * factor);
-    if (!this.emit('step', { direction, value })) return;
+    if (!this.emit('step', { direction, value })) return false;
     // A step that changes nothing (at a limit) is no edit: it fires neither input nor change, and a typed edit before it still commits at blur.
-    if (self.value === String(value)) return;
-    self.value = String(value);
-    this.touch();
-    this.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertReplacementText', data: String(value) }));
-    this.dispatchEvent(new Event('change', { bubbles: true }));
+    return this.proposeText(String(value), { reason: event ? 'step-key' : 'imperative', event, input: { inputType: 'insertReplacementText', data: String(value) }, touch: true });
   }
+
+  /** An action: one step up. @returns {boolean} True if the value changed. */
+  increment() { return this.stepBy(1); }
+
+  /** An action: one step down. @returns {boolean} True if the value changed. */
+  decrement() { return this.stepBy(-1); }
 
   connected() {
     const self = /** @type {any} */ (this), part = this.textPart;
@@ -98,7 +109,7 @@ export class UINumber extends UITextElement {
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ e) => {
       if (e.target !== part || e.isComposing || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
       e.preventDefault();
-      this.stepBy(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey ? 10 : e.altKey ? 0.2 : 1);
+      this.stepBy(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey ? 10 : e.altKey ? 0.2 : 1, e);
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       const own = /** @type {Element} */ (event.target).closest(INTERACTIVE);
