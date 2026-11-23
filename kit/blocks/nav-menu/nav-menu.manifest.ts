@@ -11,7 +11,7 @@ export default defineBlock({
   file: "nav-menu.js",
   css: "nav-menu.css",
   level: "region",
-  summary: "The APG disclosure navigation menu: a navigation landmark of links and disclosure buttons that open panels of links. One panel is open at a time; Escape closes it and puts focus back on its button; focus leaving it closes it.",
+  summary: "The APG disclosure navigation menu: a navigation landmark of links and disclosure buttons that open panels of links. One panel is open at a time in each list; Escape closes it and puts focus back on its button; focus leaving it closes it.",
   props: [],
   children: [
     { part: "", by: "author", what: "One ul (or ol) of li. Each li holds a link (an a[href]; the current page's has aria-current=\"page\") or a ui-disclosure whose data-part=\"summary\" is a native button and whose data-part=\"panel\" is a ul of links. Give the block an aria-label." },
@@ -51,10 +51,10 @@ export default defineBlock({
     role: "navigation",
     name: "The author's aria-label on the block.",
     keys: [
-      "Tab and Shift+Tab move through the links and the summaries; a closed panel's links are not stops",
-      "Enter or Space on a summary opens its panel and closes any other; held, Enter presses once",
+      "Tab and Shift+Tab move through the links and the summaries (in Safari at its default setting plain Tab skips native links and buttons: Option+Tab reaches them); a closed panel's links are not stops",
+      "Enter or Space on a summary opens its panel and closes any other of its list; held, Enter presses once",
       "Escape closes the open panel and puts focus on its summary",
-      "Focus moving out of the open item, or a press outside it, closes its panel",
+      "Focus moving out of the open item, or a press outside it, closes its panel; so does following a link in it",
     ],
   },
   example: `<block-nav-menu aria-label="Main">${ITEMS}</block-nav-menu>`,
@@ -70,6 +70,8 @@ export default defineBlock({
     "Focus moving to another item of the nav, a link or a summary, closes the open panel as well as focus leaving the nav: the layer is the open item, so a panel never stays open behind focus that has gone on. A press on another summary opens that one and closes this.",
     "Escape is the document's topmost layer's (core/dismiss.js): inside a modal dialog it closes the panel and leaves the dialog open; the next Escape is the dialog's. Focus goes to the summary only when it was inside the item.",
     "The panel is a box placed by CSS under its item's li (position: absolute), not a popover: it can be clipped by an ancestor with overflow, and a modal dialog around the block keeps it usable. A disclosure with a hidden ancestor is never the open one.",
+    "One open at a time is per list: a ui-disclosure written inside a panel is a sibling only of the disclosures in that panel, so opening it leaves its parent open; opening one of the bar closes the open one and, being hidden, what it held. Following a link in a panel closes that panel and the panels around it (picked, as the APG example closes its menu when a link is followed; a modifier click closes it too).",
+    "An open panel is placed by CSS under its item, then kept inside the viewport by the block: its width is capped at the viewport's and it is shifted inline by what it would run over (a measured length, set as the panel's `max-inline-size` and `translate` while it is open). A resize while it is open does not move it; the next opening does. Long labels wrap, a word with no break too.",
     "Items may be added or opened at any time: the block reads each disclosure's open attribute when it needs it, and writes it by removing the attribute, which fires nothing.",
   ],
 });

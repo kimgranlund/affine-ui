@@ -21,21 +21,23 @@
  *               calls it (preventDefault, so a trigger inside a form submits nothing). Focus goes back to what opened it when it closes.
  *   close()     closes it.
  *   `command`   a plain event on the block (bubbles, not cancelable), detail { value, label, option }, fired after the palette has closed
- *               and focus is back: Enter on the active command, or a click on one. The combobox's own choice is cancelled (its
- *               beforechange, reason item-press), so the text stays what was typed; the dialog is emptied at the next open().
- * Enter with no command active does nothing and never submits a form around the block. A held Enter runs one command and, until its keyup,
+ *               and focus is back: Enter on the active command, or a click on one, whatever the text typed (a command whose value is the
+ *               text runs too). The block hears the press and the Enter itself, in capture, and the combobox makes no choice: it is
+ *               not made, so the text stays what was typed and nothing is submitted under its name; the dialog is emptied at the next open().
+ *               detail.option is the element pressed or active, so two commands with one value are told apart.
+ * A press on the dialog itself (its backdrop or padding) keeps the focus in the text. Enter with no command active does nothing and never submits a form around the block. A held Enter runs one command and, until its keyup,
  * every Enter keydown in the document is cancelled, so the trigger it returns focus to is not pressed again.
  * Escape: an open list takes it first (core/dismiss.js, in the combobox); with the list closed the block closes the dialog (the combobox's
  * own clearing of the text is not reached), so list, then dialog, in a modal dialog around the block too.
  * Groups: one with no command shown gets data-empty, which the stylesheet hides; its aria-label is drawn as its heading.
  * Parts are found when they are used, never kept, so commands, groups, the dialog and the trigger may arrive after connect, in any define order.
- * State `open` while the dialog is open.
+ * State `open` while the dialog is open, by open(), the trigger, or the author's own `open` attribute on it.
  */
 import { UIElement } from '../../core/element.js';
 import { openDialog } from '../../core/dialog.js';
 
-/** A command's value: its value property once upgraded, else its attribute, else its text. @param {Element} option */
-const valueOf = (option) => { const own = /** @type {any} */ (option).value; return typeof own === 'string' ? own : option.getAttribute('value') ?? labelOf(option); };
+/** A command's value: the option's own (its value attribute, else its text). @param {Element} option */
+const valueOf = (option) => String(/** @type {any} */ (option).value);
 /** @param {Element} option */
 const labelOf = (option) => (option.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -77,10 +79,18 @@ export class BlockCommand extends UIElement {
   close() {
     const dialog = this.#dialog;
     if (!dialog) return;
-    const combobox = /** @type {any} */ (this.#combobox);
-    if (combobox && 'open' in combobox) combobox.open = false;
     if (dialog.open) dialog.close();
     this.#finish();
+  }
+
+  /** Whether a command cannot run: it is disabled, or the combobox is. @param {Element} option */
+  #refuses(option) { return option.matches('[disabled]') || !!(/** @type {any} */ (this.#combobox))?.isDisabled; }
+
+  /** Runs a command: the palette closes, focus goes back, then `command` fires. @param {Element} option @param {boolean} byEnter */
+  #run(option, byEnter) {
+    if (byEnter) this.#enterHeld = true;
+    this.close();
+    this.dispatchEvent(new CustomEvent('command', { detail: { value: valueOf(option), label: labelOf(option), option }, bubbles: true }));
   }
 
   /** The palette is closed, by close(), a command, or the browser: focus goes back to the opener when it is in the dialog, nowhere, or on an ancestor of the opener (WebKit puts it on an outer dialog). */
@@ -99,29 +109,36 @@ export class BlockCommand extends UIElement {
       const empty = [...group.querySelectorAll('ui-option')].every((o) => o.closest('[hidden]'));
       if (group.hasAttribute('data-empty') !== empty) group.toggleAttribute('data-empty', empty);
     }
+    this.state('open', this.opened);
     const trigger = this.#trigger;
     if (trigger && this.#dialog && !trigger.hasAttribute('aria-haspopup')) trigger.setAttribute('aria-haspopup', 'dialog');
   }
 
   connected() {
-    // The dialog's combobox chose a command (Enter on the active one, a click): the choice is cancelled and the command runs.
-    this.listen(this, 'beforechange', (/** @type {Event} */ event) => {
-      const detail = /** @type {CustomEvent} */ (event).detail;
-      if (event.target !== this.#combobox || detail?.reason !== 'item-press') return;
-      event.preventDefault();
-      const option = [...this.#combobox?.querySelectorAll('ui-option') ?? []].find((o) => !o.closest('[hidden]') && valueOf(o) === detail.value);
-      const source = /** @type {Event | undefined} */ (detail.event);
-      if (source?.type === 'keydown' && /** @type {KeyboardEvent} */ (source).key === 'Enter') this.#enterHeld = true;
-      this.close();
-      if (option) this.dispatchEvent(new CustomEvent('command', { detail: { value: valueOf(option), label: labelOf(option), option }, bubbles: true }));
-    });
-
+    // A press on a command, or Enter on the active one, is the block's own: it is heard here, in capture (a press goes no further, an Enter is prevented, which the combobox honours), so the combobox
+    // never makes the choice (its text stays what was typed, and a value equal to the text, which proposes no change, still runs). The option is the
+    // element pressed or named by aria-activedescendant, so two commands with one value are told apart.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
-      const trigger = event.target instanceof Element ? event.target.closest('[data-part="trigger"]') : null;
-      if (!trigger || trigger.parentElement !== this || trigger.matches('[disabled], [aria-disabled="true"]')) return;
-      event.preventDefault();
-      this.#opener = /** @type {HTMLElement} */ (trigger);
-      this.open();
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const trigger = target.closest('[data-part="trigger"]');
+      if (trigger) {
+        if (trigger.parentElement !== this || trigger.matches('[disabled], [aria-disabled="true"]')) return;
+        event.preventDefault();
+        this.#opener = /** @type {HTMLElement} */ (trigger);
+        this.open();
+        return;
+      }
+      const option = target.closest('ui-option');
+      if (!option || !this.#combobox?.contains(option) || this.#refuses(option)) return;
+      event.stopPropagation();
+      this.#run(option, false);
+    }, { capture: true });
+
+    // A press on the dialog itself (its backdrop, its padding) keeps the focus where it is: the text, so typing is not lost.
+    this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
+      const dialog = this.#dialog;
+      if (dialog?.open && event.target instanceof Node && dialog.contains(event.target) && !this.#combobox?.contains(event.target)) event.preventDefault();
     }, { capture: true });
 
     // Keys, before the combobox's own (capture): Enter never submits and never repeats a command; Escape closes the dialog once the list is shut.
@@ -129,10 +146,13 @@ export class BlockCommand extends UIElement {
       const dialog = this.#dialog;
       if (!dialog?.open || !(event.target instanceof Node) || !dialog.contains(event.target) || event.isComposing || event.defaultPrevented) return;
       if (event.key === 'Enter') {
-        if (event.target !== this.#text || event.altKey || event.ctrlKey || event.metaKey) return;
         const text = this.#text;
-        const active = text?.getAttribute('aria-expanded') === 'true' && !!text.getAttribute('aria-activedescendant');
-        if (!active) event.preventDefault();
+        if (event.target !== text || event.altKey || event.ctrlKey || event.metaKey) return;
+        const id = text?.getAttribute('aria-expanded') === 'true' ? text.getAttribute('aria-activedescendant') : null;
+        const option = id ? this.ownerDocument.getElementById(id) : null;
+        event.preventDefault();
+        if (!option || this.#refuses(option)) return;
+        this.#run(option, true);
       } else if (event.key === 'Escape') {
         // Reached only when no layer took it: the list is shut.
         event.preventDefault();
@@ -154,7 +174,7 @@ export class BlockCommand extends UIElement {
     this.#sync();
     this.use(() => {
       const observer = new MutationObserver(() => this.#sync());
-      observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
       return () => observer.disconnect();
     });
   }
