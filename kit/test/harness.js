@@ -1,0 +1,128 @@
+// The suite's shared harness: the stage, `test` and its results, the mount and measure helpers, and every define file the tests rely on.
+// Imported by each kit/test/<name>.test.js; the page entry is kit/test/suite.js.
+import '../components/icon/icon.define.js';
+import '../components/button/button.define.js';
+import '../components/field/field.define.js';
+import '../components/field-group/field-group.define.js';
+import '../components/input/input.define.js';
+import '../components/select/select.define.js';
+import '../components/option/option.define.js';
+import '../components/number/number.define.js';
+import '../components/textarea/textarea.define.js';
+import '../components/slider/slider.define.js';
+import '../components/checkbox/checkbox.define.js';
+import '../components/switch/switch.define.js';
+import '../components/radio-group/radio-group.define.js';
+import '../components/radio/radio.define.js';
+import '../components/stack/stack.define.js';
+import '../components/card/card.define.js';
+import '../components/join/join.define.js';
+import '../components/tier/tier.define.js';
+import { settled } from '../core/signals.js';
+import { html, render, repeat } from '../core/html.js';
+import { UIElement, define } from '../core/element.js';
+import { UIFormElement } from '../core/form.js';
+import { registerIcons, setIconSource } from '../components/icon/icon.js';
+import { UITextElement } from '../components/text/text.js';
+import { icons } from './icons.js';
+
+// The tests are offline: every icon they use is registered here, and loading is off except in the test of the loader.
+registerIcons(icons);
+
+setIconSource(null);
+
+export const stage = document.getElementById('stage');
+
+/** The parent page's stylesheet links (tokens, then each component file), for a frame that should look like the page. */
+export const pageSheets = () => [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => `<link rel="stylesheet" href="${l.href}">`).join('');
+
+export const results = [];
+
+// A failed submit makes Firefox run its reporting step, and after it every real mouse press is lost (keys still arrive) until the control is blurred or typed into.
+// It is the browser's reporting step, not the event and not the focus. Cancelling `invalid` skips the step; the event still reaches every listener, so the kit's own handling of it is unchanged.
+// The cost: the browser no longer moves focus to the first invalid control, so no test in this suite can observe failed-submit focus.
+stage.addEventListener('invalid', (e) => e.preventDefault(), true);
+
+export const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
+
+export const test = async (name, fn) => {
+  // A test that failed between a down and its up leaves the mouse button pressed: let it up before the next test (a no-op when no button is held, or without window.drive).
+  await window.drive?.([{ release: true }]);
+  stage.replaceChildren();
+  try { await fn(); results.push({ name, ok: true }); } catch (error) { results.push({ name, ok: false, error: String(error.message ?? error) }); }
+};
+
+export const mount = async (markup) => { stage.innerHTML = markup; await settled(); await settled(); return stage.firstElementChild; };
+
+export const px = (el, prop) => Math.round(parseFloat(getComputedStyle(el)[prop]) * 100) / 100;
+
+// ---- UIElement ----
+export class TCounter extends UIElement {
+  static props = { count: { type: Number, default: 0 }, tone: { type: String, values: ['plain', 'loud'], default: 'plain' }, open: Boolean, data: Object };
+  log = [];
+  connected() { this.log.push('connected'); this.listen(this, 'click', () => this.count++); }
+  disconnected() { this.log.push('disconnected'); }
+  changed(name, value, before) { this.log.push(`${name}:${before}>${value}`); }
+  rendered(first) { this.log.push(first ? 'rendered first' : 'rendered'); }
+  render() { return html`<span>${this.count}</span>`; }
+}
+define('t-counter', TCounter);
+
+export const soon = async () => { await new Promise((r) => setTimeout(r)); await settled(); await settled(); };
+
+// ---- UIFormElement and the components ----
+// Trusted keys and pointer: check.mjs exposes window.drive; a synthetic event is not trusted and fires no beforeinput in some engines.
+export const drive = (steps) => (window.drive ? window.drive(steps) : Promise.reject(new Error('needs trusted input: run it through npm run check')));
+
+export const form = async (inner) => mount(`<form>${inner}</form>`);
+
+export const data = (f) => Object.fromEntries(new FormData(f));
+
+export const key = (el, k, o) => { el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o })); el.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true, ...o })); };
+
+export const color = (value) => { const probe = stage.appendChild(document.createElement('i')); probe.style.color = value; const c = getComputedStyle(probe).color; probe.remove(); return c; };
+
+// The three text controls, each with the role its part carries.
+export const textOf = (el) => el.querySelector(':scope > [data-part="text"]');
+
+export const mid = (el) => { const b = el.getBoundingClientRect(); return [Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2)]; };
+
+export const listOf = (box) => box.querySelector(':scope > [data-part="list"]');
+
+export const press = async (...keys) => { await drive(keys.map((k) => ({ press: k }))); await settled(); };
+
+// ---- ui-select keys (trusted input) ----
+export const selectKit = (id, label, opts, attrs = '') => `<ui-select id="${id}" name="${id}" aria-label="${label}" ${attrs}><div data-part="list">${opts.map(([v, t, off]) => `<ui-option value="${v}"${off ? ' disabled' : ''}>${t}</ui-option>`).join('')}</div></ui-select>`;
+
+// ---- ui-select: what the review found (open follows the list, the value names an option, touch, repeat, rest) ----
+export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export const until = async (fn, ms = 3000) => { const end = performance.now() + ms; while (performance.now() < end) { if (fn()) return true; await wait(30); } return !!fn(); };
+
+export const shape = (box) => [box.open, !!listOf(box)?.matches(':popover-open'), box.getAttribute('aria-expanded'), box.matches(':state(open)')];
+
+export class TFace extends UIFormElement {
+  connected() { super.connected(); if (!this.hasAttribute('tabindex')) this.tabIndex = 0; }
+}
+define('t-face', TFace);
+
+// ---- UITextElement: the single-line text base. No component uses it yet, so a test element grows from it. ----
+export class TText extends UITextElement { static parts = { text: { tag: 'span', at: 'end', attrs: { role: 'textbox' } } }; }
+define('t-text', TText);
+document.head.append(Object.assign(document.createElement('style'), { textContent: 't-text { display: inline-block; min-width: 100px; } t-text > [data-part="text"] { display: inline-block; min-width: 80px; white-space: pre; } t-text:state(empty) > [data-part="text"]::before { content: attr(data-placeholder); }' }));
+
+export const textPart = (el) => el.querySelector(':scope > [data-part="text"]');
+
+export const submitsOf = (form) => { const log = []; form.addEventListener('submit', (e) => { e.preventDefault(); log.push([e.submitter?.localName ?? null, new FormData(form).get('n')]); }); return log; };
+
+// ---- the text controls, third review: what commits, what a disabled box does to what is nested in it, and who follows the labels ----
+export const typed = async (el, text) => { el.focus(); await drive([{ type: text }]); await settled(); };
+
+export const changesOn = (el) => { const log = []; el.addEventListener('change', (e) => { if (e.target === el) log.push(el.value); }); return log; };
+
+export const userInvalid = (el) => el.matches(':state(user-invalid)');
+
+// ---- el.settled: one promise per pending period; effects, observers and holds; never the network or an undefined element ----
+export const raceTimer = async (promise, ms = 200) => Promise.race([promise.then(() => 'settled'), new Promise((r) => setTimeout(() => r('timer'), ms))]);
+
+export const task = () => new Promise((r) => setTimeout(r));

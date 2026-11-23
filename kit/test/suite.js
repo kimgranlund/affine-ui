@@ -1,0 +1,16 @@
+// The suite page's entry: runs each kit/test/<name>.test.js in this order, then publishes window.results (scripts/check.mjs reads it).
+// `?only=a,b` runs just those files, which is how `node scripts/check.mjs --only` runs less. Add a new test file to FILES.
+import { results } from './harness.js';
+
+export const FILES = [
+  'templates', 'jsx', 'element', 'context', 'input', 'text', 'select', 'switch', 'tokens', 'fonts', 'checkbox', 'radio-group', 'field',
+  'field-group', 'button', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
+];
+const only = new URLSearchParams(location.search).get('only');
+const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));
+// One after another: a test file awaits at its top level, and siblings of a static import would run side by side.
+for (const f of wanted) await import(`./${f}.test.js`);
+
+window.suiteFiles = FILES;
+window.results = results;
+document.body.append(Object.assign(document.createElement('pre'), { textContent: results.map((r) => `${r.ok ? 'pass' : 'FAIL'}  ${r.name}${r.ok ? '' : '\n      ' + r.error}`).join('\n') }));

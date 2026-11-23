@@ -1,0 +1,44 @@
+import { stage, eq, test, mount, drive, form, press, typed } from './harness.js';
+
+await test('harness: trusted keys and pointer reach the page', async () => {
+  const el = await mount('<div><span id="t" contenteditable="plaintext-only" tabindex="0"></span><div id="p" style="position:relative;width:100px;height:100px"></div></div>');
+  const t = el.querySelector('#t'), p = el.querySelector('#p');
+  const typed = [], pointer = [];
+  t.addEventListener('beforeinput', (e) => typed.push([e.inputType, e.isTrusted]));
+  for (const type of ['pointerdown', 'pointermove', 'pointerup']) p.addEventListener(type, (e) => pointer.push([e.type, e.isTrusted, e.clientX, e.clientY]));
+  eq([t.textContent, typed.length, pointer.length], ['', 0, 0], 'empty before any input');
+  t.focus();
+  await drive([{ type: 'ab' }]);
+  eq([t.textContent, typed], ['ab', [['insertText', true], ['insertText', true]]], 'typed text');
+  typed.length = 0;
+  await drive([{ press: 'Enter' }]);
+  eq(typed, [['insertLineBreak', true]], 'Enter');
+  // A failed submit comes first: the page must still get the next real press (see the listener at the top).
+  const form = stage.appendChild(document.createElement('form'));
+  form.innerHTML = '<input required name="n">';
+  let invalid = 0;
+  form.querySelector('input').addEventListener('invalid', () => invalid++);
+  form.requestSubmit();
+  eq([invalid, form.checkValidity()], [1, false], 'the submit failed');
+  // Without the listener Firefox loses every press for as long as its reporting step lasts; 200 ms is always inside it, so the guard fails every run.
+  await new Promise((r) => setTimeout(r, 200));
+  const r = p.getBoundingClientRect(), x = Math.round(r.left) + 20, y = Math.round(r.top) + 30;
+  await drive([{ down: [x, y] }, { move: [x + 4, y + 2] }, { up: [x + 10, y + 5] }]);
+  eq(pointer.filter((q) => q[0] !== 'pointermove').map((q) => q.slice(0, 4)), [['pointerdown', true, x, y], ['pointerup', true, x + 10, y + 5]], 'press and release');
+  eq(pointer.some((q) => q[0] === 'pointermove' && q[1] && q[2] === x + 4 && q[3] === y + 2), true, 'a trusted move at the point');
+  const clicks = [];
+  p.addEventListener('click', (e) => clicks.push([e.isTrusted, e.clientX, e.clientY]));
+  await drive([{ click: [x + 1, y + 1] }]);
+  eq(clicks, [[true, x + 1, y + 1]], 'click');
+  const keys = [];
+  t.addEventListener('keydown', (e) => { if (!['shift', 'control', 'meta'].includes(e.key.toLowerCase())) keys.push([e.key.toLowerCase(), e.shiftKey, e.isTrusted]); });
+  t.focus();
+  await drive([{ press: 'Shift+ArrowUp' }]);
+  eq(keys, [['arrowup', true, true]], 'Shift+ArrowUp');
+  keys.length = 0;
+  getSelection().collapse(t, 0);
+  await drive([{ press: 'ControlOrMeta+A' }]);
+  eq([keys, getSelection().isCollapsed, t.contains(getSelection().anchorNode)], [[['a', false, true]], false, true], 'ControlOrMeta+A selects the text');
+  const refused = await drive([{ wiggle: 1 }]).then(() => 'resolved', (e) => String(e.message ?? e));
+  eq(refused.includes('drive: unknown step'), true, 'an unknown step is refused: ' + refused);
+});

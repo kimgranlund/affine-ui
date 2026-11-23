@@ -1,0 +1,443 @@
+import { settled } from '../core/signals.js';
+import { place } from '../components/shared.js';
+import { stage, eq, test, mount, px, soon, drive, form, data, key, mid, press } from './harness.js';
+
+await test('ui-slider: the element is the slider; keys step, snap and clamp; the form submits, resets and is disabled by a fieldset', async () => {
+  const f = await form('<fieldset><ui-slider id="a" name="size" min="10" max="22" value="14" aria-label="Font size"></ui-slider><ui-slider id="s" name="snap" min="0" max="10" step="3" value="4" aria-label="Snap"></ui-slider></fieldset>');
+  const a = f.querySelector('#a'), s = f.querySelector('#s'), fieldset = f.querySelector('fieldset');
+  const track = a.querySelector(':scope > [data-part="track"]'), thumb = a.querySelector(':scope > [data-part="thumb"]');
+  const aria = () => [a.internals.ariaValueNow, a.internals.ariaValueMin, a.internals.ariaValueMax];
+  eq([data(f), a.internals.role, aria(), a.tabIndex, a.children.length, [track, thumb].map((p) => p.getAttribute('aria-hidden')), a.style.getPropertyValue('--pn'), a.getBoundingClientRect().height], [{ size: '14', snap: '3' }, 'slider', ['14', '10', '22'], 0, 2, ['true', 'true'], String(4 / 12), 30], 'first: the element is the slider, snapped to its step');
+  const log = [], keydowns = [];
+  for (const type of ['input', 'change']) a.addEventListener(type, (e) => log.push([type, e.target === a, a.value]));
+  stage.addEventListener('keydown', (e) => keydowns.push([e.key, e.defaultPrevented]));
+  const press = async (...keys) => { log.length = 0; await drive(keys.map((press) => ({ press }))); await settled(); return log.map((l) => l.join(':')); };
+  a.focus();
+  eq(document.activeElement === a, true, 'the element takes focus');
+  eq(await press('ArrowRight', 'ArrowUp'), ['input:true:15', 'change:true:15', 'input:true:16', 'change:true:16'], 'Right and Up one step more, input then change');
+  eq(await press('ArrowLeft', 'ArrowDown'), ['input:true:15', 'change:true:15', 'input:true:14', 'change:true:14'], 'Left and Down one step less');
+  eq([data(f).size, aria()[0], a.style.getPropertyValue('--pn'), a.getAttribute('value')], ['14', '14', String(4 / 12), '14'], 'the form, aria and the track follow; the value attribute does not');
+  eq(await press('PageUp'), ['input:true:22', 'change:true:22'], 'Page Up is ten steps, held at the max');
+  eq(await press('PageDown'), ['input:true:12', 'change:true:12'], 'Page Down is ten steps');
+  eq(await press('Home'), ['input:true:10', 'change:true:10'], 'Home is the min');
+  eq(await press('ArrowLeft', 'PageDown'), [], 'below the min nothing changes and nothing fires');
+  eq(await press('End'), ['input:true:22', 'change:true:22'], 'End is the max');
+  eq(await press('ArrowRight'), [], 'above the max nothing changes');
+  eq(keydowns.filter((k) => !k[1]).length, 0, 'every one of these keys is kept from scrolling the page');
+  keydowns.length = 0;
+  await drive([{ press: 'a' }]);
+  eq(keydowns, [['a', false]], 'a key the slider does not use is left alone');
+  // snapping and clamping on a script write
+  const write = (v) => { s.value = v; return s.value; };
+  eq([write('5'), write('10'), write('99'), write('-5'), write('abc'), write('2')], ['6', '9', '9', '0', '6', '3'], 'snapped to a step from the min, held inside the range, junk is the middle');
+  s.step = 0.1; s.min = 0; s.max = 1; s.value = '0.3';
+  eq([s.value, data(f).snap], ['0.3', '0.3'], 'a fractional step keeps its digits');
+  s.setAttribute('value', '7');
+  eq([s.value, s.getAttribute('value')], ['0.3', '7'], 'a written value outranks the value attribute');
+  // reset and fieldset disabled: the opposite state first
+  s.step = 3; s.min = 0; s.max = 10; s.value = '9';
+  a.value = '20';
+  await soon();
+  eq([data(f), a.matches(':state(disabled)'), a.tabIndex], [{ size: '20', snap: '9' }, false, 0], 'written, enabled, submitted');
+  f.reset();
+  await soon();
+  eq([data(f), a.value, s.value], [{ size: '14', snap: '6' }, '14', '6'], 'reset returns each to its value attribute');
+  fieldset.disabled = true;
+  await soon();
+  eq([data(f), a.matches(':state(disabled)'), a.tabIndex, a.internals.ariaDisabled], [{}, true, -1, 'true'], 'a disabled fieldset');
+  log.length = 0;
+  a.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+  eq([a.value, log.length], ['14', 0], 'a disabled slider ignores a key');
+  fieldset.disabled = false;
+  await soon();
+  eq([data(f), a.tabIndex], [{ size: '14', snap: '6' }, 0], 'enabled again');
+});
+
+await test('ui-slider: a drag moves the thumb to the pointer and fires input while moving, change once on release', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;margin:20px"><ui-slider id="a" aria-label="Drag"></ui-slider></div>');
+  const a = row.querySelector('#a'), thumb = a.querySelector('[data-part="thumb"]');
+  a.scrollIntoView();
+  await settled();
+  const log = [];
+  for (const type of ['input', 'change']) a.addEventListener(type, () => log.push(type + ':' + a.value));
+  const box = a.getBoundingClientRect(), tw = thumb.getBoundingClientRect().width, y = Math.round(box.top + box.height / 2);
+  const at = (x) => Math.round(Math.min(1, Math.max(0, (x - box.left - tw / 2) / (box.width - tw))) * 100);
+  const centre = () => { const t = thumb.getBoundingClientRect(); return t.left + t.width / 2; };
+  const x1 = Math.round(box.left + 30), x2 = Math.round(box.left + 100), x3 = Math.round(box.left + 140);
+  eq([a.value, tw, log], ['50', 10, []], 'first: the middle, a thumb 10 wide, nothing fired');
+  await drive([{ move: [x1, y] }]);
+  eq([a.value, log], ['50', []], 'a move with no press does nothing');
+  await drive([{ down: [x1, y] }]);
+  eq([a.value, log, document.activeElement === a, Math.abs(centre() - x1) <= box.width / 200 * 1], [String(at(x1)), ['input:' + at(x1)], true, true], 'a press jumps the thumb under the pointer, fires input, takes focus; change waits for release');
+  await drive([{ move: [x2, y] }]);
+  eq([a.value, log, Math.abs(centre() - x2) <= 1], [String(at(x2)), ['input:' + at(x1), 'input:' + at(x2)], true], 'a move while pressed drags it, input again');
+  await drive([{ up: [x3, y] }]);
+  eq([a.value, log], [String(at(x3)), ['input:' + at(x1), 'input:' + at(x2), 'input:' + at(x3), 'change:' + at(x3)]], 'drive moves to the release point first, so the last input is there; then change fires once');
+  await drive([{ move: [x1, y] }]);
+  eq(a.value, String(at(x3)), 'a move after release does nothing');
+  log.length = 0;
+  await drive([{ down: [x3, y] }, { up: [x3, y] }]);
+  eq([a.value, log], [String(at(x3)), []], 'a press on the thumb where it is changes nothing and fires nothing');
+  await drive([{ down: [x2, y] }, { move: [Math.round(box.right + 40), y] }, { up: [Math.round(box.right + 40), y] }]);
+  eq([a.value, log.at(-1)], ['100', 'change:100'], 'dragged past the end it is held at the max');
+  await drive([{ down: [Math.round(box.left), y] }, { up: [Math.round(box.left), y] }]);
+  eq(a.value, '0', 'a press on the very start is the min');
+  a.disabled = true;
+  await settled();
+  log.length = 0;
+  await drive([{ down: [x1, y] }, { move: [x2, y] }, { up: [x2, y] }]);
+  eq([a.value, log], ['0', []], 'disabled: a press does nothing');
+});
+
+await test('geometry: ui-slider at 14px and 22px: the element, thumb and track sizes, the break around the thumb, and the thumb\'s centre on the value', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;width:400px"><ui-slider id="a" aria-label="a"></ui-slider></div><div class="scope" style="font-size:22px;width:400px"><ui-slider id="b" aria-label="b"></ui-slider></div>');
+  await settled();
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const q = (sel) => stage.querySelector(sel);
+  const dims = (el) => { const r = el.getBoundingClientRect(); return [r2(r.width), r2(r.height)]; };
+  const part = (s, n) => s.querySelector(`:scope > [data-part="${n}"]`);
+  const centreOf = (s) => { const t = part(s, 'thumb').getBoundingClientRect(), b = s.getBoundingClientRect(); return r2(t.left + t.width / 2 - b.left); };
+  // the edge of the ink and the start of the rail, as the stylesheet resolves them against the track
+  const breaks = (s) => {
+    const probe = s.appendChild(document.createElement('i'));
+    probe.style.cssText = 'position:absolute;left:0;top:0;height:1px';
+    const read = (expr) => { probe.style.width = `calc(${expr})`; return r2(probe.getBoundingClientRect().width); };
+    const out = [read('var(--at) - var(--tw)'), read('var(--at) + var(--tw)')];
+    probe.remove();
+    return out;
+  };
+  const a = q('#a'), b = q('#b');
+  eq([dims(a)[1], dims(part(a, 'thumb')), dims(part(a, 'track'))[1]], [30, [10, 20], 6], '14px: 30 tall, thumb 10 by 20, track 6 thick');
+  eq([dims(b)[1], dims(part(b, 'thumb')), dims(part(b, 'track'))[1]], [62, [26, 36], 14], '22px: 62 tall, thumb 26 by 36, track 14 thick');
+  const place = (s, p) => { const t = part(s, 'thumb').getBoundingClientRect(), k = part(s, 'track').getBoundingClientRect(), e = s.getBoundingClientRect(); return [r2(t.top - e.top), r2(e.bottom - t.bottom), r2(k.top - e.top), r2(e.bottom - k.bottom)]; };
+  eq([place(a), place(b)], [[5, 5, 12, 12], [13, 13, 24, 24]], 'thumb and track sit in the middle of the height');
+  const wa = dims(a)[0], wb = dims(b)[0];
+  eq([wa, wb], [168, 264], 'a slider is 12em wide');
+  eq([centreOf(a), centreOf(b)], [wa / 2, wb / 2], 'unset, the thumb centre sits on the middle');
+  eq([breaks(a), breaks(b)], [[wa / 2 - 10, wa / 2 + 10], [wb / 2 - 26, wb / 2 + 26]], 'the track breaks one thumb-width each side of the thumb centre');
+  const paint = (s) => getComputedStyle(part(s, 'track')).backgroundImage;
+  eq([paint(a), paint(b)].map((t, i) => [`calc(50% - ${[10, 26][i]}px)`, `calc(50% + ${[10, 26][i]}px)`].map((n) => t.split(n).length - 1)), [[2, 2], [2, 2]], 'the track is painted with the ink ending, and the rail starting, one thumb-width from the thumb centre (here the middle): ' + paint(a));
+  a.value = '0'; b.value = '0';
+  await settled();
+  eq([centreOf(a), centreOf(b)], [5, 13], 'at the min the thumb is flush with the start');
+  a.value = '100'; b.value = '100';
+  await settled();
+  eq([centreOf(a), centreOf(b)], [wa - 5, wb - 13], 'at the max it is flush with the end');
+  a.value = '25'; b.min = 10; b.max = 22; b.value = '16';
+  await settled();
+  eq([centreOf(a), centreOf(b)], [r2(5 + 0.25 * (wa - 10)), r2(13 + 0.5 * (wb - 26))], 'the centre follows the value as a share of the range');
+});
+
+// A slider in a scope, with a log of its input and change events and the pixel for each share of its range.
+const sliderRig = async (attrs = '') => {
+  const row = await mount(`<div class="scope" style="font-size:14px;margin:20px"><ui-slider id="a" aria-label="Rig" ${attrs}></ui-slider></div>`);
+  const a = row.querySelector('#a'), thumb = a.querySelector('[data-part="thumb"]');
+  a.scrollIntoView();
+  await settled();
+  const log = [];
+  for (const type of ['input', 'change']) a.addEventListener(type, () => log.push(type + ':' + a.value));
+  const box = a.getBoundingClientRect(), tw = thumb.getBoundingClientRect().width, y = Math.round(box.top + box.height / 2);
+  const at = (x) => Math.round(Math.min(1, Math.max(0, (x - box.left - tw / 2) / (box.width - tw))) * 100);
+  return { a, log, box, y, at, x: (n) => Math.round(box.left + n) };
+};
+
+await test('ui-slider: a mouse press focuses the slider and draws no focus ring; a Tab onto it draws the ring', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;margin:20px"><button id="b">before</button><ui-slider id="a" aria-label="Ring"></ui-slider></div>');
+  const a = row.querySelector('#a'), b = row.querySelector('#b');
+  a.scrollIntoView();
+  await settled();
+  const r = a.getBoundingClientRect();
+  eq([document.activeElement === a, a.matches(':focus-visible'), getComputedStyle(a).outlineStyle], [false, false, 'none'], 'first: not focused, no ring');
+  await drive([{ click: [Math.round(r.left + 40), Math.round(r.top + r.height / 2)] }]);
+  eq([document.activeElement === a, a.matches(':focus-visible'), getComputedStyle(a).outlineStyle], [true, false, 'none'], 'a mouse press focuses it and draws no ring (a script focus() in the press handler would draw one)');
+  b.focus();
+  await drive([{ press: 'Tab' }]);
+  eq([document.activeElement === a, a.matches(':focus-visible'), getComputedStyle(a).outlineStyle], [true, true, 'solid'], 'a Tab onto it draws the ring');
+});
+
+await test('ui-slider: text that is not a plain decimal number reads as the middle; a value between two steps rounds up, without float noise', async () => {
+  const { a } = await sliderRig();
+  const write = (v) => { a.value = v; return a.value; };
+  eq([write('12'), write('.5'), write('-5')], ['12', '1', '0'], 'first: plain decimal numbers are read');
+  eq([write(' '), write('   '), write('0x10'), write('abc'), write(' 5'), write('5 '), write('1e999')], ['50', '50', '50', '50', '50', '50', '50'], 'spaces, hex, words and padded numbers are not numbers: the middle');
+  a.value = '';
+  a.setAttribute('value', ' ');
+  eq(a.value, '50', 'a value attribute of spaces is the middle');
+  a.setAttribute('value', '0x10');
+  eq(a.value, '50', 'a hex value attribute is the middle');
+  a.setAttribute('value', '30');
+  eq(a.value, '30', 'a plain value attribute is read');
+  eq(write('7'), '7', 'first: a written number wins over the attribute');
+  eq([write('abc'), write(' 7 '), write('0x10')], ['50', '50', '50'], 'written text that is not a number is the middle, not the attribute (30)');
+  eq(write(''), '30', 'and writing nothing returns to the attribute');
+  a.removeAttribute('value');
+  eq([a.value, write('abc')], ['50', '50'], 'no attribute: the middle');
+  a.setAttribute('value', '30');
+  a.min = 1; a.max = 2; a.step = 0.1;
+  eq([write('1.15'), write('1.14'), write('1.25')], ['1.2', '1.1', '1.3'], 'a value exactly between two steps rounds up, as a native range does');
+  a.min = 0; a.max = 10; a.step = 1;
+  eq([write('2.5'), write('2.4')], ['3', '2'], 'and a plain one');
+});
+
+await test('ui-slider: stepping 0 to 1 by a tenth with keys reads 0.1 to 1, with no float noise', async () => {
+  const { a } = await sliderRig('min="0" max="1" step="0.1" value="0"');
+  const seen = [];
+  for (let i = 0; i < 10; i++) { key(a, 'ArrowRight'); seen.push(a.value); }
+  eq(seen, ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9', '1'], 'each step');
+});
+
+await test('ui-slider: a slider disabled during a drag stops following and fires nothing more', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  await drive([{ down: [x(30), y] }]);
+  eq(log, ['input:' + at(x(30))], 'first: enabled, the press fired input');
+  await drive([{ move: [x(60), y] }]);
+  eq(log, ['input:' + at(x(30)), 'input:' + at(x(60))], 'enabled, a move follows');
+  a.disabled = true;
+  await settled();
+  await drive([{ move: [x(100), y] }, { move: [x(120), y] }]);
+  eq([a.value, log.length], [String(at(x(60))), 2], 'disabled mid-drag: moves are not followed');
+  await drive([{ up: [x(120), y] }]);
+  eq([a.value, log.length], [String(at(x(60))), 2], 'and the release fires no change');
+});
+
+await test('ui-slider: a drag ends the moment the slider is disabled, even if it is enabled again before the next pointer event', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  await drive([{ down: [x(30), y] }, { move: [x(60), y] }]);
+  eq(log, ['input:' + at(x(30)), 'input:' + at(x(60))], 'first: the press and a move fired input');
+  a.disabled = true;
+  a.disabled = false;
+  await settled();
+  await drive([{ move: [x(100), y] }, { up: [x(120), y] }]);
+  eq([a.value, log.length], [String(at(x(60))), 2], 'the drag ended at the disable: the move and the release fire nothing and change nothing');
+  // A new press works, and its `heard` starts false: a cancel of a press that moved nothing fires no input.
+  await drive([{ down: [x(60), y] }]);
+  a.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, isPrimary: true, bubbles: true }));
+  eq([a.value, log.length], [String(at(x(60))), 2], 'a press on the thumb where it is, then a cancel: nothing fires');
+  await drive([{ up: [x(60), y] }]);
+  await drive([{ down: [x(30), y] }, { up: [x(30), y] }]);
+  eq([a.value, log.slice(2)], [String(at(x(30))), ['input:' + at(x(30)), 'change:' + at(x(30))]], 'a fresh press after re-enabling moves it and commits');
+});
+
+await test('ui-slider: a release after the slider was disabled mid-drag fires no change, even with no move between', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  await drive([{ down: [x(30), y] }]);
+  eq(log, ['input:' + at(x(30))], 'first: the press fired input');
+  a.disabled = true;
+  await settled();
+  // A synthetic pointerup, so that no pointermove comes first (a real release always moves to its point first).
+  a.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true }));
+  eq(log, ['input:' + at(x(30))], 'no change');
+});
+
+await test('ui-slider: disabled mid-drag, a cancel, a move then a cancel, or a lost capture fires nothing and the dragged value stays', async () => {
+  const synth = (a, type, init = {}) => a.dispatchEvent(new PointerEvent(type, { pointerId: 77, isPrimary: true, bubbles: true, pointerType: 'touch', ...init }));
+  {
+    const { a, log, y, x, at } = await sliderRig();
+    synth(a, 'pointerdown', { button: 0, buttons: 1, clientX: x(30), clientY: y });
+    eq([log, a.value], [['input:' + at(x(30))], String(at(x(30)))], 'cancel: first, the press fired input');
+    a.disabled = true;
+    await settled();
+    synth(a, 'pointercancel');
+    eq([log, a.value], [['input:' + at(x(30))], String(at(x(30)))], 'disabled then cancel: nothing fires, the dragged value stays');
+  }
+  {
+    const { a, log, y, x, at } = await sliderRig();
+    await drive([{ down: [x(30), y] }]);
+    a.disabled = true;
+    await settled();
+    await drive([{ move: [x(60), y] }]);
+    synth(a, 'pointercancel');
+    eq([log, a.value], [['input:' + at(x(30))], String(at(x(30)))], 'disabled, a move, then a cancel: nothing fires, the same dragged value stays');
+  }
+  {
+    const { a, log, y, x, at } = await sliderRig();
+    synth(a, 'pointerdown', { button: 0, buttons: 1, clientX: x(30), clientY: y });
+    a.disabled = true;
+    await settled();
+    synth(a, 'pointerup');
+    synth(a, 'lostpointercapture');
+    synth(a, 'pointercancel');
+    eq([log, a.value], [['input:' + at(x(30))], String(at(x(30)))], 'disabled, then a release, a lost capture and a cancel: nothing fires');
+  }
+});
+
+await test('ui-slider: a cancel after a script wrote the value during a press that fired no input restores it and fires no input', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  a.value = String(at(x(30)));
+  a.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77, isPrimary: true, bubbles: true, pointerType: 'touch', button: 0, buttons: 1, clientX: x(30), clientY: y }));
+  eq(log, [], 'first: the press fired no input');
+  a.value = '5';
+  a.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 77, isPrimary: true, bubbles: true, pointerType: 'touch' }));
+  eq([log, a.value], [[], String(at(x(30)))], 'the value is back and no input fired, since the press told no listener');
+});
+
+await test('ui-slider: a key during a drag fires one change for it, and the release fires none for the same value', async () => {
+  const { a, log, box, y, x, at } = await sliderRig();
+  await drive([{ down: [x(30), y] }]);
+  eq([log, document.activeElement === a], [['input:' + at(x(30))], true], 'first: pressed and focused');
+  await drive([{ press: 'End' }]);
+  eq(log, ['input:' + at(x(30)), 'input:100', 'change:100'], 'the key: input and change');
+  await drive([{ up: [Math.round(box.right + 40), y] }]);
+  eq([a.value, log], ['100', ['input:' + at(x(30)), 'input:100', 'change:100']], 'the release is at the end too: the value is the one committed, so no second change');
+});
+
+await test('ui-slider: the drag ends when the primary button is released, whatever other button is down', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  let id = null;
+  a.addEventListener('pointerdown', (e) => { id = e.pointerId; });
+  await drive([{ down: [x(30), y] }]);
+  // A real right button cannot be driven: these moves are synthetic, with the pointer id of the real press, which holds the capture.
+  const fake = (at_, buttons) => a.dispatchEvent(new PointerEvent('pointermove', { pointerId: id, isPrimary: true, pointerType: 'mouse', buttons, clientX: at_, clientY: y, bubbles: true }));
+  fake(x(60), 1);
+  eq([a.value, log], [String(at(x(60))), ['input:' + at(x(30)), 'input:' + at(x(60))]], 'first: a move with the primary button down follows');
+  fake(x(100), 2);
+  eq([a.value, log], [String(at(x(60))), ['input:' + at(x(30)), 'input:' + at(x(60)), 'change:' + at(x(60))]], 'a move with only the right button down ends the drag: change, and no following');
+  await drive([{ move: [x(120), y] }, { up: [x(120), y] }]);
+  eq([a.value, log.length], [String(at(x(60))), 3], 'the real button is still down for those moves, and no further input or change fires');
+});
+
+await test('ui-slider: a cancelled pointer (a touch taken for a scroll) puts the value back, tells input listeners, and fires no change, for every pointer type', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  const send = (type, init) => a.dispatchEvent(new PointerEvent(type, { pointerId: 77, isPrimary: true, bubbles: true, clientY: y, ...init }));
+  send('pointerdown', { pointerType: 'touch', button: 0, buttons: 1, clientX: x(30) });
+  send('pointerup', { pointerType: 'touch', button: 0, clientX: x(30) });
+  const moved = a.value, changes = log.filter((l) => l.startsWith('change')).length;
+  eq([moved !== '50', changes], [true, 1], 'first: a normal press moves the value and a release fires change');
+  for (const pointerType of ['touch', 'mouse', 'pen']) {
+    log.length = 0;
+    a.value = '50';
+    send('pointerdown', { pointerType, button: 0, buttons: 1, clientX: x(30) });
+    eq([a.value !== '50', log.some((l) => l.startsWith('change'))], [true, false], pointerType + ': the press moved it and change waits');
+    send('pointercancel', { pointerType });
+    const lastInput = () => log.filter((l) => l.startsWith('input')).pop();
+    eq([a.value, log.some((l) => l.startsWith('change')), lastInput()], ['50', false, 'input:50'], pointerType + ': cancelled, the value is back, the last input heard carries it, and no change fired');
+    const seen = log.length;
+    send('pointerup', { pointerType });
+    eq([log.length, log.some((l) => l.startsWith('change'))], [seen, false], pointerType + ': nothing more fires');
+  }
+  // A press that fired no input (the value was already there) and is cancelled fires nothing.
+  log.length = 0;
+  a.value = String(at(x(30)));
+  send('pointerdown', { pointerType: 'touch', button: 0, buttons: 1, clientX: x(30) });
+  send('pointercancel', { pointerType: 'touch' });
+  eq([log, a.value], [[], String(at(x(30)))], 'a press that moved nothing, cancelled: no event');
+});
+
+await test('ui-slider: a drag whose capture is released by script commits change once; a release after it adds none', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  let id = null;
+  a.addEventListener('pointerdown', (e) => { id = e.pointerId; });
+  await drive([{ down: [x(30), y] }]);
+  await drive([{ move: [x(60), y] }]);
+  await soon();
+  eq(log, ['input:' + at(x(30)), 'input:' + at(x(60))], 'first: mid-drag, no change yet');
+  a.releasePointerCapture(id);
+  // The browser delivers a lost capture with the next pointer event, so a move follows.
+  await drive([{ move: [x(100), y] }]);
+  await soon();
+  eq(log, ['input:' + at(x(30)), 'input:' + at(x(60)), 'change:' + at(x(60))], 'the lost capture ends the drag and commits');
+  await drive([{ move: [x(120), y] }, { up: [x(120), y] }]);
+  eq([a.value, log.length], [String(at(x(60))), 3], 'later moves and the release do nothing');
+  // A lost capture with nothing changed since the press commits nothing.
+  log.length = 0;
+  await drive([{ down: [x(60), y] }]);
+  a.releasePointerCapture(id);
+  await drive([{ move: [x(60), y] }]);
+  await soon();
+  await drive([{ up: [x(60), y] }]);
+  eq(log, [], 'a press where the thumb is, then a lost capture: no event');
+});
+
+await test('ui-slider: a press, a hide and a release commit one change for the value that moved before', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  await drive([{ down: [x(60), y] }]);
+  a.hidden = true;
+  await settled();
+  await drive([{ up: [x(60), y] }]);
+  a.hidden = false;
+  eq([a.value, log], [String(at(x(60))), ['input:' + at(x(60)), 'change:' + at(x(60))]], 'hidden before the release: the release still commits the change');
+});
+
+await test('ui-slider: a slider hidden mid-drag keeps its value on the next move', async () => {
+  const { a, log, y, x, at } = await sliderRig();
+  let id = null;
+  a.addEventListener('pointerdown', (e) => { id = e.pointerId; });
+  await drive([{ down: [x(60), y] }]);
+  eq([a.value, a.getBoundingClientRect().width > 0], [String(at(x(60))), true], 'first: pressed, with a box');
+  a.hidden = true;
+  await settled();
+  a.dispatchEvent(new PointerEvent('pointermove', { pointerId: id, isPrimary: true, pointerType: 'mouse', buttons: 1, clientX: x(5), clientY: y, bubbles: true }));
+  eq(a.value, String(at(x(60))), 'hidden: a move does not send it to the min');
+  a.hidden = false;
+});
+
+await test('ui-slider: the value keeps every digit min and step carry: a big min with a small step, and a range to 1e13', async () => {
+  const { a } = await sliderRig('min="1000000" max="2000000" step="0.000001" value="1234567.123456"');
+  eq(a.value, '1234567.123456', 'a native range keeps six places here');
+  a.value = '1234567.5';
+  eq(a.value, '1234567.5', 'and a plain one');
+  const big = await sliderRig('min="0" max="10000000000000" step="1" value="1234567890123"');
+  eq(big.a.value, '1234567890123', '13 digits');
+  const small = await sliderRig('min="0" max="1" step="0.1" value="0.3"');
+  eq(small.a.value, '0.3', 'and no float noise by a tenth');
+});
+
+await test('ui-slider: aria-valuemin and aria-valuemax follow a later change of min and max; min above max holds at min', async () => {
+  const { a } = await sliderRig('min="0" max="10" value="5"');
+  const aria = () => [a.internals.ariaValueNow, a.internals.ariaValueMin, a.internals.ariaValueMax, a.style.getPropertyValue('--pn')];
+  eq(aria(), ['5', '0', '10', '0.5'], 'first');
+  a.min = 2; a.max = 20;
+  await settled();
+  eq(aria(), ['5', '2', '20', String(3 / 18)], 'min and max written later');
+  a.min = 8; a.max = 3;
+  await settled();
+  eq([a.value, aria()], ['8', ['8', '8', '8', '0']], 'min above max: the max is held at the min');
+  a.value = '1';
+  eq(a.value, '8', 'a write is held at the min');
+});
+
+await test('ui-slider: snapping counts from a non-zero min, a step of 0 or less reads as 1, and a max off a step is not reached', async () => {
+  const { a } = await sliderRig('min="1" max="10" step="3"');
+  const write = (v) => { a.value = v; return a.value; };
+  eq([write('4'), write('5'), write('6'), write('0'), write('2.5')], ['4', '4', '7', '1', '4'], 'steps from min 1 by 3 are 1, 4, 7, 10');
+  a.min = 0; a.max = 100;
+  a.step = 0;
+  eq([write('5.4'), write('5.6')], ['5', '6'], 'a step of 0 reads as 1');
+  a.step = -3;
+  eq([write('5.4'), write('5.6')], ['5', '6'], 'a negative step reads as 1');
+  a.step = NaN;
+  eq([write('5.4'), write('5.6')], ['5', '6'], 'a step that is not a number reads as 1');
+  a.step = 3; a.max = 10; a.value = '6';
+  eq([write('10'), a.internals.ariaValueMax], ['9', '10'], 'a max off a step: the last step below it; aria says the max');
+  a.max = 11;
+  eq([write('11'), write('10.6')], ['9', '9'], 'a value that rounds up past the max goes back one step (11 is nearer 12 than 9)');
+  a.max = 10;
+  a.value = '6';
+  key(a, 'End');
+  eq(a.value, '9', 'End goes to the last step');
+  const heard = [];
+  a.addEventListener('change', () => heard.push(a.value));
+  key(a, 'End'); key(a, 'ArrowRight');
+  eq(heard, [], 'there is no further step above it');
+});
+
+await test('ui-slider: restore() takes the written value back, snapped; a null state does nothing', async () => {
+  const { a } = await sliderRig('min="10" max="22" value="14"');
+  eq(a.value, '14', 'first: the value attribute');
+  a.restore('18');
+  eq([a.value, a.formValue()], ['18', '18'], 'restored');
+  a.restore(null);
+  eq(a.value, '18', 'a null state does nothing');
+  a.restore('99');
+  eq(a.value, '22', 'a restored value is held in the range');
+});
+
+await test('geometry: ui-slider radii at 14px and 22px, and touch-action', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px"><ui-slider id="a" aria-label="a"></ui-slider></div><div class="scope" style="font-size:22px"><ui-slider id="b" aria-label="b"></ui-slider></div>');
+  await settled();
+  const part = (s, n) => s.querySelector(`:scope > [data-part="${n}"]`);
+  const a = stage.querySelector('#a'), b = stage.querySelector('#b');
+  eq([px(part(a, 'thumb'), 'borderTopLeftRadius'), px(part(b, 'thumb'), 'borderTopLeftRadius')], [5, 13], 'the thumb corner is one margin');
+  eq([px(part(a, 'track'), 'borderTopLeftRadius'), px(part(b, 'track'), 'borderTopLeftRadius')], [3, 7], 'the track corner is half its thickness');
+  eq([getComputedStyle(a).touchAction, getComputedStyle(b).touchAction], ['pan-y', 'pan-y'], 'a vertical swipe scrolls, a horizontal drag is the slider\'s');
+});

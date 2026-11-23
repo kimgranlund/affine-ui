@@ -50,7 +50,7 @@ A page links each CSS file once, after its base's (`text/text.css` before `input
 2. Copy the nearest folder: `checkbox/` for a control with a created mark, `input/` for typed text (`text/text.css` selects by tag: add the new tag to it, or the text part gets no `white-space` and no placeholder), `slider/` for a control that draws its own parts, `select/` for a popup list, `card/` for a container, `radio-group/` with `radio/` for a provider and its consumers, `stack/` for CSS only.
 3. Write `<id>/<id>.js` (the class, which registers nothing), `<id>/<id>.define.js`, `<id>/<id>.css` and `<id>/<id>.manifest.ts`. List every prop, inherited ones included.
 4. Add it to `components/registry.ts`.
-5. Add a test to `test/browser.test.js` that mounts it in a real `<form>` or scope and measures it. Type, press and drag through `drive(...)`: a synthetic event is untrusted. The suite cancels `invalid`.
+5. Add a test to `test/<id>.test.js` (a new file goes in the list in `test/suite.js`; helpers come from `test/harness.js`) that mounts it in a real `<form>` or scope and measures it. Type, press and drag through `drive(...)`: a synthetic event is untrusted. The suite cancels `invalid`.
 6. `npm run build && npm run check`.
 
 Rules:

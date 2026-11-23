@@ -14,7 +14,7 @@ loop.mjs    the build-loop's bookkeeping: `start`, `gate` (build, check, commit 
 |---|---|---|
 | `npm run build` | `tokens/tokens.geometry.css`, `tokens/tokens.color.css`, `tokens/tokens.motion.css`, `jig/dist/jig.html`, `demo/dist/demo.html` | 0, or throws |
 | `npm run check` | All checks below | 0 passed · 1 a check failed · 2 could not run |
-| `npm run check:static` | The same without the browser checks | as above |
+| `npm run check:static` | The same without the browser checks. `node scripts/check.mjs --only a,b`: the static sections and, per engine, only `kit/test/a.test.js`, `b.test.js` and the props, headless and reach lines of `a`, `b`. It ends "PARTIAL RUN, NOT THE GATE"; an unknown name exits 2 | as above |
 | `npm run serve [port]` | Serves the repo root | — |
 
 What `check` covers, in order:
@@ -31,7 +31,7 @@ What `check` covers, in order:
 4. **agents**: `.claude/agents` holds planner, builder and reviewer; each has front matter, the right tools (planner and reviewer cannot edit) and a report block; the reviewer is pinned to a model other than the builder's; the build-loop skill names all three; every file and `npm run` script they name exists.
    **records** prints between the two: every `.md` directly under `docs/`, and `docs/loops/README.md`, is in `docs/registry.ts`, its status on its third line; a `Q<n>` named in a `CLAUDE.md`, an agent, the skill or a registered document is an entry of the "Open decisions" register in `docs/STATE.md`, each with a date and what it blocks; `main` has no "In progress"; a stale generated page prints `stale`, which does not fail.
 5. **entry files**: every `CLAUDE.md`, agent and skill file is inside the budget the root `CLAUDE.md` states (non-blank lines per file, words per line).
-6. **browser** (each engine Playwright has; the icon lines print here too, under no header of their own): the kit suite, every manifest's props and defaults against the live class, then the demo and the jig, then the reach lines on a page of their own.
+6. **browser** (each engine Playwright has; the icon lines print here too, under no header of their own): the kit suite (`kit/test/suite.js` runs each `*.test.js` over `harness.js`), every manifest's props and defaults against the live class, then the demo and the jig, then the reach lines on a page of their own.
    Without `tokens/fonts.css` the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a `ui-textarea[mono]` (a probe stands in for the two it lacks). The static line "fonts.css changes nothing unless loaded" says no token file declares `--font-mono`, `--font-display` defaults to the body face, and only `fonts.css` reads it.
    Each component with `properties` has one line per engine, "`ui-<id>` without the tokens lays out as with them at 16px": its manifest `example`, and again with each enum value and boolean on its root, in a frame with the token files and one with the component's CSS alone, both at 16px.
    Every box, padding, border, radius, gap, font size and line height agrees within 0.01px. It needs no edit when a component gains `properties`.
