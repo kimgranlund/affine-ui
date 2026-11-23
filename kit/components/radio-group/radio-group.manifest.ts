@@ -8,23 +8,35 @@ export default defineComponent({
   base: "UIFormElement",
   file: "radio-group.js",
   css: "radio-group.css",
-  level: "group",
+  kinds: ["group", "form-control"],
   summary: "Holds one value for the radios inside it, at any depth, and is one tab stop.",
+  use: "One choice among a few, all visible at once: the radios sit in a column inside it.",
+  avoid: [
+    { when: "Many options, or space is short", instead: "ui-select", why: "Every radio is drawn at once, in a column, so many take much room; a select shows only the chosen option until it is opened." },
+  ],
+  status: "stable",
   props: [
-    { name: "name", type: "string", default: "", note: "The key the value is submitted under." },
-    { name: "value", type: "string", default: "", note: "The value. A string, as in a native control." },
-    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled." },
-    { name: "required", type: "boolean", default: false },
+    { name: "name", type: "string", default: "", note: "The key the value is submitted under.", role: "id" },
+    { name: "value", type: "string", default: "", note: "The value. A string, as in a native control.", role: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", role: "state" },
+    { name: "required", type: "boolean", default: false, role: "state" },
   ],
   children: [
-    { part: "", by: "author", what: "ui-radio elements, at any depth." },
+    { part: "", by: "author", what: "ui-radio elements, at any depth.", accepts: ["option", "group"], count: "many" },
+  ],
+  effects: [
+    { on: "option", does: "Checks the radio whose value equals its own, and makes the checked one, or the first when none is checked, the group's one tab stop" },
   ],
   events: [
-    { name: "beforechange", when: "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, with reason `item-press` (a radio's click or Space), `list-navigation` (an arrow key) or `imperative` (an action). Cancel it to refuse the change: the value stays, and focus stays where an arrow key moved it. Never for a property write or a form reset." },
+    { name: "beforechange", when: "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, with reason `item-press` (a radio's click or Space), `list-navigation` (an arrow key) or `imperative` (an action). Cancel it to refuse the change: the value stays, and focus stays where an arrow key moved it. Never for a property write or a form reset.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
     { name: "input", when: "When the user picks a radio, or `setValue()`, `select()` or an agent's action does." },
     { name: "change", when: "When the user picks a radio, or `setValue()`, `select()` or an agent's action does." },
   ],
-  states: ["disabled", "invalid", "user-invalid"],
+  states: [
+    { name: "disabled", means: "Takes no change and disables every radio in it.", reach: "the disabled attribute, or a disabled fieldset above" },
+    { name: "invalid", means: "The value is invalid: required and empty, or a custom message is set.", reach: "set by the element itself, from its value" },
+    { name: "user-invalid", means: "Invalid and the person has been told.", reach: "set by the element itself, after a change or a failed submit" },
+  ],
   provides: ["RadioContext"],
   consumes: [],
   tokens: ["--field-gap"],
@@ -34,5 +46,14 @@ export default defineComponent({
   ],
   a11y: { role: "radiogroup (on the element)", name: "aria-label on the element, or a ui-field around it.", keys: ["Arrow keys move and select"] },
   example: "<ui-radio-group name=\"plan\" value=\"team\" aria-label=\"Plan\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio></ui-radio-group>",
-  notes: [],
+  examples: [
+    { title: "A group with a disabled radio, named by a ui-field", markup: "<ui-field label=\"Plan\"><ui-radio-group name=\"plan\" value=\"team\"><ui-radio value=\"free\">Free</ui-radio><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"corp\" disabled>Enterprise</ui-radio></ui-radio-group></ui-field>" },
+  ],
+  rules: [
+    { id: "needs-name", text: "A radio group has no name of its own: put it in a ui-field with a label, or give it aria-label." },
+  ],
+  counterExamples: [
+    { title: "A radio group with no name", markup: "<ui-radio-group name=\"plan\"><ui-radio value=\"free\">Free</ui-radio></ui-radio-group>", breaks: "needs-name", fix: "<ui-radio-group name=\"plan\" aria-label=\"Plan\"><ui-radio value=\"free\">Free</ui-radio></ui-radio-group>" },
+  ],
+  behaviour: [],
 });

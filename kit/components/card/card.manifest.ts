@@ -16,12 +16,12 @@ export default defineComponent({
     { name: "heading", type: "string", default: "", note: "The element creates its heading part from it; empty hides the created part.", role: "content" },
     { name: "level", type: "enum", default: "card", values: ["card", "dialog"], role: "config", valueNotes: {
       card: "A surface in the page: the surface padding and radius, a line border.",
-      dialog: "The box of a dialog: the larger dialog padding and radius, an edge border. It is the box only: no focus trap, no backdrop.",
+      dialog: "A dialog-sized surface drawn in the page: the larger dialog padding and radius, an edge border. It is a box only: no focus trap, no backdrop. For a dialog that opens, use the dialog recipe (dialog class=\"dialog\"), which has this look itself.",
     } },
   ],
   children: [
     { part: "heading", by: "element", what: "The heading, first.", accepts: ["text"] },
-    { part: "description", by: "author", what: "A p marked data-part=\"description\", right under the heading.", accepts: ["text"] },
+    { part: "description", by: "author", what: "A p marked data-part=\"description\", right under the heading.", accepts: ["text", "a"] },
     { part: "", by: "author", what: "The body." },
     { part: "actions", by: "author", what: "A div marked data-part=\"actions\" that holds the ui-button elements, in a row.", accepts: ["action", "a"], count: "many" },
   ],
