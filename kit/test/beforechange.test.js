@@ -51,6 +51,17 @@ import { RadioContext } from '../components/radio-group/radio-group.js';
 import { ContextRequestEvent } from '../core/context.js';
 
 const families = [toggle, text, slider, select, radio];
+// A component no family covers has its rows in ./beforechange/<id>.js, which imports its own define file (harness.js defines only the 18
+// of FROZEN, kit/test/cases.js). check's static line fails on a class outside them whose static agent has a key and no such file.
+{
+  const registry = await (await fetch(new URL('../components/registry.ts', import.meta.url))).text();
+  const covered = new Set(families.flatMap((f) => Object.keys(f.agents)));
+  for (const [, id] of registry.matchAll(/from '\.\/([\w-]+)\/\1\.manifest\.ts'/g)) {
+    if (covered.has(`ui-${id}`) || ['toggle', 'text', 'slider', 'select', 'radio'].includes(id)) continue;
+    const url = new URL(`./beforechange/${id}.js`, import.meta.url);
+    if ((await fetch(url, { method: 'HEAD' })).ok) families.push(await import(url.href));
+  }
+}
 const CORE = [BEFORECHANGE, 'input', 'change'];
 /** @type {Map<object, string>} The tag of each row's picked control, recorded when it is mounted. */
 const tagOf = new Map();

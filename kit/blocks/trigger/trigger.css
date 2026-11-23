@@ -1,0 +1,26 @@
+/* <block-trigger>: a manual popover in the top layer, its handle one control square, one inset from the viewport's edges at one of eight places.
+   No shadow: the handle's edge and ground separate it. The panel region stays hidden until it is built. Contract: trigger.manifest.ts. */
+
+@layer kit {
+  /* tokens */
+  block-trigger {
+    --_block-trigger-inset: var(--block-trigger-inset, var(--region-padding, 1.5em));
+    --_block-trigger-size: var(--block-trigger-size, var(--control-height, 2.375em));
+  }
+  /* The browser's popover look is undone: no inset, margin, border, padding, ground or scroll box of its own. */
+  block-trigger { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; box-shadow: none;
+    right: var(--_block-trigger-inset); bottom: var(--_block-trigger-inset); }
+  /* Open, it is as large as its handle: a flex box has no line box to make it taller at small text. Closed, the browser's display: none stands. */
+  block-trigger:popover-open { display: flex; }
+  block-trigger[hidden], block-trigger > [hidden], block-trigger > [data-part="panel"] { display: none !important; }
+  block-trigger > [data-part="handle"] { width: var(--_block-trigger-size); height: var(--_block-trigger-size); flex: none; }
+  block-trigger:state(dragging) > [data-part="handle"] { cursor: grabbing; }
+  block-trigger:state(top-left) { inset: var(--_block-trigger-inset) auto auto var(--_block-trigger-inset); }
+  block-trigger:state(top) { inset: var(--_block-trigger-inset) auto auto calc(50% - var(--_block-trigger-size) / 2); }
+  block-trigger:state(top-right) { inset: var(--_block-trigger-inset) var(--_block-trigger-inset) auto auto; }
+  block-trigger:state(right) { inset: calc(50% - var(--_block-trigger-size) / 2) var(--_block-trigger-inset) auto auto; }
+  block-trigger:state(bottom-right) { inset: auto var(--_block-trigger-inset) var(--_block-trigger-inset) auto; }
+  block-trigger:state(bottom) { inset: auto auto var(--_block-trigger-inset) calc(50% - var(--_block-trigger-size) / 2); }
+  block-trigger:state(bottom-left) { inset: auto auto var(--_block-trigger-inset) var(--_block-trigger-inset); }
+  block-trigger:state(left) { inset: calc(50% - var(--_block-trigger-size) / 2) auto auto var(--_block-trigger-inset); }
+}

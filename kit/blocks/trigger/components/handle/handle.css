@@ -1,0 +1,21 @@
+/* <block-trigger-handle>: the trigger's square, a button on the bench ground behind a 1px edge, with no shadow. Its size is the trigger's (trigger.css).
+   Contract: handle.manifest.ts. Private to <block-trigger>. */
+
+@layer kit {
+  /* tokens */
+  block-trigger-handle {
+    --_block-trigger-handle-radius: var(--block-trigger-handle-radius, var(--control-radius, 0.625em));
+    --_block-trigger-handle-border-width: var(--block-trigger-handle-border-width, var(--border, 1px));
+    --_block-trigger-handle-border-color: var(--block-trigger-handle-border-color, var(--color-edge, lightgray));
+    --_block-trigger-handle-bg: var(--block-trigger-handle-bg, var(--color-bench, white));
+    --_block-trigger-handle-fg: var(--block-trigger-handle-fg, var(--color-ink, black));
+    --_block-trigger-handle-focus-ring: var(--block-trigger-handle-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_block-trigger-handle-focus-offset: var(--block-trigger-handle-focus-offset, 2px);
+  }
+  block-trigger-handle { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    border: var(--_block-trigger-handle-border-width) solid var(--_block-trigger-handle-border-color); border-radius: var(--_block-trigger-handle-radius);
+    background: var(--_block-trigger-handle-bg); color: var(--_block-trigger-handle-fg); box-shadow: none;
+    cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+  block-trigger-handle[hidden] { display: none !important; }
+  block-trigger-handle:focus-visible { outline: var(--_block-trigger-handle-focus-ring); outline-offset: var(--_block-trigger-handle-focus-offset); }
+}

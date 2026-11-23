@@ -47,8 +47,49 @@ export type Child = {
   order?: 'first' | 'last' | 'any';
 };
 
-/** A custom state: style with ui-<id>:state(name). On the schema each is an object; every :state() a kit stylesheet puts on the tag must be one. */
-export type State = { name: string; means: string; reach: string };
+/**
+ * A custom state: style with ui-<id>:state(name). On the schema each is an object; every :state() a kit stylesheet puts on the tag must be one.
+ * `drive`: how the reach lines (kit/test/cases.js) put the root in it when cases.js has no driver of its own: `keys`, pressed after a Tab into
+ * the case (or after focusing `start`, a selector in the case), or `attrs`, set on the root. The claim is `:state(<name>)` on the root.
+ */
+export type State = { name: string; means: string; reach: string; drive?: { keys: string[]; start?: string } | { attrs: Record<string, string> } };
+
+/**
+ * One row of a keymap, run by `npm run check` in three engines (kit/test/conformance.js) on a fresh mount with trusted keys.
+ * `says`: one line of `a11y.keys`, word for word, that the row proves. `markup`: what to mount (default the manifest's `example`).
+ * `start`: a selector in the mount to focus, or 'tab' (Tab into the mount from a stop before it). `before`: keys pressed first, not judged.
+ * `keys`: the keys under test, each a Playwright key name (`ArrowDown`, `Shift+Tab`, `a`). Then `expect`, judged after the keys:
+ *   focus    a selector the focused element matches, or 'next' (focus left the mount forwards);
+ *   active   a selector: exactly the elements in the mount that match :state(active);
+ *   attrs    { selector: { attribute: value, or null for absent } }: every element that matches;
+ *   states   { name: bool } for :state(name) on the root, or { selector: bool }, a selector with a colon, matched in the mount;
+ *   changes  how many `change` events the root and what is inside it fired during `keys`.
+ * A row whose whole `expect` already holds before `keys` fails: it proves nothing. Every row runs again with `disabled` on the root
+ * (when the component has that prop): then nothing may change, open or fire.
+ */
+export type KeyRow = {
+  says: string;
+  markup?: string;
+  start: string;
+  before?: string[];
+  keys: string[];
+  expect: { focus?: string; active?: string; attrs?: Record<string, Record<string, string | null>>; states?: Record<string, boolean>; changes?: number };
+};
+
+/**
+ * What assistive technology meets. `pattern`, `tabStops` and `keymap` are required on a component whose role is interactive, except the 18
+ * of FROZEN in kit/test/cases.js (a list that may only shrink): the APG pattern page it follows, the Tab stops inside its `example`, and
+ * a row for every line of `keys`.
+ */
+export type A11y = {
+  role: string | null;
+  name: string;
+  keys: string[];
+  /** The WAI-ARIA APG pattern page, https://www.w3.org/WAI/ARIA/apg/patterns/<name>/, or null for a role no pattern covers. */
+  pattern?: { name: string; url: string } | null;
+  tabStops?: number;
+  keymap?: KeyRow[];
+};
 
 /** A rule the validator implements (scripts/validate.mjs, RULES), by id, and its sentence. Each must be tripped by one of the manifest's counter-examples. */
 export type Rule = { id: string; text: string };
@@ -106,7 +147,7 @@ export type ComponentManifest = {
    * `npm run check` compares the names and defaults with the stylesheet. An empty list means the stylesheet reads no token.
    */
   properties: { name: string; default: string; note?: string }[];
-  a11y: { role: string | null; name: string; keys: string[] };
+  a11y: A11y;
   /** One example, read by the headless and reach lines and kit/test/cases.js. Validated as a fragment. */
   example: string;
   /** More examples (state variants), validated as fragments and mounted in every engine. */
