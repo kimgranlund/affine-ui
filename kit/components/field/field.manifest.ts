@@ -36,7 +36,7 @@ export default defineComponent({
     { name: "--field-label-inline-min-height", default: "var(--control-height, calc(38em / 14))", note: "The inline label's least height." },
     { name: "--field-label-inline-fg", default: "var(--color-muted, dimgray)" },
     { name: "--field-label-column", default: "calc(4 * var(--control-height, 2.375em))", note: "The inline label column. Set it on the field or on any ancestor." },
-    { name: "--field-invalid-help-fg", default: "var(--color-bad, brown)" },
+    { name: "--field-invalid-help-fg", default: "var(--color-bad, crimson)" },
     { name: "--field-label-font-weight", default: "500" },
     { name: "--field-inline-label-font-weight", default: "400", note: "The label's weight in the inline layout." },
   ],

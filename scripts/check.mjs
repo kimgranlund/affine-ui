@@ -3,6 +3,8 @@
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild } from './lib.mjs';
 import { serve } from './serve.mjs';
 
@@ -28,7 +30,7 @@ for (const g of groups) {
   for (const [name] of [...constants, ...derived]) allTokens.add(name);
   const cOk = same(constants.map(([n]) => n), g.constants.map((c) => c.name));
   const dOk = same(derived.map(([n]) => n), g.derived.map((d) => d.name));
-  const values = g.id === 'color' || g.constants.every((c) => constants.find(([n]) => n === c.name)?.[1] === c.default);
+  const values = g.constants.every((c) => constants.find(([n]) => n === c.name)?.[1] === c.default);
   const formulas = g.derived.every((d) => derived.find(([n]) => n === d.name)?.[1] === d.formula);
   check(cOk && dOk && values && formulas, `tokens/${g.id}: the manifest matches ${g.files[0]}`,
     !cOk ? 'constants: ' + diff(constants.map(([n]) => n), g.constants.map((c) => c.name)) : !dOk ? 'derived: ' + diff(derived.map(([n]) => n), g.derived.map((d) => d.name)) : !values ? 'a constant\'s default differs from the stylesheet' : 'a derived formula differs from the stylesheet');
@@ -37,13 +39,30 @@ for (const kind of ['geometry', 'color', 'motion']) check((await read(`tokens/to
 
 // Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
 const colorGroup = groups.find((g) => g.id === 'color');
-const fallbackOf = Object.fromEntries(colorGroup.constants.map((c) => [c.name, /fallback: (\S+)/.exec(c.note ?? '')?.[1]]));
+const fallbackOf = Object.fromEntries(colorGroup.constants.map((c) => [c.name, /fallback: ([^;]+)/.exec(c.note ?? '')?.[1].trim()]));
 for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.css', 'reset.css']) {
   const css = (await read('tokens', file).catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
   const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g), ...css.matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
   const bare = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]))].filter((n) => !own.has(n));
   const wrong = [...css.matchAll(/var\(\s*(--color-[\w-]+)\s*,\s*([^()]*)\)/g)].filter((m) => fallbackOf[m[1]] !== m[2].trim()).map((m) => `${m[1]} falls back to ${m[2].trim()}, the manifest says ${fallbackOf[m[1]]}`);
   check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
+}
+
+// The colour aliases and the bad role are @radix-ui/colors, as the manifest rule says: the installed package is the exact devDependency, and each hex equals its file's (sRGB block only).
+{
+  const pin = JSON.parse(await read('package.json')).devDependencies?.['@radix-ui/colors'];
+  let problems = [], dir = null;
+  try { dir = dirname(createRequire(import.meta.url).resolve('@radix-ui/colors/package.json')); } catch { problems.push('@radix-ui/colors is not installed: run `npm install`'); }
+  if (dir) {
+    const version = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')).version;
+    if (version !== pin || !colorGroup.rules.some((r) => r.includes(`@radix-ui/colors\` ${pin},`))) problems.push(`installed ${version}, package.json pins ${pin}, and the colour manifest's rule must name that version`);
+    const hexOf = async (file, n) => { const css = (await readFile(join(dir, file + '.css'), 'utf8').catch(() => '')); return new RegExp(`--[a-z-]+-${n}:\\s*(#[0-9a-f]+);`).exec(css.slice(0, css.indexOf('}')))?.[1]; };
+    const want = {};
+    for (const [alias, l, d] of [['neutral', 'slate', 'sand-dark'], ['accent', 'sky', 'blue-dark']]) for (let n = 1; n <= 12; n++) want[`--${alias}-${n}`] = `light-dark(${await hexOf(l, n)}, ${await hexOf(d, n)})`;
+    want['--color-bad'] = `light-dark(${await hexOf('red', 11)}, ${await hexOf('red-dark', 11)})`;
+    for (const [name, value] of Object.entries(want)) { const got = colorGroup.constants.find((c) => c.name === name)?.default; if (got !== value) problems.push(`${name} is ${got}, the package says ${value}`); }
+  }
+  check(!problems.length, 'tokens/color: every alias and the bad role equal @radix-ui/colors 3.0.0, light and dark', problems.slice(0, 4).join('; '));
 }
 
 // fonts.css changes nothing unless loaded: no token file declares --font-mono (a page's own stays), --font-display defaults to the body face, and only fonts.css reads --font-display or wires a role to a face.
@@ -128,7 +147,7 @@ const isTokenRead = (name) => allTokens.has(name) || name === '--font-mono';
 function fallbackProblem(v) {
   if (v.fallback === null) return `${v.text} has no fallback`;
   if (v.name.startsWith('--color-')) return v.fallback !== fallbackOf[v.name] ? `${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
-  if (v.name === '--focus-ring') { const want = squash(constantDefault.get(v.name).replace(/var\((--color-[\w-]+)\)/g, (_, n) => fallbackOf[n])); return v.fallback !== want ? `--focus-ring falls back to ${v.fallback}, expected ${want} (its default with each colour as its named fallback)` : null; }
+  if (v.name === '--focus-ring') return v.fallback !== fallbackOf[v.name] ? `--focus-ring falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
   if (constantDefault.has(v.name) && !v.name.startsWith('--font-') && v.fallback !== squash(constantDefault.get(v.name))) return `${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`;
   return null;
 }
@@ -257,7 +276,7 @@ for (const c of list) {
     --_box-pad: var(--box-pad, calc(var(--margin, 0.4375em) + var(--_box-gap)));
     --_box-radius: var(--box-radius, var(--control-radius, 0.625em));
     --_box-bg: var(--box-bg, var(--color-bench, white));
-    --_box-ring: var(--box-ring, var(--focus-ring, 2px solid teal));
+    --_box-ring: var(--box-ring, var(--focus-ring, 2px solid deepskyblue));
     --_box-weight: var(--box-weight, 500);
     --_box-dot-bg: var(--box-dot-bg, transparent);
     --_box-dot-radius: var(--box-dot-radius, 50%);
@@ -272,7 +291,7 @@ for (const c of list) {
   ui-box:state(disabled) { opacity: var(--_box-opacity); }
 }
 `;
-  const props = [['--box-gap', 'var(--gutter, 0.4375em)'], ['--box-pad', 'calc(var(--margin, 0.4375em) + var(--_box-gap))'], ['--box-radius', 'var(--control-radius, 0.625em)'], ['--box-bg', 'var(--color-bench, white)'], ['--box-ring', 'var(--focus-ring, 2px solid teal)'],
+  const props = [['--box-gap', 'var(--gutter, 0.4375em)'], ['--box-pad', 'calc(var(--margin, 0.4375em) + var(--_box-gap))'], ['--box-radius', 'var(--control-radius, 0.625em)'], ['--box-bg', 'var(--color-bench, white)'], ['--box-ring', 'var(--focus-ring, 2px solid deepskyblue)'],
     ['--box-weight', '500'], ['--box-dot-bg', 'transparent'], ['--box-dot-radius', '50%'], ['--box-rows', 'calc(var(--rows, 2) * 1.5em)'], ['--box-opacity', '0.45']].map(([name, def]) => ({ name, default: def }));
   const baseCss = '@layer kit { :is(ui-box, ui-crate) { box-sizing: border-box; display: inline-flex; cursor: pointer; } }';
   const sibling = { file: 'box-lid/box-lid.css', raw: '@layer kit {\n  /* tokens */\n  ui-box-lid {\n    --_box-lid-gap: var(--box-lid-gap, 1em);\n  }\n  ui-box-lid { gap: var(--_box-lid-gap); }\n}\n' };
@@ -934,6 +953,21 @@ if (!process.argv.includes('--static')) {
     const wanted = [...new Set(icons.map((i) => i.name))], got = iconsAsked.map((u) => pinned.exec(u)?.[1] ?? u);
     const iconProblems = [!wanted.length && 'the demo has no ui-icon', !same(got, wanted) && 'asked and on the page differ. ' + diff(got, wanted), icons.some((i) => !i.drawn) && 'not drawn: ' + icons.filter((i) => !i.drawn).map((i) => i.name).join(', ')].filter(Boolean);
     check(!iconProblems.length, `${name}: the demo loads each icon once, by name, from the pinned Phosphor source (${wanted.length} names)`, iconProblems.join(' | '));
+    // The colour scheme: no attribute follows the OS preference, and data-theme forces one whatever the OS says. Paper is the root's background, accent a primary button's.
+    {
+      const read = () => page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.querySelector('ui-button[variant="primary"]')).backgroundColor]);
+      const slateSky = ['rgb(249, 249, 251)', 'rgb(124, 226, 254)'], sandBlue = ['rgb(17, 17, 16)', 'rgb(0, 144, 255)'];
+      const got = [];
+      try {
+        for (const [scheme, theme, want, label] of [['light', null, slateSky, 'light media'], ['dark', null, sandBlue, 'dark media'], ['dark', 'light', slateSky, 'data-theme light under dark media'], ['light', 'dark', sandBlue, 'data-theme dark under light media']]) {
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.evaluate((t) => (t ? document.documentElement.setAttribute('data-theme', t) : document.documentElement.removeAttribute('data-theme')), theme);
+          const now = await read();
+          if (now.join() !== want.join()) got.push(`${label}: ${now.join(' / ')}, expected ${want.join(' / ')}`);
+        }
+      } finally { await page.emulateMedia({ colorScheme: null }); await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
+      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme`, got.join(' | ') + ' (paper and accent of Slate and Sky in light, Sand and Blue in dark: tokens/color/color.css)');
+    }
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {
       const built = await context.newPage();

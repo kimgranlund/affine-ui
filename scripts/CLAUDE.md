@@ -18,7 +18,7 @@ lib.mjs     how the generated files are made; build and check share it, so they 
 
 What `check` covers, in order:
 
-1. **tokens**: the registry lists every group; each manifest's constants, defaults and formulas equal its stylesheet; `tokens.geometry.css`, `tokens.color.css` and `tokens.motion.css` are current; each of those three and `reset.css` loads alone (a `var()` without a fallback names a property of its own file, a colour fallback is the manifest's).
+1. **tokens**: the registry lists every group; each manifest's constants, defaults and formulas equal its stylesheet; `tokens.geometry.css`, `tokens.color.css` and `tokens.motion.css` are current; each of those three and `reset.css` loads alone (a colour fallback is the manifest's); each colour alias and `--color-bad` equal the installed `@radix-ui/colors`.
 2. **kit**: the registry lists every component; each manifest's tag, tokens and colours equal its class, define file and stylesheet; no shadow root, slot or token in a class; no `px` above 2; the signals tests.
    A component that lists properties opens its stylesheet with a `/* tokens */` block and keeps the token-block rules (`kit/CLAUDE.md`, Properties): first rule, one token per line, each token read with its fallback (a constant's manifest default, a colour's note), styling rules read only its private names and the channels, and the manifest equals its public names.
    `kit: the token-block rules catch each fault in their fixtures` proves each rule bites. One `var()` parser reads every form: any case, white space or a line break after `var(`.
@@ -46,7 +46,7 @@ What `check` covers, in order:
    Every `ui-input`, `ui-number`, `ui-textarea`, `ui-slider` and `ui-select` exposes one named textbox, spinbutton, slider or combobox. A name that comes only from `title` fails. Chromium reads a slider's and a select's role from the browser's accessibility tree; Firefox and WebKit give a page driver none, so the element is read there.
    A mouse press 4px above the bottom edge of the first jig `ui-textarea` that is visible and not in an off-screen panel (it may need scrolling to) has focus in its text part while the button is held and after; it fails, with a message, when the jig has none, or none on screen.
    Undo with a dial focused fails with a message, not a crash, if no `data-jig-constant` exists. Each slider line's failure says what it expected and what to look at.
-   One line sets `prefers-reduced-motion: reduce` and fails if a `ui-switch`'s track or thumb still has a transition (reduced motion stays in each component's stylesheet).
+   Two lines emulate media: reduced motion (a `ui-switch` keeps no transition) and the colour scheme (`prefers-color-scheme` and `data-theme` give paper and accent in Slate/Sky or Sand/Blue).
    The size table line clicks the Sizes tab, then a row's button, with real clicks.
    The kit suite has a hard bound of 60s per engine (a normal run takes 7 to 9s, measured on a busy machine). It covers goto, the wait and every call on the suite page: hung before load, in a test or after, past it is `FAIL <engine>: kit suite timed out`, the browser is closed (the close is bounded too), the other engines run, exit 1.
    The demo and the jig share a bound of 180s per engine: `FAIL <engine>: the demo and the jig timed out`. If they finish, the three reach lines (`kit/test/cases.js`) run last, on the suite page with its tests replaced by the kit's define files, each component bounded at 20s: `FAIL <engine>: the reach lines timed out at ui-<id>`.
