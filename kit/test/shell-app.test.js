@@ -181,3 +181,35 @@ await test('shell-app: demo/shell.html at 380px and 22px text is the rail and do
   const over = [...doc.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > 380.5 && !e.closest('[data-rail="hide"]')).map((e) => e.localName + (e.getAttribute('data-part') ? `[${e.getAttribute('data-part')}]` : ''));
   eq([doc.documentElement.scrollWidth, over], [380, []], 'the page is no wider than the frame, and nothing reaches past its end');
 });
+
+await test('shell-app: a hidden sidebar reserves no column: main spans the shell, docked width and rail width alike', async () => {
+  for (const width of [2000, 700]) {
+    const scope = await shellAt(14, true, '', width), shell = scope.firstElementChild;
+    shell.querySelector('shell-app-sidebar').hidden = true;
+    await settled();
+    const s = shell.getBoundingClientRect(), m = shell.querySelector('main').getBoundingClientRect();
+    eq([m.left, m.width], [s.left, s.width], `main spans a ${width}px shell`);
+  }
+});
+
+await test('shell-app: a hidden header takes no space and main sits at the top; a hidden main takes no space', async () => {
+  const scope = await shellAt(14, true), shell = scope.firstElementChild, main = shell.querySelector('main');
+  const header = shell.insertBefore(Object.assign(document.createElement('header'), { innerHTML: '<strong>Title</strong>' }), main);
+  await settled();
+  header.hidden = true;
+  await settled();
+  eq([header.getBoundingClientRect().height, main.getBoundingClientRect().top], [0, shell.getBoundingClientRect().top], 'no header: main at the top');
+  main.hidden = true;
+  await settled();
+  eq(main.getBoundingClientRect().height, 0, 'a hidden main takes no space');
+});
+
+await test('shell-app: a header\'s content is vertically centred in it', async () => {
+  const scope = await shellAt(14, true), shell = scope.firstElementChild, main = shell.querySelector('main');
+  const header = shell.insertBefore(Object.assign(document.createElement('header'), { innerHTML: '<strong style="display:block;height:10px">T</strong>' }), main);
+  await settled();
+  const h = header.getBoundingClientRect(), c = header.firstElementChild.getBoundingClientRect(), line = parseFloat(getComputedStyle(header).borderBottomWidth);
+  near(c.top - h.top, h.bottom - line - c.bottom, 'equal space above and below the content');
+  const m = main.getBoundingClientRect(), s = shell.getBoundingClientRect(), side = shell.querySelector('shell-app-sidebar').getBoundingClientRect();
+  eq([h.left, h.right, m.left, m.right], [side.right, s.right, side.right, s.right], 'header and main share the second column');
+});

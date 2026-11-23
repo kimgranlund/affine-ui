@@ -5,7 +5,8 @@
  * kit/components/shared.js is; what it returns is its cleanup, which this.use runs on disconnect.
  *
  *   roving(root, options) → cleanup
- *     items: () => HTMLElement[]   every item, in order, disabled ones included. Read at each key, so items may come and go.
+ *     items: () => HTMLElement[]   every item a move may land on, in order, disabled ones included; leave out, or name in `disabled`,
+ *                                  an item that cannot take focus (hidden, display: none): roving does not test for it. Read at each key.
  *     orientation = 'vertical'     'vertical': Up and Down; 'horizontal': Left and Right; 'both': all four, Down and Right
  *                                  forward. Left and Right are logical: under a computed `direction: rtl` on root, Left is forward.
  *     wrap = false                 an arrow past the last enabled item goes to the first, and back.
@@ -21,7 +22,7 @@
  *                                  it the tab stop is the item last focused (by a move, a click or a script), else the first.
  *                                  A tab stop that is disabled or gone gives way to the first enabled item.
  *     disabled?: (item) => boolean an item to skip. No move ever lands on one. If every item is disabled, no item has tabindex 0.
- *     onMove?: (item, event) => void  after each move: in focus mode once the item has focus, in active mode after set.
+ *     onMove?: (item, event) => void  after each move: in focus mode after item.focus() is called, in active mode after set.
  *   A move happens on a keydown with no Alt, Ctrl or Meta that no one prevented, whose target is an item (focus mode) or
  *   root (active mode). The key is then prevented, even when there is nowhere to go. From an item that is disabled, or from
  *   none, forward goes to the next enabled item after it (the first, from none) and back to the one before it (the last).

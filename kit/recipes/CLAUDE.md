@@ -24,10 +24,13 @@ A recipe's script, if it has one, lives in `kit/core/` (the dialog's is `kit/cor
 3. Properties, as a component's (`kit/CLAUDE.md`, Properties), but on `selector` and with the stem `recipe-<id>`: the first rule in `@layer kit` is `/* tokens */` and one rule on `selector`, one `--_recipe-<id>-<role>: var(--recipe-<id>-<role>, <default>);` per line. The `recipe-` stem keeps clear of tokens such as `--dialog-padding`.
 4. `tokens` and `colors` list what the stylesheet reads; `properties` lists the public names with their defaults, or is empty if the stylesheet reads no token.
 5. A `script` exports every name in `exports`; `check` reads its exports with esbuild. A recipe creates nothing: every child is `by: "author"`.
-6. Test it in `kit/test/recipe-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only recipe-<id>` runs that file and its headless line.
+6. When a recipe's part sets its own font size, write its length fallbacks as `calc(Nem / size)`, because a fallback resolves on the part, not the root.
+7. When a recipe draws an inline box as tall as the line, test the height of a line that holds it, because `vertical-align: middle` grows that line by a different fraction in each engine.
+8. A manifest may list `examples` (title, markup, optional `state` of `hover` or `focus-visible`): the reach lines mount each as a case, so a property that only a variant or a state reads needs an example that shows it.
+9. Test it in `kit/test/recipe-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only recipe-<id>` runs that file and its headless line.
 
 Rules `check` holds (`scripts/check.mjs`, section layers):
-- the registry lists every folder that holds `<id>.manifest.ts`;
+- every folder holds `<id>.manifest.ts`, and the registry, a default export, lists it;
 - the stylesheet is all in `@layer kit`, starts every selector at `selector`, has no `px` above 2, and keeps the token-block rules with the stem `recipe-<id>`;
 - the manifest's tokens, colours and properties equal the stylesheet; the script exports what the manifest declares;
 - a block or shell that bundles a recipe's script names the recipe in `uses.recipes`, and one that names a recipe with a script bundles it. A CSS-only recipe in `uses` is checked only to exist;
