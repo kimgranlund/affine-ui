@@ -5,6 +5,7 @@ import { results } from './harness.js';
 export const FILES = [
   'templates', 'jsx', 'element', 'context', 'input', 'text', 'select', 'switch', 'tokens', 'fonts', 'checkbox', 'radio-group', 'field',
   'field-group', 'button', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
+  'change', 'beforechange', 'agent', 'agent-demo',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));
