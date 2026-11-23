@@ -1,0 +1,200 @@
+// @ts-check
+/**
+ * roving.js: the arrow-key movement of a composite (a radio group, a menu, tabs, a listbox, a tree, a toolbar) and of a
+ * grid. It imports signals. Each is a behaviour: mount it with this.use(roving, options), as press() in
+ * kit/components/shared.js is; what it returns is its cleanup, which this.use runs on disconnect.
+ *
+ *   roving(root, options) → cleanup
+ *     items: () => HTMLElement[]   every item, in order, disabled ones included. Read at each key, so items may come and go.
+ *     orientation = 'vertical'     'vertical': Up and Down; 'horizontal': Left and Right; 'both': all four, Down and Right
+ *                                  forward. Left and Right are logical: under a computed `direction: rtl` on root, Left is forward.
+ *     wrap = false                 an arrow past the last enabled item goes to the first, and back.
+ *     page = 10                    Page Down and Page Up move this many enabled items, clamped, never wrapping; 0 leaves them alone.
+ *     ends = true                  Home and End go to the first and last enabled item; false leaves them alone.
+ *     mode = 'focus'               'focus': the items hold focus, and exactly one enabled item has tabindex 0 (the tab stop),
+ *                                  the others -1; a move focuses the item. Roving owns the items' tabindex in this mode.
+ *                                  'active': focus stays on root, which handles keys only when it is the event's target; a
+ *                                  move calls active.set and writes no tabindex (the component writes aria-activedescendant).
+ *     active?: { get(): HTMLElement | null, set?(item, event): void }
+ *                                  the current item. Required in active mode, with set. In focus mode, optional: get() names
+ *                                  the tab stop (a radio group's checked radio) and set, if given, is called on a move; without
+ *                                  it the tab stop is the item last focused (by a move, a click or a script), else the first.
+ *                                  A tab stop that is disabled or gone gives way to the first enabled item.
+ *     disabled?: (item) => boolean an item to skip. No move ever lands on one. If every item is disabled, no item has tabindex 0.
+ *     onMove?: (item, event) => void  after each move: in focus mode once the item has focus, in active mode after set.
+ *   A move happens on a keydown with no Alt, Ctrl or Meta that no one prevented, whose target is an item (focus mode) or
+ *   root (active mode). The key is then prevented, even when there is nowhere to go. From an item that is disabled, or from
+ *   none, forward goes to the next enabled item after it (the first, from none) and back to the one before it (the last).
+ *   No move, and no onMove, when the next item is the current one.
+ *   In focus mode the tab stop is a binding: an effect that reads get() and disabled() (signals they read re-run it) and a
+ *   MutationObserver on root (children, and `disabled`, `aria-disabled` and `hidden` attributes), so it follows items added
+ *   and removed. It writes a tabindex only when it differs.
+ *
+ *   gridNav(root, options) → cleanup        focus mode only; roving tabindex over the cells.
+ *     rows: () => HTMLElement[][]  the cells, row by row. Read at each key.
+ *     wrap = false                 Right past a row's last cell goes to the next row's first, Left before its first to the
+ *                                  previous row's last. Up and Down never wrap.
+ *     page = 10                    Page Down and Page Up move this many rows, clamped.
+ *     onMove?: (cell, event) => void
+ *     Keys: Left and Right (logical in RTL) within a row; Up and Down to the same column in the next row, clamped to its
+ *     length; Home and End to the row's first and last cell; Ctrl+Home and Ctrl+End to the first cell of the first row and
+ *     the last cell of the last row. Only a keydown whose target is a cell, with no Alt or Meta (Ctrl only with Home and End).
+ *     Its tab stop is the cell last focused, else the first; it follows cells added and removed as roving's does.
+ *     No disabled cells: a grid's cells are all focusable.
+ */
+import { signal, effect } from './signals.js';
+
+const WATCH = { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'hidden'] };
+
+/** @param {Element} root */
+const rtl = (root) => getComputedStyle(root).direction === 'rtl';
+
+/** Sets el.tabIndex only when it differs: the tab-stop observer must not see its own write. @param {HTMLElement} el @param {number} n */
+const setTab = (el, n) => { if (el.tabIndex !== n || !el.hasAttribute('tabindex')) el.tabIndex = n; };
+
+/**
+ * The tab-stop binding both behaviours share: one effect, re-run by the signals `stop` reads and by mutations of root.
+ * @param {HTMLElement} root @param {() => HTMLElement[]} all @param {() => HTMLElement | null} stop @returns {() => void}
+ */
+function tabStops(root, all, stop) {
+  const tick = signal(0);
+  const observer = new MutationObserver(() => { tick.value++; });
+  observer.observe(root, WATCH);
+  const dispose = effect(() => {
+    tick.value;
+    const s = stop();
+    for (const el of all()) setTab(el, el === s ? 0 : -1);
+  });
+  return () => { observer.disconnect(); dispose(); };
+}
+
+/**
+ * @typedef {{ get(): HTMLElement | null, set?(item: HTMLElement, event: KeyboardEvent): void }} Active
+ * @typedef {object} RovingOptions
+ * @property {() => HTMLElement[]} items
+ * @property {'vertical' | 'horizontal' | 'both'} [orientation]
+ * @property {boolean} [wrap]
+ * @property {number} [page]
+ * @property {boolean} [ends]
+ * @property {'focus' | 'active'} [mode]
+ * @property {Active} [active]
+ * @property {(item: HTMLElement) => boolean} [disabled]
+ * @property {(item: HTMLElement, event: KeyboardEvent) => void} [onMove]
+ */
+
+/** @param {HTMLElement} root @param {RovingOptions} options @returns {() => void} */
+export function roving(root, options) {
+  const { items, orientation = 'vertical', wrap = false, page = 10, ends = true, mode = 'focus', active, onMove } = options;
+  const off = (/** @type {HTMLElement} */ el) => options.disabled?.(el) ?? false;
+  const enabled = () => items().filter((el) => !off(el));
+  if (mode === 'active' && !active?.set) throw new TypeError('roving: active mode needs active.get and active.set');
+  const abort = new AbortController();
+  /** The item last focused, in focus mode without `active`. */
+  const last = signal(/** @type {HTMLElement | null} */ (null));
+  const current = () => (active ? active.get() : last.value);
+
+  /** forward: +1 or -1; step: how many enabled items; may wrap only by one. @param {HTMLElement | null} from */
+  const step = (from, forward, count, mayWrap) => {
+    const all = items(), on = all.filter((el) => !off(el));
+    if (!on.length) return null;
+    const pos = from ? all.indexOf(from) : -1;
+    if (pos < 0) return forward > 0 ? on[0] : on[on.length - 1];
+    const ahead = forward > 0 ? on.filter((el) => all.indexOf(el) > pos) : on.filter((el) => all.indexOf(el) < pos).reverse();
+    if (ahead.length) return ahead[Math.min(count, ahead.length) - 1];
+    return mayWrap ? (forward > 0 ? on[0] : on[on.length - 1]) : (off(from) ? null : from);
+  };
+
+  root.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = /** @type {HTMLElement} */ (event.target);
+    let from;
+    if (mode === 'focus') { if (!items().includes(target)) return; from = target; }
+    else { if (target !== root) return; from = current(); }
+    const flip = rtl(root) ? -1 : 1;
+    const v = orientation !== 'horizontal', h = orientation !== 'vertical';
+    /** @type {HTMLElement | null | undefined} */
+    let to;
+    const k = event.key;
+    if (v && k === 'ArrowDown') to = step(from, 1, 1, wrap);
+    else if (v && k === 'ArrowUp') to = step(from, -1, 1, wrap);
+    else if (h && k === 'ArrowRight') to = step(from, flip, 1, wrap);
+    else if (h && k === 'ArrowLeft') to = step(from, -flip, 1, wrap);
+    else if (ends && k === 'Home') to = enabled()[0] ?? null;
+    else if (ends && k === 'End') to = enabled().at(-1) ?? null;
+    else if (page > 0 && k === 'PageDown') to = step(from, 1, page, false);
+    else if (page > 0 && k === 'PageUp') to = step(from, -1, page, false);
+    else return;
+    event.preventDefault();
+    if (!to || to === from) return;
+    if (mode === 'focus') { last.value = to; to.focus(); }
+    active?.set?.(to, event);
+    onMove?.(to, event);
+  }, abort);
+
+  let stops = () => {};
+  if (mode === 'focus') {
+    root.addEventListener('focusin', (event) => { const t = /** @type {HTMLElement} */ (event.target); if (!active && items().includes(t)) last.value = t; }, abort);
+    stops = tabStops(root, items, () => {
+      const s = current(), on = enabled();
+      return s && on.includes(s) ? s : on[0] ?? null;
+    });
+  }
+  return () => { abort.abort(); stops(); };
+}
+
+/**
+ * @typedef {object} GridOptions
+ * @property {() => HTMLElement[][]} rows
+ * @property {boolean} [wrap]
+ * @property {number} [page]
+ * @property {(cell: HTMLElement, event: KeyboardEvent) => void} [onMove]
+ */
+
+/** @param {HTMLElement} root @param {GridOptions} options @returns {() => void} */
+export function gridNav(root, options) {
+  const { rows, wrap = false, page = 10, onMove } = options;
+  const abort = new AbortController();
+  const last = signal(/** @type {HTMLElement | null} */ (null));
+  const cells = () => rows().flat();
+  /** @param {HTMLElement[][]} grid @param {HTMLElement} cell @returns {[number, number]} */
+  const find = (grid, cell) => { for (let r = 0; r < grid.length; r++) { const c = grid[r].indexOf(cell); if (c >= 0) return [r, c]; } return [-1, -1]; };
+
+  root.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.altKey || event.metaKey) return;
+    const k = event.key, ctrl = event.ctrlKey;
+    if (ctrl && k !== 'Home' && k !== 'End') return;
+    const grid = rows().filter((row) => row.length), target = /** @type {HTMLElement} */ (event.target);
+    const [r, c] = find(grid, target);
+    if (r < 0) return;
+    const row = grid[r], flip = rtl(root) ? -1 : 1;
+    const at = (/** @type {number} */ rr, /** @type {number} */ cc) => { const g = grid[Math.max(0, Math.min(rr, grid.length - 1))]; return g[Math.max(0, Math.min(cc, g.length - 1))]; };
+    const across = (/** @type {number} */ d) => {
+      const cc = c + d;
+      if (cc >= 0 && cc < row.length) return row[cc];
+      if (!wrap) return target;
+      if (d > 0) return r + 1 < grid.length ? grid[r + 1][0] : target;
+      return r > 0 ? grid[r - 1][grid[r - 1].length - 1] : target;
+    };
+    /** @type {HTMLElement} */
+    let to;
+    if (ctrl && k === 'Home') to = grid[0][0];
+    else if (ctrl && k === 'End') to = grid[grid.length - 1].at(-1) ?? target;
+    else if (k === 'ArrowRight') to = across(flip);
+    else if (k === 'ArrowLeft') to = across(-flip);
+    else if (k === 'ArrowDown') to = at(r + 1, c);
+    else if (k === 'ArrowUp') to = at(r - 1, c);
+    else if (k === 'Home') to = row[0];
+    else if (k === 'End') to = row[row.length - 1];
+    else if (page > 0 && k === 'PageDown') to = at(r + page, c);
+    else if (page > 0 && k === 'PageUp') to = at(r - page, c);
+    else return;
+    event.preventDefault();
+    if (to === target) return;
+    last.value = to;
+    to.focus();
+    onMove?.(to, event);
+  }, abort);
+  root.addEventListener('focusin', (event) => { const t = /** @type {HTMLElement} */ (event.target); if (cells().includes(t)) last.value = t; }, abort);
+  const stops = tabStops(root, cells, () => { const all = cells(), s = last.value; return s && all.includes(s) ? s : all[0] ?? null; });
+  return () => { abort.abort(); stops(); };
+}
