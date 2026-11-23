@@ -16,8 +16,9 @@ Lane F3 of `docs/loops/parity/plan.md`, pilot `ui-disclosure`, 2026-11-22. Green
 - A native `<button data-part="summary">` is accepted: no role, tabindex or `press` is added, so it toggles once per key.
 - `disabled` prop: takes the summary's tab stop, writes `aria-disabled`, refuses presses and actions.
 - Actions are `setOpen(open)` and `toggle()`; the agent component name is `disclosure`.
-- The caret points to the inline end while closed (`-90deg`, mirrored by `:dir(rtl)`), down while open; it turns over the motion tokens.
-- `a11y.role` is null: the root has no role. If the gate decides "interactive" by role, it will skip this keymap; the rows are written anyway.
+- The caret points to the inline end while closed (`-90deg`; in RTL the rotation is negated, since `scale` applies before `rotate` and cannot mirror a symmetric glyph), down while open; it turns over the motion tokens.
+- Picked, not confirmed (after review): `--disclosure-summary-font-size` (default `var(--text-body, 1em)`), set on the summary and on a heading around it, so a heading gives structure, not size, and lays out as a bare summary with and without the tokens.
+- Picked, not confirmed (after review): the root is `role="group"` named by the summary through `aria-labelledby` (an id is made for the summary), unless the author named it; ARIA does not let a generic be named, and `core/agent.js` reads only aria-labelledby, aria-label, labels or content roles.
 - `kit/test/index.html` gained one link and `kit/test/cases.js` one STATES line (`focus-visible`): the page-links check requires the first.
 
 ## What the plan or core got wrong
@@ -26,5 +27,4 @@ Lane F3 of `docs/loops/parity/plan.md`, pilot `ui-disclosure`, 2026-11-22. Green
 - `ensurePart` sees direct children only, so "a summary one level down" needs its own lookup.
 - The validator reads a summary inside a heading as `stray-part` advice, and rejects a created part that is not a direct child (so the caret cannot live inside the summary).
 - `core/change.js` reads a native button's key-made click as `virtual`, not `keyboard`.
-- `core/agent.js` labels the element by its own name, so an agent sees a disclosure with no label; it could read the summary's text.
 - Since the conformance merge, `beforechange.test.js` runs these rows itself; `disclosure.test.js` no longer does. The gate judges a disabled row "opened" by `:state(open)` after the keys, not by a change, so a row that starts open fails disabled: the close row starts closed and opens with `before`.

@@ -820,11 +820,11 @@ Load: `kit/components/disclosure/disclosure.css`, then `kit/components/disclosur
 
 Attributes:
 - `open` boolean, state. True while the panel is shown. A press or an action changes it through beforechange; a property write changes it silently.
-- `disabled` boolean, state. The summary takes no press and no action, has no tab stop and reads aria-disabled; the panel stays as it is.
+- `disabled` boolean, state. The summary takes no press and no action and reads aria-disabled; a span summary also loses the tab stop the element gave it, while a native button, or a summary with the author's own tabindex, keeps its tab stop; the panel stays as it is.
 
 Inside:
 - `data-part="summary"`, by author: The button: a span (or a native button) marked data-part="summary", first, or inside a heading that is first. It gets role button (a span), a tab stop, aria-expanded and aria-controls.
-- unmarked, by author: A heading (h1 to h6) that holds the summary, when the section needs one in the outline.
+- unmarked, by author: A heading (h1 to h6) that holds the summary, when the section needs one in the outline. It gives structure, not size: the summary's text stays at the body size, whatever the heading's level, and keeps the heading's weight.
 - `data-part="caret"`, by element: A span created first, holding a caret-down svg (Phosphor), aria-hidden. It lies over the start of the summary's row, takes no press, and points to the inline end while closed and down while open.
 - `data-part="panel"`, by author: The content it shows and hides, after the summary. The element writes its hidden attribute.
 
@@ -832,7 +832,7 @@ Events: `beforechange` Before each new value from a press or an action, before t
 
 States: `open` The panel is shown and the caret points down. (the open attribute or property, a press on the summary, setOpen() or toggle()); `disabled` The summary takes no press and is dimmed. (the disabled attribute or property).
 
-Accessibility: role none. None on the element. The summary is a button named by its text; the panel is named by nothing. Keys: Enter and Space on the summary open and close the panel. Pattern: [Disclosure (Show/Hide)](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/).
+Accessibility: role group (on the element), named by the summary through aria-labelledby. The element is named by the summary's text (aria-labelledby), unless the author wrote aria-label or aria-labelledby on it. The summary is a button named by its text. Keys: Enter and Space on the summary open and close the panel. Pattern: [Disclosure (Show/Hide)](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/).
 
 Example:
 

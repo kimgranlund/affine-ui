@@ -11,6 +11,7 @@ const shape = (el) => [el.open, summaryOf(el).getAttribute('aria-expanded'), pan
 const CLOSED = [false, 'false', true, false], OPEN = [true, 'true', false, true];
 const body = '<span data-part="summary">Shipping</span><div data-part="panel"><p>Two days.</p></div>';
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const abs = (path) => new URL(path, import.meta.url).href;
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const changes = (el) => { const log = []; el.addEventListener('change', (e) => { if (e.target === el) log.push(el.open); }); return log; };
 
@@ -82,11 +83,12 @@ await test('ui-disclosure: a summary inside a heading is the button; the heading
   eq(shape(el), CLOSED, 'a click closes');
 });
 
-await test('ui-disclosure: a nested disclosure in the panel has its own summary', async () => {
-  const el = await mount(`<ui-disclosure open><span data-part="summary">Outer</span><div data-part="panel"><ui-disclosure>${body}</ui-disclosure></div></ui-disclosure>`);
-  const inner = panelOf(el).firstElementChild;
-  await drive([{ click: mid(summaryOf(inner)) }]); await el.settled;
-  eq([el.open, inner.open, el.querySelectorAll(':scope > [data-part="caret"]').length + inner.querySelectorAll(':scope > [data-part="caret"]').length], [true, true, 2], 'the inner opens, the outer stays, one caret each');
+await test('ui-disclosure: a disclosure with no summary of its own never takes a nested one\'s summary or panel', async () => {
+  const el = await mount(`<ui-disclosure><div data-part="panel"><ui-disclosure>${body}</ui-disclosure></div></ui-disclosure>`);
+  const inner = panelOf(el).firstElementChild, s = summaryOf(inner);
+  eq([el.querySelector(':scope > [data-part="caret"]'), el.hasAttribute('aria-labelledby'), s.getAttribute('aria-controls') === panelOf(inner).id], [null, false, true], 'the outer made nothing; the inner summary controls the inner panel');
+  await drive([{ click: mid(s) }]); await el.settled;
+  eq([el.open, inner.open], [false, true], 'a click opens the inner only');
 });
 
 await test('ui-disclosure: a native button summary keeps its role and toggles once per Enter and per Space', async () => {
@@ -119,3 +121,73 @@ await test('ui-disclosure: disabled, Tab passes it, and a click, a key and an ac
   eq([s.hasAttribute('aria-disabled'), s.tabIndex], [false, 0], 'enabled again: aria-disabled gone, the tab stop back');
 });
 // Its beforechange rows and its static agent are run by beforechange.test.js, from ./beforechange/disclosure.js.
+
+await test('ui-disclosure: closed, the caret points to the inline end in LTR and in RTL; open, down in both', async () => {
+  // Where the glyph's tip lands: caret-down's tip is straight down; `scale` applies before `rotate` on one element.
+  const tip = (caret) => {
+    const st = getComputedStyle(caret);
+    const deg = st.rotate === 'none' ? 0 : parseFloat(st.rotate);
+    const [sx, sy = sx] = st.scale === 'none' ? [1, 1] : st.scale.split(' ').map(Number);
+    const x = 0 * sx, y = 1 * sy, r = (deg * Math.PI) / 180;
+    return [Math.round(x * Math.cos(r) - y * Math.sin(r)), Math.round(x * Math.sin(r) + y * Math.cos(r))];
+  };
+  for (const dir of ['ltr', 'rtl']) {
+    const wrap = await mount(`<div dir="${dir}"><ui-disclosure>${body}</ui-disclosure></div>`);
+    const el = wrap.firstElementChild, caret = el.querySelector(':scope > [data-part="caret"]');
+    for (const a of el.getAnimations({ subtree: true })) a.finish();
+    eq(tip(caret), [dir === 'ltr' ? 1 : -1, 0], `${dir}, closed: the tip points to the inline end`);
+    eq(caret.getBoundingClientRect()[dir === 'ltr' ? 'left' : 'right'] === el.getBoundingClientRect()[dir === 'ltr' ? 'left' : 'right'] + (dir === 'ltr' ? 1 : -1) * parseFloat(getComputedStyle(caret).marginInlineStart), true, `${dir}: the caret sits at the inline start`);
+    el.open = true; await el.settled;
+    for (const a of el.getAnimations({ subtree: true })) a.finish();
+    eq(tip(caret), [0, 1], `${dir}, open: the tip points down`);
+  }
+});
+
+// A heading gives structure, not size: an h1, h2 or h3 around the summary lays out as a bare summary, with and without the token files.
+const frameOf = async (inner, tokens) => {
+  const links = [...(tokens ? ['geometry', 'color', 'motion'].map((n) => `../../tokens/tokens.${n}.css`).concat('../../tokens/reset.css') : []), '../components/disclosure/disclosure.css'].map((h) => `<link rel="stylesheet" href="${abs(h)}">`).join('');
+  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<script type="module" src="${abs('../components/disclosure/disclosure.define.js')}"></script><body style="margin:0"><div class="scope" style="font-size:16px;width:600px"><ui-disclosure open>${inner}<div data-part="panel"><p style="margin:0">Body</p></div></ui-disclosure></div>` });
+  f.style.cssText = 'width:800px;height:300px;border:0;display:block';
+  await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
+  const d = f.contentDocument, w = f.contentWindow;
+  await w.customElements.whenDefined('ui-disclosure');
+  const el = d.querySelector('ui-disclosure'); await el.settled;
+  const r = (x) => x.getBoundingClientRect(), s = el.querySelector('[data-part="summary"]'), c = el.querySelector(':scope > [data-part="caret"]'), o = r(el);
+  const range = d.createRange(); range.selectNodeContents(s); const t = range.getBoundingClientRect();
+  const out = { row: r(s).height, caretTop: r(c).top - o.top, textStart: t.left - o.left, fontSize: parseFloat(w.getComputedStyle(s).fontSize), panelTop: r(el.querySelector('[data-part="panel"]')).top - o.top };
+  f.remove();
+  return out;
+};
+await test('ui-disclosure: a summary inside an h1, h2 or h3 lays out as a bare one at 16px, with the token files and without', async () => {
+  for (const tokens of [true, false]) {
+    const bare = await frameOf('<span data-part="summary">Returns</span>', tokens);
+    eq([bare.row, bare.fontSize], [38, 16], `${tokens ? 'with' : 'without'} the tokens: a bare summary is 38 tall in 16px type`);
+    for (const h of ['h1', 'h2', 'h3']) eq(await frameOf(`<${h}><span data-part="summary">Returns</span></${h}>`, tokens), bare, `${tokens ? 'with' : 'without'} the tokens: inside an ${h}`);
+  }
+});
+
+await test('ui-disclosure: disabled, Enter and Space on a span summary make no click', async () => {
+  const el = await mount(`<ui-disclosure disabled>${body}</ui-disclosure>`);
+  const s = summaryOf(el); let clicks = 0;
+  s.addEventListener('click', () => clicks++);
+  s.focus();
+  await press('Enter'); await press('Space');
+  eq([clicks, s.hasAttribute('data-active')], [0, false], 'press is held off by disabled, not only the toggle');
+  el.disabled = false; await el.settled;
+  await press('Enter');
+  eq(clicks, 1, 'enabled again: Enter clicks');
+});
+
+await test('ui-disclosure: an agent finds it by its summary\'s text and opens it', async () => {
+  const { createAgent } = await import('../core/agent.js');
+  const el = await mount(`<ui-disclosure>${body}</ui-disclosure>`);
+  eq([el.getAttribute('aria-labelledby') === summaryOf(el).id, !!summaryOf(el).id], [true, true], 'named by the summary');
+  const agent = createAgent();
+  const seen = agent.snapshot().find((c) => c.component === 'disclosure');
+  eq([seen?.label, seen?.open], ['Shipping', false], 'snapshot: its label and open');
+  const r = await agent.act({ steps: [{ ref: 'Shipping', action: 'setOpen', args: [true] }] });
+  await el.settled;
+  eq([r.ok, el.open], [true, true], 'acted on by label');
+  const named = await mount(`<ui-disclosure aria-label="Delivery">${body}</ui-disclosure>`);
+  eq([named.getAttribute('aria-label'), named.hasAttribute('aria-labelledby')], ['Delivery', false], 'an author\'s aria-label is kept, and no aria-labelledby is written');
+});

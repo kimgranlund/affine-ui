@@ -21,11 +21,11 @@ export default defineComponent({
   status: "experimental",
   props: [
     { name: "open", type: "boolean", default: false, note: "True while the panel is shown. A press or an action changes it through beforechange; a property write changes it silently.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "The summary takes no press and no action, has no tab stop and reads aria-disabled; the panel stays as it is.", role: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "The summary takes no press and no action and reads aria-disabled; a span summary also loses the tab stop the element gave it, while a native button, or a summary with the author's own tabindex, keeps its tab stop; the panel stays as it is.", role: "state" },
   ],
   children: [
     { part: "summary", by: "author", what: "The button: a span (or a native button) marked data-part=\"summary\", first, or inside a heading that is first. It gets role button (a span), a tab stop, aria-expanded and aria-controls.", accepts: ["text", "icon"], count: "many" },
-    { part: "", by: "author", what: "A heading (h1 to h6) that holds the summary, when the section needs one in the outline.", accepts: ["h1", "h2", "h3", "h4", "h5", "h6"], count: "optional", order: "first" },
+    { part: "", by: "author", what: "A heading (h1 to h6) that holds the summary, when the section needs one in the outline. It gives structure, not size: the summary's text stays at the body size, whatever the heading's level, and keeps the heading's weight.", accepts: ["h1", "h2", "h3", "h4", "h5", "h6"], count: "optional", order: "first" },
     { part: "caret", by: "element", what: "A span created first, holding a caret-down svg (Phosphor), aria-hidden. It lies over the start of the summary's row, takes no press, and points to the inline end while closed and down while open." },
     { part: "panel", by: "author", what: "The content it shows and hides, after the summary. The element writes its hidden attribute." },
   ],
@@ -41,10 +41,11 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--control-height", "--control-radius", "--gutter", "--icon-md", "--line-body", "--margin", "--motion-duration", "--motion-easing", "--slot", "--text-edge"],
+  tokens: ["--control-height", "--control-radius", "--gutter", "--icon-md", "--line-body", "--margin", "--motion-duration", "--motion-easing", "--slot", "--text-body", "--text-edge"],
   colors: ["--color-ink", "--color-muted"],
   properties: [
     { name: "--disclosure-summary-min-height", default: "var(--control-height, 2.375em)" },
+    { name: "--disclosure-summary-font-size", default: "var(--text-body, 1em)", note: "Also on a heading around the summary. Give it a type role (var(--text-title)) to set the summary larger." },
     { name: "--disclosure-summary-line-height", default: "var(--line-body, 1.5em)", note: "One line sits in the middle of the row; a longer summary wraps and the row grows." },
     { name: "--disclosure-summary-padding-inline", default: "calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em)) var(--text-edge, 0.875em)", note: "Two values, start then end: the text starts a margin, the caret's slot and a gutter in, and stops two margins from the end." },
     { name: "--disclosure-summary-radius", default: "var(--control-radius, 0.625em)", note: "The focus ring's corner." },
@@ -65,8 +66,8 @@ export default defineComponent({
     { name: "--disclosure-disabled-opacity", default: "0.45" },
   ],
   a11y: {
-    role: null,
-    name: "None on the element. The summary is a button named by its text; the panel is named by nothing.",
+    role: "group (on the element), named by the summary through aria-labelledby",
+    name: "The element is named by the summary's text (aria-labelledby), unless the author wrote aria-label or aria-labelledby on it. The summary is a button named by its text.",
     keys: ["Enter and Space on the summary open and close the panel"],
     pattern: { name: "Disclosure (Show/Hide)", url: "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/" },
     tabStops: 1,

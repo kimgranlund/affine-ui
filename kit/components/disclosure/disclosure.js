@@ -6,18 +6,20 @@
  * through core/disclosure.js, change the value only through proposeChange, write ARIA and states in one effect each.
  *
  * Parts, all the author's but the caret:
- *   summary  a child marked data-part="summary", or one level down inside an h1–h6 child (the heading names the section).
+ *   summary  a child marked data-part="summary", or one level down inside an h1–h6 child (the heading gives the outline structure, not size).
  *            Any element but a native <button> gets role="button", a tab stop (tabStop) and `press` (Enter and Space become a
  *            click); a native <button> keeps its own role, focus and keys. It gets aria-expanded and aria-controls (disclosure()).
  *   panel    a child marked data-part="panel": `hidden` while closed, written by the element.
  *   caret    a span the element creates first (ensurePart), aria-hidden, holding the caret-down glyph; the stylesheet lays it
  *            over the start of the summary's row and lets a press through to the summary. An author's own caret is kept.
- * The value is `open` (a Boolean prop; its attribute is the default). It changes only through the change path, key `open`:
+ * The element is a group named by the summary: aria-labelledby names the summary's id (made when it has none), unless the
+ * author wrote aria-label or aria-labelledby on the element.
+ * The value is `open` (a Boolean prop; the attribute and the property follow each other). It changes only through the change path, key `open`:
  *   a click on the summary, Enter or Space   beforechange with reason `press` and the event, then input and change;
  *   setOpen(open), toggle()                   the actions a script or an agent calls: reason `imperative`, no event.
  * Each action returns true if `open` changed, false if it was disabled, unchanged or refused. A property write fires nothing.
- * `disabled` stops every press and action, takes the summary's tab stop (unless the author wrote a tabindex) and sets
- * aria-disabled on it. Without a summary or a panel the element does nothing.
+ * `disabled` stops every press and action and sets aria-disabled on the summary; a span summary also loses the tab stop the
+ * element gave it, while a native button, or a summary with the author's own tabindex, keeps its tab stop. Without a summary or a panel the element does nothing.
  */
 import { UIElement } from '../../core/element.js';
 import { disclosure } from '../../core/disclosure.js';
@@ -26,13 +28,17 @@ import { press, tabStop } from '../shared.js';
 // Phosphor caret-down, regular (MIT). Wave 0 of the parity plan moves it into ../icon/marks.js as CARET_DOWN; until then it lives here.
 const CARET_DOWN = 'M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z';
 
+let made = 0;
+
 export class UIDisclosure extends UIElement {
+  /** A group named by its summary (aria-labelledby): ARIA does not let a generic element be named, and an agent reads the name. */
+  static role = 'group';
   static props = {
     open: Boolean,
     disabled: Boolean,
   };
-  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static parts = { caret: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } } };
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'disclosure', key: 'open', actions: Object.freeze(['setOpen', 'toggle']) });
 
   /** The summary: a direct child, or one inside a heading child; never one of a nested disclosure. @returns {HTMLElement | null} */
@@ -58,6 +64,16 @@ export class UIDisclosure extends UIElement {
     if (!summary || !panel) return;
     const caret = /** @type {HTMLElement} */ (this.ensurePart('caret'));
     if (!caret.firstChild) caret.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_DOWN}"></path></svg>`;
+    // The name: the summary's text, through aria-labelledby, unless the author named the element. The summary gets an id when it has none.
+    if (!this.hasAttribute('aria-label') && !this.hasAttribute('aria-labelledby')) {
+      const madeId = summary.id ? null : (summary.id = `ui-disclosure-summary-${++made}`);
+      this.setAttribute('aria-labelledby', summary.id);
+      const id = summary.id;
+      this.use(() => () => {
+        if (this.getAttribute('aria-labelledby') === id) this.removeAttribute('aria-labelledby');
+        if (madeId !== null && summary.id === madeId) summary.removeAttribute('id');
+      });
+    }
     const native = summary.localName === 'button';
     if (!native) {
       if (!summary.hasAttribute('role')) summary.setAttribute('role', 'button');

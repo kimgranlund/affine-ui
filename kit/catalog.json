@@ -2463,7 +2463,7 @@
           "type": "boolean",
           "default": false,
           "role": "state",
-          "note": "The summary takes no press and no action, has no tab stop and reads aria-disabled; the panel stays as it is."
+          "note": "The summary takes no press and no action and reads aria-disabled; a span summary also loses the tab stop the element gave it, while a native button, or a summary with the author's own tabindex, keeps its tab stop; the panel stays as it is."
         }
       ],
       "children": [
@@ -2480,7 +2480,7 @@
         {
           "part": "",
           "by": "author",
-          "what": "A heading (h1 to h6) that holds the summary, when the section needs one in the outline.",
+          "what": "A heading (h1 to h6) that holds the summary, when the section needs one in the outline. It gives structure, not size: the summary's text stays at the body size, whatever the heading's level, and keeps the heading's weight.",
           "accepts": [
             "h1",
             "h2",
@@ -2533,8 +2533,8 @@
         }
       ],
       "a11y": {
-        "role": null,
-        "name": "None on the element. The summary is a button named by its text; the panel is named by nothing.",
+        "role": "group (on the element), named by the summary through aria-labelledby",
+        "name": "The element is named by the summary's text (aria-labelledby), unless the author wrote aria-label or aria-labelledby on it. The summary is a button named by its text.",
         "keys": [
           "Enter and Space on the summary open and close the panel"
         ],
