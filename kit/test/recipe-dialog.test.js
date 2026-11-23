@@ -108,6 +108,22 @@ await test('recipe dialog, the alert dialog: autofocus on the safe action puts f
   eq(await state(done), ['resolved', ''], 'Escape closes it with no answer, as any modal recipe dialog');
 });
 
+await test('recipe dialog, the alert dialog of the manifest\'s own example: the safe action (Cancel) has the focus on open, the destructive one (Delete) does not', async () => {
+  // The manifest's markup itself is mounted (read from the .ts source the server serves), so moving autofocus there turns this red. Its `open` is dropped: openDialog opens it.
+  const src = await (await fetch(new URL('../recipes/dialog/dialog.manifest.ts', import.meta.url))).text();
+  const found = /title: "Alert dialog", markup: ("(?:[^"\\]|\\.)*")/.exec(src);
+  eq(Boolean(found), true, 'the alert dialog example is in the manifest');
+  const markup = JSON.parse(found[1]).replace('role="alertdialog" open ', 'role="alertdialog" ');
+  eq(markup.includes(' open'), false, 'first: the example is closed for the test');
+  await mount(`<div class="scope" style="font-size:14px"><button id="opener">Open</button>${markup}</div>`);
+  const d = stage.querySelector('dialog'), by = (v) => d.querySelector(`ui-button[value="${v}"]`);
+  const done = openDialog(d);
+  await settled();
+  eq([d.matches(':modal'), d.getAttribute('role'), document.activeElement === by('cancel'), document.activeElement === by('ok')], [true, 'alertdialog', true, false], 'a modal alertdialog with focus on Cancel, not on Delete');
+  await press('Escape');
+  eq(await state(done), ['resolved', ''], 'Escape closes it with no answer');
+});
+
 await test('openDialog: focus goes back to the opener also when the browser does not (a dialog shown not modal, focus on body at close)', async () => {
   // The browser puts focus back after a modal dialog, or when focus is inside the dialog at close. Here the dialog is not modal and the focused button is removed first,
   // so focus is on body at close and no engine restores it: only the helper does.

@@ -15,4 +15,17 @@ export default defineTokens({
   rules: [
     "Not geometry: no line, left out of the jig. Reduced motion stays with each component.",
   ],
+  system: "motion",
+  layers: [
+    { id: "semantic", name: "Motion", what: "The length and the easing of a state change: literals that components read.", setBy: ["kit", "page"], readBy: ["components"] },
+    { id: "implementation", name: "Component properties", what: "A component's own `--<id>-duration` and `--<id>-easing` (D25), whose defaults read these.", setBy: ["kit", "page"], readBy: ["components"] },
+  ],
+  guidance: [
+    { tokens: ["--motion-duration"], layer: "semantic", kind: "time", scales: "none",
+      what: "The length of a state change: 0.12s, an input.",
+      use: "A transition of a state: the switch and the disclosure read it. Reduced motion stays with each component." },
+    { tokens: ["--motion-easing"], layer: "semantic", kind: "easing", scales: "none",
+      what: "The easing of a state change: `ease`.",
+      use: "Beside `--motion-duration` in a transition." },
+  ],
 });

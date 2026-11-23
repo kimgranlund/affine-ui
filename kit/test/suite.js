@@ -3,7 +3,7 @@
 import { results } from './harness.js';
 
 export const FILES = [
-  'templates', 'jsx', 'element', 'context', 'input', 'text', 'select', 'switch', 'tokens', 'fonts', 'checkbox', 'radio-group', 'field',
+  'templates', 'jsx', 'element', 'context', 'input', 'text', 'select', 'switch', 'tokens', 'fonts', 'type-roles', 'checkbox', 'radio-group', 'field',
   'field-group', 'button', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
   'recipe-dialog', 'shell-app', 'block-jig', 'block-trigger',
   'change', 'beforechange', 'agent', 'agent-demo',

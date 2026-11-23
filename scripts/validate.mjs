@@ -363,6 +363,8 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     // A label element, and a field, name only a form-associated element (kind form-control); any other tag (a toggle group, tabs, a progress bar) is named by aria-label or aria-labelledby alone.
     'needs-name': (n) => {
       const labelable = kindsOf(n).includes('form-control');
+      // An element hidden from the accessibility tree is read by nobody, so it needs no name (a decorative spinner beside the text that says what is going on).
+      if (attr(n, 'aria-hidden')?.trim() === 'true') return;
       if (named(n) || (labelable && attr(n, 'id') && labelled.has(attr(n, 'id')))) return;
       for (const a of ancestors(n)) {
         if (labelable && a.tag === 'label') return;

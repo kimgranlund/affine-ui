@@ -1,5 +1,5 @@
 // Every document directly under docs/ (a run's folder under docs/loops/ is a record by `docs/loops/README.md`, with no row of its own), and every published page that tracks this repo. `npm run check` reads it (the "records" section).
-// A document's status is repeated on its own third line. A record is deleted when the goal it waits for is done.
+// A document's status is repeated on its own third line; a JSON document (docs/vocabulary.json) holds it in its top-level "status" field. A record is deleted when the goal it waits for is done.
 // A generated page stores the first 16 hex digits of the SHA-256 of its source file as published; `check` prints a `stale` line when the file has moved on.
 export default {
   docs: [
@@ -7,6 +7,7 @@ export default {
     { file: "model.md", status: "maintained" },
     { file: "decisions.md", status: "maintained" },
     { file: "loops/README.md", status: "maintained" },
+    { file: "vocabulary.json", status: "maintained" },
     { file: "page-structure.md", status: "record", date: "2026-11-22", waitsFor: "the pages goal" },
     { file: "lineage.md", status: "record", date: "2026-11-22", waitsFor: "the user's choice of lineage" },
   ],
@@ -16,8 +17,8 @@ export default {
     { title: "Affine UI Runs", url: "https://claude.ai/artifact/3J8GqoN3Zk9QkAiyZ7XjAL", kind: "live" },
     { title: "Affine UI Roadmap", url: "https://claude.ai/artifact/WJpxbEedxcvggvV5RKEx4r", kind: "snapshot", asOf: "2026-11-22" },
     { title: "Affine UI Agent System", url: "https://claude.ai/artifact/MvPmv8xzshicFA17j1LrTr", kind: "snapshot", asOf: "2026-11-22" },
-    { title: "Affine UI (the site)", url: "https://claude.ai/artifact/MzEMetgscCcBxdAF5pH3kY", kind: "generated", source: "site/dist/site.html", published: "e5abc8a88e8abb22" },
-    { title: "Affine UI Components", url: "https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR", kind: "generated", source: "demo/dist/demo.html", published: "a9299d9c5eed11a0" },
+    { title: "Affine UI (the site)", url: "https://claude.ai/artifact/MzEMetgscCcBxdAF5pH3kY", kind: "generated", source: "site/dist/site.html", published: "53be689fd89e5dfe" },
+    { title: "Affine UI Components", url: "https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR", kind: "generated", source: "demo/dist/demo.html", published: "0d214cbce5a296f2" },
     { title: "Affine Geometry Jig, the older page (another account's)", url: "https://claude.ai/artifact/WZAH2ymPoseJqyaB5Wi6DD", kind: "snapshot", asOf: "2026-11-21" },
     { title: "Affine Geometry Jig", url: "https://claude.ai/artifact/2o1h3SiPRbUYhgMPcCZsDM", kind: "generated", source: "jig/dist/jig.html", published: "2f23dd8a10dbfaa6" },
   ],

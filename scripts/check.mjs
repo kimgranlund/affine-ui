@@ -15,6 +15,7 @@ import { contrastLines } from './contrast.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart } from './lib.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
+import { tokenSchemaProblems, colourPairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure } from './token-schema.mjs'; // the token schema and the vocabulary
 
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, recipe-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -118,6 +119,76 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     /font-family/.test(roles) && 'tokens/type/type-roles.css sets font-family: only tokens/fonts.css wires a role to a face',
   ].filter(Boolean);
   check(!problems.length, 'fonts.css changes nothing unless loaded', problems.join('; '));
+}
+
+// The token schema (tokens/manifest.ts): system, layers and guidance on every group, complete in type and colour; the colour pairs; the type roles, modifiers and faces
+// against type-roles.css, fonts.css and reset.css; no component reads an alias or a scale step. Each rule is a function of scripts/token-schema.mjs, proved on fixtures below.
+{
+  const schema = await import(at('tokens/manifest.ts'));
+  const decisions = [...(await read('docs/decisions.md')).matchAll(/^\| (D\d+) \|/gm)].map((m) => m[1]);
+  const register = (await read('docs/STATE.md')).split(/^## Open decisions/m)[1]?.split(/^### /m)[0] ?? '';
+  const open = [...register.matchAll(/^- \*\*(Q\d+)\*\*/gm)].map((m) => m[1]);
+  const typeGroup = groups.find((g) => g.id === 'type');
+  const typeCss = { roles: await read('tokens/type/type-roles.css'), fonts: await read('tokens/fonts.css'), reset: await read('tokens/reset.css') };
+  const body = colorGroup.constants.find((c) => c.name === '--font-body')?.default;
+  const steps = [...(await read('tokens/tokens.palettes.css').catch(() => '')).matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
+  const compCss = [];
+  for (const f of await readdir(at('kit/components'), { recursive: true })) if (f.endsWith('.css')) compCss.push([`kit/components/${f}`, await read('kit/components', f)]);
+  const run = (gs, css = typeCss, files = compCss) => {
+    const ty = gs.find((g) => g.id === 'type'), co = gs.find((g) => g.id === 'color');
+    return [...tokenSchemaProblems(gs, schema, { decisions, open }), ...colourPairProblems(co), ...typeRoleProblems(ty, css, body), ...aliasReads(files, steps).map(([f, n]) => `${f} reads ${n}: a component reads roles, never an alias or a scale step`)];
+  };
+  const schemaLines = tokenSchemaProblems(groups, schema, { decisions, open }), pairLines = colourPairProblems(colorGroup), typeLines = typeRoleProblems(typeGroup, typeCss, body), aliasLines = aliasReads(compCss, steps);
+  check(!schemaLines.length, 'tokens: every group has a system and its layers; guidance names its tokens once, in a layer the group declares; type and colour tokens all have guidance, semantic ones what and use; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
+  check(!pairLines.length, 'tokens/color: every role\'s pairs are entries of contrast, and every contrast pair is listed by its fg and its ground, both roles (or the ring), each ground in its fg\'s on', pairLines.slice(0, 6).join('; '));
+  check(!typeLines.length, 'tokens/type: the roles and modifiers are the classes of type-roles.css, both ways; sizes, lines, weights, tracking and faces equal type-roles.css, fonts.css, reset.css and the model; each face\'s stack, weights and users agree', typeLines.slice(0, 6).join('; '));
+  check(!aliasLines.length, 'kit/components: no stylesheet reads a colour alias or a scale step (components read roles)', aliasLines.map(([f, n]) => `${f} reads ${n}`).slice(0, 6).join('; '));
+  // Fixtures: each breaks one rule in memory; the line passes when each prints its problem.
+  const g = (id, gs) => gs.find((x) => x.id === id);
+  const edit = (fn) => { const gs = structuredClone(groups); fn(gs); return run(gs); };
+  const cases = [
+    ['a group without a system', edit((gs) => { delete g('motion', gs).system; }), 'tokens/motion: system is undefined'],
+    ['a system not in the list', edit((gs) => { g('radius', gs).system = 'layout'; }), 'system is "layout"'],
+    ['a layer out of stack order', edit((gs) => { g('control', gs).layers.reverse(); }), 'out of stack order'],
+    ['a token in a layer its group does not declare', edit((gs) => { g('motion', gs).guidance[0].layer = 'primitive'; }), 'is not a token layer the group declares'],
+    ['guidance on a token the group lacks', edit((gs) => { g('type', gs).guidance[0].tokens.push('--text-huge'); }), 'which is not a token of the group'],
+    ['a token with guidance twice', edit((gs) => { g('type', gs).guidance[3].tokens.push('--text-label'); }), '--text-label has guidance twice'],
+    ['a colour token with no guidance', edit((gs) => { g('color', gs).guidance.at(-1).tokens = []; }), 'no guidance for --font-display'],
+    ['a semantic type token without use', edit((gs) => { g('type', gs).guidance.find((x) => x.layer === 'semantic').use = ' '; }), 'needs what and use'],
+    ['avoid names no token', edit((gs) => { g('color', gs).guidance.find((x) => x.avoid).avoid[0].instead = '--color-paperish'; }), 'which is no token of the color system'],
+    ['avoid names a token of another system', edit((gs) => { g('color', gs).guidance.find((x) => x.avoid).avoid[0].instead = '--slot'; }), 'which is no token of the color system'],
+    ['a question that is not open', edit((gs) => { g('color', gs).guidance.find((x) => x.question).question = 'Q2'; }), 'question Q2 is not open'],
+    ['a pair not in contrast', edit((gs) => { g('color', gs).guidance.find((x) => x.tokens[0] === '--color-ink').pairs.push('--color-ink on --color-accent'); }), 'which is not an entry of contrast'],
+    ['a contrast pair its fg does not list', edit((gs) => { const x = g('color', gs).guidance.find((y) => y.tokens[0] === '--color-muted'); x.pairs = x.pairs.slice(1); }), 'the pairs of --color-muted do not list it'],
+    ['a contrast fg that is not a role', edit((gs) => { g('color', gs).contrast.push({ fg: '--neutral-9', ground: '--color-paper', kind: 'text' }); }), 'its fg --neutral-9 is not a role or the ring'],
+    ['a ground missing from on', edit((gs) => { g('color', gs).guidance.find((y) => y.tokens[0] === '--color-edge').on = ['--color-paper']; }), 'which its on does not list'],
+    ['a role class missing from type-roles.css', run(groups, { ...typeCss, roles: typeCss.roles.replace(/\.t-title\b/g, '.t-titel') }), 'the manifest\'s t-title is not a class of type-roles.css'],
+    ['a class in type-roles.css that no role names', run(groups, { ...typeCss, roles: typeCss.roles + '\n.t-caption { --_s: var(--text-label); }' }), 'has .t-caption, which is no role'],
+    ['a size line that is not the derived entry\'s', edit((gs) => { g('type', gs).roles[1].size.line = '2F - 6'; }), 'heading: its line is 2F - 6'],
+    ['a size token that is not a derived entry', edit((gs) => { g('type', gs).roles[0].size.token = '--title-step'; }), 'is not a derived entry'],
+    ['a weight the stylesheet does not set', run(groups, { ...typeCss, roles: typeCss.roles.replace('.t-title { --_s: var(--text-title); font-weight: 600; }', '.t-title { --_s: var(--text-title); font-weight: 700; }') }), 'title: weight'],
+    ['fonts.css giving Display another weight', run(groups, { ...typeCss, fonts: typeCss.fonts.replace('font-weight: 800', 'font-weight: 900') }), 'display: weight'],
+    ['fonts.css wiring Title to the display face', run(groups, { ...typeCss, fonts: typeCss.fonts.replace('.t-display, .t-heading', '.t-display, .t-title, .t-heading') }), 'title: face'],
+    ['a size at 14px off the model', edit((gs) => { g('type', gs).roles[5].sizes.md = 13; }), 'label: md at 14px is 13'],
+    ['a second tier-multiplied role', edit((gs) => { g('type', gs).roles[1].tierMultiplied = true; }), 'only Display, is tierMultiplied'],
+    ['the kicker\'s weight unlike its class', edit((gs) => { g('type', gs).modifiers[0].sets.weight = '600'; }), 'kicker: sets.weight is 600'],
+    ['a face whose stack is not its file\'s', edit((gs) => { g('type', gs).faces[2].family = 'Courier, monospace'; }), 'face ibm-plex-mono: family'],
+    ['a face weight fonts.css does not import', edit((gs) => { g('type', gs).faces[1].weights = [600, 700]; }), 'face inter-tight: weights'],
+    ['a face usedBy that disagrees with the roles', edit((gs) => { g('type', gs).faces[0].usedBy.push('heading'); }), 'face inter: usedBy'],
+    ['a component reading an alias', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: var(--accent-11); } }']]), 'kit/components/x/x.css reads --accent-11'],
+    ['a component reading a scale step, upper case and spaced', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: VAR( --Violet-9, red); } }']]), 'reads --violet-9'],
+    ['a scale step only in a comment', run(groups, typeCss, [['kit/components/x/x.css', '/* var(--neutral-3) */ @layer kit { x { color: var(--color-ink); } }']]), null],
+    ['a decision not in docs/decisions.md', edit((gs) => { g('color', gs).guidance.find((x) => x.decision).decision = 'D999'; }), 'decision D999 is not in docs/decisions.md'],
+    ['a kind outside TOKEN_KINDS', edit((gs) => { g('motion', gs).guidance[0].kind = 'speed'; }), 'kind "speed" is not one of'],
+    ['a layer id outside the stack', edit((gs) => { g('motion', gs).layers[0].id = 'raw'; }), 'layer "raw" is not one of'],
+    ['a role whose avoid names no role', edit((gs) => { g('type', gs).roles[0].avoid[0].instead = 'caption'; }), 'display: avoid names caption'],
+    ['a modifier on no role', edit((gs) => { g('type', gs).modifiers[0].on = ['caption']; }), 'kicker: on names caption'],
+    ['five roles', edit((gs) => { g('type', gs).roles.pop(); }), '5 roles, the model has six'],
+    ['a role with no pair', edit((gs) => { const x = g('color', gs); x.guidance.find((y) => y.tokens[0] === '--color-tint').pairs = []; }), '--color-tint: a role with no pair'],
+    ['a pair that does not name its token', edit((gs) => { g('color', gs).guidance.find((y) => y.tokens[0] === '--color-bad').pairs.push('--color-ink on --color-paper'); }), 'which does not name it'],
+  ];
+  const missed = cases.filter(([, problems, want]) => want === null ? problems.length : !problems.some((p) => p.includes(want))).map(([what, problems]) => `${what}: ${problems.slice(0, 2).join('; ') || 'nothing'}`);
+  check(!missed.length, `tokens: the schema, colour-pair, type-role and alias-read rules each bite (${cases.length} fixtures)`, missed.join(' | '));
 }
 
 // ---- component properties: the rules a stylesheet with `properties` keeps (kit/CLAUDE.md, docs/model.md "Fallbacks without the tokens") ----
@@ -1263,6 +1334,7 @@ function schemaProblems(m, ctx) {
   for (const e of m.examples ?? []) { keysIn(e, ['title', 'markup'], 'an example'); if (!str(e.title) || !str(e.markup)) p.push('an example with no title or markup'); }
   for (const a of m.avoid ?? []) {
     keysIn(a, ['when', 'instead', 'why'], 'an avoid');
+    if (a.instead === m.tag) { p.push(`avoid "${a.when}": instead is ${m.tag} itself`); continue; }
     // Every choice that holds the instead; the avoid stands when one of them also has an option for this tag (an option can sit in several choices: ui-select, ui-tabs).
     const holding = ctx.choices.filter((ch) => ch.options.some((o) => o.use === a.instead));
     const forTag = (ch) => ch.options.some((o) => o.use === m.tag || o.use.startsWith(m.tag + ' '));
@@ -1394,6 +1466,7 @@ const PARSER_FORMS = [
     ['created-part: not upgraded', '<ui-card heading="x"><p data-part="description" data-created>d</p></ui-card>', D, []],
     ['icon-only-needs-name', '<ui-button><ui-icon name="trash"></ui-icon></ui-button>', D, ['icon-only-needs-name']], ['icon-only-needs-name: green', '<ui-button aria-label="Delete"><ui-icon name="trash"></ui-icon></ui-button>', D, []],
     ['needs-name', '<ui-input name="email"></ui-input>', D, ['needs-name']], ['needs-name: as a fragment', '<ui-input name="email"></ui-input>', F, []],
+    ['needs-name: green when hidden from the accessibility tree', '<ui-input name="x" aria-hidden="true"></ui-input>', D, []], ['needs-name: aria-hidden="false" hides nothing', '<ui-input name="x" aria-hidden="false"></ui-input>', D, ['needs-name']],
     ['needs-name: green by field, label for and aria-label', '<ui-field label="Email"><ui-input name="e"></ui-input></ui-field><label for="q">Q</label><ui-input id="q"></ui-input><ui-input aria-label="R"></ui-input>', D, []],
     ['needs-text', `<ui-select aria-label="Region"><div data-part="list"><ui-option value="eu"> </ui-option></div></ui-select>`, D, ['needs-text']], ['needs-text: green', `<ui-select aria-label="Region">${opt}</ui-select>`, D, []],
     ['field-needs-label', '<ui-field><ui-input name="e"></ui-input></ui-field>', D, ['field-needs-label']], ['field-needs-label: green with its own label', '<ui-field><label data-part="label">Email</label><ui-input name="e"></ui-input></ui-field>', D, []],
@@ -1615,6 +1688,7 @@ const PARSER_FORMS = [
     ['a failing fix', (m) => { m.counterExamples[0].fix = '<ui-button><ui-icon name="trash"></ui-icon></ui-button>'; }, 'the fix of counter-example "An icon button with no name" fails'],
     ['a failing example', (m) => { m.examples[0].markup = '<ui-button variant="huge">x</ui-button>'; }, 'its example "Icon only" fails: enum-value'],
     ['an avoid with no matching choice', (m) => { m.avoid[0].instead = 'a link'; }, 'instead "a link" is the use of no option in kit/choices.ts'],
+    ['an avoid that names its own tag', (m) => { m.avoid[0].instead = 'ui-button'; }, 'instead is ui-button itself'],
     ['an avoid whose choice has no option for the tag', (m) => { m.avoid[0].instead = 'ui-switch'; }, 'the choice on-off has no option for ui-button'],
     ['an avoid whose several choices have no option for the tag', (m) => { m.avoid[0].instead = 'ui-select'; }, 'no choice that holds ui-select (one-of, menu-or-select, type-or-pick, list-in-view) has an option for ui-button'],
     ['notes beside behaviour', (m) => { m.notes = ['x']; }, 'notes: they move'],
@@ -1820,18 +1894,20 @@ section('records');
 {
   const { createHash } = await import('node:crypto');
   const reg = (await import(at('docs/registry.ts'))).default;
-  const onDisk = [...(await readdir(at('docs'))).filter((f) => f.endsWith('.md')), 'loops/README.md'];
+  const onDisk = [...(await readdir(at('docs'))).filter((f) => f.endsWith('.md') || f.endsWith('.json')), 'loops/README.md'];
   const statusLine = (d) => d.status === 'maintained' ? 'Status: maintained.' : d.status === 'record' ? `Status: record of ${d.date}, waits for ${d.waitsFor}.` : `Status: superseded by ${d.by}.`;
   const docBad = [];
   if (!same(reg.docs.map((d) => d.file), onDisk)) docBad.push(`docs/registry.ts and the files under docs/ differ (${diff(reg.docs.map((d) => d.file), onDisk)})`);
   for (const d of reg.docs) {
-    const third = (await read('docs', d.file).catch(() => '')).split('\n')[2] ?? '';
+    const text = await read('docs', d.file).catch(() => '');
+    // A JSON document cannot carry a status line: its top-level "status" field holds the same sentence.
+    const third = d.file.endsWith('.json') ? (() => { try { return String(JSON.parse(text).status ?? ''); } catch { return 'not valid JSON'; } })() : text.split('\n')[2] ?? '';
     if (!['maintained', 'record', 'superseded'].includes(d.status)) docBad.push(`${d.file}: status "${d.status}" is not maintained, record or superseded`);
     else if (d.status === 'record' && !(/^\d{4}-\d\d-\d\d$/.test(d.date ?? '') && d.waitsFor)) docBad.push(`${d.file}: a record needs a date and the goal it waits for`);
     else if (d.status === 'superseded' && !(d.by && await read(d.by).then(() => true, () => false))) docBad.push(`${d.file}: superseded by a file that does not exist`);
-    else if (third !== statusLine(d)) docBad.push(`${d.file}: its third line is "${third.slice(0, 60)}", the registry says "${statusLine(d)}"`);
+    else if (third !== statusLine(d)) docBad.push(`${d.file}: its ${d.file.endsWith('.json') ? 'status field' : 'third line'} is "${third.slice(0, 60)}", the registry says "${statusLine(d)}"`);
   }
-  check(!docBad.length, 'docs: every document is in docs/registry.ts, with the status its third line states', docBad.join('; '));
+  check(!docBad.length, 'docs: every document (.md or .json) is in docs/registry.ts, with the status its third line, or a JSON document\'s status field, states', docBad.join('; '));
 
   // The register: the "Open decisions" section of docs/STATE.md. A reference to a Q id anywhere else must name an entry it holds.
   const state = await read('docs/STATE.md');
@@ -1868,6 +1944,46 @@ section('records');
 }
 
 // ---- entry files: each stays inside the budget the root CLAUDE.md states ----
+// ---- vocabulary: docs/vocabulary.json is well formed, and every schema field or closed value a term names is in tokens/manifest.ts or kit/manifest.ts ----
+section('vocabulary');
+{
+  let doc = null, why = '';
+  try { doc = JSON.parse(await read('docs/vocabulary.json')); } catch (e) { why = e.message; }
+  const lineCount = new Map();
+  const lines = (p) => lineCount.get(p) ?? null;
+  for (const c of doc?.concepts ?? []) for (const e of c.evidence ?? []) { const p = e.split(':')[0]; if (!lineCount.has(p)) lineCount.set(p, await read(p).then((t) => t.split('\n').length, () => null)); }
+  const texts = { 'tokens/manifest.ts': await read('tokens/manifest.ts'), 'kit/manifest.ts': await read('kit/manifest.ts') };
+  const shape = doc ? vocabularyProblems(doc, lines) : [`docs/vocabulary.json does not parse: ${why}`];
+  check(!shape.length, `docs/vocabulary.json is well formed: ${doc?.concepts?.length ?? 0} terms, ids unique and hyphenated, every link an id, no label accepted twice, every evidence path and line exists`, shape.slice(0, 6).join('; '));
+  const closed = doc ? vocabularyClosure(doc, texts) : [];
+  check(!closed.length, 'docs/vocabulary.json: every schema field and closed value a term names is in the schema file it names', closed.slice(0, 6).join('; '));
+  // Fixtures: each breaks one rule in memory.
+  const base = doc ?? { schemes: [{ id: 's' }], concepts: [] };
+  const v = (fn) => { const d = structuredClone(base); fn(d); return [...vocabularyProblems(d, lines), ...vocabularyClosure(d, texts)]; };
+  const one = (d) => d.concepts[0];
+  const cases = [
+    ['an id used twice', v((d) => { d.concepts.push({ ...structuredClone(one(d)), prefLabel: 'other label', altLabel: [] }); }), 'the id is used twice'],
+    ['an id with a capital', v((d) => { one(d).id = 'Token-layer'; }), 'an id is lowercase words joined by hyphens'],
+    ['a broader id that does not exist', v((d) => { one(d).broader = ['no-such-term']; }), 'broader names no-such-term'],
+    ['a narrower id that does not exist', v((d) => { one(d).narrower = ['no-such-term']; }), 'narrower names no-such-term'],
+    ['a label accepted by two terms', v((d) => { d.concepts[1].altLabel = [one(d).prefLabel.toUpperCase()]; }), 'is accepted by'],
+    ['a retired label another term accepts', v((d) => { d.concepts[1].hiddenLabel = [one(d).prefLabel]; }), 'the retired label'],
+    ['an evidence path that does not exist', v((d) => { one(d).evidence = ['docs/nowhere.md:3']; }), 'evidence docs/nowhere.md does not exist'],
+    ['an evidence line past the end', v((d) => { one(d).evidence = [`${one(d).evidence[0].split(':')[0]}:99999`]; }), 'the file has'],
+    ['an unknown field', v((d) => { one(d).synonyms = ['x']; }), 'unknown field synonyms'],
+    ['a schema field the file lacks', v((d) => { one(d).schema = [{ file: 'kit/manifest.ts', field: 'Prop.purpose' }]; }), 'kit/manifest.ts Prop has no field purpose'],
+    ['a closed value the file lacks', v((d) => { one(d).schema = [{ file: 'tokens/manifest.ts', field: 'TokenGroup.system', values: ['layout'] }]; }), "has no value 'layout'"],
+    ['a schema type the file lacks', v((d) => { one(d).schema = [{ file: 'kit/manifest.ts', field: 'PatternManifest' }]; }), 'has no type PatternManifest'],
+    ['a schema file other than the two', v((d) => { one(d).schema = [{ file: 'docs/registry.ts', field: 'x' }]; }), 'a term names a field of tokens/manifest.ts or kit/manifest.ts'],
+    ['an undeclared scheme', v((d) => { one(d).scheme = 'other'; }), 'scheme other is not declared'],
+    ['a missing definition', v((d) => { one(d).definition = ' '; }), 'needs a prefLabel and a definition'],
+    ['no evidence', v((d) => { one(d).evidence = []; }), 'needs evidence'],
+    ['a malformed rename', v((d) => { d.concepts.find((x) => x.rename).rename.touches[0].total = 'many'; }), 'a rename needs status'],
+  ];
+  const missed = cases.filter(([, problems, want]) => !problems.some((p) => p.includes(want))).map(([what, problems]) => `${what}: ${problems.slice(0, 2).join('; ') || 'nothing'}`);
+  check(!missed.length, `docs/vocabulary.json: its shape and closure rules each bite (${cases.length} fixtures)`, missed.join(' | '));
+}
+
 section('entry files');
 {
   const budget = /(\d+) non-blank lines per entry file, (\d+) words per line/.exec(await read('CLAUDE.md'));
@@ -2213,18 +2329,74 @@ if (!process.argv.includes('--static')) {
       check(!problems.length, `${name}: ${m.tag} examples run`, `${problems.join('; ')}. Each example, each examples[].markup and each counter-example's fix is mounted in a <form>, settled, parsed by both, and its upgraded markup validated (scripts/validate.mjs, upgraded mode): an attribute the element writes on itself that is no prop widens the global list in validate.mjs, never a manifest`);
     }
     if (named({ layer: 'components', id: 'spinner' })) {
-      // Reduced motion stays with each component: a spinner's ring turns, and with the preference on it holds still.
+      // Reduced motion stays with each component: a spinner's ring turns, and with the preference on it holds still. "Turns" is read from the running animation, not from a name:
+      // one animation on the ring, running, whose keyframes rotate; "still" is no animation at all.
       const ringMotion = () => page.evaluate(async (define) => {
         if (!customElements.get('ui-spinner')) await import(new URL('/' + define, location.href).href);
         const s = document.createElement('ui-spinner'); s.setAttribute('aria-label', 'Saving'); document.body.append(s);
         await s.settled;
-        const out = getComputedStyle(s, '::before').animationName; s.remove(); return out;
-      }, defineOf['ui-spinner']).catch((e) => `threw ${first(e)}`);
+        const anims = document.getAnimations().filter((a) => a.effect?.target === s && a.effect?.pseudoElement === '::before');
+        const out = { name: getComputedStyle(s, '::before').animationName, running: anims.filter((a) => a.playState === 'running').length, rotates: anims.some((a) => a.effect.getKeyframes().some((k) => /rotate|matrix/.test(String(k.transform)))) };
+        s.remove(); return out;
+      }, defineOf['ui-spinner']).catch((e) => ({ error: `threw ${first(e)}` }));
       const turning = await ringMotion();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       const still = await ringMotion();
       await page.emulateMedia({ reducedMotion: null });
-      check(turning === 'ui-spinner-turn' && still === 'none', `${name}: ui-spinner: its ring turns, and holds still under prefers-reduced-motion`, `the ring's animation-name is ${JSON.stringify(turning)} with no preference and ${JSON.stringify(still)} with reduce, where ui-spinner-turn and none are wanted: the @media (prefers-reduced-motion: reduce) rule in kit/components/spinner/spinner.css is lost, or the ring no longer turns`);
+      check(turning.running === 1 && turning.rotates === true && still.running === 0 && still.name === 'none', `${name}: ui-spinner: its ring turns, and holds still under prefers-reduced-motion`, `with no preference the ring has ${JSON.stringify(turning)}, with reduce ${JSON.stringify(still)}: one running animation whose keyframes rotate, and then none, are wanted. The @keyframes ui-spinner-turn or the @media (prefers-reduced-motion: reduce) rule in kit/components/spinner/spinner.css is lost, or the ring no longer turns`);
+      // The ring is drawn: a ring one track thick in the circle of its square, nothing in the centre, nothing in the corners of the square or outside it, at rest and at an eighth of a turn,
+      // read from a screenshot of the page (a computed style cannot say what a mask paints). Also under forced colours, where a background-image may be dropped.
+      const shotRing = async (size, turn, forced) => {
+        const marks = await page.evaluate(async ({ define, size, turn }) => {
+          if (!customElements.get('ui-spinner')) await import(new URL('/' + define, location.href).href);
+          document.getElementById('spinner-shot')?.remove();
+          const wrap = document.createElement('div'); wrap.id = 'spinner-shot';
+          wrap.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:300px;z-index:2147483647;background:white';
+          wrap.innerHTML = `<div class="scope" style="position:absolute;left:100px;top:100px;font-size:54px"><ui-spinner ${size ? `size="${size}"` : ''} aria-label="Saving"></ui-spinner></div>`;
+          document.body.append(wrap);
+          const el = wrap.querySelector('ui-spinner'); await el.settled;
+          const anim = document.getAnimations().find((a) => a.effect?.target === el && a.effect?.pseudoElement === '::before');
+          if (anim) { anim.pause(); anim.currentTime = turn * parseFloat(getComputedStyle(el, '::before').animationDuration) * 1000; }
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const box = el.getBoundingClientRect(), st = getComputedStyle(el, '::before');
+          return { cx: box.left + box.width / 2, cy: box.top + box.height / 2, h: parseFloat(st.width) / 2, boxH: box.width / 2, animated: !!anim, forced: matchMedia('(forced-colors: active)').matches };
+        }, { define: defineOf['ui-spinner'], size, turn }).catch((e) => ({ error: `threw ${first(e)}` }));
+        if (marks.error) return [marks.error];
+        const png = (await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 300 } })).toString('base64');
+        const got = await page.evaluate(async ({ png, m }) => {
+          const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+          const cv = new OffscreenCanvas(300, 300), cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+          const px = (x, y) => cx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
+          const g = px(5, 5), off = (x, y) => { const p = px(x, y); return Math.max(Math.abs(p[0] - g[0]), Math.abs(p[1] - g[1]), Math.abs(p[2] - g[2])); };
+          const w = parseFloat(getComputedStyle(document.querySelector('#spinner-shot ui-spinner'), '::before').getPropertyValue('width'));
+          const mid = m.h - 3; // 3px inside the ring's outer edge: on the ring, whatever its thickness (the thinnest is 2px at 14px text; here 54px text, 9px)
+          const rows = [];
+          for (const [what, x, y, want] of [
+            ['the centre', m.cx, m.cy, false],
+            ['the ring, to the right', m.cx + mid, m.cy, true], ['the ring, below', m.cx, m.cy + mid, true], ['the ring, to the left', m.cx - mid, m.cy, true], ['the ring, above', m.cx, m.cy - mid, true],
+            ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [`3px inside the corner of the ring's square (${i < 0 ? 'left' : 'right'}, ${j < 0 ? 'top' : 'bottom'})`, m.cx + i * (m.h - 3), m.cy + j * (m.h - 3), false]),
+            ...[[0, -1], [1, 0], [0, 1], [-1, 0]].map(([i, j]) => [`10px outside the box (${['above', 'right', 'below', 'left'][[[0, -1], [1, 0], [0, 1], [-1, 0]].findIndex(([a, b]) => a === i && b === j)]})`, m.cx + i * (m.boxH + 10), m.cy + j * (m.boxH + 10), false]),
+            ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [`10px outside the box's corner (${i < 0 ? 'left' : 'right'}, ${j < 0 ? 'top' : 'bottom'})`, m.cx + i * (m.boxH + 10), m.cy + j * (m.boxH + 10), false]),
+          ]) { const d = off(x, y); if ((d > 12) !== want) rows.push(`${what} is ${want ? 'not painted' : 'painted'} (${Math.round(x)},${Math.round(y)}: ${d} from the ground)`); }
+          document.getElementById('spinner-shot')?.remove();
+          return rows;
+        }, { png, m: marks }).catch((e) => [`threw ${first(e)}`]);
+        return got;
+      };
+      for (const size of [null, 'md', 'sm']) {
+        for (const turn of [0, 1 / 8]) {
+          const rows = await shotRing(size, turn);
+          check(!rows.length, `${name}: ui-spinner${size ? ` size ${size}` : ''}: a ring, painted inside its circle only, at ${turn ? 'an eighth of a turn' : 'rest'}`, `${rows.join('; ')}. The mask in kit/components/spinner/spinner.css must cut the conic ground to a ring one track thick with a transparent stop at the circle's edge, so the corners of the square stay clear`);
+        }
+      }
+      // Under forced colours the ring still draws (the browser may drop a background-image there): only where the engine honours the emulation.
+      await page.emulateMedia({ forcedColors: 'active' }).catch(() => {});
+      const isForced = await page.evaluate(() => matchMedia('(forced-colors: active)').matches).catch(() => false);
+      if (isForced) {
+        const rows = await shotRing(null, 0);
+        check(!rows.length, `${name}: ui-spinner: under forced colours the ring is still drawn`, `${rows.join('; ')}. kit/components/spinner/spinner.css needs a @media (forced-colors: active) rule that draws the ring in system colours`);
+      } else console.log(`note  ${name}: forced colours cannot be emulated here, so the spinner's forced-colours ring is not tested`);
+      await page.emulateMedia({ forcedColors: null }).catch(() => {});
     }
     if (!partial) {
     // Reduced motion stays with each component: with the preference on, a switch's track has no transition.

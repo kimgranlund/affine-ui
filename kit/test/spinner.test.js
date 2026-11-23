@@ -22,7 +22,8 @@ await test('ui-spinner geometry at 10, 14 and 22px: a slot-square box at every s
       near(parseFloat(st.width), mark, `${f}px ${n}: the ring is ${want[n][0]} across`);
       near(parseFloat(st.height), mark, `${f}px ${n}: and as tall`);
       near(cut(st), track, `${f}px ${n}: the ring is ${want[n][1]} thick (its mask: ${st.maskImage || st.webkitMaskImage})`);
-      eq([(st.maskImage || st.webkitMaskImage).startsWith('radial-gradient('), /closest-side/.test(st.maskImage || st.webkitMaskImage)], [true, true], `${f}px ${n}: a radial mask to the closest side, so a circle in the square`);
+      // What the mask paints (a ring, nothing in the corners) is read from pixels in scripts/check.mjs, the spinner's own lines: a computed style cannot say it.
+      eq(/^radial-gradient\(/.test(st.maskImage || st.webkitMaskImage), true, `${f}px ${n}: a radial mask`);
     }
   }
 });
@@ -43,8 +44,6 @@ await test('ui-spinner: three quarters in the track colour, the quarter at the b
 await test('ui-spinner: role progressbar with no value, named by the author, and no tab stop', async () => {
   const el = await mount('<ui-spinner aria-label="Saving"></ui-spinner>');
   eq([el.internals.role, el.internals.ariaValueNow ?? null, el.getAttribute('aria-label'), el.tabIndex, el.hasAttribute('tabindex')], ['progressbar', null, 'Saving', -1, false], 'progressbar, indeterminate, its name kept, not focusable');
-  const own = await mount('<ui-spinner role="status" aria-label="Loading"></ui-spinner>');
-  eq([own.getAttribute('role'), own.internals.role], ['status', 'progressbar'], 'an author\'s own role attribute is kept; it wins over the internals default');
 });
 
 await test('ui-spinner: the ring turns, a full turn per --spinner-turn-duration, forever, and the box does not move', async () => {

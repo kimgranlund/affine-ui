@@ -23,25 +23,25 @@ Read from `kit/components/registry.ts`, `kit/recipes/registry.ts`, `kit/blocks/r
 | 13 | textarea | `ui-textarea` | built |
 | 14 | toggle | `ui-button` with `aria-pressed` (its manifest's behaviour and `--button-pressed-bg`) | built |
 | 15 | dialog | the dialog recipe, `dialog.dialog` with `openDialog` (D29) | built |
-| 16 | accordion | `ui-accordion` | built |
+| 16 | accordion | `ui-accordion` | built, with a named feature gap: no arrow keys between summaries (Tab moves between them) |
 | 17 | avatar | `ui-avatar` | built |
 | 18 | calendar | `ui-calendar` | built |
-| 19 | carousel | `ui-carousel` | built (`carousel-fix` is its own lane; STATE lists three faults of behaviour from its review) |
+| 19 | carousel | `ui-carousel` | built, with a named feature gap: no rotation control (no play or pause); `carousel-fix` is its own lane, and STATE lists three faults of behaviour from its review |
 | 20 | combobox | `ui-combobox` | built, with a named feature gap: no multi-select and no inline completion (per Q15 in STATE; its manifest does not say so) |
 | 21 | context-menu | `ui-context-menu` | built |
 | 22 | datepicker | `ui-date-picker` | built, with a named feature gap: no date range (deferred by the plan) and no trigger button |
 | 23 | disclosure | `ui-disclosure` | built |
 | 24 | dropdown-menu | `ui-menu` with `ui-menu-item` | built (a submenu opens on a click or a key, never on hover) |
 | 25 | grid | `ui-grid` | built (no colspan, selection or sort, Q15) |
-| 26 | hover-card | `ui-hover-card` | built |
-| 27 | input-otp | `ui-otp` | built (no SMS autofill, a loss D22 accepts) |
+| 26 | hover-card | `ui-hover-card` | built, with a named feature gap: no open or close delay |
+| 27 | input-otp | `ui-otp` | built, with named feature gaps: no digit filter, no auto-advance and no auto-submit; no SMS autofill, a loss D22 accepts |
 | 28 | listbox | `ui-listbox` | built |
 | 29 | menubar | `ui-menubar` | built (not mirrored in RTL) |
 | 30 | popover | `ui-popover` | built |
 | 31 | progress | `ui-progress` | built |
 | 32 | spinner | `ui-spinner` | **built in this lane**, with its period an interim input (Picks) |
-| 33 | splitter | `ui-splitter` | built |
-| 34 | tabs | `ui-tabs`, `ui-tab`, `ui-tab-panel` | built |
+| 33 | splitter | `ui-splitter` | built, with a named feature gap: no Enter to collapse a pane |
+| 34 | tabs | `ui-tabs`, `ui-tab`, `ui-tab-panel` | built, with named feature gaps: no manual activation (a focused tab is selected) and no Delete key |
 | 35 | toggle-group | `ui-toggle-group` | built |
 | 36 | tooltip | `ui-tooltip` | built (no delay: a timing input of the register) |
 | 37 | treegrid | `ui-treegrid` | built |
@@ -131,7 +131,7 @@ None of them is in `docs/STATE.md`'s "Known gaps". The slider's RTL is only unde
 - The "For the register" list has not been put to the user: STATE "Next" item 3 says to ask before `ui-spinner`. This lane built it on an interim period, as the brief said, and that period is a pick to confirm.
 - `ui-otp` has no `avoid` of its own (the otp folder belongs to demo-fix): `{ when: "An identifier the person reads off a card or a form, a phone or card number", instead: "ui-input", why: "…" }` would now resolve through `number`.
 - Choices with no `avoid` naming them yet (beyond the plan's six): `sections` (disclosure, accordion, tabs), `one-at-a-time` (carousel), `over-the-page` (tooltip, hover card, popover), `rows` (grid, treegrid, tree), `date`. Each can now be named.
-FULLCHECK
+The gate's full check: 6,459 passes (Chromium 2,035, Firefox 2,034, WebKit 2,034), 0 FAIL, 0 skip, 0 stale.
 - The demo's "Recent builds" card for the spinner, left to keep the merge with demo-fix clean.
 
 ## 7. Found, not fixed
@@ -148,4 +148,4 @@ FULLCHECK
 - "Known gaps": delete "No component yet for `ui-spinner` (it waits for a timing input) or" (keep the sidebar nav rows); add the sentence of section 5; add the first item of section 7.
 - "Next", item 3: drop "the `avoid` entries … (L15's second half) …", "`ui-otp` against the `number` choice …" and "`ui-spinner`, which waits for a timing input"; add "confirm the spinner's 1s period with the register's timing inputs".
 - The register: the picks of section 3 join a new entry for parity's last lanes (or Q16's list): "`parity-rest`: the spinner's period 1s, still under reduced motion, role progressbar, kind part, sizes as the marks, a mask ring; `snapshot()` reads an infinite animation at its start; the `avoid` sentences and the number choice's wording".
-- The pages: `site/dist/site.html` and `demo/dist/demo.html` print `stale` on this branch (the spinner's page and card, the new `avoid` lines); republish both after the merge and write their hashes.
+- The pages: `site/dist/site.html` and `demo/dist/demo.html` both printed `stale` until 348eb79 wrote their hashes; the pages were republished from the merged tree after the gate.

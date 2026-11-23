@@ -1846,7 +1846,7 @@ body { line-height: var(--line-body, 1.5em); }
    Source of this component's look. Contract: spinner.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* The ring is the element's ::before, so the box the page lays out never moves; only the ring turns. It is a conic ground (the accent quarter at the block start, the track
-   colour for the rest) cut to a ring by a radial mask one track thick: a border would be snapped to whole pixels, and the track is a fraction at most sizes. */
+   colour for the rest) cut to a ring by a radial mask one track thick and clipped to the circle of its square (a mask's last stop alone left the corners painted in WebKit): a border would be snapped to whole pixels, and the track is a fraction at most sizes. */
 @layer kit {
   /* tokens */
   ui-spinner {
@@ -1866,12 +1866,17 @@ body { line-height: var(--line-body, 1.5em); }
     content: ""; display: block; flex: none; width: var(--_spinner-ring-size); height: var(--_spinner-ring-size);
     background: conic-gradient(from -45deg, var(--_spinner-arc-color) 0 25%, var(--_spinner-track-color) 0);
     mask: radial-gradient(closest-side, transparent calc(100% - var(--_spinner-ring-width)), black calc(100% - var(--_spinner-ring-width)));
+    clip-path: circle(closest-side);
     animation: ui-spinner-turn var(--_spinner-turn-duration) linear infinite;
   }
   ui-spinner[size="sm"]::before { width: var(--_spinner-sm-ring-size); height: var(--_spinner-sm-ring-size); mask: radial-gradient(closest-side, transparent calc(100% - var(--_spinner-sm-ring-width)), black calc(100% - var(--_spinner-sm-ring-width))); }
   ui-spinner[size="md"]::before { width: var(--_spinner-md-ring-size); height: var(--_spinner-md-ring-size); mask: radial-gradient(closest-side, transparent calc(100% - var(--_spinner-md-ring-width)), black calc(100% - var(--_spinner-md-ring-width))); }
   @media (prefers-reduced-motion: reduce) {
     ui-spinner::before { animation: none; }
+  }
+  /* Under forced colours the browser drops a gradient ground, so the ring would vanish: keep the kit's own colours on it. */
+  @media (forced-colors: active) {
+    ui-spinner::before { forced-color-adjust: none; }
   }
   ui-spinner[hidden] { display: none !important; }
   @keyframes ui-spinner-turn {
@@ -2666,7 +2671,7 @@ body { line-height: var(--line-body, 1.5em); }
         <ui-progress value="40" aria-label="Upload"></ui-progress>
         <ui-progress value="3" max="8" aria-label="Steps done"></ui-progress>
         <ui-progress aria-label="Preparing the export"></ui-progress>
-        <p class="bar"><ui-spinner size="sm" aria-label="Saving"></ui-spinner> Saving the draft</p>
+        <p class="bar"><ui-spinner size="sm" aria-hidden="true"></ui-spinner> Saving the draft</p>
       </ui-card>
       <ui-card heading="Splitter">
         <p data-part="description">Drag the handle, or focus it and use Left, Right, Home and End.</p>
