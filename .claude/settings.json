@@ -9,7 +9,6 @@
     ],
     "deny": [
       "Read(./kit/dist/**)",
-      "Read(./jig/dist/**)",
       "Edit(./kit/dist/**)",
       "Edit(./jig/dist/**)",
       "Edit(./tokens/tokens.css)"
