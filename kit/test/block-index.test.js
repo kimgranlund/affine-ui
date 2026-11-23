@@ -7,10 +7,12 @@ import '../blocks/index/index.define.js';
 import '../components/switch/switch.define.js';
 import '../components/select/select.define.js';
 import '../components/option/option.define.js';
+import '../components/popover/popover.define.js';
+import { openDialog } from '../core/dialog.js';
 import { eq, test, mount, drive, press, wait, until, pageSheets, stage } from './harness.js';
 import { settled } from '../core/signals.js';
 
-for (const href of ['../recipes/index/index.css', '../recipes/preview/preview.css', '../recipes/dialog/dialog.css', '../blocks/index/index.css']) {
+for (const href of ['../components/popover/popover.css', '../recipes/index/index.css', '../recipes/preview/preview.css', '../recipes/dialog/dialog.css', '../blocks/index/index.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
   document.head.append(link);
   await new Promise((resolve) => { link.onload = link.onerror = resolve; });
@@ -224,7 +226,7 @@ await test('block-index: in a narrow frame the preview folds under the row, at i
   frame.remove();
 });
 
-await test('block-index: [hidden] hides the block and each region; a row the block hid is not drawn', async () => {
+await test('block-index: [hidden] on the block hides it (its own rule: it sets display); a hidden search or table is not drawn (the browser\'s rule) and leaves no row shown', async () => {
   const f = await fixture();
   eq([box(f.bi).height > 0, box(f.search).height > 0], [true, true], 'drawn before');
   f.bi.hidden = true;
@@ -266,23 +268,187 @@ await test('block-index: with no preview part written, it makes one at the end, 
   eq(bi.querySelectorAll('[data-part="preview"]:not(template)').length, 1, 'one, and no row\'s template was taken for it');
 });
 
-await test('block-index: a press on a row\'s link where the preview fits nowhere and would cover it still follows the link: a press opens nothing', async () => {
+
+/** A frame on the test kit: `body` is its markup; resolves when block-index is defined and counts `rows`. */
+const framed = async (body, w, h, rows) => {
   const kit = new URL('../blocks/index/index.define.js', import.meta.url).href;
-  const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${pageSheets()}<script type="module" src="${kit}"></script><body style="margin:0"><div class="scope" style="font-size:14px">${block(ROWS((n) => `<p style="margin:0;height:400px">The ${n}, tall.</p>`), { search: false })}</div>` });
-  frame.style.cssText = 'display:block;width:280px;height:160px;border:0';
+  const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${pageSheets()}<script type="module" src="${kit}"></script><body style="margin:0">${body}` });
+  frame.style.cssText = `display:block;width:${w}px;height:${h}px;border:0`;
   stage.replaceChildren(frame);
-  await until(() => frame.contentWindow?.customElements?.get('block-index') && frame.contentDocument.querySelector('#bi')?.count === 4, 5000);
-  const doc = frame.contentDocument, link = doc.querySelector('a[href="#bi-switch"]'), pv = doc.querySelector('#bi > [data-part="preview"]');
-  link.focus();
-  const lb = link.getBoundingClientRect(), hit = [Math.round(lb.right - 4), Math.round(lb.top + lb.height / 2)];
-  const covers = () => { const a = pv.getBoundingClientRect(); return a.left < hit[0] && hit[0] < a.right && a.top < hit[1] && hit[1] < a.bottom; };
-  eq([pv.matches(':popover-open'), covers()], [true, true], 'the fixture: opened by script focus, the preview covers the point pressed');
+  await until(() => frame.contentWindow?.customElements?.get('block-index') && frame.contentDocument.querySelector('#bi')?.count === rows, 5000);
+  return frame;
+};
+const overlap = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+
+for (const F of [14, 22]) {
+  await test(`block-index at ${F}px in a 360px frame, the table indented: the preview never covers the row it belongs to, and stays in the frame`, async () => {
+    const frame = await framed(`<div class="scope" style="font-size:${F}px;margin-left:100px">${block(ROWS((n) => `<p style="margin:0;height:380px">The ${n}, live, taller than the room above or below most rows.</p>`), { search: false })}</div>`, 360, 460, 4);
+    const doc = frame.contentDocument, pv = doc.querySelector('#bi > [data-part="preview"]'), vw = doc.documentElement.clientWidth, vh = doc.documentElement.clientHeight;
+    const seen = [];
+    for (const n of NAMES.filter((x) => x !== 'secret')) {
+      const tr = doc.querySelector(`#bi-r-${n}`), r = tr.getBoundingClientRect();
+      if (r.bottom > vh) continue;
+      doc.querySelector(`a[href="#bi-${n}"]`).focus();
+      const p = pv.getBoundingClientRect();
+      seen.push(n);
+      eq([pv.matches(':popover-open'), overlap(p, r), p.left >= -0.5 && p.right <= vw + 0.5 && p.top >= -0.5 && p.bottom <= vh + 0.5], [true, false, true],
+        `${n}: open, off its row, in the frame (preview ${[p.left, p.top, p.right, p.bottom].map(Math.round)}, row ${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
+    }
+    eq(seen.length >= 2, true, 'two rows or more were measured');
+    frame.remove();
+  });
+}
+
+await test('block-index: beside its row, the pointer travels into the preview over the next row and operates a control in it; no other row opens', async () => {
+  const f = await fixture({}, (n) => `<p style="margin:0">The ${n}, live.</p><ui-switch id="bi-sw-${n}" aria-label="${n} on"></ui-switch>`);
+  await drive([{ move: away() }]);
+  await drive([{ move: mid(f.link('select')) }]);
+  await until(() => f.bi.previewRow === f.tr('select'), 1000);
+  const r = box(f.tr('select')), p = box(f.pv), sw = f.pv.querySelector('#bi-sw-select'), [sx, sy] = mid(sw), next = box(f.tr('switch'));
+  eq([p.left >= r.right, sy > next.top], [true, true], 'beside its row, and the switch lies lower than the next row\'s top');
+  // Down and right: across the next row, then into the preview.
+  await drive([{ move: [Math.round(r.right - 20), Math.round(next.top + next.height / 2)] }, { move: [Math.round(r.right - 2), Math.round(next.top + next.height / 2)] }, { move: [Math.round(p.left + 4), sy] }, { move: [sx, sy] }]);
+  await wait(300);
+  eq(f.bi.previewRow?.id, 'bi-r-select', 'still the select row\'s preview: the grazed row opened nothing');
+  await drive([{ click: [sx, sy] }]);
+  await settled();
+  eq([sw.checked, f.bi.previewRow?.id], [true, 'bi-r-select'], 'the switch in it toggled');
+});
+
+await test('block-index: where the preview would fold, hover opens nothing and the rows below stay clickable; focus opens it, off the row', async () => {
+  const f = await fixture();
+  f.w.querySelector('#bi').parentElement.style.width = '100%';
+  await drive([{ move: away() }, { move: mid(f.link('select')) }]);
+  await wait(300);
+  eq(open(f), CLOSED, 'hover on a row with no room beside it opens nothing');
+  history.replaceState(null, '', location.pathname + location.search);
+  await drive([{ move: mid(f.link('switch')) }]);
+  await wait(250);
+  await drive([{ click: mid(f.link('switch')) }]);
+  await until(() => location.hash === '#bi-switch', 1000);
+  eq([location.hash, open(f)], ['#bi-switch', CLOSED], 'the link of the row below followed, and nothing opened');
+  history.replaceState(null, '', location.pathname + location.search);
+  await wait(50); // past the press's task: focus within it counts as the press's
+  f.link('button').focus();
+  eq([open(f)[1], overlap(box(f.pv), box(f.tr('button'))), box(f.pv).top > box(f.tr('button')).top], [true, false, true], 'focus opens it, folded under the row, off it');
+});
+
+await test('block-index: a press cancels a pending hover open; the second click on Preview closes what the first opened, folded or beside', async () => {
+  const f = await fixture();
+  await drive([{ move: away() }, { move: mid(f.link('select')) }, { down: mid(f.link('select')) }]);
+  await wait(300);
+  eq(open(f), CLOSED, 'held 300 ms after a press inside the delay: nothing opened');
+  await drive([{ release: true }, { move: away() }]);
+  history.replaceState(null, '', location.pathname + location.search);
+  for (const width of ['300px', '100%']) {
+    f.bi.parentElement.style.width = width;
+    const b = f.tr('slider').querySelector('[data-part="preview-button"]');
+    b.style.display = 'inline-flex'; // drawn, as where the pointer cannot hover
+    await drive([{ move: away() }]);
+    await drive([{ click: mid(b) }]);
+    await settled();
+    eq(open(f), shown(f, 'slider'), `${width}: the first click on Preview opens it`);
+    eq(overlap(box(f.pv), box(b)), false, `${width}: the preview does not cover the button`);
+    await drive([{ click: mid(b) }]);
+    await settled();
+    eq(open(f), CLOSED, `${width}: the second click closes it`);
+  }
+});
+
+await test('block-index: Escape with a ui-popover or a modal dialog open inside the preview closes that layer only; the next closes the preview', async () => {
+  const f = await fixture({}, (n) => `<p style="margin:0">The ${n}.</p><ui-button id="bi-pb-${n}">More</ui-button><ui-popover for="bi-pb-${n}" aria-label="More"><ui-button>Inside</ui-button></ui-popover><dialog class="dialog" id="bi-dd-${n}" aria-label="Sure"><ui-button>OK</ui-button></dialog>`);
+  f.link('select').focus();
+  const pop = f.pv.querySelector('ui-popover'), dlg = f.pv.querySelector('dialog');
+  await settled();
+  await press('Tab');
+  await press('Enter');
+  await pop.settled;
+  eq([pop.matches(':popover-open'), open(f)[1]], [true, true], 'the popover is open inside the open preview');
   await press('Escape');
-  link.blur();
-  eq([pv.matches(':popover-open'), doc.activeElement === link, frame.contentWindow.location.hash], [false, false, ''], 'closed, the link not focused, no hash before');
-  const fr = frame.getBoundingClientRect();
-  await drive([{ click: [Math.round(fr.left + hit[0]), Math.round(fr.top + hit[1])] }]);
-  await until(() => frame.contentWindow.location.hash === '#bi-switch', 1000);
-  eq(frame.contentWindow.location.hash, '#bi-switch', 'the click reached the link');
-  frame.remove();
+  await settled();
+  eq([pop.matches(':popover-open'), open(f)[1]], [false, true], 'the first Escape closed the popover only');
+  const done = openDialog(dlg);
+  eq([dlg.open, dlg.matches(':modal')], [true, true], 'a modal dialog open from inside the preview');
+  await press('Escape');
+  await done;
+  eq([dlg.open, dlg.isConnected, open(f)[1]], [false, true, true], 'Escape closed the dialog, which is still in the preview, and the preview stayed');
+  await press('Escape');
+  eq(open(f), CLOSED, 'the next Escape closed the preview');
+});
+
+await test('block-index: inside a closed dialog the first row is already the tab stop: after showModal Tab from the search and Shift+Tab from after the table reach it', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px"><dialog class="dialog" id="bi-d2" aria-label="Everything"><div style="width:300px">${block(ROWS())}</div><ui-button id="bi-after2">After</ui-button></dialog></div>`);
+  const d = w.querySelector('#bi-d2'), bi = w.querySelector('#bi'), first = bi.querySelector('a[href="#bi-button"]');
+  eq([first.getAttribute('tabindex'), bi.querySelector('a[href="#bi-slider"]').getAttribute('tabindex')], ['0', '-1'], 'closed: the first row is the stop, the last is not');
+  d.showModal();
+  bi.querySelector('[data-part="search"]').focus();
+  await press('Tab');
+  eq(focused(), '#bi-button', 'Tab from the search lands on the first row');
+  w.querySelector('#bi-after2').focus();
+  await press('Shift+Tab');
+  eq(focused(), '#bi-button', 'Shift+Tab from after the table lands on the first row, not the last');
+  d.close();
+});
+
+const scroller = async () => {
+  const names = Array.from({ length: 40 }, (_, i) => `r${i}`);
+  const w = await mount(`<div class="scope" style="font-size:14px"><div id="bi-sc" style="width:300px;height:200px;overflow:auto">${block(names.map((n) => row(n)).join(''), { search: false })}</div></div>`);
+  const bi = w.querySelector('#bi');
+  return { w, bi, sc: w.querySelector('#bi-sc'), pv: bi.querySelector(':scope > [data-part="preview"]'), link: (n) => bi.querySelector(`a[href="#bi-${n}"]`), tr: (n) => bi.querySelector(`#bi-r-${n}`) };
+};
+
+await test('block-index: in a scroller, Down reveals the whole row (its ring is not cut), and a scroll under a resting pointer does not move the preview off the focused row', async () => {
+  const s = await scroller();
+  const rest = mid(s.link('r2'));
+  await drive([{ move: away() }, { move: rest }]);
+  await until(() => s.bi.previewRow === s.tr('r2'), 1000);
+  s.link('r0').focus();
+  eq(s.bi.previewRow?.id, 'bi-r-r0', 'focus on the first row opens its preview');
+  for (let i = 0; i < 6; i++) await press('ArrowDown');
+  eq(focused(), '#bi-r6', 'six Downs: focus on r6');
+  await wait(300);
+  eq(s.bi.previewRow?.id, 'bi-r-r6', 'the preview is on the focused row, not the row now under the resting pointer');
+  // Now a row whose link is in view and whose box is cut by the scroller's bottom edge: the browser reveals nothing, the block reveals the row.
+  const r7 = box(s.tr('r7')), l7 = box(s.link('r7')), c0 = box(s.sc);
+  s.sc.scrollTop += (r7.bottom - c0.bottom) - (r7.bottom - l7.bottom) / 2;
+  await wait(100);
+  const cut = box(s.sc), b7 = box(s.tr('r7')), bl = box(s.link('r7'));
+  eq([bl.bottom <= cut.bottom, b7.bottom > cut.bottom + 0.5], [true, true], 'the fixture: r7\'s link is in view, its row is cut');
+  await press('ArrowDown');
+  eq(focused(), '#bi-r7', 'Down: focus on r7');
+  const r = box(s.tr('r7')), c = box(s.sc);
+  eq([r.top >= c.top - 0.5, r.bottom <= c.bottom + 0.5], [true, true], `the whole focused row is in the scroller (row ${[r.top, r.bottom].map(Math.round)}, scroller ${[c.top, c.bottom].map(Math.round)})`);
+});
+
+await test('block-index: the preview closes when its row is scrolled out of view', async () => {
+  const s = await scroller();
+  s.link('r1').focus();
+  eq(s.pv.matches(':popover-open'), true, 'open on r1');
+  await wait(100); // WebKit reveals the focused link a moment after focus(): a scroll before that is undone
+  s.sc.scrollTop = s.sc.scrollHeight;
+  await until(() => !s.pv.matches(':popover-open'), 1000);
+  eq([s.pv.matches(':popover-open'), s.bi.previewRow], [false, null], 'closed once r1 left the scroller\'s view ');
+});
+
+await test('block-index: a press outside the row and the preview closes it', async () => {
+  const f = await fixture();
+  f.link('switch').focus();
+  eq(open(f), shown(f, 'switch'), 'open');
+  await drive([{ click: away() }]);
+  eq(open(f), CLOSED, 'closed by a press outside');
+});
+
+await test('block-index: after Escape, the pointer resting on the same row does not reopen it until it leaves and comes back', async () => {
+  const f = await fixture();
+  await drive([{ move: away() }, { move: mid(f.link('switch')) }]);
+  await until(() => f.bi.previewRow === f.tr('switch'), 1000);
+  await press('Escape');
+  const [x, y] = mid(f.link('switch'));
+  // Within the row, across its elements (the link, then its figure cell), so pointerover fires again.
+  await drive([{ move: mid(f.tr('switch').cells[1]) }, { move: [x + 3, y] }]);
+  await wait(300);
+  eq(open(f), CLOSED, 'moving within the row after Escape opens nothing');
+  await drive([{ move: away() }, { move: [x, y] }]);
+  await wait(300);
+  eq(open(f), shown(f, 'switch'), 'left and came back: open again');
 });

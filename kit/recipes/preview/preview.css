@@ -1,9 +1,9 @@
 /* <div class="preview">: the preview recipe, a live specimen beside the row it belongs to. Nine controls wide (9H), capped at the viewport less a margin
    at each side; the bench ground, a line of the edge colour, the surface radius and padding. No shadow: the edge, the gap and the ground separate it.
    As a popover (popover="manual", anchored to a row by kit/core/popup.js) it sits in the top layer to the right of its anchor, one --margin away, its
-   top at the anchor's; when it does not fit there, the try --recipe-preview-below puts it under the anchor, one --margin below, at its start edge,
-   and --recipe-preview-above above it when there is no room under it either.
-   It covers what is below it, it does not push it down. Without a popover attribute it is drawn in flow, one gap under what precedes it (a specimen on a page, the headless line).
+   top at the anchor's; when it does not fit there, under the anchor, one --margin below, at its start edge, or above it, narrowed to the room
+   from the anchor's start edge to the viewport's end; then the same, shortened to the room. It never covers its anchor while the viewport
+   has room above or below it for its border and padding. It covers the rows below or above it; it does not push them. Without a popover attribute it is drawn in flow, one gap under what precedes it (a specimen on a page, the headless line).
    Source of this recipe's look. Contract: preview.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md. */
 
 @layer kit {
@@ -25,13 +25,16 @@
     margin: var(--_recipe-preview-gap) 0 0; max-height: var(--_recipe-preview-max-height); overflow: auto;
     padding: var(--_recipe-preview-padding); border: var(--_recipe-preview-border-width) solid var(--_recipe-preview-border-color);
     border-radius: var(--_recipe-preview-radius); background: var(--_recipe-preview-bg); color: var(--_recipe-preview-fg); box-shadow: none; }
-  div.preview[hidden] { display: none !important; }
   /* A popover: closed, not drawn; open, beside its anchor and under it when it does not fit. No inset or margin is auto (popup.js). */
   div.preview[popover]:not(:popover-open) { display: none !important; }
-  div.preview[popover] { position: fixed; position-area: right span-bottom; position-try-fallbacks: --recipe-preview-below, --recipe-preview-above;
+  div.preview[popover] { position: fixed; position-area: right span-bottom; position-try-fallbacks: --recipe-preview-below, --recipe-preview-above, --recipe-preview-below-capped, --recipe-preview-above-capped;
     inset: 0; margin: 0; margin-left: var(--_recipe-preview-gap); height: max-content; }
-  /* Under the anchor, at its start edge, the gap above. Not flip-start: it swaps width and height too, so the folded box was no longer 9H wide. */
-  @position-try --recipe-preview-below { position-area: bottom span-right; margin: var(--_recipe-preview-gap) 0 0 0; }
-  /* Then above it, the gap below, when there is no room under the anchor either. */
-  @position-try --recipe-preview-above { position-area: top span-right; margin: 0 0 var(--_recipe-preview-gap) 0; }
+  /* Under the anchor, at its start edge, the gap above; then above it. Each is at most as wide as the room from the anchor's start edge to
+     the viewport's end (max-width 100% of the area), so it never slides back over its anchor sideways. Not flip-start: it swaps width and
+     height too. Last, the same two at most as tall as the room less the gap (they scroll inside; a bare 100% would not fit with the gap): so it never covers its anchor while the viewport has
+     room above or below it for its border and padding. */
+  @position-try --recipe-preview-below { position-area: bottom span-right; margin: var(--_recipe-preview-gap) 0 0 0; max-width: 100%; }
+  @position-try --recipe-preview-above { position-area: top span-right; margin: 0 0 var(--_recipe-preview-gap) 0; max-width: 100%; }
+  @position-try --recipe-preview-below-capped { position-area: bottom span-right; margin: var(--_recipe-preview-gap) 0 0 0; max-width: 100%; max-height: calc(100% - var(--_recipe-preview-gap)); }
+  @position-try --recipe-preview-above-capped { position-area: top span-right; margin: 0 0 var(--_recipe-preview-gap) 0; max-width: 100%; max-height: calc(100% - var(--_recipe-preview-gap)); }
 }
