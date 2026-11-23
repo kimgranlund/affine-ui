@@ -47,8 +47,8 @@ export default defineComponent({
   ],
   states: [
     { name: "disabled", means: "Takes no input and is dimmed; its element children other than the text part are inert.", reach: "the disabled attribute, or a disabled fieldset above" },
-    { name: "invalid", means: "The value breaks a constraint of the control (required, length, type, pattern, range).", reach: "set by the element from its value, not by the page" },
-    { name: "user-invalid", means: "Invalid and the person has been told (after a commit that followed an edit, or a failed submit): its border takes the bad colour.", reach: "set by the element, not by the page" },
+    { name: "invalid", means: "The value breaks a constraint (required, minlength, maxlength, type email or url, pattern), or a script set a custom message.", reach: "set by the element from its value, or by a script's setCustomValidity()" },
+    { name: "user-invalid", means: "Invalid and the person has been told (after a commit that followed an edit, a failed submit, or a script's checkValidity()): its border takes the bad colour.", reach: "set by the element, not by the page" },
     { name: "empty", means: "The value is empty: the placeholder shows.", reach: "set by the element from its value, not by the page" },
   ],
   provides: [],
@@ -89,7 +89,7 @@ export default defineComponent({
   ],
   rules: [
     { id: "needs-name", text: "A text control needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element." },
-    { id: "nests-small-controls", text: "A ui-button or ui-switch written inside an input is small: set size=\"sm\"." },
+    { id: "nests-small-controls", text: "A ui-button written inside an input is small: set size=\"sm\". A ui-switch inside one takes no size." },
   ],
   counterExamples: [
     { title: "An input with no name", markup: "<ui-input name=\"email\"></ui-input>", breaks: "needs-name", fix: "<ui-input name=\"email\" aria-label=\"Work email\"></ui-input>" },

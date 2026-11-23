@@ -12,7 +12,7 @@ export default defineComponent({
   summary: "A checkbox. The element is the control; its children are its label.",
   use: "A yes or no the person gives with a form: accept the terms, tick an item, opt in. Its value is read when the form is submitted.",
   avoid: [
-    { when: "At once, as it changes", instead: "ui-switch", why: "A checkbox has the checkbox role and is a value of the form, announced as checked or not checked; a setting that is on or off as it changes has the switch role." },
+    { when: "It takes effect at once, as it changes", instead: "ui-switch", why: "A checkbox has the checkbox role and is a value of the form, announced as checked or not checked; a setting that is on or off as it changes has the switch role." },
   ],
   status: "stable",
   props: [
@@ -33,10 +33,10 @@ export default defineComponent({
     { name: "change", when: "When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does." },
   ],
   states: [
-    { name: "checked", means: "The box is ticked: the mark takes the accent ground and the value is submitted.", reach: "the checked attribute, or the person's press" },
+    { name: "checked", means: "The box is ticked: the mark takes the accent ground and the value is submitted.", reach: "the checked attribute or property, the person's press, setChecked() or toggle()" },
     { name: "disabled", means: "Takes no press and is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },
-    { name: "invalid", means: "The checkbox is required and not checked, or a script set a custom message.", reach: "set by the element itself, not by the page" },
-    { name: "user-invalid", means: "The checkbox is invalid and the person has been told: after a change or a failed submit.", reach: "set by the element itself, not by the page" },
+    { name: "invalid", means: "The checkbox is required and not checked, or a script set a custom message.", reach: "set by the element from required and checked, or by a script's setCustomValidity()" },
+    { name: "user-invalid", means: "The checkbox is invalid and the person has been told: after a change, a failed submit or a script's checkValidity().", reach: "set by the element itself, not by the page" },
   ],
   provides: [],
   consumes: [],

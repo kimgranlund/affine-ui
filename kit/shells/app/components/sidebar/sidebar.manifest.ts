@@ -1,7 +1,7 @@
-import { defineComponent } from '../../../../manifest.ts';
+import { definePrivateComponent } from '../../../../manifest.ts';
 
 /** <shell-app-sidebar>. Private to <shell-app>; authoring and consuming rules: ../../../CLAUDE.md */
-export default defineComponent({
+export default definePrivateComponent({
   id: "sidebar",
   tag: "shell-app-sidebar",
   class: "ShellAppSidebar",

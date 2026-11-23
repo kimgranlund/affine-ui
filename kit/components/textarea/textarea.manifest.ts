@@ -37,8 +37,8 @@ export default defineComponent({
   ],
   states: [
     { name: "disabled", means: "Takes no input and is dimmed; its element children other than the text part are inert.", reach: "the disabled attribute, or a disabled fieldset above" },
-    { name: "invalid", means: "The value breaks a constraint of the control (required, length, type, pattern, range).", reach: "set by the element from its value, not by the page" },
-    { name: "user-invalid", means: "Invalid and the person has been told (after a commit that followed an edit, or a failed submit): its border takes the bad colour.", reach: "set by the element, not by the page" },
+    { name: "invalid", means: "The value is required and empty, too short or too long; or a script set a custom message.", reach: "set by the element from its value, or by a script's setCustomValidity()" },
+    { name: "user-invalid", means: "Invalid and the person has been told (after a commit that followed an edit, a failed submit, or a script's checkValidity()): its border takes the bad colour.", reach: "set by the element, not by the page" },
     { name: "empty", means: "The value is empty: the placeholder shows.", reach: "set by the element from its value, not by the page" },
   ],
   provides: [],
