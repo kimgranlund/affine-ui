@@ -29,15 +29,47 @@
 <link rel="stylesheet" href="../kit/components/card/card.css">
 <link rel="stylesheet" href="../kit/components/join/join.css">
 <link rel="stylesheet" href="../kit/components/tier/tier.css">
+<link rel="stylesheet" href="../kit/components/popover/popover.css">
+<link rel="stylesheet" href="../kit/components/tooltip/tooltip.css">
+<link rel="stylesheet" href="../kit/components/hover-card/hover-card.css">
+<link rel="stylesheet" href="../kit/components/menu/menu.css">
+<link rel="stylesheet" href="../kit/components/menu-item/menu-item.css">
+<link rel="stylesheet" href="../kit/components/context-menu/context-menu.css">
+<link rel="stylesheet" href="../kit/components/menubar/menubar.css">
+<link rel="stylesheet" href="../kit/components/disclosure/disclosure.css">
+<link rel="stylesheet" href="../kit/components/accordion/accordion.css">
+<link rel="stylesheet" href="../kit/components/tabs/tabs.css">
+<link rel="stylesheet" href="../kit/components/tab/tab.css">
+<link rel="stylesheet" href="../kit/components/tab-panel/tab-panel.css">
+<link rel="stylesheet" href="../kit/components/carousel/carousel.css">
+<link rel="stylesheet" href="../kit/components/listbox/listbox.css">
+<link rel="stylesheet" href="../kit/components/combobox/combobox.css">
+<link rel="stylesheet" href="../kit/components/toggle-group/toggle-group.css">
+<link rel="stylesheet" href="../kit/components/calendar/calendar.css">
+<link rel="stylesheet" href="../kit/components/otp/otp.css">
+<link rel="stylesheet" href="../kit/components/date-picker/date-picker.css">
+<link rel="stylesheet" href="../kit/components/tree/tree.css">
+<link rel="stylesheet" href="../kit/components/tree-item/tree-item.css">
+<link rel="stylesheet" href="../kit/components/grid/grid.css">
+<link rel="stylesheet" href="../kit/components/treegrid/treegrid.css">
+<link rel="stylesheet" href="../kit/components/avatar/avatar.css">
+<link rel="stylesheet" href="../kit/components/progress/progress.css">
+<link rel="stylesheet" href="../kit/components/splitter/splitter.css">
+<link rel="stylesheet" href="../kit/recipes/table/table.css">
+<link rel="stylesheet" href="../kit/recipes/index/index.css">
+<link rel="stylesheet" href="../kit/recipes/drawer/drawer.css">
+<link rel="stylesheet" href="../kit/recipes/toast/toast.css">
+<link rel="stylesheet" href="../kit/blocks/command/command.css">
+<link rel="stylesheet" href="../kit/blocks/nav-menu/nav-menu.css">
 <style>
   body { margin: 0; }
   main { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--page-margin); max-width: 60em; margin: 0 auto; }
   section { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
   header p, section > p { margin: 0; color: var(--color-muted); max-width: 44em; }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: var(--surface-padding); align-items: start; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: var(--surface-padding); align-items: start; }
   pre { margin: 0; padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-line); border-radius: var(--control-radius);
         background: var(--color-bench); font: var(--text-label)/1.5 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre; }
-  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: var(--surface-padding); align-items: start; }
+  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: var(--surface-padding); align-items: start; }
   .col { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
   .how { color: var(--color-muted); }
   .builds { align-items: stretch; }
@@ -46,6 +78,8 @@
   .frame { border: var(--border) dashed var(--color-line); border-radius: var(--surface-radius); padding: var(--page-margin); display: flex; flex-direction: column; gap: var(--page-margin); }
   ui-tier.frame { display: flex; }
   /* The two components the demo grows itself (demo.js). A light-DOM component's look is plain CSS on its tag. */
+  .scroll { overflow-x: auto; max-width: 100%; }
+  .pane { padding: var(--surface-padding); }
   demo-tier-note { display: block; color: var(--color-muted); font-size: var(--text-label); line-height: var(--line-label); }
   demo-rating { display: inline-flex; gap: var(--gutter); height: var(--control-height); align-items: center; border-radius: var(--control-radius); }
   demo-rating:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
@@ -60,6 +94,14 @@
     <span class="ty t-label t-kicker">Affine UI</span>
     <h1 class="ty t-heading">Web components for the affine geometry system</h1>
     <p>Every component on this page is a light-DOM custom element grown from the kit's base classes: the element is the control, none wraps a native input, select or textarea, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency. Icons are Phosphor: <code>&lt;ui-icon name&gt;</code> loads each one by name from a CDN.</p>
+    <block-nav-menu aria-label="This page">
+      <ul>
+        <li><a href="#form">Form</a></li>
+        <li><a href="#layouts">Layouts</a></li>
+        <li><ui-disclosure><button data-part="summary" type="button">More components</button><ul data-part="panel"><li><a href="#menus">Menus</a></li><li><a href="#overlays">Overlays</a></li><li><a href="#views">Views</a></li><li><a href="#pickers">Lists and pickers</a></li><li><a href="#dates">Dates and codes</a></li><li><a href="#structures">Structures</a></li><li><a href="#displays">Displays</a></li><li><a href="#command">Command palette</a></li></ul></ui-disclosure></li>
+        <li><a href="#sizing">Sizing</a></li>
+      </ul>
+    </block-nav-menu>
   </header>
 
   <section>
@@ -260,6 +302,257 @@
     </ui-tier>
   </section>
 
+  <section id="menus">
+    <h2 class="ty t-subheading">Menus</h2>
+    <p>Three ways to offer commands. A menu opens from a button; a context menu opens at the pointer on a right click, or at its target on Shift+F10; a menubar keeps the application's top menus on screen. Each menu is a popover in the top layer, with focus on its items.</p>
+    <div class="three">
+      <ui-card heading="Menu on a button">
+        <p data-part="description">Enter, Space or Down on the button opens it. Check items stay open on Space; Enter checks and closes.</p>
+        <div class="bar">
+          <ui-button id="file-btn"><ui-icon name="dots-three"></ui-icon>File</ui-button>
+          <ui-menu for="file-btn" id="file-menu">
+            <ui-menu-item value="new">New document</ui-menu-item>
+            <ui-menu-item value="open">Open</ui-menu-item>
+            <ui-menu-item>Share to<ui-menu><ui-menu-item value="mail">Mail</ui-menu-item><ui-menu-item value="chat">Chat</ui-menu-item></ui-menu></ui-menu-item>
+            <hr>
+            <ui-menu-item type="checkbox" value="autosave" checked>Autosave</ui-menu-item>
+            <div role="group" aria-label="Sort by"><ui-menu-item type="radio" value="name" checked>Name</ui-menu-item><ui-menu-item type="radio" value="modified">Last modified</ui-menu-item></div>
+            <hr>
+            <ui-menu-item value="delete" disabled>Delete</ui-menu-item>
+          </ui-menu>
+        </div>
+        <span class="ty t-label how" id="menu-out" aria-live="polite">Nothing chosen yet.</span>
+      </ui-card>
+      <ui-card heading="Context menu on a region">
+        <p data-part="description">Right-click the board, or focus it and press Shift+F10.</p>
+        <ui-context-menu>
+          <div data-part="target" class="frame">Board: three cards, one selected</div>
+          <ui-menu aria-label="Board actions">
+            <ui-menu-item value="add-card">Add a card</ui-menu-item>
+            <ui-menu-item value="duplicate">Duplicate</ui-menu-item>
+            <hr>
+            <ui-menu-item type="checkbox" value="locked">Lock the board</ui-menu-item>
+            <ui-menu-item>Move to<ui-menu><ui-menu-item value="front">Front</ui-menu-item><ui-menu-item value="back">Back</ui-menu-item></ui-menu></ui-menu-item>
+          </ui-menu>
+        </ui-context-menu>
+      </ui-card>
+      <ui-card heading="Menubar">
+        <p data-part="description">One tab stop. The arrows move along the bar, and Left and Right go from one open menu to the next.</p>
+        <ui-menubar aria-label="Editor">
+          <ui-menu-item id="bar-file">File</ui-menu-item>
+          <ui-menu for="bar-file"><ui-menu-item value="bar-new">New</ui-menu-item><ui-menu-item value="bar-open">Open</ui-menu-item></ui-menu>
+          <ui-menu-item id="bar-edit">Edit</ui-menu-item>
+          <ui-menu for="bar-edit"><ui-menu-item value="bar-cut">Cut</ui-menu-item><ui-menu-item value="bar-copy">Copy</ui-menu-item><ui-menu-item value="bar-paste">Paste</ui-menu-item></ui-menu>
+          <ui-menu-item id="bar-view">View</ui-menu-item>
+          <ui-menu for="bar-view"><ui-menu-item type="checkbox" value="bar-grid" checked>Grid</ui-menu-item><ui-menu-item type="checkbox" value="bar-rulers">Rulers</ui-menu-item></ui-menu>
+        </ui-menubar>
+      </ui-card>
+    </div>
+  </section>
+
+  <section id="overlays">
+    <h2 class="ty t-subheading">Overlays</h2>
+    <p>Things that open over the page and close again: a popover with controls in it, a tooltip on an icon button, a hover card on a link, a toast with an action, and a drawer on the native dialog. The dialog recipe is in "Recent builds" above.</p>
+    <div class="three">
+      <ui-card heading="Popover">
+        <p data-part="description">Opens beside its button and works in place. Escape or a press outside closes it.</p>
+        <div class="bar">
+          <ui-button id="share-btn"><ui-icon name="globe"></ui-icon>Share</ui-button>
+          <ui-popover for="share-btn" aria-labelledby="share-title">
+            <strong id="share-title">Share this board</strong>
+            <ui-input name="share-email" type="email" placeholder="name@company.com" aria-label="Email to share with"></ui-input>
+            <ui-button variant="primary">Send link</ui-button>
+          </ui-popover>
+        </div>
+      </ui-card>
+      <ui-card heading="Tooltip and hover card">
+        <p data-part="description">The tooltip says what an icon button does. The hover card previews a name; a touch screen has no hover, so the link goes to the same facts.</p>
+        <div class="bar">
+          <ui-button id="bookmark-btn" aria-label="Bookmark"><ui-icon name="bookmark-simple"></ui-icon></ui-button>
+          <ui-tooltip for="bookmark-btn">Bookmark this board</ui-tooltip>
+          <ui-button id="star-btn" aria-label="Star"><ui-icon name="star"></ui-icon></ui-button>
+          <ui-tooltip for="star-btn" side="above">Star it for the team</ui-tooltip>
+        </div>
+        <p>Last edited by <a id="hc-ada" href="#overlays">Ada Lovelace</a> this morning.</p>
+        <ui-hover-card for="hc-ada">
+          <div class="bar"><ui-avatar aria-label="Ada Lovelace"><span data-part="fallback">AL</span></ui-avatar><strong>Ada Lovelace</strong></div>
+          <p>Analyst, Difference Engine team.</p>
+        </ui-hover-card>
+      </ui-card>
+      <ui-card heading="Toast and drawer">
+        <p data-part="description"><code>await toast(content, options)</code> resolves to how it ended. A drawer is a dialog on the inline-end edge, opened as the dialog is.</p>
+        <div class="bar">
+          <ui-button id="toast-btn">Save draft</ui-button>
+          <ui-button id="open-drawer"><ui-icon name="gear"></ui-icon>Filters</ui-button>
+        </div>
+        <span id="overlay-out" class="ty t-label how" aria-live="polite"></span>
+        <dialog class="drawer" id="demo-drawer" aria-labelledby="demo-drawer-h">
+          <h2 data-part="heading" id="demo-drawer-h">Filters</h2>
+          <p data-part="description">Narrow the list of builds.</p>
+          <ui-stack>
+            <ui-checkbox checked>Passed</ui-checkbox>
+            <ui-checkbox checked>Failed</ui-checkbox>
+            <ui-switch>Only mine</ui-switch>
+          </ui-stack>
+          <form method="dialog" data-part="actions">
+            <ui-button type="submit" value="cancel">Cancel</ui-button>
+            <ui-button type="submit" variant="primary" value="apply">Apply</ui-button>
+          </form>
+        </dialog>
+      </ui-card>
+    </div>
+  </section>
+
+  <section id="views">
+    <h2 class="ty t-subheading">Views</h2>
+    <p>Content a person moves between: tabs show one panel at a time, an accordion opens one section at a time, a disclosure opens a single optional part, and a carousel scrolls along slides.</p>
+    <div class="two">
+      <ui-card heading="Tabs">
+        <p data-part="description">Arrows move and select. Tab goes from the selected tab into its panel.</p>
+        <div class="scroll"><ui-tabs aria-label="Project" value="overview">
+          <div data-part="list"><ui-tab value="overview">Overview</ui-tab><ui-tab value="team">Team</ui-tab><ui-tab value="billing" disabled>Billing</ui-tab></div>
+          <ui-tab-panel value="overview"><p>Checkout is 62% through its migration.</p><ui-progress value="62" aria-label="Migration"></ui-progress></ui-tab-panel>
+          <ui-tab-panel value="team"><div class="bar"><ui-avatar aria-label="Rana Haddad"><span data-part="fallback">RH</span></ui-avatar><ui-avatar aria-label="Ada Lovelace"><span data-part="fallback">AL</span></ui-avatar><ui-avatar aria-label="Kim Ba"><span data-part="fallback">KB</span></ui-avatar></div></ui-tab-panel>
+          <ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel>
+        </ui-tabs></div>
+      </ui-card>
+      <ui-card heading="Accordion and disclosure">
+        <p data-part="description">The accordion keeps one section open. The disclosure below it is one section on its own.</p>
+        <ui-accordion>
+          <ui-disclosure open><h3><span data-part="summary">Shipping</span></h3><div data-part="panel"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure>
+          <ui-disclosure><h3><span data-part="summary">Returns</span></h3><div data-part="panel"><p>Return any item within thirty days.</p></div></ui-disclosure>
+          <ui-disclosure><h3><span data-part="summary">Warranty</span></h3><div data-part="panel"><p>Two years on every part.</p></div></ui-disclosure>
+        </ui-accordion>
+        <ui-disclosure><span data-part="summary">Advanced options</span><div data-part="panel"><p>Rarely changed settings sit here.</p></div></ui-disclosure>
+      </ui-card>
+      <ui-card heading="Carousel">
+        <p data-part="description">Previous and next stop at the ends. The picker below is one tab stop.</p>
+        <ui-carousel aria-label="Onboarding steps" value="a">
+          <div data-part="slides">
+            <figure value="a" aria-label="Step 1 of 3"><p><strong>Create a team.</strong> Name it and pick a colour.</p></figure>
+            <figure value="b" aria-label="Step 2 of 3"><p><strong>Invite people.</strong> They get an email with a link.</p></figure>
+            <figure value="c" aria-label="Step 3 of 3"><p><strong>Make a board.</strong> Cards, columns, done.</p></figure>
+          </div>
+        </ui-carousel>
+      </ui-card>
+    </div>
+  </section>
+
+  <section id="pickers">
+    <h2 class="ty t-subheading">Lists and pickers</h2>
+    <p>A listbox that stays in view, a combobox that filters its suggestions as you type, a group of toggle buttons and a tree. The first two are form controls, so the form on the left reads their values like any other.</p>
+    <div class="two">
+      <form id="issues" onsubmit="event.preventDefault()">
+        <ui-card heading="Find issues">
+          <ui-stack>
+            <ui-field label="Status" help="Space or a click toggles; Shift extends.">
+              <ui-listbox name="status" multiple value="open"><ui-option value="open">Open</ui-option><ui-option value="review">In review</ui-option><ui-option value="blocked">Blocked</ui-option><ui-option value="done">Done</ui-option></ui-listbox>
+            </ui-field>
+            <ui-field label="Assignee">
+              <ui-combobox name="assignee" placeholder="Type a name"><div data-part="list"><ui-option>Ada Lovelace</ui-option><ui-option>Alan Turing</ui-option><ui-option>Grace Hopper</ui-option><ui-option>Rana Haddad</ui-option></div></ui-combobox>
+            </ui-field>
+          </ui-stack>
+          <div data-part="actions"><ui-button variant="primary" type="submit">Search</ui-button><ui-button type="reset">Clear</ui-button></div>
+        </ui-card>
+      </form>
+      <pre id="issues-out" aria-live="polite"></pre>
+      <ui-card heading="Toggle group">
+        <p data-part="description">One tab stop, arrows move among the buttons. The first is one of many; the second is one of one.</p>
+        <ui-toggle-group aria-label="Text style" multiple value="b"><ui-button value="b" aria-label="Bold"><ui-icon name="text-b"></ui-icon></ui-button><ui-button value="i" aria-label="Italic"><ui-icon name="text-italic"></ui-icon></ui-button><ui-button value="u" aria-label="Underline"><ui-icon name="text-underline"></ui-icon></ui-button></ui-toggle-group>
+        <ui-toggle-group aria-label="View" value="list"><ui-button value="list">List</ui-button><ui-button value="board">Board</ui-button><ui-button value="timeline">Timeline</ui-button></ui-toggle-group>
+      </ui-card>
+      <ui-card heading="Tree">
+        <p data-part="description">Right opens, Left closes or goes to the parent, Enter selects.</p>
+        <ui-tree aria-label="Files" id="files" value="guide">
+          <ui-tree-item value="docs" expanded>Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item>
+          <ui-tree-item value="src">Source<div data-part="group"><ui-tree-item value="core">Core</ui-tree-item><ui-tree-item value="parts">Components</ui-tree-item></div></ui-tree-item>
+          <ui-tree-item value="readme">Readme</ui-tree-item>
+        </ui-tree>
+        <span id="tree-out" class="ty t-label how" aria-live="polite">Selected: guide</span>
+      </ui-card>
+    </div>
+  </section>
+
+  <section id="dates">
+    <h2 class="ty t-subheading">Dates and codes</h2>
+    <p>A calendar on the page, a date picker that types or chooses a date, and a one-time code. The picker and the code are form controls: the form on the right reads them with its other fields.</p>
+    <div class="two">
+      <ui-card heading="Calendar">
+        <p data-part="description">The arrow keys move by day and week, Page keys by month.</p>
+        <div class="scroll"><ui-calendar id="cal" aria-label="Day" value="2026-12-04"></ui-calendar></div>
+        <span id="cal-out" class="ty t-label how" aria-live="polite">Chosen: 2026-12-04</span>
+      </ui-card>
+      <div class="col">
+        <form id="book" onsubmit="event.preventDefault()">
+          <ui-card heading="Book a call">
+            <ui-stack>
+              <ui-field label="Day"><ui-date-picker name="day" placeholder="yyyy-mm-dd" min="2026-01-01" required></ui-date-picker></ui-field>
+              <div class="scroll"><ui-field label="Code from the email"><ui-otp name="code" length="6" inputmode="numeric" required></ui-otp></ui-field></div>
+            </ui-stack>
+            <div data-part="actions"><ui-button variant="primary" type="submit">Book</ui-button><ui-button type="reset">Clear</ui-button></div>
+          </ui-card>
+        </form>
+        <pre id="book-out" aria-live="polite"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="structures">
+    <h2 class="ty t-subheading">Structures</h2>
+    <p>A grid and a treegrid sit on the page's own native table, drawn by the table and index recipes. One tab stop; the arrows move cell by cell; Enter goes into the control a cell holds, Escape back out. In the treegrid Right opens a row and Left closes it.</p>
+    <div class="two">
+      <div class="scroll"><ui-grid aria-label="Builds">
+        <table class="table"><caption>Recent builds</caption><thead><tr><th scope="col">Build</th><th scope="col">Branch</th><th scope="col" data-figure>Time</th></tr></thead>
+        <tbody><tr><td>412</td><td><a href="#structures">main</a></td><td data-figure>62s</td></tr><tr><td>411</td><td><a href="#structures">loop/grid</a></td><td data-figure>58s</td></tr><tr><td>410</td><td><a href="#structures">loop/tree</a></td><td data-figure>70s</td></tr></tbody></table>
+      </ui-grid></div>
+      <div class="scroll"><ui-treegrid aria-label="Files" expanded="kit">
+        <table class="index"><caption>Files</caption><thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col" data-figure>Lines</th></tr></thead>
+        <tbody><tr data-value="kit"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level="2" data-value="core"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level="3"><td>roving.js</td><td>Module</td><td data-figure>90</td></tr><tr aria-level="3"><td>signals.js</td><td>Module</td><td data-figure>70</td></tr><tr aria-level="2"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>10</td></tr></tbody></table>
+      </ui-treegrid></div>
+    </div>
+  </section>
+
+  <section id="displays">
+    <h2 class="ty t-subheading">Displays</h2>
+    <p>Avatars one control or one slot tall, a progress bar that is the slider's track with a fill, and a splitter whose handle the keys and the pointer move.</p>
+    <div class="two">
+      <ui-card heading="Avatars and progress">
+        <div class="bar">
+          <ui-avatar aria-label="Rana Haddad"><span data-part="fallback">RH</span></ui-avatar>
+          <ui-avatar aria-label="Ada Lovelace"><span data-part="fallback">AL</span></ui-avatar>
+          <ui-avatar size="sm" aria-label="Design team"><span data-part="fallback">D</span></ui-avatar>
+        </div>
+        <ui-progress value="40" aria-label="Upload"></ui-progress>
+        <ui-progress value="3" max="8" aria-label="Steps done"></ui-progress>
+        <ui-progress aria-label="Preparing the export"></ui-progress>
+      </ui-card>
+      <ui-card heading="Splitter">
+        <p data-part="description">Drag the handle, or focus it and use Left, Right, Home and End.</p>
+        <ui-splitter aria-label="Sidebar" value="35" min="15" max="70" step="5">
+          <div data-part="start" class="pane">Navigation</div>
+          <div data-part="end" class="pane">Content</div>
+        </ui-splitter>
+      </ui-card>
+    </div>
+  </section>
+
+  <section id="command">
+    <h2 class="ty t-subheading">Command palette</h2>
+    <p>A <code>&lt;block-command&gt;</code> opens from its button, and from Ctrl+K or ⌘K, which this page binds to its <code>open()</code>. Type to filter, Down then Enter to run the first, Escape to close.</p>
+    <block-command id="palette">
+      <ui-button data-part="trigger"><ui-icon name="magnifying-glass"></ui-icon>Commands</ui-button>
+      <dialog data-part="dialog" class="dialog" aria-label="Commands">
+        <ui-combobox aria-label="Command" placeholder="Type a command">
+          <div data-part="list">
+            <div role="group" aria-label="Go to"><ui-option value="menus">Menus</ui-option><ui-option value="overlays">Overlays</ui-option><ui-option value="views">Views</ui-option></div>
+            <div role="group" aria-label="Page"><ui-option value="dark">Use the dark scheme</ui-option><ui-option value="light">Use the light scheme</ui-option><ui-option value="system" disabled>Follow the system</ui-option></div>
+          </div>
+        </ui-combobox>
+      </dialog>
+    </block-command>
+    <span id="command-out" class="ty t-label how" aria-live="polite"></span>
+  </section>
+
   <section>
     <h2 class="ty t-subheading">Grow your own</h2>
     <p>This rating is 25 lines on top of <code>UIFormElement</code>. It was not written for this kit: it submits under its name, is required, resets, and takes arrow keys because the base and the platform do that work.</p>
@@ -292,6 +585,7 @@ demo-rating &gt; button.on { background: var(--color-accent); }</pre>
     </div>
   </section>
 </main>
+<section class="toasts" aria-label="Notifications"></section>
 <script type="module" src="./demo.js"></script>
 </body>
 </html>

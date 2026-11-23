@@ -1519,6 +1519,19 @@ const PARSER_FORMS = [
     `${faults.slice(0, 8).join('; ')}${faults.length > 8 ? `; and ${faults.length - 8} more` : ''}: a rule that refuses the kit's own markup is wrong, or the markup is; npm run validate -- --fresh <file> shows one page`);
 }
 {
+  // The demo shows every component: demo/index.html holds at least one element of each registered component. A component that only sits inside another (its manifest's `within`, such as ui-tab-panel
+  // inside ui-tabs) is covered by its container, when the page holds a container. Blocks and shells have pages of their own (the shell page, the jig, the site).
+  const tagsOf = (html) => new Set([...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(ui-[a-z0-9-]+)(?=[\s>\/])/gi)].map((m) => m[1].toLowerCase()));
+  const uncovered = (html, comps) => { const held = tagsOf(html); return comps.filter((c) => !held.has(c.tag) && !(c.within ?? []).some((w) => held.has(/^(ui-[a-z0-9-]+)/.exec(w)?.[1]))).map((c) => c.tag); };
+  const html = await read('demo/index.html').catch(() => '');
+  const missing = uncovered(html, list);
+  check(!missing.length, `demo: demo/index.html holds an element of every registered component (${list.length}; a part that only sits inside another is covered by its container)`, `no element on the demo for: ${missing.join(', ')}. Add a card for it in demo/index.html, with its define import in demo/demo.js and its stylesheet linked (read its manifest, kit/components/<id>/<id>.manifest.ts), and check the markup with npm run validate`);
+  const fix = [{ tag: 'ui-a' }, { tag: 'ui-b-part', within: ['ui-b > [data-part=list]'] }, { tag: 'ui-b' }];
+  const cases = [['an element missing', '<ui-b></ui-b>', ['ui-a']], ['a part whose container is held', '<ui-a></ui-a><ui-b></ui-b>', []], ['a part whose container is missing', '<ui-a></ui-a><!-- <ui-b> -->', ['ui-b-part', 'ui-b']], ['a tag only in a comment, and a longer tag name', '<!-- <ui-a> --><ui-a-more></ui-a-more><ui-b></ui-b>', ['ui-a']], ['a tag in upper case', '<UI-A></UI-A><UI-B></UI-B>', []]];
+  const bad = cases.filter(([, h, want]) => JSON.stringify(uncovered(h, fix)) !== JSON.stringify(want)).map(([what, h, want]) => `${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(uncovered(h, fix))}`);
+  check(!bad.length, 'demo: the every-component rule catches a missing element, a comment, a longer tag name, and covers a part by its container, on fixtures', bad.join('; '));
+}
+{
   // The real catalog's own proofs: every named rule is used by a manifest, the user's three cases, and each recipe's examples as documents.
   const faults = [];
   const unusedRules = (manifests) => RULES.filter((id) => !manifests.some((m) => (m.rules ?? []).some((r) => r.id === id)));
