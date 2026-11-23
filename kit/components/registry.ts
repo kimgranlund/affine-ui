@@ -46,6 +46,8 @@ import listboxManifest from './listbox/listbox.manifest.ts';
 // structures: imports begin
 import treeManifest from './tree/tree.manifest.ts';
 import treeItemManifest from './tree-item/tree-item.manifest.ts';
+import gridManifest from './grid/grid.manifest.ts';
+import treegridManifest from './treegrid/treegrid.manifest.ts';
 // structures: imports end
 
 // displays: imports begin
@@ -103,6 +105,8 @@ export const components = [
   // structures: begin
   treeManifest,
   treeItemManifest,
+  gridManifest,
+  treegridManifest,
   // structures: end
 
   // displays: begin

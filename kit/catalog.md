@@ -94,6 +94,8 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-tree-item` | option, control | `toggle` | element |  |  | ui-tree; under ui-tree |
 |  |  | (unmarked) | author | text, icon | many |  |
 |  |  | `group` | author | option | many, last |  |
+| `ui-grid` | control | (unmarked) | author | table, a, action, control, form-control | one |  |
+| `ui-treegrid` | control | (unmarked) | author | table, a, action, control, form-control | one |  |
 | `ui-avatar` | part | `image` | author | anything |  |  |
 |  |  | `fallback` | author | text | many |  |
 | `ui-progress` | part | `fill` | element |  |  |  |
@@ -1410,6 +1412,65 @@ An open parent, with a disabled child:
 
 ```html
 <ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs" expanded>Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api" disabled>API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item></ui-tree>
+```
+
+### ui-grid
+
+control; experimental. The APG data grid on the author's own table: one tab stop, and the arrow keys move between its cells. It adds no look but the focused cell's ring.
+
+Use: A table a person moves around cell by cell from the keyboard, or whose cells hold controls: a results sheet, a list of builds with actions.
+
+Load: `kit/components/grid/grid.css`, then `kit/components/grid/grid.define.js`.
+
+Inside:
+- unmarked, by author: One native <table>, drawn by a table recipe (table.table, table.index) or the page. Its cells may hold links and kit controls, each reached by Enter.
+- On everything inside: Writes role grid on the table, row on each row, and gridcell, columnheader or rowheader on each cell, where the author wrote no role; copies its own aria-label and aria-labelledby onto a table that has no name; gives every drawn cell a tabindex, one of them 0, and no undrawn cell a 0; and gives every control inside a cell tabindex -1, unless the author wrote its tabindex.
+
+Accessibility: role grid (on the table; rows and cells take row, gridcell, columnheader and rowheader). aria-label or aria-labelledby on the element, copied onto the table when it has none of its own. Keys: Right and Left move to the next and previous cell in the row; Down and Up move to the cell in the same column of the next and previous row; Home and End move to the first and last cell of the row; Ctrl+Home and Ctrl+End move to the first cell of the first row and the last cell of the last row; Page Down and Page Up move ten rows down and up; Enter moves into the control a cell holds; Escape moves back to the cell. Pattern: [Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/).
+Rule `needs-name`: A grid has no name of its own: give it aria-label or aria-labelledby.
+
+Example:
+
+```html
+<ui-grid aria-label="Builds"><table class="table"><thead><tr><th>Build</th><th>Branch</th><th data-figure>Time</th></tr></thead><tbody><tr><td>412</td><td>loop/412</td><td data-figure>52s</td></tr><tr><td>411</td><td>loop/411</td><td data-figure>51s</td></tr><tr><td>410</td><td>loop/410</td><td data-figure>50s</td></tr></tbody></table></ui-grid>
+```
+
+Cells that hold links, on the index recipe:
+
+```html
+<ui-grid aria-label="Builds"><table class="index"><thead><tr><th>Build</th><th>Branch</th><th data-figure>Time</th></tr></thead><tbody><tr><td>412</td><td><a href="#b412">main</a></td><td data-figure>62s</td></tr><tr><td>411</td><td><a href="#b411">loop/grid</a></td><td data-figure>58s</td></tr><tr><td>410</td><td><a href="#b410">loop/tree</a></td><td data-figure>70s</td></tr></tbody></table></ui-grid>
+```
+
+### ui-treegrid
+
+control; experimental. The APG treegrid on the author's own table: ui-grid's cells and keys, with body rows in levels that open and close.
+
+Use: A table whose rows nest and open level by level, with columns beside the hierarchy: files with sizes, a budget by category.
+
+Load: `kit/components/treegrid/treegrid.css`, then `kit/components/treegrid/treegrid.define.js`.
+
+Attributes:
+- `expanded` string, state. The keys of the open parent rows, space-separated: a row's key is its data-value, else its first cell's text, with each run of white space as one -. A parent whose key is empty never opens; two parents with one key open together.
+
+Inside:
+- unmarked, by author: One native <table>, drawn by a table recipe or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.
+- On everything inside: As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn.
+
+Events: `beforechange` Before `expanded` changes from a gesture or an action, with reason `press` (Right, Left, a click on a caret) or `imperative` (expand, collapse, toggle). Cancel it to refuse: the row stays as it was. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When a row opens or closes, from a person, an action or an agent. `change` As input.
+
+Accessibility: role treegrid (on the table; rows and cells take row, gridcell, columnheader and rowheader). aria-label or aria-labelledby on the element, copied onto the table when it has none of its own. Keys: Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell; Left on an open parent's first cell closes it; on any other row's first cell it moves to its parent row; Down and Up move to the cell in the same column of the next and previous shown row; Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid; Enter moves into the control a cell holds; Escape moves back to the cell. Pattern: [Treegrid](https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/).
+Rule `needs-name`: A treegrid has no name of its own: give it aria-label or aria-labelledby.
+
+Example:
+
+```html
+<ui-treegrid aria-label="Files"><table class="index"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody><tr data-value="kit"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level="2" data-value="core"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level="3"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level="3"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level="2"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr></tbody></table></ui-treegrid>
+```
+
+Two levels open, on the table recipe:
+
+```html
+<ui-treegrid aria-label="Files" expanded="kit core"><table class="table"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody><tr data-value="kit"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level="2" data-value="core"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level="3"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level="3"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level="2"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr></tbody></table></ui-treegrid>
 ```
 
 ### ui-avatar
