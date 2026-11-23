@@ -1,0 +1,83 @@
+// Tests of ui-menu-item (kit/components/menu-item): the F2 pilot of docs/loops/parity/plan.md. The beforechange rows are in
+// ./beforechange/menu-item.js; these measure the row and prove the roles, the checked states and a refused change from the keys.
+import '../components/menu/menu.define.js';
+import '../components/menu-item/menu-item.define.js';
+import { eq, test, mount, press, task } from './harness.js';
+
+const $ = (id) => document.getElementById(id);
+const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+const r = (el) => el.getBoundingClientRect();
+const settle = async (root) => { await Promise.all([...root.querySelectorAll('*')].map((e) => e.settled)); await task(); await task(); };
+const textLeft = (el) => { const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = walker.nextNode())) if (n.nodeValue.trim()) { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().left; } return null; };
+const part = (el, name) => el.querySelector(`:scope > [data-part="${name}"]`);
+
+const view = (f = 14) => `<div class="scope" id="w" style="font-size:${f}px;padding:20px"><ui-button id="t">View</ui-button><ui-menu id="m" for="t">
+  <ui-menu-item id="plain" value="reload">Reload</ui-menu-item><ui-menu-item id="grid" type="checkbox" value="grid">Grid</ui-menu-item>
+  <ui-menu-item id="s" type="radio" value="s">Small</ui-menu-item><ui-menu-item id="md" type="radio" value="m" checked>Medium</ui-menu-item><ui-menu-item id="l" type="radio" value="l">Large</ui-menu-item>
+  <ui-menu-item id="sub">More<ui-menu><ui-menu-item value="a">A</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>`;
+
+for (const f of [10, 14, 22]) {
+  await test(`ui-menu-item: geometry at 10, 14 and 22px (${f}px): one control tall, text one margin in; a checkable item's text after a slot mark and a gutter; the chevron a slot box one margin from the end`, async () => {
+    const w = await mount(view(f));
+    $('m').open = true;
+    await settle(w);
+    const margin = token(w, '--margin'), slot = token(w, '--slot'), gutter = token(w, '--gutter');
+    for (const id of ['plain', 'grid', 'sub']) near(r($(id)).height, token(w, '--control-height'), `${id} height`);
+    near(textLeft($('plain')) - r($('plain')).left, margin, 'a plain item\'s text is one margin in');
+    eq(getComputedStyle(part($('plain'), 'mark')).display, 'none', 'a plain item shows no mark');
+    const mark = r(part($('grid'), 'mark'));
+    near(mark.left - r($('grid')).left, margin, 'the mark is one margin in');
+    near(mark.width, slot, 'the mark is a slot wide');
+    near(textLeft($('grid')) - r($('grid')).left, margin + slot + gutter, 'a checkbox item\'s text after the mark and a gutter');
+    const chev = r(part($('sub'), 'chevron'));
+    near(r($('sub')).right - chev.right, margin, 'the chevron is one margin from the end');
+    near(chev.width, slot, 'the chevron is a slot wide');
+    near(parseFloat(getComputedStyle($('plain')).borderTopLeftRadius), token(w, '--nested-radius'), 'the nested corner');
+    $('m').open = false;
+    await settle(w);
+  });
+}
+
+await test('ui-menu-item: the role, aria-checked and states by type; the mark draws only when checked; a chevron only with a submenu', async () => {
+  const w = await mount(view());
+  const roles = ['plain', 'grid', 's', 'md', 'sub'].map((id) => [$(id).internals.role, $(id).internals.ariaChecked, $(id).matches(':state(checked)')]);
+  eq(roles, [['menuitem', null, false], ['menuitemcheckbox', 'false', false], ['menuitemradio', 'false', false], ['menuitemradio', 'true', true], ['menuitem', null, false]], 'roles and checked');
+  eq([!!part($('plain'), 'chevron'), !!part($('sub'), 'chevron'), part($('sub'), 'chevron').getAttribute('aria-hidden'), part($('grid'), 'mark').getAttribute('aria-hidden')], [false, true, 'true', 'true'], 'parts');
+  $('grid').checked = true;
+  $('grid').type = 'radio';
+  await settle(w);
+  eq([$('grid').internals.role, $('grid').internals.ariaChecked], ['menuitemradio', 'true'], 'type and checked follow the props');
+  $('sub').querySelector('ui-menu').remove();
+  await settle(w);
+  eq([!!part($('sub'), 'chevron'), $('sub').internals.ariaLabel], [false, null], 'the chevron and the own-text name go with the submenu');
+});
+
+await test('ui-menu-item: Space on a checkbox item and on a radio item, each with a refused beforechange: nothing changes, the menu stays open; allowed, the radio set has one checked', async () => {
+  const w = await mount(view());
+  const m = $('m');
+  const refuse = (e) => e.preventDefault();
+  w.addEventListener('beforechange', refuse);
+  const heard = [];
+  w.addEventListener('change', (e) => heard.push(e.target.id));
+  m.open = true;
+  await settle(w);
+  await press('ArrowDown');
+  await press('Space');
+  await settle(w);
+  eq([$('grid').checked, m.open, document.activeElement.id, heard], [false, true, 'grid', []], 'checkbox refused: unchecked, open, nothing heard');
+  await press('ArrowDown', 'ArrowDown', 'ArrowDown');
+  await press('Space');
+  await settle(w);
+  eq([$('l').checked, $('md').checked, m.open, document.activeElement.id, heard], [false, true, true, 'l', []], 'radio refused: Medium stays the checked one');
+  w.removeEventListener('beforechange', refuse);
+  await press('Space');
+  await settle(w);
+  eq([['s', 'md', 'l'].map((id) => $(id).checked), m.open, heard], [[false, false, true], true, ['l']], 'radio allowed: Large alone, still open');
+  await press('Space');
+  await settle(w);
+  eq(heard, ['l'], 'Space on the checked radio item again: no change');
+  await press('Enter');
+  await settle(w);
+  eq([m.open, document.activeElement.id], [false, 't'], 'Enter on a checkable item closes the menu');
+});

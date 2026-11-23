@@ -1,0 +1,297 @@
+// Tests of ui-menu (kit/components/menu): the F2 pilot of docs/loops/parity/plan.md. The keymap rows of its manifest are run by the
+// conformance lines; these add the pointer, the placement, the submenu, openAt, a modal dialog and the guards. Every length is a probe of its token.
+import '../components/menu/menu.define.js';
+import '../components/menu-item/menu-item.define.js';
+import { openDialog } from '../core/dialog.js';
+import { eq, test, mount, drive, mid, press, task, until } from './harness.js';
+
+const $ = (id) => document.getElementById(id);
+const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+const r = (el) => el.getBoundingClientRect();
+const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+const settle = async (root) => { await Promise.all([...root.querySelectorAll('*')].map((e) => e.settled)); await task(); await task(); };
+const shown = (m) => m.matches(':popover-open');
+
+const menu = (f = 14, extra = '') => `<div class="scope" id="w" style="font-size:${f}px;padding:40px">
+  <ui-button id="t">Edit</ui-button><ui-menu id="m" for="t"${extra}><ui-menu-item id="cut" value="cut">Cut</ui-menu-item><ui-menu-item id="copy" value="copy">Copy</ui-menu-item><hr>
+  <ui-menu-item id="send">Send to<ui-menu id="s"><ui-menu-item id="mail" value="mail">Mail</ui-menu-item><ui-menu-item id="chat" value="chat">Chat</ui-menu-item><ui-menu-item id="post" value="post">Post</ui-menu-item></ui-menu></ui-menu-item>
+  </ui-menu><span id="after" tabindex="0">After</span></div>`;
+
+for (const f of [10, 14, 22]) {
+  await test(`ui-menu: geometry at 10, 14 and 22px (${f}px): one margin under its trigger at its start edge, an inset of padding in a border, the control's corner, rows one control tall; a submenu against the parent's border, its first row level with its item`, async () => {
+    const w = await mount(menu(f));
+    const t = $('t'), m = $('m'), s = $('s');
+    eq(shown(m), false, 'closed first');
+    m.open = true;
+    await settle(w);
+    await frames();
+    const st = getComputedStyle(m);
+    near(r(m).top, r(t).bottom + token(w, '--margin'), 'top: the trigger\'s bottom and a margin');
+    near(r(m).left, r(t).left, 'left: the trigger\'s');
+    near(parseFloat(st.paddingTop), token(w, '--inset'), 'padding');
+    near(parseFloat(st.borderTopWidth), token(w, '--border'), 'border');
+    near(parseFloat(st.borderTopLeftRadius), token(w, '--control-radius'), 'radius');
+    near(r($('cut')).height, token(w, '--control-height'), 'a row is one control tall');
+    near(r($('cut')).top, r(m).top + token(w, '--border') + token(w, '--inset'), 'the first row sits inside the border and the padding');
+    $('send').click();
+    await settle(w);
+    await frames();
+    eq(shown(s), true, 'the submenu is open');
+    near(r(s).left, r(m).right, 'the submenu\'s border starts at the outside of the parent\'s');
+    near(r($('mail')).top, r($('send')).top, 'its first row is level with its item');
+    m.open = false;
+    await settle(w);
+  });
+}
+
+await test('ui-menu: the trigger and the menu before and after opening: aria-haspopup, aria-controls, aria-expanded, aria-labelledby, popover auto', async () => {
+  const w = await mount(menu());
+  const t = $('t'), m = $('m');
+  eq([m.internals.role, m.getAttribute('popover'), t.getAttribute('aria-haspopup'), t.getAttribute('aria-controls'), t.getAttribute('aria-expanded'), m.getAttribute('aria-labelledby'), getComputedStyle(m).display, m.open, m.matches(':state(open)')],
+    ['menu', 'auto', 'menu', 'm', 'false', 't', 'none', false, false], 'closed');
+  eq([$('send').getAttribute('aria-haspopup'), $('send').getAttribute('aria-expanded'), $('s').getAttribute('aria-labelledby'), $('send').internals.ariaLabel], ['menu', 'false', 'send', 'Send to'], 'the submenu\'s item: its popup, its state, and its name without the submenu\'s text');
+  t.focus();
+  await press('Enter');
+  await settle(w);
+  eq([t.getAttribute('aria-expanded'), m.open, m.matches(':state(open)'), shown(m), document.activeElement.id, $('cut').matches(':state(active)')], ['true', true, true, true, 'cut', true], 'open: on the first item, active');
+});
+
+await test('ui-menu: the pointer: a click on the trigger opens it, a second click closes it (not reopened after the light dismiss), a click on an item closes it with focus on the trigger, hover focuses an item', async () => {
+  const w = await mount(menu());
+  const t = $('t'), m = $('m');
+  await drive([{ click: mid(t) }]);
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [true, 'cut'], 'opened by a click, on the first item');
+  await drive([{ move: mid($('copy')) }]);
+  await settle(w);
+  eq([document.activeElement.id, $('copy').matches(':state(active)'), $('cut').matches(':state(active)')], ['copy', true, false], 'hover moves focus');
+  await drive([{ click: mid(t) }]);
+  await settle(w);
+  await frames();
+  eq([shown(m), m.open, t.getAttribute('aria-expanded')], [false, false, 'false'], 'a second click on the trigger closes it');
+  await drive([{ click: mid(t) }]);
+  await settle(w);
+  const heard = [];
+  $('copy').addEventListener('click', () => heard.push(shown(m)));
+  await drive([{ click: mid($('copy')) }]);
+  await settle(w);
+  eq([heard, shown(m), document.activeElement.id], [[true], false, 't'], 'an item\'s click is heard while open, then the menu closes and focus is on the trigger');
+  await drive([{ click: mid(t) }]);
+  await settle(w);
+  await drive([{ click: [5, 5] }]);
+  await settle(w);
+  await frames();
+  eq(shown(m), false, 'a press outside closes it');
+});
+
+await test('ui-menu: a submenu by the pointer and by keys: a click on its item opens it, a click on a submenu item closes the whole chain; Right opens it, Left closes it back to its item, Escape too', async () => {
+  const w = await mount(menu());
+  const t = $('t'), m = $('m'), s = $('s');
+  await drive([{ click: mid(t) }]);
+  await settle(w);
+  await drive([{ click: mid($('send')) }]);
+  await settle(w);
+  eq([shown(s), document.activeElement.id, $('send').getAttribute('aria-expanded'), $('send').matches(':state(expanded)')], [true, 'mail', 'true', true], 'a click on the item opens the submenu on its first item');
+  await drive([{ click: mid($('post')) }]);
+  await settle(w);
+  await frames();
+  eq([shown(s), shown(m), document.activeElement.id], [false, false, 't'], 'a click on a submenu item closes both, focus on the trigger');
+  t.focus();
+  await press('ArrowUp');
+  await settle(w);
+  eq(document.activeElement.id, 'send', 'Up opens on the last item');
+  await press('ArrowRight');
+  await settle(w);
+  eq([shown(s), document.activeElement.id], [true, 'mail'], 'Right opens it');
+  await press('ArrowDown');
+  await press('ArrowDown');
+  await settle(w);
+  eq(document.activeElement.id, 'post', 'the submenu\'s own items move: three of them, so a wrong path lands elsewhere');
+  await press('ArrowDown');
+  await settle(w);
+  eq(document.activeElement.id, 'mail', 'and wrap within the submenu, not into the parent');
+  await press('ArrowLeft');
+  await settle(w);
+  eq([shown(s), shown(m), document.activeElement.id], [false, true, 'send'], 'Left closes the submenu only');
+  await press('ArrowRight');
+  await press('Escape');
+  await settle(w);
+  eq([shown(s), shown(m), document.activeElement.id], [false, true, 'send'], 'Escape in the submenu closes it only');
+  await press('Escape');
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [false, 't'], 'Escape again closes the menu, focus on the trigger');
+});
+
+await test('ui-menu: Escape is the menu\'s only as it bubbles: a listener inside that prevents it keeps the menu open', async () => {
+  const w = await mount(menu());
+  const m = $('m');
+  $('copy').addEventListener('keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); });
+  m.open = true;
+  await settle(w);
+  await press('Escape');
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [false, 't'], 'not prevented on the first item: it closes');
+  m.open = true;
+  await settle(w);
+  await press('ArrowDown');
+  await press('Escape');
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [true, 'copy'], 'prevented inside: it stays open');
+});
+
+await test('ui-menu: Tab closes the chain and moves on from the trigger; Shift+Tab goes back from it', async () => {
+  const w = await mount(`<div><span id="before" tabindex="0">Before</span>${menu()}</div>`);
+  const m = $('m'), s = $('s');
+  m.open = true;
+  await settle(w);
+  await press('ArrowUp');
+  await press('ArrowRight');
+  await settle(w);
+  eq(shown(s), true, 'the submenu is open first');
+  await press('Tab');
+  await settle(w);
+  await frames();
+  eq([shown(m), shown(s), document.activeElement.id], [false, false, 'after'], 'Tab: both closed, focus after the trigger');
+  m.open = true;
+  await settle(w);
+  await press('Shift+Tab');
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [false, 'before'], 'Shift+Tab: closed, focus before the trigger');
+});
+
+await test('ui-menu: inside an open modal dialog it opens, Escape closes the menu and the dialog stays open; the next Escape closes the dialog', async () => {
+  const w = await mount(`<div><dialog id="d" class="scope"><ui-button id="t">Edit</ui-button><ui-menu id="m" for="t"><ui-menu-item id="cut">Cut</ui-menu-item><ui-menu-item id="copy">Copy</ui-menu-item><ui-menu-item id="paste">Paste</ui-menu-item></ui-menu></dialog></div>`);
+  const d = $('d'), m = $('m');
+  const done = openDialog(d);
+  await settle(w);
+  $('t').focus();
+  await press('ArrowDown');
+  await settle(w);
+  eq([shown(m), document.activeElement.id, d.matches(':modal')], [true, 'cut', true], 'open on the first item, in the modal dialog');
+  await drive([{ click: mid($('paste')) }]);
+  await settle(w);
+  eq([shown(m), d.open, document.activeElement.id], [false, true, 't'], 'an item is pressable: the menu is not inert');
+  $('t').focus();
+  await press('ArrowDown');
+  await settle(w);
+  await press('Escape');
+  await settle(w);
+  eq([shown(m), d.open, d.matches(':modal'), document.activeElement.id], [false, true, true, 't'], 'Escape: the menu closes, the dialog stays');
+  await press('Escape');
+  await until(() => !d.open, 1000);
+  eq(d.open, false, 'the next Escape closes the dialog');
+  await done;
+});
+
+await test('ui-menu: openAt places it at the point, slid inside the viewport, with no anchor; Escape gives focus back to what had it', async () => {
+  const w = await mount(menu());
+  const m = $('m');
+  $('after').focus();
+  m.openAt(100, 120);
+  await settle(w);
+  await frames();
+  eq([shown(m), m.matches(':state(point)'), Math.round(r(m).left), Math.round(r(m).top), document.activeElement.id], [true, true, 100, 120, 'cut'], 'at the point, on the first item');
+  await press('Escape');
+  await settle(w);
+  eq([shown(m), m.matches(':state(point)'), document.activeElement.id, m.style.getPropertyValue('--popup-x')], [false, false, 'after', ''], 'closed: focus back, the channels gone');
+  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  m.openAt(vw - 2, vh - 2);
+  await settle(w);
+  await frames();
+  near(r(m).right, vw, 'slid in from the right edge');
+  near(r(m).bottom, vh, 'and from the bottom');
+  m.close();
+  await settle(w);
+});
+
+await test('ui-menu: a disabled trigger opens nothing, by click, keys or the property; enabled again it opens', async () => {
+  const w = await mount(`<fieldset id="fs" disabled>${menu()}</fieldset>`);
+  const t = $('t'), m = $('m');
+  t.focus();
+  await press('ArrowDown');
+  await press('Enter');
+  t.click();
+  m.open = true;
+  await settle(w);
+  eq([shown(m), m.open], [false, false], 'disabled: nothing opens');
+  $('fs').disabled = false;
+  await settle(w);
+  t.focus();
+  await press('ArrowDown');
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [true, 'cut'], 'enabled: Down opens it');
+  // A disabled ui-button cannot take focus, so its keys never arrive: aria-disabled="true" on a focusable trigger is the case the keys reach.
+  m.open = false;
+  t.setAttribute('aria-disabled', 'true');
+  t.focus();
+  await press('ArrowDown');
+  await press('ArrowUp');
+  await settle(w);
+  eq([document.activeElement.id, shown(m)], ['t', false], 'aria-disabled="true", focused: Down and Up open nothing');
+});
+
+await test('ui-menu: openAt on an open menu moves it to the new point; open = true after an Up-open starts on the first item again', async () => {
+  const w = await mount(menu());
+  const m = $('m');
+  m.openAt(100, 120);
+  await settle(w);
+  m.openAt(160, 150);
+  await settle(w);
+  await frames();
+  eq([shown(m), m.matches(':state(point)'), Math.round(r(m).left), Math.round(r(m).top)], [true, true, 160, 150], 'at the second point');
+  m.close();
+  await settle(w);
+  $('t').focus();
+  await press('ArrowUp');
+  await settle(w);
+  eq(document.activeElement.id, 'send', 'Up opened it on the last item');
+  m.close();
+  await settle(w);
+  m.open = true;
+  await settle(w);
+  eq(document.activeElement.id, 'cut', 'the property opens it on the first');
+});
+
+await test('ui-menu: a resting mouse takes no focus from the keys; the pointer on a sibling item closes an open submenu alone', async () => {
+  const w = await mount(menu());
+  const m = $('m'), s = $('s');
+  m.open = true;
+  await settle(w);
+  await drive([{ move: mid($('copy')) }]);
+  await settle(w);
+  eq(document.activeElement.id, 'copy', 'a moving mouse focuses');
+  await press('Escape');
+  await settle(w);
+  await press('ArrowDown');
+  await settle(w);
+  await frames();
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [true, 'cut'], 'opened by keys under the resting mouse: still on the first item');
+  await drive([{ click: mid($('send')) }]);
+  await settle(w);
+  eq([shown(s), document.activeElement.id], [true, 'mail'], 'the submenu is open');
+  await drive([{ move: mid($('cut')) }]);
+  await settle(w);
+  await frames();
+  eq([shown(s), shown(m), document.activeElement.id, $('send').getAttribute('aria-expanded')], [false, true, 'cut', 'false'], 'the pointer on a sibling: the submenu closes, the menu stays');
+});
+
+await test('ui-menu: a trigger replaced under the same id is found when for is set again, even to the same id', async () => {
+  const w = await mount(menu());
+  const m = $('m'), old = $('t');
+  const fresh = Object.assign(document.createElement('button'), { id: 't', textContent: 'New' });
+  fresh.style.marginTop = '60px';
+  old.replaceWith(fresh);
+  await settle(w);
+  m.setAttribute('for', 't');
+  await settle(w);
+  fresh.focus();
+  await press('ArrowDown');
+  await settle(w);
+  await frames();
+  eq([shown(m), document.activeElement.id, fresh.getAttribute('aria-expanded'), m.getAttribute('aria-labelledby')], [true, 'cut', 'true', 't'], 'the new trigger opens it');
+  near(r(m).top, r(fresh).bottom + token(w, '--margin'), 'under the new trigger');
+  m.close();
+  await settle(w);
+});
