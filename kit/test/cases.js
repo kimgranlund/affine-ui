@@ -2,6 +2,8 @@
 // Used by docs/loops/token-blocks/paint.mjs, which renders two trees with it and compares them. The module reads nothing from a tree
 // (it imports nothing), so the same file serves both; a page passes in what the tree provides.
 //
+//   FROZEN                               the 18 components built before the conformance gate (kit/manifest.ts, A11y): a list that may only shrink.
+//                                        A component outside it adds each of its `examples` as a case, as a layer item does.
 //   cases(manifest)                      the cases of one component, recipe, block, shell or private component (a recipe passes `root`, its selector, for a tag
 //                                        it lacks; STATES and EXTRA hold ui- components only): its example, each boolean on and each enum value, each crossed
 //                                        with the states that apply to it (STATES below). No cross product of two props. Then its fixed
@@ -14,6 +16,8 @@
 //                                        (custom properties left out), and the same for each ::before and ::after that generates a box.
 //   standIns(manifests)                  extra, beside the three (it scans the extras' markup too): { name: pathData } for every icon name in a manifest example, to hand
 //                                        to the tree's own registerIcons, so glyphs exist with setIconSource(null).
+
+export const FROZEN = ['icon', 'button', 'field', 'field-group', 'input', 'select', 'option', 'number', 'textarea', 'slider', 'checkbox', 'switch', 'radio-group', 'radio', 'stack', 'card', 'join', 'tier'];
 
 const kebab = (n) => n.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
 const attrOf = (p) => (typeof p.attribute === 'string' ? p.attribute : kebab(p.name));
@@ -58,19 +62,21 @@ export function cases(manifest) {
     ...(manifest.props ?? []).filter((p) => p.type === 'boolean' && p.attribute !== false).map((p) => ({ label: attrOf(p), attrs: flag(p) })),
     ...(manifest.props ?? []).filter((p) => p.type === 'enum' && p.attribute !== false).flatMap((p) => (p.values || []).map((v) => ({ label: `${attrOf(p)}=${v}`, attrs: { [attrOf(p)]: v } }))),
   ];
-  const own = (component && STATES[manifest.id]) || [];
+  // A state with a `drive` in the manifest (kit/manifest.ts, State) is driven by it when STATES has no entry for the component.
+  const driven = Object.fromEntries((manifest.states ?? []).filter((s) => s && typeof s === 'object' && s.drive).map((s) => [s.name, s.drive]));
+  const own = (component && STATES[manifest.id]) || Object.keys(driven);
   const out = [];
   for (const v of variants) {
     const disabled = 'disabled' in v.attrs;
     const readonly = 'readonly' in v.attrs;
     const states = component && ALWAYS_IN_A_STATE.has(manifest.id) ? [] : [null];
     for (const s of own) {
-      if (disabled && (manifest.id === 'option' ? s !== 'open' : NEEDS_INTERACTION.has(s))) continue;
+      if (disabled && (manifest.id === 'option' ? s !== 'open' : NEEDS_INTERACTION.has(s) || (driven[s] && 'keys' in driven[s]))) continue;
       if (readonly && s === 'user-invalid') continue; // a read-only control is never invalid
       states.push(s);
     }
     for (const s of states) {
-      const c = { id: manifest.id, tag: manifest.tag ?? root, name: s ? `${v.label} · ${s}` : v.label, attrs: v.attrs, state: s, html: manifest.example, root };
+      const c = { id: manifest.id, tag: manifest.tag ?? root, name: s ? `${v.label} · ${s}` : v.label, attrs: v.attrs, state: s, html: manifest.example, root, ...(s && !(component && STATES[manifest.id]) && driven[s] ? { drive: driven[s] } : {}) };
       if (component && manifest.id === 'option') {
         // The option sits in an opened select. The first option is the chosen one at mount; the root is the second. For `selected` the
         // driver picks the root with the keys, so the claim cannot hold unless it ran.
@@ -82,7 +88,7 @@ export function cases(manifest) {
   }
   for (const e of (component && EXTRA[manifest.id]) || []) out.push({ id: manifest.id, tag: manifest.tag, attrs: {}, state: null, root, ...e });
   // A layer item's other examples are its variants and states: each is a case, driven into `state` (hover, focus-visible) when it names one.
-  if (!component) for (const e of manifest.examples ?? []) out.push({ id: manifest.id, tag: manifest.tag ?? root, attrs: {}, state: e.state ?? null, root, name: `example · ${e.title}${e.state ? ` · ${e.state}` : ''}`, html: e.markup });
+  if (!component || !FROZEN.includes(manifest.id)) for (const e of manifest.examples ?? []) out.push({ id: manifest.id, tag: manifest.tag ?? root, attrs: {}, state: e.state ?? null, root, name: `example · ${e.title}${e.state ? ` · ${e.state}` : ''}`, html: e.markup });
   return out;
 }
 
@@ -154,15 +160,23 @@ const claims = {
   'focus-visible': (root) => { const f = root.ownerDocument.querySelector(':focus-visible'); return !!f && f !== root.ownerDocument.body && !f.hasAttribute('data-paint'); },
 };
 
+/** A manifest's own driver (kit/manifest.ts, State.drive): attributes on the root, or keys after a Tab into the case or a focus on `start`. */
+async function driveState(d, root, host, drive) {
+  if ('attrs' in d) { for (const [a, v] of Object.entries(d.attrs)) root.setAttribute(a, v); return; }
+  if (d.start) host.querySelector(d.start)?.focus(); else await tab(host, drive);
+  await drive(d.keys.map((k) => ({ press: k })));
+}
+
 export async function apply(c, root, { drive, host = root.parentElement }) {
   if (c.state === 'open' && c.id === 'option') root = root.closest('ui-select');
   if (hovered && c.state !== 'hover') { hovered = false; await drive([{ move: [0, 0] }]); }
   if (c.state) {
-    await drivers[c.state]?.(c, root, host, drive);
+    if (c.drive) await driveState(c.drive, root, host, drive);
+    else await drivers[c.state]?.(c, root, host, drive);
     await later(host);
   }
   if (c.state) {
-    if (!claims[c.state]?.(root)) throw new Error(`the ${c.state} driver did not produce the state on ${c.name} (${c.tag})`);
+    if (!(c.drive ? root.matches(`:state(${c.state})`) : claims[c.state]?.(root))) throw new Error(`the ${c.state} driver did not produce the state on ${c.name} (${c.tag})`);
   }
 }
 

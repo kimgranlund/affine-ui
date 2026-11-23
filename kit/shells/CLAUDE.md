@@ -30,4 +30,6 @@ The rules are a block's (`kit/blocks/CLAUDE.md`, Author), with these differences
 5. Test it in `kit/test/shell-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only shell-<id>` runs that file and the props and headless lines of the shell and its private components; `--only pages` adds the demo pages and the jig.
 6. A page that shows it is `demo/<name>.html` with its own module script: `check` loads every `demo/*.html` and fails on an error or a `ui-`, `block-` or `shell-` tag left undefined.
 
-Lengths the shell needs and the tokens do not yet hold (a sidebar width, a breakpoint, a header height) are not picked here: they wait for the user.
+The App Shell's lengths are tokens in `tokens/shell/`. Docking is a clamp on the shell's first column against `--shell-dock-width`, not a media query and not a script: a media query cannot see F or a tier.
+Inside the sidebar, `@container shell-app-sidebar (width < 8em)` tells the rail from the docked width, since 8F lies between the two at every F. Mark a label `data-rail="hide"` to hide it visually in the rail; keep an icon beside it.
+A shell's test pins the shell's width: the stage's width decides docked or rail.

@@ -37,6 +37,8 @@ export default definePrivateComponent({
     "The body's box reaches one --shell-app-sidebar-padding past its content on every side (it bleeds into the sidebar's padding and gap and pads itself by the same), so a control at its edge keeps its whole focus ring inside the scroll box. The content stays one padding from the sidebar's edge and from the next part.",
     "Its width is the shell's first column: set --shell-app-dock-width or --shell-app-rail-width on the shell to change it. It is an inline-size container named shell-app-sidebar.",
     "In the rail (narrower than 8em, which lies between the rail 8F - 42 and the docked 16F + 16 at every F), a descendant marked data-rail=\"hide\" is hidden visually: one pixel, clipped and out of the flow, still in the accessible name. Mark a nav label so, and keep its icon.",
+    "The labels hide below 8em of the sidebar's own font size: a rail set to 8em or wider keeps its labels, and a docked width under 8em hides them.",
+    "The rail does not clip: content not marked data-rail=\"hide\" that is wider than the rail reaches over main.",
     "It is as tall as the shell, so its ground and line run the full height; it is sticky at the top of the shell, so it stays in view as the page scrolls.",
   ],
 });
