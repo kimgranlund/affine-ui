@@ -82,7 +82,7 @@
   table.index[data-grid] > thead > tr > th[data-prose] { min-inline-size: 0; }
   table.index[data-grid] :is(th, td)[data-figure] { white-space: normal; }
   table.index > tbody > tr > td > [data-part="text"] { display: block; max-inline-size: var(--_recipe-index-measure); color: var(--_recipe-index-text-fg); }
-  /* Rule levels: under the head the line colour, between rows the track colour, under the last row none (the next part's rule closes the table). Text roles: a cell's prose is muted, an empty cell (data-empty) and a sheet number (data-sheet) faint. */
+  /* Rule levels: between rows the line colour, under the head the edge colour, under the last row none (the next part's rule closes the table). Text roles: a cell's prose is muted, an empty cell (data-empty) and a sheet number (data-sheet) faint. */
   table.index > tbody:last-of-type > tr:last-child > :is(th, td) { border-bottom-color: transparent; }
   table.index[data-grid] > tbody:last-of-type > tr:last-child > :is(th, td) { background-image: none; }
   table.index > tbody > tr > td:is([data-empty], [data-sheet]) { color: var(--_recipe-index-faint-fg); }
