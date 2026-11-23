@@ -48,10 +48,10 @@ function route(focus = true, first = false) {
 addEventListener('hashchange', () => route(true));
 route(false, true);
 
-// ---- the trigger's panel (site/index.html): theme, text size and zoom, stored; "Show everything" and "Tune" open the dialogs outside the panel ----
+// ---- the trigger's panel (site/index.html): theme and text size, stored; "Show everything" and "Tune" open the dialogs outside the panel ----
 const KEY = 'affine-ui-site';
 const root = document.documentElement;
-/** @returns {{ theme?: string, size?: number, zoom?: number }} */
+/** @returns {{ theme?: string, size?: number }} */
 const stored = () => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 /** @param {object} change */
 const store = (change) => { try { localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...change })); } catch { /* storage refused: the setting lasts for this page */ } };
@@ -71,14 +71,11 @@ const within = (v, lo, hi, by) => { const n = Number(v); return Number.isFinite(
 // The tokens' own root size (tokens/control: 14px), read before any stored size is written: the slider's default and the size that writes no style.
 const BASE = Math.round(parseFloat(getComputedStyle(root).fontSize)) || 14;
 const size = (v) => { if (v === BASE) root.style.removeProperty('font-size'); else root.style.fontSize = `${v}px`; const f = el('size')?.closest('ui-field'); f?.setAttribute('help', `${v}px`); return v; };
-/** @param {number} v */
-const zoom = (v) => { if (v === 100) root.style.removeProperty('--site-zoom'); else root.style.setProperty('--site-zoom', String(v / 100)); const f = el('zoom')?.closest('ui-field'); f?.setAttribute('help', `${v}%`); return v; };
 
 const saved = stored();
-const start = { theme: theme(saved.theme), size: size(within(saved.size, 10, 22, BASE)), zoom: zoom(within(saved.zoom, 50, 200, 100)) };
+const start = { theme: theme(saved.theme), size: size(within(saved.size, 10, 22, BASE)) };
 if (el('theme')) { el('theme').value = start.theme; el('theme').addEventListener('change', () => store({ theme: theme(el('theme').value) })); }
 if (el('size')) { el('size').value = start.size; el('size').addEventListener('input', () => store({ size: size(within(el('size').value, 10, 22, BASE)) })); }
-if (el('zoom')) { el('zoom').value = start.zoom; el('zoom').addEventListener('input', () => store({ zoom: zoom(within(el('zoom').value, 50, 200, 100)) })); }
 
 // "Show everything": the Home index inside a modal dialog, cloned from Home's template on the first open so one source holds the rows.
 const everything = /** @type {HTMLDialogElement | null} */ (el('everything-dialog'));
@@ -95,7 +92,9 @@ el('everything')?.addEventListener('click', () => {
     table?.setAttribute('aria-labelledby', 'site-everything-h');
     everything.insertBefore(index, everything.querySelector('[data-part="actions"]'));
   }
+  // It opens empty, on every row, each time: a query left from the last visit is cleared (a write fires no `input`, so the index is told).
   const search = /** @type {any} */ (index.querySelector('[data-part="search"]'));
+  if (search && search.value) { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); }
   openDialog(everything);
   search?.focus();
 });
@@ -105,7 +104,8 @@ everything?.addEventListener('click', (e) => {
   if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   const hash = /** @type {string} */ (a.getAttribute('href'));
-  everything.addEventListener('close', () => { setTimeout(() => { if (location.hash === hash) route(true); else location.hash = hash; }); }, { once: true });
+  // The page already shown has no hashchange: its h1 is focused here, as after any other pick.
+  everything.addEventListener('close', () => { setTimeout(() => { if (location.hash === hash) /** @type {HTMLElement | null} */ (main.querySelector('h1'))?.focus(); else location.hash = hash; }); }, { once: true });
   everything.close('go');
 });
 
@@ -115,7 +115,7 @@ el('tune')?.addEventListener('click', () => {
   if (!tune) return;
   const frame = /** @type {HTMLIFrameElement | null} */ (tune.querySelector('iframe'));
   if (frame && !frame.srcdoc && frame.dataset.srcdoc) {
-    // Focus inside the frame keeps its keys from the dialog: an Escape the jig leaves alone closes Tune, as it would outside the frame.
+    // Focus inside the frame keeps its keys from the dialog: the jig's menu takes the first Escape and marks it handled (preventDefault), so only an Escape it leaves alone closes Tune, as it would outside the frame.
     frame.addEventListener('load', () => { try { frame.contentWindow?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && tune.open) tune.close(); }); } catch { /* not readable: the Close button remains */ } });
     frame.srcdoc = frame.dataset.srcdoc;
   }

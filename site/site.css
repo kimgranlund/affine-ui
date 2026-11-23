@@ -16,8 +16,8 @@
   main#page h1[tabindex="-1"] { inline-size: fit-content; max-inline-size: 100%; }
   main#page h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
   /* The shell's header is a row that does not wrap, padded one page margin each side (240px of content at 380px and 22px text): its items wrap inside one bar of the site's own. */
-  /* Zoom (the trigger's panel, site.js) scales the specimens only: the sheet, its tables and the row previews keep their size. */
-  main#page .specimens { zoom: var(--site-zoom, 1); }
+  /* The panel's slider is as wide as the panel's content, by the slider's own width property (its 12em default runs past a 380px viewport at 22px text). */
+  block-trigger > [data-part="panel"] ui-slider { --slider-width: 100%; }
   /* The index leaves room beside its rows for a row's preview (9H, kit/recipes/preview, and one --margin to it), so a preview opens beside its row and not over the rows;
      where that room would leave the index narrower than a sidebar and a measure (--shell-sidebar-width, the Name column's least width, and --shell-measure for the rest: the table's least width is 43F to 52F at 10 to 22px text, under 60F + 16),
      the index takes the whole width and a preview folds. The second term is the switch: huge below the threshold, negative above it. */
@@ -26,7 +26,7 @@
   }
   /* "Tune": the jig fills the dialog, which the dialog recipe keeps one inset from each edge of the viewport. */
   dialog.site-tune[open] { inline-size: 100%; block-size: 100%; }
-  dialog.site-tune > iframe { flex: 1 1 auto; inline-size: 100%; min-block-size: 0; border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); }
+  dialog.site-tune > iframe { flex: 1 1 auto; box-sizing: border-box; inline-size: 100%; min-block-size: 0; border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); }
   /* "Show everything": the index is as wide as the dialog lets it be; a wide table scrolls inside the index recipe's own box. */
   dialog.site-everything[open] { inline-size: 100%; }
   /* It scrolls inside itself; its padding, given back by the margin, keeps the focus ring of the search and the rows inside the scroll box, which would cut it. */
