@@ -30,8 +30,9 @@ export default defineRecipe({
   example: "<div class=\"preview\"><p>A live specimen of the row, and a line about it.</p></div>",
   notes: [
     "No shadow, no elevation: the 1px edge line, the gap and the bench ground separate it from the page under it.",
-    "As a popover it must be popover=\"manual\" and anchored by anchorPopup (kit/core/popup.js); block-index does both. It is placed by CSS only: position-area right span-bottom, then @position-try --recipe-preview-below (bottom span-right, the gap above) and --recipe-preview-above (top span-right, the gap below). Where none fits, the engines slide it back into the viewport over its anchor. Not flip-start, which swaps width and height as well as the margins.",
-    "It covers the rows below it rather than pushing them down: it is in the top layer.",
+    "As a popover it must be popover=\"manual\" and anchored by anchorPopup (kit/core/popup.js); block-index does both. It is placed by CSS only: position-area right span-bottom; then four @position-try fallbacks: under the anchor (bottom span-right, the gap above), above it (top span-right, the gap below), each at most as wide as the room from the anchor's start edge to the viewport's end; then the same two at most as tall as the room, scrolling inside. So it never covers its anchor while the viewport has room above or below it for its border and padding. Not flip-start, which swaps width and height as well as the margins.",
+
+    "Folded, it covers the rows below or above its anchor rather than pushing them: it is in the top layer.",
     "Without a popover attribute it is an ordinary block, nine controls wide, drawn in flow one gap under what precedes it.",
   ],
 });
