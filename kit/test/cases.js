@@ -80,6 +80,8 @@ export function cases(manifest) {
     }
   }
   for (const e of (component && EXTRA[manifest.id]) || []) out.push({ id: manifest.id, tag: manifest.tag, attrs: {}, state: null, root, ...e });
+  // A layer item's other examples are its variants and states: each is a case, driven into `state` (hover, focus-visible) when it names one.
+  if (!component) for (const e of manifest.examples ?? []) out.push({ id: manifest.id, tag: manifest.tag ?? root, attrs: {}, state: e.state ?? null, root, name: `example · ${e.title}${e.state ? ` · ${e.state}` : ''}`, html: e.markup });
   return out;
 }
 
@@ -97,6 +99,12 @@ async function tab(host, drive) {
   before.focus();
   await drive([{ press: 'Tab' }]);
   await later(host);
+  // WebKit's Tab passes over a link (macOS: links take Option+Tab), so a host whose first stop is a link is still unfocused: go again with the modifier.
+  if (!host.contains(host.ownerDocument.activeElement)) {
+    before.focus();
+    await drive([{ press: 'Alt+Tab' }]);
+    await later(host);
+  }
 }
 
 /** The root in a form that has run a failed submit, `invalid` cancelled (the suite's way: no bubble, no focus move). */
@@ -113,7 +121,16 @@ async function failSubmit(host, root, clear) {
   await later(host);
 }
 
+let hovered = false; // the pointer rests where a hover case left it: the next case moves it away first
 const drivers = {
+  // The pointer over the first link or button that can be pressed, or over the root.
+  hover: async (c, root, host, drive) => {
+    const t = host.querySelector('a[href]:not([aria-disabled="true"]):not([aria-current]), button:not([disabled])') ?? root;
+    t.scrollIntoView({ block: 'center' });
+    const r = t.getBoundingClientRect();
+    hovered = true;
+    await drive([{ move: [r.x + r.width / 2, r.y + r.height / 2] }]);
+  },
   pressed: async (c, root) => { root.setAttribute('aria-pressed', 'true'); },
   'user-invalid': (c, root, host) => failSubmit(host, root, true),
   invalid: (c, root, host) => failSubmit(host, root, false),
@@ -126,6 +143,7 @@ const drivers = {
 
 /** What each state says about itself. Independent of the drivers: a driver that does nothing fails here. */
 const claims = {
+  hover: (root) => root.matches(':hover') || !!root.querySelector(':hover'),
   pressed: (root) => root.matches('[aria-pressed="true"]'),
   'user-invalid': (root) => root.matches(':state(user-invalid)'),
   invalid: (root) => root.matches(':state(invalid)'),
@@ -137,6 +155,7 @@ const claims = {
 
 export async function apply(c, root, { drive, host = root.parentElement }) {
   if (c.state === 'open' && c.id === 'option') root = root.closest('ui-select');
+  if (hovered && c.state !== 'hover') { hovered = false; await drive([{ move: [0, 0] }]); }
   if (c.state) {
     await drivers[c.state]?.(c, root, host, drive);
     await later(host);

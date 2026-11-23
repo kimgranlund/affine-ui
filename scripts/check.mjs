@@ -2407,7 +2407,7 @@ if (!process.argv.includes('--static')) {
       for (const item of reachItems) {
         const c = item.x.m;
         const block = ((await read(item.own).catch(() => '')) ?? '').includes('/* tokens */');
-        const tagsIn = [...new Set([...(item.x.tag ? [item.x.tag] : []), ...[...(c.example ?? '').matchAll(/<((?:ui|block|shell)-[a-z-]+)/g)].map((m) => m[1])])].filter((t) => defineOf[t]);
+        const tagsIn = [...new Set([...(item.x.tag ? [item.x.tag] : []), ...[...[c.example ?? '', ...(c.examples ?? []).map((e) => e.markup)].join(' ').matchAll(/<((?:ui|block|shell)-[a-z-]+)/g)].map((m) => m[1])])].filter((t) => defineOf[t]);
         let res;
         const end = await bounded((async () => {
           res = await rp.evaluate(async (c) => {
@@ -2469,7 +2469,7 @@ if (!process.argv.includes('--static')) {
               }
             }
             return out;
-          }, { id: c.id, tag: item.tag, root: item.root, props: c.props ?? [], example: c.example, css: item.css, defines: tagsIn.filter((t) => item.x.layer !== 'components' || t !== item.x.tag).map((t) => defineOf[t]), names: c.properties.map((p) => ({ name: p.name, value: sentinel(p.name) })) }).catch((e) => ({ error: first(e) }));
+          }, { id: c.id, tag: item.tag, root: item.root, props: c.props ?? [], example: c.example, examples: item.x.layer === 'components' ? [] : (c.examples ?? []), css: item.css, defines: tagsIn.filter((t) => item.x.layer !== 'components' || t !== item.x.tag).map((t) => defineOf[t]), names: c.properties.map((p) => ({ name: p.name, value: sentinel(p.name) })) }).catch((e) => ({ error: first(e) }));
         })(), REACH_BOUND_MS);
         if (end === TIMED_OUT || end?.error) {
           abandoned = true;

@@ -34,6 +34,10 @@ export default defineRecipe({
   ],
   a11y: { role: null, name: "Its text. A status carried by colour alone needs the word in the text.", keys: [] },
   example: "<span class=\"badge\" data-tone=\"accent\">New</span>",
+  examples: [
+    { title: "Neutral", markup: "<span class=\"badge\">Draft</span>" },
+    { title: "Bad", markup: "<span class=\"badge\" data-tone=\"bad\">Failed</span>" },
+  ],
   notes: [
     "A tag, a status and a count are all this recipe: write the word or the number.",
     "The fallbacks are over 14, the badge's own font size at 16px, as ui-input's kbd.",
