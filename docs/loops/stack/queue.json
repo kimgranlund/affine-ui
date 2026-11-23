@@ -1,6 +1,6 @@
 {
   "next": 12,
-  "green": 0,
+  "green": 1,
   "layers": [
     {
       "id": "L-001",
@@ -25,7 +25,8 @@
       ],
       "finished": "2026-11-23T18:20:47Z",
       "checked": "static",
-      "commit": "1859171"
+      "commit": "1859171",
+      "green": "green-1"
     },
     {
       "id": "L-002",
@@ -49,7 +50,8 @@
       ],
       "finished": "2026-11-23T19:04:33Z",
       "checked": "static",
-      "commit": "9140013"
+      "commit": "9140013",
+      "green": "green-1"
     },
     {
       "id": "L-003",
@@ -74,7 +76,8 @@
       ],
       "finished": "2026-11-23T19:21:54Z",
       "checked": "static",
-      "commit": "1467b3f"
+      "commit": "1467b3f",
+      "green": "green-1"
     },
     {
       "id": "L-004",
@@ -150,7 +153,8 @@
       ],
       "finished": "2026-11-23T19:27:10Z",
       "checked": "static, recipe-index,site",
-      "commit": "0ebb81a"
+      "commit": "0ebb81a",
+      "green": "green-1"
     },
     {
       "id": "L-008",
@@ -206,7 +210,8 @@
       ],
       "finished": "2026-11-23T20:00:42Z",
       "checked": "static",
-      "commit": "3de9891"
+      "commit": "3de9891",
+      "green": "green-1"
     },
     {
       "id": "L-011",
