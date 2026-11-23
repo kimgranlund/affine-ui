@@ -22,4 +22,10 @@ export default defineTokens({
     "Every shell length is a line in F with whole coefficients, so it is whole at every whole F",
     "The dock width is the sidebar, the measure and two page margins; it has no constants of its own",
   ],
+  system: "geometry",
+  layers: [
+    { id: "primitive", name: "Constants", what: "The sidebar slope and offset and the measure factor: inputs.", setBy: ["kit"], readBy: ["tokens"] },
+    { id: "semantic", name: "Derived lengths", what: "The App Shell's lengths, each a line in F (D33).", setBy: ["nobody"], readBy: ["components", "pages"] },
+    { id: "implementation", name: "Component properties", what: "A component's own properties (D25), whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
+  ],
 });

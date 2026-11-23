@@ -30,4 +30,15 @@ export default defineTokens({
     "Every level grows 1, 2 or 4px per px of text",
     "No gutter exceeds the padding of the surface it sits in",
   ],
+  system: "geometry",
+  layers: [
+    { id: "primitive", name: "Constants", what: "The factor of each container level: inputs.", setBy: ["kit"], readBy: ["tokens"] },
+    { id: "semantic", name: "Derived lengths", what: "The padding and gaps of field, group, surface, dialog, region and page, scaled by the tier where it applies.", setBy: ["nobody"], readBy: ["components", "pages"] },
+    { id: "implementation", name: "Component properties", what: "A component's own properties (D25), whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
+  ],
+  guidance: [
+    { tokens: ["--page-margin"], layer: "semantic", kind: "length", scales: "F",
+      what: "The margin of a content area and the gap between surfaces in it: tier × H.",
+      use: "Around a page's content and between its sections; it grows with the tier. The popups (popover, menu, tooltip, hover card) read it too." },
+  ],
 });
