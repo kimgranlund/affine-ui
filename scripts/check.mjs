@@ -15,6 +15,7 @@ import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart } from './lib.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
+import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
 
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, recipe-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -92,7 +93,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   }
   if (colorGroup.constants.some((c) => c.name === '--font-mono')) declared.push('tokens/color/color.manifest.ts');
   const reads = [];
-  for (const dir of ['tokens', 'kit/components', 'demo', 'jig']) {
+  for (const dir of ['tokens', 'kit/components', 'demo', 'jig', 'site']) {
     for (const f of await readdir(at(dir), { recursive: true })) {
       if (/(^|\/)(dist|node_modules)\//.test(f) || !/\.(css|html|js)$/.test(f) || `${dir}/${f}` === 'tokens/fonts.css') continue;
       if (/var\(\s*--font-display/.test(await read(dir, f))) reads.push(`${dir}/${f}`);
@@ -538,7 +539,7 @@ async function layerLines(fs, data) {
     const problems = [];
     const pageFiles = [];
     const walk = async (dir) => { for (const f of await fs.files(dir)) if (/\.(html|m?js)$/.test(f)) pageFiles.push(`${dir}/${f}`); for (const d of await fs.dirs(dir)) if (d !== 'dist' && d !== 'node_modules') await walk(`${dir}/${d}`); };
-    for (const dir of ['demo', 'jig', 'kit/test']) await walk(dir);
+    for (const dir of ['demo', 'jig', 'kit/test', 'site']) await walk(dir);
     const privateAt = (p) => /^kit\/(blocks|shells)\/[^/]+\/components\//.test(p ?? '');
     for (const f of pageFiles) {
       const text = (await fs.read(f)) ?? '';
@@ -793,7 +794,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
     return out;
   };
   const files = [];
-  for (const dir of ['kit', 'demo', 'jig', 'scripts', 'tokens']) files.push(...await walk(dir));
+  for (const dir of ['kit', 'demo', 'jig', 'scripts', 'tokens', 'site']) files.push(...await walk(dir));
   const barrel = (spec) => /(^|\/)index\.[cm]?js$/.test(spec) || /(^|\/)(core|components)\/?$/.test(spec);
   const problems = files.filter((f) => f.startsWith('kit/') && barrel(f)).map((f) => `${f} exists`);
   for (const f of files.filter((f) => /\.(m?js|html)$/.test(f))) {
@@ -808,7 +809,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
   // Layers, lowest first. Found by esbuild (it parses, so a comment or a string is no import); a plugin records every specifier and resolves it here: ./ and ../, /kit/..., and a bare package name through `exports`.
   // Every repo-local target has a rank or is listed. Pages (demo, jig, kit/test) rank above shells. A listed file belongs to no layer and ranks below all: it may import only listed files.
   const listed = ['kit/manifest.ts'];
-  const rank = (f) => listed.includes(f) ? -1 : f.startsWith('tokens/') ? 0 : f.startsWith('kit/core/') ? 1 : f.startsWith('kit/components/') ? 2 : /^kit\/(recipes|blocks)\//.test(f) ? 3 : f.startsWith('kit/shells/') ? 4 : /^(demo|jig|kit\/test)\//.test(f) ? 5 : null; // null: in no layer
+  const rank = (f) => listed.includes(f) ? -1 : f.startsWith('tokens/') ? 0 : f.startsWith('kit/core/') ? 1 : f.startsWith('kit/components/') ? 2 : /^kit\/(recipes|blocks)\//.test(f) ? 3 : f.startsWith('kit/shells/') ? 4 : /^(demo|jig|kit\/test|site)\//.test(f) ? 5 : null; // null: in no layer
   const walk = async (dir) => {
     const out = [];
     let entries = [];
@@ -1727,6 +1728,10 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
 }
 
 // ---- agents: the three roles and the loop that runs them point at things that exist ----
+// site: site/dist/site.html is current, every registry entry has a page, its tables equal the manifests, its specimens validate (scripts/site-check.mjs)
+section('site');
+await siteStatic({ check });
+
 section('agents');
 {
   const exists = (path) => readFile(at(path)).then(() => true, () => readdir(at(path)).then(() => true, () => false));
@@ -1975,8 +1980,8 @@ let only = null, onlyFiles = [];
 if (partial) {
   const files = (await readdir(at('kit/test'))).filter((f) => f.endsWith('.test.js')).map((f) => f.slice(0, -'.test.js'.length));
   const keys = [...elementsFrom(layerData).filter((e) => e.layer !== 'components').map((e) => e.key), ...recipeItemsFrom(layerData.recipes).map((r) => r.key)];
-  const unknown = onlyArg.filter((n) => !files.includes(n) && !list.some((c) => c.id === n) && !keys.includes(n) && n !== 'pages');
-  if (!onlyArg.length || unknown.length) { console.log(`--only ${onlyArg.join(',')}: ${onlyArg.length ? `unknown ${unknown.join(', ')}` : 'names nothing'}. A name is a component id (kit/components/registry.ts), a block's, shell's or private component's tag, recipe-<id>, a file kit/test/<name>.test.js, or pages (the demo and the jig).`); process.exit(2); }
+  const unknown = onlyArg.filter((n) => !files.includes(n) && !list.some((c) => c.id === n) && !keys.includes(n) && n !== 'pages' && n !== 'site');
+  if (!onlyArg.length || unknown.length) { console.log(`--only ${onlyArg.join(',')}: ${onlyArg.length ? `unknown ${unknown.join(', ')}` : 'names nothing'}. A name is a component id (kit/components/registry.ts), a block's, shell's or private component's tag, recipe-<id>, a file kit/test/<name>.test.js, pages (the demo and the jig), or site.`); process.exit(2); }
   only = new Set(onlyArg);
   onlyFiles = onlyArg.filter((n) => files.includes(n));
 }
@@ -2711,6 +2716,13 @@ if (!process.argv.includes('--static')) {
       console.log(`time  ${name}: the conformance lines ran ${items.reduce((n, m) => n + m.a11y.keymap.length, 0)} rows of ${items.length} components in ${((Date.now() - confStart) / 1000).toFixed(1)}s`);
       if (ccdp) await ccdp.detach();
       await cp.close();
+    }
+    // site: every page of site/dist/site.html and the heavy fixture (scripts/site-check.mjs), bounded on its own
+    if (!abandoned && (!partial || only.has('site'))) {
+      const SITE_BOUND_MS = 120000;
+      const siteEnd = await bounded(siteBrowser({ context, base, name, check }), SITE_BOUND_MS);
+      if (siteEnd?.error) { abandoned = true; report(false, `${name}: the site failed: ${first(siteEnd.error)}`, `a call on /site/dist/site.html or the heavy fixture threw (scripts/site-check.mjs). The ${name} browser was closed and the other engines ran.`); }
+      else if (siteEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the site timed out after ${SITE_BOUND_MS / 1000}s`, `/site/dist/site.html or the heavy fixture did not finish in ${SITE_BOUND_MS / 1000}s: a page hangs, or a settled never resolves. Open the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
     }
     await closeBrowser(browser);
   }
