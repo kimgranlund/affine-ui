@@ -81,3 +81,25 @@ await test('ui-menu-item: Space on a checkbox item and on a radio item, each wit
   await settle(w);
   eq([m.open, document.activeElement.id], [false, 't'], 'Enter on a checkable item closes the menu');
 });
+
+await test('ui-menu-item: a held Space on a checkbox item checks it once; the repeats change nothing', async () => {
+  const w = await mount(view());
+  const heard = [];
+  w.addEventListener('change', (e) => heard.push(e.target.id));
+  $('m').open = true;
+  await settle(w);
+  await press('ArrowDown');
+  await settle(w);
+  await drive([{ keydown: 'Space' }, { keydown: 'Space' }, { keydown: 'Space' }, { keyup: 'Space' }]);
+  await settle(w);
+  eq([$('grid').checked, heard, $('m').open], [true, ['grid'], true], 'one change for the press, none for the repeats');
+});
+
+await test('ui-menu-item: a radio item draws its dot in CSS, half the glyph, only while checked', async () => {
+  const w = await mount(view());
+  $('m').open = true;
+  await settle(w);
+  const dot = (id) => getComputedStyle(part($(id), 'mark'), '::before');
+  near(parseFloat(dot('md').width), token(w, '--icon-md') / 2, 'the dot is half the md glyph');
+  eq([dot('md').visibility, dot('s').visibility, getComputedStyle(part($('md'), 'mark').querySelector('svg')).display], ['visible', 'hidden', 'none'], 'shown on the checked radio item, not on the others; no svg');
+});
