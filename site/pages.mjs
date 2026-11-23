@@ -40,8 +40,14 @@ export const COLUMNS = {
 };
 /** The columns printed as figures: `th[data-figure]` and `td[data-figure]`, which the index recipe end-aligns, sets mono and never wraps. */
 export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'] };
-/** The whole grid columns each column takes, of the ten of a sheet's body, the same on every sheet for the same role: the name two, a type, a default and a role one each, and the note the rest. A table whose column is empty on every row does not draw it, and the note takes what it had. */
-export const SPANS = { settings: [2, 1, 1, 1, 5], parts: [2, 1, 1, 1, 1, 4], events: [2, 8], states: [2, 4, 4], a11y: [4, 6], keys: [3, 7], properties: [3, 3, 4], rules: [2, 8], exports: [2, 4, 4], regions: [2, 1, 7], uses: [5, 5], constants: [3, 2, 5], derived: [2, 2, 1, 1, 1, 3], index: [1, 3, 5, 1], 'index-lite': [1, 3, 6], stories: [1, 3, 6], news: [1, 9], readout: [4, 4, 2], layers: [2, 6, 2] };
+/** The whole grid columns each column takes, in both layouts of a sheet's body, the same on every sheet for the same role (twin: SPAN_TWIN in scripts/site-check.mjs). Beside a label the body is ten columns (`beside`: the name two, a type, a default and a role one each, the note the rest); folded under it the body is all twelve (`folded`: no column under two, so a word of seven mono characters fits the narrowest grid, `--recipe-index-min-width`, at any text size). A table whose column is empty on every row does not draw it, and the last column takes what it had, in both sets. */
+export const SPANS = {
+  settings: { beside: [2, 1, 1, 1, 5], folded: [3, 2, 2, 2, 3] }, parts: { beside: [2, 1, 1, 1, 1, 4], folded: [2, 2, 2, 2, 2, 2] }, events: { beside: [2, 8], folded: [3, 9] }, states: { beside: [2, 4, 4], folded: [3, 4, 5] },
+  a11y: { beside: [4, 6], folded: [4, 8] }, keys: { beside: [3, 7], folded: [4, 8] }, properties: { beside: [3, 3, 4], folded: [4, 3, 5] }, rules: { beside: [2, 8], folded: [2, 10] }, exports: { beside: [2, 4, 4], folded: [3, 4, 5] },
+  regions: { beside: [2, 1, 7], folded: [3, 2, 7] }, uses: { beside: [5, 5], folded: [6, 6] }, constants: { beside: [3, 2, 5], folded: [4, 2, 6] }, derived: { beside: [2, 2, 1, 1, 1, 3], folded: [2, 2, 2, 2, 2, 2] },
+  index: { beside: [1, 3, 5, 1], folded: [2, 3, 5, 2] }, 'index-lite': { beside: [1, 3, 6], folded: [2, 3, 7] }, stories: { beside: [1, 3, 6], folded: [2, 3, 7] }, news: { beside: [1, 9], folded: [2, 10] },
+  readout: { beside: [4, 4, 2], folded: [4, 4, 4] }, layers: { beside: [2, 6, 2], folded: [2, 8, 2] },
+};
 /** The tables that drop a column no row fills. */
 export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'keys', 'constants'];
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
@@ -109,12 +115,12 @@ export const figure = (v) => (Number.isFinite(v) ? String(Number(v.toFixed(4))) 
 
 /** A table as data: its columns with their spans, in the order of COLUMNS; a column that is empty on every row of a table in DROPS is left out and its span goes to the last column that is left. An empty cell is an en dash. */
 export function table(id, rows) {
-  let cols = COLUMNS[id].map((name, i) => ({ name, span: SPANS[id][i], i }));
+  let cols = COLUMNS[id].map((name, i) => ({ name, span: SPANS[id].beside[i], folded: SPANS[id].folded[i], i }));
   if (DROPS.includes(id) && rows.length) {
     const empty = cols.filter((c) => rows.every((r) => r[c.i] === ''));
-    if (empty.length < cols.length) for (const e of empty) { cols = cols.filter((c) => c !== e); cols[cols.length - 1].span += e.span; }
+    if (empty.length < cols.length) for (const e of empty) { cols = cols.filter((c) => c !== e); cols[cols.length - 1].span += e.span; cols[cols.length - 1].folded += e.folded; }
   }
-  return { id, columns: cols.map((c) => c.name), spans: cols.map((c) => c.span), rows: rows.map((r) => cols.map((c) => (r[c.i] === '' ? '–' : r[c.i]))) };
+  return { id, columns: cols.map((c) => c.name), spans: cols.map((c) => c.span), folded: cols.map((c) => c.folded), rows: rows.map((r) => cols.map((c) => (r[c.i] === '' ? '–' : r[c.i]))) };
 }
 
 export function tables(kind, x, { manifest, values } = {}) {
@@ -147,7 +153,7 @@ function tableHtml(tb, label, cells, { part: isPart = false, groups = null } = {
   const figs = FIGURES[tb.id] ?? [];
   const mono = MONO[tb.id] ?? [];
   const texts = TEXT[tb.id] ?? [];
-  const head = tb.columns.map((c, j) => `<th scope="col" data-span="${tb.spans[j]}"${figs.includes(c) ? ' data-figure' : ''}${(PROSE[tb.id] ?? []).includes(c) ? ' data-prose' : ''}>${esc(c)}</th>`).join('');
+  const head = tb.columns.map((c, j) => `<th scope="col" data-span="${tb.spans[j]}" data-span-folded="${tb.folded[j]}"${figs.includes(c) ? ' data-figure' : ''}${(PROSE[tb.id] ?? []).includes(c) ? ' data-prose' : ''}>${esc(c)}</th>`).join('');
   const detail = (i, v) => { const d = tb.details?.[i]; return d ? `<td><span data-part="text">${rich(v.slice(0, v.length - d.length - 1))}</span> <code data-part="detail">${esc(d)}</code></td>` : null; };
   const rowsHtml = tb.rows.map((r, i) => `<tr>${r.map((v, j) => (cells?.[i]?.[j] ?? (tb.id === 'events' && j === 1 ? detail(i, v) : null) ?? (mono.includes(tb.columns[j]) ? codeCell(v, figs.includes(tb.columns[j]), tb.columns[j] === 'Sheet') : cell(v, figs.includes(tb.columns[j]), texts.includes(tb.columns[j]))))).join('')}</tr>`);
   // A grouped table: a tbody per group, a heading row (th[scope=rowgroup]) first in each; block-index reads it (kit/blocks/index).

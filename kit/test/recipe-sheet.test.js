@@ -2,10 +2,10 @@
 import { stage, eq, test, mount } from './harness.js';
 import { settled } from '../core/signals.js';
 
-await new Promise((resolve, reject) => {
-  const own = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../recipes/sheet/sheet.css', import.meta.url).href });
+for (const file of ['index/index.css', 'specimens/specimens.css', 'sheet/sheet.css']) await new Promise((resolve, reject) => {
+  const own = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`../recipes/${file}`, import.meta.url).href });
   own.addEventListener('load', resolve, { once: true });
-  own.addEventListener('error', () => reject(new Error('sheet.css did not load')), { once: true });
+  own.addEventListener('error', () => reject(new Error(`${file} did not load`)), { once: true });
   document.head.append(own);
 });
 
@@ -69,9 +69,31 @@ for (const f of [10, 14, 22]) {
     near(cbox('b1').width, box('p1').width - 2 * token($('w'), '--grid-inset'), 'a folded body fits the part, less its inset at each side');
     await widthTo(f, 2 * T);
     eq(state().beside, true, 'beside again wider than the fold');
-    let queries = 0;
-    for (const sh of document.styleSheets) if (sh.href?.includes('recipes/sheet/sheet.css')) for (const r of sh.cssRules) { queries += /@media|@container/.test(r.cssText) ? 1 : 0; for (const c of r.cssRules ?? []) queries += /@media|@container/.test(c.cssText) ? 1 : 0; }
-    eq(queries, 0, 'no media or container query in the sheet');
+    let media = 0, containers = 0;
+    const walk = (rules) => { for (const r of rules) { media += r.constructor.name === 'CSSMediaRule' ? 1 : 0; containers += r.constructor.name === 'CSSContainerRule' ? 1 : 0; if (r.cssRules) walk(r.cssRules); } };
+    for (const sh of document.styleSheets) if (sh.href?.includes('recipes/sheet/sheet.css')) walk(sh.cssRules);
+    eq([media, containers], [0, 1], 'no media query in the sheet, and one container query on the part (the table headings and the specimens fold with the label)');
+  });
+
+  await test(`recipe sheet at ${f}px: a table's headings and a row of specimens change set at the label's fold: ten columns beside, twelve folded`, async () => {
+    const T = 72 * f;
+    const table = '<table class="index" data-grid id="t"><thead><tr><th data-span="3" data-span-folded="4" id="ta">A</th><th data-span="7" data-span-folded="8" id="tb">B</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr></tbody></table>';
+    const figs = '<div class="specimens" id="sp">' + [1, 2, 3, 4, 5, 6].map((i) => `<figure data-part="specimen" id="f${i}"><figcaption>${i}</figcaption><div>x</div></figure>`).join('') + '</div>';
+    const at = async (px) => { await mount(markup(f, `${px}px`).replace('<p id="pr">One.</p>', table + figs)); const W = box('s').width, c = W / 12, inset = token($('w'), '--grid-inset'); return { W, c, inset, a: box('ta').width, b: box('tb').width, t: box('t'), fig: [1, 2, 3, 4, 5, 6].map((i) => box(`f${i}`).width), sp: box('sp') }; };
+    for (const [px, label] of [[T, 'at the fold'], [T + 40 * f, 'wider'], [2 * T, 'twice it']]) {
+      const r = await at(px);
+      near(r.t.width, 10 * r.c, `${label}: the table is the body's ten columns`);
+      near(r.a, 3 * r.c, `${label}: the first heading is three columns`); near(r.b, 7 * r.c, `${label}: the second is seven`);
+      near(r.fig[0], 3 * r.c, `${label}: a figure is three columns`); near(r.fig[2], 4 * r.c, `${label}: the third of a row is four`);
+    }
+    for (const [px, label] of [[T - 1, 'one pixel under it'], [T / 1.2, 'at five sixths']]) {
+      const r = await at(px);
+      near(r.t.width, 12 * r.c, `${label}: the table is all twelve columns`);
+      near(r.a, 4 * r.c, `${label}: the first heading is its folded four`); near(r.b, 8 * r.c, `${label}: the second its folded eight`);
+      for (const i of [0, 1, 2]) near(r.fig[i], 4 * r.c, `${label}: figure ${i + 1} is four columns of twelve`);
+    }
+    const narrow = await at(f * 24); // four columns are 8F: under a figure's least width, so each figure is a whole line
+    near(narrow.fig[0], narrow.sp.width, 'under a figure\'s least width at four columns a figure is the whole line');
   });
 
   await test(`recipe sheet at ${f}px: one --border rule between neighbouring parts and none above the first`, async () => {

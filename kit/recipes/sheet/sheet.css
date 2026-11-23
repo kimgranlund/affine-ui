@@ -25,13 +25,14 @@
     --_recipe-sheet-label-fg: var(--recipe-sheet-label-fg, var(--color-quiet, gray));
     --_recipe-sheet-kicker-fg: var(--recipe-sheet-kicker-fg, var(--color-quiet, gray));
     --_recipe-sheet-count-fg: var(--recipe-sheet-count-fg, var(--color-faint, darkgray));
+    --_recipe-sheet-list-gap: var(--recipe-sheet-list-gap, var(--row-gap, 1em));
   }
   article.sheet { box-sizing: border-box; display: block; min-width: 0; }
   /* A full rule is the top border's room with the line drawn in it by a pseudo-element, from one inset in at the sheet's first column line to one inset short of its last column's end: it is flush with the text, not with the columns' outer edges. */
   article.sheet > * + * { position: relative; border-top: var(--_recipe-sheet-rule-width) solid transparent; }
   article.sheet > * + *::before { content: ""; position: absolute; top: calc(-1 * var(--_recipe-sheet-rule-width)); left: var(--_recipe-sheet-inset); right: var(--_recipe-sheet-inset); border-top: var(--_recipe-sheet-rule-width) solid var(--_recipe-sheet-rule-color); pointer-events: none; }
   article.sheet > [data-part="head"] + [data-part="part"]::before { border-top-color: var(--_recipe-sheet-head-rule-color); }
-  article.sheet > :is([data-part="head"], [data-part="part"]) { box-sizing: border-box; padding-block: var(--_recipe-sheet-part-padding); min-width: 0; }
+  article.sheet > :is([data-part="head"], [data-part="part"]) { box-sizing: border-box; padding-block: var(--_recipe-sheet-part-padding); min-width: 0; container: sheet-part / inline-size; }
   article.sheet > [data-part="head"]:not(:has(> [data-part="label"])) { padding-inline: var(--_recipe-sheet-inset); }
   article.sheet > :is([data-part="part"], [data-part="head"]:has(> [data-part="label"])) { display: flex; flex-wrap: wrap; column-gap: 0; row-gap: var(--_recipe-sheet-part-padding); align-items: flex-start; }
   article.sheet > [data-part="head"] [data-part="summary"] { color: var(--_recipe-sheet-summary-fg); }
@@ -50,8 +51,27 @@
   /* Prose keeps to a measure inside the ten columns; a table is as wide as its content and no wider than the body (its columns wrap inside it). */
   article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(p, ul, ol) { max-inline-size: var(--_recipe-sheet-measure); }
   article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > table:not([data-grid]) { inline-size: max-content; max-inline-size: 100%; }
-  /* A table on the grid and a row of specimens span the body's ten columns, box to box: the inset the body gives is taken back, and their cells and figures pad themselves by it. */
-  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(table[data-grid], div.specimens), article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > section.story > :is(table[data-grid], div.specimens) { margin-inline: calc(-1 * var(--_recipe-sheet-inset)); }
-  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > table[data-grid], article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > section.story > table[data-grid] { inline-size: calc(100% + 2 * var(--_recipe-sheet-inset)); }
+  /* A list in a body sits on the body's first column like any block: no indent, no marker (the browser's hang the text a marker's width in), one row gap between items. */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(ul, ol) { display: grid; row-gap: var(--_recipe-sheet-list-gap); margin-block: 0; padding-inline: 0; list-style: none; }
+  /* A table on the grid and a row of specimens span the body's whole columns, box to box: the inset the body gives is taken back, and their cells and figures pad themselves by it. The index block holds its table in a column of its own: the same. */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(table[data-grid], div.specimens), article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > block-index > table[data-grid], article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > section.story > div.specimens { margin-inline: calc(-1 * var(--_recipe-sheet-inset)); }
+  /* In a story, a grid, a table with a percentage width and a negative margin is a width too wide in Firefox (the grid area plus the margins): shift it by its own offset instead. */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > section.story > table[data-grid] { position: relative; inset-inline-start: calc(-1 * var(--_recipe-sheet-inset)); }
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > table[data-grid], article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > block-index > table[data-grid], article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > section.story > table[data-grid] { inline-size: calc(100% + 2 * var(--_recipe-sheet-inset)); }
+  /* Folded, the body is all twelve columns, not ten: a table's headings take their data-span-folded of twelve (a column is a twelfth of the table, which is the sheet's width until the table is at its least width and scrolls in the body), and a row of specimens changes its own set (specimens.css, in the same query: four columns each, or one figure a row when four columns are narrower than a figure's least width). The part is the container, so this is the same switch as the label's: the part's width under 72 text sizes (12 for the label's least width, over its 2 of 12 columns), where em is the part's own text size. */
+  @container sheet-part (width < 72em) {
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="1"] { inline-size: calc(1 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="2"] { inline-size: calc(2 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="3"] { inline-size: calc(3 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="4"] { inline-size: calc(4 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="5"] { inline-size: calc(5 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="6"] { inline-size: calc(6 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="7"] { inline-size: calc(7 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="8"] { inline-size: calc(8 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="9"] { inline-size: calc(9 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="10"] { inline-size: calc(10 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="11"] { inline-size: calc(11 * 100% / var(--_recipe-sheet-columns)); }
+    article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] table[data-grid] > thead > tr > th[data-span-folded="12"] { inline-size: calc(12 * 100% / var(--_recipe-sheet-columns)); }
+  }
   article.sheet[hidden], article.sheet [data-part][hidden] { display: none; }
 }

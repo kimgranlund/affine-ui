@@ -26,7 +26,7 @@
     --_recipe-story-ruled-bg: var(--recipe-story-ruled-bg, transparent);
     --_recipe-story-ruled-color: var(--recipe-story-ruled-color, var(--color-line, gainsboro));
   }
-  section.story { box-sizing: border-box; display: grid; gap: var(--_recipe-story-gap); min-width: 0; }
+  section.story { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_recipe-story-gap); min-width: 0; }
   section.story > [data-part] { min-width: 0; margin: 0; }
   section.story > :is([data-part="lede"], p:not([data-part])) { color: var(--_recipe-story-prose-fg); }
   section.story > [data-part="lede"] { max-width: var(--_recipe-story-lede-measure); font-size: var(--_recipe-story-lede-font-size); }

@@ -46,6 +46,7 @@ export default defineRecipe({
     { title: "Ruled", markup: "<section class=\"story\" data-ruled><p data-part=\"formula\">H = 4F - 26</p><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">--control-height: calc(var(--slot) + 2 * var(--margin));</pre></section>" },
   ],
   notes: [
+    "The story is one grid column, minmax(0, 1fr): a child wider than the story (a table at its least width) scrolls in the sheet's body and does not stretch the column, which a percentage width on that child would otherwise follow.",
     "Add data-ruled to the section for the page recipes' look: the code between two rules of the line colour with no box, bench or corner, wrapping, and no rule at the formula's start. The default look stays for pages that want the bench.",
     "Parts are direct children and may come in any order.",
     "The formula's rule is the accent: a mark that carries no meaning of its own. The lede and the formula take the colour of the page; only the figure is muted.",

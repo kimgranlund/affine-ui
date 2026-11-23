@@ -22,6 +22,10 @@
   div.specimens > [data-part="specimen"]:nth-child(3n) { flex-basis: clamp(calc(4 * 100% / var(--_recipe-specimens-columns)), calc((var(--_recipe-specimens-figure-min) - 3 * 100% / var(--_recipe-specimens-columns)) * 99999), 100%); }
   /* A specimen that does not fit its columns takes the whole line, ten columns, and the next one starts a row after it: data-wide (the author's) or data-whole (written by fitSpecimens, kit/core/specimens.js, for an exhibit wider than its span). */
   div.specimens > [data-part="specimen"]:is([data-wide], [data-whole]) { flex-basis: 100%; }
+  /* In a sheet's part folded under its label (the sheet's container, the same width as its fold) the box is all twelve columns (tokens/grid's count, written here as a number: a count is not a length), not ten: every figure is four of twelve, three to a row, while four columns are as wide as a figure's least width, else the whole line. */
+  @container sheet-part (width < 72em) {
+    div.specimens > [data-part="specimen"]:not([data-wide], [data-whole]) { flex-basis: clamp(calc(4 * 100% / 12), calc((var(--_recipe-specimens-figure-min) - 4 * 100% / 12) * 99999), 100%); }
+  }
   /* The rule of a row, level 3 of the sheet's: one line above the row, drawn by each figure from its own start to its end; figures touch, so a row draws one rule, from one inset inside its first figure's column line to one inset short of its last figure's span end. The first row draws none (data-first-row): the rule above it is there. Without the script every figure draws its own, as before. */
   div.specimens > [data-part="specimen"]::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: var(--_recipe-specimens-rule-width) solid var(--_recipe-specimens-rule-color); pointer-events: none; }
   /* A row's rule is flush with the text: the first figure of a row (the first child, or the one after a figure with no data-joined) starts it one inset in, the last (no data-joined) ends it one inset short. */

@@ -16,7 +16,7 @@ export default defineRecipe({
     { part: "label", by: "author", what: "Inside a part (or a head laid as one), first: the part's name. Two columns wide beside the body, the whole line above it." },
     { part: "body", by: "author", what: "Inside a part, after the label: the content, ten columns wide. What is wider (a code sample, a table whose columns cannot wrap) scrolls sideways inside it. Prose in it keeps to one measure and a table directly in it is as wide as its content, at most the body." },
   ],
-  tokens: ["--border", "--F", "--grid-columns", "--grid-inset", "--line-body", "--shell-measure", "--surface-padding", "--text-body"],
+  tokens: ["--border", "--F", "--grid-columns", "--grid-inset", "--line-body", "--row-gap", "--shell-measure", "--surface-padding", "--text-body"],
   colors: ["--color-edge", "--color-faint", "--color-ink", "--color-muted", "--color-quiet"],
   properties: [
     { name: "--recipe-sheet-columns", default: "var(--grid-columns, 12)", note: "The number of columns of the page." },
@@ -35,11 +35,13 @@ export default defineRecipe({
     { name: "--recipe-sheet-label-fg", default: "var(--color-quiet, gray)", note: "A label, and the sheet number in the head laid as a part." },
     { name: "--recipe-sheet-kicker-fg", default: "var(--color-quiet, gray)", note: "The first line of the head's body that has no data-part." },
     { name: "--recipe-sheet-count-fg", default: "var(--color-faint, darkgray)", note: "An element marked data-count inside a label: a count beside it." },
+    { name: "--recipe-sheet-list-gap", default: "var(--row-gap, 1em)", note: "The gap between the items of a list in a body, which has no indent and no marker." },
   ],
   a11y: { role: null, name: "An article has no name of its own: give it aria-label or aria-labelledby on the head's heading.", keys: [] },
   example: "<article class=\"sheet\" aria-label=\"Example\"><div data-part=\"head\"><h2>Select</h2><p data-part=\"summary\">Pick one of a list.</p></div><section data-part=\"part\"><h3 data-part=\"label\">Use</h3><div data-part=\"body\"><p>Use it for a list of more than five.</p></div></section><section data-part=\"part\"><h3 data-part=\"label\">Settings</h3><div data-part=\"body\"><p>Two settings.</p></div></section></article>",
   examples: [
     { title: "A head with a label", markup: "<article class=\"sheet\" aria-label=\"Example\"><header data-part=\"head\"><p data-part=\"label\">SHEET C-07</p><div data-part=\"body\"><p>Component</p><h2>Select</h2><p data-part=\"summary\">Pick one of a list.</p></div></header><section data-part=\"part\"><h3 data-part=\"label\">Use <code data-count>2</code></h3><div data-part=\"body\"><p>Use it for a list of more than five.</p></div></section></article>" },
+    { title: "A list and a row of specimens", markup: "<article class=\"sheet\" aria-label=\"Example\"><section data-part=\"part\"><h3 data-part=\"label\">Notes</h3><div data-part=\"body\"><ul><li>The first note.</li><li>The second note.</li></ul><div class=\"specimens\"><figure data-part=\"specimen\"><figcaption>10px</figcaption><div>One</div></figure><figure data-part=\"specimen\"><figcaption>14px</figcaption><div>Two</div></figure><figure data-part=\"specimen\"><figcaption>22px</figcaption><div>Three</div></figure></div></div></section></article>" },
   ],
   notes: [
     "A column is one twelfth of the part's width: a share of the width the sheet has, so at 2000px the columns are wide. The columns have no gap; a label and what a body holds pad themselves by --grid-inset each side, so their text starts one inset inside a column line and a rule runs the sheet's whole width. It is not rounded; a whole-pixel line holds for the inset only.",
@@ -48,6 +50,8 @@ export default defineRecipe({
     "The rule between parts is the whole structure: no box, no shadow. It is the part's top border room with the line drawn in it by a ::before, inset by --grid-inset at each end. The first child has no rule above it; every later child has one.",
     "A hidden sheet, part, label or body takes no space.",
     "The body bleeds out by one part padding above and below and at its start, and pads itself by the same (and the inset at each inline side), so it scrolls without cutting a focus ring; its box is that much larger than its content, and its end side does not bleed.",
+    "Folded, the body is the whole twelve columns, not ten, so what a body holds on columns has a second set: a table's headings carry data-span (of ten, beside) and data-span-folded (of twelve), and a row of specimens is four columns a figure instead of 3 + 3 + 4 of ten (the specimens recipe's own rule, in the same query). The switch is one container query on the part, `@container sheet-part (width < 72em)`, the label's fold written as a width in the part's own text size: it follows the label only while --recipe-sheet-label-min, -columns and -label-span are their defaults (12F, 12 and 2). The part is an inline-size container, so a descendant's cqw is the part's width.",
+    "A table narrower than its least width (the index recipe's --recipe-index-min-width, two sidebars) stops being a column grid: it keeps that width and scrolls inside the body, so its columns are twelfths of the table, not of the sheet.",
     "The sheet sets no width and no inline padding: the page or the shell gives it its margin. Every body is the ten columns; there is no wide variant.",
   ],
 });

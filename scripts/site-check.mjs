@@ -481,8 +481,19 @@ const walk = (opts) => async ({ paths, probe, size }) => {
 };
 
 
-/** The page's twelve columns, computed from the live sheet and checked against what is drawn: in the page. For every route it returns the places where something does not start or end where the grid says (tolerance 1/64px, WebKit's layout unit). */
-export const gridWalk = async ({ paths }) => {
+/** The spans of each table's columns in both layouts of a sheet's body, written out here a second time (site/pages.mjs's SPANS is the first): beside a label the body is ten columns, folded under it twelve. Every folded span is two or more: a column of one is 40px at the narrowest grid, too narrow for a word. */
+export const SPAN_TWIN = {
+  settings: [[2, 1, 1, 1, 5], [3, 2, 2, 2, 3]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], a11y: [[4, 6], [4, 8]], keys: [[3, 7], [4, 8]],
+  properties: [[3, 3, 4], [4, 3, 5]], rules: [[2, 8], [2, 10]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
+  derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[1, 3, 5, 1], [2, 3, 5, 2]], 'index-lite': [[1, 3, 6], [2, 3, 7]], stories: [[1, 3, 6], [2, 3, 7]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
+};
+/** The pages the grid walk visits at every width: Home, the component index, two component sheets, a recipe, a block, the shell, a token group and each story. */
+export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/recipes/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start'];
+export const GRID_WIDTHS = [380, 600, 768, 820, 1024, 1280, 1600, 2000];
+
+/** The page's twelve columns, computed from the live sheet and checked against what a person sees: in the page. For every route it returns `{ path, bad, n, parts }`: the places where something does not start or end where the grid says (tolerance 1/16px), how many elements it measured and in how many parts.
+ *  It walks every text-bearing block of a part (labels, paragraphs, list items, code, every cell of a table, each figure's caption and exhibit), measures the left edge of the TEXT (a Range), and asserts the column line it expects: a label on line 1, a body block on line 3 beside the label or line 1 folded under it, a table's nth column on the line its span says in that layout (`twin`), a figure on its span's first line. A table is a column grid while its box (the body's columns) is at least its own min-inline-size and scrolls inside its body below that; the walk asserts which. */
+export const gridWalk = async ({ paths, twin, heads }) => {
   const TOL = 1 / 16; // a width snaps to 1/64px (WebKit's layout unit) and a column edge sums up to five of them
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const out = [];
@@ -493,56 +504,147 @@ export const gridWalk = async ({ paths }) => {
     await frame();
     const bad = [];
     const sheet = document.querySelector('#page article.sheet');
-    if (!sheet) { out.push({ path, bad: ['no sheet'] }); continue; }
+    if (!sheet) { out.push({ path, bad: ['no sheet'], n: 0, parts: 0 }); continue; }
     const box = sheet.getBoundingClientRect();
     const px = (v) => { const e = document.createElement('i'); e.style.cssText = `position:absolute;margin-left:${v}`; sheet.append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; };
     const cols = px('var(--grid-columns)') ? Number(getComputedStyle(sheet).getPropertyValue('--grid-columns')) || 12 : 12;
     const inset = px('var(--grid-inset)');
-    const lines = Array.from({ length: cols + 1 }, (_, k) => box.left + k * box.width / cols);
+    const colw = box.width / cols;
+    const lines = Array.from({ length: cols + 1 }, (_, k) => box.left + k * colw);
     const onLine = (x) => lines.some((l) => Math.abs(l - x) <= TOL);
-    const atInset = (x) => lines.some((l) => Math.abs(l + inset - x) <= TOL);
     const inner = (el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).borderLeftWidth);
     const say = (m) => bad.push(m);
     const cut = (v) => { const t = String(v).split(' ')[0], m = /calc\(100% - ([\d.]+)px\)/.exec(t); return t === '100%' ? 0 : m ? parseFloat(m[1]) : NaN; }; // what a background size takes off 100%
     const barEl = document.querySelector('.site-bar'), bar = barEl?.getBoundingClientRect();
     if (!bar || Math.abs(bar.left - box.left) > TOL || Math.abs(bar.right - box.right) > TOL) say(`the bar runs ${bar?.left}..${bar?.right}, the sheet ${box.left}..${box.right}`);
-    else { const bcs = getComputedStyle(barEl); if (!atInset(bar.left + parseFloat(bcs.paddingLeft)) || Math.abs(bar.right - parseFloat(bcs.paddingRight) - (lines[cols] - inset)) > TOL) say(`the bar's items run ${bar.left + parseFloat(bcs.paddingLeft)}..${bar.right - parseFloat(bcs.paddingRight)}, not the first column line + ${inset} (${lines[0] + inset}) to the last column's end - ${inset} (${lines[cols] - inset})`); }
+    else { const bcs = getComputedStyle(barEl); if (Math.abs(bar.left + parseFloat(bcs.paddingLeft) - (lines[0] + inset)) > TOL || Math.abs(bar.right - parseFloat(bcs.paddingRight) - (lines[cols] - inset)) > TOL) say(`the bar's items run ${bar.left + parseFloat(bcs.paddingLeft)}..${bar.right - parseFloat(bcs.paddingRight)}, not the first column line + ${inset} (${lines[0] + inset}) to the last column's end - ${inset} (${lines[cols] - inset})`); }
     const vw = document.documentElement.clientWidth, left = px('var(--site-left)'), right = px('var(--site-right)');
     if (Math.abs(lines[0] + inset - left) > TOL || Math.abs(lines[cols] - inset - (vw - right)) > TOL) say(`the sheet's text edges run ${lines[0] + inset}..${lines[cols] - inset}, the page padding gives ${left}..${vw - right}`);
     if (barEl) { const bcs = getComputedStyle(barEl), l = bar.left + parseFloat(bcs.backgroundPositionX), rr = l + bar.width - cut(bcs.backgroundSize); if (Math.abs(l - (lines[0] + inset)) > TOL || Math.abs(rr - (lines[cols] - inset)) > TOL) say(`the bar's rule runs ${l}..${rr}, not ${lines[0] + inset}..${lines[cols] - inset}`); }
+    let n = 0, partsSeen = 0;
+    const figmin = px('var(--shell-sidebar-width)');
+    const name = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    /** The first (or last) text of an element that is drawn, outside a template and a control: the range of its glyph run. */
+    const textRect = (el, last = false) => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let found = null;
+      for (let t = w.nextNode(); t; t = w.nextNode()) {
+        if (!t.data.trim() || t.parentElement.closest('template, ui-button, button, ui-input, [hidden]')) continue;
+        const r = document.createRange(); r.selectNodeContents(t);
+        const rs = [...r.getClientRects()].filter((x) => x.width > 0);
+        if (!rs.length) continue;
+        found = last ? rs[rs.length - 1] : rs[0];
+        if (!last) break;
+      }
+      return found;
+    };
     for (const el of sheet.querySelectorAll(':scope > [data-part="head"], :scope > [data-part="part"]')) {
       const r = el.getBoundingClientRect();
       const ecs = getComputedStyle(el);
-      if (parseFloat(ecs.borderTopWidth) > 0) { const pcs = getComputedStyle(el, '::before'), l = r.left + parseFloat(pcs.left), rr = r.right - parseFloat(pcs.right), tl = (el.querySelector(':scope > [data-part="label"]') ?? el.firstElementChild); const t0 = tl ? inner(tl) : lines[0] + inset; if (Math.abs(l - t0) > TOL || Math.abs(rr - (lines[cols] - inset)) > TOL) say(`the rule above a ${el.dataset.part} runs ${l}..${rr}, the first column's text starts at ${t0} and the last column's end less the inset is ${lines[cols] - inset}`); }
-      if (Math.abs(r.left - box.left) > TOL || Math.abs(r.right - box.right) > TOL) say(`a ${el.dataset.part} (${el.querySelector('[data-part="label"]')?.textContent.trim().slice(0, 20)}) runs ${r.left}..${r.right}, not the sheet's ${box.left}..${box.right}`);
       const label = el.querySelector(':scope > [data-part="label"]');
       const body = el.querySelector(':scope > [data-part="body"]');
+      if (parseFloat(ecs.borderTopWidth) > 0) { const pcs = getComputedStyle(el, '::before'), l = r.left + parseFloat(pcs.left), rr = r.right - parseFloat(pcs.right), tl = (label ?? el.firstElementChild); const t0 = tl ? inner(tl) : lines[0] + inset; if (Math.abs(l - t0) > TOL || Math.abs(rr - (lines[cols] - inset)) > TOL) say(`the rule above a ${el.dataset.part} runs ${l}..${rr}, the first column's text starts at ${t0} and the last column's end less the inset is ${lines[cols] - inset}`); }
+      if (Math.abs(r.left - box.left) > TOL || Math.abs(r.right - box.right) > TOL) say(`a ${el.dataset.part} (${label?.textContent.trim().slice(0, 20)}) runs ${r.left}..${r.right}, not the sheet's ${box.left}..${box.right}`);
       if (!label || !body) continue;
       const lr = label.getBoundingClientRect(), br = body.getBoundingClientRect();
-      const lt = inner(label);
-      if (Math.abs(lt - (lines[0] + inset)) > TOL) say(`the label "${label.textContent.trim().slice(0, 20)}" has its text at ${lt}, column line 1 + the inset is ${lines[0] + inset}`);
-      if (br.top >= lr.bottom - 1) continue; // folded: the label is above its body
-      if (Math.abs(lr.right - lines[2]) > TOL) say(`the label "${label.textContent.trim().slice(0, 20)}" ends at ${lr.right}, column line 3 is at ${lines[2]}`);
-      for (const k of body.children) {
-        if (k.localName === 'template') continue;
-        const kr = k.getBoundingClientRect();
-        if (k.matches('table')) {
-          if (Math.abs(kr.left - lines[2]) > TOL) say(`the ${k.dataset.table} table starts at ${kr.left}, column line 3 is at ${lines[2]}`);
-          if (body.scrollWidth <= body.clientWidth + TOL && Math.abs(kr.right - lines[cols]) > TOL) say(`the ${k.dataset.table} table ends at ${kr.right}, the last column ends at ${lines[cols]}`);
-          for (const cell of k.querySelectorAll('thead th, tbody td, tbody th')) { if (cell.getClientRects().length === 0) continue; const x = inner(cell); if (!atInset(x)) say(`a cell "${cell.textContent.trim().slice(0, 20)}" of ${k.dataset.table} has its text at ${x}, no column line + ${inset}`); }
-        } else if (k.matches('.specimens')) {
-          for (const f of k.children) {
-            if (f.getClientRects().length === 0) continue;
-            const fr = f.getBoundingClientRect(), cap = f.querySelector('figcaption, [data-part="caption"]')?.textContent.trim().slice(0, 20);
-            if (!onLine(fr.left) || !onLine(fr.right)) say(`the specimen "${cap}" runs ${fr.left}..${fr.right}, not between two column lines`);
-            if (!atInset(inner(f))) say(`the specimen "${cap}" has its content at ${inner(f)}, no column line + ${inset}`);
+      const stacked = br.top >= lr.bottom - 1; // folded: the label is above its body
+      const b = stacked ? 0 : 2; // the body's first column line
+      const bodyCols = cols - b;
+      let seen = 0;
+      const want = (what, got, line, side = 'text') => { seen++; if (Number.isNaN(got) || Math.abs(got - line) > TOL) say(`${what} has its ${side} at ${got}, expected ${line} (${side === 'right' ? 'a column end less' : 'a column line plus'} the inset ${inset}, or the figure's pad)`); };
+      const lt = textRect(label);
+      if (lt) want(`the label "${name(label)}" (${stacked ? 'folded' : 'beside'})`, lt.left, lines[0] + inset);
+      // every table of the body: a column grid, or a scrolling box when the columns cannot hold
+      for (const tb of body.querySelectorAll('table[data-grid]')) {
+        if (tb.getClientRects().length === 0 || tb.closest('[data-specimen], [data-preview]')) continue; // an exhibit is a scope of its own, with a sheet of its own
+        const id = tb.dataset.table, kr = tb.getBoundingClientRect();
+        const names = [...tb.querySelectorAll(':scope > thead > tr:first-child > th')].map((th) => th.textContent.trim());
+        const H = heads[id], pair = twin[id];
+        if (!H || !pair) { say(`a ${id} table the walk has no spans for`); continue; }
+        const take = (which) => { const idx = names.map((c) => H.indexOf(c)), full = pair[which], o = idx.map((j) => full[j]); H.forEach((_, j) => { if (!idx.includes(j)) o[o.length - 1] += full[j]; }); return o; };
+        const spans = take(stacked ? 1 : 0);
+        const ths = [...tb.querySelectorAll(':scope > thead > tr:first-child > th')];
+        ths.forEach((th, j) => { if (th.dataset.span !== String(take(0)[j]) || th.dataset.spanFolded !== String(take(1)[j])) say(`the ${id} table's "${th.textContent.trim()}" says span ${th.dataset.span} / folded ${th.dataset.spanFolded}, the spans are ${take(0)[j]} / ${take(1)[j]}`); });
+        const need = parseFloat(getComputedStyle(tb).minWidth);
+        const gridWidth = bodyCols * colw; // the box the body's columns give a table
+        const isGrid = gridWidth >= need - TOL;
+        if (kr.right > lines[cols] + TOL && isGrid) say(`the ${id} table ends at ${kr.right}, past column ${cols} (${lines[cols]})`);
+        if (!isGrid) {
+          if (Math.abs(kr.width - need) > TOL) say(`the ${id} table is ${kr.width}px wide where its columns cannot hold (the body's ${bodyCols} columns are ${gridWidth}px, its least is ${need}px): it should be ${need}px and scroll in its body`);
+          if (!(body.scrollWidth > body.clientWidth + TOL)) say(`the ${id} table is ${kr.width}px in a body of ${gridWidth}px and its body does not scroll`);
+          n++; seen++;
+          continue;
+        }
+        if (Math.abs(kr.left - lines[b]) > TOL || Math.abs(kr.right - lines[cols]) > TOL) say(`the ${id} table runs ${kr.left}..${kr.right}, not column line ${b + 1}..${cols + 1} (${lines[b]}..${lines[cols]})`);
+        n++;
+        for (const row of tb.querySelectorAll(':scope > thead > tr, :scope > tbody > tr')) {
+          let c = 0;
+          for (const cell of row.children) {
+            const span = cell.colSpan || 1;
+            const first = b + spans.slice(0, c).reduce((x, y) => x + y, 0), end = b + spans.slice(0, c + span).reduce((x, y) => x + y, 0);
+            c += span;
+            if (cell.getClientRects().length === 0) continue;
+            const cr = cell.getBoundingClientRect();
+            const at = `a cell "${name(cell)}" of ${id} (${names[Math.min(c - span, names.length - 1)]}, ${stacked ? 'folded' : 'beside'})`;
+            if (Math.abs(cr.left - lines[first]) > TOL || Math.abs(cr.right - lines[end]) > TOL) say(`${at} runs ${cr.left}..${cr.right}, not column lines ${first + 1}..${end + 1} (${lines[first]}..${lines[end]})`);
+            const endAligned = getComputedStyle(cell).textAlign === 'end' || getComputedStyle(cell).textAlign === 'right';
+            const tr = textRect(cell, endAligned);
+            if (!tr) continue;
+            if (endAligned) want(at, tr.right, lines[end] - inset, 'right');
+            else want(at, tr.left, lines[first] + inset);
           }
-        } else if (!k.matches('ul, ol, section, div')) {
-          if (Math.abs(kr.left - (lines[2] + inset)) > TOL) say(`${k.localName} in "${label.textContent.trim().slice(0, 20)}" starts at ${kr.left}, column line 3 + the inset is ${lines[2] + inset}`);
         }
       }
+      // every row of specimens: whole columns, 3 + 3 + 4 of ten beside and 4 + 4 + 4 of twelve folded while a figure is at least the least width, else one a row
+      for (const sp of body.querySelectorAll('div.specimens')) {
+        if (sp.closest('[data-specimen], [data-preview]')) continue;
+        const figs = [...sp.children].filter((f) => f.matches('[data-part="specimen"]') && f.getClientRects().length);
+        let rowTop = null, used = 0;
+        figs.forEach((f, i) => {
+          const fr = f.getBoundingClientRect(), cap = name(f.querySelector('figcaption, [data-part="caption"]') ?? f);
+          if (rowTop === null || Math.abs(fr.top - rowTop) > 1) { rowTop = fr.top; used = 0; }
+          const per = stacked ? 4 : (i % 3 === 2 ? 4 : 3);
+          const whole = f.hasAttribute('data-wide') || f.hasAttribute('data-whole') || per * colw < figmin - 1;
+          const take = whole ? bodyCols : per;
+          const first = b + used; used += take;
+          const at = `the specimen "${cap}" (${stacked ? 'folded' : 'beside'}, ${whole ? 'the whole line' : `${take} columns`})`;
+          if (Math.abs(fr.left - lines[first]) > TOL || Math.abs(fr.right - lines[first + take]) > TOL) say(`${at} runs ${fr.left}..${fr.right}, not column lines ${first + 1}..${first + take + 1} (${lines[first]}..${lines[first + take]})`);
+          else if (!onLine(fr.left) || !onLine(fr.right)) say(`${at} is not between two column lines`);
+          const pad = Math.max(inset, 4); // the focus ring's reach, 2px outline and 2px offset, when the inset is under it (10px text)
+          const c1 = f.querySelector('figcaption, [data-part="caption"]'), ct = c1 && textRect(c1);
+          if (ct) want(`${at} caption`, ct.left, lines[first] + pad);
+          const ex = f.querySelector('[data-specimen]'), e1 = ex && [...ex.children].find((x) => x.localName !== 'template' && x.getClientRects().length && !/^(fixed|absolute)$/.test(getComputedStyle(x).position));
+          if (e1) want(`${at} exhibit`, e1.getBoundingClientRect().left, lines[first] + pad);
+          n++;
+        });
+      }
+      // every other text-bearing block of the part's body: a paragraph, a list item, a line of code, the kicker
+      const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      const blocks = new Map();
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (!t.data.trim()) continue;
+        const pe = t.parentElement;
+        if (pe.closest('table, template, [data-specimen], figure, ui-field, ui-button, button, ui-input, [hidden], [popover]')) continue;
+        let blk = pe;
+        while (blk !== body && /^(inline|contents)/.test(getComputedStyle(blk).display)) blk = blk.parentElement;
+        if (!blocks.has(blk)) blocks.set(blk, t);
+      }
+      for (const [blk, t] of blocks) {
+        const rg = document.createRange(); rg.selectNodeContents(t);
+        const rs = [...rg.getClientRects()].filter((x) => x.width > 0);
+        if (!rs.length) continue;
+        if (getComputedStyle(blk).textAlign === 'center') continue;
+        want(`${blk.localName}${blk.dataset.part ? `[${blk.dataset.part}]` : ''} "${name(blk)}" (${stacked ? 'folded' : 'beside'})`, rs[0].left, lines[b] + inset);
+      }
+      // a control the body holds (a field, the index's search): its box starts at the column line + the inset; its own text is its component's (a field's label pads to the control's text edge)
+      for (const c of body.querySelectorAll('ui-field, ui-input[data-part="search"]')) { if (c.parentElement.closest('ui-field, ui-input') || c.closest('table, template, [data-specimen], figure, [hidden]') || c.getClientRects().length === 0) continue; want(`${c.localName} "${c.getAttribute('label') ?? c.getAttribute('aria-label') ?? ''}" (${stacked ? 'folded' : 'beside'}) box`, c.getBoundingClientRect().left, lines[b] + inset); }
+      n += blocks.size;
+      if (seen === 0) say(`the ${el.dataset.part} "${label.textContent.trim().slice(0, 20)}" measured nothing`);
+      partsSeen++;
+      n += lt ? 1 : 0;
     }
-    out.push({ path, bad });
+    if (partsSeen === 0) say('no part of the sheet was measured');
+    out.push({ path, bad, n, parts: partsSeen });
   }
   return out;
 };
@@ -586,7 +688,7 @@ export const fitWalk = async ({ paths }) => {
           const rr = parseFloat(getComputedStyle(row[k], '::before').right);
           if (rr !== 0) bad.push(`the rule of "${row[k].querySelector('figcaption')?.textContent}" ends ${rr}px past its figure, and the figures touch`);
         }
-        const lastRule = parseFloat(getComputedStyle(row.at(-1), '::before').right), firstRule = parseFloat(getComputedStyle(row[0], '::before').left), ins = (() => { const e = document.createElement('i'); e.style.cssText = 'position:absolute;margin-left:var(--grid-inset)'; row[0].append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; })();
+        const lastRule = parseFloat(getComputedStyle(row.at(-1), '::before').right), firstRule = parseFloat(getComputedStyle(row[0], '::before').left), ins = (() => { const e = document.createElement('i'); e.style.cssText = 'position:absolute;margin-left:var(--grid-inset)'; (row[0].closest('[data-specimen]') ? row[0] : document.querySelector('#page article.sheet')).append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; })();
         if (Math.abs(lastRule - ins) > 1 / 16) bad.push(`the last figure of a row draws its rule ${lastRule}px short of its end, one inset is ${ins}px`);
         if (Math.abs(firstRule - ins) > 1 / 16) bad.push(`the first figure of a row draws its rule from ${firstRule}px, one inset is ${ins}px`);
         if ((i === 0) !== (getComputedStyle(row[0], '::before').display === 'none')) bad.push(i === 0 ? 'the first row of specimens draws a rule under the rule above it' : `row ${i + 1} of specimens draws no rule`);
@@ -757,14 +859,16 @@ export async function siteBrowser({ context, base, name, check }) {
   const narrowBad = [];
   for (const size of [14, 22]) for (const r of await site.page.evaluate(walk(), { paths, size })) if (!r.rendered) narrowBad.push(`${r.path} at ${size}px: nothing rendered`); else if (r.width > r.client) narrowBad.push(`${r.path} at ${size}px: ${r.width}px wide in ${r.client}${r.wide?.length ? ` (${r.wide.join(', ')})` : ''}`);
   check(!narrowBad.length, `${name}: no site page scrolls sideways at 380px at 14 and 22px text`, `${narrowBad.slice(0, 6).join(' | ')}. Whatever is wider than the page belongs in a sheet part's body, which scrolls inside itself (kit/recipes/sheet)`);
-  // 3b. the twelve columns: at 1280 and 2000px every part's label, body, figure and table starts on a column line computed from the live sheet, no table passes column 12, and the bar and every rule share the sheet's two edges
-  const gridBad = [];
+  // 3b. the twelve columns, at every width a person uses: every text-bearing block, cell and figure of a part sits on the column line its layout gives it (gridWalk); every page at 1280 and 2000px, the pages of GRID_PAGES at all of GRID_WIDTHS
+  const gridBad = [], tally = { n: 0, parts: 0, pages: 0 };
   await site.page.evaluate(() => document.documentElement.style.removeProperty('font-size')); // the narrow lines left 22px on the root
-  for (const width of [1280, 2000]) {
+  const subset = GRID_PAGES.filter((p) => paths.includes(p));
+  for (const p of GRID_PAGES) if (!paths.includes(p)) gridBad.push(`${p}: a page the grid walk visits is no route`);
+  for (const width of GRID_WIDTHS) {
     await site.page.setViewportSize({ width, height: 900 });
-    for (const r of await site.page.evaluate(gridWalk, { paths })) for (const m of r.bad) gridBad.push(`${r.path} at ${width}px: ${m}`);
+    for (const r of await site.page.evaluate(gridWalk, { paths: width === 1280 || width === 2000 ? paths : subset, twin: SPAN_TWIN, heads: HEADS })) { tally.n += r.n; tally.parts += r.parts; tally.pages++; for (const m of r.bad) gridBad.push(`${r.path} at ${width}px: ${m}`); }
   }
-  check(!gridBad.length, `${name}: at 1280 and 2000px every part's label, body, figure and table starts on a column line of the live grid, no table passes column 12, and the bar and every part share the sheet's edges (${paths.length} pages)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 5).join(' | ')}. The grid is tokens/grid and the sheet recipe's columns; a table's columns are data-span on its headings (kit/recipes/index)`);
+  check(!gridBad.length, `${name}: at ${GRID_WIDTHS.join(', ')}px every label, paragraph, list item, code block, table cell and specimen of a part sits on the column line its layout gives it (a label on line 1, a body block on line 3 beside or line 1 folded, a table's columns by their spans in that layout, a figure by its columns), a table or figure box is on two lines, none passes column 12, a table that cannot hold its columns scrolls in its body, and the bar and every part share the sheet's edges (${tally.n} elements in ${tally.parts} parts, ${tally.pages} page views)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 6).join(' | ')}. The grid is tokens/grid and the sheet recipe's columns; a table's columns are data-span and data-span-folded on its headings (kit/recipes/index, SPANS in site/pages.mjs)`);
   // 3d. specimens fit their rows at 380, 768, 1280 and 2000px: nothing clipped, an exhibit wider than its span alone on a row, one rule per row of specimens
   const fitBad = [], fitTight = [];
   for (const width of [380, 768, 1280, 2000]) {
