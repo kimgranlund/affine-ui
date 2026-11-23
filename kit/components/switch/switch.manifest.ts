@@ -22,8 +22,9 @@ export default defineComponent({
     { part: "", by: "author", what: "The label." },
   ],
   events: [
-    { name: "input", when: "When the user toggles it." },
-    { name: "change", when: "When the user toggles it." },
+    { name: "beforechange", when: "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `checked`, reason `press` (a click, Space, Enter) or `imperative` (`setChecked()`, `toggle()`). Cancel it to refuse the change; `checked` and aria-checked stay as they were, and no input or change fires. Never for a property write or a form reset." },
+    { name: "input", when: "When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does." },
+    { name: "change", when: "When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does." },
   ],
   states: ["checked", "disabled", "invalid", "user-invalid"],
   provides: [],

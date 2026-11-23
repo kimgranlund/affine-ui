@@ -488,6 +488,25 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
   check(!problems.length, 'each page links the CSS of every ui-* tag it uses, base first', problems.join('; '));
 }
 
+// The change path: no component, recipe, block or shell makes its own input or change event; it goes through UIElement.proposeChange or announce (kit/core/element.js).
+// esbuild strips the comments and settles spacing and quotes first, so a commented-out form counts for nothing and a spaced or quoted one is still found.
+{
+  const es = await esbuild();
+  const walk = async (dir) => { let out = []; for (const e of await readdir(at(dir), { withFileTypes: true }).catch(() => [])) out = out.concat(e.isDirectory() ? await walk(`${dir}/${e.name}`) : /\.m?js$/.test(e.name) ? [`${dir}/${e.name}`] : []); return out; };
+  const problems = [];
+  for (const dir of ['kit/components', 'kit/recipes', 'kit/blocks', 'kit/shells']) for (const file of await walk(dir)) {
+    const code = (await es.transform(await read(file), { minifyWhitespace: true, legalComments: 'none', format: 'esm' })).code;
+    const own = [];
+    if (/new (?:[\w$]+\.)*InputEvent\(/.test(code)) own.push('new InputEvent(');
+    for (const m of code.matchAll(/new (?:[\w$]+\.)*((?:Custom)?Event)\((["'`])(input|change)\2/g)) own.push(`new ${m[1]}('${m[3]}')`);
+    for (const m of code.matchAll(/\bemit\((["'`])(input|change)\1/g)) own.push(`emit('${m[2]}')`);
+    for (const m of code.matchAll(/import\{([^}]*)\}from"[^"]*\/shared\.js"/g)) if (m[1].split(',').some((n) => n.trim().split(' ')[0] === 'commit')) own.push('commit from shared.js');
+    if (/import\*as [\w$]+ ?from"[^"]*\/shared\.js"/.test(code) && /[\w$]\.commit\(/.test(code)) own.push('commit through a namespace import of shared.js');
+    if (own.length) problems.push(`${file}: ${[...new Set(own)].join(', ')}`);
+  }
+  check(!problems.length, 'no component, recipe, block or shell fires its own input or change event: each goes through proposeChange or announce (kit/core/element.js)', problems.join('; ') + '. Propose a new value with this.proposeChange(key, value, { reason, event }), re-announce an approved one with this.announce(type)');
+}
+
 // ---- generated files are current ----
 section('generated');
 try { check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(), 'jig/dist/jig.html is current', 'run `npm run build`'); } catch (error) { check(false, 'jig/dist/jig.html builds', error.message); }

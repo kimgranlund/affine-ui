@@ -9,6 +9,8 @@ import { CHECK } from '../icon/marks.js';
 
 export class UICheckbox extends UIToggleElement {
   static role = 'checkbox';
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); the actions are UIToggleElement's. */
+  static agent = Object.freeze({ component: 'checkbox', key: 'checked', state: Object.freeze(['required']), actions: Object.freeze(['setChecked', 'toggle']) });
   static parts = { mark: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } } };
 
   connected() {
