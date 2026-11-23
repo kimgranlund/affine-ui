@@ -10,6 +10,17 @@ STEP        the step, copied in full from the plan (docs/loops/<slug>/plan.md)
 DO NOT      touch docs/STATE.md; run git
 ```
 
+## A lane, to its owner
+
+```
+DIRECTORY   the lane's worktree, yours alone
+GOAL        what a page or a later lane observes when it is done, in the user's words where there are any
+FILES       what you may write; the shared files you may not (the skill's table)
+PROOF       the runs that show it works, and one break per new check
+CHECK       npm run check:static and node scripts/check.mjs --only <id>; never the full check, never git
+RESULT      docs/loops/<slug>/result.md under 40 lines, then a report under 200 words
+```
+
 ## A batch, to each builder (all in one message)
 
 ```

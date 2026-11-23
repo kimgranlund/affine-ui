@@ -1,58 +1,60 @@
 ---
 name: build-loop
-description: Runs a goal for the Affine UI repo as fast as one session could, or faster. The orchestrator builds serial work itself, fans out parallel writes to builders, gates once, and has a reviewer judge by risk without waiting. Use for "run the loop on …" or any goal of more than one file. Not for a question or a jig change set.
+description: Runs one or several goals for the Affine UI repo in parallel lanes, each owned end to end by one agent, with the orchestrator as a merge queue. Use for "run the loop on …", a roadmap of goals, or any goal of more than one file. Not for a question or a jig change set.
 ---
 
 # build-loop
 
-You are the orchestrator, in the main session. **The measure is wall time against one session doing all the work.** An agent is worth starting only when it buys more than its hand-off costs: do serial work yourself, fan out writes that are truly parallel, gate once, and never wait on a review.
+You are the orchestrator, in the main session. **The measure is wall time against one session doing all the work.**
 
-The repo's rules live in the root `CLAUDE.md`, the folder `CLAUDE.md` files and the manifests; agents read them. Name files in a brief, do not paste rules. Briefs follow `.claude/skills/build-loop/briefs.md`.
+What 2026-11-22 showed: the orchestrator is the serial bottleneck and the source of the slips, agents are fast when one owns a piece of work whole, and a fan-out is safe only after its machine gate exists. So you coordinate and do not build: you cut the work into lanes that share no file, give each to one agent, and merge what comes back, one gate at a time.
 
-## Who does what
+Rules live in the root `CLAUDE.md`, the folder `CLAUDE.md` files and the manifests; agents read them. Briefs follow `.claude/skills/build-loop/briefs.md`. All bookkeeping is `node scripts/loop.mjs`: never make or remove a worktree, commit, merge or write a time by hand.
 
-| Work | Who | Why |
-|---|---|---|
-| A change you can state in a sentence, or files that depend on each other | you, inline | the hand-off costs more than the edit |
-| One pattern over disjoint files (N stylesheets, N manifests, N components) | `builder`s, all in one message, in one worktree, each given its own files | on 2026-11-22, 16 stylesheets took 61 s this way and passed the gate first time |
-| A design nobody knows yet (new behaviour, a new layer, a check with failure paths) | `planner`, once | a wrong design costs more than a plan |
-| Judging the result | the gate, your look, then a `reviewer` by risk | below |
+## Lanes
 
-## Risk decides the review
+A lane is one goal in its own worktree, owned by one agent that plans, builds and checks it and reports in 200 words. Run as many lanes at once as share no file.
+
+| Before you start lanes | Why |
+|---|---|
+| List every file each lane will write. Two lanes that both need a file run one after the other | a merge conflict costs more than waiting |
+| No lane writes a shared file: `docs/STATE.md`, `docs/decisions.md`, a registry, `demo/`, `jig/dist`, a guide at its line budget. It writes `docs/loops/<slug>/result.md`, and you fold that in at the merge | these collide on every merge |
+| A design nobody knows yet goes to the `planner` first, once; its plan is the lane's brief | a wrong design costs more than a plan |
+| What a later lane leans on lands first: a cancellable event before the components that fire it, a schema before the manifests that follow it | or every lane is retrofitted |
+
+**A fan-out is a lane with helpers.** For one pattern over many files: first the machine gate for that kind of work (rules in `check`, a harness), then one pilot instance, reviewed; only then `builder`s in one message on disjoint files, in the lane's worktree. The 16 stylesheets of 2026-11-22 took a minute and passed first time because the block rules, the reach part and `paint` already existed.
+
+Pick the agent by the work: a `builder` for a pattern or a mechanical lane; for new behaviour in `kit/core` or a new interactive component, a general agent with `model: "opus"`, briefed as a lane owner. You build inline only what is faster than writing its brief.
+
+## The merge queue
+
+1. `node scripts/loop.mjs start <slug>` makes the lane. A lane's agent runs `npm run check:static` and `node scripts/check.mjs --only <id>` while it builds, never the full check: full checks have wall-clock bounds and run one at a time.
+2. When a lane reports, `node scripts/loop.mjs gate <slug> "<message>"`: build, full check, and a commit only if it is green (exit 0, no `skip`, the same passes in Firefox and WebKit, one more in Chromium). A red gate goes back to the lane's agent with the lines.
+3. Fold the result file into `docs/STATE.md` and the registries in the lane, gate again if you changed more than docs, then `node scripts/loop.mjs finish <slug>`: it merges with the undo point, rebuilds and removes the lane. Merge at the user's word; a standing word for the session counts. Never push.
+4. Look, for what a page shows: the demo and the jig in the browser pane, both colour schemes, the console. Say it is one Chromium engine and your own eye.
+5. The next lane in the queue merges `main` first and gates on the merged tree.
+
+## Review, by risk, never waited on
 
 | Risk | Such as | Review |
 |---|---|---|
-| Low: the gate can prove it | a pattern applied, a rename, docs, a token remap | none |
-| Medium: something a page or a later goal leans on | a new check line, a new token group, a harness | one, of the goal's whole range |
-| High: new behaviour | `kit/core`, a new interactive component, forms, focus, timing | one per component or core change |
+| Low: the gate proves it | a pattern applied, a rename, docs, a token remap | none |
+| Medium: something a page or a later lane leans on | a check line, a token group, a harness | one, of the lane's whole range |
+| High: new behaviour | `kit/core`, a new interactive component, forms, focus, timing | one per component or core change, and the pilot of any fan-out |
 
-A review never blocks the loop: dispatch it and go on. Its findings are a fix queue. Broken behaviour or a check that cannot fail is fixed at once, with a test that fails first; a false sentence is corrected inline in a minute; the rest goes to the run's notes.
+`node scripts/loop.mjs review <slug>` makes the `reviewer`'s worktree; `reported` removes it, and nothing else may. Findings are a fix queue: broken behaviour or a check that cannot fail is fixed at once with a test that fails first, a false sentence in a minute, the rest goes to the lane's result file.
 
-## Run it
+**Caps.** A lane red at the gate twice goes to the `planner`, once. After that, with the user away, record what is left under "Known gaps" and move on; with the user there, ask every open question in one round.
 
-0. **Start.** `git worktree add .claude/worktrees/loop-<slug> -b loop/<slug> main`, by absolute path. The base is green if `docs/STATE.md` records a full check for that commit; else run `npm run check`. Add "In progress" to `docs/STATE.md`: goal, branch, node. Never work in the shared checkout during a loop.
-1. **Plan, on one page.** Write `docs/loops/<slug>/plan.md` yourself: each step's files, what a page observes after it, and its proof. Dispatch the `planner` only for the third row above. A question only the user can answer is asked before building; offline, take what the record favours and list it as "picked, not confirmed".
-2. **Pilot a pattern.** Build its first instance yourself and gate it. Only then fan out: the pilot is what the builders copy.
-3. **Build.** Inline, or builders in the loop's worktree on disjoint files. A builder runs no build, no full check and no `git`; it reads its own lines of `npm run check:static` and reports in 150 words. You are the only writer of `docs/` and the only one who commits.
-4. **Gate, once per batch.** `npm run build`, then `npm run check`: exit 0, no `skip`, the same passes in Firefox and WebKit and one more in Chromium. Add the goal's own proof if it has one. Fix a red line yourself when it says how; else send it to the builder of that file.
-5. **Commit**, adding files by path. One commit per batch is enough.
-6. **Look.** Open the demo and the jig in the browser pane, exercise what changed, read the console. Say in the report that this is one Chromium engine and your own eye.
-7. **Review by risk**, in a detached worktree at the gated commit (`git worktree add --detach`). Keep that worktree until the reviewer reports. Copy its probes into the run's folder.
+## Finishing a goal
 
-Write the run board and the log (`docs/loops/README.md`) three times: at the start, at each gate, at the end. A failed write never stops the loop.
-
-**Caps.** A batch that fails the gate twice goes to the `planner`. One replan per goal. After that, with the user away, record what is left under "Known gaps" and move on; with the user there, ask every open question in one round.
-
-## Finishing
-
-- In `docs/STATE.md`: remove "In progress", move what was finished into "Works, and is checked", add what was found, list each pick under "Open decisions" with an id, delete the record the goal acted on with its row in `docs/registry.ts`, and say what was not reviewed.
-- Learning: at most one line, by the Learning section of the root `CLAUDE.md`.
-- Tell the user what was built, the check per engine, what you looked at, and what is not verified or not reviewed.
-- **Merge into `main` only at the user's word** (a standing word for the session counts), with the undo point in the merge message. Never push. Remove the loop's worktree after the last reviewer reports.
+- `docs/STATE.md`: what was finished under "Works, and is checked", what was found, each pick in the "Open decisions" register with an id, what was not reviewed. Delete the record the goal acted on, with its row in `docs/registry.ts`.
+- The run board (`docs/loops/README.md`) at the start and the end of a lane, with the time from `node scripts/loop.mjs now`.
+- Tell the user what was built, the check per engine, the lane's times from its log, what you looked at, and what is not verified or not reviewed.
 
 ## What you must not do
 
-- Decide an item under "Open decisions" in `docs/STATE.md`, or accept a new geometry number, on the user's behalf.
+- Decide an item in the "Open decisions" register, or accept a new geometry number, on the user's behalf.
 - Edit a check to get a gate past a failure, or report as verified what did not run in all three engines.
-- Start an agent for work you could finish before its brief is written.
+- Run two full checks at once, or start an agent for work you could finish before its brief is written.
 - Tell a reviewer what you think the answer is.
