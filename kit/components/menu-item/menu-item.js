@@ -1,0 +1,116 @@
+// @ts-check
+/**
+ * <ui-menu-item value="copy">Copy</ui-menu-item>, inside a <ui-menu> (or a div role=group in one).
+ * <ui-menu-item type="checkbox" checked>Show grid</ui-menu-item>, <ui-menu-item type="radio" value="s">Small</ui-menu-item>
+ * <ui-menu-item>Share<ui-menu><ui-menu-item>Email</ui-menu-item></ui-menu></ui-menu-item>   an item that holds a submenu
+ *
+ * `type` gives the role: item → menuitem, checkbox → menuitemcheckbox, radio → menuitemradio (with aria-checked through the
+ * internals). It creates a mark part at the start (a tick for a checked checkbox, a dot for a checked radio, hidden on a plain
+ * item) and, while it holds a ui-menu child, a chevron part at the end. Its menu owns the keys, the focus and the closing; the item
+ * owns its value:
+ *   a click (a real one, or the one its menu makes from Enter or Space) on an enabled item that holds no submenu: a checkbox item
+ *   proposes `checked` flipped, a radio item that is not checked proposes `checked` true (UIElement.proposeChange, ../../core/element.js,
+ *   reason `item-press`, the click as its event); an allowed radio write unchecks the other radio items with the same parent element by a
+ *   property write, which fires nothing. A refusal leaves every item as it was. A plain item changes nothing: a page listens for its click.
+ *   setChecked(checked)   an action: reason `imperative`, no event; false for a plain item, a radio item asked to uncheck, a disabled
+ *                         item, no change or a refusal.
+ * A property write and a form reset fire nothing (it is not a form control).
+ * `:state(active)` while it holds focus (its menu moves focus by the arrow keys, typeahead and the pointer), `:state(checked)` on a
+ * checked checkbox or radio item, `:state(expanded)` while its submenu is open, `:state(disabled)`.
+ * Its name is its text. An item that holds a submenu is named by its own text without the submenu's (internals.ariaLabel), unless the
+ * author wrote aria-label or aria-labelledby.
+ */
+import { UIElement } from '../../core/element.js';
+import { CHECK } from '../icon/marks.js';
+
+/** Phosphor caret-right, regular weight (MIT licence, phosphoricons.com), on a 256 grid. Kept here: kit/components/icon/marks.js does not hold it. */
+const CARET_RIGHT = 'M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z';
+/** A dot of radius 40 on the 256 grid: the kit's own, not Phosphor's. */
+const DOT = 'M168,128a40,40,0,1,1-40-40A40,40,0,0,1,168,128Z';
+const ROLES = { item: 'menuitem', checkbox: 'menuitemcheckbox', radio: 'menuitemradio' };
+
+export class UIMenuItem extends UIElement {
+  static role = 'menuitem';
+  static props = {
+    type: { type: String, values: ['item', 'checkbox', 'radio'], default: 'item' },
+    checked: Boolean,
+    value: String,
+    disabled: Boolean,
+  };
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
+  static agent = Object.freeze({ component: 'menu-item', key: 'checked', state: Object.freeze(['type', 'disabled']), actions: Object.freeze(['setChecked']) });
+  static parts = {
+    mark: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
+    chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
+  };
+
+  /** The ui-menu this item holds, if any. @returns {HTMLElement | null} */
+  get submenu() { return /** @type {HTMLElement | null} */ (this.querySelector(':scope > ui-menu')); }
+  /** Whether it is a checkbox or a radio item. */
+  get checkable() { const t = /** @type {any} */ (this).type; return t === 'checkbox' || t === 'radio'; }
+
+  /** Its own text: the text of everything but the parts and the submenu. */
+  get label() {
+    let t = '';
+    const walk = (/** @type {Node} */ n) => { for (const c of n.childNodes) { if (c.nodeType === 3) t += c.textContent; else if (c instanceof Element && !c.hasAttribute('data-part') && c.localName !== 'ui-menu' && c.getAttribute('aria-hidden') !== 'true') walk(c); } };
+    walk(this);
+    return t.replace(/\s+/g, ' ').trim();
+  }
+
+  /** @param {boolean} next @param {{ reason: 'item-press' | 'imperative', event?: Event }} how */
+  #propose(next, how) {
+    const self = /** @type {any} */ (this);
+    if (self.disabled || !this.checkable || this.submenu) return false;
+    if (self.type === 'radio' && !next) return false;
+    return this.proposeChange('checked', next, { ...how, write: (value) => {
+      if (self.type === 'radio' && value) for (const sib of this.parentElement?.children ?? []) if (sib !== this && sib.localName === 'ui-menu-item' && /** @type {any} */ (sib).type === 'radio') /** @type {any} */ (sib).checked = false;
+      self.checked = value;
+    } });
+  }
+
+  /** An action: checks or unchecks a checkbox item, checks a radio item. @param {boolean} checked @returns {boolean} True if it changed. */
+  setChecked(checked) { return this.#propose(!!checked, { reason: 'imperative' }); }
+
+  connected() {
+    const self = /** @type {any} */ (this);
+    const mark = /** @type {HTMLElement} */ (this.ensurePart('mark'));
+    if (!mark.firstElementChild) mark.innerHTML = '<svg viewBox="0 0 256 256"><path></path></svg>';
+    this.effect(() => {
+      const type = self.type, checkable = type !== 'item';
+      this.internals.role = ROLES[/** @type {'item'} */ (type)] ?? 'menuitem';
+      this.internals.ariaChecked = checkable ? String(!!self.checked) : null;
+      this.internals.ariaDisabled = self.disabled ? 'true' : null;
+      this.state('checked', checkable && self.checked);
+      this.state('disabled', self.disabled);
+      const path = mark.querySelector('path'), d = type === 'radio' ? DOT : CHECK;
+      if (path && path.getAttribute('d') !== d) path.setAttribute('d', d);
+    });
+    // The chevron and the name follow a submenu added or removed, and the item's own text.
+    const follow = () => {
+      const menu = this.submenu;
+      const chevron = this.querySelector(':scope > [data-part="chevron"]');
+      if (menu && !chevron) { const c = /** @type {HTMLElement} */ (this.ensurePart('chevron')); c.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_RIGHT}"></path></svg>`; }
+      else if (!menu && chevron?.hasAttribute('data-created')) chevron.remove();
+      const label = menu && !this.hasAttribute('aria-label') && !this.hasAttribute('aria-labelledby') ? this.label : null;
+      if (this.internals.ariaLabel !== label) this.internals.ariaLabel = label;
+    };
+    follow();
+    // Not its own writes: a record inside the mark or the chevron is skipped, or the observer would see itself.
+    const inPart = (/** @type {Node} */ n) => { const el = n instanceof Element ? n : n.parentElement; const part = el?.closest('[data-part]'); return !!part && part.parentElement === this; };
+    const watch = new MutationObserver((records) => { if (records.some((r) => !inPart(r.target) && !(r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every((n) => n instanceof Element && n.hasAttribute('data-part'))))) follow(); });
+    watch.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
+    this.effect(() => () => watch.disconnect());
+    // Active while it holds focus.
+    this.listen(this, 'focus', () => this.state('active', true));
+    this.listen(this, 'blur', () => this.state('active', false));
+    this.state('active', this === document.activeElement);
+    // Its own click, not one that bubbles up from its submenu.
+    this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
+      if (!(event.target instanceof Element) || event.target.closest('ui-menu-item') !== this) return;
+      if (self.type === 'checkbox') this.#propose(!self.checked, { reason: 'item-press', event });
+      else if (self.type === 'radio' && !self.checked) this.#propose(true, { reason: 'item-press', event });
+    });
+    // A press on a disabled item keeps focus where it is.
+    this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (self.disabled && event.target instanceof Element && event.target.closest('ui-menu-item') === this) event.preventDefault(); });
+  }
+}

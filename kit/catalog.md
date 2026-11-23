@@ -70,6 +70,10 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | `actions` | author | action, a | many |  |
 | `ui-join` | group | (unmarked) | author | form-control | many |  |
 | `ui-tier` | page | (unmarked) | author | anything | many |  |
+| `ui-menu` | surface | (unmarked) | author | part, hr, div | many |  |
+| `ui-menu-item` | part | (unmarked) | author | text, icon, surface | many | ui-menu |
+|  |  | `mark` | element |  |  |  |
+|  |  | `chevron` | element |  |  |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -804,4 +808,89 @@ A brand page:
 
 ```html
 <ui-tier tier="brand"><ui-card heading="Welcome"></ui-card></ui-tier>
+```
+
+### ui-menu
+
+surface; experimental. A menu of actions, opened by its trigger (a menu button), at the end of an item as a submenu, or at a point. The element is the menu: a popover in the top layer, placed by CSS anchor positioning, with focus on its items while it is open.
+
+Use: A short list of actions or settings behind one button, a submenu of an item, or a menu opened at a point by a script (a context menu).
+
+Load: `kit/components/menu/menu.css`, then `kit/components/menu/menu.define.js`.
+
+Attributes:
+- `for` string, id. The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt().
+- `side` enum, config, default `below`: `below` (Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.), `end` (At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit. A submenu.). Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end.
+
+Inside:
+- unmarked, by author: ui-menu-item rows, hr separators and div role=group holding rows. A group's radio items are one set.
+- On each part inside: Moves focus among its own items (not a submenu's) with the arrow keys, Home, End, typeahead and the pointer; a click on one that holds no submenu closes the menu.
+
+Events: `beforetoggle` The platform's, as for any popover: before it shows and hides. `toggle` The platform's, after it showed or hid.
+
+States: `open` The menu is showing. (its trigger activated, Down or Up on it, setOpen(true), openAt() or the open property; closed by an item's click, Escape, Tab, a press outside, focus leaving, setOpen(false) or close()); `end` It opens at the end of its trigger, as a submenu does. (side="end", or no side attribute on a menu inside a ui-menu-item); `point` It was opened at a point by openAt() and has no anchor. (openAt(x, y), until it closes).
+
+Accessibility: role menu (on the element, labelled by its trigger); its trigger gets aria-haspopup=menu, aria-expanded and aria-controls. aria-labelledby its trigger, written by the element unless the author named the menu. Keys: On the trigger: Enter, Space or Down opens the menu on its first item; Up opens it on the last; Open: Up and Down move to the previous and next item and wrap; Home and End go to the first and the last; a typed character moves to an item that starts with it; disabled items are skipped; Enter on an item activates it and closes the menu, focus back on the trigger; Escape closes the menu, focus back on the trigger; Tab closes the menu, and focus moves on from the trigger. Pattern: [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
+
+Example:
+
+```html
+<div><ui-button id="edit-menu">Edit</ui-button><ui-menu for="edit-menu"><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy">Copy</ui-menu-item><hr><ui-menu-item value="paste">Paste</ui-menu-item></ui-menu></div>
+```
+
+A disabled item and a group:
+
+```html
+<div><ui-button id="file-menu">File</ui-button><ui-menu for="file-menu"><ui-menu-item value="new">New</ui-menu-item><ui-menu-item value="save" disabled>Save</ui-menu-item><div role="group" aria-label="Export"><ui-menu-item value="pdf">PDF</ui-menu-item><ui-menu-item value="png">PNG</ui-menu-item></div></ui-menu></div>
+```
+
+A submenu:
+
+```html
+<div><ui-button id="share-menu">Share</ui-button><ui-menu for="share-menu"><ui-menu-item value="link">Copy link</ui-menu-item><ui-menu-item>Send to<ui-menu><ui-menu-item value="mail">Mail</ui-menu-item><ui-menu-item value="chat">Chat</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>
+```
+
+### ui-menu-item
+
+part; experimental. One row of a ui-menu: an action, a checkbox or a radio item, or the trigger of a submenu it holds. Its menu moves focus and closes; the item holds whether it is checked.
+
+Use: One action or setting in a ui-menu.
+
+Load: `kit/components/menu-item/menu-item.css`, then `kit/components/menu-item/menu-item.define.js`.
+
+Attributes:
+- `type` enum, config, default `item`: `item` (An action, role menuitem: a page listens for its click.), `checkbox` (A setting that is on or off, role menuitemcheckbox: a click flips `checked`.), `radio` (One of a set, role menuitemradio: the radio items with the same parent element (the menu, or a div role=group) are the set, and a click checks this one and unchecks the others.). Its role.
+- `checked` boolean, state. For a checkbox or radio item: whether it is checked. Changed by a click through the change path (beforechange, then input and change); a property write fires nothing. A plain item ignores it.
+- `value` string, id. What a page tells the items apart by; items() of the menu reports it, or the label when it is empty.
+- `disabled` boolean, state. Skipped by the keys and the pointer, a click does nothing and keeps the menu open; muted.
+
+Inside:
+- unmarked, by author: The label: text, optionally with one leading ui-icon; and, last, at most one ui-menu, its submenu.
+- `data-part="mark"`, by element: A span at the start, aria-hidden, holding a tick (checkbox) or a dot (radio) svg, drawn while checked; not shown on a plain item.
+- `data-part="chevron"`, by element: A span at the end, aria-hidden, holding a caret-right svg (Phosphor), made while the item holds a submenu.
+- Sits only inside `ui-menu`.
+
+Events: `click` The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. `beforechange` Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` `checked` changed by a click or setChecked(). `change` `checked` changed by a click or setChecked().
+
+States: `active` It holds focus: the row is tinted. (its menu's keys, typeahead, the pointer moving over it, or the menu opening on it); `checked` A checkbox or radio item that is checked: its mark shows. (a click, Space or Enter on it, setChecked(true), or the checked attribute); `expanded` Its submenu is open: the row is tinted. (Right, Enter, Space or a click on it; until the submenu closes); `disabled` Skipped and muted. (the disabled attribute).
+
+Accessibility: role menuitem, menuitemcheckbox or menuitemradio by type (on the element, with aria-checked and aria-disabled through its internals); an item with a submenu gets aria-haspopup=menu, aria-expanded and aria-controls. Its text; an item with a submenu, its own text without the submenu's. Keys: Space on a checkbox or radio item checks it and the menu stays open; Enter checks it and closes the menu; Right, Enter or Space on an item with a submenu opens the submenu on its first item; Left or Escape in a submenu closes it, focus back on its item. Pattern: [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
+Rule `needs-text`: An item is named by its text: write the label inside it.
+
+Example:
+
+```html
+<div><ui-button id="view-menu">View</ui-button><ui-menu for="view-menu"><ui-menu-item value="reload">Reload</ui-menu-item><ui-menu-item type="checkbox" value="grid" checked>Grid</ui-menu-item><ui-menu-item type="checkbox" value="rulers" disabled>Rulers</ui-menu-item></ui-menu></div>
+```
+
+Radio items as one set in a group:
+
+```html
+<div><ui-button id="size-menu">Size</ui-button><ui-menu for="size-menu"><div role="group" aria-label="Size"><ui-menu-item type="radio" value="s">Small</ui-menu-item><ui-menu-item type="radio" value="m" checked>Medium</ui-menu-item><ui-menu-item type="radio" value="l">Large</ui-menu-item></div></ui-menu></div>
+```
+
+An item that holds a submenu, with an icon:
+
+```html
+<div><ui-button id="send-menu">Send</ui-button><ui-menu for="send-menu"><ui-menu-item><ui-icon name="globe"></ui-icon>Share to<ui-menu><ui-menu-item value="mail">Mail</ui-menu-item><ui-menu-item value="chat">Chat</ui-menu-item></ui-menu></ui-menu-item><ui-menu-item value="print">Print</ui-menu-item></ui-menu></div>
 ```
