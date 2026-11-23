@@ -66,7 +66,7 @@ export default defineComponent({
   ],
   counterExamples: [
     { title: "A control with no label", markup: "<ui-field><ui-input name=\"email\"></ui-input></ui-field>", breaks: "field-needs-label", fix: "<ui-field label=\"Work email\"><ui-input name=\"email\"></ui-input></ui-field>" },
-    { title: "Two controls in one field", markup: "<ui-field label=\"Name\"><ui-input name=\"first\"></ui-input><ui-input name=\"last\"></ui-input></ui-field>", breaks: "field-one-control", fix: "<ui-field label=\"First name\"><ui-input name=\"first\"></ui-input></ui-field><ui-field label=\"Last name\"><ui-input name=\"last\"></ui-input></ui-field>" },
+    { title: "Two controls in one field", markup: "<ui-field label=\"Name\"><ui-input name=\"first\"></ui-input><ui-input name=\"last\" aria-label=\"Last name\"></ui-input></ui-field>", breaks: "field-one-control", fix: "<ui-field label=\"First name\"><ui-input name=\"first\"></ui-input></ui-field><ui-field label=\"Last name\"><ui-input name=\"last\"></ui-input></ui-field>" },
   ],
   behaviour: [
     "The control is the first native input (not hidden), select or textarea inside, or the first form-associated element that is not a ui-button, outside any field nested in it.",

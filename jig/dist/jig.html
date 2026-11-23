@@ -754,13 +754,13 @@ th .go { font-size: 0.84rem; color: var(--ink); }
   ui-field > [data-part="help"] { color: var(--_field-help-fg); }
   ui-field:state(invalid) > [data-part="help"] { color: var(--_field-invalid-help-fg); }
 
-  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) { display: grid; grid-template-columns: var(--_field-label-column) minmax(0, 1fr); column-gap: 0; align-items: start; }
-  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > [data-part="label"] { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: flex; align-items: center;
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])) { display: grid; grid-template-columns: var(--_field-label-column) minmax(0, 1fr); column-gap: 0; align-items: start; }
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])) > [data-part="label"] { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: flex; align-items: center;
     min-height: var(--_field-label-inline-min-height); padding-inline-start: 0; overflow-wrap: anywhere; font-weight: var(--_field-inline-label-font-weight); color: var(--_field-label-inline-fg); }
-  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > [data-part="label"][hidden] { display: none !important; }
-  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:not([layout])) > :not([data-part="label"]) { grid-column: 2; }
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])) > [data-part="label"][hidden] { display: none !important; }
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])) > :not([data-part="label"]) { grid-column: 2; }
 
-  :is(ui-field[layout="hidden"], ui-field-group[layout="hidden"] ui-field:not([layout])) > [data-part="label"] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :is(ui-field[layout="hidden"], ui-field-group[layout="hidden"] ui-field:is(:not([layout]), [layout="auto"])) > [data-part="label"] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* The text part of a single-line text control (UITextElement): what every such element shares. Colours and
