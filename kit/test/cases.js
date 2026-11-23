@@ -40,6 +40,7 @@ const STATES = {
   treegrid: ['focus-visible'],
   disclosure: ['focus-visible'],
   tab: ['focus-visible'],
+  carousel: ['focus-visible'],
   listbox: ['focus-visible', 'user-invalid'],
   'context-menu': ['focus-visible'],
   splitter: ['focus-visible'],

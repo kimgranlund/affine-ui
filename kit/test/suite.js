@@ -21,6 +21,7 @@ export const FILES = [
   'menu', 'menu-item', 'context-menu', 'menubar',
   'accordion', 'tabs', 'tab', 'tab-panel',
   'recipe-preview', 'block-index', 'block-command', 'block-nav-menu',
+  'carousel',
   'avatar', 'progress', 'splitter',
 ];
 const only = new URLSearchParams(location.search).get('only');

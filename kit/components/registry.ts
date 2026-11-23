@@ -37,6 +37,7 @@ import accordionManifest from './accordion/accordion.manifest.ts';
 import tabsManifest from './tabs/tabs.manifest.ts';
 import tabManifest from './tab/tab.manifest.ts';
 import tabPanelManifest from './tab-panel/tab-panel.manifest.ts';
+import carouselManifest from './carousel/carousel.manifest.ts';
 // disclosure-views: imports end
 
 // lists-pickers: imports begin
@@ -101,6 +102,7 @@ export const components = [
   tabsManifest,
   tabManifest,
   tabPanelManifest,
+  carouselManifest,
   // disclosure-views: end
 
   // lists-pickers: begin
