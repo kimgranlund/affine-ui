@@ -79,6 +79,11 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | (unmarked) | author | h1, h2, h3, h4, h5, h6 | optional, first |  |
 |  |  | `caret` | element |  |  |  |
 |  |  | `panel` | author | anything |  |  |
+| `ui-accordion` | group | (unmarked) | author | group | many |  |
+| `ui-tabs` | control | `list` | author | option | many, first |  |
+|  |  | (unmarked) | author | part | many |  |
+| `ui-tab` | option, control | (unmarked) | author | text, icon | many | ui-tabs > [data-part=list]; under ui-tabs |
+| `ui-tab-panel` | part | (unmarked) | author | anything |  | ui-tabs; under ui-tabs |
 | `ui-listbox` | form-control, control | (unmarked) | author | option, div | many |  |
 | `ui-tree` | control | (unmarked) | author | option | many |  |
 | `ui-tree-item` | option, control | `toggle` | element |  |  | ui-tree; under ui-tree |
@@ -1022,6 +1027,137 @@ A native button as the summary:
 
 ```html
 <ui-disclosure><button type="button" data-part="summary">More options</button><div data-part="panel"><p>Advanced settings.</p></div></ui-disclosure>
+```
+
+### ui-accordion
+
+group; experimental. A stack of ui-disclosure of which one at a time is open, or any number with `multiple`: the WAI-ARIA accordion pattern.
+
+Use: Several sections of one page that a person opens one at a time: questions and answers, the steps of a long form, settings grouped by topic.
+
+Load: `kit/components/accordion/accordion.css`, then `kit/components/accordion/accordion.define.js`.
+
+Attributes:
+- `multiple` boolean, config. Any number of members may be open. Off, opening one closes the others.
+
+Inside:
+- unmarked, by author: The member ui-disclosure elements, each with its summary (inside a heading, for the outline) and its panel. Only direct children are members: a disclosure inside a member's panel is that member's content.
+- On each group inside: Unless multiple, closes every other member when one opens, by removing its open attribute, which fires nothing on the members it closes; at connect, when multiple turns off and when members are added, the first open member stays open..
+
+Accessibility: role none. None of its own: each member is a group named by its summary.
+
+Example:
+
+```html
+<ui-accordion><ui-disclosure open><h3><span data-part="summary">Shipping</span></h3><div data-part="panel"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure><ui-disclosure><h3><span data-part="summary">Returns</span></h3><div data-part="panel"><p>Return any item within thirty days.</p></div></ui-disclosure><ui-disclosure><h3><span data-part="summary">Warranty</span></h3><div data-part="panel"><p>Two years on every part.</p></div></ui-disclosure></ui-accordion>
+```
+
+Any number open:
+
+```html
+<ui-accordion multiple><ui-disclosure open><h3><span data-part="summary">Shipping</span></h3><div data-part="panel"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure><ui-disclosure open><h3><span data-part="summary">Returns</span></h3><div data-part="panel"><p>Return any item within thirty days.</p></div></ui-disclosure><ui-disclosure><h3><span data-part="summary">Warranty</span></h3><div data-part="panel"><p>Two years on every part.</p></div></ui-disclosure></ui-accordion>
+```
+
+### ui-tabs
+
+control; experimental. A row of ui-tab over the ui-tab-panel of the selected one, one tab stop: the WAI-ARIA tabs pattern, with automatic activation.
+
+Use: Several views of one subject, one shown at a time, where a person switches between them often: the sections of a settings page, the formats of one result.
+
+Load: `kit/components/tabs/tabs.css`, then `kit/components/tabs/tabs.define.js`.
+
+Attributes:
+- `value` string, state. The value of the selected tab. Reads the selected tab's value: when no drawn, enabled tab has the value written, the first drawn, enabled tab is selected, and the written value is kept for a tab that later matches.
+- `disabled` boolean, state. No tab stop among its tabs; nothing moves or selects, and every tab reads as disabled. The shown panel stays.
+
+Inside:
+- `data-part="list"`, by author: The row of ui-tab elements, first. It gets role tablist (unless it has a role) and the element's aria-label or aria-labelledby (unless it has its own).
+- unmarked, by author: The ui-tab-panel elements, after the list: each belongs to the tab with its value.
+- On each option inside: Selects one drawn, enabled tab (aria-selected, :state(selected)), gives it the one tab stop, and writes aria-controls on each tab with a panel; makes ids where there are none..
+- On each part inside: Shows the selected tab's panel and hides every other (their hidden attribute), and writes aria-labelledby on each panel, naming its tab..
+
+Events: `beforechange` Before each new value from a key, a click or an action. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `list-navigation` (Left, Right, Home, End), `item-press` (a click on a tab, or Enter or Space on one) or `imperative` (select, setValue). Cancel it to refuse: the selected tab, its panel and the tab stop stay; after a key, focus stays on the tab the key moved to. Never for a property write. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When a tab is selected by a person, select(), setValue() or an agent. `change` As input.
+
+States: `disabled` Takes no key or click; every tab reads as disabled. (the disabled attribute).
+
+Accessibility: role tablist (on the list part); the element itself has none and passes its name to the list. aria-label or aria-labelledby on the element, copied to the list; each tab is named by its text, each panel by its tab. Keys: Right and Left move to the next and previous enabled tab, wrapping, and select it; Under right-to-left, Left moves to the next tab and Right to the previous; Home and End move to the first and last enabled tab and select it; Tab moves from the selected tab into its panel; Enter and Space select a focused tab that is not selected. Pattern: [Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/).
+Rule `needs-name`: A set of tabs has no name of its own: give the element aria-label or aria-labelledby.
+
+Example:
+
+```html
+<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>
+```
+
+A disabled tab:
+
+```html
+<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy" disabled>Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>
+```
+
+The whole set disabled:
+
+```html
+<ui-tabs aria-label="Settings" value="general" disabled><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>
+```
+
+### ui-tab
+
+option, control; experimental. One tab in the list of a ui-tabs: selected while the tabs element's value is its own.
+
+Use: Inside the list part of a ui-tabs, one per panel.
+
+Load: `kit/components/tab/tab.css`, then `kit/components/tab/tab.define.js`.
+
+Attributes:
+- `value` string, id, required. What the tabs element's value becomes when it is selected; its panel is the ui-tab-panel with the same value.
+- `disabled` boolean, state. Skipped by the keys, never selected or focused by a click, and dimmed.
+
+Inside:
+- unmarked, by author: Its label.
+- Sits only inside `ui-tabs > [data-part=list]`.
+- Sits under `ui-tabs` (TabsContext).
+
+States: `selected` The tabs element's selected tab: it takes the tint ground and the ink colour. (the tabs element's value: a key, a click, an action or the value written); `disabled` Skipped and never selected; dimmed. (the disabled attribute, or a disabled ui-tabs).
+
+Accessibility: role tab (on the element), owned by the list part's tablist. Its text. Keys: A tab a key moves to takes the selection and the one tab stop. Pattern: [Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/).
+
+Example:
+
+```html
+<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>
+```
+
+A disabled tab:
+
+```html
+<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy" disabled>Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>
+```
+
+### ui-tab-panel
+
+part; experimental. The content of one tab of a ui-tabs: shown while the tab with its value is selected.
+
+Use: As a direct child of a ui-tabs, after its list, one per tab.
+
+Load: `kit/components/tab-panel/tab-panel.css`, then `kit/components/tab-panel/tab-panel.define.js`.
+
+Attributes:
+- `value` string, id, required. The value of its tab.
+
+Inside:
+- unmarked, by author: Its content.
+- Sits only inside `ui-tabs`.
+- Sits under `ui-tabs` (TabsContext).
+
+States: `shown` Its tab is selected and it is drawn; every other panel is hidden. (the tabs element's selected tab).
+
+Accessibility: role tabpanel (on the element). Its tab, through aria-labelledby, which the tabs element writes.
+
+Example:
+
+```html
+<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel></ui-tabs>
 ```
 
 ### ui-listbox

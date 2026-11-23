@@ -37,6 +37,7 @@ const STATES = {
   'radio-group': ['focus-visible'],
   tree: ['focus-visible'],
   disclosure: ['focus-visible'],
+  tab: ['focus-visible'],
   listbox: ['focus-visible', 'user-invalid'],
 };
 /** Components that are only seen in a state: an option is not drawn until its list is open. */
