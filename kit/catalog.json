@@ -3622,6 +3622,301 @@
         }
       ],
       "joinable": false
+    },
+    {
+      "tag": "ui-avatar",
+      "kinds": [
+        "part"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A picture of a person or a thing in a circle one control tall, with fallback text shown while the image is missing, loading or broken.",
+      "use": "A person, a team or an account beside its name or on its own: in a list row, a header, a comment, a menu.",
+      "load": {
+        "css": [
+          "kit/components/avatar/avatar.css"
+        ],
+        "define": "kit/components/avatar/avatar.define.js"
+      },
+      "props": [
+        {
+          "name": "size",
+          "type": "enum",
+          "values": [
+            "sm",
+            "md"
+          ],
+          "valueNotes": {
+            "sm": "Inside a control or a dense row, beside text of the body size: one slot square, the fallback in the label size.",
+            "md": "The usual size, on a row beside a control: one control tall, the fallback in the body size."
+          },
+          "default": "md",
+          "role": "config",
+          "note": "md is one control tall (H), sm one slot (S, the nested height)."
+        }
+      ],
+      "children": [
+        {
+          "part": "image",
+          "by": "author",
+          "what": "An <img data-part=\"image\"> with alt=\"\": the element's own name is the one read. Shown once it has loaded; hidden in the fallback state."
+        },
+        {
+          "part": "fallback",
+          "by": "author",
+          "what": "A span marked data-part=\"fallback\" with short text (initials, one short word), shown while the image is missing, loading or broken.",
+          "accepts": [
+            "text"
+          ]
+        }
+      ],
+      "effects": [],
+      "events": [],
+      "states": [
+        {
+          "name": "fallback",
+          "means": "No image is drawn: the fallback text is shown and the image part hidden.",
+          "reach": "no image part, one that is not an img, one not yet loaded, or one whose load failed"
+        }
+      ],
+      "a11y": {
+        "role": "img (on the element)",
+        "name": "aria-label on the element (or aria-labelledby): the person's or thing's name. The image's alt and the fallback's text are not read: an img role's content is presentational.",
+        "keys": []
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "An avatar needs a name: give it aria-label or aria-labelledby with the person's or thing's name. The fallback text is not its name."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-avatar aria-label=\"Kim Ba\"><span data-part=\"fallback\">KB</span></ui-avatar>"
+        },
+        {
+          "title": "With an image, the fallback shown until it loads",
+          "markup": "<ui-avatar aria-label=\"Kim Ba\"><img data-part=\"image\" src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='teal'/%3E%3C/svg%3E\" alt=\"\"><span data-part=\"fallback\">KB</span></ui-avatar>"
+        },
+        {
+          "title": "One slot tall, inside a dense row",
+          "markup": "<ui-avatar size=\"sm\" aria-label=\"Design team\"><span data-part=\"fallback\">D</span></ui-avatar>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-progress",
+      "kinds": [
+        "part"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, still dashes across it.",
+      "use": "How much of a task is done, an upload, a step of a long job, when the share is known; with no value, that work is going on and its length is not known.",
+      "load": {
+        "css": [
+          "kit/components/progress/progress.css"
+        ],
+        "define": "kit/components/progress/progress.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "default": "",
+          "role": "state",
+          "note": "A plain decimal number, held inside 0 and max. Absent, empty or not a number (spaces, hex, words): indeterminate."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": 100,
+          "role": "config",
+          "note": "The value at which the bar is full. 0 or less, or not a number, reads as 100."
+        }
+      ],
+      "children": [
+        {
+          "part": "fill",
+          "by": "element",
+          "what": "The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes."
+        }
+      ],
+      "effects": [],
+      "events": [],
+      "states": [
+        {
+          "name": "indeterminate",
+          "means": "No value: the fill spans the track in dashes that do not move, and aria-valuenow and aria-valuetext are absent.",
+          "reach": "no value attribute, an empty one, or one that is not a number"
+        }
+      ],
+      "a11y": {
+        "role": "progressbar (on the element, with aria-valuemin 0, aria-valuemax, and while it has a value aria-valuenow and aria-valuetext)",
+        "name": "aria-label or aria-labelledby on the element: what is in progress.",
+        "keys": []
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A progress bar needs a name: give it aria-label or aria-labelledby saying what is in progress."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-progress value=\"40\" aria-label=\"Upload\"></ui-progress>"
+        },
+        {
+          "title": "Indeterminate: no value",
+          "markup": "<ui-progress aria-label=\"Preparing the export\"></ui-progress>"
+        },
+        {
+          "title": "A count of steps",
+          "markup": "<ui-progress value=\"3\" max=\"8\" aria-label=\"Steps done\"></ui-progress>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
+      "tag": "ui-splitter",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "Two panes and a handle between them that the person drags or moves with the keys: the WAI-ARIA window splitter. The handle is one gutter wide with a line one border thick.",
+      "use": "Two regions whose split the person sets: a sidebar beside content, a list above its detail, a source beside its preview.",
+      "load": {
+        "css": [
+          "kit/components/splitter/splitter.css"
+        ],
+        "define": "kit/components/splitter/splitter.define.js"
+      },
+      "props": [
+        {
+          "name": "value",
+          "type": "number",
+          "default": 50,
+          "role": "state",
+          "note": "The start pane's share of the room, in percent: read snapped to a step from min and held inside min and max. A key, a drag or an action changes it through beforechange; a property write changes it silently. The attribute follows the property."
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "default": 0,
+          "role": "config",
+          "note": "The start pane's smallest share, held inside 0 to 100."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": 100,
+          "role": "config",
+          "note": "The start pane's largest share, held inside min to 100."
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "default": 1,
+          "role": "config",
+          "note": "What one arrow key moves; 0 or less, or not a number, reads as 1."
+        },
+        {
+          "name": "orientation",
+          "type": "enum",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "valueNotes": {
+            "horizontal": "The panes side by side, start at the inline start: a sidebar beside content. Left and Right move the handle, mirrored in a right-to-left page.",
+            "vertical": "The panes stacked, start on top: a list above its detail. Up and Down move the handle. Give the splitter a height."
+          },
+          "default": "horizontal",
+          "role": "config",
+          "note": "Which way the panes lie. The handle's aria-orientation is the other: a handle between panes side by side is a vertical line."
+        }
+      ],
+      "children": [
+        {
+          "part": "start",
+          "by": "author",
+          "what": "The first pane, the one value measures: the inline-start one, or the top one when vertical. Gets an id when it has none, for the handle's aria-controls."
+        },
+        {
+          "part": "handle",
+          "by": "element",
+          "what": "The handle, a span created right after the start pane: role separator, a tab stop, aria-valuenow, -valuemin, -valuemax, -orientation, -controls, and aria-labelledby naming the element's name. One gutter wide, with a line one border thick down its middle."
+        },
+        {
+          "part": "end",
+          "by": "author",
+          "what": "The second pane, which takes the rest."
+        }
+      ],
+      "effects": [],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new value from a key, a drag or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped number the property will read. Reason `step-key` (an arrow key, Home, End), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused move leaves the handle where it is and the drag carries on. The restore after a pointercancel is not cancelable. Never for a property write or the release's change.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "Each time the value changes during a drag, at a key, and on `setValue()`, `increment()`, `decrement()` or an agent's action. A cancelled pointer fires one for the restored value if the drag fired any."
+        },
+        {
+          "name": "change",
+          "when": "At the release of a drag that left the value other than at the press, and at a key, `setValue()`, `increment()`, `decrement()` or an agent's action."
+        }
+      ],
+      "states": [],
+      "a11y": {
+        "role": "group (on the element, named by its aria-label); the created handle is a separator with aria-valuenow, aria-valuemin, aria-valuemax, aria-orientation and aria-controls",
+        "name": "aria-label (or aria-labelledby) on the element, naming the start pane (\"Sidebar\"); the handle is named by the same through aria-labelledby.",
+        "keys": [
+          "Left and Right Arrow move the handle of a horizontal splitter one step, mirrored right to left",
+          "Up and Down Arrow move the handle of a vertical splitter one step",
+          "Home and End move the handle to min and max"
+        ],
+        "pattern": {
+          "name": "Window Splitter",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A splitter needs a name: give it aria-label or aria-labelledby naming its start pane; the handle is named by it."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-splitter aria-label=\"Sidebar\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
+        },
+        {
+          "title": "A narrower start and limits",
+          "markup": "<ui-splitter value=\"30\" min=\"15\" max=\"60\" aria-label=\"Sidebar\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
+        },
+        {
+          "title": "Stacked, with a height",
+          "markup": "<ui-splitter orientation=\"vertical\" aria-label=\"List\" style=\"height:20em\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
+        },
+        {
+          "title": "A coarser step",
+          "markup": "<ui-splitter step=\"5\" aria-label=\"Source\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
     }
   ],
   "corrections": {
@@ -3919,6 +4214,33 @@
           "title": "A tree item outside a tree",
           "markup": "<ui-tree-item value=\"a\">A</ui-tree-item>",
           "fix": "<ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>"
+        }
+      ]
+    },
+    "ui-avatar": {
+      "needs-name": [
+        {
+          "title": "An avatar with only initials, and no name",
+          "markup": "<ui-avatar><span data-part=\"fallback\">KB</span></ui-avatar>",
+          "fix": "<ui-avatar aria-label=\"Kim Ba\"><span data-part=\"fallback\">KB</span></ui-avatar>"
+        }
+      ]
+    },
+    "ui-progress": {
+      "needs-name": [
+        {
+          "title": "A progress bar with no name",
+          "markup": "<ui-progress value=\"40\"></ui-progress>",
+          "fix": "<ui-progress value=\"40\" aria-label=\"Upload\"></ui-progress>"
+        }
+      ]
+    },
+    "ui-splitter": {
+      "needs-name": [
+        {
+          "title": "A splitter with no name",
+          "markup": "<ui-splitter><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>",
+          "fix": "<ui-splitter aria-label=\"Sidebar\"><div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div></ui-splitter>"
         }
       ]
     }

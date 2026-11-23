@@ -87,6 +87,12 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-tree-item` | option, control | `toggle` | element |  |  | ui-tree; under ui-tree |
 |  |  | (unmarked) | author | text, icon | many |  |
 |  |  | `group` | author | option | many, last |  |
+| `ui-avatar` | part | `image` | author | anything |  |  |
+|  |  | `fallback` | author | text | many |  |
+| `ui-progress` | part | `fill` | element |  |  |  |
+| `ui-splitter` | group | `start` | author | anything |  |  |
+|  |  | `handle` | element |  |  |  |
+|  |  | `end` | author | anything |  |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -1198,4 +1204,129 @@ An open parent, with a disabled child:
 
 ```html
 <ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs" expanded>Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api" disabled>API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item></ui-tree>
+```
+
+### ui-avatar
+
+part; experimental. A picture of a person or a thing in a circle one control tall, with fallback text shown while the image is missing, loading or broken.
+
+Use: A person, a team or an account beside its name or on its own: in a list row, a header, a comment, a menu.
+
+Load: `kit/components/avatar/avatar.css`, then `kit/components/avatar/avatar.define.js`.
+
+Attributes:
+- `size` enum, config, default `md`: `sm` (Inside a control or a dense row, beside text of the body size: one slot square, the fallback in the label size.), `md` (The usual size, on a row beside a control: one control tall, the fallback in the body size.). md is one control tall (H), sm one slot (S, the nested height).
+
+Inside:
+- `data-part="image"`, by author: An <img data-part="image"> with alt="": the element's own name is the one read. Shown once it has loaded; hidden in the fallback state.
+- `data-part="fallback"`, by author: A span marked data-part="fallback" with short text (initials, one short word), shown while the image is missing, loading or broken.
+
+States: `fallback` No image is drawn: the fallback text is shown and the image part hidden. (no image part, one that is not an img, one not yet loaded, or one whose load failed).
+
+Accessibility: role img (on the element). aria-label on the element (or aria-labelledby): the person's or thing's name. The image's alt and the fallback's text are not read: an img role's content is presentational.
+Rule `needs-name`: An avatar needs a name: give it aria-label or aria-labelledby with the person's or thing's name. The fallback text is not its name.
+
+Example:
+
+```html
+<ui-avatar aria-label="Kim Ba"><span data-part="fallback">KB</span></ui-avatar>
+```
+
+With an image, the fallback shown until it loads:
+
+```html
+<ui-avatar aria-label="Kim Ba"><img data-part="image" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='teal'/%3E%3C/svg%3E" alt=""><span data-part="fallback">KB</span></ui-avatar>
+```
+
+One slot tall, inside a dense row:
+
+```html
+<ui-avatar size="sm" aria-label="Design team"><span data-part="fallback">D</span></ui-avatar>
+```
+
+### ui-progress
+
+part; experimental. A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, still dashes across it.
+
+Use: How much of a task is done, an upload, a step of a long job, when the share is known; with no value, that work is going on and its length is not known.
+
+Load: `kit/components/progress/progress.css`, then `kit/components/progress/progress.define.js`.
+
+Attributes:
+- `value` string, state. A plain decimal number, held inside 0 and max. Absent, empty or not a number (spaces, hex, words): indeterminate.
+- `max` number, config, default `100`. The value at which the bar is full. 0 or less, or not a number, reads as 100.
+
+Inside:
+- `data-part="fill"`, by element: The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes.
+
+States: `indeterminate` No value: the fill spans the track in dashes that do not move, and aria-valuenow and aria-valuetext are absent. (no value attribute, an empty one, or one that is not a number).
+
+Accessibility: role progressbar (on the element, with aria-valuemin 0, aria-valuemax, and while it has a value aria-valuenow and aria-valuetext). aria-label or aria-labelledby on the element: what is in progress.
+Rule `needs-name`: A progress bar needs a name: give it aria-label or aria-labelledby saying what is in progress.
+
+Example:
+
+```html
+<ui-progress value="40" aria-label="Upload"></ui-progress>
+```
+
+Indeterminate: no value:
+
+```html
+<ui-progress aria-label="Preparing the export"></ui-progress>
+```
+
+A count of steps:
+
+```html
+<ui-progress value="3" max="8" aria-label="Steps done"></ui-progress>
+```
+
+### ui-splitter
+
+group; experimental. Two panes and a handle between them that the person drags or moves with the keys: the WAI-ARIA window splitter. The handle is one gutter wide with a line one border thick.
+
+Use: Two regions whose split the person sets: a sidebar beside content, a list above its detail, a source beside its preview.
+
+Load: `kit/components/splitter/splitter.css`, then `kit/components/splitter/splitter.define.js`.
+
+Attributes:
+- `value` number, state, default `50`. The start pane's share of the room, in percent: read snapped to a step from min and held inside min and max. A key, a drag or an action changes it through beforechange; a property write changes it silently. The attribute follows the property.
+- `min` number, config, default `0`. The start pane's smallest share, held inside 0 to 100.
+- `max` number, config, default `100`. The start pane's largest share, held inside min to 100.
+- `step` number, config, default `1`. What one arrow key moves; 0 or less, or not a number, reads as 1.
+- `orientation` enum, config, default `horizontal`: `horizontal` (The panes side by side, start at the inline start: a sidebar beside content. Left and Right move the handle, mirrored in a right-to-left page.), `vertical` (The panes stacked, start on top: a list above its detail. Up and Down move the handle. Give the splitter a height.). Which way the panes lie. The handle's aria-orientation is the other: a handle between panes side by side is a vertical line.
+
+Inside:
+- `data-part="start"`, by author: The first pane, the one value measures: the inline-start one, or the top one when vertical. Gets an id when it has none, for the handle's aria-controls.
+- `data-part="handle"`, by element: The handle, a span created right after the start pane: role separator, a tab stop, aria-valuenow, -valuemin, -valuemax, -orientation, -controls, and aria-labelledby naming the element's name. One gutter wide, with a line one border thick down its middle.
+- `data-part="end"`, by author: The second pane, which takes the rest.
+
+Events: `beforechange` Before each new value from a key, a drag or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped number the property will read. Reason `step-key` (an arrow key, Home, End), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused move leaves the handle where it is and the drag carries on. The restore after a pointercancel is not cancelable. Never for a property write or the release's change. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` Each time the value changes during a drag, at a key, and on `setValue()`, `increment()`, `decrement()` or an agent's action. A cancelled pointer fires one for the restored value if the drag fired any. `change` At the release of a drag that left the value other than at the press, and at a key, `setValue()`, `increment()`, `decrement()` or an agent's action.
+
+Accessibility: role group (on the element, named by its aria-label); the created handle is a separator with aria-valuenow, aria-valuemin, aria-valuemax, aria-orientation and aria-controls. aria-label (or aria-labelledby) on the element, naming the start pane ("Sidebar"); the handle is named by the same through aria-labelledby. Keys: Left and Right Arrow move the handle of a horizontal splitter one step, mirrored right to left; Up and Down Arrow move the handle of a vertical splitter one step; Home and End move the handle to min and max. Pattern: [Window Splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/).
+Rule `needs-name`: A splitter needs a name: give it aria-label or aria-labelledby naming its start pane; the handle is named by it.
+
+Example:
+
+```html
+<ui-splitter aria-label="Sidebar"><div data-part="start">Navigation</div><div data-part="end">Content</div></ui-splitter>
+```
+
+A narrower start and limits:
+
+```html
+<ui-splitter value="30" min="15" max="60" aria-label="Sidebar"><div data-part="start">Navigation</div><div data-part="end">Content</div></ui-splitter>
+```
+
+Stacked, with a height:
+
+```html
+<ui-splitter orientation="vertical" aria-label="List" style="height:20em"><div data-part="start">Navigation</div><div data-part="end">Content</div></ui-splitter>
+```
+
+A coarser step:
+
+```html
+<ui-splitter step="5" aria-label="Source"><div data-part="start">Navigation</div><div data-part="end">Content</div></ui-splitter>
 ```
