@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affine UI: the App Shell</title>
+<link rel="stylesheet" href="../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../tokens/tokens.color.css">
+<link rel="stylesheet" href="../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../tokens/reset.css">
+<link rel="stylesheet" href="../kit/components/icon/icon.css">
+<link rel="stylesheet" href="../kit/components/button/button.css">
+<link rel="stylesheet" href="../kit/components/card/card.css">
+<link rel="stylesheet" href="../kit/shells/app/components/sidebar/sidebar.css">
+<link rel="stylesheet" href="../kit/shells/app/app.css">
+<style>
+  body { margin: 0; }
+  main > h1, main > p { margin: 0; }
+  main > p { color: var(--color-muted); }
+  nav[data-part="body"] { display: flex; flex-direction: column; align-items: stretch; gap: var(--field-gap); }
+  [data-part="foot"] { color: var(--color-muted); }
+</style>
+</head>
+<body>
+<shell-app>
+  <shell-app-sidebar>
+    <strong data-part="head">Affine</strong>
+    <nav data-part="body" aria-label="Sections">
+      <ui-button variant="quiet">Overview</ui-button>
+      <ui-button variant="quiet">Projects</ui-button>
+      <ui-button variant="quiet">Reports</ui-button>
+      <ui-button variant="quiet">Settings</ui-button>
+    </nav>
+    <span data-part="foot">v0.30</span>
+  </shell-app-sidebar>
+  <main>
+    <h1>Overview</h1>
+    <p>The sidebar is as wide as its content and touches main. Main is one page margin from its edge, and its children are one page margin apart.</p>
+    <ui-card heading="Builds"><p data-part="description">Three this week.</p></ui-card>
+    <ui-card heading="Reviews"><p data-part="description">Two waiting.</p></ui-card>
+  </main>
+</shell-app>
+<script type="module" src="./shell.js"></script>
+</body>
+</html>
