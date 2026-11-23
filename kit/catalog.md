@@ -71,8 +71,8 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-join` | group | (unmarked) | author | form-control | many |  |
 | `ui-tier` | page | (unmarked) | author | anything | many |  |
 | `ui-popover` | surface | (unmarked) | author | anything |  |  |
-| `ui-menu` | surface | (unmarked) | author | part, hr, div | many |  |
-| `ui-menu-item` | part | (unmarked) | author | text, icon, surface | many | ui-menu |
+| `ui-menu` | control | (unmarked) | author | option, hr, div | many |  |
+| `ui-menu-item` | option, control | (unmarked) | author | text, icon, control | many | ui-menu |
 |  |  | `mark` | element |  |  |  |
 |  |  | `chevron` | element |  |  |  |
 | `ui-disclosure` | group | `summary` | author | text, icon | many |  |
@@ -893,7 +893,7 @@ Above its trigger, named by a heading inside:
 
 ### ui-menu
 
-surface; experimental. A menu of actions, opened by its trigger (a menu button), at the end of an item as a submenu, or at a point. The element is the menu: a popover in the top layer, placed by CSS anchor positioning, with focus on its items while it is open.
+control; experimental. A menu of actions, opened by its trigger (a menu button), at the end of an item as a submenu, or at a point. The element is the menu: a popover in the top layer, placed by CSS anchor positioning, with focus on its items while it is open.
 
 Use: A short list of actions or settings behind one button, a submenu of an item, or a menu opened at a point by a script (a context menu).
 
@@ -905,13 +905,13 @@ Attributes:
 
 Inside:
 - unmarked, by author: ui-menu-item rows, hr separators and div role=group holding rows. A group's radio items are one set.
-- On each part inside: Moves focus among its own items (not a submenu's) with the arrow keys, Home, End, typeahead and the pointer; a click on one that holds no submenu closes the menu.
+- On each option inside: Moves focus among its own items (not a submenu's) with the arrow keys, Home, End, typeahead and the pointer; a click on one that holds no submenu closes the menu.
 
 Events: `beforetoggle` The platform's, as for any popover: before it shows and hides. `toggle` The platform's, after it showed or hid.
 
 States: `open` The menu is showing. (its trigger activated, Down or Up on it, setOpen(true), openAt() or the open property; closed by an item's click, Escape, Tab, a press outside, focus leaving, setOpen(false) or close()); `end` It opens at the end of its trigger, as a submenu does. (side="end", or no side attribute on a menu inside a ui-menu-item); `point` It was opened at a point by openAt() and has no anchor. (openAt(x, y), until it closes).
 
-Accessibility: role menu (on the element, labelled by its trigger); its trigger gets aria-haspopup=menu, aria-expanded and aria-controls. aria-labelledby its trigger, written by the element unless the author named the menu. Keys: On the trigger: Enter, Space or Down opens the menu on its first item; Up opens it on the last; Open: Up and Down move to the previous and next item and wrap; Home and End go to the first and the last; a typed character moves to an item that starts with it; disabled items are skipped; Enter on an item activates it and closes the menu, focus back on the trigger; Escape closes the menu, focus back on the trigger; Tab closes the menu, and focus moves on from the trigger. Pattern: [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
+Accessibility: role menu (on the element, labelled by its trigger); its trigger gets aria-haspopup=menu, aria-expanded and aria-controls. aria-labelledby its trigger, written by the element unless the author named the menu. Keys: On the trigger: Enter, Space or Down opens the menu on its first item; Up opens it on the last; Open: Up and Down move to the previous and next item and wrap; Home and End go to the first and the last; a typed character moves to an item that starts with it; disabled items are skipped; Enter on an item activates it and closes the menu, focus back on the trigger; Escape closes only the menu focus is in, focus back on its trigger (a submenu's: its item, and the parent stays open); Tab and Shift+Tab close every open menu, and focus moves on from the trigger. Pattern: [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
 
 Example:
 
@@ -933,7 +933,7 @@ A submenu:
 
 ### ui-menu-item
 
-part; experimental. One row of a ui-menu: an action, a checkbox or a radio item, or the trigger of a submenu it holds. Its menu moves focus and closes; the item holds whether it is checked.
+option, control; experimental. One row of a ui-menu: an action, a checkbox or a radio item, or the trigger of a submenu it holds. Its menu moves focus and closes; the item holds whether it is checked.
 
 Use: One action or setting in a ui-menu.
 
@@ -947,8 +947,8 @@ Attributes:
 
 Inside:
 - unmarked, by author: The label: text, optionally with one leading ui-icon; and, last, at most one ui-menu, its submenu.
-- `data-part="mark"`, by element: A span at the start, aria-hidden, holding a tick (checkbox) or a dot (radio) svg, drawn while checked; not shown on a plain item.
-- `data-part="chevron"`, by element: A span at the end, aria-hidden, holding a caret-right svg (Phosphor), made while the item holds a submenu.
+- `data-part="mark"`, by element: A span at the start, aria-hidden, holding a tick svg for a checkbox, or a dot drawn in CSS for a radio, shown while checked; not shown on a plain item.
+- `data-part="chevron"`, by element: A span at the end, aria-hidden, holding a caret-right svg (Phosphor, bold), made while the item holds a submenu.
 - Sits only inside `ui-menu`.
 
 Events: `click` The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. `beforechange` Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` `checked` changed by a click or setChecked(). `change` `checked` changed by a click or setChecked().

@@ -2665,7 +2665,7 @@
     {
       "tag": "ui-menu",
       "kinds": [
-        "surface"
+        "control"
       ],
       "base": "UIElement",
       "status": "experimental",
@@ -2707,7 +2707,7 @@
           "by": "author",
           "what": "ui-menu-item rows, hr separators and div role=group holding rows. A group's radio items are one set.",
           "accepts": [
-            "part",
+            "option",
             "hr",
             "div"
           ],
@@ -2716,7 +2716,7 @@
       ],
       "effects": [
         {
-          "on": "part",
+          "on": "option",
           "does": "Moves focus among its own items (not a submenu's) with the arrow keys, Home, End, typeahead and the pointer; a click on one that holds no submenu closes the menu"
         }
       ],
@@ -2754,8 +2754,8 @@
           "On the trigger: Enter, Space or Down opens the menu on its first item; Up opens it on the last",
           "Open: Up and Down move to the previous and next item and wrap; Home and End go to the first and the last; a typed character moves to an item that starts with it; disabled items are skipped",
           "Enter on an item activates it and closes the menu, focus back on the trigger",
-          "Escape closes the menu, focus back on the trigger",
-          "Tab closes the menu, and focus moves on from the trigger"
+          "Escape closes only the menu focus is in, focus back on its trigger (a submenu's: its item, and the parent stays open)",
+          "Tab and Shift+Tab close every open menu, and focus moves on from the trigger"
         ],
         "pattern": {
           "name": "Menu Button",
@@ -2784,7 +2784,8 @@
     {
       "tag": "ui-menu-item",
       "kinds": [
-        "part"
+        "option",
+        "control"
       ],
       "base": "UIElement",
       "status": "experimental",
@@ -2844,19 +2845,19 @@
           "accepts": [
             "text",
             "icon",
-            "surface"
+            "control"
           ],
           "count": "many"
         },
         {
           "part": "mark",
           "by": "element",
-          "what": "A span at the start, aria-hidden, holding a tick (checkbox) or a dot (radio) svg, drawn while checked; not shown on a plain item."
+          "what": "A span at the start, aria-hidden, holding a tick svg for a checkbox, or a dot drawn in CSS for a radio, shown while checked; not shown on a plain item."
         },
         {
           "part": "chevron",
           "by": "element",
-          "what": "A span at the end, aria-hidden, holding a caret-right svg (Phosphor), made while the item holds a submenu."
+          "what": "A span at the end, aria-hidden, holding a caret-right svg (Phosphor, bold), made while the item holds a submenu."
         }
       ],
       "within": [
