@@ -81,8 +81,15 @@ if (cmd === 'start') {
   const m = git(['merge', 'loop/next', '-m', msg], lane);
   if (m.status) {
     const bad = git(['diff', '--name-only', '--diff-filter=U'], lane).stdout.trim().split('\n').filter(Boolean);
+    // kit/test/suite.js is a list every lane appends one line to: keep both sides' lines.
+    if (bad.includes('kit/test/suite.js')) {
+      const f = join(lane, 'kit/test/suite.js');
+      writeFileSync(f, readFileSync(f, 'utf8').replace(/^<<<<<<< [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*\n/gm, '$2$1'));
+      git(['add', '--', 'kit/test/suite.js'], lane); bad.splice(bad.indexOf('kit/test/suite.js'), 1);
+      if (!bad.length) { const k0 = git(['commit', '-m', msg.replace('\n\n', ' (both sides of the test list kept)\n\n')], lane); if (k0.status) die(k0.stdout + k0.stderr); console.log('synced; kit/test/suite.js: both sides kept'); process.exit(0); }
+    }
     const generated = (f) => /^(demo\/dist\/|jig\/dist\/|tokens\/tokens\.[a-z]+\.css$|kit\/catalog\.)/.test(f);
-    if (!bad.length || !bad.every(generated)) die(`conflicts to settle by hand in ${lane}: ${bad.join(', ') || m.stderr}`);
+    if (!bad.every(generated)) die(`conflicts to settle by hand in ${lane}: ${bad.join(', ') || m.stderr}`);
     git(['checkout', '--theirs', '--', ...bad], lane);
     const b = run('npm', ['run', 'build'], lane); if (b.status) die('the rebuild after the merge failed');
     git(['add', '-A', '--', 'demo/dist', 'jig/dist', 'tokens', 'kit'], lane);
