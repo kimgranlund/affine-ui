@@ -70,6 +70,7 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | `actions` | author | action, a | many |  |
 | `ui-join` | group | (unmarked) | author | form-control | many |  |
 | `ui-tier` | page | (unmarked) | author | anything | many |  |
+| `ui-popover` | surface | (unmarked) | author | anything |  |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -804,4 +805,39 @@ A brand page:
 
 ```html
 <ui-tier tier="brand"><ui-card heading="Welcome"></ui-card></ui-tier>
+```
+
+### ui-popover
+
+surface; experimental. A popover: a non-modal dialog that opens beside its trigger, in the top layer, and closes on Escape, a press outside or focus leaving it.
+
+Use: Content and controls a person opens from a button and works with in place, without leaving the page: share options, a small filter form, details of a row.
+
+Load: `kit/components/popover/popover.css`, then `kit/components/popover/popover.define.js`.
+
+Attributes:
+- `for` string, id, required. The id of its trigger, in the same document. The popover is anchored to it, and a click on it opens and closes the popover.
+- `side` enum, config, default `below`: `below` (Under the trigger, its start edge at the trigger's: the usual place, for a button in a toolbar or a row.), `above` (Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.), `start` (Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.), `end` (Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left.). Where it opens beside the trigger; it flips to the other side when it does not fit.
+
+Inside:
+- unmarked, by author: Its content: text, a heading (name it with aria-labelledby) and controls. The first focusable element inside takes focus when it opens.
+- On everything inside: Shows what is inside in the top layer, beside the trigger, while open; the first focusable element takes focus when it opens.
+
+Events: `beforetoggle` The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false. `toggle` The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same.
+
+States: `open` It is showing beside its trigger. (a click on the trigger (Enter or Space on it), or the open property; closed by a click on the trigger, Escape, a press outside, focus leaving it, another auto popover opening, the open property or close()).
+
+Accessibility: role dialog (on the element, not modal); the trigger gets aria-expanded, aria-controls and aria-haspopup="dialog". aria-label on the element, or aria-labelledby naming a heading inside it. Keys: Enter or Space on the trigger opens it and moves focus to the first focusable element inside; Escape closes it and returns focus to the trigger; Tab moves through it; focus leaving it closes it.
+Rule `needs-name`: A popover is a dialog and needs a name: give it aria-label, or aria-labelledby naming a heading inside it.
+
+Example:
+
+```html
+<ui-button id="share">Share</ui-button><ui-popover for="share" aria-label="Share"><p>Anyone with the link can view.</p><ui-button id="share-copy">Copy link</ui-button></ui-popover>
+```
+
+Above its trigger, named by a heading inside:
+
+```html
+<ui-button id="reply">Reply</ui-button><ui-popover for="reply" side="above" aria-labelledby="reply-title"><strong id="reply-title">Quick reply</strong><ui-input name="reply" aria-label="Message"></ui-input></ui-popover>
 ```
