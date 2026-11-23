@@ -26,9 +26,12 @@
  *   setValues(list)         an action, reason `imperative`: selects the options the list names (each by value, else by label); in single
  *                           mode the first. Both return true if the selection changed, false when disabled, naming no enabled option, no change or refused.
  * A property write, a form reset, the value attribute and options coming or going fire nothing. `items()` lists the options for an agent.
- * The form gets the value (single), or one entry per selected value under `name` (multiple); nothing when none is selected. Required
- * and none selected is valueMissing.
- * The active option: on focus, the first selected enabled option, else the first enabled one; then the keys move it (Down, Up, Page Down
+ * The form gets the value (single), or one entry per selected value under `name` (multiple); nothing when none is selected. Required:
+ * an empty `value` in single mode (none, or an option whose value is '', as in ui-select), none selected in multiple mode, is valueMissing.
+ * An option whose value is '' is selected by a key, a click or value="" like any other; moving onto it from none fires nothing (the value reads '' either way).
+ * An option that is hidden, or in a hidden element inside the listbox, is left out of the keys, the value and items().
+ * The active option: on focus, where it was if it is still there and enabled, else the first selected enabled option, else the first
+ * enabled one (focus by a key scrolls to it; focus by a press does not, so the click lands on the row pressed); then the keys move it (Down, Up, Page Down
  * and Page Up ten, Home, End, none wrap, all skip disabled options) and a click sets it. It is shown (:state(active) on the option) only
  * while the element has focus; an active option that leaves or becomes disabled is dropped. The list scrolls itself, never the page,
  * to show it. Typeahead: ../../core/typeahead.js. A disabled listbox, its own or a fieldset's, takes no key and no click.
@@ -65,9 +68,16 @@ export class UIListbox extends UIFormElement {
   #tick = signal(0);
   /** The last click that reached the listbox, heard in capture: an option's click passes no event to pick. @type {Event | undefined} */
   #click;
+  /** Whether a pointer press is down on the listbox: the focus it gives must not scroll the row under it away. */
+  #pressed = false;
 
-  /** The options, in order, hidden ones left out. Reactive. @returns {HTMLElement[]} */
-  get options() { this.#tick.value; return [...this.querySelectorAll('ui-option')].filter((o) => !(/** @type {HTMLElement} */ (o)).hidden).map((o) => /** @type {HTMLElement} */ (o)); }
+  /** The options that are drawn, in order: one that is hidden, or in a hidden element inside the listbox, is left out of the keys, the value and items(). Reactive. @returns {HTMLElement[]} */
+  get options() { this.#tick.value; return [...this.querySelectorAll('ui-option')].map((o) => /** @type {HTMLElement} */ (o)).filter((o) => this.#drawn(o)); }
+  /** An option that is not hidden itself and sits in no hidden element inside the listbox. @param {HTMLElement} option */
+  #drawn(option) { for (let el = /** @type {Element | null} */ (option); el && el !== this; el = el.parentElement) if (/** @type {HTMLElement} */ (el).hidden) return false; return true; }
+
+  /** A listbox that leaves the document has no focus: one appended again shows no active option until it is focused. */
+  disconnectedCallback() { this.#focused.value = false; this.#pressed = false; super.disconnectedCallback(); }
 
   /** @param {HTMLElement} option An option not upgraded yet reads its value attribute, else its text. */
   #valueOf(option) { const own = /** @type {any} */ (option).value; return own !== undefined ? own : option.getAttribute('value') ?? this.#labelOf(option); }
@@ -99,7 +109,8 @@ export class UIListbox extends UIFormElement {
   get value() { return this.values[0] ?? ''; }
   set value(value) {
     const text = value == null ? '' : String(value);
-    this.#chosen.value = Object.freeze(text === '' ? [] : [text]);
+    // '' is a value like any other, as in ui-select: it selects an option whose value is '', and with none, nothing reads.
+    this.#chosen.value = Object.freeze([text]);
     this.publish();
   }
 
@@ -122,7 +133,9 @@ export class UIListbox extends UIFormElement {
   }
 
   problem() {
-    return /** @type {any} */ (this).required && !this.values.length ? { flags: { valueMissing: true }, message: 'Please select an item in the list.' } : null;
+    // As in ui-select, an empty value is missing in single mode, the selected option whose value is '' included.
+    const self = /** @type {any} */ (this);
+    return self.required && (self.multiple ? !this.values.length : this.value === '') ? { flags: { valueMissing: true }, message: 'Please select an item in the list.' } : null;
   }
 
   /** @param {string | File | FormData | null} state */
@@ -135,7 +148,17 @@ export class UIListbox extends UIFormElement {
   #propose(list, reason, event) {
     if (this.isDisabled) return false;
     const order = this.options.map((o) => this.#valueOf(o)).filter((v, i, all) => all.indexOf(v) === i && list.includes(v));
-    if (!/** @type {any} */ (this).multiple) return this.proposeChange('value', order[0] ?? '', { reason: /** @type {any} */ (reason), event });
+    if (!/** @type {any} */ (this).multiple) {
+      const next = order[0];
+      // The value it would read is the one it reads ('' for none, and an option whose value is ''): the write still makes the
+      // selection, as a ui-select's pick of the same option does, and nothing is proposed.
+      if (next === undefined ? this.value === '' : next === this.value) {
+        const want = next === undefined ? [] : [next];
+        if (!same(want, this.values)) this.values = want;
+        return false;
+      }
+      return this.proposeChange('value', next ?? '', { reason: /** @type {any} */ (reason), event, write: (v) => { this.values = next === undefined ? [] : [v]; } });
+    }
     const next = Object.freeze(order);
     if (same(next, this.values)) return false;
     return this.proposeChange('values', next, { reason: /** @type {any} */ (reason), event });
@@ -232,6 +255,8 @@ export class UIListbox extends UIFormElement {
     this.listen(this, 'click', (event) => { this.#click = event; }, { capture: true });
     // Disabled, a press does not focus it (its tabindex is -1, which a click would still focus).
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (this.isDisabled) event.preventDefault(); });
+    this.listen(this, 'pointerdown', () => { this.#pressed = true; }, { capture: true });
+    for (const type of ['pointerup', 'pointercancel']) this.listen(this, type, () => { this.#pressed = false; }, { capture: true });
     this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => {
       if (event.target !== this) return;
       this.#focused.value = true;
@@ -240,7 +265,8 @@ export class UIListbox extends UIFormElement {
       if (active && on.includes(active)) return;
       const kept = this.values, start = on.find((o) => kept.includes(this.#valueOf(o))) ?? on[0] ?? null;
       this.#active.value = start;
-      if (start) this.#reveal(start);
+      // Focus from a press leaves the scroll where it is: the click that follows lands on the row the press was on, and makes it active.
+      if (start && !this.#pressed) this.#reveal(start);
     });
     this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => { if (event.target === this) this.#focused.value = false; });
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
