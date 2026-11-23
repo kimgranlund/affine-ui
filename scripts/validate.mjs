@@ -30,7 +30,7 @@
 //   (`stray-part`), a block or shell tag (`layer-tag`: the validator does not look inside it), an experimental component (`experimental`).
 //   Interactive: a kit element of kind action, form-control, control or option, or a native a button details embed iframe input label select textarea.
 //   accepts: kinds, `text` (text and PHRASING) or native tags; a kind wins over a native tag of the same name (`option`). It applies to the direct children: the unmarked ones for
-//   part "", the part element's for a named part. A schema manifest with no part "" accepts nothing unmarked; one off the schema (`legacy` in the catalog) accepts anything.
+//   part "", the part element's for a named part. A schema manifest with no part "" accepts nothing unmarked.
 //   Modes: a fragment (fragment: true, for `example` and `examples`) may be placed anywhere, so an upward check (within, context, a name) that reaches its root passes. A document
 //   (the default: counter-examples, fixes, generated markup) is all there is. upgraded: the markup is a live element's innerHTML after upgrade, created parts included.
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
@@ -430,7 +430,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     if (upgraded) for (const x of elementsOf(n)) if (has(x, 'data-created') && !has(x, 'data-part')) err('created-part', x, `${n.tag} created a <${x.tag}> that is no part`);
     // accepts, count, order
     const entries = [...c.children];
-    if (!c.legacy && !entries.some((ch) => ch.part === '')) entries.push({ part: '', accepts: [] });
+    if (!entries.some((ch) => ch.part === '')) entries.push({ part: '', accepts: [] });
     for (const ch of entries) {
       if (!ch.accepts) continue;
       const holders = ch.part === '' ? [n] : elementsOf(n).filter((x) => attr(x, 'data-part') === ch.part);
