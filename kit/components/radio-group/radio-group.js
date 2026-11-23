@@ -33,6 +33,8 @@ export class UIRadioGroup extends UIFormElement {
   static role = 'radiogroup';
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'radio-group', key: 'value', state: Object.freeze(['required']), actions: Object.freeze(['setValue', 'select']), items: 'items' });
+  /** The size of its radios' marks: a stylesheet rule in radio.css reads the attribute; no script passes it on. */
+  static props = { size: { type: String, values: ['sm', 'md', 'lg'], default: 'lg' } };
   /** The arrow key whose click on the next radio is being dispatched: that click is list navigation, not a press. @type {KeyboardEvent | null} */
   #navigating = null;
 

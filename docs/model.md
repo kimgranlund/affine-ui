@@ -27,6 +27,8 @@ One input: the font size **F** of a scope, in px. Every length is a line in F, `
 - **Range:** 10px to 22px text. 10px is the zero point, where I = 0. Below it M is held at B and the scale goes flat.
 - **Edges:** an icon box sits M from the outer edge; text sits 2M (the text edge). Text after a leading icon starts at M + S + G.
 - **Icons:** sm = F, md = F + ½(S − F), lg = S.
+- **Marks:** a checkbox's box, a radio's ring and a switch's track are an icon's drawing, `size` sm, md or lg: F, 1.5F − 4, 2F − 8. lg, the slot, is the default and fills the icon wrapper; sm and md are lighter marks for dense places, centred in a row that stays one slot tall. A switch is 2 marks − 4B wide with a thumb of mark − 4B; a checkbox's corner is ¼ of its mark. The default is whole at every F. md is a half pixel at an odd F (12.5 at 11px, 15.5 at 13px), and its centring margin, (S − md) / 2 = (F − 8) / 4, is whole only where F is a multiple of 4 (1.5 at 14px).
+- **Range (rule N):** a slider's handle is half the mark of its size tall (0.5F, 0.75F − 2, F − 4) and as wide as the inset, never under 2B; its track is (mark − 8) / 3, never under B: (2F − 16) / 3 at the default, whole only where F − 8 is a multiple of 3 (4 at 14px, 5.33 at 16). The slider stays H tall.
 - **Slopes 1, 2, 4:** I, S and H grow 1, 2 and 4px per px of text, so text : slot : height tends to 1 : 2 : 4.
 
 ## Radius
@@ -88,22 +90,25 @@ A component reads each token through its own property with a fallback: `--radio-
 
 | Token | At F = 16 | Fallback |
 |---|---|---|
-| slot, icon-lg, nested-height, surface-padding, section-gap, line-body | 24 | `1.5em` |
+| slot, icon-lg, mark, nested-height, surface-padding, section-gap, line-body | 24 | `1.5em` |
 | margin, gutter, field-gap | 7 | `0.4375em` |
-| inset | 6 | `0.375em` |
-| row-gap, text-edge, text-label, switch-thumb | 14 | `0.875em` |
+| inset, range-thumb-width | 6 | `0.375em` |
+| row-gap, text-edge, text-label | 14 | `0.875em` |
 | control-height, dialog-padding, page-margin | 38 | `2.375em` |
-| icon-sm | 16 | `1em` |
-| icon-md | 20 | `1.25em` |
+| icon-sm, mark-sm, switch-thumb-md | 16 | `1em` |
+| icon-md, mark-md, switch-thumb | 20 | `1.25em` |
 | control-radius | 10 | `0.625em` |
 | nested-radius | 3 | `0.1875em` |
 | surface-radius | 17 | `1.0625em` |
 | dialog-radius | 24 | `1.5em` |
 | line-label | 22 | `1.375em` |
 | line-title | 26 | `1.625em` |
-| text-title, mark | 18 | `1.125em` |
-| mark-radius | 4.5 | `0.28125em` |
-| switch-width | 32 | `2em` |
+| text-title | 18 | `1.125em` |
+| mark-radius-sm, mark-radius-md, mark-radius | 4, 5, 6 | `0.25em`, `0.3125em`, `0.375em` |
+| switch-thumb-sm, range-thumb | 12 | `0.75em` |
+| range-thumb-sm, range-thumb-md | 8, 10 | `0.5em`, `0.625em` |
+| range-track-sm, range-track-md, range-track | 8/3, 4, 16/3 | `calc(1em / 6)`, `0.25em`, `calc(1em / 3)` |
+| switch-width-sm, switch-width-md, switch-width | 28, 36, 44 | `1.75em`, `2.25em`, `2.75em` |
 | group-gap | 19 | `1.1875em` |
 | border | 1 | `1px` (a constant, not a length in F) |
 

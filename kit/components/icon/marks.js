@@ -1,5 +1,6 @@
 // @ts-check
-// The marks the kit's own controls draw: Phosphor paths (regular weight, MIT licence, phosphoricons.com) on a
-// 256 grid. They live in the kit because a checkbox's tick and a select's chevron must not wait on the network.
-export const CHECK = 'M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z';
-export const CARET_UP_DOWN = 'M181.66,170.34a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-48-48a8,8,0,0,1,11.32-11.32L128,212.69l42.34-42.35A8,8,0,0,1,181.66,170.34Zm-96-84.68L128,43.31l42.34,42.35a8,8,0,0,0,11.32-11.32l-48-48a8,8,0,0,0-11.32,0l-48,48A8,8,0,0,0,85.66,85.66Z';
+// The marks the kit's own controls draw: Phosphor paths (bold weight, MIT licence, phosphoricons.com), from
+// @phosphor-icons/core 2.1.1 assets/bold/<name>-bold.svg, on a 256 grid. They live in the kit because a checkbox's
+// tick and a select's chevron must not wait on the network.
+export const CHECK = 'M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z';
+export const CARET_UP_DOWN = 'M184.49,167.51a12,12,0,0,1,0,17l-48,48a12,12,0,0,1-17,0l-48-48a12,12,0,0,1,17-17L128,207l39.51-39.52A12,12,0,0,1,184.49,167.51Zm-96-79L128,49l39.51,39.52a12,12,0,0,0,17-17l-48-48a12,12,0,0,0-17,0l-48,48a12,12,0,0,0,17,17Z';

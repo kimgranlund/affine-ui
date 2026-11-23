@@ -1,4 +1,5 @@
-/* <ui-slider>: a thick track that breaks around a tall pill thumb, both drawn by the element.
+/* <ui-slider>: a track that breaks around a pill handle, both drawn by the element, both the accent where filled.
+   Its size (sm, md, lg the default) follows the mark of that size by rule N: the handle half the mark tall, as wide as the inset; the track (mark - 8px) / 3.
    Source of this component's look. Contract: slider.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* --pn is the value as a share of the range; slider.js keeps it on the element. The thumb's centre is at tw/2 + share × (100% − tw). */
@@ -7,13 +8,17 @@
   ui-slider {
     --_slider-width: var(--slider-width, 12em);
     --_slider-height: var(--slider-height, var(--control-height, 2.375em));
-    --_slider-thumb-width: var(--slider-thumb-width, var(--text-edge, 0.875em));
-    --_slider-track-height: var(--slider-track-height, calc(var(--margin, 0.4375em) + var(--border, 1px)));
-    --_slider-fill: var(--slider-fill, var(--color-ink, black));
+    --_slider-thumb-width: var(--slider-thumb-width, var(--range-thumb-width, 0.375em));
+    --_slider-track-height: var(--slider-track-height, var(--range-track, calc(1em / 3)));
+    --_slider-fill: var(--slider-fill, var(--color-accent, skyblue));
     --_slider-track-bg: var(--slider-track-bg, var(--color-track, gainsboro));
-    --_slider-thumb-height: var(--slider-thumb-height, var(--slot, 1.5em));
-    --_slider-thumb-radius: var(--slider-thumb-radius, var(--margin, 0.4375em));
-    --_slider-thumb-bg: var(--slider-thumb-bg, var(--color-ink, black));
+    --_slider-thumb-height: var(--slider-thumb-height, var(--range-thumb, 0.75em));
+    --_slider-thumb-radius: var(--slider-thumb-radius, calc(var(--_slider-thumb-width) / 2));
+    --_slider-thumb-bg: var(--slider-thumb-bg, var(--color-accent, skyblue));
+    --_slider-sm-thumb-height: var(--slider-sm-thumb-height, var(--range-thumb-sm, 0.5em));
+    --_slider-sm-track-height: var(--slider-sm-track-height, var(--range-track-sm, calc(1em / 6)));
+    --_slider-md-thumb-height: var(--slider-md-thumb-height, var(--range-thumb-md, 0.625em));
+    --_slider-md-track-height: var(--slider-md-track-height, var(--range-track-md, 0.25em));
     --_slider-focus-ring: var(--slider-focus-ring, var(--focus-ring, 2px solid deepskyblue));
     --_slider-focus-radius: var(--slider-focus-radius, var(--control-radius, 0.625em));
     --_slider-focus-offset: var(--slider-focus-offset, 2px);
@@ -27,6 +32,10 @@
   ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--_slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
     background: linear-gradient(to right, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
   ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
+  ui-slider[size="sm"] > [data-part="track"] { top: calc((var(--_slider-height) - var(--_slider-sm-track-height)) / 2); height: var(--_slider-sm-track-height); border-radius: calc(var(--_slider-sm-track-height) / 2); }
+  ui-slider[size="sm"] > [data-part="thumb"] { top: calc((var(--_slider-height) - var(--_slider-sm-thumb-height)) / 2); height: var(--_slider-sm-thumb-height); }
+  ui-slider[size="md"] > [data-part="track"] { top: calc((var(--_slider-height) - var(--_slider-md-track-height)) / 2); height: var(--_slider-md-track-height); border-radius: calc(var(--_slider-md-track-height) / 2); }
+  ui-slider[size="md"] > [data-part="thumb"] { top: calc((var(--_slider-height) - var(--_slider-md-thumb-height)) / 2); height: var(--_slider-md-thumb-height); }
   ui-slider:focus-visible { outline: var(--_slider-focus-ring); outline-offset: var(--_slider-focus-offset); border-radius: var(--_slider-focus-radius); }
   ui-slider:state(disabled) { opacity: var(--_slider-disabled-opacity); cursor: default; }
 }

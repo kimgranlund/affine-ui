@@ -1,4 +1,4 @@
-/* <ui-checkbox>: the mark is F + 2, centred in a slot-sized box. Row, cursor and hidden come from toggle.css.
+/* <ui-checkbox>: the mark is an icon size (sm F, md between F and S, lg S, the default), centred in a slot-sized box. Row, cursor and hidden come from toggle.css.
    Source of this component's look. Contract: checkbox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
@@ -8,14 +8,24 @@
     --_checkbox-min-height: var(--checkbox-min-height, max(var(--slot, 1.5em), var(--_checkbox-mark-size)));
     --_checkbox-radius: var(--checkbox-radius, var(--nested-radius, 0.1875em));
     --_checkbox-focus-ring: var(--checkbox-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_checkbox-mark-size: var(--checkbox-mark-size, var(--mark, 1.125em));
+    --_checkbox-mark-size: var(--checkbox-mark-size, var(--mark, 1.5em));
     --_checkbox-mark-margin: var(--checkbox-mark-margin, calc((var(--_checkbox-min-height) - var(--_checkbox-mark-size)) / 2));
     --_checkbox-mark-border-width: var(--checkbox-mark-border-width, var(--border, 1px));
     --_checkbox-mark-border-color: var(--checkbox-mark-border-color, var(--color-ink, black));
-    --_checkbox-mark-radius: var(--checkbox-mark-radius, var(--mark-radius, 0.28125em));
+    --_checkbox-mark-radius: var(--checkbox-mark-radius, var(--mark-radius, 0.375em));
     --_checkbox-mark-bg: var(--checkbox-mark-bg, var(--color-paper, whitesmoke));
     --_checkbox-mark-fg: var(--checkbox-mark-fg, transparent);
     --_checkbox-glyph-size: var(--checkbox-glyph-size, calc(var(--_checkbox-mark-size) - 4 * var(--_checkbox-mark-border-width)));
+    --_checkbox-sm-min-height: var(--checkbox-sm-min-height, max(var(--slot, 1.5em), var(--_checkbox-sm-mark-size)));
+    --_checkbox-sm-mark-size: var(--checkbox-sm-mark-size, var(--mark-sm, 1em));
+    --_checkbox-sm-mark-margin: var(--checkbox-sm-mark-margin, calc((var(--_checkbox-sm-min-height) - var(--_checkbox-sm-mark-size)) / 2));
+    --_checkbox-sm-mark-radius: var(--checkbox-sm-mark-radius, var(--mark-radius-sm, 0.25em));
+    --_checkbox-sm-glyph-size: var(--checkbox-sm-glyph-size, calc(var(--_checkbox-sm-mark-size) - 4 * var(--_checkbox-mark-border-width)));
+    --_checkbox-md-min-height: var(--checkbox-md-min-height, max(var(--slot, 1.5em), var(--_checkbox-md-mark-size)));
+    --_checkbox-md-mark-size: var(--checkbox-md-mark-size, var(--mark-md, 1.25em));
+    --_checkbox-md-mark-margin: var(--checkbox-md-mark-margin, calc((var(--_checkbox-md-min-height) - var(--_checkbox-md-mark-size)) / 2));
+    --_checkbox-md-mark-radius: var(--checkbox-md-mark-radius, var(--mark-radius-md, 0.3125em));
+    --_checkbox-md-glyph-size: var(--checkbox-md-glyph-size, calc(var(--_checkbox-md-mark-size) - 4 * var(--_checkbox-mark-border-width)));
     --_checkbox-checked-fg: var(--checkbox-checked-fg, var(--color-on-accent, black));
     --_checkbox-checked-mark-bg: var(--checkbox-checked-mark-bg, var(--color-accent, skyblue));
     --_checkbox-checked-mark-border-color: var(--checkbox-checked-mark-border-color, var(--color-accent, skyblue));
@@ -29,5 +39,11 @@
     width: var(--_checkbox-mark-size); height: var(--_checkbox-mark-size); margin: var(--_checkbox-mark-margin);
     border: var(--_checkbox-mark-border-width) solid var(--_checkbox-mark-border-color); border-radius: var(--_checkbox-mark-radius); background: var(--_checkbox-mark-bg); color: var(--_checkbox-mark-fg); }
   ui-checkbox > [data-part="mark"] > svg { width: var(--_checkbox-glyph-size); height: var(--_checkbox-glyph-size); fill: currentColor; }
+  ui-checkbox[size="sm"] { min-height: var(--_checkbox-sm-min-height); }
+  ui-checkbox[size="sm"] > [data-part="mark"] { width: var(--_checkbox-sm-mark-size); height: var(--_checkbox-sm-mark-size); margin: var(--_checkbox-sm-mark-margin); border-radius: var(--_checkbox-sm-mark-radius); }
+  ui-checkbox[size="sm"] > [data-part="mark"] > svg { width: var(--_checkbox-sm-glyph-size); height: var(--_checkbox-sm-glyph-size); }
+  ui-checkbox[size="md"] { min-height: var(--_checkbox-md-min-height); }
+  ui-checkbox[size="md"] > [data-part="mark"] { width: var(--_checkbox-md-mark-size); height: var(--_checkbox-md-mark-size); margin: var(--_checkbox-md-mark-margin); border-radius: var(--_checkbox-md-mark-radius); }
+  ui-checkbox[size="md"] > [data-part="mark"] > svg { width: var(--_checkbox-md-glyph-size); height: var(--_checkbox-md-glyph-size); }
   ui-checkbox:state(checked) > [data-part="mark"] { background: var(--_checkbox-checked-mark-bg); border-color: var(--_checkbox-checked-mark-border-color); color: var(--_checkbox-checked-fg); }
 }
