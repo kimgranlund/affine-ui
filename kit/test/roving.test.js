@@ -1,0 +1,252 @@
+import { settled } from '../core/signals.js';
+import { roving, gridNav } from '../core/roving.js';
+import { eq, test, mount, drive, mid, soon } from './harness.js';
+
+// roving() and gridNav() (kit/core/roving.js), driven by trusted keys. Each test mounts plain items and the behaviour itself.
+
+const list = (n, extra = '', attrs = () => '') => `<div role="listbox"${extra}>${Array.from({ length: n }, (_, i) => `<div role="option" data-i="${i}"${attrs(i)}>Item ${i}</div>`).join('')}</div>`;
+const idx = (el) => (el ? Number(el.dataset.i) : null);
+const focused = () => idx(document.activeElement?.dataset?.i === undefined ? null : document.activeElement);
+const tabs = (root) => [...root.querySelectorAll('[role=option]')].map((el) => el.tabIndex);
+/** Whether the last keydown that reached the document was prevented. */
+let lastPrevented = null;
+document.addEventListener('keydown', (e) => { lastPrevented = e.defaultPrevented; });
+
+/** Mounts a list, starts roving on it, and returns the root, the items, the moves heard and the cleanup. */
+const setup = async (markup, options = {}) => {
+  const root = await mount(markup);
+  const items = () => [...root.querySelectorAll('[role=option]')];
+  const moves = [];
+  const off = roving(root, { items, disabled: (el) => el.hasAttribute('data-off'), onMove: (el, e) => moves.push([idx(el), e.key]), ...options });
+  await settled();
+  return { root, items, moves, off };
+};
+const keys = async (...ks) => { for (const k of ks) await drive([{ press: k }]); await settled(); };
+
+await test('roving: focus mode, vertical: one tab stop, Down and Up skip a disabled item, no wrap, Home and End', async () => {
+  const { root, items, moves, off } = await setup(list(5, '', (i) => (i === 2 ? ' data-off' : '')));
+  eq(tabs(root), [0, -1, -1, -1, -1], 'the first enabled item is the tab stop');
+  items()[0].focus();
+  await keys('ArrowDown');
+  eq([focused(), tabs(root), lastPrevented], [1, [-1, 0, -1, -1, -1], true], 'Down');
+  await keys('ArrowDown');
+  eq(focused(), 3, 'Down skips the disabled item');
+  await keys('ArrowDown', 'ArrowDown');
+  eq([focused(), lastPrevented], [4, true], 'Down at the end stays, and is still prevented');
+  await keys('ArrowRight');
+  eq([focused(), lastPrevented], [4, false], 'Right is not vertical: left alone');
+  await keys('Home');
+  eq(focused(), 0, 'Home');
+  await keys('End');
+  eq(focused(), 4, 'End');
+  await keys('ArrowUp', 'ArrowUp');
+  eq([focused(), tabs(root)], [1, [-1, 0, -1, -1, -1]], 'Up skips the disabled item; the tab stop follows');
+  await keys('ArrowUp', 'ArrowUp');
+  eq(focused(), 0, 'Up at the start stays');
+  eq(moves, [[1, 'ArrowDown'], [3, 'ArrowDown'], [4, 'ArrowDown'], [0, 'Home'], [4, 'End'], [3, 'ArrowUp'], [1, 'ArrowUp'], [0, 'ArrowUp']], 'onMove once per move, none where nothing moved');
+  off();
+  await keys('ArrowDown');
+  eq([focused(), lastPrevented], [0, false], 'after cleanup the keys are left alone');
+});
+
+await test('roving: wrap, and a click moves the tab stop', async () => {
+  const { root, items } = await setup(list(3), { wrap: true });
+  items()[2].focus();
+  await keys('ArrowDown');
+  eq(focused(), 0, 'Down past the last wraps to the first');
+  await keys('ArrowUp');
+  eq(focused(), 2, 'Up before the first wraps to the last');
+  await drive([{ click: mid(items()[1]) }]);
+  await settled();
+  eq(tabs(root), [-1, 0, -1], 'the item focused by a click is the tab stop');
+});
+
+await test('roving: horizontal, and the logical arrows under dir="rtl"', async () => {
+  const { items } = await setup(list(3), { orientation: 'horizontal' });
+  items()[0].focus();
+  await keys('ArrowRight');
+  eq(focused(), 1, 'Right is forward in LTR');
+  await keys('ArrowDown');
+  eq([focused(), lastPrevented], [1, false], 'Down is not horizontal');
+  await keys('ArrowLeft');
+  eq(focused(), 0, 'Left is back in LTR');
+  const rtl = await setup(list(3, ' dir="rtl"'), { orientation: 'horizontal' });
+  rtl.items()[0].focus();
+  await keys('ArrowLeft');
+  eq(focused(), 1, 'Left is forward in RTL');
+  await keys('ArrowRight');
+  eq(focused(), 0, 'Right is back in RTL');
+});
+
+await test('roving: both orientations, and the Page keys', async () => {
+  const { items } = await setup(list(3), { orientation: 'both' });
+  items()[0].focus();
+  await keys('ArrowRight'); eq(focused(), 1, 'Right');
+  await keys('ArrowDown'); eq(focused(), 2, 'Down');
+  await keys('ArrowLeft'); eq(focused(), 1, 'Left');
+  await keys('ArrowUp'); eq(focused(), 0, 'Up');
+  const long = await setup(list(14, '', (i) => (i === 3 ? ' data-off' : '')), { page: 5 });
+  long.items()[0].focus();
+  await keys('PageDown'); eq(focused(), 6, 'Page Down moves five enabled items (3 is disabled)');
+  await keys('PageDown', 'PageDown'); eq(focused(), 13, 'Page Down clamps at the last');
+  await keys('PageUp'); eq(focused(), 8, 'Page Up');
+  const none = await setup(list(14), { page: 0, ends: false });
+  none.items()[0].focus();
+  await keys('PageDown', 'End');
+  eq([focused(), lastPrevented], [0, false], 'page: 0 and ends: false leave the keys alone');
+});
+
+await test('roving: active mode keeps focus on the root and names the item through active.set', async () => {
+  let current = null;
+  const sets = [];
+  const { root, items, moves } = await setup(list(4, ' tabindex="0"', (i) => (i === 1 ? ' data-off' : '')), {
+    mode: 'active', active: { get: () => current, set: (el) => { current = el; sets.push(idx(el)); } },
+  });
+  eq(items().some((el) => el.hasAttribute('tabindex')), false, 'active mode writes no tabindex on an item');
+  root.focus();
+  await keys('ArrowDown');
+  eq([idx(current), document.activeElement === root], [0, true], 'Down from none goes to the first; focus stays on the root');
+  await keys('ArrowDown');
+  eq(idx(current), 2, 'Down skips the disabled item');
+  await keys('End', 'ArrowUp');
+  eq(idx(current), 2, 'End, then Up skips the disabled item');
+  eq([sets, moves.map((m) => m[0])], [[0, 2, 3, 2], [0, 2, 3, 2]], 'set, then onMove, once per move');
+  let threw = '';
+  try { roving(root, { items, mode: 'active' }); } catch (e) { threw = e.message; }
+  eq(threw.includes('active mode needs'), true, 'active mode without active.set throws');
+});
+
+await test('roving: items added, removed and disabled while mounted', async () => {
+  const { root, items } = await setup(list(3));
+  items()[0].remove();
+  await soon();
+  eq(tabs(root), [0, -1], 'the tab stop removed: the new first takes it');
+  items()[0].setAttribute('data-off', '');
+  items()[0].setAttribute('disabled', '');
+  await soon();
+  eq(tabs(root), [-1, 0], 'the tab stop disabled: the next enabled item takes it');
+  root.insertAdjacentHTML('beforeend', '<div role="option" data-i="9">Late</div>');
+  await soon();
+  eq(tabs(root), [-1, 0, -1], 'an item added gets -1');
+  items()[1].focus();
+  await keys('ArrowDown');
+  eq([focused(), tabs(root)], [9, [-1, -1, 0]], 'an item added later is reached and becomes the tab stop');
+});
+
+await test('gridNav: arrows, Home and End in a row, Ctrl+Home and Ctrl+End, paging by rows', async () => {
+  const lens = [3, 3, 2, 3, 3];
+  const root = await mount(`<div role="grid">${lens.map((n, r) => `<div role="row">${Array.from({ length: n }, (_, c) => `<div role="gridcell" data-rc="${r}${c}">${r}${c}</div>`).join('')}</div>`).join('')}</div>`);
+  const rows = () => [...root.querySelectorAll('[role=row]')].map((row) => [...row.querySelectorAll('[role=gridcell]')]);
+  const moves = [];
+  gridNav(root, { rows, page: 2, onMove: (cell) => moves.push(cell.dataset.rc) });
+  await settled();
+  const at = () => document.activeElement.dataset.rc;
+  eq(rows().flat().map((c) => c.tabIndex).filter((t) => t === 0).length, 1, 'one tab stop');
+  rows()[0][0].focus();
+  await keys('ArrowRight', 'ArrowRight', 'ArrowRight'); eq(at(), '02', 'Right stops at the row end without wrap');
+  await keys('ArrowDown', 'ArrowDown'); eq(at(), '21', 'Down to a shorter row clamps the column');
+  await keys('ArrowUp'); eq(at(), '11', 'Up keeps the column it is in');
+  await keys('Home'); eq(at(), '10', 'Home');
+  await keys('End'); eq(at(), '12', 'End');
+  await keys('PageDown'); eq(at(), '32', 'Page Down moves two rows, keeping the column');
+  await keys('Control+End'); eq(at(), '42', 'Ctrl+End');
+  await keys('PageUp'); eq(at(), '21', 'Page Up two rows, clamped to the short row');
+  await keys('PageUp', 'PageUp'); eq(at(), '01', 'Page Up clamps at the first row');
+  await keys('Control+Home'); eq(at(), '00', 'Ctrl+Home');
+  await keys('ArrowUp', 'ArrowLeft'); eq([at(), lastPrevented], ['00', true], 'Up and Left at the corner stay');
+  eq(rows().flat().filter((c) => c.tabIndex === 0).map((c) => c.dataset.rc), ['00'], 'the tab stop follows');
+  eq(moves, ['01', '02', '12', '21', '11', '10', '12', '32', '42', '21', '01', '00'], 'onMove once per move');
+});
+
+await test('gridNav: wrap across rows, and the logical arrows under dir="rtl"', async () => {
+  const root = await mount('<div role="grid" dir="rtl"><div role="row"><div role="gridcell">a</div><div role="gridcell">b</div></div><div role="row"><div role="gridcell">c</div><div role="gridcell">d</div></div></div>');
+  const rows = () => [...root.querySelectorAll('[role=row]')].map((row) => [...row.children]);
+  gridNav(root, { rows, wrap: true });
+  await settled();
+  const at = () => document.activeElement.textContent;
+  rows()[0][0].focus();
+  await keys('ArrowLeft'); eq(at(), 'b', 'Left is forward in RTL');
+  await keys('ArrowLeft'); eq(at(), 'c', 'forward past the row end wraps to the next row');
+  await keys('ArrowRight'); eq(at(), 'b', 'back before the row start wraps to the previous row');
+  await keys('ArrowLeft', 'ArrowLeft', 'ArrowLeft'); eq(at(), 'd', 'no wrap past the last cell');
+});
+
+// The radio group on roving(): a click, Space and each arrow key, heard in the capture phase. BEFORE is the log the group
+// gave before it moved onto roving(), recorded in Chromium, Firefox and WebKit (each gave this same log).
+const BEFORE = [
+  "focusin:free",
+  "click:free",
+  "beforechange:group:item-press:mouse",
+  "input:group",
+  "change:group",
+  "click free => value=free focus=free tabs=0,-1,-1",
+  "focusin:org",
+  "keydown:org: ",
+  "keyup:org: ",
+  "click:org",
+  "beforechange:group:item-press:keyboard",
+  "input:group",
+  "change:group",
+  "Space org => value=org focus=org tabs=-1,-1,0",
+  "keydown:org:ArrowDown",
+  "focusin:free",
+  "click:free",
+  "beforechange:group:list-navigation:keyboard",
+  "input:group",
+  "change:group",
+  "keyup:free:ArrowDown",
+  "ArrowDown => value=free focus=free tabs=0,-1,-1",
+  "keydown:free:ArrowRight",
+  "focusin:team",
+  "click:team",
+  "beforechange:group:list-navigation:keyboard",
+  "input:group",
+  "change:group",
+  "keyup:team:ArrowRight",
+  "ArrowRight => value=team focus=team tabs=-1,0,-1",
+  "keydown:team:ArrowUp",
+  "focusin:free",
+  "click:free",
+  "beforechange:group:list-navigation:keyboard",
+  "input:group",
+  "change:group",
+  "keyup:free:ArrowUp",
+  "ArrowUp => value=free focus=free tabs=0,-1,-1",
+  "keydown:free:ArrowLeft",
+  "focusin:org",
+  "click:org",
+  "beforechange:group:list-navigation:keyboard",
+  "input:group",
+  "change:group",
+  "keyup:org:ArrowLeft",
+  "ArrowLeft => value=org focus=org tabs=-1,-1,0",
+];
+const radioLog = async () => {
+  const root = await mount('<ui-radio-group aria-label="Plan" value="team"><ui-radio value="free">Free</ui-radio><ui-radio value="team">Team</ui-radio><ui-radio value="org">Org</ui-radio></ui-radio-group>');
+  const at = (v) => root.querySelector(`ui-radio[value="${v}"]`);
+  const log = [];
+  const name = (t) => (t === root ? 'group' : t.getAttribute?.('value') ?? '?');
+  for (const type of ['keydown', 'keyup', 'click', 'focusin', 'beforechange', 'input', 'change']) {
+    root.addEventListener(type, (e) => log.push(`${type}:${name(e.target)}${e.key ? ':' + e.key : ''}${e.detail?.reason ? ':' + e.detail.reason + ':' + e.detail.source : ''}${e.defaultPrevented ? ':prevented' : ''}`), true);
+  }
+  const snap = (what) => { log.push(`${what} => value=${root.value} focus=${name(document.activeElement)} tabs=${[...root.querySelectorAll('ui-radio')].map((r) => r.tabIndex).join(',')}`); };
+  await drive([{ click: mid(at('free')) }]); await settled(); snap('click free');
+  at('org').focus(); await drive([{ press: 'Space' }]); await settled(); snap('Space org');
+  for (const k of ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']) { await drive([{ press: k }]); await settled(); snap(k); }
+  return log;
+};
+
+await test('roving: the radio group hears the same click, Space and arrow keys as before it moved onto roving()', async () => {
+  eq(await radioLog(), BEFORE, 'the event log');
+});
+
+await test('roving: the radio group under dir="rtl", and disabled', async () => {
+  const root = await mount('<ui-radio-group aria-label="Plan" value="free" dir="rtl"><ui-radio value="free">Free</ui-radio><ui-radio value="team">Team</ui-radio></ui-radio-group>');
+  const [free] = root.querySelectorAll('ui-radio');
+  free.focus();
+  await keys('ArrowLeft');
+  eq(root.value, 'team', 'Left is forward in RTL');
+  root.disabled = true;
+  await settled();
+  eq([...root.querySelectorAll('ui-radio')].map((r) => r.tabIndex), [-1, -1], 'a disabled group has no tab stop');
+});

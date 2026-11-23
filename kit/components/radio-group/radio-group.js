@@ -6,7 +6,9 @@
  *
  * Its value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
  *   a radio's click, or Space on it       beforechange with reason `item-press` and the event, then input and change;
- *   an arrow key on a radio               focus moves to the next enabled radio and a `click` is dispatched on it, as a
+ *   an arrow key on a radio               (roving(), ../../core/roving.js: Down and Right forward, Up and Left back, wrapping,
+ *                                         Left and Right swapped under `direction: rtl`; nothing while the group is disabled)
+ *                                         focus moves to the next enabled radio and a `click` is dispatched on it, as a
  *                                         native radio group does; that click proposes it with reason `list-navigation` and
  *                                         the key's event. A page that stops the click stops the selection. A refusal leaves
  *                                         the value and the focus there;
@@ -18,8 +20,8 @@
  * A property write, a form reset and a restore fire nothing.
  */
 import { UIFormElement } from '../../core/form.js';
-import { signal } from '../../core/signals.js';
 import { createContext } from '../../core/context.js';
+import { roving } from '../../core/roving.js';
 
 /**
  * @typedef {{ value: import('../../core/signals.js').Signal<string>, disabled: { readonly value: boolean }, select: (value: string, how?: { reason: import('../../core/change.js').ChangeReason, event?: Event }) => boolean }} RadioGroup
@@ -31,7 +33,6 @@ export class UIRadioGroup extends UIFormElement {
   static role = 'radiogroup';
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'radio-group', key: 'value', state: Object.freeze(['required']), actions: Object.freeze(['setValue', 'select']), items: 'items' });
-  #children = signal(0);
   /** The arrow key whose click on the next radio is being dispatched: that click is list navigation, not a press. @type {KeyboardEvent | null} */
   #navigating = null;
 
@@ -70,28 +71,19 @@ export class UIRadioGroup extends UIFormElement {
         return this.proposeChange('value', value, this.#navigating ? { reason: 'list-navigation', event: how.event ?? this.#navigating } : how);
       },
     });
-    // Radios may arrive or leave later: the tab stop follows.
-    const observer = new MutationObserver(() => { this.#children.value++; });
-    observer.observe(this, { childList: true, subtree: true });
-    this.effect(() => () => observer.disconnect());
-    // One tab stop for the group: the checked radio, or the first when none is checked.
-    this.effect(() => {
-      this.#children.value;
-      const value = self.value, radios = this.#radios();
-      const stop = radios.find((r) => /** @type {any} */ (r).value === value) ?? radios[0];
-      for (const r of this.querySelectorAll('ui-radio')) /** @type {HTMLElement} */ (r).tabIndex = r === stop && !this.isDisabled ? 0 : -1;
-    });
-    this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ e) => {
-      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-      if (!step) return;
-      const radios = this.#radios(), at = radios.indexOf(/** @type {HTMLElement} */ (e.target));
-      if (at < 0) return;
-      e.preventDefault();
-      const next = radios[(at + step + radios.length) % radios.length];
-      next.focus();
+    // One tab stop for the group (the checked radio, or the first enabled one when none is), and the arrow keys: roving()
+    // in focus mode, wrapping, over Down and Right forward and Up and Left back, Home, End and the Page keys left alone.
+    // A radio is skipped while it or the group is disabled. Radios may arrive or leave later: the tab stop follows.
+    this.use(roving, {
+      items: () => /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-radio')]),
+      orientation: 'both', wrap: true, page: 0, ends: false,
+      disabled: (/** @type {HTMLElement} */ r) => !!(/** @type {any} */ (r).disabled) || this.isDisabled,
+      active: { get: () => this.#radios().find((r) => /** @type {any} */ (r).value === self.value) ?? null },
       // The click a native radio group dispatches on the radio an arrow selects: the radio's click listener proposes it.
-      this.#navigating = e;
-      try { next.click(); } finally { this.#navigating = null; }
+      onMove: (/** @type {HTMLElement} */ next, /** @type {KeyboardEvent} */ e) => {
+        this.#navigating = e;
+        try { next.click(); } finally { this.#navigating = null; }
+      },
     });
   }
 }
