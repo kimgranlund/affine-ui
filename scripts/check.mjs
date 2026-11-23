@@ -1261,9 +1261,11 @@ function schemaProblems(m, ctx) {
   for (const e of m.examples ?? []) { keysIn(e, ['title', 'markup'], 'an example'); if (!str(e.title) || !str(e.markup)) p.push('an example with no title or markup'); }
   for (const a of m.avoid ?? []) {
     keysIn(a, ['when', 'instead', 'why'], 'an avoid');
-    const choice = ctx.choices.find((ch) => ch.options.some((o) => o.use === a.instead));
-    if (!choice) p.push(`avoid "${a.when}": instead "${a.instead}" is the use of no option in kit/choices.ts`);
-    else if (!choice.options.some((o) => o.use === m.tag || o.use.startsWith(m.tag + ' '))) p.push(`avoid "${a.when}": the choice ${choice.id} has no option for ${m.tag}`);
+    // Every choice that holds the instead; the avoid stands when one of them also has an option for this tag (an option can sit in several choices: ui-select, ui-tabs).
+    const holding = ctx.choices.filter((ch) => ch.options.some((o) => o.use === a.instead));
+    const forTag = (ch) => ch.options.some((o) => o.use === m.tag || o.use.startsWith(m.tag + ' '));
+    if (!holding.length) p.push(`avoid "${a.when}": instead "${a.instead}" is the use of no option in kit/choices.ts`);
+    else if (!holding.some(forTag)) p.push(holding.length === 1 ? `avoid "${a.when}": the choice ${holding[0].id} has no option for ${m.tag}` : `avoid "${a.when}": no choice that holds ${a.instead} (${holding.map((ch) => ch.id).join(', ')}) has an option for ${m.tag}`);
   }
   return p;
 }
@@ -1612,6 +1614,7 @@ const PARSER_FORMS = [
     ['a failing example', (m) => { m.examples[0].markup = '<ui-button variant="huge">x</ui-button>'; }, 'its example "Icon only" fails: enum-value'],
     ['an avoid with no matching choice', (m) => { m.avoid[0].instead = 'a link'; }, 'instead "a link" is the use of no option in kit/choices.ts'],
     ['an avoid whose choice has no option for the tag', (m) => { m.avoid[0].instead = 'ui-switch'; }, 'the choice on-off has no option for ui-button'],
+    ['an avoid whose several choices have no option for the tag', (m) => { m.avoid[0].instead = 'ui-select'; }, 'no choice that holds ui-select (one-of, menu-or-select, type-or-pick, list-in-view) has an option for ui-button'],
     ['notes beside behaviour', (m) => { m.notes = ['x']; }, 'notes: they move'],
     ['an unknown key', (m) => { m.colour = 'red'; }, 'the unknown key colour'],
     ['an unknown key in a part', (m) => { m.children[0].accept = ['text']; }, 'part "" has the unknown key accept'],
@@ -1643,7 +1646,9 @@ const PARSER_FORMS = [
     ['a drive whose attrs are not text', (m) => { m.states[0].drive = { attrs: { disabled: true } }; }, 'drive.attrs is not { attribute: text }'],
   ];
   const problems = [];
-  for (const [what, make] of [['the fixture', good], ['the fixture outside the frozen 18 with a keymap', goodConf]]) { const clean = run(make()); if (clean.length) problems.push(`${what} itself fails: ${clean.join(' | ')}`); }
+  // An instead held by several choices resolves to one that also has the tag: ui-tooltip is in over-the-page first, which has no ui-button, and in icon-words, which has one.
+  const goodTwoChoices = () => { const m = good(); m.avoid.push({ when: 'The words describe a button that already has a name', instead: 'ui-tooltip', why: 'A description is read after the name.' }); return m; };
+  for (const [what, make] of [['the fixture', good], ['the fixture outside the frozen 18 with a keymap', goodConf], ['the fixture with an avoid whose instead is in two choices, the second with its tag', goodTwoChoices]]) { const clean = run(make()); if (clean.length) problems.push(`${what} itself fails: ${clean.join(' | ')}`); }
   for (const [what, change, want, make = good] of faults) {
     const m = make();
     let ss = sheets;
@@ -2204,6 +2209,20 @@ if (!process.argv.includes('--static')) {
         if (after.errors.length) problems.push(`${what}, after upgrade: ${after.errors.map((e) => `${e.id} (${e.at}: ${e.message})`).join('; ')} in ${got.upgraded.slice(0, 300)}`);
       }
       check(!problems.length, `${name}: ${m.tag} examples run`, `${problems.join('; ')}. Each example, each examples[].markup and each counter-example's fix is mounted in a <form>, settled, parsed by both, and its upgraded markup validated (scripts/validate.mjs, upgraded mode): an attribute the element writes on itself that is no prop widens the global list in validate.mjs, never a manifest`);
+    }
+    if (named({ layer: 'components', id: 'spinner' })) {
+      // Reduced motion stays with each component: a spinner's ring turns, and with the preference on it holds still.
+      const ringMotion = () => page.evaluate(async (define) => {
+        if (!customElements.get('ui-spinner')) await import(new URL('/' + define, location.href).href);
+        const s = document.createElement('ui-spinner'); s.setAttribute('aria-label', 'Saving'); document.body.append(s);
+        await s.settled;
+        const out = getComputedStyle(s, '::before').animationName; s.remove(); return out;
+      }, defineOf['ui-spinner']).catch((e) => `threw ${first(e)}`);
+      const turning = await ringMotion();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const still = await ringMotion();
+      await page.emulateMedia({ reducedMotion: null });
+      check(turning === 'ui-spinner-turn' && still === 'none', `${name}: ui-spinner: its ring turns, and holds still under prefers-reduced-motion`, `the ring's animation-name is ${JSON.stringify(turning)} with no preference and ${JSON.stringify(still)} with reduce, where ui-spinner-turn and none are wanted: the @media (prefers-reduced-motion: reduce) rule in kit/components/spinner/spinner.css is lost, or the ring no longer turns`);
     }
     if (!partial) {
     // Reduced motion stays with each component: with the preference on, a switch's track has no transition.

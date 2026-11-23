@@ -27,6 +27,9 @@ export default defineComponent({
   kinds: ["form-control", "control"],
   summary: "A text box with a list of suggestions: typing filters the ui-option rows the author wrote, which open under the box, and choosing one writes its value into the text. The value is the text, as in ui-input.",
   use: "Free text with suggestions: a value the person may type or choose from a list that is too long to scan, filtered as they type.",
+  avoid: [
+    { when: "The person may pick only one of the listed options, and never type a value of their own", instead: "ui-select", why: "A combobox takes any text typed, so a value outside the list can be submitted." },
+  ],
   status: "experimental",
   props: [
     { name: "name", type: "string", default: "", note: "The key the text is submitted under.", role: "id" },

@@ -22,6 +22,9 @@ export default defineComponent({
   kinds: ["group"],
   summary: "A set of toggle buttons: the ui-button elements the author writes inside it are pressed by value, one or many, and it is one tab stop with the arrow keys moving among them.",
   use: "A choice of one or many among a few options that act at once, shown as buttons in a row: text alignment, a view mode, formatting.",
+  avoid: [
+    { when: "The pick is one answer, held as a value of a form", instead: "ui-radio-group", why: "A toggle group holds no form value: its buttons act at once and are read as pressed or not, not as one answer to a question." },
+  ],
   status: "experimental",
   props: [
     { name: "value", type: "string", default: "", attribute: false, note: "A property only: the first pressed value in button order, or '' when none is pressed. In multiple mode read `values`, the array of every pressed value. Writing it presses the buttons with that value alone and fires no event.", role: "state" },
