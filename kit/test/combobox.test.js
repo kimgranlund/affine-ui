@@ -331,3 +331,185 @@ await test('ui-combobox: the box draws the focus ring, the text part none; the l
   const by = part.getAttribute('aria-labelledby');
   eq([list.getAttribute('role'), part.getAttribute('aria-controls') === list.id && list.id !== '', !!by && list.getAttribute('aria-labelledby') === by, document.getElementById(by)?.textContent], ['listbox', true, true, 'Town'], 'the list is a listbox the part controls, named by the field\'s label');
 });
+
+await test('ui-combobox: a held Enter chooses once and submits nothing; the next Enter on the closed list submits; focus leaving ends the hold', async () => {
+  const f = await form(`<ui-combobox name="c" aria-label="City"><div data-part="list">${opts(CITIES)}</div></ui-combobox>`);
+  const el = f.firstElementChild, log = changes(el), submits = [], downs = [];
+  f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(new FormData(f).get('c')); });
+  textOf(el).addEventListener('keydown', (e) => { if (e.key === 'Enter') downs.push(e.repeat); }, { capture: true });
+  el.focus();
+  await keys('ArrowDown');
+  eq([isOpen(el), active(el), submits], [true, 'Amsterdam', []], 'before: open, Amsterdam active');
+  await drive([{ keydown: 'Enter' }, { keydown: 'Enter' }, { keyup: 'Enter' }]);
+  await wait(50);
+  await settle(el);
+  eq([downs, el.value, isOpen(el), log, submits], [[false, true], 'Amsterdam', false, ['Amsterdam'], []], 'two keydowns, the second a repeat: chosen once, closed, no submit');
+  await keys('Enter');
+  await wait(50);
+  eq(submits, ['Amsterdam'], 'one Enter after the release, the list closed: it submits');
+  // A hold that never sees its keyup (focus left): the next Enter is not swallowed.
+  const g = await form(`<ui-combobox name="c" aria-label="City"><div data-part="list">${opts(CITIES)}</div></ui-combobox>`);
+  const e2 = g.firstElementChild, again = [];
+  g.addEventListener('submit', (e) => { e.preventDefault(); again.push(new FormData(g).get('c')); });
+  e2.focus();
+  await keys('ArrowDown');
+  await drive([{ keydown: 'Enter' }]);
+  textOf(e2).blur();
+  await drive([{ keyup: 'Enter' }]);
+  await settle(e2);
+  e2.focus();
+  await keys('Enter');
+  await wait(50);
+  eq([e2.value, again], ['Amsterdam', ['Amsterdam']], 'after a blur: the next Enter submits');
+});
+
+await test('ui-combobox: a click on a disabled option chooses nothing and leaves the list open', async () => {
+  const el = await mount(box(' name="c"', ['Amsterdam', ['Berlin', ' disabled'], 'Bern']));
+  const log = changes(el);
+  el.focus();
+  await keys('ArrowDown');
+  const off = el.querySelector('ui-option[disabled]');
+  off.click();
+  await settle(el);
+  eq([el.value, isOpen(el), log], ['', true, []], 'a click on the disabled Berlin: no text, still open, no change');
+  el.querySelector('ui-option:not([disabled])').click();
+  await settle(el);
+  eq([el.value, isOpen(el), log], ['Amsterdam', false, ['Amsterdam']], 'the same click on an enabled one chooses it');
+});
+
+await test('ui-combobox: the filter reads an option\'s value as well as its text, and ignores the spaces around the typed text', async () => {
+  const el = await mount(box('', [['Alpha', ' value="zz"'], 'Berlin', 'Bern']));
+  el.focus();
+  await drive([{ type: 'zz' }]);
+  await settle(el);
+  eq([shown(el), isOpen(el)], [['Alpha'], true], 'zz matches the value of Alpha, not its text');
+  await keys('Backspace', 'Backspace');
+  await drive([{ type: '  be ' }]);
+  await settle(el);
+  eq([el.value, shown(el)], ['  be ', ['Berlin', 'Bern']], 'spaces around the text are ignored by the filter');
+});
+
+await test('ui-combobox: a name the author wrote on the list stays; one the element gave follows the box\'s', async () => {
+  const el = await mount(`<ui-combobox aria-label="City"><div data-part="list" aria-label="Cities"><ui-option>Amsterdam</ui-option></div></ui-combobox>`);
+  const list = listOf(el);
+  el.focus();
+  await keys('ArrowDown');
+  await settle(el);
+  eq(list.getAttribute('aria-label'), 'Cities', 'the author\'s name stays on the opened list');
+  el.setAttribute('aria-label', 'Town');
+  await settle(el);
+  await wait(10);
+  eq([textOf(el).getAttribute('aria-label'), list.getAttribute('aria-label')], ['Town', 'Cities'], 'and when the box is renamed');
+  const own = await mount(box());
+  own.setAttribute('aria-label', 'Town');
+  await settle(own);
+  await wait(10);
+  eq(listOf(own).getAttribute('aria-label'), 'Town', 'with no name of its own, the list follows the box\'s');
+});
+
+await test('ui-combobox: a pointer over a row moves nothing', async () => {
+  const el = await mount(box());
+  el.focus();
+  await keys('Alt+ArrowDown');
+  eq([isOpen(el), active(el)], [true, null], 'open with nothing active');
+  const rows = [...el.querySelectorAll('ui-option')];
+  await drive([{ move: [1, 1] }, { move: mid(rows[2]) }, { move: mid(rows[3]) }]);
+  await wait(30);
+  eq([active(el), descendant(el)], [null, null], 'a mouse over Bern and Brussels: none active');
+  await keys('ArrowDown');
+  await drive([{ move: [1, 1] }, { move: mid(rows[3]) }]);
+  await wait(30);
+  eq(active(el), 'Amsterdam', 'with one active, the pointer leaves it');
+});
+
+await test('ui-combobox: each move scrolls the list by the least amount: a row below comes to the bottom edge, one above to the top, one in view moves nothing; the page stays', async () => {
+  const twelve = 'abcdefghijkl'.split('').map((c) => `${c.toUpperCase()}${c}`);
+  const root = await mount(`<div style="padding-top: 40px">${box('', twelve)}<div style="height: 3000px"></div></div>`);
+  const el = root.querySelector('ui-combobox'), list = listOf(el);
+  el.focus();
+  const page = document.scrollingElement.scrollTop;
+  await keys('ArrowDown');
+  await settle(el);
+  const pad = parseFloat(getComputedStyle(list).paddingTop), edge = () => { const l = list.getBoundingClientRect(); return [l.top + list.clientTop + pad, l.top + list.clientTop + list.clientHeight - pad]; };
+  const row = () => list.querySelector('ui-option:state(active)').getBoundingClientRect();
+  eq([list.scrollTop, list.scrollHeight > list.clientHeight], [0, true], 'opened on the first: not scrolled, and the list scrolls');
+  for (let i = 0; i < 7; i++) await keys('ArrowDown');
+  eq([active(el), list.scrollTop], ['Hh', 0], 'the eighth row is inside: nothing moves');
+  await keys('ArrowDown');
+  near(row().bottom, edge()[1], 'the ninth row comes to the bottom edge, one pad clear');
+  const h = row().height, at = list.scrollTop;
+  await keys('ArrowDown');
+  near(list.scrollTop - at, h, 'the next row scrolls by one row');
+  await keys('ArrowUp', 'ArrowUp');
+  near(list.scrollTop, at + h, 'two rows up, both in view: no scroll');
+  for (let i = 0; i < 6; i++) await keys('ArrowUp');
+  near(row().top, edge()[0], 'a row above comes to the top edge, one pad clear');
+  eq(document.scrollingElement.scrollTop, page, 'the page did not scroll');
+});
+
+await test('ui-combobox: geometry at 10, 14 and 22px: the list is capped at eight rows, 8H + 2M, and scrolls', async () => {
+  const twelve = 'abcdefghijkl'.split('').map((c) => `${c.toUpperCase()}${c}`);
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
+    const root = await mount(`<div class="scope" style="font-size:${F}px; width: 30em">${box('', twelve)}</div>`);
+    const el = root.firstElementChild, list = listOf(el);
+    el.focus();
+    await keys('Alt+ArrowDown');
+    await settle(el);
+    near(list.getBoundingClientRect().height, 8 * H + 2 * M, `${F}px: eight rows and the padding`);
+    eq(list.scrollHeight > list.clientHeight, true, `${F}px: the rest scrolls`);
+  }
+});
+
+await test('ui-combobox: a box at the bottom of the viewport opens the list above it, one margin clear', async () => {
+  const F = 14, H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
+  const root = await mount(`<div class="scope" style="font-size:${F}px; position: fixed; left: 20px; bottom: 0; width: 20em">${box('', CITIES)}</div>`);
+  const el = root.firstElementChild, list = listOf(el);
+  el.focus();
+  await keys('ArrowDown');
+  await settle(el);
+  const b = el.getBoundingClientRect(), l = list.getBoundingClientRect();
+  near(b.top - l.bottom, M, 'the list ends one margin above the box');
+  near(l.height, CITIES.length * H + 2 * M, 'at its own height');
+  near(l.left, b.left, 'at the box\'s start edge');
+});
+
+await test('ui-combobox: [hidden] on a part hides it, though the combobox sets its display', async () => {
+  const el = await mount(box());
+  const part = textOf(el);
+  part.hidden = true;
+  eq(part.getBoundingClientRect().width, 0, 'a hidden text part draws nothing');
+  part.hidden = false;
+  // A child that sets its own display beats the UA's [hidden]; the combobox's rule keeps it hidden.
+  el.insertAdjacentHTML('afterbegin', '<span id="cb-extra" style="display: block; width: 10px; height: 10px">x</span>');
+  const extra = el.querySelector('#cb-extra');
+  eq(extra.getBoundingClientRect().width, 10, 'a child with its own display is drawn');
+  extra.hidden = true;
+  eq(extra.getBoundingClientRect().width, 0, 'hidden, it is not drawn, whatever display it sets');
+  const list = listOf(el);
+  el.focus();
+  await keys('ArrowDown');
+  await settle(el);
+  eq(list.getBoundingClientRect().height > 0, true, 'open: the list is drawn');
+  list.hidden = true;
+  eq(list.getBoundingClientRect().height, 0, 'the author hid the open list: it draws nothing');
+});
+
+await test('ui-combobox: an edit that reaches an unfocused box fills it and does not open the list', async () => {
+  const el = await mount(box());
+  const part = textOf(el);
+  eq(document.activeElement === part, false, 'not focused');
+  part.textContent = 'B';
+  part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'B' }));
+  await settle(el);
+  eq([el.value, shown(el), isOpen(el)], ['B', ['Berlin', 'Bern', 'Brussels'], false], 'the text and the filter follow; the list stays closed');
+});
+
+await test('ui-combobox: a click on a ui-field\'s label focuses the box and opens the list', async () => {
+  const root = await mount(`<div><ui-field label="Town">${box().replace(' aria-label="City"', '')}</ui-field></div>`);
+  const el = root.querySelector('ui-combobox'), label = root.querySelector('ui-field > [data-part="label"]');
+  eq([isOpen(el), document.activeElement === textOf(el)], [false, false], 'at first');
+  await drive([{ click: mid(label) }]);
+  await settle(el);
+  eq([document.activeElement === textOf(el), isOpen(el)], [true, true], 'the box has the focus and the list is open');
+});

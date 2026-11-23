@@ -14,7 +14,7 @@
  * The value attribute (`defaultValue`) names the one value selected until the first write, and again whenever the attribute changes.
  * Its value changes through the change path (UIElement.proposeChange, ../../core/element.js): key `value` in single mode, `values` with `multiple`.
  *   a press (a click, Enter or Space on a button)  single: selects that button's value alone, or none if it was the one selected; multiple:
- *                                                   toggles it. Reason `press`, with the click. A refusal leaves aria-pressed as it was.
+ *                                                   toggles it and keeps a kept value whose button is hidden or absent. Reason `press`, with the click. A refusal leaves aria-pressed as it was.
  *   setValue(valueOrLabel), setValues(list)         actions, reason `imperative`; as in ui-listbox.
  * A property write and the value attribute fire nothing. `disabled` makes every button disabled: the group writes `disabled` on each one that
  * has none, follows buttons added meanwhile, and takes off only its own when enabled again. items() lists the buttons for an agent.
@@ -98,7 +98,9 @@ export class UIToggleGroup extends UIElement {
     }
     const next = Object.freeze(order);
     if (same(next, this.values)) return false;
-    return this.proposeChange('values', next, { reason, event });
+    // A press keeps the values it did not touch whose button is hidden or absent; a write by a script or an agent sets the whole selection.
+    const write = reason === 'press' ? () => { const drawn = new Set(this.buttons.map((b) => this.#valueOf(b))); this.#chosen.value = Object.freeze([...this.#kept().filter((v) => !drawn.has(v)), ...next]); } : undefined;
+    return this.proposeChange('values', next, { reason, event, write });
   }
 
   /** The button a value or a label names (a value first, a label ignoring case after), or null. @param {string} text */

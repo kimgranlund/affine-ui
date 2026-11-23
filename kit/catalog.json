@@ -4219,7 +4219,7 @@
       "states": [],
       "a11y": {
         "role": "group (on the element); each ui-button keeps role button and gets aria-pressed",
-        "name": "aria-label on the element, or a ui-field around it.",
+        "name": "aria-label or aria-labelledby on the element. A ui-field does not name it: a field names a form control.",
         "keys": [
           "Right and Left move focus to the next and the previous button, wrapping; Home and End to the first and the last; disabled buttons are skipped",
           "Space or Enter presses the focused button: in single mode it alone is pressed, and pressing it again releases it; in multiple mode it toggles"
@@ -4233,7 +4233,7 @@
       "rules": [
         {
           "id": "needs-name",
-          "text": "A toggle group has no name of its own: give it aria-label, or put it in a ui-field with a label."
+          "text": "A toggle group has no name of its own: give it aria-label or aria-labelledby."
         }
       ],
       "examples": [

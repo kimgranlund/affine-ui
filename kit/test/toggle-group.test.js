@@ -145,3 +145,46 @@ await test('ui-toggle-group: buttons added, hidden and removed after connect; a 
   const h = await mount(`<div>${group(' hidden')}</div>`);
   eq(h.firstElementChild.getBoundingClientRect().height, 0, '[hidden] draws nothing');
 });
+
+await test('ui-toggle-group: multiple mode: a press keeps the kept values whose button is hidden or absent; a script\'s write sets the whole selection', async () => {
+  const el = await mount(group(' multiple'));
+  el.values = ['l', 'c', 'zz'];
+  await settle(el);
+  at(el, 'c').hidden = true;
+  await settle(el);
+  eq(el.values, ['l'], 'Center hidden: it is not read');
+  await drive([{ click: mid(at(el, 'r')) }]);
+  await settle(el);
+  eq(el.values, ['l', 'r'], 'a press on Right');
+  at(el, 'c').hidden = false;
+  el.insertAdjacentHTML('beforeend', '<ui-button value="zz">Zed</ui-button>');
+  await settle(el);
+  eq([el.values, pressed(el)], [['l', 'c', 'r', 'zz'], ['l', 'c', 'r', 'zz']], 'unhidden and arrived: the hidden and the absent value were kept');
+  at(el, 'c').hidden = true;
+  await settle(el);
+  el.setValues(['j']);
+  await settle(el);
+  at(el, 'c').hidden = false;
+  await settle(el);
+  eq(el.values, ['j'], 'setValues writes the drawn buttons only');
+});
+
+await test('ui-toggle-group: the value attribute, set again, replaces what a write chose', async () => {
+  const el = await mount(group(' value="l"'));
+  el.value = 'c';
+  await settle(el);
+  eq(el.value, 'c', 'a write');
+  el.setAttribute('value', 'r');
+  await settle(el);
+  eq([el.value, pressed(el)], ['r', ['r']], 'the attribute changed: it names the value again');
+});
+
+await test('ui-toggle-group: a button with no text and no value reads its aria-label as its value', async () => {
+  const el = await mount(`<ui-toggle-group aria-label="Style" multiple><ui-button aria-label="Bold"></ui-button><ui-button aria-label="Italic"></ui-button></ui-toggle-group>`);
+  const [, i] = el.querySelectorAll('ui-button');
+  eq([el.items().map((x) => x.value), flags(el)], [['Bold', 'Italic'], ['false', 'false']], 'values from the labels');
+  await drive([{ click: mid(i) }]);
+  await settle(el);
+  eq([el.values, flags(el)], [['Italic'], ['false', 'true']], 'a press on Italic presses it alone, not Bold with it');
+  eq([el.setValues(['bold']), el.values], [true, ['Bold']], 'setValues finds a button by its label, ignoring case');
+});
