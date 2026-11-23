@@ -194,7 +194,7 @@ export function catalogFrom({ components: comps, choices, kinds, version, css })
       children: m.children.map((c) => pick(c, ['part', 'by', 'what', 'accepts', 'count', 'order'])),
       ...pick(m, ['within', 'effects']),
       events: m.events.map((e) => pick(e, ['name', 'when', 'detail', 'value'])),
-      states: m.states.map((s) => (typeof s === 'string' ? { name: s } : pick(s, ['name', 'means', 'reach']))),
+      states: m.states.map((s) => pick(s, ['name', 'means', 'reach'])),
       a11y: m.a11y,
       rules: (m.rules ?? []).map((r) => pick(r, ['id', 'text'])),
       examples: [{ title: 'Example', markup: m.example }, ...(m.examples ?? []).map((e) => pick(e, ['title', 'markup']))],
@@ -230,12 +230,12 @@ export async function catalogText(cat) {
   for (const m of c.components) {
     const sit = [...(m.within ?? []), ...m.needs.map((n) => `under ${n.from.join(' or ')}`)].join('; ') || '';
     const rows = m.children.length ? m.children : [{ part: '', by: 'author' }];
-    rows.forEach((ch, i) => L.push(`| ${i ? '' : code(m.tag)} | ${i ? '' : m.kinds.join(', ')} | ${ch.part ? code(ch.part) : '(unmarked)'} | ${ch.by} | ${ch.by === 'element' && !ch.accepts ? '' : ch.accepts ? (ch.accepts.length ? ch.accepts.join(', ') : 'nothing') : 'anything'} | ${ch.count ?? (ch.accepts ? 'many' : '')}${ch.order && ch.order !== 'any' ? `, ${ch.order}` : ''} | ${i ? '' : cell(sit)} |`));
+    rows.forEach((ch, i) => L.push(`| ${i ? '' : code(m.tag)} | ${i ? '' : (m.kinds ?? []).join(', ')} | ${ch.part ? code(ch.part) : '(unmarked)'} | ${ch.by} | ${ch.by === 'element' && !ch.accepts ? '' : ch.accepts ? (ch.accepts.length ? ch.accepts.join(', ') : 'nothing') : 'anything'} | ${ch.count ?? (ch.accepts ? 'many' : '')}${ch.order && ch.order !== 'any' ? `, ${ch.order}` : ''} | ${i ? '' : cell(sit)} |`));
   }
   L.push('', 'Kinds: ' + c.kinds.join(', ') + '. `text` is text and the phrasing tags (span, strong, em, code, br…).', '');
   L.push('## Components', '');
   for (const m of c.components) {
-    L.push(`### ${m.tag}`, '', `${m.kinds.join(', ')}${m.status ? `; ${m.status}` : ''}. ${cell(m.summary)}`);
+    L.push(`### ${m.tag}`, '', `${(m.kinds ?? []).join(', ')}${m.status ? `; ${m.status}` : ''}. ${cell(m.summary)}`);
     if (m.use) L.push('', `Use: ${cell(m.use)}`);
     for (const a of m.avoid ?? []) L.push(`Avoid when ${cell(a.when)}: use ${code(a.instead)}. ${cell(a.why)}`);
     L.push('', `Load: ${m.load.css.map(code).join(', ')}, then ${code(m.load.define)}.`);
@@ -255,7 +255,7 @@ export async function catalogText(cat) {
     for (const e of m.effects ?? []) L.push(`- On ${e.on === '*' ? 'everything inside' : `each ${e.on} inside`}: ${cell(e.does)}.`);
     if (m.joinable) L.push('- Joinable: it may sit in `ui-join`.');
     if (m.events.length) L.push('', 'Events: ' + m.events.map((e) => `${code(e.name)} ${cell(e.when)}${e.value ? ` Value: ${code(e.value)}.` : ''}${e.detail ? ` Detail: ${code(e.detail)}.` : ''}`).join(' '));
-    if (m.states.length) L.push('', 'States: ' + m.states.map((s) => (s.means ? `${code(s.name)} ${cell(s.means)} (${cell(s.reach)})` : code(s.name))).join('; ') + '.');
+    if (m.states.length) L.push('', 'States: ' + m.states.map((s) => `${code(s.name)} ${cell(s.means)} (${cell(s.reach)})`).join('; ') + '.');
     L.push('', `Accessibility: role ${m.a11y.role ?? 'none'}. ${cell(m.a11y.name)}${m.a11y.keys.length ? ` Keys: ${m.a11y.keys.map(cell).join('; ')}.` : ''}`);
     for (const r of m.rules) L.push(`Rule ${code(r.id)}: ${cell(r.text)}`);
     for (const e of m.examples) L.push('', `${e.title}:`, '', '```html', e.markup, '```');

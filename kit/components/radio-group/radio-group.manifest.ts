@@ -25,7 +25,7 @@ export default defineComponent({
     { part: "", by: "author", what: "ui-radio elements, at any depth.", accepts: ["option", "group"], count: "many" },
   ],
   effects: [
-    { on: "option", does: "Checks the radio whose value equals its own, and makes the checked one, or the first when none is checked, the group's one tab stop" },
+    { on: "option", does: "Checks the radio whose value equals its own, and makes the checked radio, or the first enabled one when none is checked or the checked one is disabled, the group's one tab stop" },
   ],
   events: [
     { name: "beforechange", when: "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, with reason `item-press` (a radio's click or Space), `list-navigation` (an arrow key) or `imperative` (an action). Cancel it to refuse the change: the value stays, and focus stays where an arrow key moved it. Never for a property write or a form reset.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
@@ -35,7 +35,7 @@ export default defineComponent({
   states: [
     { name: "disabled", means: "Takes no change and disables every radio in it.", reach: "the disabled attribute, or a disabled fieldset above" },
     { name: "invalid", means: "The value is invalid: required and empty, or a custom message is set.", reach: "set by the element itself, from its value" },
-    { name: "user-invalid", means: "Invalid and the person has been told.", reach: "set by the element itself, after a change or a failed submit" },
+    { name: "user-invalid", means: "Invalid and the person has been told.", reach: "set by the element itself, after a change, a failed submit or a script's checkValidity()" },
   ],
   provides: ["RadioContext"],
   consumes: [],
