@@ -1251,7 +1251,7 @@
       "use": "A quantity the person types or steps with the arrow keys, inside min and max.",
       "avoid": [
         {
-          "when": "An identifier made of digits: a code, a phone number, a card number",
+          "when": "An identifier made of digits: a phone number, a card number, an account number",
           "instead": "ui-input",
           "why": "It is a spinbutton: the arrow keys step the value, and text that is not a number makes it invalid, so the form is not submitted; an identifier is text, not a quantity."
         }
@@ -5895,13 +5895,13 @@
       "states": [],
       "a11y": {
         "role": "progressbar (on the element, through ElementInternals, with no value: an indeterminate progress bar)",
-        "name": "aria-label or aria-labelledby on the element: what is going on (\"Saving\", \"Loading results\").",
+        "name": "aria-label or aria-labelledby on the element: what is going on (\"Saving\", \"Loading results\"). Beside a text that already says it, aria-hidden=\"true\" instead: no name, and the bar is not read twice.",
         "keys": []
       },
       "rules": [
         {
           "id": "needs-name",
-          "text": "A spinner needs a name: give it aria-label or aria-labelledby saying what is going on."
+          "text": "A spinner needs a name: give it aria-label or aria-labelledby saying what is going on, or aria-hidden=\"true\" when a text beside it already says it."
         }
       ],
       "examples": [
@@ -5916,6 +5916,10 @@
         {
           "title": "Size sm",
           "markup": "<ui-spinner size=\"sm\" aria-label=\"Checking\"></ui-spinner>"
+        },
+        {
+          "title": "Decorative, beside a text that says it",
+          "markup": "<p><ui-spinner size=\"sm\" aria-hidden=\"true\"></ui-spinner> Saving the draft</p>"
         }
       ],
       "needs": [],
