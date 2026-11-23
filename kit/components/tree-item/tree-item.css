@@ -1,18 +1,20 @@
-/* <ui-tree-item>: a row a control height tall, a slot-sized toggle one margin from its start edge, then the label; its
-   group on the next line, indented by a slot and a gutter, shown while it is expanded. The row's ground is a ::before as
-   tall as the row, so a tint or a ring never covers the child items.
+/* <ui-tree-item>: a row a control height tall: a slot-sized toggle one margin from its start edge, a gutter, then the label on
+   one line, cut with an ellipsis when it is wider than the row. Its group follows, indented by a slot and a gutter, shown while
+   it is expanded. The row's ground is a ::before as tall as the row, so a tint or a ring never covers the child items.
    Source of this component's look. Contract: tree-item.manifest.ts. A page links this file, after tree.css; see kit/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   ui-tree-item {
     --_tree-item-min-height: var(--tree-item-min-height, var(--control-height, 2.375em));
-    --_tree-item-line-height: var(--tree-item-line-height, 1);
+    --_tree-item-line-height: var(--tree-item-line-height, var(--_tree-item-min-height));
     --_tree-item-fg: var(--tree-item-fg, var(--color-ink, black));
     --_tree-item-radius: var(--tree-item-radius, var(--control-radius, 0.625em));
     --_tree-item-indent: var(--tree-item-indent, calc(var(--slot, 1.5em) + var(--gutter, 0.4375em)));
     --_tree-item-toggle-size: var(--tree-item-toggle-size, var(--slot, 1.5em));
     --_tree-item-toggle-margin: var(--tree-item-toggle-margin, var(--margin, 0.4375em));
+    --_tree-item-gap: var(--tree-item-gap, var(--gutter, 0.4375em));
+    --_tree-item-label-start: var(--tree-item-label-start, calc(var(--_tree-item-toggle-margin) + var(--_tree-item-toggle-size) + var(--_tree-item-gap)));
     --_tree-item-caret-size: var(--tree-item-caret-size, var(--icon-sm, 1em));
     --_tree-item-caret-color: var(--tree-item-caret-color, var(--color-muted, dimgray));
     --_tree-item-expanded-caret-rotate: var(--tree-item-expanded-caret-rotate, 90deg);
@@ -20,18 +22,21 @@
     --_tree-item-selected-fg: var(--tree-item-selected-fg, var(--color-ink, black));
     --_tree-item-disabled-fg: var(--tree-item-disabled-fg, var(--color-muted, dimgray));
   }
-  ui-tree-item { box-sizing: border-box; position: relative; isolation: isolate; display: flex; flex-wrap: wrap; align-items: center;
+  ui-tree-item { box-sizing: border-box; position: relative; isolation: isolate; display: block; padding-inline-start: var(--_tree-item-label-start);
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     line-height: var(--_tree-item-line-height); color: var(--_tree-item-fg); cursor: default; -webkit-user-select: none; user-select: none; }
   ui-tree-item[hidden] { display: none !important; }
   ui-tree-item::before { content: ""; position: absolute; z-index: -1; inset-inline: 0; top: 0; height: var(--_tree-item-min-height);
     border-radius: var(--_tree-item-radius); }
-  ui-tree-item > [data-part="toggle"] { box-sizing: border-box; flex: none; display: flex; align-items: center; justify-content: center;
-    width: var(--_tree-item-toggle-size); height: var(--_tree-item-toggle-size); margin: var(--_tree-item-toggle-margin); color: var(--_tree-item-caret-color); }
+  ui-tree-item > [data-part="toggle"] { box-sizing: border-box; display: inline-flex; vertical-align: top; align-items: center; justify-content: center;
+    width: var(--_tree-item-toggle-size); height: var(--_tree-item-toggle-size); margin-block: var(--_tree-item-toggle-margin);
+    margin-inline: calc(var(--_tree-item-toggle-margin) - var(--_tree-item-label-start)) var(--_tree-item-gap); color: var(--_tree-item-caret-color); }
   ui-tree-item > [data-part="toggle"]::before { content: ""; width: var(--_tree-item-caret-size); height: var(--_tree-item-caret-size);
     background: currentColor; clip-path: polygon(37.5% 25%, 68.75% 50%, 37.5% 75%); }
   ui-tree-item:not(:has(> [data-part="group"])) > [data-part="toggle"]::before { visibility: hidden; }
+  ui-tree-item:dir(rtl) > [data-part="toggle"]::before { transform: scaleX(-1); }
   ui-tree-item:state(expanded) > [data-part="toggle"]::before { transform: rotate(var(--_tree-item-expanded-caret-rotate)); }
-  ui-tree-item > [data-part="group"] { box-sizing: border-box; flex: 0 0 100%; padding-inline-start: var(--_tree-item-indent); }
+  ui-tree-item > [data-part="group"] { display: block; margin-inline-start: calc(var(--_tree-item-indent) - var(--_tree-item-label-start)); }
   ui-tree-item > [data-part="group"][hidden], ui-tree-item:not(:state(expanded)) > [data-part="group"] { display: none; }
   ui-tree-item:state(selected) { color: var(--_tree-item-selected-fg); }
   ui-tree-item:state(selected)::before { background: var(--_tree-item-selected-bg); }
