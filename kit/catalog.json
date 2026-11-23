@@ -928,9 +928,13 @@
         "keys": [
           "Closed: Down, Enter or Space opens on the selected option; Up and Home open on the first option, End on the last; a printable key opens on the first match",
           "Open: Up and Down move one option, Page Up and Page Down ten, Home and End to the ends; Enter, Space or Alt+Up picks and closes; Tab picks, closes and moves on; Escape closes without a pick",
-          "Typeahead resets after 500 ms. Disabled options are skipped. The active option scrolls into view",
-          "A held Enter or Space acts once, on the press; held arrows, Page keys and letters repeat"
-        ]
+          "Disabled options are skipped"
+        ],
+        "pattern": {
+          "name": "Select-only combobox",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/"
+        },
+        "tabStops": 1
       },
       "rules": [
         {
@@ -2003,7 +2007,12 @@
         "name": "aria-label on the element, or a ui-field around it.",
         "keys": [
           "Arrow keys move and select"
-        ]
+        ],
+        "pattern": {
+          "name": "Radio Group",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/"
+        },
+        "tabStops": 1
       },
       "rules": [
         {
