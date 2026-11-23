@@ -24,7 +24,7 @@
  *                                    then the write, the list closing, input and change; a refusal leaves the value and closes the list too;
  *   setValue(value or label)         an action: reason `imperative`, no event; the list stays as it is. It returns true if the value changed,
  *                                    false if it was disabled, named no enabled option, was no change or was refused.
- * setOpen(open) and close() are actions on the list; `open` is not a change key, so they fire no beforechange. A property write, a form
+ * setOpen(open) and close() are actions on the list: `open` is state, not a change key, so they fire no beforechange; the descriptor lists them. A property write, a form
  * reset, the settling of the choice and an option leaving fire nothing. `items()` lists the options for an agent.
  * Open: a mouse press on the box toggles the list (a touch or pen tap opens it on release: a scroll that starts on
  * the box does not), Enter or Space on the closed box opens it, Escape closes it, a press outside closes it, a click on an
@@ -72,8 +72,8 @@ export class UISelect extends UIFormElement {
     placeholder: String,
   };
   static resets = [];
-  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). `open` is state, not a change key, so setOpen and close are methods an agent's descriptor does not list. */
-  static agent = Object.freeze({ component: 'select', key: 'value', state: Object.freeze(['open', 'placeholder', 'required']), actions: Object.freeze(['setValue']), items: 'items' });
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). setOpen and close change `open`, which is state, not a change key. */
+  static agent = Object.freeze({ component: 'select', key: 'value', state: Object.freeze(['open', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'setOpen', 'close']), items: 'items' });
   static parts = {
     value: { tag: 'span', at: /** @type {const} */ ('end') },
     chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
@@ -229,9 +229,11 @@ export class UISelect extends UIFormElement {
     const text = this.#valueOf(option), next = this.#resolved(text);
     // The value it would have is the one it has: the write still makes the choice (as it always did), and nothing is proposed.
     if (next === this.value) { this.value = text; this.#open.value = false; return; }
-    // The list closes inside the write, before input and change, as it always did; a refusal closes it too and leaves the value.
-    this.proposeChange('value', next, { reason: 'item-press', event, write: (value) => { this.value = value; this.#open.value = false; } });
-    this.#open.value = false;
+    // The list closes inside the write, before input and change, as it always did, so their listeners may open it again. When the write
+    // did not run (a refusal, or a beforechange listener that wrote a value itself) the list closes here and the value stays.
+    let wrote = false;
+    this.proposeChange('value', next, { reason: 'item-press', event, write: (value) => { wrote = true; this.value = value; this.#open.value = false; } });
+    if (!wrote) this.#open.value = false;
   }
 
   /** The click now being dispatched on this select, if any: an option's own click listener has no event to pass. @returns {Event | undefined} */

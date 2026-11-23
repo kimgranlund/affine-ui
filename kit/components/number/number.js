@@ -12,7 +12,8 @@
  * Its value changes only through the change path (see text/text.js): a step proposes `value` with reason `step-key` (an arrow key) or
  * `imperative` (stepBy(), increment(), decrement(), setValue(), clear(): the actions an agent calls). `beforechange` comes after `step`;
  * refusing it changes nothing and fires no `input` or `change`, and refusing `step` fires no `beforechange`.
- * A step that is applied fires `input` and then `change`, as a native number input does: a step is a commit, so
+ * A step is written as a page write is, not as a user edit: it never makes `minlength` report too short, and it clears a tooShort that
+ * typing made. A step that is applied fires `input` and then `change`, as a native number input does: a step is a commit, so
  * a change a user typed before it is committed with it and blur then fires none. A typed edit alone commits at blur or Enter.
  * A step that would not change the value (at min or max) still fires `step`, so a host can take it over, but no `input` or `change`.
  * A value that is only white space counts as empty (required), and the form gets the text trimmed.
@@ -75,7 +76,8 @@ export class UINumber extends UITextElement {
     const value = this.clamp((Number.isFinite(from) ? from : 0) + direction * self.step * factor);
     if (!this.emit('step', { direction, value })) return false;
     // A step that changes nothing (at a limit) is no edit: it fires neither input nor change, and a typed edit before it still commits at blur.
-    return this.proposeText(String(value), { reason: event ? 'step-key' : 'imperative', event, input: { inputType: 'insertReplacementText', data: String(value) }, touch: true });
+    // Written as a page write is: a step is no user edit for minlength, so it never makes the box too short and clears what typing made.
+    return this.proposeText(String(value), { reason: event ? 'step-key' : 'imperative', event, input: { inputType: 'insertReplacementText', data: String(value) }, touch: true, edit: false });
   }
 
   /** An action: one step up. @returns {boolean} True if the value changed. */

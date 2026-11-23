@@ -22,7 +22,7 @@
  * Its value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`, passed the snapped value:
  *   a key                         beforechange with reason `step-key`, then input and change;
  *   the press                     `track-press`, then input; each move of the drag `drag`, then input;
- *   the release                   announce('change'), no beforechange, only if an allowed move left the value other than at the press;
+ *   the release                   announce('change'), no beforechange, only if the press or an allowed move left the value other than it was at the press;
  *   a cancelled pointer's restore `drag`, not cancelable, then input if the press fired one;
  *   setValue(value), increment(), decrement()   the actions: reason `imperative`, input then change, no event.
  * A refused key changes nothing. A refused press or move leaves the thumb where it is and the drag carries on. Each action

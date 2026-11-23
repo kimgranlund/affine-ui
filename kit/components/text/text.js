@@ -30,7 +30,10 @@
  *                                      (input, change, the field marked) and return true if the value changed, false if disabled, readonly,
  *                                      unchanged or refused. The value they propose is what the property will read (line breaks dropped).
  *   blur and Enter                     announce('change') for a value already approved: no beforechange.
- * A property write, a form reset and the write at compositionend fire nothing.
+ *   compositionend                     the value it lands on (what was composed, or the page's write meanwhile, cut to maxlength), if new, is
+ *                                      proposed once (reason `input-change`, the compositionend event, not cancelable) and announced by nothing
+ *                                      there: Firefox's input after it announces it; a cut in Chromium and WebKit is announced by the next commit.
+ * A property write and a form reset fire nothing.
  * Events, all on the element: `input` on each user edit (an InputEvent, so event.target.value works),
  * `change` when the user commits (blur, or Enter), the user edited since the part took focus (or since the last commit or reset), and
  * the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value during an edit, or a script write
@@ -58,7 +61,7 @@
  * A single-line part holds its value as one text node and nothing else (a lone <br> may stay in an empty one): any element that reaches it is removed.
  * Typing stops at maxlength. Between compositionstart and compositionend nothing is written to the part;
  * at compositionend the part is read as the value (Firefox fires the last `input` after compositionend), unless the page wrote the value
- * meanwhile, and maxlength is applied then. A drop is left to the browser: line breaks it brings are dropped
+ * meanwhile, and maxlength is applied then; that value goes through the change path (above). A drop is left to the browser: line breaks it brings are dropped
  * from the value, and a value over maxlength shows as tooLong.
  * On blur a single-line part scrolls back to its start. A press anywhere on a disabled element focuses nothing.
  * Readonly: not editable, still focusable and submitted. Disabled: not editable, no tab stop, not submitted.
@@ -329,15 +332,17 @@ export class UITextElement extends UIFormElement {
   /**
    * Proposes a new value through the change path and writes it as the user's edit (so tooShort counts, the part follows, the form is told).
    * @param {string} value What the property will read.
-   * @param {{ reason: import('../../core/change.js').ChangeReason, event?: Event, input?: InputEventInit, cancelable?: boolean, touch?: boolean, announce?: 'commit' | 'input' }} options
-   * `touch` marks the field as a commit does.
+   * @param {{ reason: import('../../core/change.js').ChangeReason, event?: Event, input?: InputEventInit, cancelable?: boolean, touch?: boolean, announce?: 'commit' | 'input' | 'none', edit?: boolean }} options
+   * `touch` marks the field as a commit does. `edit: false` writes it as a page write does, so tooShort waits for the next user edit
+   * (ui-number's step, as before the change path).
    * @returns {boolean} True if it changed.
    */
-  proposeText(value, { reason, event, input, cancelable, touch = false, announce = 'commit' }) {
+  proposeText(value, { reason, event, input, cancelable, touch = false, announce = 'commit', edit = true }) {
     const self = /** @type {any} */ (this);
     return this.proposeChange('value', value, {
       reason, event, input, cancelable, announce,
       write: (next) => {
+        if (!edit) { self.value = next; this.#sync(); this.publish(); if (touch) this.touch(); return; }
         this.#edited = true;
         this.#byUser = true;
         try { self.value = next; } finally { this.#byUser = false; }
@@ -545,18 +550,16 @@ export class UITextElement extends UIFormElement {
     this.listen(part, 'compositionstart', () => { this.#composing = true; this.#scripted = false; });
     // Chromium and WebKit fire the last `input` before compositionend, Firefox after it: so the part, not the value, is
     // what the user composed, unless the page wrote the value meanwhile (then the page's write wins and goes to the part).
-    this.listen(part, 'compositionend', () => {
+    // The value it lands on (what was composed, or the page's write, cut to maxlength) is proposed once, with the compositionend event:
+    // a composition step, so not cancelable, and announced by nothing here. Firefox's input after it announces it (the no-new-value
+    // branch above); in Chromium and WebKit the composed text was announced by its own input, and a cut is announced by the next commit.
+    this.listen(part, 'compositionend', (/** @type {CompositionEvent} */ event) => {
       this.#composing = false;
       const scripted = this.#scripted;
       this.#scripted = false;
-      if (!scripted) {
-        this.#byUser = true;
-        try { self.value = this.#read(); } finally { this.#byUser = false; }
-      }
-      if (self.value.length > self.maxlength) {
-        this.#byUser = true;
-        try { self.value = self.value.slice(0, self.maxlength); } finally { this.#byUser = false; }
-      }
+      let next = scripted ? self.value : this.#read();
+      if (next.length > self.maxlength) next = next.slice(0, self.maxlength);
+      if (next !== self.value) this.proposeText(next, { reason: 'input-change', event, cancelable: false, announce: 'none' });
       this.#sync();
     });
   }

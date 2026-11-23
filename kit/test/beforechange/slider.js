@@ -39,6 +39,17 @@ const rows = [
     changes: [{ value: '0', previous: '50', reason: 'track-press', source: 'mouse' }, { value: '100', previous: '0', reason: 'drag', source: 'mouse' }],
     events, refusedEvents: ['beforechange', 'beforechange', 'beforechange'], // the press, the move, and the move that drive makes to the release point: each refused move proposes again
   },
+  {
+    // A page that refuses the press and allows the move: the thumb stays at the press, moves with the drag, and the release fires change,
+    // since the value is no longer what it was at the press.
+    name: 'ui-slider: a refused press, then an allowed move, and the release fires change',
+    markup, key: 'value', state,
+    setup: (el) => el.addEventListener('beforechange', (e) => { if (e.detail.reason === 'track-press') e.preventDefault(); }),
+    gesture: (el) => drive([{ down: left(el) }, { move: right(el) }, { up: right(el) }]),
+    changes: [{ value: '0', previous: '50', reason: 'track-press', source: 'mouse' }, { value: '100', previous: '50', reason: 'drag', source: 'mouse' }],
+    events: ['beforechange', 'beforechange', 'input', 'change'], refusedEvents: ['beforechange', 'beforechange', 'beforechange'],
+    after: { of: state, is: ['100', '100', '1'] },
+  },
   { name: 'ui-slider: a touch press, and its release', markup, key: 'value', state, gesture: tap('touch'), changes: [{ value: '0', previous: '50', reason: 'track-press', source: 'touch' }] },
   { name: 'ui-slider: a pen press, and its release', markup, key: 'value', state, gesture: tap('pen'), changes: [{ value: '0', previous: '50', reason: 'track-press', source: 'pen' }] },
   ...['touch', 'pen'].map((type) => ({
