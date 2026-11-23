@@ -1,0 +1,75 @@
+import { defineBlock } from '../../manifest.ts';
+
+const ITEMS = `<ul><li><a href="#home" aria-current="page">Home</a></li><li><ui-disclosure><button data-part="summary" type="button">Products</button><ul data-part="panel"><li><a href="#alpha">Alpha</a></li><li><a href="#beta">Beta</a></li></ul></ui-disclosure></li><li><ui-disclosure><button data-part="summary" type="button">Company</button><ul data-part="panel"><li><a href="#about">About</a></li><li><a href="#jobs">Jobs</a></li></ul></ui-disclosure></li></ul>`;
+
+/** <block-nav-menu>, the disclosure navigation menu. Consuming and authoring rules: ../CLAUDE.md */
+export default defineBlock({
+  id: "nav-menu",
+  tag: "block-nav-menu",
+  class: "BlockNavMenu",
+  base: "UIElement",
+  file: "nav-menu.js",
+  css: "nav-menu.css",
+  level: "region",
+  summary: "The APG disclosure navigation menu: a navigation landmark of links and disclosure buttons that open panels of links. One panel is open at a time; Escape closes it and puts focus back on its button; focus leaving it closes it.",
+  props: [],
+  children: [
+    { part: "", by: "author", what: "One ul (or ol) of li. Each li holds a link (an a[href]; the current page's has aria-current=\"page\") or a ui-disclosure whose data-part=\"summary\" is a native button and whose data-part=\"panel\" is a ul of links. Give the block an aria-label." },
+  ],
+  regions: [
+    { part: "", required: true, what: "A ul of li, each a link or a ui-disclosure with a button summary and a ul panel of links." },
+  ],
+  uses: { components: ["disclosure"], recipes: [] },
+  private: [],
+  events: [],
+  states: ["open"],
+  provides: [],
+  consumes: [],
+  tokens: ["--border", "--control-height", "--control-radius", "--inset", "--line-body", "--margin", "--text-edge"],
+  colors: ["--color-bench", "--color-edge", "--color-ink", "--color-tint", "--color-track"],
+  properties: [
+    { name: "--block-nav-menu-gap", default: "var(--margin, 0.4375em)", note: "Between the top-level items." },
+    { name: "--block-nav-menu-link-height", default: "var(--control-height, 2.375em)" },
+    { name: "--block-nav-menu-link-line-height", default: "var(--line-body, 1.5em)", note: "A link's text line; it is never taller than the link." },
+    { name: "--block-nav-menu-link-padding-inline", default: "var(--text-edge, 0.875em)" },
+    { name: "--block-nav-menu-link-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--block-nav-menu-link-fg", default: "var(--color-ink, black)" },
+    { name: "--block-nav-menu-hover-bg", default: "var(--color-track, gainsboro)", note: "A link or a summary under the pointer." },
+    { name: "--block-nav-menu-current-bg", default: "var(--color-tint, paleturquoise)", note: "The link with aria-current=\"page\"." },
+    { name: "--block-nav-menu-current-font-weight", default: "600", note: "The current link, and the summary of a disclosure that holds it." },
+    { name: "--block-nav-menu-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
+    { name: "--block-nav-menu-focus-offset", default: "-2px", note: "Inside the box (the ring's width, negated), so a clipping ancestor does not cut it." },
+    { name: "--block-nav-menu-panel-offset", default: "var(--margin, 0.4375em)", note: "Between a summary and its panel." },
+    { name: "--block-nav-menu-panel-padding", default: "var(--inset, 0.375em)" },
+    { name: "--block-nav-menu-panel-border-width", default: "var(--border, 1px)" },
+    { name: "--block-nav-menu-panel-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--block-nav-menu-panel-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--block-nav-menu-panel-bg", default: "var(--color-bench, white)", note: "The ground: no shadow separates the panel, only the edge and the gap." },
+    { name: "--block-nav-menu-panel-fg", default: "var(--color-ink, black)" },
+  ],
+  a11y: {
+    role: "navigation",
+    name: "The author's aria-label on the block.",
+    keys: [
+      "Tab and Shift+Tab move through the links and the summaries; a closed panel's links are not stops",
+      "Enter or Space on a summary opens its panel and closes any other; held, Enter presses once",
+      "Escape closes the open panel and puts focus on its summary",
+      "Focus moving out of the open item, or a press outside it, closes its panel",
+    ],
+  },
+  example: `<block-nav-menu aria-label="Main">${ITEMS}</block-nav-menu>`,
+  examples: [
+    { title: "One panel open", markup: `<block-nav-menu aria-label="Main"><ul><li><a href="#home">Home</a></li><li><ui-disclosure open><button data-part="summary" type="button">Products</button><ul data-part="panel"><li><a href="#alpha" aria-current="page">Alpha</a></li><li><a href="#beta">Beta</a></li></ul></ui-disclosure></li></ul></block-nav-menu>` },
+    { title: "A link under the pointer", markup: `<block-nav-menu aria-label="Main"><ul><li><a href="#home">Home</a></li><li><a href="#last">Last</a></li></ul></block-nav-menu>`, state: "hover" },
+    { title: "A link focused", markup: `<block-nav-menu aria-label="Main"><ul><li><a href="#home">Home</a></li><li><a href="#last">Last</a></li></ul></block-nav-menu>`, state: "focus-visible" },
+  ],
+  counterExamples: [],
+  notes: [
+    "Each item is a ui-disclosure, the author's: its summary is a native button, which has the role, the tab stop, aria-expanded and aria-controls. The block adds the one-open rule, Escape, the dismissal by focus or a press outside, and the styling of aria-current.",
+    "Arrow keys are not wired: the APG makes them optional for this pattern. Picked, not asked: Tab and the buttons' own keys only.",
+    "Focus moving to another item of the nav, a link or a summary, closes the open panel as well as focus leaving the nav: the layer is the open item, so a panel never stays open behind focus that has gone on. A press on another summary opens that one and closes this.",
+    "Escape is the document's topmost layer's (core/dismiss.js): inside a modal dialog it closes the panel and leaves the dialog open; the next Escape is the dialog's. Focus goes to the summary only when it was inside the item.",
+    "The panel is a box placed by CSS under its item's li (position: absolute), not a popover: it can be clipped by an ancestor with overflow, and a modal dialog around the block keeps it usable. A disclosure with a hidden ancestor is never the open one.",
+    "Items may be added or opened at any time: the block reads each disclosure's open attribute when it needs it, and writes it by removing the attribute, which fires nothing.",
+  ],
+});
