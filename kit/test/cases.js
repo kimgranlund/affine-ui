@@ -45,6 +45,9 @@ const STATES = {
   'context-menu': ['focus-visible'],
   splitter: ['focus-visible'],
   combobox: ['open', 'user-invalid', 'focus-visible'],
+  calendar: ['hover', 'focus-visible'],
+  otp: ['user-invalid', 'focus-visible'],
+  'date-picker': ['open', 'user-invalid', 'focus-visible'],
 };
 /** Components that are only seen in a state: an option is not drawn until its list is open. */
 const ALWAYS_IN_A_STATE = new Set(['option']);
@@ -167,7 +170,7 @@ const claims = {
   pressed: (root) => root.matches('[aria-pressed="true"]'),
   'user-invalid': (root) => root.matches(':state(user-invalid)'),
   invalid: (root) => root.matches(':state(invalid)'),
-  open: (root) => root.matches(':state(open)') && !!root.querySelector('[data-part="list"]:popover-open'),
+  open: (root) => root.matches(':state(open)') && !!root.querySelector('[data-part="list"]:popover-open, [data-part="calendar"]:popover-open'),
   active: (root) => root.matches(':state(active)'),
   selected: (root) => root.matches(':state(selected)') && !!root.closest('ui-select')?.matches(':state(open)'),
   'focus-visible': (root) => { const f = root.ownerDocument.querySelector(':focus-visible'); return !!f && f !== root.ownerDocument.body && !f.hasAttribute('data-paint'); },

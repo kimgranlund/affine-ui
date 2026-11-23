@@ -1,0 +1,105 @@
+// @ts-check
+/**
+ * <ui-otp name="code" length="6" aria-label="Verification code" inputmode="numeric"></ui-otp>
+ * A one-time code: `length` slots, each one control wide and tall, filled as the person types. Grown from UITextElement (read
+ * text/text.js for the value, the editing, the events and the validity): the element is the form control, and its created text part
+ * is the one real textbox. The slots are drawn behind it: a created aria-hidden part, <span data-part="cells">, holding `length`
+ * <span data-part="cell"> (made by this element inside it, not part of the text, so the base's one-text-node rule never sees them), each showing the
+ * character at its place. The text part lies over them, its text transparent and its caret visible, set in a monospace face with
+ * its letter spacing and indent chosen so that character i sits in slot i and the caret sits between slots (otp.css). So the
+ * caret, the selection, paste, undo, IME and the keys are the browser's own; nothing here moves a character.
+ *
+ * Props. length (default 6, whole numbers from 1; anything else reads as 6). maxlength is `length`: typing and paste stop there, and it cannot be
+ * set (the property ignores a write; the attribute is not read). minlength, placeholder, required, readonly, disabled, name,
+ * value and defaultValue are the base's. The placeholder shows in the empty slots: its character at the slot's place, or
+ * the one character in every empty slot. Any character may be typed: set inputmode (numeric) and autocapitalize on the element, which are
+ * copied to the part; no pattern is checked. Direction is always left to right.
+ * Validity: valueMissing when required and empty; tooShort when the value has some but fewer than `length` characters (at once, not only after an edit);
+ * tooLong when a script wrote more.
+ * States: disabled, invalid, user-invalid, empty (the base's), and `complete`: the value has `length` characters.
+ * Marks on the slots: data-filled, and data-active on the slot the caret is in (or the last slot when the caret is at the end of a full value),
+ * only while the text has focus.
+ * Events: input on each edit and change at the commit, from the change path, key `value` (reasons as ui-input's).
+ */
+import { UITextElement } from '../text/text.js';
+import { signal } from '../../core/signals.js';
+
+/** @param {Element} el @param {string} name @param {string | null} value */
+const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
+
+export class UIOtp extends UITextElement {
+  static props = { length: { type: Number, default: 6 } };
+  static parts = {
+    cells: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
+    text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox' } },
+  };
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. */
+  static agent = Object.freeze({ component: 'input-otp', key: 'value', state: Object.freeze(['length', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
+
+  #caret = signal(-1);
+  #focused = signal(false);
+
+  /** The number of slots: a whole number from 1, else 6. */
+  get slots() { const n = /** @type {any} */ (this).length; return Number.isInteger(n) && n >= 1 ? n : 6; }
+
+  /** Typing and paste stop at the length. */
+  get maxlength() { return this.slots; }
+  set maxlength(_value) { /* it is `length` */ }
+
+  problem() {
+    const found = super.problem();
+    if (found) return found;
+    const value = /** @type {any} */ (this).value;
+    if (value.length > 0 && value.length < this.slots) {
+      return { flags: { tooShort: true }, message: `Please enter all ${this.slots} characters (you have entered ${value.length}).`, anchor: this.querySelector(':scope > [data-part="text"]') ?? undefined };
+    }
+    return null;
+  }
+
+  connected() {
+    const self = /** @type {any} */ (this);
+    const part = this.textPart;
+    const box = /** @type {HTMLElement} */ (this.ensurePart('cells'));
+    this.effect(() => { this.state('complete', self.value.length >= this.slots); });
+    // length changes the validity: publish() re-reads problem().
+    this.effect(() => { void this.slots; this.publish(); });
+
+    // The slots: `length` of them, each showing its character, the placeholder in an empty one, and the caret's.
+    this.effect(() => {
+      const n = this.slots;
+      while (box.children.length < n) { const c = document.createElement('span'); c.setAttribute('data-part', 'cell'); box.append(c); }
+      while (box.children.length > n) /** @type {Element} */ (box.lastElementChild).remove();
+    });
+    this.effect(() => {
+      const value = /** @type {string} */ (self.value), holder = /** @type {string} */ (self.placeholder), n = this.slots;
+      const caret = this.#focused.value ? this.#caret.value : -1;
+      const active = caret < 0 ? -1 : Math.min(caret, n - 1);
+      [...box.children].forEach((c, i) => {
+        const ch = value.charAt(i);
+        if (c.textContent !== ch) c.textContent = ch;
+        put(c, 'data-filled', ch ? '' : null);
+        put(c, 'data-placeholder', ch ? null : holder.length === 1 ? holder : holder.charAt(i) || null);
+        put(c, 'data-active', i === active ? '' : null);
+      });
+    });
+
+    // The caret's slot, from the selection while the text has focus.
+    const caret = () => {
+      const s = getSelection();
+      if (!s || !s.anchorNode || !part.contains(s.anchorNode)) return;
+      this.#caret.value = s.anchorNode === part ? Math.min(s.anchorOffset ? (part.textContent ?? '').length : 0, this.slots) : s.anchorOffset;
+    };
+    this.listen(part, 'focus', () => { this.#focused.value = true; caret(); });
+    this.listen(part, 'blur', () => { this.#focused.value = false; });
+    this.listen(document, 'selectionchange', () => { if (document.activeElement === part) caret(); });
+    this.listen(part, 'input', () => caret());
+    this.listen(part, 'keyup', () => caret());
+    this.listen(part, 'mouseup', () => caret());
+    this.listen(part, 'mousedown', () => queueMicrotask(caret));
+    this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
+      if (event.target === part) return;
+      event.preventDefault();
+      this.focus();
+    });
+  }
+}

@@ -1,0 +1,26 @@
+/* <block-command>: a command palette. Its dialog is the dialog recipe, one measure wide, holding a ui-combobox whose list is the commands.
+   The block draws a group's aria-label as its heading and hides a group with no command shown (data-empty, written by the block).
+   The heading is a ::before at the label size, so its em fallbacks are written over 14px (the label at 16px): calc(7em / 14) is one margin.
+   The list is the combobox's own popover under the box. No shadow anywhere: an edge, a gap and the ground. Contract: command.manifest.ts. */
+
+@layer kit {
+  /* tokens */
+  block-command {
+    --_block-command-width: var(--block-command-width, var(--shell-measure, 44em));
+    --_block-command-padding: var(--block-command-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
+    --_block-command-group-gap: var(--block-command-group-gap, var(--margin, 0.4375em));
+    --_block-command-group-padding-inline: var(--block-command-group-padding-inline, var(--margin, calc(7em / 14)));
+    --_block-command-group-font-size: var(--block-command-group-font-size, var(--text-label, 0.875em));
+    --_block-command-group-line-height: var(--block-command-group-line-height, var(--line-label, calc(22em / 14)));
+    --_block-command-group-font-weight: var(--block-command-group-font-weight, 500);
+    --_block-command-group-fg: var(--block-command-group-fg, var(--color-muted, dimgray));
+  }
+  block-command { display: contents; box-shadow: none; }
+  block-command[hidden] { display: none !important; }
+  block-command > dialog.dialog { box-sizing: border-box; width: var(--_block-command-width); padding: var(--_block-command-padding); box-shadow: none; }
+  block-command > dialog.dialog > ui-combobox { box-shadow: none; }
+  block-command [role="group"] { padding-block-start: var(--_block-command-group-gap); }
+  block-command [role="group"][data-empty] { display: none; }
+  block-command [role="group"][aria-label]::before { content: attr(aria-label); display: block; padding-inline: var(--_block-command-group-padding-inline);
+    color: var(--_block-command-group-fg); font-size: var(--_block-command-group-font-size); line-height: var(--_block-command-group-line-height); font-weight: var(--_block-command-group-font-weight); }
+}

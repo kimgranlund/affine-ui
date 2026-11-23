@@ -1,0 +1,51 @@
+/* <ui-calendar>: a month of days. A header row (previous, the month and year, next) of one control's height, then the weekday names and six
+   weeks, each cell `--control-height` square. The chosen day is on the accent ground; today has a border in the edge colour.
+   Source of this component's look. Contract: calendar.manifest.ts. A page links this file; see kit/CLAUDE.md. */
+@layer kit {
+  /* tokens */
+  ui-calendar {
+    --_calendar-cell-size: var(--calendar-cell-size, var(--control-height, 2.375em));
+    --_calendar-radius: var(--calendar-radius, var(--control-radius, 0.625em));
+    --_calendar-border-width: var(--calendar-border-width, var(--border, 1px));
+    --_calendar-fg: var(--calendar-fg, var(--color-ink, black));
+    --_calendar-muted-fg: var(--calendar-muted-fg, var(--color-muted, dimgray));
+    --_calendar-today-border-color: var(--calendar-today-border-color, var(--color-edge, lightgray));
+    --_calendar-hover-bg: var(--calendar-hover-bg, var(--color-tint, paleturquoise));
+    --_calendar-selected-bg: var(--calendar-selected-bg, var(--color-accent, skyblue));
+    --_calendar-selected-fg: var(--calendar-selected-fg, var(--color-on-accent, black));
+    --_calendar-title-font-weight: var(--calendar-title-font-weight, 600);
+    --_calendar-glyph-size: var(--calendar-glyph-size, var(--icon-md, 1.25em));
+    --_calendar-focus-ring: var(--calendar-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_calendar-focus-offset: var(--calendar-focus-offset, -2px);
+    --_calendar-disabled-opacity: var(--calendar-disabled-opacity, 0.45);
+  }
+  ui-calendar { box-sizing: border-box; display: inline-grid; grid-template-columns: var(--_calendar-cell-size) minmax(0, 1fr) var(--_calendar-cell-size); width: calc(7 * var(--_calendar-cell-size)); align-items: center; color: var(--_calendar-fg); }
+  ui-calendar[hidden] { display: none !important; }
+  ui-calendar > [data-part="title"] { grid-row: 1; grid-column: 2; contain: inline-size; min-width: 0; line-height: var(--_calendar-cell-size); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-weight: var(--_calendar-title-font-weight); }
+  ui-calendar > [data-part="prev"], ui-calendar > [data-part="next"] { box-sizing: border-box; grid-row: 1; display: grid; place-items: center; width: var(--_calendar-cell-size); height: var(--_calendar-cell-size);
+    border-radius: var(--_calendar-radius); color: var(--_calendar-muted-fg); cursor: pointer; outline: none; -webkit-user-select: none; user-select: none; }
+  ui-calendar > [data-part="prev"] { grid-column: 1; }
+  ui-calendar > [data-part="next"] { grid-column: 3; }
+  ui-calendar > [data-part="prev"][hidden], ui-calendar > [data-part="next"][hidden] { display: none !important; }
+  ui-calendar > [data-part="prev"] > svg, ui-calendar > [data-part="next"] > svg { width: var(--_calendar-glyph-size); height: var(--_calendar-glyph-size); fill: currentColor; }
+  ui-calendar > [data-part="prev"] > svg { rotate: 180deg; }
+  ui-calendar:dir(rtl) > [data-part="prev"] > svg { rotate: 0deg; }
+  ui-calendar:dir(rtl) > [data-part="next"] > svg { rotate: 180deg; }
+  ui-calendar > [data-part="prev"]:hover, ui-calendar > [data-part="next"]:hover { background: var(--_calendar-hover-bg); }
+  ui-calendar > [data-part="prev"][aria-disabled="true"], ui-calendar > [data-part="next"][aria-disabled="true"] { opacity: var(--_calendar-disabled-opacity); cursor: default; background: none; }
+  ui-calendar > [data-part="grid"] { grid-row: 2; grid-column: 1 / -1; display: block; }
+  ui-calendar > [data-part="grid"][hidden] { display: none !important; }
+  ui-calendar [data-part="row"] { display: flex; }
+  ui-calendar [data-part="weekday"], ui-calendar [data-part="day"] { box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--_calendar-cell-size); height: var(--_calendar-cell-size);
+    border: var(--_calendar-border-width) solid transparent; border-radius: var(--_calendar-radius); font-variant-numeric: tabular-nums; outline: none; -webkit-user-select: none; user-select: none; }
+  ui-calendar [data-part="weekday"] { color: var(--_calendar-muted-fg); }
+  ui-calendar [data-part="day"] { cursor: pointer; }
+  ui-calendar [data-part="day"][aria-hidden="true"] { visibility: hidden; cursor: default; }
+  ui-calendar [data-part="day"][data-today] { border-color: var(--_calendar-today-border-color); }
+  ui-calendar [data-part="day"]:hover { background: var(--_calendar-hover-bg); }
+  ui-calendar [data-part="day"][aria-selected="true"] { background: var(--_calendar-selected-bg); color: var(--_calendar-selected-fg); }
+  ui-calendar [data-part="day"][aria-disabled="true"] { opacity: var(--_calendar-disabled-opacity); cursor: default; background: none; }
+  ui-calendar [data-part="day"][aria-disabled="true"][aria-selected="true"] { background: var(--_calendar-selected-bg); }
+  ui-calendar > [data-part="prev"]:focus-visible, ui-calendar > [data-part="next"]:focus-visible, ui-calendar [data-part="day"]:focus-visible { outline: var(--_calendar-focus-ring); outline-offset: var(--_calendar-focus-offset); }
+  ui-calendar:state(disabled) { opacity: var(--_calendar-disabled-opacity); }
+}
