@@ -53,6 +53,15 @@ await test('ui-menu-item: the role, aria-checked and states by type; the mark dr
   eq([!!part($('sub'), 'chevron'), $('sub').internals.ariaLabel], [false, null], 'the chevron and the own-text name go with the submenu');
 });
 
+// The caret is Phosphor's bold drawing (D35), as every kit glyph: the path of assets/bold/caret-right-bold.svg in @phosphor-icons/core 2.1.1, not the regular caret-right.svg.
+const CARET_BOLD = 'M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z';
+const CARET_REGULAR = 'M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z';
+await test('ui-menu-item: the chevron draws Phosphor\'s bold caret-right, not the regular one', async () => {
+  await mount(view());
+  const d = part($('sub'), 'chevron').querySelector('path').getAttribute('d');
+  eq([d === CARET_REGULAR, d], [false, CARET_BOLD], 'the bold path');
+});
+
 await test('ui-menu-item: Space on a checkbox item and on a radio item, each with a refused beforechange: nothing changes, the menu stays open; allowed, the radio set has one checked', async () => {
   const w = await mount(view());
   const m = $('m');
