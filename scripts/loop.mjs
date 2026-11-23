@@ -64,7 +64,13 @@ if (cmd === 'start') {
   if (bad) { log(lane, ['gate', `red: ${summary}`]); console.log(out.split('\n').filter((l) => /^(FAIL|skip)/.test(l) || /^ {8}/.test(l)).slice(0, 40).join('\n')); die(`the gate is red: ${summary}. Nothing was committed`); }
   log(lane, ['gate', `green: ${summary}`]);
   const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');
-  if (files.length) { git(['add', '--', ...files], lane); const k = git(['commit', '-m', `${message}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr); }
+  if (files.length) {
+    // Everything the gate just judged goes into the commit: `add -A` reads renames and deletions itself (a path list built from porcelain output misreads a rename).
+    const a = git(['add', '-A', '--', '.', ':(exclude)node_modules'], lane); if (a.status) die(a.stderr);
+    const k = git(['commit', '-m', `${message}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr);
+    const left = git(['status', '--porcelain'], lane).stdout.split('\n').filter((l) => l && !l.endsWith('node_modules'));
+    if (left.length) die(`the commit left ${left.length} paths out (${left.slice(0, 5).join('; ')}): the gate's verdict is for the working tree, not for this commit`);
+  }
   writeFileSync(join(main, '.claude/worktrees', `.gate-${slug}`), git(['rev-parse', 'HEAD'], lane).stdout.trim()); // finish merges only this commit
   console.log(`green: ${summary}; committed ${files.length} files at ${git(['rev-parse', '--short', 'HEAD'], lane).stdout.trim()}`);
 } else if (cmd === 'sync') {
@@ -90,7 +96,7 @@ if (cmd === 'start') {
   const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');
   if (!files.length) die('nothing to commit');
   log(lane, ['checkpoint', 'committed without a gate']);
-  git(['add', '--', ...files, `docs/loops/${slug}/log.md`], lane); const k = git(['commit', '-m', `${message} (checkpoint, not gated)\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr);
+  git(['add', '-A', '--', '.', ':(exclude)node_modules'], lane); const k = git(['commit', '-m', `${message} (checkpoint, not gated)\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr);
   console.log(`checkpoint at ${git(['rev-parse', '--short', 'HEAD'], lane).stdout.trim()}: ${files.length} files, NOT gated`);
 } else if (cmd === 'review') {
   if (existsSync(reviewAt)) die(`${reviewAt} exists`);
