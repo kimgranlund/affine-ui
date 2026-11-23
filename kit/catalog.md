@@ -1406,8 +1406,8 @@ Inside:
 
 Events: `beforechange` Before each new selection from a press or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`: key `value` (a string) in single mode, `values` (a frozen array, in button order) in multiple mode; reason `press` (a click, Enter or Space on a button) or `imperative` (`setValue()`, `setValues()`). Cancel it to refuse: the selection and aria-pressed stay. Never for a property write, the value attribute or buttons coming and going. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` A press or an action changed the selection. `change` A press or an action changed the selection.
 
-Accessibility: role group (on the element); each ui-button keeps role button and gets aria-pressed. aria-label on the element, or a ui-field around it. Keys: Right and Left move focus to the next and the previous button, wrapping; Home and End to the first and the last; disabled buttons are skipped; Space or Enter presses the focused button: in single mode it alone is pressed, and pressing it again releases it; in multiple mode it toggles. Pattern: [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/).
-Rule `needs-name`: A toggle group has no name of its own: give it aria-label, or put it in a ui-field with a label.
+Accessibility: role group (on the element); each ui-button keeps role button and gets aria-pressed. aria-label or aria-labelledby on the element. A ui-field does not name it: a field names a form control. Keys: Right and Left move focus to the next and the previous button, wrapping; Home and End to the first and the last; disabled buttons are skipped; Space or Enter presses the focused button: in single mode it alone is pressed, and pressing it again releases it; in multiple mode it toggles. Pattern: [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/).
+Rule `needs-name`: A toggle group has no name of its own: give it aria-label or aria-labelledby.
 
 Example:
 

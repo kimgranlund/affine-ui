@@ -48,7 +48,7 @@ export default defineComponent({
   properties: [
     { name: "--toggle-group-gap", default: "var(--row-gap, 0.875em)", note: "Between the buttons: the gap between controls side by side." },
   ],
-  a11y: { role: "group (on the element); each ui-button keeps role button and gets aria-pressed", name: "aria-label on the element, or a ui-field around it.", keys: KEYS,
+  a11y: { role: "group (on the element); each ui-button keeps role button and gets aria-pressed", name: "aria-label or aria-labelledby on the element. A ui-field does not name it: a field names a form control.", keys: KEYS,
     pattern: { name: "Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/button/" },
     tabStops: 1,
     keymap: [
@@ -70,14 +70,14 @@ export default defineComponent({
     { title: "Many pressed, with icon buttons and a disabled one", markup: "<ui-toggle-group aria-label=\"Text style\" multiple value=\"b\"><ui-button value=\"b\" aria-label=\"Bold\"><ui-icon name=\"text-b\"></ui-icon></ui-button><ui-button value=\"i\" aria-label=\"Italic\"><ui-icon name=\"text-italic\"></ui-icon></ui-button><ui-button value=\"u\" aria-label=\"Underline\" disabled><ui-icon name=\"text-underline\"></ui-icon></ui-button></ui-toggle-group>" },
   ],
   rules: [
-    { id: "needs-name", text: "A toggle group has no name of its own: give it aria-label, or put it in a ui-field with a label." },
+    { id: "needs-name", text: "A toggle group has no name of its own: give it aria-label or aria-labelledby." },
   ],
   counterExamples: [
     { title: "A toggle group with no name", markup: "<ui-toggle-group><ui-button value=\"l\">Left</ui-button></ui-toggle-group>", breaks: "needs-name", fix: "<ui-toggle-group aria-label=\"Align\"><ui-button value=\"l\">Left</ui-button></ui-toggle-group>" },
   ],
   behaviour: [
     "Selection is by value, as in ui-listbox: `values` is the pressed values in button order, each once, a frozen array; `value` is its first, or ''. A button's value is its value attribute, else its trimmed text. A value no button has is kept and not read: a button that arrives later with it is pressed. Two buttons with one value press together. The value attribute names one value in both modes; to start with many pressed, write `values`.",
-    "Single mode: a press on a button that is not pressed presses it alone; a press on the pressed one releases it, so none may be pressed (unlike a radio group). Multiple mode: a press toggles the button. Reason `press`, with the click; Enter and Space on a ui-button are its click. A refused change leaves aria-pressed as it was.",
+    "Single mode: a press on a button that is not pressed presses it alone; a press on the pressed one releases it, so none may be pressed (unlike a radio group). Multiple mode: a press toggles the button and keeps the kept values whose button is hidden or absent (a script's `values` or `setValues` writes the whole selection). Reason `press`, with the click; Enter and Space on a ui-button are its click. A refused change leaves aria-pressed as it was.",
     "The group writes aria-pressed (\"true\" or \"false\") on every ui-button inside it that is drawn: not hidden, in no hidden element and not inside a nested ui-toggle-group. A button added later is followed; one hidden after it was drawn keeps the aria-pressed it had, and the group's disabled skips a nested group's buttons.",
     "One tab stop: the button last focused, else the first enabled one. Right and Left move the focus, wrapping (swapped under direction: rtl); Home and End go to the ends; a disabled button is skipped. Up, Down and the Page keys are left alone. The group writes the buttons' tabindex (roving); a button disabled and enabled again leaves one tab stop.",
     "Actions for a script or an agent: `setValue(valueOrLabel)` presses that one button alone (a value first, then a label ignoring case: its text, else its aria-label); `setValues(list)` presses the buttons a list names, leaving out disabled and unknown ones (in single mode the first in button order). Both use reason `imperative` and return true only if the selection changed. `items()` returns `[{ value, label, disabled? }]`.",

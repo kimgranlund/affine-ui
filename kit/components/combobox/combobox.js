@@ -64,6 +64,8 @@ export class UICombobox extends UITextElement {
   #mine = new WeakSet();
   /** The last click that reached the element, heard in capture: an option's click passes no event to pick. @type {Event | undefined} */
   #click;
+  /** An Enter chose an option and has not been released: its repeats are swallowed (they would commit and submit on a closed list). */
+  #held = false;
 
   /** The author's list part, or null. @returns {HTMLElement | null} */
   get list() { this.#tick.value; return this.querySelector(':scope > [data-part="list"]'); }
@@ -271,6 +273,8 @@ export class UICombobox extends UITextElement {
     // After the base's own compositionend, which has written what was composed.
     this.listen(part, 'compositionend', (/** @type {Event} */ event) => { this.#composing.value = false; this.#edited(event); });
 
+    this.listen(part, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === 'Enter') this.#held = false; });
+    this.listen(part, 'blur', () => { this.#held = false; });
     this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.defaultPrevented || this.isDisabled || event.isComposing || event.keyCode === 229 || this.#composing.peek()) return;
       if (event.ctrlKey || event.metaKey) return;
@@ -292,8 +296,9 @@ export class UICombobox extends UITextElement {
         return;
       }
       if (key === 'Enter') {
+        if (this.#held) { event.preventDefault(); return; }
         if (!open) return;
-        if (active) { event.preventDefault(); if (!event.repeat) this.#choose(active, event); return; }
+        if (active) { event.preventDefault(); this.#held = true; this.#choose(active, event); return; }
         this.#open.value = false; // no option active: the list closes and Enter commits and submits as in ui-input
         return;
       }

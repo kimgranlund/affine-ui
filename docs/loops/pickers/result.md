@@ -25,4 +25,4 @@
 - Green under mutation, so removed: the filter's skip of author-hidden options (the next lines already leave such an option alone), and a `data-tabindex` marker against `tabStop()` (roving's effect re-runs on `disabled` and wins; a test now disables and re-enables single buttons).
 - Green under mutation, kept as second guards: `active` shown only while open (closing clears it), the keydown's `isDisabled` (each action checks it too), and the group's click guard while disabled (a disabled ui-button stops its own click).
 
-**Not verified:** the list flipping above the box (no test makes it not fit below); right to left; the full `npm run check`.
+**Not verified:** right to left (not supported; the manifest says how each engine places the list). The list flipping above the box is tested since `pickers-fix`.
