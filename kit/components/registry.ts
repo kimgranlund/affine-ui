@@ -62,6 +62,10 @@ import progressManifest from './progress/progress.manifest.ts';
 import splitterManifest from './splitter/splitter.manifest.ts';
 // displays: imports end
 
+// parity-rest: imports begin
+import spinnerManifest from './spinner/spinner.manifest.ts';
+// parity-rest: imports end
+
 export const components = [
   iconManifest,
   buttonManifest,
@@ -126,6 +130,10 @@ export const components = [
   progressManifest,
   splitterManifest,
   // displays: end
+
+  // parity-rest: begin
+  spinnerManifest,
+  // parity-rest: end
 
 ];
 

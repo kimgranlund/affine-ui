@@ -11,6 +11,9 @@ export default defineComponent({
   kinds: ["surface"],
   summary: "A tooltip: a short text that describes its trigger, shown beside it in the top layer while the pointer is over it or it has focus.",
   use: "A short description of a control whose own name is not enough: the keyboard shortcut of a button, what an icon button does in a few words. Never the only name of a control (give it aria-label), and never anything a person must press.",
+  avoid: [
+    { when: "The words are the control's only name", instead: "ui-button aria-label=\"…\"", why: "A tooltip is a description, read after the name, and a touch screen never shows it on hover: a control named only by one has no name." },
+  ],
   status: "experimental",
   props: [
     { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The tooltip is anchored to it and describes it.", role: "id" },

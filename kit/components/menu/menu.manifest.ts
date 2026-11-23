@@ -30,6 +30,9 @@ export default defineComponent({
   kinds: ["control"],
   summary: "A menu of actions, opened by its trigger (a menu button), at the end of an item as a submenu, or at a point. The element is the menu: a popover in the top layer, placed by CSS anchor positioning, with focus on its items while it is open.",
   use: "A short list of actions or settings behind one button, a submenu of an item, or a menu opened at a point by a script (a context menu).",
+  avoid: [
+    { when: "Picking sets one value of a form, and the box then shows the chosen option", instead: "ui-select", why: "A menu keeps no value and submits nothing: each item runs an action or changes a setting at once." },
+  ],
   status: "experimental",
   props: [
     { name: "for", type: "string", default: "", note: "The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt().", role: "id" },

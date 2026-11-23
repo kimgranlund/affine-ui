@@ -63,6 +63,8 @@ const EXTRA = {
   checkbox: [{ name: 'extra · unchecked', html: '<ui-checkbox name="updates">Email me updates</ui-checkbox>' }],
   // In the 17px host the small track is (17 - 8) / 3 = 3px, the reach sentinel itself: at 16px it is 8 / 3.
   slider: [{ name: 'extra · sm at 16px', root: 'ui-slider', html: '<div class="scope" style="font-size:16px"><ui-slider name="zoom" size="sm" aria-label="Zoom"></ui-slider></div>' }],
+  // As the slider's: at the 17px host the small ring's width is (17 - 8) / 3 = 3px, the sentinel itself.
+  spinner: [{ name: 'extra · sm at 16px', root: 'ui-spinner', html: '<div class="scope" style="font-size:16px"><ui-spinner size="sm" aria-label="Checking"></ui-spinner></div>' }],
   // A size crossed with checked, which the cases do not cross: each size's on thumb has its own travel.
   switch: [{ name: 'extra · sm, checked', html: '<ui-switch name="public" size="sm" checked>Public profile</ui-switch>' }, { name: 'extra · md, checked', html: '<ui-switch name="public" size="md" checked>Public profile</ui-switch>' }],
 };
@@ -203,8 +205,9 @@ export function snapshot(host) {
   const doc = host.ownerDocument, win = doc.defaultView;
   const o = host.getBoundingClientRect();
   // Transitions and animations are finished first, so a value is the one the element rests at, not one a frame along the way.
+  // An infinite animation (ui-spinner's ring) has no end, so it is read paused at its start: two snapshots then agree, as they do for one that ends.
   host.getBoundingClientRect();
-  for (const a of doc.getAnimations()) { try { a.finish(); } catch { /* an infinite animation has no end */ } }
+  for (const a of doc.getAnimations()) { try { a.finish(); } catch { a.pause(); a.currentTime = 0; } }
   const names = [];
   const probe = win.getComputedStyle(host);
   for (let i = 0; i < probe.length; i++) if (!probe[i].startsWith('--')) names.push(probe[i]);

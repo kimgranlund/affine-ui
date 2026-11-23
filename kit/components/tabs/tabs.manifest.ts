@@ -18,6 +18,9 @@ export default defineComponent({
   kinds: ["control"],
   summary: "A row of ui-tab over the ui-tab-panel of the selected one, one tab stop: the WAI-ARIA tabs pattern, with automatic activation.",
   use: "Several views of one subject, one shown at a time, where a person switches between them often: the sections of a settings page, the formats of one result.",
+  avoid: [
+    { when: "The pick is one answer, held as a value of a form, and shows no panel of its own", instead: "ui-radio-group", why: "Tabs hold no form value: each tab shows its panel, and the rest are hidden." },
+  ],
   status: "experimental",
   props: [
     { name: "value", type: "string", default: "", note: "The value of the selected tab. Reads the selected tab's value: when no drawn, enabled tab has the value written, the first drawn, enabled tab is selected, and the written value is kept for a tab that later matches.", role: "state" },
