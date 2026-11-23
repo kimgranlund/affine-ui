@@ -27,7 +27,7 @@ So the jig has no token values and no component code of its own. If it looks wro
 
 ## Author
 
-Edit `jig.src.html` for markup and panel CSS, `kit/blocks/jig/jig.js` for the script, then `npm run build && npm run check`. The build fills the marks after inlining the bundle, so `jig.js` never spells one. A new ui-* tag goes in `jig.define.js` and the manifest's `uses`.
+Edit `jig.src.html` for markup and panel CSS, `kit/blocks/jig/jig.js` for the script, then `npm run build && npm run check`. The build fills the marks after inlining the bundle, so `jig.js` never spells one. A new ui-* tag, in the markup or in a string `jig.js` writes, goes in `kit/blocks/jig/jig.define.js` and the manifest's `uses`: `check` fails on one missing from either, and asks the built jig which tags are defined.
 
 The script is the function `jig()` in `kit/blocks/jig/jig.js`, which `connected()` runs. The parts you will touch:
 
@@ -49,4 +49,4 @@ The contract the page must keep (a checker depends on it):
 - `window.jig.importSet(text)` returns refusal reasons, and applies nothing when it refuses.
 - `data-jig-constant` sits on each constant's `ui-number` element: focusing it focuses its spinbutton, and its `value` is the number.
 
-Still native or plain markup: the sidebar's nav rows and type specimens; the menu, tab, "View N pixel text" and Solve Apply buttons; the `<output>` read-outs; `<label for>`; and two `<details>` ("Current change set", "Fine tuning"). The kit has no component for them yet.
+Still native or plain markup: the sidebar's nav rows and type specimens; the menu, tab, "View N pixel text" and Solve Apply buttons; the `<output>` read-outs; `<label for>`; and two `<details>` ("Current change set", "Fine tuning"). The kit has `ui-menu` and `ui-disclosure` now, which the jig does not use yet, and no tabs.

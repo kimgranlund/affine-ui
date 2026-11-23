@@ -68,10 +68,12 @@ export class UIMenu extends UIElement {
   /** The menu that holds this one, if any. @returns {UIMenu | null} */
   get parentMenu() { return /** @type {UIMenu | null} */ (this.parentItem?.closest('ui-menu') ?? null); }
 
-  /** Its own items, in order: children, and children of a div role=group; not a submenu's, not hidden ones. @returns {HTMLElement[]} */
-  #items() { return /** @type {HTMLElement[]} */ ([...this.querySelectorAll(':scope > ui-menu-item, :scope > [role="group"] > ui-menu-item')].filter((i) => !(/** @type {HTMLElement} */ (i)).hidden)); }
-  /** @param {EventTarget | null} t @returns {HTMLElement | null} the item of this menu the event is on */
-  #own(t) { const i = t instanceof Element ? t.closest('ui-menu-item') : null; return i && i.closest('ui-menu') === this ? /** @type {HTMLElement} */ (i) : null; }
+  /** Its own items, in order: children, and children of a div role=group; not a submenu's, and none that is not drawn (its own hidden, or a group's). @returns {HTMLElement[]} */
+  #items() {
+    return /** @type {HTMLElement[]} */ ([...this.querySelectorAll(':scope > ui-menu-item, :scope > [role="group"] > ui-menu-item')].filter((i) => { const h = i.closest('[hidden]'); return !h || h === this || !this.contains(h); }));
+  }
+  /** The item of this menu an event is on: the nearest item or menu round the target, when it is an item of this one. A target on a submenu's own box (its padding, a separator, a group) is no item of either menu. @param {EventTarget | null} t @returns {HTMLElement | null} */
+  #own(t) { const near = t instanceof Element ? t.closest('ui-menu-item, ui-menu') : null; return near && isItem(near) && near.closest('ui-menu') === this ? /** @type {HTMLElement} */ (near) : null; }
   /** @param {HTMLElement} i */
   #off(i) { return !!(/** @type {any} */ (i).disabled ?? i.hasAttribute('disabled')); }
 
@@ -114,6 +116,11 @@ export class UIMenu extends UIElement {
   #root() { let m = /** @type {UIMenu} */ (this); for (let p = m.parentMenu; p; p = p.parentMenu) m = p; return m; }
   /** Closes the whole chain, focus on the root's trigger (or what held focus before openAt). */
   closeAll() { const root = this.#root(); root.#closeTo(root.#back()); }
+  /** After an item's click: closes the chain, and focuses the root's trigger only while focus is still in the chain (a listener on the item may have moved it on). */
+  #closeAfterClick() {
+    const root = this.#root(), a = document.activeElement;
+    if (!a || a === document.body || root.contains(a)) root.#closeTo(root.#back()); else root.#hide();
+  }
 
   /** @param {HTMLElement} item */
   #focus(item) { item.focus(); }
@@ -143,7 +150,7 @@ export class UIMenu extends UIElement {
           target: this,
           open: () => this.#open.value,
           toggle: (event) => {
-            if (sub && (!(event.target instanceof Element) || event.target.closest('ui-menu-item') !== t)) return;
+            if (sub && (!(event.target instanceof Element) || event.target.closest('ui-menu-item, ui-menu') !== t)) return;
             if (off(t)) return;
             // A press on the trigger of an open menu: the light dismiss has hidden it at the release, but `open` follows only at its
             // toggle event, a task later, so it still reads true here and the click closes, not reopens.
@@ -230,7 +237,7 @@ export class UIMenu extends UIElement {
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       const item = this.#own(event.target);
       if (!item || this.#off(item) || /** @type {any} */ (item).submenu || event.defaultPrevented || this.#keep) return;
-      this.closeAll();
+      this.#closeAfterClick();
     });
     // The pointer moving over an enabled item focuses it; a press on the menu's own padding or a separator keeps focus where it is.
     this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => {
@@ -240,6 +247,20 @@ export class UIMenu extends UIElement {
       if (item && !this.#off(item) && document.activeElement !== item) this.#focus(item);
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (event.target instanceof Element && event.target.closest('ui-menu') === this && !this.#own(event.target)) event.preventDefault(); });
+    // The focused item removed while open: focus goes to the enabled item now at its place, else the last one before it.
+    let focused = /** @type {{ item: HTMLElement, at: number } | null} */ (null);
+    this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => { const item = this.#own(event.target); if (item && event.target === item) focused = { item, at: this.#items().indexOf(item) }; });
+    const gone = new MutationObserver(() => {
+      if (!focused || focused.item.isConnected && this.contains(focused.item) || !this.#open.peek()) return;
+      const a = document.activeElement;
+      if (a && a !== document.body && this.#root().contains(a)) return;
+      const all = this.#items(), on = (/** @type {HTMLElement} */ i) => !this.#off(i);
+      const to = all.slice(focused.at).find(on) ?? all.slice(0, focused.at).reverse().find(on);
+      focused = null;
+      to?.focus();
+    });
+    gone.observe(this, { childList: true, subtree: true });
+    this.effect(() => () => gone.disconnect());
   }
 
   /** Opens on its first or last enabled item, or moves there when it is open already. @param {'first' | 'last'} start */

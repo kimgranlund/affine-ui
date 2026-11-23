@@ -1,8 +1,11 @@
 // Tests of <block-trigger> and its private <block-trigger-handle> (kit/blocks/trigger): geometry at F = 10, 14 and 22, drag and snap,
-// the keys, the stored place (in a frame, reloaded and sandboxed), stepping aside from the focused element, and no shadow.
+// the keys, the stored place (in a frame, reloaded and sandboxed), stepping aside from the focused element, no shadow, and the panel
+// (its side and caps at the eight places, focus on Escape, a press outside and after a modal dialog, a select's Escape, a drag closing it).
 // A test loads its own CSS: kit/test/index.html links components only. Storage keys here are the tests' own and are removed after.
 import '../blocks/trigger/trigger.define.js';
-import { eq, test, mount, drive, stage, wait, until } from './harness.js';
+import '../components/select/select.define.js';
+import '../components/option/option.define.js';
+import { eq, test, mount, drive, stage, wait, until, selectKit, listOf } from './harness.js';
 
 for (const href of ['../blocks/trigger/components/handle/handle.css', '../blocks/trigger/trigger.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
@@ -282,4 +285,141 @@ await test('block-trigger: moved to another parent in one task, it is still show
   await wait(30);
   eq([t.isConnected, t.matches(':popover-open'), statesOf(t)], [true, true, ['bottom-right']], 'still open after the move');
   scope.remove();
+});
+
+// The panel. A page writes a div[popover] after the handle; the handle opens it beside itself, away from the nearest edge.
+const withPanel = async (size, inner) => {
+  const scope = await mount(`<div class="scope" style="font-size:${size}px"><button id="before">Before</button><block-trigger storage-key=""><block-trigger-handle data-part="handle" aria-label="Open the settings">+</block-trigger-handle><div data-part="panel" popover aria-label="Settings">${inner}</div></block-trigger></div>`);
+  const t = scope.querySelector('block-trigger');
+  return { scope, t, h: handleOf(t), panel: t.querySelector(':scope > [data-part="panel"]'), before: scope.querySelector('#before') };
+};
+const isOpen = (panel) => panel.matches(':popover-open');
+const shape = (t, h, panel) => [isOpen(panel), t.matches(':state(open)'), h.getAttribute('aria-expanded')];
+/** Where the panel lies from each place: its side ('below', 'above', 'right of', 'left of') and the handle edge it lines up with. */
+const SIDE = {
+  'top-left': ['below', 'left'], top: ['below', 'left'], 'top-right': ['below', 'right'], right: ['left of', 'top'],
+  'bottom-right': ['above', 'right'], bottom: ['above', 'left'], 'bottom-left': ['above', 'left'], left: ['right of', 'top'],
+};
+
+for (const size of [10, 14, 22]) {
+  await test(`block-trigger panel at F ${size}: from each of the 8 places it opens inside the viewport, one margin from the handle on the side away from the edge, at most 12H wide, with no shadow`, async () => {
+    const { scope, t, h, panel } = await withPanel(size, `<p>${'Wide words that want one long line, '.repeat(40)}</p>`);
+    const H = token(scope, '--control-height'), M = token(scope, '--margin'), S = token(scope, '--region-padding');
+    near(M, token(t, '--margin'), 'M at the trigger');
+    eq([panel.getAttribute('popover'), panel.getAttribute('role'), h.getAttribute('aria-controls') === panel.id, shape(t, h, panel)], ['auto', 'dialog', true, [false, false, 'false']], 'closed: an auto popover, a dialog, controlled by the handle');
+    const [w, vh] = view();
+    for (const p of PLACES) {
+      t.place = p;
+      h.focus();
+      await drive([{ press: 'Enter' }]);
+      await until(() => isOpen(panel), 1000);
+      eq(shape(t, h, panel), [true, true, 'true'], `${p}: open`);
+      const r = panel.getBoundingClientRect(), b = h.getBoundingClientRect(), [side, edge] = SIDE[p];
+      if (r.left < -0.5 || r.top < -0.5 || r.right > w + 0.5 || r.bottom > vh + 0.5) throw new Error(`${p}: the panel leaves the viewport (${w}×${vh}): ${JSON.stringify(r)}`);
+      if (r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom) throw new Error(`${p}: the panel covers the handle`);
+      const gap = { below: r.top - b.bottom, above: b.top - r.bottom, 'right of': r.left - b.right, 'left of': b.left - r.right }[side];
+      near(gap, M, `${p}: ${side} the handle, one margin from it`);
+      near({ left: r.left - b.left, right: r.right - b.right, top: r.top - b.top }[edge], 0, `${p}: lined up with the handle's ${edge} edge`);
+      const room = { left: w - b.left - S, right: b.right - S, top: side === 'right of' ? w - b.right - M - S : b.left - M - S }[edge];
+      if (r.width > 12 * H + 0.02) throw new Error(`${p}: ${r.width} wide, over 12H (${12 * H})`);
+      near(r.width, Math.min(12 * H, room), `${p}: as wide as 12H or the room to one inset from the far edge`);
+      eq([getComputedStyle(panel).boxShadow, getComputedStyle(panel).borderTopStyle], ['none', 'solid'], `${p}: an edge, no shadow`);
+      await drive([{ press: 'Enter' }]);
+      await until(() => !isOpen(panel), 1000);
+      eq([shape(t, h, panel), document.activeElement === h], [[false, false, 'false'], true], `${p}: Enter closes it, focus on the handle`);
+    }
+  });
+}
+
+await test('block-trigger panel: a click opens it with focus inside; Escape closes it with focus on the handle; a second click closes it; a press outside returns focus', async () => {
+  const { t, h, panel, before } = await withPanel(14, '<button id="first">First</button><button>Second</button>');
+  const first = panel.querySelector('#first');
+  before.focus();
+  const [x, y] = centreOf(h);
+  await drive([{ down: [x, y] }, { up: [x, y] }]);
+  await until(() => isOpen(panel), 1000);
+  eq([shape(t, h, panel), document.activeElement === first], [[true, true, 'true'], true], 'a click opens it, focus on its first control');
+  await drive([{ press: 'Escape' }]);
+  await until(() => !isOpen(panel), 1000);
+  await wait(30);
+  eq([shape(t, h, panel), document.activeElement === h], [[false, false, 'false'], true], 'Escape closes it, focus on the handle');
+  await drive([{ down: [x, y] }, { up: [x, y] }]);
+  await until(() => isOpen(panel), 1000);
+  eq(document.activeElement === first, true, 'open again');
+  await drive([{ down: [x, y] }, { up: [x, y] }]);
+  await wait(60);
+  eq([shape(t, h, panel), document.activeElement === h], [[false, false, 'false'], true], 'a second click on the handle closes it and does not open it again');
+  await drive([{ down: [x, y] }, { up: [x, y] }]);
+  await until(() => isOpen(panel), 1000);
+  const [w, vh] = view();
+  await drive([{ down: [Math.round(w / 2), Math.round(vh / 2)] }, { up: [Math.round(w / 2), Math.round(vh / 2)] }]);
+  await until(() => !isOpen(panel), 1000);
+  await wait(30);
+  eq([shape(t, h, panel), document.activeElement === h], [[false, false, 'false'], true], 'a press outside, on nothing focusable, closes it with focus on the handle');
+});
+
+await test('block-trigger panel: a modal dialog opened from inside closes the panel, and when the dialog closes focus is on the handle', async () => {
+  const { t, h, panel } = await withPanel(14, '<button id="show">Show everything</button>');
+  const dialog = stage.appendChild(Object.assign(document.createElement('dialog'), { className: 'dialog', innerHTML: '<p>Everything</p><button>Inside</button>' }));
+  panel.querySelector('#show').addEventListener('click', () => dialog.showModal());
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  eq(document.activeElement?.id, 'show', 'open, focus on its button');
+  await drive([{ press: 'Enter' }]);
+  await until(() => dialog.open && !isOpen(panel), 1000);
+  await wait(30);
+  eq([dialog.open, dialog.contains(document.activeElement), shape(t, h, panel)], [true, true, [false, false, 'false']], 'the dialog is open with focus inside; the panel is closed');
+  await drive([{ press: 'Escape' }]);
+  await until(() => !dialog.open, 1000);
+  await until(() => document.activeElement === h, 1000);
+  eq([dialog.open, document.activeElement === h], [false, true], 'the dialog closed: focus on the handle');
+  dialog.remove();
+});
+
+await test('block-trigger panel: a ui-select open inside keeps its Escape; the second Escape closes the panel', async () => {
+  const { t, h, panel } = await withPanel(14, selectKit('theme', 'Theme', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]));
+  const box = panel.querySelector('ui-select');
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  eq(document.activeElement === box, true, 'open, focus on the select');
+  await drive([{ press: 'Enter' }]);
+  await until(() => !!listOf(box)?.matches(':popover-open'), 1000);
+  eq([box.open, isOpen(panel)], [true, true], 'the select\'s list is open inside the open panel');
+  await drive([{ press: 'Escape' }]);
+  await wait(60);
+  eq([box.open, isOpen(panel), document.activeElement === box], [false, true, true], 'the first Escape closes the list only');
+  await drive([{ press: 'Escape' }]);
+  await until(() => !isOpen(panel), 1000);
+  await wait(30);
+  eq([shape(t, h, panel), document.activeElement === h], [[false, false, 'false'], true], 'the second closes the panel, focus on the handle');
+});
+
+await test('block-trigger panel: a drag closes it at its first move, before the release', async () => {
+  const { t, h, panel } = await withPanel(14, '<button>Inside</button>');
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  const [sx, sy] = centreOf(h), [w, vh] = view();
+  await drive([{ down: [sx, sy] }, { move: [Math.round(w / 6), Math.round(vh / 6)] }]);
+  await wait(30);
+  eq([statesOf(t).includes('dragging'), isOpen(panel), t.matches(':state(open)')], [true, false, false], 'dragging: the panel is closed before the release');
+  await drive([{ up: [Math.round(w / 6), Math.round(vh / 6)] }]);
+  await wait(60);
+  eq([t.place, isOpen(panel)], ['top-left', false], 'dropped at the top left, the panel still closed');
+});
+
+await test('block-trigger panel: moved to another parent in one task while open, it is closed, says so, and the next Enter opens it', async () => {
+  const { t, h, panel } = await withPanel(14, '<p>No control</p>');
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  stage.appendChild(document.createElement('div')).append(t);
+  await wait(60);
+  eq(shape(t, h, panel), [false, false, 'false'], 'closed by the move, and the state and aria-expanded follow');
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  eq(shape(t, h, panel), [true, true, 'true'], 'the first Enter after the move opens it');
 });

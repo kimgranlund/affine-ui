@@ -472,6 +472,8 @@ await test('ui-slider: the fill and the handle are the accent, in light and dark
 await test('ui-slider: at every size a press, a drag and the keys work the same: the whole row takes the press, the thumb centre follows the pointer', async () => {
   for (const size of ['sm', 'md', 'lg']) {
     const { a, log, box, y, x, at } = await sliderRig(`size="${size}"`);
+    // The row is H tall (4F − 26 = 30 at 14px) at every size, and a press at its top edge takes it (below).
+    eq(box.height, 30, `${size}: the row is H tall`);
     const thumb = a.querySelector('[data-part="thumb"]'), centre = () => { const t = thumb.getBoundingClientRect(); return Math.round(t.left + t.width / 2 - box.left); };
     // A press at the row's top edge, well above the handle, still takes it: the slider stays one control tall.
     await drive([{ down: [x(30), Math.round(box.top + 2)] }, { move: [x(90), y] }, { up: [x(90), y] }]);

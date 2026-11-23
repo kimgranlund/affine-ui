@@ -20,7 +20,7 @@ await test('ui-checkbox and ui-switch: one base, click and keyboard, value only 
   eq([box.checked, box.tabIndex, box.internals.ariaDisabled], [false, -1, 'true'], 'disabled');
 });
 
-// ---- size: the mark is an icon's drawing (tokens/small: --mark-sm, --mark, --mark-lg are --icon-sm, --icon-md, --icon-lg) ----
+// ---- size: the mark is an icon's drawing (tokens/small: --mark-sm, --mark-md, --mark are --icon-sm, --icon-md, --icon-lg) ----
 
 await test('ui-checkbox: size sm, md and lg draw the mark at the icon sizes at 10, 14 and 22px; lg, the slot, is what no attribute gives; the row stays one slot', async () => {
   for (const F of [10, 14, 22]) {

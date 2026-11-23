@@ -24,10 +24,13 @@ A recipe's script, if it has one, lives in `kit/core/` (the dialog's is `kit/cor
 3. Properties, as a component's (`kit/CLAUDE.md`, Properties), but on `selector` and with the stem `recipe-<id>`: the first rule in `@layer kit` is `/* tokens */` and one rule on `selector`, one `--_recipe-<id>-<role>: var(--recipe-<id>-<role>, <default>);` per line. The `recipe-` stem keeps clear of tokens such as `--dialog-padding`.
 4. `tokens` and `colors` list what the stylesheet reads; `properties` lists the public names with their defaults, or is empty if the stylesheet reads no token.
 5. A `script` exports every name in `exports`; `check` reads its exports with esbuild. A recipe creates nothing: every child is `by: "author"`.
-6. When a recipe's part sets its own font size, write its length fallbacks as `calc(Nem / size)`, because a fallback resolves on the part, not the root.
+6. When a recipe's part sets its own font size, write its length fallbacks as `calc(Nem / size)`, because a fallback resolves on the part, not the root; or pin the part's size by a property of its own, as the sheet's label does (`--recipe-sheet-label-font-size`).
 7. When a recipe draws an inline box as tall as the line, test the height of a line that holds it, because `vertical-align: middle` grows that line by a different fraction in each engine.
 8. A manifest may list `examples` (title, markup, optional `state` of `hover` or `focus-visible`): the reach lines mount each as a case, so a property that only a variant or a state reads needs an example that shows it.
 9. Test it in `kit/test/recipe-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only recipe-<id>` runs that file and its headless line.
+10. A rule that sets `display` on the root or a part beats the UA's `[hidden]`: end with `<selector>[hidden], <selector> > [data-part][hidden] { display: none }` (`sheet.css` reaches every part) and test a hidden root and part: display `none`, height 0.
+11. A part that scrolls clips a focus ring at its edge. Bleed it into room that already exists and pad it by the same (`margin: -X; padding: X`, X a private name, no new length), never on a side with no room; its tests read the content box, with a ringed control flush at the start, and fail with the bleed removed.
+12. The headless line renders one host 600px wide, so a fold or a column that depends on width needs a frame test of its own, with and without the token files (`frameOf` in `kit/test/recipe-sheet.test.js`).
 
 Rules `check` holds (`scripts/check.mjs`, section layers):
 - every folder holds `<id>.manifest.ts`, and the registry, a default export, lists it;
