@@ -21,8 +21,9 @@
  *   Enter, F2                         into the cell: focus moves to the first drawn, enabled control inside it.
  *   Escape (from inside a cell)       back to the cell, unless the control used Escape itself (defaultPrevented).
  * Every control inside a cell (FOCUSABLE) has tabindex -1, re-asserted whenever a tabindex in the grid changes, so the grid
- * keeps one tab stop, unless the author wrote its tabindex (a kit control's own, data-tabindex="kit" from press() or "roving" from roving(),
- * is not the author's, so a ui-radio-group or ui-tabs in a cell adds no stop): Tab from a control leaves the
+ * keeps one tab stop, unless the author wrote its tabindex (a kit control's own, data-tabindex="kit" from tabStop() or "roving" from roving(),
+ * is not the author's, so a ui-radio-group or ui-tabs in a cell adds no stop; nor does a ui-grid or ui-treegrid in a cell: its
+ * cells are such controls, and a grid takes no notice of a change of its own cells' tabindex, so the outer grid keeps the inner cells at -1 and the inner one does not write them back): Tab from a control leaves the
  * grid, Shift+Tab goes to its cell. A pointer reaches a control directly.
  * Every way a cell takes focus (a key, a click, Escape, focus coming back after its row went) reveals it inside each
  * scrolling box around it, then the page, on both axes, by the least that shows the whole cell; the ring is inside the
@@ -31,7 +32,7 @@
  * row and column of what is drawn now (clamped), so it never falls to the page; a focused cell taken out and put back (a sort
  * appends the rows again) gets the focus back.
  * Rows and cells added, removed or hidden after connect take part at once (a MutationObserver on the grid: children, `hidden`,
- * and `style` and `class` on the table's parts). A hide from a stylesheet rule or a media query changes no attribute, so
+ * and `style` and `class` on the table's parts; gridNav's own, for the tab stop, counts those two on the same parts). A hide from a stylesheet rule or a media query changes no attribute, so
  * it is unseen until the next key, focus or change of those: if it hides the row that holds the tab stop, Tab skips the grid till then. Colspan and
  * rowspan are not modelled: a spanned cell is one cell of its own row. A nested table is not a grid of its own.
  */
@@ -51,7 +52,7 @@ export const attr = (el, name, value) => {
 /** Drawn: neither it nor anything above it is hidden, display: none, visibility: hidden or visibility: collapse. @param {Element} el */
 export const drawn = (el) => el.isConnected && el.checkVisibility({ visibilityProperty: true });
 
-/** The elements whose style or class may hide a row or a cell: the table's own parts, and the grid. */
+/** The elements whose style or class may hide a row or a cell: the table's own parts, and the grid. gridNav's observer counts a style or class change on these only. */
 const PARTS = new Set(['table', 'caption', 'colgroup', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'ui-grid', 'ui-treegrid']);
 
 /**
@@ -85,7 +86,7 @@ export class UIGrid extends UIElement {
 
   /** Bumped by the grid's MutationObserver: rows and cells added, removed or hidden, a tabindex or a name changed. */
   tick = signal(0);
-  /** The cell focus was last on or in, and where it was among the drawn cells. @type {{ cell: HTMLElement, r: number, c: number } | null} */
+  /** The cell focus was last on or in, the control inside it that held focus (if any), and where the cell was among the drawn cells. @type {{ cell: HTMLElement, ctl: HTMLElement | null, r: number, c: number } | null} */
   #was = null;
   /** Tables the grid names from its own attributes (they had no name of their own when it met them). */
   #named = new WeakSet();
@@ -131,17 +132,21 @@ export class UIGrid extends UIElement {
     return [-1, -1];
   }
 
-  /** The records of the grid's observer: a style or class counts only on a part of the table; a removal of the focused cell is noted. @param {MutationRecord[]} records */
+  /** The records of the grid's observer: a style or class counts only on a part of the table; a removal of the focused cell is noted; a change of a cell's own tabindex is the grid's own write and counts for nothing. @param {MutationRecord[]} records */
   #onRecords(records) {
     const was = this.#was;
     let bump = false;
     for (const rec of records) {
       if (rec.type === 'attributes' && (rec.attributeName === 'style' || rec.attributeName === 'class') && !PARTS.has(/** @type {Element} */ (rec.target).localName)) continue;
+      if (rec.type === 'attributes' && rec.attributeName === 'tabindex' && this.#ownCell(/** @type {Element} */ (rec.target))) continue;
       bump = true;
       if (was) for (const n of rec.removedNodes) if (n === was.cell || n.contains(was.cell)) this.#removed = true;
     }
     if (bump) { this.tick.value++; this.#recover(); }
   }
+
+  /** Whether an element is a cell of this grid's own table: the roving write on it is the grid's own, and a nested grid's cells are not. @param {Element} el */
+  #ownCell(el) { return (el.localName === 'td' || el.localName === 'th') && el.closest('table') === this.table(); }
 
   /** Takes the observer's pending records now. */
   #drain() { const records = this.#observer?.takeRecords(); if (records?.length) this.#onRecords(records); }
@@ -152,7 +157,7 @@ export class UIGrid extends UIElement {
     if (!was) return;
     if (drawn(was.cell) && this.contains(was.cell)) {
       const a = document.activeElement;
-      if (this.#removed && (!a || a === document.body)) was.cell.focus();
+      if (this.#removed && (!a || a === document.body)) (was.ctl && was.cell.contains(was.ctl) && drawn(was.ctl) ? was.ctl : was.cell).focus();
       this.#removed = false;
       return;
     }
@@ -184,7 +189,7 @@ export class UIGrid extends UIElement {
         for (const c of r.cells) {
           if (!c.hasAttribute('role')) c.setAttribute('role', c.localName === 'td' ? 'gridcell' : r.parentElement?.localName === 'thead' ? 'columnheader' : 'rowheader');
           for (const f of /** @type {NodeListOf<HTMLElement>} */ (c.querySelectorAll(FOCUSABLE))) {
-            // A tabindex the author wrote is theirs; one a kit control writes (data-tabindex="kit") is not.
+            // A tabindex the author wrote is theirs; one the kit writes (data-tabindex="kit" from tabStop(), "roving" from roving()) is not.
             if (!this.#kept.has(f)) { this.#kept.add(f); if (!f.hasAttribute('tabindex') || f.dataset.tabindex === 'kit' || f.dataset.tabindex === 'roving') this.#managed.add(f); }
             if (this.#managed.has(f) && (f.tabIndex !== -1 || !f.hasAttribute('tabindex'))) f.tabIndex = -1;
           }
@@ -196,7 +201,7 @@ export class UIGrid extends UIElement {
       const cell = this.cellOf(event.target);
       if (!cell) return;
       const [r, c] = this.#where(cell);
-      this.#was = r < 0 ? null : { cell, r, c };
+      this.#was = r < 0 ? null : { cell, ctl: event.target === cell ? null : /** @type {HTMLElement} */ (event.target), r, c };
       this.#removed = false;
       if (event.target === cell) reveal(cell);
     });
@@ -228,6 +233,6 @@ export class UIGrid extends UIElement {
       }
     });
 
-    this.use(gridNav, { rows: () => this.cells() });
+    this.use(gridNav, { rows: () => this.cells(), parts: (el) => PARTS.has(el.localName) });
   }
 }

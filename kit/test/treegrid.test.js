@@ -257,3 +257,10 @@ await test('ui-treegrid: expand of a key opens the parent, not an earlier leaf w
   eq([opened, tg().expanded, $('#parent').getAttribute('aria-expanded')], [true, 'docs', 'true'], 'the first parent with the key');
   eq([tg().collapse('docs'), tg().expanded], [true, ''], 'and closes it');
 });
+
+await test('ui-treegrid: a parent\'s first cell with its own dir, in a table that has none, still opens on Right', async () => {
+  await mount(around(GRID().replace('<td id="kit-0">', '<td id="kit-0" dir="rtl">')));
+  await focusOn('kit-0');
+  await keys('ArrowRight'); eq([tg().expanded, at()], ['kit', 'kit-0'], 'Right opens it');
+  await keys('ArrowLeft'); eq([tg().expanded ?? '', at()], ['', 'kit-0'], 'Left closes it');
+});

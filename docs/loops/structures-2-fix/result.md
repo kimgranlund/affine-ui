@@ -3,8 +3,8 @@
 Status: record of the fix lane after `structures-2`, 2026-11-23.
 
 ## Changed
-- `kit/core/roving.js`: `tabStops` remembers the items it wrote and resets one that left `items()` (and is still in root) to -1, so exactly one item is the stop after any change; its observer also watches `style` and `class`; its first write marks an item `data-tabindex="roving"`; Left and Right read the direction of the event's target (a cell or row), not root. Header updated.
-- `kit/components/grid/grid.js`: `drawn` passes `visibilityProperty: true`; the observer watches `style` and `class` (counted only on the table's parts and the grid, so a kit control's style writes cost nothing); a focused cell taken out and put back gets focus again (`#removed`, `#drain`); a tabindex marked `kit` or `roving` is the kit's, not the author's; the 0-to--1 workaround is removed.
+- `kit/core/roving.js`: `tabStops` remembers the items it wrote and resets one that left `items()` (and is still in root) to -1, so exactly one item is the stop after any change; its observer also watches `style` and `class`; its first write marks an item `data-tabindex="roving"`; Left and Right read the direction of the event's target (a cell or row), not root (wrong: an item's own dir then reversed the keys; `docs/loops/roving-fix/result.md` reads the container's). Header updated.
+- `kit/components/grid/grid.js`: `drawn` passes `visibilityProperty: true`; the observer watches `style` and `class` (the grid's own observer counts them only on the table's parts and the grid; gridNav's observer then still re-read every cell on any style or class change under the grid, which `docs/loops/roving-fix/result.md` filters); a focused cell taken out and put back gets focus again (`#removed`, `#drain`); a tabindex marked `kit` or `roving` is the kit's, not the author's; the 0-to--1 workaround is removed.
 - `kit/components/treegrid/`: the element writes `data-level` (level, at most 8) and the CSS indents by it; Right on a parent with an empty key is not prevented and moves on; direction read from the cell; `expand`/`collapse`/`toggle` by key find the first parent, not an earlier leaf. Manifests and headers say so.
 - Tests: `kit/test/roving.test.js` (+5), `grid.test.js` (+4), `treegrid.test.js` (+4), `beforechange/treegrid.js` (script click now at clientX inside the caret box).
 
@@ -22,7 +22,7 @@ Old source = the base's `roving.js`, `grid.js`, `treegrid.*` with the new tests,
 - Run: `npm run build`, `check:static` green; `--only grid,treegrid,roving,radio-group,tabs,menu,menubar,listbox,tree,toggle-group,beforechange,conformance`: exit 0, 777 passes in each engine, 0 FAIL, 0 skip.
 
 ## Picks (not confirmed)
-- The mark is `data-tabindex="roving"`, not `"kit"`: with `"kit"`, `press()` (toggle-group's buttons) takes the mark as its own and writes tabindex 0 again (ui-toggle-group went red). `press()` leaves any other mark alone.
+- The mark is `data-tabindex="roving"`, not `"kit"`: with `"kit"`, `tabStop()` (components/shared.js; toggle-group's buttons) takes the mark as its own and writes tabindex 0 again (ui-toggle-group went red). `tabStop()` writes a tabindex only where the mark is `"kit"`, so it leaves a `"roving"` item alone.
 - `data-level` instead of attribute selectors on `aria-level`: one selector cannot say "9 and more", and it makes a non-numeric aria-level indent as level 1. A page's CSS may rely on neither.
 - A hide by a stylesheet rule or media query stays unseen until the next key, focus or observed change; said in the grid's manifest and header. No repair on focusin/keydown (a hidden stop cannot take focus anyway).
 - roving's observer now also reruns on any `style` or `class` change under root (cheap; the effect writes only on a difference). A kit control that animates style under a roving root reruns it per change.

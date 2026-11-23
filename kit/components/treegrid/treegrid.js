@@ -22,7 +22,7 @@
  * "true" or "false", on a parent only (an author's aria-expanded is overwritten).
  * Keys, beside ui-grid's, on the first drawn cell of a body row:
  *   Right (Left under rtl)   a closed parent opens. Otherwise it is ui-grid's: the next cell (also on a parent with an empty key).
- *                            The direction is the cell's own (a dir on the table counts).
+ *                            The direction is the row's (which inherits the table's): a dir on a table or row counts, one on the cell alone does not.
  *   Left (Right under rtl)   an open parent closes; any other row moves to its parent row's first cell; at level 1, nothing.
  * A pointer's click in the first cell's caret box (its ::before, at the start of its content) opens or closes a parent.
  * Each change of `expanded` goes through the change path (UIElement.proposeChange, ../../core/element.js): Right, Left and a
@@ -138,7 +138,7 @@ export class UITreegrid extends UIGrid {
       if (!cell || event.target !== cell) return;
       const row = /** @type {HTMLTableRowElement} */ (cell.parentElement), t = this.#tree(), info = t.info.get(row);
       if (!info || this.#firstCell(row) !== cell) return;
-      const rtl = getComputedStyle(cell).direction === 'rtl', k = event.key;
+      const rtl = getComputedStyle(row).direction === 'rtl', k = event.key;
       const opening = k === (rtl ? 'ArrowLeft' : 'ArrowRight'), closing = k === (rtl ? 'ArrowRight' : 'ArrowLeft');
       const key = keyOf(row), open = this.#open().has(key), can = info.parent && key !== '';
       if (opening && can && !open) { event.preventDefault(); this.#set(row, true, 'press', event); }

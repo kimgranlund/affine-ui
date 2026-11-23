@@ -377,7 +377,7 @@ await test('gridNav: one tab stop among the cells rows() lists, after a cell is 
   eq(ids(), ['00'], 'visibility collapse is not drawn either');
 });
 
-await test('gridNav: Left and Right follow the direction of the cell, not of root', async () => {
+await test('gridNav: Left and Right follow the direction of the cell\'s row, not of root', async () => {
   const root = await mount('<div role="grid"><div role="row" dir="rtl"><div role="gridcell">a</div><div role="gridcell">b</div><div role="gridcell">c</div></div><div role="row"><div role="gridcell">d</div><div role="gridcell">e</div></div></div>');
   const rows = () => [...root.querySelectorAll('[role=row]')].map((row) => [...row.children]);
   gridNav(root, { rows });
@@ -387,4 +387,62 @@ await test('gridNav: Left and Right follow the direction of the cell, not of roo
   await keys('ArrowRight'); eq(document.activeElement.textContent, 'b', 'and Right back');
   rows()[1][0].focus();
   await keys('ArrowRight'); eq(document.activeElement.textContent, 'e', 'in a row that is not, Right is forward');
+});
+
+await test('roving: Left and Right follow the direction of the container, not of one item', async () => {
+  // Item 1 has its own dir; its container lays it out left to right, so Right is forward from every item.
+  const { root, items } = await setup(list(4, '', (i) => (i === 1 ? ' dir="rtl"' : '')), { orientation: 'horizontal' });
+  items()[0].focus();
+  const seen = [];
+  for (let i = 0; i < 3; i++) { await keys('ArrowRight'); seen.push(focused()); }
+  eq(seen, [1, 2, 3], 'Right from the first item three times: 1, 2, 3, not 1, 0, 1');
+  await keys('ArrowLeft'); eq(focused(), 2, 'Left from the last: back one');
+  items()[1].focus(); await keys('ArrowRight'); eq(focused(), 2, 'Right from the item that has the dir: forward');
+  root.dir = 'rtl'; await soon();
+  items()[1].focus(); await keys('ArrowRight'); eq(focused(), 0, 'the container set to rtl mirrors the keys, whatever the item says');
+});
+
+await test('gridNav: Left and Right follow the direction of the row, not of one cell; a dir on root mirrors', async () => {
+  const markup = '<div role="grid"><div role="row">' + [0, 1, 2, 3].map((i) => `<div role="gridcell" data-x="${i}"${i === 1 ? ' dir="rtl"' : ''}>x${i}</div>`).join('') + '</div><div role="row"><div role="gridcell">y0</div><div role="gridcell">y1</div></div></div>';
+  const root = await mount(markup);
+  const rows = () => [...root.querySelectorAll('[role=row]')].map((row) => [...row.children]);
+  gridNav(root, { rows });
+  await settled();
+  rows()[0][0].focus();
+  const seen = [];
+  for (let i = 0; i < 3; i++) { await keys('ArrowRight'); seen.push(document.activeElement.textContent); }
+  eq(seen, ['x1', 'x2', 'x3'], 'Right from the first cell three times: x1, x2, x3');
+  root.dir = 'rtl'; await soon();
+  rows()[0][2].focus(); await keys('ArrowRight'); eq(document.activeElement.textContent, 'x1', 'dir="rtl" on the grid itself mirrors the keys');
+});
+
+await test('gridNav: a style or class change counts only on the parts named; roving keeps up', async () => {
+  const root = await mount('<div role="grid"><div role="row" class="r"><div role="gridcell"><span>a</span></div><div role="gridcell">b</div></div><div role="row" class="r"><div role="gridcell">c</div><div role="gridcell">d</div></div></div>');
+  let reads = 0;
+  const rows = () => { reads++; return [...root.querySelectorAll('[role=row]')].map((row) => [...row.children]); };
+  gridNav(root, { rows, parts: (el) => el.getAttribute('role') === 'row' || el.getAttribute('role') === 'gridcell' || el === root });
+  await settled(); await soon();
+  let before = reads;
+  root.querySelector('span').style.color = 'red'; root.querySelector('span').className = 'x'; await settled(); await soon();
+  eq(reads - before, 0, 'a style and a class on a span inside a cell: no re-read');
+  before = reads;
+  root.querySelectorAll('.r')[1].style.display = 'none'; await settled(); await soon();
+  eq(reads > before, true, 'a style on a row: re-read');
+  before = reads;
+  root.querySelectorAll('.r')[1].className = 'r again'; await settled(); await soon();
+  eq(reads > before, true, 'a class on a row: re-read');
+});
+
+await test('roving: a roving root inside an item of another settles, and each keeps one tab stop', async () => {
+  const root = await mount('<div role="toolbar"><div role="option" data-i="0">A</div><div role="option" data-i="1">B<div role="group" id="in"><span role="radio" data-i="9">x</span><span role="radio" data-i="8">y</span></div></div><div role="option" data-i="2">C</div></div>');
+  const inner = root.querySelector('#in');
+  let count = 0;
+  const mo = new MutationObserver((r) => { count += r.length; });
+  mo.observe(root, { subtree: true, attributes: true, attributeFilter: ['tabindex'] });
+  roving(root, { items: () => [...root.children], orientation: 'horizontal' });
+  roving(inner, { items: () => [...inner.children], orientation: 'horizontal' });
+  await settled(); await soon(); await soon();
+  const first = count; await soon(); await soon();
+  eq([count - first, [...root.children].map((e) => e.tabIndex), [...inner.children].map((e) => e.tabIndex)], [0, [0, -1, -1], [0, -1]], 'no tabindex written after the first settle; one stop in each');
+  mo.disconnect();
 });
