@@ -9,7 +9,7 @@ core/jsx.js          h, Fragment, For, mount: JSX bound to signals, for blocks a
 core/context.js      createContext; provide and consume travel as a context-request event
 core/element.js      UIElement, define: props, parts, effects, listeners, behaviours
 core/form.js         UIFormElement
-components/registry.ts            every component
+components/registry.ts            every component; recipes/, blocks/, shells/: the layers above, each with a CLAUDE.md
 components/<id>/<id>.js           the class: importing it registers nothing
 components/<id>/<id>.define.js    registers it
 components/<id>/<id>.css          its look: plain CSS on the tag, in the cascade layer `kit`

@@ -31,10 +31,43 @@
  *
  * `await el.settled` resolves, to undefined, once the effects, the observers' deliveries and the holds the element
  * knows of (hold(promise), for a component) are done; see the getter. It never waits for the network.
+ *
+ * The change path (core/change.js has the event's name, the reasons and the sources). A control changes its value
+ * only through it, never by firing input or change itself:
+ *   proposeChange(key, value, { reason, event?, announce = 'commit', input?, cancelable = true, write? }) → boolean
+ *     1. Nothing happens, and it returns false, when `value` equals what this[key] reads (a declared prop's value is
+ *        coerced to its type first, so `value` is what the property will read).
+ *     2. Fires `beforechange` on the element: a CustomEvent, bubbling and composed, cancelable unless `cancelable` is false.
+ *        Its detail is frozen: { key, value, previous, reason, source, event }, with source = resolveSource(reason, event).
+ *        During the dispatch this[key] still reads `previous`. preventDefault() refuses: it returns false, and nothing
+ *        is written or fired. With `cancelable: false` (a composition step, a drag's restore) it cannot be refused.
+ *     3. Writes: write(value) if given, else this[key] = value.
+ *     4. Announces: 'commit' fires input then change, 'input' fires input, 'none' fires nothing. input is
+ *        new InputEvent('input', { bubbles: true, composed: true, ...input }) when `input` (an InputEventInit) is given,
+ *        else new Event('input', { bubbles: true }); change is new Event('change', { bubbles: true }).
+ *     The dispatch, the write and the announcements run inside withSource(source): a change their listeners cause with no
+ *     event of its own reads that source too, unless its reason is `imperative` (then `programmatic`, or `agent` in an agent scope).
+ *   announce(type, input?)   type 'input', 'change' or 'commit' (both): re-announces a value already approved, with the
+ *     same constructors, and no beforechange: a text's change at blur or Enter, a slider's change at release.
+ *   A property write, a form reset and a restore do not go through the path and fire nothing.
+ *
+ * `static agent`: what an agent may see and do with the element, or null (UIElement's) for nothing. Inherited by a
+ * subclass like any static field. Every entry names a member of the element, so it can move into a manifest as data.
  */
 import { signal, computed, effect, scope, untracked, settled, scheduled } from './signals.js';
 import { render } from './html.js';
 import { provide, consume } from './context.js';
+import { BEFORECHANGE, resolveSource, withSource } from './change.js';
+
+/**
+ * @typedef {object} AgentDescriptor
+ * @property {string} component  Its kind, as an agent sees it: UI SDK's tag name without `ui-` (`number-input` for ui-number).
+ * @property {string} key  The property that holds its value, the one proposeChange changes (`value`, `checked`).
+ * @property {readonly string[]} [state]  Further properties an agent reads (`min`, `max`, `required`, `open`).
+ * @property {readonly string[]} actions  The methods an agent may call by name (`setValue`, `toggle`); each goes through the change path.
+ * @property {string} [items]  A method that returns its items, for a list control: [{ value, label, disabled? }].
+ * @property {readonly string[]} [commits]  Keys reported once per interaction, at its change, not at every step (a slider's `value`).
+ */
 
 /**
  * @typedef {BooleanConstructor | StringConstructor | NumberConstructor | ObjectConstructor | ArrayConstructor} PropType
@@ -123,6 +156,8 @@ export class UIElement extends HTMLElement {
   static parts = {};
   /** @type {string | null} The default ARIA role, set through ElementInternals so an author's role attribute still wins. */
   static role = null;
+  /** @type {AgentDescriptor | null} What an agent may see and do; null: the element is not offered to one. */
+  static agent = null;
 
   static get observedAttributes() { return [...metaOf(this).attributes.keys()]; }
 
@@ -323,6 +358,39 @@ export class UIElement extends HTMLElement {
    */
   emit(type, detail) {
     return this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true, cancelable: true }));
+  }
+
+  /**
+   * Proposes a new value for `key` through the change path (see the header): beforechange, then the write, then input
+   * and change. @param {string} key @param {unknown} value
+   * @param {{ reason: import('./change.js').ChangeReason, event?: Event, announce?: 'commit' | 'input' | 'none', input?: InputEventInit, cancelable?: boolean, write?: (value: any) => void }} options
+   * @returns {boolean} True if the value was written; false if it was unchanged or refused.
+   */
+  proposeChange(key, value, { reason, event, announce = 'commit', input, cancelable = true, write }) {
+    const self = /** @type {any} */ (this);
+    const p = metaOf(this.constructor).props[key];
+    const next = p ? coerce(p, value) : value;
+    const previous = self[key];
+    if (Object.is(previous, next)) return false;
+    const source = resolveSource(reason, event);
+    const detail = Object.freeze({ key, value: next, previous, reason, source, event });
+    return withSource(source, () => {
+      const proposal = new CustomEvent(BEFORECHANGE, { detail, bubbles: true, composed: true, cancelable });
+      this.dispatchEvent(proposal);
+      if (proposal.defaultPrevented) return false;
+      if (write) write(next); else self[key] = next;
+      if (announce !== 'none') this.announce(announce, input);
+      return true;
+    });
+  }
+
+  /**
+   * Re-announces a value already approved: no beforechange. @param {'input' | 'change' | 'commit'} type 'commit' fires input then change.
+   * @param {InputEventInit} [input] Makes input an InputEvent with this init, bubbling and composed.
+   */
+  announce(type, input) {
+    if (type !== 'change') this.dispatchEvent(input ? new InputEvent('input', { bubbles: true, composed: true, ...input }) : new Event('input', { bubbles: true }));
+    if (type !== 'input') this.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   /** Turns a custom state on or off: style it with ui-x:state(name). @param {string} name @param {unknown} on */
