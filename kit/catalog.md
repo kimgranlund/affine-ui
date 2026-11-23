@@ -827,7 +827,7 @@ Events: `beforetoggle` The platform's: before it opens or closes, from any cause
 
 States: `open` It is showing beside its trigger. (a click on the trigger (Enter or Space on it), or the open property; closed by a click on the trigger, Escape, a press outside, focus leaving it, another auto popover opening, the open property or close()).
 
-Accessibility: role dialog (on the element, not modal); the trigger gets aria-expanded, aria-controls and aria-haspopup="dialog". aria-label on the element, or aria-labelledby naming a heading inside it. Keys: Enter or Space on the trigger opens it and moves focus to the first focusable element inside; Escape closes it and returns focus to the trigger; Tab moves through it; focus leaving it closes it.
+Accessibility: role dialog (on the element, not modal); the trigger gets aria-expanded, aria-controls and aria-haspopup="dialog". aria-label on the element, or aria-labelledby naming a heading inside it. Keys: Enter or Space on the trigger opens it and moves focus to the first focusable element inside; Escape closes it and returns focus to the trigger; Tab moves through it; focus leaving it closes it. Pattern: [Disclosure (Show/Hide)](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/).
 Rule `needs-name`: A popover is a dialog and needs a name: give it aria-label, or aria-labelledby naming a heading inside it.
 
 Example:
