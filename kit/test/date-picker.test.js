@@ -199,19 +199,41 @@ await test('ui-date-picker: a held Enter chooses once and submits nothing; the n
   await keys('Enter');
   await wait(50);
   eq(submits, ['2026-11-19'], 'one Enter after the release submits');
-  // A hold that never sees its keyup: focus leaves, and the next Enter is not swallowed.
+  // A hold that never sees its keyup: focus leaves, and the next Enter is not swallowed. No keyup is sent before it (a keyup would end the hold by itself).
   await keys('ArrowDown', 'ArrowRight');
   await drive([{ keydown: 'Enter' }]);
   await settled();
+  eq([el.value, isOpen(el)], ['2026-11-20', false], 'a second day chosen, the key still down');
   textOf(el).blur();
   textOf(el).focus();
-  await drive([{ keyup: 'Enter' }]);
   submits.length = 0;
-  textOf(el).blur();
+  try {
+    await keys('Enter');
+    await wait(50);
+    eq(submits.length, 1, 'after focus left, Enter submits');
+  } finally { await drive([{ keyup: 'Enter' }]); }
+});
+
+await test('ui-date-picker: a held Space on a day chooses once and types nothing into the text; the next Space after the release types one; Enter is swallowed the same way', async () => {
+  const f = await form(`<div lang="en">${picker()}</div><button type="submit" hidden>go</button>`);
+  const el = f.querySelector('ui-date-picker'), log = heard(el), submits = [];
+  f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(el.value); });
   el.focus();
-  await keys('Enter');
+  await keys('ArrowDown', 'ArrowRight');
+  await drive([{ keydown: 'Space' }, { keydown: 'Space' }, { keydown: 'Space' }, { keyup: 'Space' }]);
   await wait(50);
-  eq(submits.length, 1, 'after focus left, Enter submits');
+  await settled();
+  eq([el.value, textOf(el).textContent, log.map((l) => l[0]), isOpen(el)], ['2026-11-19', '2026-11-19', ['beforechange', 'input', 'change'], false], 'chosen once; the repeats typed no space');
+  log.length = 0;
+  await keys('Space');
+  eq([el.value, log.map((l) => l[0])], ['2026-11-19 ', ['beforechange', 'input']], 'after the release a Space types as in any text box');
+  el.setValue('2026-11-19');
+  await settled();
+  log.length = 0;
+  await keys('ArrowDown', 'ArrowRight');
+  await drive([{ keydown: 'Enter' }, { keydown: 'Enter' }, { keyup: 'Enter' }]);
+  await wait(50);
+  eq([el.value, submits], ['2026-11-20', []], 'a held Enter chose once and submitted nothing');
 });
 
 await test('ui-date-picker: Escape inside an open modal dialog closes the calendar and keeps the dialog; the next Escape closes the dialog', async () => {
@@ -229,18 +251,12 @@ await test('ui-date-picker: Escape inside an open modal dialog closes the calend
   } finally { if (dlg.open) dlg.close(); }
 });
 
-await test('ui-date-picker: disabled never opens; readonly opens and a choice only closes; open is a property that fires nothing', async () => {
+await test('ui-date-picker: disabled never opens; open is a property that fires nothing', async () => {
   const off = await mount(`<div lang="en">${picker(' disabled')}</div>`).then((r) => r.firstElementChild);
   const log = heard(off);
   off.open = true;
   await keys('ArrowDown');
   eq([isOpen(off), off.open, calOf(off).hasAttribute('disabled'), log], [false, false, true, []], 'disabled');
-  const ro = await mount(`<div lang="en">${picker(' readonly')}</div>`).then((r) => r.firstElementChild);
-  const rlog = heard(ro);
-  textOf(ro).focus();
-  await keys('ArrowDown');
-  eq([isOpen(ro), calOf(ro).hasAttribute('disabled')], [true, true], 'readonly: the calendar opens, and is disabled so it chooses nothing');
-  await keys('Escape');
   const el = await mount(`<div lang="en">${picker()}</div>`).then((r) => r.firstElementChild);
   const olog = heard(el);
   el.open = true;
@@ -248,7 +264,35 @@ await test('ui-date-picker: disabled never opens; readonly opens and a choice on
   eq([isOpen(el), el.matches(':state(open)')], [true, true], 'open = true');
   el.open = false;
   await settled();
-  eq([isOpen(el), olog, rlog], [false, [], []], 'open = false; no event');
+  eq([isOpen(el), olog], [false, []], 'open = false; no event');
+});
+
+await test('ui-date-picker: readonly, the calendar opens disabled: focus stays in the text, its keys and a press on a day do nothing; Escape, Alt+Up or a press outside closes it; Enter closes it and submits', async () => {
+  const f = await form(`<div lang="en"><span id="out" tabindex="0">out</span>${picker(' value="2026-11-18" readonly')}</div><button type="submit" hidden>go</button>`);
+  const ro = f.querySelector('ui-date-picker'), rlog = heard(ro), submits = [];
+  f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(isOpen(ro)); });
+  textOf(ro).focus();
+  await keys('ArrowDown');
+  eq([isOpen(ro), calOf(ro).hasAttribute('disabled'), here()], [true, true, 'text'], 'Down: open, disabled, focus stays in the text');
+  await keys('ArrowRight', 'PageDown', 'Enter');
+  await wait(40);
+  eq([ro.value, calOf(ro).querySelector('[data-part="title"]').textContent, rlog, submits.length], ['2026-11-18', 'November 2026', [], 1], 'its keys moved nothing and chose nothing');
+  eq([isOpen(ro), submits], [false, [false]], 'Enter closed the calendar first, and then submitted');
+  submits.length = 0;
+  await drive([{ click: mid(textOf(ro)) }]);
+  await wait(40);
+  eq(isOpen(ro), true, 'a press in the box opens it');
+  await drive([{ click: mid(day(ro, '2026-11-24')) }]);
+  await wait(40);
+  eq([ro.value, isOpen(ro), here(), rlog], ['2026-11-18', true, 'text', []], 'a press on a day: nothing chosen, still open, focus still in the text');
+  await keys('Escape');
+  eq([isOpen(ro), here()], [false, 'text'], 'Escape closes it');
+  await keys('ArrowDown', 'Alt+ArrowUp');
+  eq([isOpen(ro), here()], [false, 'text'], 'Alt+Up closes it');
+  await keys('ArrowDown');
+  await drive([{ click: mid(f.querySelector('#out')) }]);
+  await wait(40);
+  eq([isOpen(ro), document.activeElement.id], [false, 'out'], 'a press outside closes it');
 });
 
 await test('ui-date-picker: a value set before the parts exist, and a date picker moved or removed while open', async () => {
@@ -279,4 +323,60 @@ await test('ui-date-picker: with the calendar open by a press, Down moves focus 
   eq([isOpen(el), here()], [true, '2026-11-18'], 'Down: focus on the day');
   await keys('Alt+ArrowUp');
   eq([isOpen(el), here()], [false, 'text'], 'Alt+Up from inside the calendar closes it and returns to the text');
+});
+
+await test('ui-date-picker: each open shows the text\'s date, not the month the person last moved to: by Down and by a press', async () => {
+  const el = await mount(`<div lang="en">${picker()}</div>`).then((r) => r.firstElementChild);
+  const title = () => calOf(el).querySelector('[data-part="title"]').textContent;
+  el.focus();
+  await keys('ArrowDown', 'PageDown');
+  eq([here(), title()], ['2026-12-18', 'December 2026'], 'moved a month on');
+  await keys('Escape', 'ArrowDown');
+  eq([isOpen(el), here(), title()], [true, '2026-11-18', 'November 2026'], 'Down: focus on the text\'s date');
+  await keys('PageDown', 'Escape');
+  await drive([{ click: mid(textOf(el)) }]);
+  await wait(40);
+  eq([isOpen(el), here(), title(), calOf(el).querySelector('[tabindex="0"][data-date]')?.dataset.date], [true, 'text', 'November 2026', '2026-11-18'], 'a press: the text\'s month and its day as the tab stop');
+});
+
+await test('ui-date-picker: Tab from the text with the calendar open goes into it: the previous and next controls and the day are three stops', async () => {
+  const f = await mount(`<div lang="en">${picker()}<span id="after" tabindex="0">after</span></div>`);
+  const el = f.querySelector('ui-date-picker');
+  await drive([{ click: mid(textOf(el)) }]);
+  await wait(40);
+  eq([isOpen(el), here()], [true, 'text'], 'open by a press, focus in the text');
+  await keys('Tab');
+  eq(here(), 'prev', 'Tab: the previous-month control');
+  await keys('Tab');
+  eq(here(), 'next', 'Tab: the next-month control');
+  await keys('Tab');
+  eq(here(), '2026-11-18', 'Tab: the day');
+  await keys('Tab');
+  eq(document.activeElement.id, 'after', 'Tab: the next field');
+});
+
+await test('ui-date-picker: a calendar the browser or the page hides is closed here too: the state, aria-expanded and open follow', async () => {
+  const el = await mount(`<div lang="en">${picker()}</div>`).then((r) => r.firstElementChild);
+  el.focus();
+  await keys('ArrowDown');
+  eq([isOpen(el), el.open, textOf(el).getAttribute('aria-expanded')], [true, true, 'true'], 'open');
+  const toggled = new Promise((resolve) => calOf(el).addEventListener('toggle', resolve, { once: true }));
+  calOf(el).hidePopover();
+  await toggled;
+  await settled();
+  eq([isOpen(el), el.open, el.matches(':state(open)'), textOf(el).getAttribute('aria-expanded')], [false, false, false, 'false'], 'the page\'s hidePopover(): the record follows, with no key pressed');
+});
+
+await test('ui-date-picker: at the bottom of the viewport the calendar opens above the box, M from it', async () => {
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
+    const root = await mount(`<div class="scope" lang="en" style="font-size:${F}px; position: fixed; left: 0; bottom: 0; width: 20em">${picker()}</div>`);
+    const el = root.firstElementChild;
+    el.focus();
+    await keys('ArrowDown');
+    const b = el.getBoundingClientRect(), l = calOf(el).getBoundingClientRect();
+    eq(isOpen(el), true, `${F}px: open`);
+    near(b.top - l.bottom, M, `${F}px: the calendar sits M above the box`);
+    eq(l.bottom <= b.top, true, `${F}px: wholly above`);
+  }
 });

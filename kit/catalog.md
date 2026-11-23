@@ -1537,7 +1537,7 @@ Attributes:
 - `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean, state. Empty text is valueMissing.
 - `value` string, config. The value attribute: the text until value is written, and what a form reset returns to.
-- `readonly` boolean, state. Not editable: the calendar still opens and its keys move, and choosing a day only closes it. Still focusable and submitted.
+- `readonly` boolean, state. Not editable: the calendar opens, disabled; focus stays in the text, and a press on a day or a key chooses nothing. Still focusable and submitted.
 - `placeholder` string, content. Shown, muted, while the text is empty: write yyyy-mm-dd.
 - `maxlength` number, config, default `Infinity`. Typing and paste stop at it.
 - `minlength` number, config, default `0`. Too short only after the user has edited the text.

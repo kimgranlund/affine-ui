@@ -3,7 +3,7 @@ import '../../components/otp/otp.define.js';
 import { drive, textOf } from '../harness.js';
 
 export const agents = {
-  'ui-otp': { component: 'input-otp', key: 'value', state: ['length', 'placeholder', 'required'], actions: ['setValue', 'clear'] },
+  'ui-otp': { component: 'otp', key: 'value', state: ['length', 'placeholder', 'required'], actions: ['setValue', 'clear'] },
 };
 
 const box = (extra = '') => `<ui-otp aria-label="Code" length="4"${extra}></ui-otp>`;
