@@ -20,6 +20,8 @@ import tierManifest from './tier/tier.manifest.ts';
 
 // overlays: imports begin
 import popoverManifest from './popover/popover.manifest.ts';
+import tooltipManifest from './tooltip/tooltip.manifest.ts';
+import hoverCardManifest from './hover-card/hover-card.manifest.ts';
 // overlays: imports end
 
 // menus: imports begin
@@ -66,6 +68,8 @@ export const components = [
   // One section per lane of the parity goal (docs/loops/parity/plan.md): a lane writes only between its own two lines, so lanes never touch.
   // overlays: begin
   popoverManifest,
+  tooltipManifest,
+  hoverCardManifest,
   // overlays: end
 
   // menus: begin

@@ -1,0 +1,169 @@
+// @ts-check
+/**
+ * toast.js: toast, the script of the toast recipe (kit/recipes/toast). It imports live.js.
+ *
+ *   <section class="toasts" aria-label="Notifications"></section>      // the author writes it once, empty
+ *   const how = await toast('Draft saved', { action: 'Undo' });       // 'action' | 'dismiss' | 'timeout'
+ *   await toast('Upload failed', { tone: 'bad', timeout: 8000 });
+ *
+ * toast(content, { action?, timeout?, tone?, dismiss = 'Dismiss' } = {}) → Promise<'action' | 'dismiss' | 'timeout'>
+ *   - Rejects with a TypeError for a timeout that is not a number of 0 or more, a tone other than 'bad', or an action or dismiss
+ *     label that is not a non-empty string; with an Error when the document holds no section.toasts.
+ *   - Appends one toast to the first section.toasts of the document: a <div data-part="toast"> (data-tone="bad" with that tone) of
+ *     a <div data-part="content"> (the content: a string as text, a Node as itself), a <button type="button" data-part="action">
+ *     when `action` is given, and a <button type="button" data-part="dismiss"> labelled `dismiss`. Each button has tabindex="0", as a
+ *     ui-button has: WebKit's Tab passes over a native button without one (macOS keeps buttons for Option+Tab). Newest last. The script makes
+ *     these; the author makes only the section.
+ *   - Announces the content's text through announce() (kit/core/live.js): polite, assertive with tone 'bad'. The toast itself is
+ *     no live region, so it is spoken once.
+ *   - Resolves, and removes the toast, at the first of: a click on the action ('action'); a click on the dismiss button, or
+ *     Escape with focus in the toast ('dismiss'; the key is cancelled, so an open modal dialog stays open); the end of `timeout`
+ *     milliseconds ('timeout'). With no timeout it stays until a person answers it. The time stands still while the pointer is
+ *     over the toast or focus is in it, and runs on with what was left when both have left.
+ *   - When the removed toast held focus, focus goes back to the element that had it before it entered the region, if that is
+ *     still in the document; else to the next toast's first button; else it is left on body.
+ *   - The region: it is given popover="manual" and is shown while it holds a toast, hidden when the last one goes, so it is in
+ *     the top layer over the page. Outside an open modal <dialog> everything is inert, so while one is open the region is moved
+ *     to the end of the topmost (the one that holds focus, else the last), and shown again over it; it goes back to where the
+ *     author wrote it, or into the next modal still open, when that dialog closes. It is placed at each call, at the `close` of
+ *     the dialog it is in, and at each focus change while it holds a toast (a modal that opens moves focus into itself).
+ *     A modal opened by a page that moves no focus covers the region until the next of those.
+ *   - It holds a timer per toast with a timeout, a `close` listener per dialog it was moved into, and one focusin listener on the
+ *     document per region while it holds a toast; no observer, no frame.
+ */
+import { announce } from './live.js';
+
+/** @typedef {'action' | 'dismiss' | 'timeout'} Outcome */
+
+/** @type {WeakMap<HTMLElement, Comment>} where the author wrote the region, while it is moved into a dialog */
+const homes = new WeakMap();
+/** @type {WeakSet<HTMLDialogElement>} */
+const watched = new WeakSet();
+/** @type {WeakMap<HTMLElement, AbortController>} the focusin listener of each region that holds a toast */
+const watching = new WeakMap();
+/** @type {WeakMap<HTMLElement, Element>} the element that had focus before focus entered the region */
+const before = new WeakMap();
+/** @type {WeakSet<HTMLElement>} */
+const tracked = new WeakSet();
+
+/** @param {Document} doc @returns {HTMLDialogElement | null} the topmost open modal dialog */
+const modalOf = (doc) => {
+  const modals = /** @type {HTMLDialogElement[]} */ ([...doc.querySelectorAll('dialog')].filter((d) => d.matches(':modal')));
+  const focused = doc.activeElement;
+  return modals.findLast((d) => !!focused && d.contains(focused)) ?? modals.at(-1) ?? null;
+};
+
+/** @param {HTMLElement} region */
+const toastsOf = (region) => region.querySelectorAll(':scope > [data-part="toast"]');
+
+/** @param {HTMLElement} region */
+function place(region) {
+  if (!region.isConnected) return;
+  const doc = region.ownerDocument;
+  const modal = modalOf(doc);
+  if (modal && !modal.contains(region)) {
+    if (!homes.has(region)) { const mark = doc.createComment('section.toasts'); region.before(mark); homes.set(region, mark); }
+    modal.append(region);
+  } else if (!modal && homes.has(region)) {
+    const mark = /** @type {Comment} */ (homes.get(region));
+    homes.delete(region);
+    if (mark.isConnected) mark.replaceWith(region); else mark.remove();
+  }
+  if (modal && !watched.has(modal)) {
+    watched.add(modal);
+    modal.addEventListener('close', () => { watched.delete(modal); place(region); }, { once: true });
+  }
+  const any = toastsOf(region).length > 0;
+  // The live state, read at each call: a browser can hide a popover with no toggle (a move, WebKit's showModal()).
+  const open = region.matches(':popover-open');
+  if (any && !open) region.showPopover();
+  else if (!any && open) region.hidePopover();
+  // While it holds a toast: a modal that opens takes focus, so each focus change places it again.
+  let off = watching.get(region);
+  if (any && !off) {
+    const stop = off = new AbortController();
+    watching.set(region, stop);
+    doc.addEventListener('focusin', () => {
+      if (!region.isConnected) { stop.abort(); watching.delete(region); return; }
+      const modal = modalOf(doc);
+      if ((modal ? !modal.contains(region) : homes.has(region)) || !region.matches(':popover-open')) place(region);
+    }, { capture: true, signal: stop.signal });
+  } else if (!any && off) { off.abort(); watching.delete(region); }
+}
+
+/** @param {HTMLElement} region */
+function track(region) {
+  if (tracked.has(region)) return;
+  tracked.add(region);
+  region.addEventListener('focusin', (e) => {
+    const from = /** @type {FocusEvent} */ (e).relatedTarget;
+    if (from instanceof Element && !region.contains(from)) before.set(region, from);
+  });
+}
+
+/** @param {unknown} label @param {string} what */
+const checkLabel = (label, what) => { if (typeof label !== 'string' || !label.trim()) throw new TypeError(`toast: ${what} must be a non-empty string`); };
+
+/**
+ * @param {string | Node} content
+ * @param {{ action?: string, timeout?: number, tone?: 'bad', dismiss?: string }} [options]
+ * @returns {Promise<Outcome>}
+ */
+export async function toast(content, { action, timeout, tone, dismiss = 'Dismiss' } = {}) {
+  if (timeout !== undefined && !(typeof timeout === 'number' && timeout >= 0 && Number.isFinite(timeout))) throw new TypeError('toast: timeout must be a number of milliseconds, 0 or more');
+  if (tone !== undefined && tone !== 'bad') throw new TypeError(`toast: tone must be 'bad' or left out, not ${String(tone)}`);
+  if (action !== undefined) checkLabel(action, 'action');
+  checkLabel(dismiss, 'dismiss');
+  const doc = document;
+  const region = /** @type {HTMLElement | null} */ (doc.querySelector('section.toasts'));
+  if (!region) throw new Error('toast: the document holds no <section class="toasts">');
+  if (region.getAttribute('popover') !== 'manual') region.setAttribute('popover', 'manual');
+  track(region);
+
+  const item = doc.createElement('div');
+  item.dataset.part = 'toast';
+  if (tone) item.dataset.tone = tone;
+  const body = doc.createElement('div');
+  body.dataset.part = 'content';
+  if (content instanceof Node) body.append(content); else body.textContent = String(content);
+  item.append(body);
+  /** @param {string} part @param {string} label */
+  const button = (part, label) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = 0; b.dataset.part = part; b.textContent = label; item.append(b); return b; };
+  const act = action !== undefined ? button('action', action) : null;
+  const shut = button('dismiss', dismiss);
+  region.append(item);
+  place(region);
+  announce(body.textContent ?? '', { politeness: tone === 'bad' ? 'assertive' : 'polite' });
+
+  return new Promise((resolve) => {
+    const off = new AbortController(), on = { signal: off.signal };
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
+    let left = timeout ?? 0, since = 0, over = false, inside = false;
+    const run = () => { if (timeout === undefined || timer !== undefined || over || inside) return; since = performance.now(); timer = setTimeout(() => finish('timeout'), left); };
+    const pause = () => { if (timer === undefined) return; clearTimeout(timer); timer = undefined; left = Math.max(0, left - (performance.now() - since)); };
+    /** @param {Outcome} how */
+    const finish = (how) => {
+      off.abort();
+      clearTimeout(timer);
+      const held = item.contains(doc.activeElement);
+      const next = /** @type {HTMLElement | null} */ (item.nextElementSibling?.querySelector('button') ?? item.previousElementSibling?.querySelector('button') ?? null);
+      item.remove();
+      if (held) {
+        const back = before.get(region);
+        if (back && back.isConnected && !region.contains(back) && 'focus' in back) /** @type {HTMLElement} */ (back).focus();
+        else next?.focus();
+      }
+      if (region.isConnected) place(region);
+      resolve(how);
+    };
+    act?.addEventListener('click', () => finish('action'), on);
+    shut.addEventListener('click', () => finish('dismiss'), on);
+    item.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); finish('dismiss'); } }, on);
+    item.addEventListener('pointerenter', () => { over = true; pause(); }, on);
+    item.addEventListener('pointerleave', () => { over = false; run(); }, on);
+    item.addEventListener('focusin', () => { inside = true; pause(); }, on);
+    item.addEventListener('focusout', (e) => { const to = /** @type {FocusEvent} */ (e).relatedTarget; if (to instanceof Node && item.contains(to)) return; inside = false; run(); }, on);
+    run();
+  });
+}
