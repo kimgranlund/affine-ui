@@ -1,18 +1,28 @@
 /* <block-trigger>: a manual popover in the top layer, its handle one control square, one inset from the viewport's edges at one of eight places.
-   No shadow: the handle's edge and ground separate it. The panel region stays hidden until it is built. Contract: trigger.manifest.ts. */
+   Its panel is an auto popover anchored to the handle (kit/core/popup.js states what this file must carry), one margin from it, on the side
+   away from the nearest edge: each place names its own position-area, in physical keywords, so right to left is not mirrored.
+   No shadow: an edge, a gap and the bench ground separate the handle and the panel. Contract: trigger.manifest.ts. */
 
 @layer kit {
   /* tokens */
   block-trigger {
     --_block-trigger-inset: var(--block-trigger-inset, var(--region-padding, 1.5em));
     --_block-trigger-size: var(--block-trigger-size, var(--control-height, 2.375em));
+    --_block-trigger-panel-max-width: var(--block-trigger-panel-max-width, calc(12 * var(--control-height, 2.375em)));
+    --_block-trigger-panel-gap: var(--block-trigger-panel-gap, var(--margin, 0.4375em));
+    --_block-trigger-panel-padding: var(--block-trigger-panel-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
+    --_block-trigger-panel-border-width: var(--block-trigger-panel-border-width, var(--border, 1px));
+    --_block-trigger-panel-border-color: var(--block-trigger-panel-border-color, var(--color-edge, lightgray));
+    --_block-trigger-panel-radius: var(--block-trigger-panel-radius, var(--surface-radius, 1.0625em));
+    --_block-trigger-panel-bg: var(--block-trigger-panel-bg, var(--color-bench, white));
+    --_block-trigger-panel-fg: var(--block-trigger-panel-fg, var(--color-ink, black));
   }
   /* The browser's popover look is undone: no inset, margin, border, padding, ground or scroll box of its own. */
   block-trigger { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; box-shadow: none;
     right: var(--_block-trigger-inset); bottom: var(--_block-trigger-inset); }
   /* Open, it is as large as its handle: a flex box has no line box to make it taller at small text. Closed, the browser's display: none stands. */
   block-trigger:popover-open { display: flex; }
-  block-trigger[hidden], block-trigger > [hidden], block-trigger > [data-part="panel"] { display: none !important; }
+  block-trigger[hidden], block-trigger > [hidden], block-trigger > [data-part="panel"]:not(:popover-open) { display: none !important; }
   block-trigger > [data-part="handle"] { width: var(--_block-trigger-size); height: var(--_block-trigger-size); flex: none; }
   block-trigger:state(dragging) > [data-part="handle"] { cursor: grabbing; }
   block-trigger:state(top-left) { inset: var(--_block-trigger-inset) auto auto var(--_block-trigger-inset); }
@@ -23,4 +33,23 @@
   block-trigger:state(bottom) { inset: auto auto var(--_block-trigger-inset) calc(50% - var(--_block-trigger-size) / 2); }
   block-trigger:state(bottom-left) { inset: auto auto var(--_block-trigger-inset) var(--_block-trigger-inset); }
   block-trigger:state(left) { inset: calc(50% - var(--_block-trigger-size) / 2) auto auto var(--_block-trigger-inset); }
+
+  /* The panel. No inset or margin is auto (popup.js). Its area runs from the handle to the viewport's far edges, and its caps keep one inset
+     from them, so it always fits on its side: it has no fallback, and never covers the handle. */
+  block-trigger > [data-part="panel"] { box-sizing: border-box; position: fixed; inset: 0; margin: 0; width: max-content; height: max-content;
+    overflow: auto; padding: var(--_block-trigger-panel-padding); border: var(--_block-trigger-panel-border-width) solid var(--_block-trigger-panel-border-color);
+    border-radius: var(--_block-trigger-panel-radius); background: var(--_block-trigger-panel-bg); color: var(--_block-trigger-panel-fg); box-shadow: none; }
+  /* At the top, below the handle; at the bottom, above it; at the left or right middle, beside it, running down. */
+  block-trigger:is(:state(top-left), :state(top)) > [data-part="panel"] { position-area: bottom span-right; margin-top: var(--_block-trigger-panel-gap);
+    max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }
+  block-trigger:state(top-right) > [data-part="panel"] { position-area: bottom span-left; margin-top: var(--_block-trigger-panel-gap);
+    max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }
+  block-trigger:is(:state(bottom-left), :state(bottom)) > [data-part="panel"] { position-area: top span-right; margin-bottom: var(--_block-trigger-panel-gap);
+    max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }
+  block-trigger:state(bottom-right) > [data-part="panel"] { position-area: top span-left; margin-bottom: var(--_block-trigger-panel-gap);
+    max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }
+  block-trigger:state(left) > [data-part="panel"] { position-area: right span-bottom; margin-left: var(--_block-trigger-panel-gap);
+    max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-inset)); }
+  block-trigger:state(right) > [data-part="panel"] { position-area: left span-bottom; margin-right: var(--_block-trigger-panel-gap);
+    max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-inset)); }
 }
