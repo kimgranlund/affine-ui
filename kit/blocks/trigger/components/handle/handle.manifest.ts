@@ -1,0 +1,43 @@
+import { definePrivateComponent } from '../../../../manifest.ts';
+
+/** <block-trigger-handle>. Private to <block-trigger>; authoring and consuming rules: ../../../CLAUDE.md */
+export default definePrivateComponent({
+  id: "handle",
+  tag: "block-trigger-handle",
+  class: "BlockTriggerHandle",
+  base: "UIElement",
+  file: "handle.js",
+  css: "handle.css",
+  level: "control",
+  summary: "The trigger's square: a button with a tab stop, on the bench ground behind a 1px edge, with no shadow.",
+  props: [],
+  children: [
+    { part: "", by: "author", what: "What it shows: an icon or a glyph. Its name is the author's aria-label, not this content." },
+  ],
+  events: [
+    { name: "click", when: "Enter at key down, a Space tap at key up (no other key pressed while Space was held), or a pointer press and release that did not leave its box." },
+  ],
+  states: ["held"],
+  provides: [],
+  consumes: [],
+  tokens: ["--border", "--control-radius"],
+  colors: ["--color-bench", "--color-edge", "--color-ink"],
+  properties: [
+    { name: "--block-trigger-handle-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--block-trigger-handle-border-width", default: "var(--border, 1px)" },
+    { name: "--block-trigger-handle-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--block-trigger-handle-bg", default: "var(--color-bench, white)", note: "The ground: no shadow separates it, only the edge." },
+    { name: "--block-trigger-handle-fg", default: "var(--color-ink, black)" },
+    { name: "--block-trigger-handle-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
+    { name: "--block-trigger-handle-focus-offset", default: "2px" },
+  ],
+  a11y: { role: "button", name: "The author's aria-label.", keys: ["Enter activates", "Space tapped activates at key up", "Space held with another key does not activate"] },
+  example: "<block-trigger-handle aria-label=\"Open the menu\">+</block-trigger-handle>",
+  examples: [
+    { title: "focused", markup: "<block-trigger-handle aria-label=\"Open the menu\">+</block-trigger-handle>", state: "focus-visible" },
+  ],
+  notes: [
+    "Its size is set by <block-trigger> (--block-trigger-size): alone it is as large as its content.",
+    "`held` (a property, and :state(held)) is true while Space is down on it: the trigger reads it to move on Space and an arrow.",
+  ],
+});
