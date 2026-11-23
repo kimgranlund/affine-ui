@@ -72,9 +72,12 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-tier` | page | (unmarked) | author | anything | many |  |
 | `ui-popover` | surface | (unmarked) | author | anything |  |  |
 | `ui-menu` | control | (unmarked) | author | option, hr, div | many |  |
-| `ui-menu-item` | option, control | (unmarked) | author | text, icon, control | many | ui-menu |
+| `ui-menu-item` | option, control | (unmarked) | author | text, icon, control | many | ui-menu; ui-menubar |
 |  |  | `mark` | element |  |  |  |
 |  |  | `chevron` | element |  |  |  |
+| `ui-context-menu` | group | `target` | author | anything | one |  |
+|  |  | (unmarked) | author | control | one |  |
+| `ui-menubar` | control | (unmarked) | author | option, control | many |  |
 | `ui-disclosure` | group | `summary` | author | text, icon | many |  |
 |  |  | (unmarked) | author | h1, h2, h3, h4, h5, h6 | optional, first |  |
 |  |  | `caret` | element |  |  |  |
@@ -950,6 +953,7 @@ Inside:
 - `data-part="mark"`, by element: A span at the start, aria-hidden, holding a tick svg for a checkbox, or a dot drawn in CSS for a radio, shown while checked; not shown on a plain item.
 - `data-part="chevron"`, by element: A span at the end, aria-hidden, holding a caret-right svg (Phosphor, bold), made while the item holds a submenu.
 - Sits only inside `ui-menu`.
+- Sits only inside `ui-menubar`.
 
 Events: `click` The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. `beforechange` Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` `checked` changed by a click or setChecked(). `change` `checked` changed by a click or setChecked().
 
@@ -974,6 +978,61 @@ An item that holds a submenu, with an icon:
 
 ```html
 <div><ui-button id="send-menu">Send</ui-button><ui-menu for="send-menu"><ui-menu-item><ui-icon name="globe"></ui-icon>Share to<ui-menu><ui-menu-item value="mail">Mail</ui-menu-item><ui-menu-item value="chat">Chat</ui-menu-item></ui-menu></ui-menu-item><ui-menu-item value="print">Print</ui-menu-item></ui-menu></div>
+```
+
+### ui-context-menu
+
+group; experimental. A target and the ui-menu it opens at the pointer on a right click, or at the target on Shift+F10. The menu is a ui-menu opened with openAt; the element only wires the two.
+
+Use: Commands on a thing a person points at (a canvas, a row, a file) that would crowd the page as buttons, offered beside the same commands elsewhere: a context menu is hidden until asked for.
+
+Load: `kit/components/context-menu/context-menu.css`, then `kit/components/context-menu/context-menu.define.js`.
+
+Inside:
+- `data-part="target"`, by author: The element a right click or Shift+F10 opens the menu on, marked data-part="target". It gets tabindex 0 unless the author wrote a tabindex.
+- unmarked, by author: One ui-menu, with no `for`: its items are the commands.
+- On each control inside: Opens its ui-menu with openAt at the pointer or at the target, after moving focus to the target.
+
+Events: `contextmenu` The platform's, on the target: prevented by the element when it opens the menu. A page that prevents it first keeps the menu shut.
+
+Accessibility: role none. None of its own: the target is the author's element, named as the author names it; the menu is a ui-menu with no trigger, so it has no name unless the author gives it aria-label. Keys: Shift+F10 on the target opens the menu at the target, on its first item; Escape closes the menu, focus back on the target; Tab and Shift+Tab close the menu, and focus moves on from the target. Pattern: [Menu and Menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/).
+
+Example:
+
+```html
+<ui-context-menu><div data-part="target">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy">Copy</ui-menu-item><hr><ui-menu-item value="paste">Paste</ui-menu-item></ui-menu></ui-context-menu>
+```
+
+Checkable items and a submenu:
+
+```html
+<ui-context-menu><div data-part="target" tabindex="0">Layer 1</div><ui-menu aria-label="Layer"><ui-menu-item type="checkbox" value="visible" checked>Visible</ui-menu-item><ui-menu-item type="checkbox" value="locked">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value="front">Front</ui-menu-item><ui-menu-item value="back">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>
+```
+
+### ui-menubar
+
+control; experimental. A row of menu triggers, the bar items, each opening its own ui-menu below it: the WAI-ARIA menubar. The bar is one Tab stop, the arrows move along it, and Left and Right go from one open menu to the next.
+
+Use: An application's top menus (File, Edit, View) kept on screen, where each holds a menu of commands.
+
+Load: `kit/components/menubar/menubar.css`, then `kit/components/menubar/menubar.define.js`.
+
+Inside:
+- unmarked, by author: ui-menu-item bar items, each with an id, and for each that has a menu, a ui-menu whose `for` is that id, inside the bar. A bar item with no menu is an action: a page listens for its click.
+- On each option inside: Its ui-menu-item children are the bar items: one of them is the Tab stop, and the arrow keys and typeahead move focus among them.
+
+Accessibility: role menubar (on the element); each bar item is a menuitem, and each that has a menu gets aria-haspopup=menu, aria-expanded and aria-controls from it. aria-label or aria-labelledby on the element, written by the author. Keys: On a bar item: Right and Left move to the next and previous bar item and wrap; Home and End go to the first and the last; a typed character moves to a bar item that starts with it; a disabled bar item is skipped; On a bar item: Enter, Space or Down opens its menu on the first item; Up opens it on the last; In an open menu: Right closes it and opens the next bar item's menu, Left the previous one's, skipping a disabled bar item and wrapping; Escape closes the menu, focus back on its bar item, and the arrows move along the bar again; The bar is one Tab stop: Tab and Shift+Tab close every open menu and leave the bar. Pattern: [Menu and Menubar](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/).
+
+Example:
+
+```html
+<ui-menubar aria-label="App"><ui-menu-item id="bar-file">File</ui-menu-item><ui-menu for="bar-file"><ui-menu-item value="new">New</ui-menu-item><ui-menu-item value="open">Open</ui-menu-item></ui-menu><ui-menu-item id="bar-edit">Edit</ui-menu-item><ui-menu for="bar-edit"><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy">Copy</ui-menu-item></ui-menu></ui-menubar>
+```
+
+A disabled bar item, a submenu and a checkbox item:
+
+```html
+<ui-menubar aria-label="Editor"><ui-menu-item id="ed-file">File</ui-menu-item><ui-menu for="ed-file"><ui-menu-item value="new">New</ui-menu-item><ui-menu-item>Export<ui-menu><ui-menu-item value="pdf">PDF</ui-menu-item><ui-menu-item value="png">PNG</ui-menu-item></ui-menu></ui-menu-item></ui-menu><ui-menu-item id="ed-tools" disabled>Tools</ui-menu-item><ui-menu for="ed-tools"><ui-menu-item value="spell">Spelling</ui-menu-item></ui-menu><ui-menu-item id="ed-view">View</ui-menu-item><ui-menu for="ed-view"><ui-menu-item type="checkbox" value="grid" checked>Grid</ui-menu-item></ui-menu></ui-menubar>
 ```
 
 ### ui-disclosure

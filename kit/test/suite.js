@@ -17,7 +17,7 @@ export const FILES = [
   'tree', 'tree-item',
   'popover',
   'disclosure',
-  'menu', 'menu-item',
+  'menu', 'menu-item', 'context-menu', 'menubar',
   'recipe-preview', 'block-index',
 ];
 const only = new URLSearchParams(location.search).get('only');
