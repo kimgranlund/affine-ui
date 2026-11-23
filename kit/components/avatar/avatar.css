@@ -1,0 +1,23 @@
+/* <ui-avatar>: an image or its fallback text in a circle one control tall (size sm: one slot).
+   Source of this component's look. Contract: avatar.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  ui-avatar {
+    --_avatar-size: var(--avatar-size, var(--control-height, 2.375em));
+    --_avatar-sm-size: var(--avatar-sm-size, var(--nested-height, 1.5em));
+    --_avatar-radius: var(--avatar-radius, 50%);
+    --_avatar-bg: var(--avatar-bg, var(--color-track, gainsboro));
+    --_avatar-fg: var(--avatar-fg, var(--color-ink, black));
+    --_avatar-font-size: var(--avatar-font-size, var(--text-body, 1em));
+    --_avatar-sm-font-size: var(--avatar-sm-font-size, var(--text-label, 0.875em));
+  }
+  ui-avatar { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--_avatar-size); height: var(--_avatar-size); border-radius: var(--_avatar-radius); overflow: hidden; vertical-align: middle; background: var(--_avatar-bg); color: var(--_avatar-fg); user-select: none; -webkit-user-select: none; }
+  ui-avatar[size="sm"] { width: var(--_avatar-sm-size); height: var(--_avatar-sm-size); }
+  ui-avatar > [data-part="image"] { display: block; width: 100%; height: 100%; object-fit: cover; }
+  ui-avatar > [data-part="fallback"] { font-size: var(--_avatar-font-size); }
+  ui-avatar[size="sm"] > [data-part="fallback"] { font-size: var(--_avatar-sm-font-size); }
+  ui-avatar:state(fallback) > [data-part="image"] { display: none; }
+  ui-avatar:not(:state(fallback)) > [data-part="fallback"] { display: none; }
+  ui-avatar[hidden], ui-avatar > [data-part][hidden] { display: none !important; }
+}

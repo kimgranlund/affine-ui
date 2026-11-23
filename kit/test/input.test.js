@@ -54,6 +54,8 @@ await test('ui-input: long text scrolls to keep the caret in the box', async () 
   eq([part.scrollLeft, box.getBoundingClientRect().width, part.scrollWidth <= part.clientWidth], [0, 200, true], 'first: empty, nothing to scroll, the box is the width it was given');
   box.focus();
   await drive([{ type: 'abcdefghij'.repeat(8) }]);
+  // Firefox scrolls the caret into view in a task after the input, not with it: wait for the scroll, at most 60 frames, before reading it.
+  for (let n = 0; n < 60 && part.scrollLeft === 0; n++) await new Promise((r) => requestAnimationFrame(r));
   eq([box.value.length, part.scrollLeft > 0, box.getBoundingClientRect().width, part.scrollWidth > part.clientWidth], [80, true, 200, true], 'the text scrolls inside the box; the box does not grow');
   box.querySelector(':scope > [data-part="text"]').blur();
   await settled();

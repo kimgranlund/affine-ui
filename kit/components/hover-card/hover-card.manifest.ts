@@ -1,0 +1,95 @@
+import { defineComponent } from '../../manifest.ts';
+
+/** <ui-hover-card>. Authoring and consuming rules: ../../CLAUDE.md. A sibling of ui-popover in the overlays family (docs/loops/parity/plan.md, F1). */
+export default defineComponent({
+  id: "hover-card",
+  tag: "ui-hover-card",
+  class: "UIHoverCard",
+  base: "UIElement",
+  file: "hover-card.js",
+  css: "hover-card.css",
+  kinds: ["surface"],
+  summary: "A hover card: more about its trigger (a person, a link, a row), shown beside it in the top layer while the pointer is over the trigger or the card, or the trigger has focus.",
+  use: "A preview a person gets by pointing: who a name is, where a link goes, the details of a row. Never the only way to reach what it holds: put that on the page the trigger leads to, since a touch screen has no hover.",
+  status: "experimental",
+  props: [
+    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The card is anchored to it, and the trigger's aria-details names it.", role: "id" },
+    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange.", role: "state" },
+    { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", role: "config",
+      valueNotes: {
+        below: "Under the trigger, its start edge at the trigger's: the usual place, for a name or a link in running text.",
+        above: "Over the trigger: for a trigger near the bottom of the page.",
+        start: "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
+        end: "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar or a list. Not mirrored in right to left.",
+      } },
+  ],
+  children: [
+    { part: "", by: "author", what: "Its content: text, a heading, an image, links and buttons. Nothing inside takes focus when it opens; Tab from the trigger reaches it when the card follows the trigger in the document." },
+  ],
+  effects: [
+    { on: "*", does: "Shows what is inside in the top layer, beside the trigger, while the pointer is over the trigger or the card or focus is on the trigger or in the card; names itself in the trigger's aria-details" },
+  ],
+  events: [
+    { name: "beforetoggle", when: "The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false." },
+    { name: "toggle", when: "The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same." },
+  ],
+  states: [
+    { name: "open", means: "It is showing beside its trigger.", reach: "the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both while neither holds focus, Escape, a press outside, focus moving outside, the open property or close()" },
+  ],
+  provides: [],
+  consumes: [],
+  tokens: ["--border", "--margin", "--page-margin", "--surface-padding", "--surface-radius"],
+  colors: ["--color-edge", "--color-ink", "--color-paper"],
+  properties: [
+    { name: "--hover-card-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "The border is inside the padding, as on a card." },
+    { name: "--hover-card-border-width", default: "var(--border, 1px)" },
+    { name: "--hover-card-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--hover-card-radius", default: "var(--surface-radius, 1.0625em)" },
+    { name: "--hover-card-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--hover-card-fg", default: "var(--color-ink, black)" },
+    { name: "--hover-card-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the card, on the side it opens; the hover bridge is as wide." },
+    { name: "--hover-card-max-width", default: "calc(100vw - 2 * var(--page-margin, 2.375em))", note: "An interim cap: the width of a popup is the user's to choose." },
+  ],
+  a11y: {
+    role: "none of its own; the trigger's aria-details names it, unless the author wrote one",
+    name: "None needed: it holds more about its trigger, whose own name stays.",
+    keys: [
+      "Tab onto the trigger opens it; focus stays on the trigger",
+      "Tab from the trigger moves into it when it follows the trigger",
+      "Escape closes it and focus returns to the trigger",
+      "Tab out of it closes it",
+    ],
+    pattern: null,
+    tabStops: 1,
+    // Each row wraps the trigger and the card in a div: the gate's root is the mount's first element, which must be or hold ui-hover-card.
+    keymap: [
+      { says: "Tab onto the trigger opens it; focus stays on the trigger", markup: "<div><ui-button id=\"hc-before\">Before</ui-button><ui-button id=\"hc-ada\">Ada Lovelace</ui-button><ui-hover-card for=\"hc-ada\"><p>Analyst.</p><ui-button id=\"hc-more\">Profile</ui-button></ui-hover-card><ui-button id=\"hc-after\">Next</ui-button></div>", start: "#hc-before", keys: ["Tab"],
+        expect: { focus: "#hc-ada", states: { "ui-hover-card:state(open)": true } } },
+      { says: "Tab from the trigger moves into it when it follows the trigger", markup: "<div><ui-button id=\"hc-ada\">Ada Lovelace</ui-button><ui-hover-card for=\"hc-ada\"><p>Analyst.</p><ui-button id=\"hc-more\">Profile</ui-button></ui-hover-card><ui-button id=\"hc-after\">Next</ui-button></div>", start: "tab", keys: ["Tab"],
+        expect: { focus: "#hc-more", states: { "ui-hover-card:state(open)": true } } },
+      { says: "Escape closes it and focus returns to the trigger", markup: "<div><ui-button id=\"hc-ada\">Ada Lovelace</ui-button><ui-hover-card for=\"hc-ada\"><p>Analyst.</p><ui-button id=\"hc-more\">Profile</ui-button></ui-hover-card><ui-button id=\"hc-after\">Next</ui-button></div>", start: "tab", before: ["Tab"], keys: ["Escape"],
+        expect: { focus: "#hc-ada", states: { "ui-hover-card:state(open)": false } } },
+      { says: "Tab out of it closes it", markup: "<div><ui-button id=\"hc-ada\">Ada Lovelace</ui-button><ui-hover-card for=\"hc-ada\"><p>Analyst.</p><ui-button id=\"hc-more\">Profile</ui-button></ui-hover-card><ui-button id=\"hc-after\">Next</ui-button></div>", start: "tab", before: ["Tab"], keys: ["Tab"],
+        expect: { focus: "#hc-after", states: { "ui-hover-card:state(open)": false } } },
+    ],
+  },
+  example: "<ui-button id=\"hc-ada\">Ada Lovelace</ui-button><ui-hover-card for=\"hc-ada\"><strong>Ada Lovelace</strong><p>Analyst, Difference Engine team.</p></ui-hover-card>",
+  examples: [
+    { title: "Beside a row, to its right", markup: "<ui-button id=\"hc-row\">Build 412</ui-button><ui-hover-card for=\"hc-row\" side=\"end\"><strong>Build 412</strong><p>Passed in 90 seconds.</p></ui-hover-card>" },
+  ],
+  rules: [],
+  counterExamples: [
+    { title: "A hover card with no trigger", markup: "<ui-hover-card><p>Analyst.</p></ui-hover-card>", breaks: "missing-prop", fix: "<a id=\"hc-ada\" href=\"#ada\">Ada Lovelace</a><ui-hover-card for=\"hc-ada\"><p>Analyst.</p></ui-hover-card>" },
+  ],
+  behaviour: [
+    "The element is the popup: it sets popover=\"manual\" on itself, so opening it closes no open ui-popover, and is anchored to its trigger by CSS anchor positioning (kit/core/popup.js); no script places or follows it. Under an open modal dialog it must sit inside the dialog, or it is inert.",
+    "It opens with no delay when the pointer enters the trigger or the trigger takes focus. It closes when the pointer has left both the trigger and the card and neither holds focus, on Escape, on a press outside both, and when focus moves to an element outside both. Writing `open`, and close(), open and close it too. Opening moves no focus.",
+    "It is hoverable: a transparent ring one --hover-card-offset wide around it belongs to it, so the pointer crosses from the trigger into the card without closing it, on whichever side it opened. The ring also keeps it open while the pointer is that close to it elsewhere.",
+    "When it closes with focus inside it, focus returns to the trigger (and does not open it again), unless focus has already moved to an element outside. Escape is cancelled, so an open modal dialog around it stays open.",
+    "The trigger gets aria-details naming the card when the author wrote none, removed when the card is removed or `for` changes. A card with no id gets ui-hover-card-<n>.",
+    "It opens one --margin below the trigger, its start edge at the trigger's, and flips above when it does not fit below and does fit above; when it fits neither it slides into the viewport and covers its trigger. Start and end flip to the other side. It is as wide as its content, at most the viewport less two page margins. It has no height cap and does not scroll: the bridge needs overflow visible. It has the paper ground, an edge border, the surface radius and padding, and no shadow.",
+    "The browser can close a popover with no toggle event (WebKit on a modal dialog's showModal()); each hover and focus reads the live state first, so it opens again. A modal dialog that opens elsewhere takes focus outside it, which closes it, so the dialog's first Escape closes the dialog.",
+    "The trigger is found by id when `for` changes, at connection, and once more when the document finishes parsing. A trigger whose id changes later is not followed, and a trigger added or replaced by script after the card connected is not found; set `for` again.",
+    "Known limits: start and end are left and right in right to left too; touch and pen were not driven, and with no hover a touch screen reaches it only by focus.",
+  ],
+});

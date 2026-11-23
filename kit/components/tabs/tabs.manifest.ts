@@ -1,0 +1,99 @@
+import { defineComponent } from '../../manifest.ts';
+
+const tab = (v: string, t: string, extra = '') => `<ui-tab value="${v}"${extra}>${t}</ui-tab>`;
+const panel = (v: string, t: string) => `<ui-tab-panel value="${v}"><p>${t}</p></ui-tab-panel>`;
+const tabs = (attrs = '', privacy = '') => `<ui-tabs aria-label="Settings" value="general"${attrs}><div data-part="list">${tab('general', 'General')}${tab('privacy', 'Privacy', privacy)}${tab('billing', 'Billing')}</div>${panel('general', 'Name and language.')}${panel('privacy', 'Who sees your profile.')}${panel('billing', 'Plan and invoices.')}</ui-tabs>`;
+const example = tabs();
+const at = (v: string) => `ui-tab[value=${v}]`;
+const picked = (v: string) => ({ [at(v)]: { "aria-selected": "true" }, [`ui-tab-panel[value=${v}]`]: { hidden: null } });
+
+/** <ui-tabs>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "tabs",
+  tag: "ui-tabs",
+  class: "UITabs",
+  base: "UIElement",
+  file: "tabs.js",
+  css: "tabs.css",
+  kinds: ["control"],
+  summary: "A row of ui-tab over the ui-tab-panel of the selected one, one tab stop: the WAI-ARIA tabs pattern, with automatic activation.",
+  use: "Several views of one subject, one shown at a time, where a person switches between them often: the sections of a settings page, the formats of one result.",
+  status: "experimental",
+  props: [
+    { name: "value", type: "string", default: "", note: "The value of the selected tab. Reads the selected tab's value: when no drawn, enabled tab has the value written, the first drawn, enabled tab is selected, and the written value is kept for a tab that later matches.", role: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "No tab stop among its tabs; nothing moves or selects, and every tab reads as disabled. The shown panel stays.", role: "state" },
+  ],
+  children: [
+    { part: "list", by: "author", what: "The row of ui-tab elements, first. It gets role tablist (unless it has a role) and the element's aria-label or aria-labelledby (unless it has its own).", accepts: ["option"], count: "many", order: "first" },
+    { part: "", by: "author", what: "The ui-tab-panel elements, after the list: each belongs to the tab with its value.", accepts: ["part"], count: "many" },
+  ],
+  effects: [
+    { on: "option", does: "Selects one drawn, enabled tab (aria-selected, :state(selected)), gives it the one tab stop, and writes aria-controls on each tab with a panel; makes ids where there are none." },
+    { on: "part", does: "Shows the selected tab's panel and hides every other (their hidden attribute), and writes aria-labelledby on each panel, naming its tab." },
+  ],
+  events: [
+    { name: "beforechange", when: "Before each new value from a key, a click or an action. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `list-navigation` (Left, Right, Home, End), `item-press` (a click on a tab, or Enter or Space on one) or `imperative` (select, setValue). Cancel it to refuse: the selected tab, its panel and the tab stop stay; after a key, focus stays on the tab the key moved to. Never for a property write.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
+    { name: "input", when: "When a tab is selected by a person, select(), setValue() or an agent." },
+    { name: "change", when: "As input." },
+  ],
+  states: [
+    { name: "disabled", means: "Takes no key or click; every tab reads as disabled.", reach: "the disabled attribute" },
+  ],
+  provides: ["TabsContext"],
+  consumes: [],
+  tokens: ["--border", "--gutter", "--margin"],
+  colors: ["--color-line"],
+  properties: [
+    { name: "--tabs-gap", default: "var(--margin, 0.4375em)", note: "Between the list and the shown panel." },
+    { name: "--tabs-list-gap", default: "var(--gutter, 0.4375em)", note: "Between two tabs." },
+    { name: "--tabs-list-padding-block-end", default: "var(--margin, 0.4375em)", note: "Between the tabs and the line under them." },
+    { name: "--tabs-list-border-width", default: "var(--border, 1px)", note: "The line under the list." },
+    { name: "--tabs-list-border-color", default: "var(--color-line, gainsboro)" },
+  ],
+  a11y: {
+    role: "tablist (on the list part); the element itself has none and passes its name to the list",
+    name: "aria-label or aria-labelledby on the element, copied to the list; each tab is named by its text, each panel by its tab.",
+    keys: [
+      "Right and Left move to the next and previous enabled tab, wrapping, and select it",
+      "Under right-to-left, Left moves to the next tab and Right to the previous",
+      "Home and End move to the first and last enabled tab and select it",
+      "Tab moves from the selected tab into its panel",
+      "Enter and Space select a focused tab that is not selected",
+    ],
+    pattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
+    tabStops: 2,
+    keymap: [
+      { says: "Right and Left move to the next and previous enabled tab, wrapping, and select it", start: "tab", keys: ["ArrowRight"], expect: { focus: at('privacy'), attrs: { ...picked('privacy'), "ui-tab-panel[value=general]": { hidden: "" } }, changes: 1 } },
+      { says: "Right and Left move to the next and previous enabled tab, wrapping, and select it", start: "tab", keys: ["ArrowLeft"], expect: { focus: at('billing'), attrs: picked('billing'), changes: 1 } },
+      { says: "Right and Left move to the next and previous enabled tab, wrapping, and select it", start: "tab", before: ["ArrowLeft"], keys: ["ArrowRight"], expect: { focus: at('general'), attrs: picked('general'), changes: 1 } },
+      { says: "Right and Left move to the next and previous enabled tab, wrapping, and select it", markup: tabs('', ' disabled'), start: "tab", keys: ["ArrowRight"], expect: { focus: at('billing'), attrs: picked('billing'), changes: 1 } },
+      { says: "Under right-to-left, Left moves to the next tab and Right to the previous", markup: tabs(' dir="rtl"'), start: "tab", keys: ["ArrowLeft"], expect: { focus: at('privacy'), attrs: picked('privacy'), changes: 1 } },
+      { says: "Under right-to-left, Left moves to the next tab and Right to the previous", markup: tabs(' dir="rtl"'), start: "tab", keys: ["ArrowRight"], expect: { focus: at('billing'), attrs: picked('billing'), changes: 1 } },
+      { says: "Home and End move to the first and last enabled tab and select it", start: "tab", keys: ["End"], expect: { focus: at('billing'), attrs: picked('billing'), changes: 1 } },
+      { says: "Home and End move to the first and last enabled tab and select it", start: "tab", before: ["End"], keys: ["Home"], expect: { focus: at('general'), attrs: picked('general'), changes: 1 } },
+      { says: "Tab moves from the selected tab into its panel", start: "tab", before: ["ArrowRight"], keys: ["Tab"], expect: { focus: "ui-tab-panel[value=privacy]", changes: 0 } },
+      { says: "Enter and Space select a focused tab that is not selected", start: at('privacy'), keys: ["Enter"], expect: { focus: at('privacy'), attrs: picked('privacy'), changes: 1 } },
+      { says: "Enter and Space select a focused tab that is not selected", start: at('billing'), keys: ["Space"], expect: { focus: at('billing'), attrs: picked('billing'), changes: 1 } },
+    ],
+  },
+  example,
+  examples: [
+    { title: "A disabled tab", markup: tabs('', ' disabled') },
+    { title: "The whole set disabled", markup: tabs(' disabled') },
+  ],
+  rules: [
+    { id: "needs-name", text: "A set of tabs has no name of its own: give the element aria-label or aria-labelledby." },
+  ],
+  counterExamples: [
+    { title: "Tabs with no name", markup: "<ui-tabs><div data-part=\"list\"><ui-tab value=\"a\">A</ui-tab></div><ui-tab-panel value=\"a\"><p>A.</p></ui-tab-panel></ui-tabs>", breaks: "needs-name", fix: "<ui-tabs aria-label=\"Views\"><div data-part=\"list\"><ui-tab value=\"a\">A</ui-tab></div><ui-tab-panel value=\"a\"><p>A.</p></ui-tab-panel></ui-tabs>" },
+    { title: "A button in the list", markup: "<ui-tabs aria-label=\"Views\"><div data-part=\"list\"><ui-tab value=\"a\">A</ui-tab><ui-button>More</ui-button></div><ui-tab-panel value=\"a\"><p>A.</p></ui-tab-panel></ui-tabs>", breaks: "accepts", fix: "<ui-tabs aria-label=\"Views\"><div data-part=\"list\"><ui-tab value=\"a\">A</ui-tab></div><ui-tab-panel value=\"a\"><p>A.</p></ui-tab-panel></ui-tabs><ui-button>More</ui-button>" },
+  ],
+  behaviour: [
+    "Automatic activation: a key that moves focus selects the tab it lands on. Enter and Space select a focused tab that is not selected (after a refused move, or a script's focus()), as a click does, reason `item-press`.",
+    "Only drawn tabs are reached: a tab that is hidden, or inside a hidden element in the list, is never focused or selected, and its panel is not shown. A disabled tab is skipped by the keys and the actions, and a click on it neither focuses nor selects it.",
+    "Tabs and panels added, removed, hidden, disabled or given another value after connect move the selection by the same rule, silently, when the element's settled resolves; the tab stop follows.",
+    "Every way the selected tab changes (a key, a click, an action, a property write, a tab removed) scrolls it into view inside the list, by the least that shows it; the element itself never scrolls the page (a key move's focus() may, as the browser does for any focus). A pointer press focuses the tab without the browser's scroll.",
+    "The list scrolls sideways when the tabs do not fit; the focus ring sits just inside the tab, so the scroll does not cut it.",
+    "The APG pattern's optional Delete, and manual activation, are not built.",
+  ],
+});
