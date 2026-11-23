@@ -1,5 +1,5 @@
 {
-  "next": 11,
+  "next": 12,
   "green": 0,
   "layers": [
     {
@@ -197,8 +197,32 @@
       "after": [
         "L-003"
       ],
+      "state": "done",
+      "asked": "2026-11-23T19:17:28Z",
+      "base": "0a50be0",
+      "started": "2026-11-23T19:28:21Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-23T20:00:42Z",
+      "checked": "static",
+      "commit": "3de9891"
+    },
+    {
+      "id": "L-011",
+      "slug": "the-sheet-body-remove-what-repeats-or-sa",
+      "title": "The sheet body: remove what repeats or says nothing",
+      "files": [
+        "site",
+        "kit/recipes",
+        "scripts/site-check.mjs",
+        "kit/test"
+      ],
+      "after": [
+        "L-010"
+      ],
       "state": "queued",
-      "asked": "2026-11-23T19:17:28Z"
+      "asked": "2026-11-23T19:28:21Z"
     }
   ]
 }

@@ -1,10 +1,10 @@
 // The site's check lines (site/CLAUDE.md), called from check.mjs: `siteStatic` in the static sections, `siteBrowser` once per engine inside its own bound.
 // The static lines read site/dist/site.html as built and hold it to the manifests by a second derivation written here, not by site/pages.mjs, so a fault in the generator cannot pass for its own expectation.
-// Held to the manifests: each route and its tables; per page the title, the kicker, the h1, the summary, a component's Use part, a recipe's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on "is current" alone.
+// Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a recipe's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on "is current" alone.
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
 import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, recipeItems } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
-import { LEDE, LAYERS, LETTERS, KIND_WORDS, TABS, NOT_LIVE } from '../site/copy.mjs';
+import { LEDE, LAYERS, TABS, NOT_LIVE } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { tree } from './validate.mjs';
 
@@ -16,8 +16,8 @@ const squash = (s) => s.replace(/\s+/g, ' ').trim();
 export const HEADS = {
   settings: ['Attribute', 'Type', 'Default', 'Role', 'Note'], parts: ['Part', 'Who writes it', 'Accepts', 'Count', 'Order', 'What'], events: ['Name', 'When'], states: ['Name', 'Means', 'How it happens'],
   a11y: ['Role', 'Name'], keys: ['Key', 'Does'], properties: ['Name', 'Default', 'Note'], rules: ['Id', 'Text'], exports: ['Name', 'Signature', 'What'], regions: ['Part', 'Required', 'What'], uses: ['Components', 'Recipes'],
-  constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Sheet', 'Name', 'What it does', 'Status'], 'index-lite': ['Sheet', 'Name', 'What it does'],
-  stories: ['Sheet', 'Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'],
+  constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
+  stories: ['Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'],
 };
 
 /** A line such as `4F - 26` or `F - 9` at a text size F, read by a pattern of its own (the page's evaluator reads the formulas). */
@@ -55,58 +55,52 @@ export function expected({ catalog, components, recipes, blocks, shells, tokens,
   const SIZES = [10, 14, 22];
   const atSizes = (markup) => SIZES.map((size) => ({ size, markup }));
   const others = (list) => list.map((e) => ({ size: 14, markup: e.markup }));
-  const sheetOf = (letter, i) => `${letter}-${String(i).padStart(2, '0')}`;
-  const info = (sheet, title, kicker, name, summary, extra = {}) => ({ sheet, title: `${sheet} ${title} · Affine UI`, kicker, name, summary, specimens: [], codes: [], ...extra });
+  const info = (title, name, summary, extra = {}) => ({ title: `${title} · Affine UI`, name, summary, specimens: [], codes: [], ...extra });
   components.forEach((m, n) => {
     const c = catalog.components.find((x) => x.tag === m.tag);
-    const sheet = sheetOf(LETTERS.components, n + 1);
-    const page = info(sheet, m.tag, `Component · ${(c.kinds ?? []).map((k) => KIND_WORDS[k] ?? k).join(', ')}`, m.tag, c.summary, { use: { text: c.use, avoid: (c.avoid ?? []).map((a) => `Not when ${a.when}: use ${a.instead}. ${a.why}`) }, specimens: [...atSizes(c.examples[0].markup), ...others(c.examples.slice(1))], codes: [c.examples[0].markup, ...(m.counterExamples ?? []).flatMap((x) => [x.markup, x.fix])], notes: m.behaviour ?? [] });
+    const page = info(m.tag, m.tag, c.summary, { use: { text: c.use, avoid: (c.avoid ?? []).map((a) => `Not when ${a.when}: use ${a.instead}. ${a.why}`) }, specimens: [...atSizes(c.examples[0].markup), ...others(c.examples.slice(1))], codes: [c.examples[0].markup, ...(m.counterExamples ?? []).flatMap((x) => [x.markup, x.fix])], notes: m.behaviour ?? [] });
     out[`/components/${m.id}`] = { page, tables: keep({ settings: settings(c.props), events: events(c.events), a11y: a11y(c.a11y), keys: keys(m.a11y), parts: parts(c.children), states: states(c.states), properties: props(m.properties), rules: rules(c.rules) }) };
-    index.push({ name: m.tag, summary: c.summary, kind: 'component', status: c.status || '', sheet, path: `/components/${m.id}`, layer: 'components', preview: c.examples[0].markup });
+    index.push({ name: m.tag, summary: c.summary, kind: 'component', status: c.status || '', path: `/components/${m.id}`, layer: 'components', preview: c.examples[0].markup });
   });
   recipes.forEach((r, n) => {
-    const sheet = sheetOf(LETTERS.recipes, n + 1);
     const dialog = r.element === 'dialog';
     const shown = dialog ? [] : [...atSizes(r.example), ...others(r.examples ?? [])];
-    const page = info(sheet, r.selector, `Recipe · ${r.element}`, r.selector, r.summary, { notes: r.notes ?? [], specimens: shown, codes: dialog ? [r.example, ...(r.examples ?? []).map((e) => e.markup)] : [r.example] });
+    const page = info(r.selector, r.selector, r.summary, { notes: r.notes ?? [], specimens: shown, codes: dialog ? [r.example, ...(r.examples ?? []).map((e) => e.markup)] : [r.example] });
     out[`/recipes/${r.id}`] = { page, tables: keep({ exports: (r.exports || []).map((e) => [e.name, e.signature, e.what || '']), a11y: a11y(r.a11y), keys: keys(r.a11y), parts: parts(r.children), properties: props(r.properties) }) };
-    index.push({ name: r.selector, summary: r.summary, kind: 'recipe', status: '', sheet, path: `/recipes/${r.id}`, layer: 'recipes', preview: dialog ? null : r.example });
+    index.push({ name: r.selector, summary: r.summary, kind: 'recipe', status: '', path: `/recipes/${r.id}`, layer: 'recipes', preview: dialog ? null : r.example });
   });
-  for (const [kind, folder, list, letter] of [['block', 'blocks', blocks, LETTERS.blocks], ['shell', 'shells', shells, LETTERS.shells]]) list.forEach((b, n) => {
-    const sheet = sheetOf(letter, n + 1);
-    const page = info(sheet, b.tag, `${kind === 'block' ? 'Block' : 'Shell'}${b.level ? ` · ${b.level}` : ''}`, b.tag, b.summary, { notes: b.notes ?? [], specimens: NOT_LIVE[b.id] ? [] : atSizes(b.example), codes: [b.example] });
+  for (const [kind, folder, list] of [['block', 'blocks', blocks], ['shell', 'shells', shells]]) list.forEach((b, n) => {
+    const page = info(b.tag, b.tag, b.summary, { notes: b.notes ?? [], specimens: NOT_LIVE[b.id] ? [] : atSizes(b.example), codes: [b.example] });
     out[`/${folder}/${b.id}`] = { page, tables: keep({ settings: settings(b.props), events: events(b.events), a11y: a11y(b.a11y), keys: keys(b.a11y), regions: b.regions.map((r) => [r.part === '' ? 'Its children' : r.part, r.required ? 'yes' : 'no', r.what]), uses: [[b.uses.components.join(', '), b.uses.recipes.join(', ')]], states: states(b.states), properties: props(b.properties), rules: rules(b.rules) }) };
-    index.push({ name: b.tag, summary: b.summary, kind, status: b.status || '', sheet, path: `/${folder}/${b.id}`, layer: folder, preview: kind === 'shell' ? b.example : null });
+    index.push({ name: b.tag, summary: b.summary, kind, status: b.status || '', path: `/${folder}/${b.id}`, layer: folder, preview: kind === 'shell' ? b.example : null });
   });
   tokens.forEach((g, n) => {
-    const sheet = sheetOf(LETTERS.tokens, n + 1);
-    out[`/tokens/${g.id}`] = { page: info(sheet, g.title, 'Token group', g.title, g.summary), tables: keep({ derived: g.derived.map((d) => [d.name, minus(d.line), null, null, null, d.formula]), constants: g.constants.map((c) => [c.name, c.default, c.note || '']), rules: rules(g.rules) }) };
-    index.push({ name: g.title, summary: g.summary, kind: 'token group', status: '', sheet, path: `/tokens/${g.id}`, layer: 'tokens', preview: null });
+    out[`/tokens/${g.id}`] = { page: info(g.title, g.title, g.summary), tables: keep({ derived: g.derived.map((d) => [d.name, minus(d.line), null, null, null, d.formula]), constants: g.constants.map((c) => [c.name, c.default, c.note || '']), rules: rules(g.rules) }) };
+    index.push({ name: g.title, summary: g.summary, kind: 'token group', status: '', path: `/tokens/${g.id}`, layer: 'tokens', preview: null });
   });
-  const storyEntries = stories.map((st, n) => ({ name: st.title, summary: st.summary, kind: 'story', status: '', sheet: sheetOf(LETTERS.stories, n + 1), path: `/stories/${st.slug}`, layer: 'stories', preview: null }));
+  const storyEntries = stories.map((st, n) => ({ name: st.title, summary: st.summary, kind: 'story', status: '', path: `/stories/${st.slug}`, layer: 'stories', preview: null }));
   // the index tables: the columns, and which of two tables
-  const indexTable = (list) => { const lite = list.every((e) => !e.status); return { id: lite ? 'index-lite' : 'index', rows: list.map((e) => [e.sheet, e.name, sentence(e.summary), ...(lite ? [] : [e.status || '–'])]) }; };
+  const indexTable = (list) => { const lite = list.every((e) => !e.status); return { id: lite ? 'index-lite' : 'index', rows: list.map((e) => [e.name, sentence(e.summary), ...(lite ? [] : [e.status || '–'])]) }; };
   const of = (...layers) => index.filter((e) => layers.includes(e.layer));
   const links = (list) => list.map((e) => [e.name, e.path]);
   const previews = (list) => list.map((e) => [`#${e.path}`, e.preview]);
   const withIndex = (list) => { const t = indexTable(list); return { tables: { [t.id]: t.rows }, links: links(list), previews: previews(list) }; };
-  const layerPage = (path, letter, name, summary, list) => { const w = withIndex(list); out[path] = { page: info(sheetOf(letter, 0), name, `Affine UI ${version}`, name, summary, { links: w.links, previews: w.previews }), tables: w.tables }; };
-  layerPage('/components', LETTERS.components, 'Components', `The ${components.length} components of the kit.`, of('components'));
-  layerPage('/recipes', LETTERS.recipes, 'Recipes', `The ${recipes.length} recipes of the kit: markup and a stylesheet on a native element.`, of('recipes'));
-  layerPage('/blocks', LETTERS.blocks, 'Blocks and shells', `The ${blocks.length} blocks and ${shells.length} shells of the kit: elements that compose components, and the frame of a page.`, of('blocks', 'shells'));
-  layerPage('/tokens', LETTERS.tokens, 'Tokens', `The ${tokens.length} token groups of the system.`, of('tokens'));
+  const layerPage = (path, name, summary, list) => { const w = withIndex(list); out[path] = { page: info(name, name, summary, { links: w.links, previews: w.previews }), tables: w.tables }; };
+  layerPage('/components', 'Components', LAYERS.components, of('components'));
+  layerPage('/recipes', 'Recipes', LAYERS.recipes, of('recipes'));
+  layerPage('/blocks', 'Blocks and shells', LAYERS.blocks, of('blocks', 'shells'));
+  layerPage('/tokens', 'Tokens', LAYERS.tokens, of('tokens'));
   // stories
   stories.forEach((st, n) => {
-    const sheet = sheetOf(LETTERS.stories, n + 1);
     const blocks = st.parts.flatMap((p) => p.blocks);
     const tbs = {};
     for (const b of blocks) {
       if (b.table) { const m = components.find((c) => c.id === b.table.component), c = catalog.components.find((x) => x.tag === m.tag); tbs[b.table.id] = settings(c.props); }
       if (b.live) tbs.readout = st.live.tokens.map((t) => { const d = tokens.flatMap((g) => g.derived).find((x) => x.name === t); return [t, minus(d.line), String(lineAt(d.line, 14))]; });
     }
-    out[`/stories/${st.slug}`] = { page: info(sheet, st.title, 'Story', st.title, st.summary, { specimens: blocks.flatMap((b) => (b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup }))), codes: blocks.filter((b) => b.code).map((b) => b.code.text) }), tables: keep(tbs) };
+    out[`/stories/${st.slug}`] = { page: info(st.title, st.title, st.summary, { specimens: blocks.flatMap((b) => (b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup }))), codes: blocks.filter((b) => b.code).map((b) => b.code.text) }), tables: keep(tbs) };
   });
-  out['/stories'] = { page: info(sheetOf(LETTERS.stories, 0), 'Stories', `Affine UI ${version}`, 'Stories', `The ${stories.length} stories: short arguments with live specimens.`), tables: { stories: stories.map((st, i) => [sheetOf(LETTERS.stories, i + 1), st.title, sentence(st.summary)]) } };
+  out['/stories'] = { page: info('Stories', 'Stories', LAYERS.stories), tables: { stories: stories.map((st) => [st.title, sentence(st.summary)]) } };
   // home
   const height = tokens.find((g) => g.id === 'control')?.derived.find((d) => d.name === '--control-height');
   const button = catalog.components.find((c) => c.tag === 'ui-button');
@@ -117,7 +111,7 @@ export function expected({ catalog, components, recipes, blocks, shells, tokens,
   const counts = [tokens.length, components.length, recipes.length, blocks.length + shells.length];
   const nouns = ['token groups', 'components', 'recipes', 'blocks and shells'];
   const layers = [['Tokens', LAYERS.tokens], ['Components', LAYERS.components], ['Recipes', LAYERS.recipes], ['Blocks and shells', LAYERS.blocks]].map(([l, t], i) => [l, t, `${counts[i]} ${nouns[i]}`]);
-  out['/'] = { page: info(sheetOf(LETTERS.home, 0), 'Home', `Affine UI ${version}`, 'Affine', LEDE, { specimens: height && button ? atSizes(button.examples[0].markup) : [], links: w.links, previews: w.previews, heights: height ? SIZES.map((F) => lineAt(height.line, F)) : [], codes: [...(height && button ? [`${height.name}: ${height.formula};`] : []), ...(stories.find((x) => x.slug === 'start')?.parts.flatMap((q) => q.blocks).filter((b) => b.code?.files).map((b) => b.code.text).slice(0, 1) ?? [])] }), tables: { layers, ...w.tables, ...(news.length ? { news: news.map((n) => [n.version, n.what]) } : {}) } };
+  out['/'] = { page: info('Home', 'Affine', LEDE, { specimens: height && button ? atSizes(button.examples[0].markup) : [], links: w.links, previews: w.previews, heights: height ? SIZES.map((F) => lineAt(height.line, F)) : [], codes: [...(stories.find((x) => x.slug === 'start')?.parts.flatMap((q) => q.blocks).filter((b) => b.code?.files).map((b) => b.code.text).slice(0, 1) ?? [])] }), tables: { layers, ...w.tables, ...(news.length ? { news: news.map((n) => [n.version, n.what]) } : {}) } };
   return out;
 }
 
@@ -161,7 +155,8 @@ export function previewsIn(html) {
   // each template is cut out first and stood for by a mark, so a table inside a preview is not read as rows of the index
   const found = [];
   const flat = html.replace(new RegExp(PREVIEW.source, 'g'), (all, size, markup, button) => `\u0000${found.push({ size: Number(size), markup, button: !!button }) - 1}\u0000`);
-  return [...flat.matchAll(/<tr><td(?: data-sheet)?><code>[^<]*<\/code><\/td><td><a href="([^"]*)">([\s\S]*?)<\/td>/g)].map((m) => { const k = /\u0000(\d+)\u0000/.exec(m[2]); const p = k ? found[Number(k[1])] : null; return { href: m[1], size: p ? p.size : null, markup: p ? p.markup : null, button: !!p?.button }; });
+  const indexes = (flat.match(/<table class="index"[^>]*data-table="(?:index|index-lite|stories)"[\s\S]*?<\/table>/g) ?? []).join('');
+  return [...indexes.matchAll(/<tr><td><a href="([^"]*)">([\s\S]*?)<\/td>/g)].map((m) => { const k = /\u0000(\d+)\u0000/.exec(m[2]); const p = k ? found[Number(k[1])] : null; return { href: m[1], size: p ? p.size : null, markup: p ? p.markup : null, button: !!p?.button }; });
 }
 /** The tables of a route's markup: `{ id: { columns, rows } }`, each cell its text with white space collapsed. */
 export function tablesIn(html) {
@@ -178,7 +173,7 @@ export const specimensIn = (html) => [...html.matchAll(/<div class="scope" style
 const unesc = (s) => s.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 const SUFFIX = /-(?:[sh](?:10|14|22)|e\d+)(?=["\s])/g;
 /** The parts of one page held to the manifest by a derivation of its own: title, head, Use, Notes, specimens, links and the index rows' previews. */
-function pageProblems(r, w, out, routePaths) {
+function pageProblems(r, w, out, routePaths, version) {
   const nodes = parse(r.html).nodes;
   const els = elementsIn(nodes);
   const say = (m) => out.push(`${r.path}: ${m}`);
@@ -186,10 +181,15 @@ function pageProblems(r, w, out, routePaths) {
   const head = els.find((n) => n.tag === 'header' && attr(n, 'data-part') === 'head');
   const inHead = head ? elementsIn(head.children) : [];
   const text = (n) => (n ? squash(textOf(n)) : null);
-  const label = inHead.find((n) => n.tag === 'p' && attr(n, 'data-part') === 'label');
-  if (text(label) !== `SHEET ${w.sheet}`) say(`sheet number "${text(label)}", expected "SHEET ${w.sheet}"`);
-  const kicker = inHead.find((n) => n.tag === 'p' && n.attrs.every((a) => a.name !== 'data-part')), h1 = inHead.find((n) => n.tag === 'h1'), summary = inHead.find((n) => n.tag === 'p' && attr(n, 'data-part') === 'summary');
-  if (text(kicker) !== squash(w.kicker)) say(`kicker "${text(kicker)}", expected "${w.kicker}"`);
+  const h1 = inHead.find((n) => n.tag === 'h1'), summary = inHead.find((n) => n.tag === 'p' && attr(n, 'data-part') === 'summary');
+  const stray = inHead.filter((n) => n.tag === 'p' && n !== summary);
+  if (stray.length) say(`the head holds a paragraph besides the summary ("${text(stray[0])}"): a kicker, a label or a sheet number`);
+  if (/\bSHEET [A-Z]-\d\d\b|\b[A-Z]-\d\d\b|AFFINE UI \d/.test(text(head) ?? '')) say(`the head prints a sheet number or a kicker: "${text(head)}"`);
+  if (version) { // the version is the bar's alone; Home's News table lists versions as rows, which is what that table is
+    const inTable = new Set(els.filter((n) => n.tag === 'table').flatMap((t) => elementsIn(t.children)));
+    const hit = els.find((n) => ['p', 'li', 'h1', 'h2', 'pre'].includes(n.tag) && !inTable.has(n) && textOf(n).includes(version));
+    if (hit) say(`the version ${version} is printed outside the bar: "${squash(textOf(hit)).slice(0, 70)}"`);
+  }
   if (text(h1) !== squash(w.name)) say(`h1 "${text(h1)}", expected "${w.name}"`);
   if (text(summary) !== squash(strip(w.summary))) say(`head summary "${(text(summary) ?? '').slice(0, 80)}", expected "${squash(strip(w.summary)).slice(0, 80)}"`);
   const partOf = (id) => els.find((n) => n.tag === 'section' && attr(n, 'data-part') === 'part' && attr(n, 'aria-labelledby') === `site-${id}`);
@@ -223,7 +223,7 @@ function pageProblems(r, w, out, routePaths) {
   const all = textOf({ type: 'element', tag: 'div', attrs: [], children: bareNodes });
   if (all.includes('`')) say('a backtick is printed: a pair of them is code in the manifest\'s prose and prints as <code>');
   if (all.includes('(unmarked)')) say('"(unmarked)" is printed: say what the part is');
-  if (w.heights && w.heights.length && !squash(textOf({ type: 'element', tag: 'div', attrs: [], children: nodes })).includes(`one control height each, ${w.heights.join(', ')}px`)) say(`the rule's figure does not print ${w.heights.join(', ')}px`);
+  if (w.heights && w.heights.length) { const t = squash(textOf({ type: 'element', tag: 'div', attrs: [], children: nodes })); w.heights.forEach((h, i) => { if (!t.includes(`${[10, 14, 22][i]}px text, ${h}px control`)) say(`the rule's caption for ${[10, 14, 22][i]}px does not print ${h}px`); }); }
   if (w.links) {
     const rows = els.filter((n) => n.tag === 'table' && attr(n, 'data-part') === 'table').flatMap((t) => elementsIn(t.children).filter((n) => n.tag === 'tr')).map((tr) => elementsIn(tr.children).find((c) => c.tag === 'a')).filter(Boolean).map((a) => [text(a), attr(a, 'href')]);
     if (JSON.stringify(rows) !== JSON.stringify(w.links.map(([n, p]) => [n, `#${p}`]))) say(`index links ${JSON.stringify(rows).slice(0, 140)}, expected ${JSON.stringify(w.links.map(([n, p]) => [n, `#${p}`])).slice(0, 140)}`);
@@ -255,7 +255,7 @@ export function siteProblems(html, data) {
   for (const r of have) {
     const w = want[r.path];
     if (!w) continue;
-    pageProblems(r, w.page, problems.parts, Object.keys(want));
+    pageProblems(r, w.page, problems.parts, Object.keys(want), data.version);
     const got = tablesIn(r.html);
     for (const id of Object.keys(got)) if (!(id in w.tables)) problems.tables.push(`${r.path}: a ${id} table no manifest calls for`);
     for (const [id, rows] of Object.entries(w.tables)) {
@@ -317,7 +317,7 @@ export async function siteStatic({ check }) {
   const assets = assetProblems(built, items);
   check(!p.routes.length, `site: every registry entry has a page (${routesOf(built).length} pages)`, `${p.routes.join('; ')}: the generator is site/pages.mjs; a registry entry it skips has no page. Run \`npm run build\``);
   check(!p.tables.length, "site: each page's tables equal their manifests", `${p.tables.slice(0, 6).join('; ')}${p.tables.length > 6 ? `; and ${p.tables.length - 6} more` : ''}. The rows come from the manifests (kit/catalog.json for components); look at tables() in site/pages.mjs, then run \`npm run build\``);
-  check(!p.parts.length, "site: each page's title, kicker, h1, summary, Use, Notes, specimens, index links and row previews equal their manifests, and every # link names a page", `${p.parts.slice(0, 6).join('; ')}${p.parts.length > 6 ? `; and ${p.parts.length - 6} more` : ''}. Look at the page's own function in site/pages.mjs (sitePagesFrom), then run \`npm run build\``);
+  check(!p.parts.length, "site: each page's title, h1, summary, Use, Notes, specimens, index links and row previews equal their manifests, and every # link names a page", `${p.parts.slice(0, 6).join('; ')}${p.parts.length > 6 ? `; and ${p.parts.length - 6} more` : ''}. Look at the page's own function in site/pages.mjs (sitePagesFrom), then run \`npm run build\``);
   check(!assets.length, `site: every registered stylesheet and define file is in the file (${items.length} items)`, `${assets.slice(0, 6).join('; ')}. siteAssets in scripts/lib.mjs builds them from the registries; run \`npm run build\``);
   check(!p.specimens.length, 'site: every specimen passes validate and no id repeats on a page', `${p.specimens.slice(0, 6).join('; ')}: a specimen is a manifest example with its ids suffixed (suffixIds in site/pages.mjs); fix the example in its manifest, or the suffix`);
   const gridFiles = {};
@@ -332,10 +332,10 @@ export async function siteStatic({ check }) {
 
   // The bar: the shell's chrome holds the tabs, in order, as links to pages, in a navigation menu named "Site", and the version.
   const chromeHtml = built.replace(/<template[\s\S]*<\/template><!--\/route-->/g, '');
-  const bar = (html) => ({ tabs: [...(/<block-nav-menu aria-label="Site">([\s\S]*?)<\/block-nav-menu>/.exec(html)?.[1] ?? '').matchAll(/<li><a href="(#[^"]*)">([^<]*)<\/a><\/li>/g)].map((m) => [m[2], m[1]]), version: />([\d.]+)<\/span>\s*<\/div>\s*<\/header>/.exec(html)?.[1] });
+  const bar = (html) => ({ tabs: [...(/<block-nav-menu aria-label="Site">([\s\S]*?)<\/block-nav-menu>/.exec(html)?.[1] ?? '').matchAll(/<li><a href="(#[^"]*)">([^<]*)<\/a><\/li>/g)].map((m) => [m[2], m[1]]), version: />([\d.]+)<\/span>\s*<\/div>\s*<\/div>\s*<\/header>/.exec(html)?.[1] });
   const barProblems = (html) => { const b = bar(html), out = [], want = TABS.map((t) => [t.label, `#${t.path}`]); if (JSON.stringify(b.tabs) !== JSON.stringify(want)) out.push(`tabs ${JSON.stringify(b.tabs)}, expected ${JSON.stringify(want)}`); if (b.version !== data.version) out.push(`the bar's version is ${b.version}, package.json says ${data.version}`); return out; };
-  check(!barProblems(chromeHtml).length, 'site: the bar is a navigation menu of the six tabs and the version', `${barProblems(chromeHtml).join('; ')}. The tabs are TABS in site/copy.mjs, written into site/index.html's <!--TABS--> by siteHtml`);
-  check(barProblems(chromeHtml.replace('>Stories</a>', '>Story</a>')).length > 0 && barProblems(chromeHtml.replace(/>[\d.]+<\/span>\s*<\/div>\s*<\/header>/, '>9.9.9</span></div></header>')).length > 0, 'site: the bar rule names a tab that is renamed and a version that is not the package\'s', 'barProblems in scripts/site-check.mjs no longer sees a change of a tab or of the version');
+  check(!barProblems(chromeHtml).length, 'site: the bar is a navigation menu of the five tabs and the version', `${barProblems(chromeHtml).join('; ')}. The tabs are TABS in site/copy.mjs, written into site/index.html's <!--TABS--> by siteHtml`);
+  check(barProblems(chromeHtml.replace('>Stories</a>', '>Story</a>')).length > 0 && barProblems(chromeHtml.replace(/>[\d.]+<\/span>(\s*<\/div>\s*<\/div>\s*<\/header>)/, '>9.9.9</span>$1')).length > 0, 'site: the bar rule names a tab that is renamed and a version that is not the package\'s', 'barProblems in scripts/site-check.mjs no longer sees a change of a tab or of the version');
 
   // The words: a news entry for the version in package.json first, the versions falling, each with a sentence; every constant of every token group says why it is what it is (D27).
   const newsBad = [];
@@ -391,11 +391,12 @@ export async function siteStatic({ check }) {
     ['the Use part dropped', swapIn('/components/button', (h) => h.replace(cut('use'), '')), data, 'parts', '/components/button: no Use part'],
     ['a specimen showing another example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)[\s\S]*?(<!--\/specimen--><\/div><\/figure>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/components/button: specimen 1 shows'],
     ['an index link to #/nowhere', built.replace('href="#/components/button"', 'href="#/nowhere/button"'), data, 'parts', 'a link to #/nowhere/button'],
-    ['the kicker without its kinds', swapIn('/components/button', (h) => h.replace(/(<header data-part="head">[\s\S]*?<div data-part="body"><p[^>]*>)[^<]*/, '$1Component')), data, 'parts', '/components/button: kicker'],
+    ['a kicker back in the head', swapIn('/components/button', (h) => h.replace('<h1 ', '<p class="ty t-label t-kicker">Component · Action</p><h1 ')), data, 'parts', '/components/button: the head holds a paragraph besides the summary'],
     ['a recipe without its notes', notesRecipe ? swapIn(`/recipes/${notesRecipe}`, (h) => h.replace(cut('notes'), '')) : built, data, 'parts', `/recipes/${notesRecipe}: no Notes part`],
     ['a row preview showing another example', swapIn('/', (h) => h.replace(/(<template data-part="preview"><div class="scope" data-specimen data-preview style="font-size: 14px">)[\s\S]*?(<\/div><\/template>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/: index row 1'],
     ['a row preview without its Preview button', swapIn('/components', (h) => h.replace(/(<\/div><\/template>)<ui-button data-part="preview-button" tabindex="-1" size="sm">Preview<\/ui-button>/, '$1')), data, 'parts', 'with no Preview button'],
-    ['a wrong sheet number', swapIn('/components/button', (h) => h.replace(/SHEET C-\d+/, 'SHEET C-99')), data, 'parts', '/components/button: sheet number'],
+    ['a sheet number back in the head', swapIn('/components/button', (h) => h.replace('<h1 ', '<p data-part="label">SHEET C-02</p><h1 ')), data, 'parts', 'a kicker, a label or a sheet number'],
+    ['the version printed in a body', swapIn('/components/button', (h) => h.replace('<div data-part="body">', `<div data-part="body"><p>Affine UI ${data.version}</p>`)), data, 'parts', 'is printed outside the bar'],
     ['a backtick printed in a note', swapIn('/components/button', (h) => h.replace('<div data-part="body">', '<div data-part="body"><p>a `broken` pair</p>')), data, 'parts', 'a backtick is printed'],
     ['the code sample of a page changed', swapIn('/components/button', (h) => h.replace(/(<pre data-part="code"[^>]*>)/, '$1x')), data, 'parts', '/components/button: 3 code samples'],
     ['the Layers on Home with a wrong count', swapIn('/', (h) => h.replace(/<td>(\d+) token groups<\/td>/, '<td>99 token groups</td>')), data, 'tables', '/ layers row 1'],
@@ -415,7 +416,7 @@ export async function siteStatic({ check }) {
     const got = siteProblems(html, d)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, the Use part dropped, another example in a specimen, an index link to #/nowhere, the kicker without its kinds, a recipe without its notes, a row preview showing another example, a row preview without its button, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a recipe without its notes, a row preview showing another example, a row preview without its button, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -485,7 +486,7 @@ const walk = (opts) => async ({ paths, probe, size }) => {
 export const SPAN_TWIN = {
   settings: [[2, 1, 1, 1, 5], [3, 2, 2, 2, 3]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], a11y: [[4, 6], [4, 8]], keys: [[3, 7], [4, 8]],
   properties: [[3, 3, 4], [4, 3, 5]], rules: [[2, 8], [2, 10]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
-  derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[1, 3, 5, 1], [2, 3, 5, 2]], 'index-lite': [[1, 3, 6], [2, 3, 7]], stories: [[1, 3, 6], [2, 3, 7]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
+  derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 6, 1], [3, 7, 2]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
 };
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a recipe, a block, the shell, a token group and each story. */
 export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/recipes/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start'];
@@ -725,39 +726,68 @@ export const fitWalk = async ({ paths }) => {
   return out;
 };
 
-/** The floating trigger rests clear of content (docs/loops/site-faults, item 5; L-003 changed it), in the page: for each place on the bottom edge scrolled to the bottom, and each on the top edge scrolled to the top, the handle's box meets no table cell, specimen, code block, link or control of the sheet.
- *  The page's padding is the same on both sides (L-003): the trigger no longer has a strip beside the page, so a place on a side floats over what scrolls under it and is not tried; the page keeps room at the foot and the head of one control and a gutter. Returns the sentences that are wrong. */
-export const restWalk = async ({ path, places }) => {
+/** The bar and the head at one width (L-010), in the page: for each route the bar is one line where its parts fit side by side (their natural widths and gaps against the bar's own width: `fits`) and two where they do not, every tab's box is inside the viewport and drawn
+ *  (nothing clipped, nothing scrolls), the wordmark's first letter, the head's first letter and the first part's first text share the page's left text edge, the version's last character is on the right one, and the current tab's underline sits on the bar's rule.
+ *  Returns `{ path, bad }` for each route. */
+export const barWalk = async ({ paths }) => {
+  const TOL = 1 / 16;
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const trigger = document.querySelector('block-trigger');
-  const handle = trigger.querySelector('block-trigger-handle');
-  location.hash = `#${path}`;
-  await frame(); await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled)); await frame(); await frame();
-  const bad = [];
-  const things = 'td, th, figure[data-part="specimen"], pre[data-part="code"], a[href], button, ui-button, ui-input, ui-select, ui-slider, ui-switch, ui-checkbox, ui-number, ui-textarea';
-  for (const place of places) {
-    trigger.place = place; // a script's write: nothing is stored, and site.js follows the attribute
-    await frame(); await frame();
-    for (const end of ['top', 'bottom']) {
-      // the page keeps room at the foot (a bottom place) or the head (a top place) only: a side place floats over what scrolls under it
-      if ((end === 'bottom') !== place.includes('bottom') || (end === 'top') !== place.includes('top')) continue;
-      window.scrollTo(0, end === 'top' ? 0 : document.documentElement.scrollHeight);
-      await frame(); await frame();
-      const h = handle.getBoundingClientRect();
-      if (!h.width) { bad.push(`${place}: the handle has no box`); continue; }
-      for (const e of document.querySelectorAll(`#page article.sheet :is(${things})`)) {
-        if (e.closest('template')) continue;
-        let r = e.getBoundingClientRect();
-        // what shows is what no clipping ancestor (a body that scrolls inside itself) cuts off
-        for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') { const c = a.getBoundingClientRect(); r = { left: Math.max(r.left, c.left), right: Math.min(r.right, c.right), top: Math.max(r.top, c.top), bottom: Math.min(r.bottom, c.bottom) }; } }
-        if (r.right - r.left <= 0 || r.bottom - r.top <= 0) continue;
-        const w = Math.min(h.right, r.right) - Math.max(h.left, r.left), v = Math.min(h.bottom, r.bottom) - Math.max(h.top, r.top);
-        if (w > 0.5 && v > 0.5) { bad.push(`${place} at the ${end} of the page: the trigger (${Math.round(h.left)},${Math.round(h.top)} ${Math.round(h.width)}px) covers a ${e.localName}${e.dataset.part ? `[${e.dataset.part}]` : ''} "${(e.textContent ?? '').trim().slice(0, 18)}" (shown ${Math.round(r.left)}..${Math.round(r.right)}, ${Math.round(r.top)}..${Math.round(r.bottom)})`); break; }
-      }
+  const out = [];
+  const text = (el, last = false) => { // the glyph run of the first (or last) text of an element
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let found = null;
+    for (let t = w.nextNode(); t; t = w.nextNode()) { if (!t.data.trim() || t.parentElement.closest('template, [hidden]')) continue; const r = document.createRange(); r.selectNodeContents(t); const rs = [...r.getClientRects()].filter((x) => x.width > 0); if (!rs.length) continue; found = last ? rs[rs.length - 1] : rs[0]; if (!last) break; }
+    return found;
+  };
+  for (const path of paths) {
+    location.hash = `#${path}`;
+    await frame(); await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled)); await frame(); await frame();
+    const bad = [], say = (m) => bad.push(m);
+    const vw = document.documentElement.clientWidth;
+    const bar = document.querySelector('.site-bar'), mark = bar?.querySelector(':scope > a'), nav = bar?.querySelector('block-nav-menu'), end = bar?.querySelector('.site-end'), ver = bar?.querySelector('.site-version'), tabs = [...(nav?.querySelectorAll('a[href]') ?? [])];
+    if (!bar || !mark || !nav || !ver) { out.push({ path, bad: ['the bar, its wordmark, tabs or version is missing'] }); continue; }
+    const H = parseFloat(getComputedStyle(document.documentElement).fontSize), one = (a, b) => Math.abs(a - b) <= TOL;
+    const box = (e) => e.getBoundingClientRect();
+    // tabs: all five, each inside the viewport, none cut off; the bar scrolls nowhere
+    if (tabs.length !== 5) say(`the bar holds ${tabs.length} tabs, not five`);
+    for (const t of tabs) { const r = box(t); if (!(r.width > 0) || r.left < -TOL || r.right > vw + TOL) say(`the tab "${t.textContent.trim()}" is at ${r.left}..${r.right} in a viewport of ${vw}px`); }
+    if (bar.scrollWidth > bar.clientWidth + 1 || nav.scrollWidth > nav.clientWidth + 1 || document.documentElement.scrollWidth > vw) say(`something scrolls sideways: the bar ${bar.scrollWidth}/${bar.clientWidth}, the tabs ${nav.scrollWidth}/${nav.clientWidth}, the page ${document.documentElement.scrollWidth}/${vw}`);
+    if (['auto', 'scroll'].includes(getComputedStyle(nav).overflowX)) say('the tab list is a scroller');
+    // one line where it fits: the natural widths of the parts and the gaps between them against the bar's content width
+    const cs = getComputedStyle(bar), avail = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 0;
+    const ul = nav.querySelector(':scope > ul'), natural = (() => { const was = ul.style.flexWrap; ul.style.flexWrap = 'nowrap'; nav.style.flex = '0 0 auto'; const w = ul.scrollWidth; nav.style.flex = ''; ul.style.flexWrap = was; return w; })();
+    const need = box(mark).width + natural + (end ? box(end).width : box(ver).width) + 2 * gap, fits = need <= avail + 0.5;
+    const tops = [mark, ...tabs, ...(end ? [end] : [ver])].map((e) => box(e).top + box(e).height / 2), lines = Math.max(...tops) - Math.min(...tops) > box(mark).height / 2 ? 2 : 1;
+    if (fits && lines !== 1) say(`the parts fit on one line (${Math.round(need)}px of ${Math.round(avail)}px) and the bar has two`);
+    if (!fits && lines === 1 && vw > 0) say(`the parts need ${Math.round(need)}px of ${Math.round(avail)}px and the bar is still on one line`);
+    // edges: the wordmark's first letter, the head's, the first part's: one left text edge; the version's last character and the bar's rule: one right edge
+    const sheet = document.querySelector('#page article.sheet'), h1 = sheet?.querySelector('h1'), first = sheet?.querySelector(':scope > section[data-part="part"]');
+    const m = text(mark), h = h1 && text(h1), f = first && text(first.querySelector(':scope > [data-part="label"]') ?? first);
+    if (m && h && !one(m.left, h.left)) say(`the wordmark's first letter is at ${m.left}, the head's at ${h.left}`);
+    if (m && f && !one(m.left, f.left)) say(`the wordmark's first letter is at ${m.left}, the first part's text at ${f.left}`);
+    const bcs = cs, rr = box(bar).right - parseFloat(bcs.paddingRight), v = text(ver, true);
+    if (v && !one(v.right, rr)) say(`the version's last character is at ${v.right}, the bar's right text edge at ${rr}`);
+    if (tabs.length && lines === 2) { const t = text(tabs[0]); if (t && m && !one(t.left, m.left)) say(`on the second line the first tab's first letter is at ${t.left}, the wordmark's at ${m.left}`); }
+    // the current tab: weight 600, an ink underline that is not a text decoration, its bottom on the rule's top
+    const cur = nav.querySelector('a[aria-current="page"]');
+    if (cur) {
+      const c = getComputedStyle(cur), r = box(cur), ruleTop = box(bar).bottom - parseFloat(cs.paddingBottom);
+      if (c.fontWeight !== '600') say(`the current tab's weight is ${c.fontWeight}, not 600`);
+      if (c.textDecorationLine !== 'none' || c.boxShadow === 'none') say(`the current tab is underlined by ${c.textDecorationLine !== 'none' ? 'a text decoration' : 'nothing'}: it needs an inset shadow of its own`);
+      const last = box(bar).bottom - r.bottom < parseFloat(cs.paddingBottom) + 1 + 0.5;
+      if (last && Math.abs(r.bottom - ruleTop) > 1) say(`the current tab ends at ${r.bottom}, the bar's rule begins at ${ruleTop}`);
     }
+    { // aria-current follows the route: a tab for a layer or a page under it (the shells under Blocks), the wordmark on Home
+      const seg = path === '/' ? null : ({ shells: 'blocks' }[path.split('/')[1]] ?? path.split('/')[1]);
+      const marked = tabs.filter((t) => t.getAttribute('aria-current') === 'page').map((t) => t.getAttribute('href'));
+      if (JSON.stringify(marked) !== JSON.stringify(seg ? [`#/${seg}`] : [])) say(`the tabs marked current are ${JSON.stringify(marked)}, expected ${seg ? `#/${seg}` : 'none'}`);
+      if ((mark.getAttribute('aria-current') === 'page') !== (path === '/')) say(`the wordmark's aria-current is ${mark.getAttribute('aria-current')} on ${path}`);
+    }
+    if (nav.getAttribute('aria-label') !== 'Site' || nav.querySelectorAll('a[href][tabindex]').length) say('the tabs are not a nav named "Site" with one tab stop each');
+    if (getComputedStyle(mark).textDecorationLine !== 'none') say('the wordmark is underlined');
+    if (tabs.some((t) => getComputedStyle(t.parentElement).borderLeftWidth !== '0px')) say('a hairline stands between the tabs');
+    out.push({ path, bad, fits, lines });
   }
-  window.scrollTo(0, 0);
-  return bad;
+  return out;
 };
 
 /** The text roles and the rule levels (docs/loops/site-faults, items 6 and 7; the sheet recipe's manifest states both), read as computed in the page, per route: a head is quiet, a name ink, prose muted, a dash faint, a label and a caption quiet, a count faint; a part's rule is the edge role, the rule under a head the line role, a row's the track role, three different colours;
@@ -781,7 +811,7 @@ export const hierarchyWalk = async ({ paths, extent }) => {
     const say = (m) => bad.push(m);
     const classes = [
       ['a table head', 'table.index thead th', '--color-quiet'], ['a row name', 'table.index tbody td > code', '--color-ink'], ['prose in a cell', 'table.index tbody td > [data-part="text"]', '--color-muted'], ['an empty cell', 'table.index tbody td[data-empty]', '--color-faint'],
-      ['a part label', 'article.sheet > section[data-part="part"] > [data-part="label"]', '--color-quiet'], ['a count', '[data-part="label"] [data-count]', '--color-faint'], ['the kicker', 'header[data-part="head"] > [data-part="body"] > p:not([data-part])', '--color-quiet'],
+      ['a part label', 'article.sheet > section[data-part="part"] > [data-part="label"]', '--color-quiet'], ['a count', '[data-part="label"] [data-count]', '--color-faint'],
       ['a specimen caption', 'figure[data-part="specimen"] > figcaption', '--color-quiet'], ['a paragraph of a body', 'section[data-part="part"] > [data-part="body"] > p', '--color-muted'],
     ];
     for (const [what, sel, role] of classes) {
@@ -895,6 +925,13 @@ export async function siteBrowser({ context, base, name, check }) {
     for (const r of await site.page.evaluate(gridWalk, { paths: width === 1280 || width === 2000 ? paths : subset, twin: SPAN_TWIN, heads: HEADS })) { tally.n += r.n; tally.parts += r.parts; tally.pages++; for (const m of r.bad) gridBad.push(`${r.path} at ${width}px: ${m}`); }
   }
   check(!gridBad.length, `${name}: at ${GRID_WIDTHS.join(', ')}px every label, paragraph, list item, code block, table cell and specimen of a part sits on the column line its layout gives it (a label on line 1, a body block on line 3 beside or line 1 folded, a table's columns by their spans in that layout, a figure by its columns), a table or figure box is on two lines, none passes column 12, a table that cannot hold its columns scrolls in its body, and the bar and every part share the sheet's edges (${tally.n} elements in ${tally.parts} parts, ${tally.pages} page views)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 6).join(' | ')}. The grid is tokens/grid and the sheet recipe's columns; a table's columns are data-span and data-span-folded on its headings (kit/recipes/index, SPANS in site/pages.mjs)`);
+  // 3b2. the bar and the head (L-010) at 320, 380, 850 and 1340px, on Home, the components page and a component's sheet: one line where the parts fit, all five tabs drawn, one left text edge, the underline on the rule
+  const barBad = [];
+  for (const width of [320, 380, 850, 1340]) {
+    await site.page.setViewportSize({ width, height: 900 });
+    for (const r of await site.page.evaluate(barWalk, { paths: ['/', '/components', '/components/button', '/shells/app'].filter((p) => paths.includes(p)) })) for (const m of r.bad) barBad.push(`${r.path} at ${width}px: ${m}`);
+  }
+  check(!barBad.length, `${name}: at 320, 380, 850 and 1340px the bar is one line where its parts fit and two where they do not, all five tabs are inside the viewport and nothing scrolls, the wordmark, the head and the first part start on one left text edge, the version ends on the right one, and the current tab's underline sits on the bar's rule`, `${barBad.slice(0, 8).join(' | ')}. The bar is .site-bar in site/site.css; the fold is measured in site/site.js`);
   // 3d. specimens fit their rows at 380, 768, 1280 and 2000px: nothing clipped, an exhibit wider than its span alone on a row, one rule per row of specimens
   const fitBad = [], fitTight = [];
   for (const width of [380, 768, 1280, 2000]) {
@@ -915,7 +952,7 @@ export async function siteBrowser({ context, base, name, check }) {
     }
   }
   await site.page.emulateMedia({ colorScheme: null });
-  for (const need of ['a table head', 'a row name', 'prose in a cell', 'an empty cell', 'a part label', 'a count', 'the kicker', 'a specimen caption', 'a paragraph of a body']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
+  for (const need of ['a table head', 'a row name', 'prose in a cell', 'an empty cell', 'a part label', 'a count', 'a specimen caption', 'a paragraph of a body']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
   check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker quiet; names ink; prose muted; a dash and a count faint), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index recipes' (kit/recipes/sheet/sheet.manifest.ts states the rule)`);
   await site.page.close();
 
@@ -947,59 +984,61 @@ export async function siteBrowser({ context, base, name, check }) {
 /** The host a published frame wraps the site in (docs/loops/site-wiring): its style is unlayered and comes after the site's. */
 export const HOST_STYLE = ':root{color-scheme:light} body{margin:0;background:#fff;color:#000}';
 
-/** The trigger, its panel, the two dialogs and the row previews, driven with trusted keys and clicks (docs/loops/pages/plan.md, L11). Each line starts from empty storage. */
+/** The Settings item, its popover, the two dialogs and the row previews, driven with trusted keys and clicks (docs/loops/pages/plan.md, L11; L-010 moved the trigger into the bar). Each line starts from empty storage. */
 async function siteWiring({ open, base, name, check }) {
   const url = `${base}/site/dist/site.html`;
   const fresh = async (hash = '', { host = false } = {}) => {
     const o = await open(`${url}${hash}`);
     await o.page.evaluate(() => { try { localStorage.clear(); } catch {} });
     await o.page.reload();
-    await o.page.waitForFunction(() => customElements.get('block-trigger') && document.querySelector('block-trigger')?.matches(':popover-open'), null, { timeout: 15000 }).catch(() => {});
+    await o.page.waitForFunction(() => customElements.get('ui-popover') && customElements.get('ui-button'), null, { timeout: 15000 }).catch(() => {});
     if (host) await o.page.addStyleTag({ content: HOST_STYLE });
     return o;
   };
   const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const openPanel = async (page) => {
-    await page.focus('block-trigger-handle');
+    await page.focus('#site-bar-settings');
     await page.keyboard.press('Enter');
     await settle(page);
-    return page.evaluate(() => document.querySelector('block-trigger > [data-part="panel"]')?.matches(':popover-open'));
+    return page.evaluate(() => document.querySelector('ui-popover.site-settings')?.matches(':popover-open'));
   };
   // a throw inside one line (a click that times out) is a FAIL of that line, and the next runs
   const line = async (label, fn) => { try { await fn(); } catch (e) { check(false, `${name}: site: ${label} ran to its end`, `${String(e.message).split('\n').slice(0, 3).join(' / ')}. In siteWiring, scripts/site-check.mjs`); } };
   const done = async (o, bad) => { bad.push(...o.errors.map((e) => `error: ${e}`), ...o.requests.map((u) => `requested ${u}`)); await o.page.close(); };
 
-  // a. Space and an arrow move the trigger one place, stored: a reload shows it there
-  await line('the keyboard move', async () => {
+  // a. Settings opens by Enter and by a click, Escape closes it and focus returns to Settings
+  await line('Settings opens and closes', async () => {
     const o = await fresh(); const bad = [];
-    const before = await o.page.evaluate(() => document.querySelector('block-trigger').place);
-    await o.page.focus('block-trigger-handle');
-    await o.page.keyboard.down('Space'); await o.page.keyboard.press('ArrowLeft'); await o.page.keyboard.up('Space');
-    await settle(o.page);
-    const moved = await o.page.evaluate(() => document.querySelector('block-trigger').place);
-    await o.page.reload(); await o.page.waitForFunction(() => customElements.get('block-trigger'), null, { timeout: 15000 }).catch(() => {}); await settle(o.page);
-    const after = await o.page.evaluate(() => document.querySelector('block-trigger').place);
-    if (before !== 'bottom-right' || moved !== 'bottom' || after !== 'bottom') bad.push(`place ${before}, then ${moved} after Space+ArrowLeft, then ${after} after a reload; expected bottom-right, bottom, bottom`);
+    const state = () => o.page.evaluate(() => ({ open: document.querySelector('ui-popover.site-settings').matches(':popover-open'), expanded: document.querySelector('#site-bar-settings').getAttribute('aria-expanded'), focus: document.activeElement?.id || document.activeElement?.localName }));
+    for (const how of ['Enter', 'a click']) {
+      if (how === 'Enter') { if (!(await openPanel(o.page))) bad.push('Enter on Settings opened no popover'); }
+      else { await o.page.click('#site-bar-settings', { timeout: 5000 }); await settle(o.page); }
+      const open = await state();
+      if (!open.open || open.expanded !== 'true') bad.push(`${how}: open ${open.open}, aria-expanded ${open.expanded}; expected open and true`);
+      await o.page.keyboard.press('Escape'); await settle(o.page);
+      const shut = await state();
+      if (shut.open || shut.focus !== 'site-bar-settings') bad.push(`${how}, then Escape: open ${shut.open}, focus on ${shut.focus}; expected closed and focus on site-bar-settings`);
+    }
     await done(o, bad);
-    check(!bad.length, `${name}: site: Space and ArrowLeft move the trigger from bottom-right to bottom, and a reload keeps it there`, `${bad.join(' | ')}. The trigger is block-trigger in site/index.html, with its default storage-key`);
+    check(!bad.length, `${name}: site: Settings in the bar opens its popover by Enter and by a click, and Escape closes it with focus back on Settings`, `${bad.join(' | ')}. Settings is ui-button#site-bar-settings and its popover is ui-popover[for] in site/index.html`);
   });
 
-  // b. the panel opens toward the middle from the top-left and from the bottom-right, with no shadow on the trigger, its handle or the panel
-  await line('the panel placement', async () => {
+  // b. the popover under Settings, inside the viewport at 320, 380 and 1340px, its right edge on Settings' (at 1340), no shadow
+  await line('the Settings popover placement', async () => {
     const o = await fresh(); const bad = [];
-    for (const place of ['top-left', 'bottom-right']) {
-      await o.page.evaluate((p) => { document.querySelector('block-trigger').place = p; }, place);
-      await settle(o.page);
-      if (!(await openPanel(o.page))) { bad.push(`${place}: Enter on the handle opened no panel`); continue; }
-      const g = await o.page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(); const sh = (s) => getComputedStyle(document.querySelector(s)).boxShadow; return { h: box('block-trigger-handle').toJSON(), p: box('block-trigger > [data-part="panel"]').toJSON(), w: innerWidth, hh: innerHeight, shadows: [sh('block-trigger'), sh('block-trigger-handle'), sh('block-trigger > [data-part="panel"]')] }; });
-      const ok = place === 'top-left' ? g.p.top >= g.h.bottom - 0.5 && g.p.left >= g.h.left - 0.5 : g.p.bottom <= g.h.top + 0.5 && g.p.right <= g.h.right + 0.5;
-      if (!ok) bad.push(`${place}: the panel at ${Math.round(g.p.left)},${Math.round(g.p.top)} to ${Math.round(g.p.right)},${Math.round(g.p.bottom)}, the handle at ${Math.round(g.h.left)},${Math.round(g.h.top)} to ${Math.round(g.h.right)},${Math.round(g.h.bottom)}: not toward the middle`);
-      if (g.p.left < -0.5 || g.p.top < -0.5 || g.p.right > g.w + 0.5 || g.p.bottom > g.hh + 0.5) bad.push(`${place}: the panel leaves the viewport`);
-      if (g.shadows.some((x) => x !== 'none')) bad.push(`${place}: a box-shadow on the trigger, handle or panel: ${g.shadows.join(' / ')}`);
+    for (const width of [320, 380, 1340]) {
+      await o.page.setViewportSize({ width, height: 900 }); await settle(o.page);
+      if (!(await openPanel(o.page))) { bad.push(`${width}px: Enter on Settings opened no popover`); continue; }
+      const g = await o.page.evaluate(() => { const box = (e) => e.getBoundingClientRect().toJSON(); const p = document.querySelector('ui-popover.site-settings'); return { b: box(document.querySelector('#site-bar-settings')), p: box(p), bar: box(document.querySelector('.site-bar')), w: document.documentElement.clientWidth, hh: innerHeight, shadow: getComputedStyle(p).boxShadow, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+      if (g.p.left < -0.5 || g.p.right > g.w + 0.5 || g.p.top < -0.5 || g.p.bottom > g.hh + 0.5) bad.push(`${width}px: the popover runs ${Math.round(g.p.left)}..${Math.round(g.p.right)} and ${Math.round(g.p.top)}..${Math.round(g.p.bottom)} in ${g.w} by ${g.hh}`);
+      if (g.p.top < g.b.bottom - 0.5) bad.push(`${width}px: the popover starts at ${g.p.top}, above Settings' bottom ${g.b.bottom}`);
+      if (width === 1340 && Math.abs(g.p.right - g.b.right) > 1) bad.push(`${width}px: the popover's right edge is ${g.p.right}, Settings' is ${g.b.right}`);
+      if (g.shadow !== 'none') bad.push(`${width}px: a box-shadow on the popover: ${g.shadow}`);
+      if (g.wide > 0) bad.push(`${width}px: the page scrolls sideways by ${g.wide}px with the popover open`);
       await o.page.keyboard.press('Escape'); await settle(o.page);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: the trigger's panel opens toward the middle from the top-left (below, to the right) and the bottom-right (above, to the left), inside the viewport, and the trigger, handle and panel have no box-shadow`, `${bad.join(' | ')}. The panel is block-trigger's; its markup is in site/index.html`);
+    check(!bad.length, `${name}: site: Settings' popover opens under it, inside the viewport at 320, 380 and 1340px, with its right edge on Settings' at 1340px, and has no box-shadow`, `${bad.join(' | ')}. The popover's width and place are in site/site.css`);
   });
 
   // c. Theme: the panel's select writes data-theme and changes the paper, under the published frame's host style too, and a reload keeps it; Text size writes the root font size, kept by a reload
@@ -1019,7 +1058,7 @@ async function siteWiring({ open, base, name, check }) {
         await settle(o.page);
         const read = () => o.page.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), size: getComputedStyle(document.documentElement).fontSize }));
         const now = await read();
-        await o.page.reload(); await o.page.waitForFunction(() => customElements.get('block-trigger'), null, { timeout: 15000 }).catch(() => {}); await settle(o.page);
+        await o.page.reload(); await o.page.waitForFunction(() => customElements.get('ui-popover'), null, { timeout: 15000 }).catch(() => {}); await settle(o.page);
         const kept = await read();
         for (const [when, v] of [['set', now], ['after a reload', kept]]) if (v.theme !== 'dark' || v.size !== '22px') bad.push(`${when}: theme ${v.theme}, root font size ${v.size}; expected dark and 22px`);
       }
@@ -1050,28 +1089,28 @@ async function siteWiring({ open, base, name, check }) {
     check(!bad.length, `${name}: site: at 380px with 22px text set from the panel, Home, the components page and the open modal index do not scroll sideways`, `${bad.join(' | ')}. A wide table scrolls inside its sheet part or inside the dialog's block-index (site/site.css)`);
   });
 
-  // d2. at 380px and at 14 and 22px text, every control of the panel fits the panel's width, from each of the trigger's eight places
-  await line('the panel at 380px', async () => {
+  // d2. at 320 and 380px and at 14 and 22px text, every control of the popover fits its width
+  await line('the Settings popover at 380px', async () => {
     const o = await fresh(); const bad = [];
-    await o.page.setViewportSize({ width: 380, height: 800 });
-    for (const size of [14, 22]) for (const place of ['top-left', 'top', 'top-right', 'right', 'bottom-right', 'bottom', 'bottom-left', 'left']) {
-      await o.page.evaluate(([p, f]) => { document.documentElement.style.fontSize = `${f}px`; document.querySelector('block-trigger').place = p; }, [place, size]);
+    for (const width of [320, 380]) for (const size of [14, 22]) {
+      await o.page.setViewportSize({ width, height: 800 });
+      await o.page.evaluate((f) => { document.documentElement.style.fontSize = `${f}px`; }, size);
       await settle(o.page);
-      if (!(await openPanel(o.page))) { bad.push(`${size}px, ${place}: no panel`); continue; }
+      if (!(await openPanel(o.page))) { bad.push(`${width}px, ${size}px: no popover`); continue; }
       const g = await o.page.evaluate(() => {
-        const p = document.querySelector('block-trigger > [data-part="panel"]'), pr = p.getBoundingClientRect(), cs = getComputedStyle(p);
+        const p = document.querySelector('ui-popover.site-settings'), pr = p.getBoundingClientRect(), cs = getComputedStyle(p);
         const inner = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
         const out = [...p.querySelectorAll('ui-slider, ui-select, ui-button, ui-field')].filter((c) => c.getBoundingClientRect().right > inner + 0.5).map((c) => `${c.localName}[${c.dataset.site ?? ''}] ${Math.round(c.getBoundingClientRect().width)}px`);
         return { side: p.scrollWidth - p.clientWidth, out, doc: document.documentElement.scrollWidth - document.documentElement.clientWidth };
       });
-      if (g.side > 0 || g.out.length || g.doc > 0) bad.push(`${size}px, ${place}: the panel scrolls sideways by ${g.side}px, the page by ${g.doc}px; past its content: ${g.out.join(', ') || 'none'}`);
+      if (g.side > 0 || g.out.length || g.doc > 0) bad.push(`${width}px, ${size}px: the popover scrolls sideways by ${g.side}px, the page by ${g.doc}px; past its content: ${g.out.join(', ') || 'none'}`);
       await o.page.keyboard.press('Escape'); await settle(o.page);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: at 380px with 14 and 22px text every control in the trigger's panel fits the panel's content width, from all eight places of the trigger, and neither the panel nor the page scrolls sideways`, `${bad.join(' | ')}. The panel's slider width is site.css's --slider-width`);
+    check(!bad.length, `${name}: site: at 320 and 380px with 14 and 22px text every control in Settings' popover fits its content width, and neither it nor the page scrolls sideways`, `${bad.join(' | ')}. The slider's width is site.css's --slider-width`);
   });
 
-  // e. the modal index: "sel" filters; Down reaches the rows, which arrows move over, and Enter on ui-select's row goes to its page and closes the dialog; Escape closes a row's preview, then the dialog, and focus is on the handle; no shadow on the dialog or the preview
+  // e. the modal index: "sel" filters; Down reaches the rows, which arrows move over, and Enter on ui-select's row goes to its page and closes the dialog; Escape closes a row's preview, then the dialog, and focus is on Settings; no shadow on the dialog or the preview
   await line('the modal index', async () => {
     const o = await fresh(); const bad = [];
     const showAll = async () => { await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page); };
@@ -1105,9 +1144,9 @@ async function siteWiring({ open, base, name, check }) {
     await showAll();
     await toSelect();
     const esc = [];
-    for (let i = 0; i < 2; i++) { await o.page.keyboard.press('Escape'); await settle(o.page); esc.push(await o.page.evaluate(() => ({ preview: document.querySelector('dialog.site-everything .preview').matches(':popover-open'), open: document.querySelector('dialog.site-everything').open, handle: document.activeElement === document.querySelector('block-trigger-handle') }))); }
+    for (let i = 0; i < 2; i++) { await o.page.keyboard.press('Escape'); await settle(o.page); esc.push(await o.page.evaluate(() => ({ preview: document.querySelector('dialog.site-everything .preview').matches(':popover-open'), open: document.querySelector('dialog.site-everything').open, handle: document.activeElement === document.querySelector('#site-bar-settings') }))); }
     if (esc[0].preview || !esc[0].open) bad.push(`the first Escape: preview ${esc[0].preview ? 'open' : 'closed'}, dialog ${esc[0].open ? 'open' : 'closed'}; expected the preview closed and the dialog open`);
-    if (esc[1].open || !esc[1].handle) bad.push(`the second Escape: dialog ${esc[1].open ? 'open' : 'closed'}, focus ${esc[1].handle ? 'on' : 'not on'} the handle; expected closed, on`);
+    if (esc[1].open || !esc[1].handle) bad.push(`the second Escape: dialog ${esc[1].open ? 'open' : 'closed'}, focus ${esc[1].handle ? 'on' : 'not on'} Settings; expected closed, on`);
     await done(o, bad);
     check(!bad.length, `${name}: site: in the modal index "sel" filters, Down goes to the first row shown, arrows reach ui-select's row, whose preview opens, and Enter goes to #/components/select with the dialog closed and the h1 focused; Escape closes the preview, then the dialog, with focus on the handle; the dialog opens empty on every row each time, and the row of the page shown closes it and focuses the h1; no box-shadow on the modal or the preview`, `${bad.join(' | ')}. The dialog and its wiring are in site/index.html and site/site.js; the rows are block-index's`);
   });
@@ -1188,11 +1227,11 @@ async function siteWiring({ open, base, name, check }) {
       const menu = await frame.evaluate(() => document.getElementById('menu').hidden);
       if (!one || !menu) bad.push(`one Escape with the jig's menu open: Tune ${one ? 'open' : 'closed'}, menu ${menu ? 'closed' : 'open'}; expected Tune open and the menu closed`);
     }
-    // focus is in the frame: Escape there must still close Tune, and focus goes back to the handle
+    // focus is in the frame: Escape there must still close Tune, and focus goes back to Settings
     const inFrame = await o.page.evaluate(() => document.activeElement?.localName);
     if (frame) await frame.evaluate(() => document.querySelector('ui-slider, ui-number, button, [tabindex]')?.focus());
     await o.page.keyboard.press('Escape'); await settle(o.page);
-    const after = await o.page.evaluate(() => ({ open: document.querySelector('dialog.site-tune').open, handle: document.activeElement === document.querySelector('block-trigger-handle') }));
+    const after = await o.page.evaluate(() => ({ open: document.querySelector('dialog.site-tune').open, handle: document.activeElement === document.querySelector('#site-bar-settings') }));
     if (after.open || !after.handle) bad.push(`Escape with focus in the jig (${inFrame}): Tune ${after.open ? 'stays open' : 'closed'}, focus ${after.handle ? 'on' : 'not on'} the handle`);
     await done(o, bad);
     check(!bad.length, `${name}: site: Tune opens the built jig in an iframe given its srcdoc on the first press, its change set is empty, the dialog does not scroll sideways at 1280px or 380px, the first Escape with the jig's menu open closes the menu only, and the next Escape with focus in the jig closes Tune with focus on the handle`, `${bad.join(' | ')}. The jig is inlined by siteJig in scripts/lib.mjs and given to the iframe by site/site.js`);
@@ -1224,15 +1263,4 @@ async function siteWiring({ open, base, name, check }) {
     check(!bad.length, `${name}: site: a code sample's Copy button puts the printed text on the clipboard and says Copied${name === 'chromium' ? ' (the system clipboard read back)' : ''}, says Copy failed where the clipboard is refused, and throws nothing`, `${bad.join(' | ')}. The button is made by code() in site/pages.mjs and wired by the click listener in site/site.js`);
   });
 
-  // m. the trigger rests clear of content at 380, 1280 and 2000px, at the top and the bottom of the page
-  await line('the trigger rests clear of content', async () => {
-    const o = await fresh(); const bad = [];
-    const PLACES = ['top-left', 'top', 'top-right', 'right', 'bottom-right', 'bottom', 'bottom-left', 'left'];
-    for (const width of [380, 1280, 2000]) {
-      await o.page.setViewportSize({ width, height: 800 }); await settle(o.page);
-      for (const path of ['/components/button', '/tokens/control']) for (const m of await o.page.evaluate(restWalk, { path, places: PLACES })) bad.push(`${path} at ${width}px: ${m}`);
-    }
-    await done(o, bad);
-    check(!bad.length, `${name}: site: at 380, 1280 and 2000px the floating trigger, on the bottom edge at the foot of the page and on the top edge at its head, on a component sheet and a token sheet, covers no table cell, specimen, code block, link or control (a place on a side floats over the page)`, `${bad.length} covered, first: ${bad.slice(0, 3).join(' | ')}. site/site.css reserves room from data-rest, which site/site.js writes from the trigger's place`);
-  });
 }

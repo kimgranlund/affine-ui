@@ -12,25 +12,25 @@
     <div class="site-bar">
       <a href="#/" class="ty t-title">Affine</a>
       <block-nav-menu aria-label="Site"><!--TABS--></block-nav-menu>
-      <span class="ty t-label site-version">__VERSION__</span>
+      <div class="site-end">
+        <ui-button id="site-bar-settings" variant="quiet" data-site="settings">Settings</ui-button>
+        <span class="ty t-label site-version">__VERSION__</span>
+      </div>
     </div>
   </header>
   <main id="page"></main>
 </shell-app>
 <div class="site-grid" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-<!-- The trigger (kit/blocks/trigger): its panel holds the page's controls. The two dialogs sit outside the panel, so opening one closes the panel and its close puts focus back on the handle. -->
-<block-trigger>
-  <block-trigger-handle data-part="handle" aria-label="Open the settings"></block-trigger-handle>
-  <div data-part="panel" popover aria-label="Settings">
-    <ui-stack>
-      <ui-field label="Theme"><ui-select name="theme" data-site="theme"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select></ui-field>
-      <ui-field label="Text size" help="14px"><ui-slider name="text-size" min="10" max="22" value="14" data-site="size"></ui-slider></ui-field>
-      <ui-field label="Show grid"><ui-switch name="grid" data-site="grid"></ui-switch></ui-field>
-      <ui-button data-site="everything">Show everything</ui-button>
-      <ui-button data-site="tune">Tune</ui-button>
-    </ui-stack>
-  </div>
-</block-trigger>
+<!-- The Settings item in the bar opens this popover (kit/components/popover): the page's controls. The two dialogs sit outside it; opening one closes it and its close puts focus back on Settings. -->
+<ui-popover class="site-settings" for="site-bar-settings" aria-label="Settings">
+  <ui-stack>
+    <ui-field label="Theme"><ui-select name="theme" data-site="theme"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select></ui-field>
+    <ui-field label="Text size" help="14px"><ui-slider name="text-size" min="10" max="22" value="14" data-site="size"></ui-slider></ui-field>
+    <ui-field label="Show grid"><ui-switch name="grid" data-site="grid"></ui-switch></ui-field>
+    <ui-button data-site="everything">Show everything</ui-button>
+    <ui-button data-site="tune">Tune</ui-button>
+  </ui-stack>
+</ui-popover>
 <dialog class="dialog site-everything" data-site="everything-dialog" aria-labelledby="site-everything-h">
   <h2 data-part="heading" id="site-everything-h">Everything</h2>
   <form method="dialog" data-part="actions"><ui-button type="submit" value="close">Close</ui-button></form>

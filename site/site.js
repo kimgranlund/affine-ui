@@ -9,7 +9,7 @@ import { openDialog } from 'affine-ui/core/dialog.js';
 import { fitSpecimens } from 'affine-ui/core/specimens.js';
 import { announce } from 'affine-ui/core/live.js';
 
-/** Every icon the site's specimens and its trigger name, Phosphor's bold weight (MIT licence), @phosphor-icons/core 2.1.1, the path data of `<name>-bold.svg` as ui-icon keeps it: a published page may not reach the CDN.
+/** Every icon the site's specimens name, Phosphor's bold weight (MIT licence), @phosphor-icons/core 2.1.1, the path data of `<name>-bold.svg` as ui-icon keeps it: a published page may not reach the CDN.
  *  A specimen that names another icon draws nothing (the source is turned off below, and check fails on an empty ui-icon); add it here. */
 registerIcons({
   "text-b": "M185.08,114.46A48,48,0,0,0,148,36H80A12,12,0,0,0,68,48V200a12,12,0,0,0,12,12h80a52,52,0,0,0,25.08-97.54ZM92,60h56a24,24,0,0,1,0,48H92Zm68,128H92V132h68a28,28,0,0,1,0,56Z",
@@ -30,41 +30,44 @@ registerIcons({
 
 // The site is one file in a frame that may have no network: an icon not registered above draws nothing rather than asking the CDN.
 setIconSource(null);
-// The handle's icon is written here, after the icons are registered: one in the markup would connect before them and ask the CDN.
-document.querySelector('block-trigger-handle')?.append(Object.assign(document.createElement('ui-icon'), { name: 'ruler' }));
-
-// Where the trigger rests, as the sides of the page it is on (data-rest, read by site.css): the page keeps room there, so it covers no content. It is the person's place, not a step aside from a focused element: `placed` with
-// source `avoid` is ignored, and `place` is read at the start and on every change of its attribute (a person's move, and a script's).
-const trigger = /** @type {any} */ (document.querySelector('block-trigger'));
-const rest = () => {
-  const place = String(trigger?.place ?? 'bottom-right');
-  const sides = place.split('-');
-  document.documentElement.setAttribute('data-rest', sides.join(' '));
-};
-if (trigger) {
-  customElements.whenDefined('block-trigger').then(() => { rest(); });
-  trigger.addEventListener('placed', (/** @type {CustomEvent} */ e) => { if (e.detail?.source !== 'avoid') rest(); });
-  new MutationObserver(rest).observe(trigger, { attributes: true, attributeFilter: ['place'] });
-  rest();
-}
-
 const main = /** @type {HTMLElement} */ (document.getElementById('page'));
 let shown = /** @type {string | null} */ (null);
 /** Stops the specimens' measuring of the page shown (kit/core/specimens.js): a specimen wider than its span takes a row of its own, and a row draws one rule. */
 let fitting = /** @type {(() => void) | null} */ (null);
 
-// The bar's tab the route is under carries aria-current="page": the first segment of the path, with the shells under Blocks (the pairs are site/copy.mjs's TABS, written into each link's href).
+// The bar's tab the route is under carries aria-current="page": the first segment of the path, with the shells under Blocks (the pairs are site/copy.mjs's TABS, written into each link's href). Home has no tab: the wordmark, its link, carries it there.
 const UNDER = { shells: 'blocks' };
 /** @param {string} path */
 function current(path) {
   const section = path === '/' ? '/' : `/${UNDER[path.split('/')[1]] ?? path.split('/')[1]}`;
-  for (const a of document.querySelectorAll('block-nav-menu a[href]')) {
+  for (const a of document.querySelectorAll('.site-bar a[href]')) {
     if (a.getAttribute('href') === `#${section}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  // Compact, the tabs are one line that scrolls inside itself (site.css): the current one is brought into it, by the nav's own scroll, not the page's.
-  const nav = document.querySelector('block-nav-menu'), tab = nav?.querySelector('a[aria-current="page"]');
-  if (nav && tab) { const n = nav.getBoundingClientRect(), t = tab.getBoundingClientRect(); if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft += t.left - n.left - (n.width - t.width) / 2; }
 }
+
+// The bar is one line while its parts fit side by side, and two when they do not: the tabs then drop to a line of their own, as a whole, and wrap there onto whole lines from the left edge (site.css, [data-fold]).
+// A flex wrap cannot say it: it would drop the last item, which is the Settings item and the version, not the tabs. So the natural widths (the wordmark, the tabs, the end group, each as wide as its content) and the gaps between them are measured against the bar's own width, whenever any of them changes.
+const bar = /** @type {HTMLElement} */ (document.querySelector('.site-bar'));
+function fold() {
+  const mark = bar.querySelector(':scope > a'), nav = bar.querySelector(':scope > block-nav-menu'), end = bar.querySelector(':scope > .site-end');
+  if (!mark || !nav || !end) return;
+  const was = bar.hasAttribute('data-fold');
+  bar.removeAttribute('data-fold');
+  const cs = getComputedStyle(bar), gap = parseFloat(cs.columnGap) || 0;
+  const room = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const need = mark.getBoundingClientRect().width + nav.getBoundingClientRect().width + end.getBoundingClientRect().width + 2 * gap;
+  const now = need > room + 0.01;
+  if (now) bar.setAttribute('data-fold', ''); else bar.removeAttribute('data-fold');
+  return was !== now;
+}
+// An observer's callback must not change what it observes in the same frame (the browser reports a loop), so the measure waits for the next one.
+let queued = false;
+const refold = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; fold(); }); };
+const watch = new ResizeObserver(refold);
+watch.observe(bar);
+for (const part of bar.children) watch.observe(part);
+document.fonts?.ready.then(() => { fold(); });
+fold();
 
 function route(focus = true, first = false) {
   const hash = location.hash;
@@ -120,7 +123,7 @@ main.addEventListener('input', (e) => {
   for (const td of main.querySelectorAll('[data-readout]')) td.textContent = String(read(scope, /** @type {string} */ (td.getAttribute('data-readout'))));
 });
 
-// ---- the trigger's panel (site/index.html): theme and text size, stored; "Show everything" and "Tune" open the dialogs outside the panel ----
+// ---- the Settings popover (site/index.html): theme, text size and the grid, stored; "Show everything" and "Tune" open the dialogs outside it ----
 const KEY = 'affine-ui-site';
 const root = document.documentElement;
 /** @returns {{ theme?: string, size?: number }} */
@@ -129,6 +132,9 @@ const stored = () => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '
 const store = (change) => { try { localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...change })); } catch { /* storage refused: the setting lasts for this page */ } };
 /** @param {string} name */
 const el = (name) => /** @type {any} */ (document.querySelector(`[data-site="${name}"]`));
+const panel = /** @type {any} */ (document.querySelector('ui-popover.site-settings'));
+/** A dialog opened from the popover: the popover closes first and focus is put on Settings, so the dialog's close hands it back there. */
+const fromPanel = () => { if (panel?.open) panel.open = false; el('settings')?.focus(); };
 const THEMES = ['system', 'light', 'dark'];
 /** @param {unknown} v */
 // "system" writes the scheme the system prefers, and follows it: a published frame's host style sets `:root { color-scheme: light }` after the site's, which would beat the
@@ -142,7 +148,7 @@ const within = (v, lo, hi, by) => { const n = Number(v); return Number.isFinite(
 /** @param {number} v */
 // The tokens' own root size (tokens/control: 14px), read before any stored size is written: the slider's default and the size that writes no style.
 const BASE = Math.round(parseFloat(getComputedStyle(root).fontSize)) || 14;
-const size = (v) => { if (v === BASE) root.style.removeProperty('font-size'); else root.style.fontSize = `${v}px`; const f = el('size')?.closest('ui-field'); f?.setAttribute('help', `${v}px`); return v; };
+const size = (v) => { if (v === BASE) root.style.removeProperty('font-size'); else root.style.fontSize = `${v}px`; const f = el('size')?.closest('ui-field'); f?.setAttribute('help', `${v}px`); fold(); return v; };
 
 const saved = stored();
 const start = { theme: theme(saved.theme), size: size(within(saved.size, 10, 22, BASE)) };
@@ -157,6 +163,7 @@ if (el('size')) { el('size').value = start.size; el('size').addEventListener('in
 const everything = /** @type {HTMLDialogElement | null} */ (el('everything-dialog'));
 el('everything')?.addEventListener('click', () => {
   if (!everything) return;
+  fromPanel();
   let index = everything.querySelector('block-index');
   if (!index) {
     const home = /** @type {HTMLTemplateElement | null} */ (document.querySelector('template[data-route="/"]'));
@@ -174,7 +181,7 @@ el('everything')?.addEventListener('click', () => {
   openDialog(everything);
   search?.focus();
 });
-// Choosing a row: the dialog closes first (the trigger then puts focus on its handle), then the hash moves and the router focuses the page's h1.
+// Choosing a row: the dialog closes first (openDialog then puts focus back on Settings), then the hash moves and the router focuses the page's h1.
 everything?.addEventListener('click', (e) => {
   const a = e.target instanceof Element ? e.target.closest('a[href^="#/"]') : null;
   if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -189,6 +196,7 @@ everything?.addEventListener('click', (e) => {
 const tune = /** @type {HTMLDialogElement | null} */ (el('tune-dialog'));
 el('tune')?.addEventListener('click', () => {
   if (!tune) return;
+  fromPanel();
   const frame = /** @type {HTMLIFrameElement | null} */ (tune.querySelector('iframe'));
   if (frame && !frame.srcdoc && frame.dataset.srcdoc) {
     // Focus inside the frame keeps its keys from the dialog: the jig's menu takes the first Escape and marks it handled (preventDefault), so only an Escape it leaves alone closes Tune, as it would outside the frame.

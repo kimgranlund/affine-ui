@@ -17,9 +17,11 @@
      no ring from a click or a script, and from the keyboard one around the words only. */
   main#page h1[tabindex="-1"] { inline-size: fit-content; max-inline-size: 100%; }
   main#page h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
-  /* The shell's header is a row that does not wrap, padded one page margin each side (240px of content at 380px and 22px text): its items wrap inside one bar of the site's own. */
-  /* The panel's slider is as wide as the panel's content, by the slider's own width property (its 12em default runs past a 380px viewport at 22px text). */
-  block-trigger > [data-part="panel"] ui-slider { --slider-width: 100%; }
+  /* The head holds no body, so the sheet recipe's measure for prose does not reach its sentence: it keeps to the shell's measure here. */
+  main#page .site-head > p { max-inline-size: var(--shell-measure); }
+  /* The Settings popover (kit/components/popover): as wide as the slider and the select want, never past the viewport (its own max-width), under the end of the bar with its right edge on Settings' (the popover's default opens rightward from its trigger, which would slide it to the window's edge and not to the bar's). */
+  ui-popover.site-settings { inline-size: calc(10 * var(--control-height)); position-area: bottom span-left; }
+  ui-popover.site-settings ui-slider { --slider-width: 100%; }
   /* The index leaves room beside its rows for a row's preview (9H, kit/recipes/preview, and one --margin to it), so a preview opens beside its row and not over the rows;
      where that room would leave the index narrower than a sidebar and a measure (--shell-sidebar-width, the Name column's least width, and --shell-measure for the rest: the table's least width is 43F to 52F at 10 to 22px text, under 60F + 16),
      the index takes the whole width and a preview folds. The second term is the switch: huge below the threshold, negative above it. */
@@ -43,31 +45,32 @@
   shell-app > :is(header, main) { padding-inline: calc(var(--site-margin) - var(--grid-inset)); }  /* the page padding less the inset: the twelve columns start one inset before the text edge, so the first column's text lands on the page padding, and no margin gives the inset back */
   shell-app > header { padding-block: 0; }
   shell-app > main { padding-block: var(--site-margin); }
-  /* The floating trigger (kit/blocks/trigger) adds nothing to the inline padding, so the page is symmetric: it floats over what is behind it while the page scrolls, and the page keeps room at the foot (or, where it rests on the top edge, at the head under the bar) of one control and a gutter, so scrolled to the end the last row clears it. site.js writes data-rest on the root from the trigger's place. */
-  html[data-rest~="bottom"] shell-app > main { padding-bottom: calc(var(--site-margin) + var(--control-height) + var(--grid-gutter)); }
-  html[data-rest~="top"] shell-app > main { padding-top: calc(var(--site-margin) + var(--control-height) + var(--grid-gutter)); }
   /* The page's text edge is the page padding, on each side: the columns reach one inset past it, so the first column's text and the rules start on it and the last column's end less its inset is on the other. --site-left and --site-right keep their meaning: where text starts and ends. */
   /* The sheet's inset is the page's: a story is a scope of its own text size (a tier), where --grid-inset is another length, so the page hands the index and specimens recipes the page's inset, the table's least width and the figure's least width, resolved here, and their cells and figures pad to the columns' lines whatever scope they sit in. */
   main#page > article { --recipe-index-inset: var(--grid-inset); --recipe-specimens-inset: var(--grid-inset); --recipe-index-min-width: calc(2 * var(--shell-sidebar-width)); --recipe-specimens-figure-min: var(--shell-sidebar-width); }
   /* An exhibit is a scope of its own: what it holds (a nested sheet, a row of specimens) pads by its own inset, not the page's. */
   main#page [data-specimen] { --recipe-index-inset: initial; --recipe-specimens-inset: initial; --recipe-index-min-width: initial; --recipe-specimens-figure-min: initial; }
   shell-app > header { border-block-end: 0; }
-  .site-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); padding-inline: var(--grid-inset); padding-block-end: var(--border); background: linear-gradient(var(--color-ink), var(--color-ink)) no-repeat var(--grid-inset) 100% / calc(100% - 2 * var(--grid-inset)) var(--border); overflow-wrap: anywhere; }
-  /* The tabs are plain words between hairlines: no corner, no ground; the current one is underlined in ink. */
-  .site-bar { --block-nav-menu-link-radius: 0px; --block-nav-menu-current-bg: transparent; --block-nav-menu-hover-bg: transparent; --block-nav-menu-gap: 0px; }
-  .site-bar block-nav-menu li + li { border-inline-start: var(--border) solid var(--color-line); }
-  .site-bar block-nav-menu a[href][aria-current="page"] { text-decoration: underline; text-decoration-thickness: var(--border); text-underline-offset: var(--margin); }
-  /* The bar's text roles (the sheet recipe's manifest states the rule): the current tab is ink, the others quiet, the version faint. */
+  /* The bar (L-010): one row of the shell's header height less its rule, on one line while the wordmark, the tabs and the end group fit side by side (site.js measures it and sets [data-fold] when they do not). Nothing is indented: the wordmark's first letter, the tabs and the version's last character are on the sheet's text edges; the gaps between items are one slot.
+     The rule under it is the line role; the current tab's underline is ink, 2 borders thick, drawn inside the tab's own bottom edge, which is the row's: it sits on the rule. */
+  .site-bar { --site-bar-row: calc(var(--shell-header-height) - var(--border)); flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--slot); row-gap: 0; padding-inline: var(--grid-inset); padding-block-end: var(--border); background: linear-gradient(var(--color-line), var(--color-line)) no-repeat var(--grid-inset) 100% / calc(100% - 2 * var(--grid-inset)) var(--border); overflow-wrap: anywhere; }
+  /* The wordmark carries `.ty`, which the tokens file sets unlayered to a block and which no layered rule beats: it is centred on the row by the bar's own alignment. */
+  .site-bar > a { align-self: center; text-decoration: none; white-space: nowrap; }
+  /* The tabs are plain words: no corner, no ground, no padding, one slot between them; the others are quiet, the current one ink, 600, underlined by an inset line (not a text decoration). */
+  .site-bar { --block-nav-menu-link-radius: 0px; --block-nav-menu-current-bg: transparent; --block-nav-menu-hover-bg: transparent; --block-nav-menu-gap: var(--slot); --block-nav-menu-link-padding-inline: 0px; --block-nav-menu-link-height: var(--site-bar-row); }
+  .site-bar > block-nav-menu { flex: 0 0 auto; }
+  .site-bar block-nav-menu > ul { flex-wrap: nowrap; align-items: stretch; }
+  .site-bar block-nav-menu a[href] { white-space: nowrap; }
   .site-bar block-nav-menu a[href]:not([aria-current="page"]) { color: var(--color-quiet); }
-  .site-bar > :is(a, .site-version) { white-space: nowrap; }
-  .site-bar > block-nav-menu { flex: 1 1 auto; min-width: 0; }
-  .site-bar > .site-version { margin-inline-start: auto; color: var(--color-faint); font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
-  /* Compact: the wordmark and the version share the first line, the tabs are one line of their own below, scrolled inside themselves (no wrap, so no hairline at a line's end). The links' focus ring is inside their box (offset -2px), so the scroller's clip leaves it whole. */
-  @container site-page (width < 72em) {
-    .site-bar > block-nav-menu { order: 2; flex: 1 0 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-    .site-bar > block-nav-menu > :is(ul, ol) { flex-wrap: nowrap; inline-size: max-content; }
-    .site-bar > .site-version { order: 1; }
-  }
+  .site-bar block-nav-menu a[href]:hover { color: var(--color-ink); }
+  .site-bar block-nav-menu a[href][aria-current="page"] { box-shadow: inset 0 calc(-2 * var(--border)) 0 var(--color-ink); }
+  /* The end group: Settings, then the version in the faint role and the mono face, the last thing on the line. */
+  .site-bar > .site-end { margin-inline-start: auto; display: flex; align-items: center; column-gap: var(--slot); min-block-size: var(--site-bar-row); white-space: nowrap; }
+  .site-bar > .site-end > .site-version { color: var(--color-faint); font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
+  /* Folded: the tabs are a line of their own under the wordmark and the end group, from the left edge, and wrap onto whole lines there when even one line cannot hold them. */
+  .site-bar[data-fold] > block-nav-menu { order: 3; flex: 1 0 100%; }
+  .site-bar[data-fold] { --block-nav-menu-link-height: var(--control-height); }
+  .site-bar[data-fold] block-nav-menu > ul { flex-wrap: wrap; }
   /* The twelve columns, over the page when "Show grid" is on: the page margin each side, no gap, each column a share of what is left (tokens/grid), drawn as one hairline of the edge role at each of the thirteen column lines. */
   .site-grid { display: none; }
   html[data-grid] .site-grid { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: 0; padding-left: calc(var(--site-left) - var(--grid-inset)); padding-right: calc(var(--site-right) - var(--grid-inset)); pointer-events: none; }
