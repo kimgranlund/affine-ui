@@ -1,0 +1,36 @@
+/* <section class="story">: the story recipe. A short argument in four kinds of part, one surface padding apart: a lede at title size and at most one measure wide, a figure caption (muted, label size), a formula (mono, heading size, a rule of the accent at its start)
+   and a code block (on the bench, a line of the edge colour, the surface radius) that scrolls sideways. Source of this recipe's look. Contract: story.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md.
+   A part that sets its own font size writes its length fallbacks over that size at 16px: the lede and the measure over 18, the formula over 24, the code over 14. */
+
+@layer kit {
+  /* tokens */
+  section.story {
+    --_recipe-story-gap: var(--recipe-story-gap, var(--surface-padding, 1.5em));
+    --_recipe-story-lede-font-size: var(--recipe-story-lede-font-size, var(--text-title, 1.125em));
+    --_recipe-story-lede-measure: var(--recipe-story-lede-measure, var(--shell-measure, calc(704em / 18)));
+    --_recipe-story-figure-fg: var(--recipe-story-figure-fg, var(--color-muted, dimgray));
+    --_recipe-story-figure-font-size: var(--recipe-story-figure-font-size, var(--text-label, 0.875em));
+    --_recipe-story-formula-font: var(--recipe-story-formula-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_recipe-story-formula-font-size: var(--recipe-story-formula-font-size, var(--text-heading, 1.5em));
+    --_recipe-story-formula-padding: var(--recipe-story-formula-padding, var(--surface-padding, 1em));
+    --_recipe-story-formula-rule-width: var(--recipe-story-formula-rule-width, var(--border, 1px));
+    --_recipe-story-formula-rule-color: var(--recipe-story-formula-rule-color, var(--color-accent, skyblue));
+    --_recipe-story-code-font: var(--recipe-story-code-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_recipe-story-code-font-size: var(--recipe-story-code-font-size, var(--text-label, 0.875em));
+    --_recipe-story-code-padding: var(--recipe-story-code-padding, var(--surface-padding, calc(24em / 14)));
+    --_recipe-story-code-radius: var(--recipe-story-code-radius, var(--surface-radius, calc(17em / 14)));
+    --_recipe-story-code-border-width: var(--recipe-story-code-border-width, var(--border, 1px));
+    --_recipe-story-code-border-color: var(--recipe-story-code-border-color, var(--color-edge, lightgray));
+    --_recipe-story-code-bg: var(--recipe-story-code-bg, var(--color-bench, white));
+  }
+  section.story { box-sizing: border-box; display: grid; gap: var(--_recipe-story-gap); min-width: 0; }
+  section.story > [data-part] { min-width: 0; margin: 0; }
+  section.story > [data-part="lede"] { max-width: var(--_recipe-story-lede-measure); font-size: var(--_recipe-story-lede-font-size); }
+  section.story > [data-part="figure"] { color: var(--_recipe-story-figure-fg); font-size: var(--_recipe-story-figure-font-size); }
+  section.story > [data-part="formula"] { box-sizing: border-box; padding: var(--_recipe-story-formula-padding); border: 0 solid var(--_recipe-story-formula-rule-color); border-inline-start-width: var(--_recipe-story-formula-rule-width);
+    overflow-x: auto; font-family: var(--_recipe-story-formula-font); font-size: var(--_recipe-story-formula-font-size); }
+  section.story > [data-part="code"] { box-sizing: border-box; padding: var(--_recipe-story-code-padding); overflow-x: auto; white-space: pre;
+    border: var(--_recipe-story-code-border-width) solid var(--_recipe-story-code-border-color); border-radius: var(--_recipe-story-code-radius); background: var(--_recipe-story-code-bg);
+    font-family: var(--_recipe-story-code-font); font-size: var(--_recipe-story-code-font-size); }
+  section.story[hidden], section.story > [data-part][hidden] { display: none; }
+}

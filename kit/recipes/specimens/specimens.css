@@ -1,0 +1,22 @@
+/* <div class="specimens">: the specimens recipe. Exhibits side by side, wrapping a page margin apart. Each specimen is padded one surface padding, so a control flush in it keeps its whole focus ring, and sits under a rule of the line colour;
+   it scrolls sideways inside itself, so what is wider than the screen never widens the page. A caption (a figcaption or data-part="caption") is the first child: mono, muted, label size, outside the scope the specimen's own content sets.
+   Source of this recipe's look. Contract: specimens.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md. The caption's size is set on the caption alone; its own fallbacks are over 14, its font size at 16px. */
+
+@layer kit {
+  /* tokens */
+  div.specimens {
+    --_recipe-specimens-gap: var(--recipe-specimens-gap, var(--page-margin, 2.375em));
+    --_recipe-specimens-padding: var(--recipe-specimens-padding, var(--surface-padding, 1.5em));
+    --_recipe-specimens-row-gap: var(--recipe-specimens-row-gap, var(--field-gap, 0.4375em));
+    --_recipe-specimens-rule-width: var(--recipe-specimens-rule-width, var(--border, 1px));
+    --_recipe-specimens-rule-color: var(--recipe-specimens-rule-color, var(--color-line, gainsboro));
+    --_recipe-specimens-caption-fg: var(--recipe-specimens-caption-fg, var(--color-muted, dimgray));
+    --_recipe-specimens-caption-font: var(--recipe-specimens-caption-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_recipe-specimens-caption-font-size: var(--recipe-specimens-caption-font-size, var(--text-label, 0.875em));
+  }
+  div.specimens { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--_recipe-specimens-gap); min-width: 0; }
+  div.specimens > [data-part="specimen"] { box-sizing: border-box; display: grid; row-gap: var(--_recipe-specimens-row-gap); flex: 0 1 auto; min-width: 0; margin: 0;
+    padding: var(--_recipe-specimens-padding); overflow-x: auto; border-top: var(--_recipe-specimens-rule-width) solid var(--_recipe-specimens-rule-color); }
+  div.specimens > [data-part="specimen"] > :is(figcaption, [data-part="caption"]) { margin: 0; color: var(--_recipe-specimens-caption-fg); font-family: var(--_recipe-specimens-caption-font); font-size: var(--_recipe-specimens-caption-font-size); }
+  div.specimens[hidden], div.specimens > [data-part][hidden], div.specimens > [data-part] > [hidden] { display: none; }
+}

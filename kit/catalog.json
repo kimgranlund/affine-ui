@@ -2551,6 +2551,137 @@
       "joinable": false
     },
     {
+      "tag": "ui-disclosure",
+      "kinds": [
+        "group"
+      ],
+      "base": "UIElement",
+      "status": "experimental",
+      "summary": "A summary that shows and hides a panel: the WAI-ARIA disclosure pattern. The summary is the button; the panel is hidden while closed.",
+      "use": "One section of content the person may open or skip: details under a summary line, an optional part of a form, a long note.",
+      "load": {
+        "css": [
+          "kit/components/disclosure/disclosure.css"
+        ],
+        "define": "kit/components/disclosure/disclosure.define.js"
+      },
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "True while the panel is shown. A press or an action changes it through beforechange; a property write changes it silently."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "The summary takes no press and no action and reads aria-disabled; a span summary also loses the tab stop the element gave it, while a native button, or a summary with the author's own tabindex, keeps its tab stop; the panel stays as it is."
+        }
+      ],
+      "children": [
+        {
+          "part": "summary",
+          "by": "author",
+          "what": "The button: a span (or a native button) marked data-part=\"summary\", first, or inside a heading that is first. It gets role button (a span), a tab stop, aria-expanded and aria-controls.",
+          "accepts": [
+            "text",
+            "icon"
+          ],
+          "count": "many"
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "A heading (h1 to h6) that holds the summary, when the section needs one in the outline. It gives structure, not size: the summary's text stays at the body size, whatever the heading's level, and keeps the heading's weight.",
+          "accepts": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6"
+          ],
+          "count": "optional",
+          "order": "first"
+        },
+        {
+          "part": "caret",
+          "by": "element",
+          "what": "A span created first, holding a caret-down svg (Phosphor), aria-hidden. It lies over the start of the summary's row, takes no press, and points to the inline end while closed and down while open."
+        },
+        {
+          "part": "panel",
+          "by": "author",
+          "what": "The content it shows and hides, after the summary. The element writes its hidden attribute."
+        }
+      ],
+      "effects": [],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new value from a press or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `open`, reason `press` (a click, Enter, Space on the summary) or `imperative` (`setOpen()`, `toggle()`). Cancel it to refuse: `open`, aria-expanded and the panel stay as they were, and no input or change fires. Never for a property write.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "When the person opens or closes it, or `setOpen()`, `toggle()` or an agent's action does."
+        },
+        {
+          "name": "change",
+          "when": "When the person opens or closes it, or `setOpen()`, `toggle()` or an agent's action does."
+        }
+      ],
+      "states": [
+        {
+          "name": "open",
+          "means": "The panel is shown and the caret points down.",
+          "reach": "the open attribute or property, a press on the summary, setOpen() or toggle()"
+        },
+        {
+          "name": "disabled",
+          "means": "The summary takes no press and is dimmed.",
+          "reach": "the disabled attribute or property"
+        }
+      ],
+      "a11y": {
+        "role": "group (on the element), named by the summary through aria-labelledby",
+        "name": "The element is named by the summary's text (aria-labelledby), unless the author wrote aria-label or aria-labelledby on it. The summary is a button named by its text.",
+        "keys": [
+          "Enter and Space on the summary open and close the panel"
+        ],
+        "pattern": {
+          "name": "Disclosure (Show/Hide)",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/"
+        },
+        "tabStops": 1
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-disclosure><span data-part=\"summary\">Shipping details</span><div data-part=\"panel\"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure>"
+        },
+        {
+          "title": "Open from the start",
+          "markup": "<ui-disclosure open><span data-part=\"summary\">Shipping details</span><div data-part=\"panel\"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure>"
+        },
+        {
+          "title": "The summary inside a heading",
+          "markup": "<ui-disclosure><h3><span data-part=\"summary\">Returns</span></h3><div data-part=\"panel\"><p>Return any item within thirty days.</p></div></ui-disclosure>"
+        },
+        {
+          "title": "A native button as the summary",
+          "markup": "<ui-disclosure><button type=\"button\" data-part=\"summary\">More options</button><div data-part=\"panel\"><p>Advanced settings.</p></div></ui-disclosure>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
       "tag": "ui-tree",
       "kinds": [
         "group"
@@ -3004,6 +3135,15 @@
           "title": "A popover with no trigger",
           "markup": "<ui-popover aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>",
           "fix": "<ui-button id=\"share\">Share</ui-button><ui-popover for=\"share\" aria-label=\"Share\"><p>Anyone with the link can view.</p></ui-popover>"
+        }
+      ]
+    },
+    "ui-disclosure": {
+      "accepts": [
+        {
+          "title": "A link inside the summary",
+          "markup": "<ui-disclosure><span data-part=\"summary\">Shipping, <a href=\"/rates\">see rates</a></span><div data-part=\"panel\"><p>Two days.</p></div></ui-disclosure>",
+          "fix": "<ui-disclosure><span data-part=\"summary\">Shipping</span><div data-part=\"panel\"><p>Two days. <a href=\"/rates\">See rates</a>.</p></div></ui-disclosure>"
         }
       ]
     },

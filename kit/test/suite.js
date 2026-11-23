@@ -7,7 +7,7 @@ export const FILES = [
   'field-group', 'button', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
   'recipe-dialog', 'shell-app', 'block-jig', 'block-trigger',
   'change', 'beforechange', 'agent', 'agent-demo',
-  'recipe-table', 'recipe-badge', 'recipe-kbd', 'recipe-separator', 'recipe-sheet',
+  'recipe-table', 'recipe-badge', 'recipe-kbd', 'recipe-separator', 'recipe-sheet', 'recipe-index', 'recipe-tag', 'recipe-status', 'recipe-count', 'recipe-grid', 'recipe-story', 'recipe-specimens',
   'popup-anchor',
   'roving', 'typeahead',
   'disclosure-core', 'dismiss', 'live',
@@ -15,6 +15,7 @@ export const FILES = [
   'recipe-alert', 'recipe-breadcrumb', 'recipe-pagination', 'recipe-item', 'recipe-empty', 'recipe-form', 'recipe-skeleton', 'recipe-drawer',
   'tree', 'tree-item',
   'popover',
+  'disclosure',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));
