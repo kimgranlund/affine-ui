@@ -1,5 +1,5 @@
 import { anchorPopup, showPopup, hidePopup, onToggle } from '../core/popup.js';
-import { eq, test, mount, drive, press, until } from './harness.js';
+import { eq, test, mount, drive, press, until, raceTimer } from './harness.js';
 
 // ---- popup-anchor: kit/core/popup.js. A popover placed by CSS anchor positioning only; this fixture is the CSS its header asks for. ----
 // The gap is the token --margin, read from a probe in the same scope; the caps are this fixture's own.
@@ -13,7 +13,9 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
   .pa-s > div { height: 1000px; position: relative; }
   .pa-s .pa-a { position: absolute; top: 50px; left: 40px; }` }));
 
-const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+const raf = requestAnimationFrame.bind(window);
+const frames = () => new Promise((r) => raf(() => raf(r)));
+const stage_append = (el) => document.body.append(el);
 const near = (a, b) => Math.abs(a - b) < 0.02;
 const r = (el) => el.getBoundingClientRect();
 
@@ -59,14 +61,30 @@ await test('popup-anchor: near the bottom of the viewport it flips above, the ga
 await test('popup-anchor: follows its anchor through a scroll with no listener added', async () => {
   const el = await mount('<div class="scope" style="font-size:14px"><i class="pa-g"></i><div class="pa-s"><div><button class="pa-a">In a box</button></div></div><div class="pa-p" popover="manual"><div></div></div></div>');
   const a = el.querySelector('.pa-a'), p = el.querySelector('.pa-p'), box = el.querySelector('.pa-s'), gap = r(el.querySelector('.pa-g')).width;
+  // Everything the popup does, from anchoring to a second show, adds no scroll or resize listener, frame or observer.
   const added = [];
-  const real = EventTarget.prototype.addEventListener;
-  EventTarget.prototype.addEventListener = function (type, ...rest) { added.push(type); return real.call(this, type, ...rest); };
+  const saved = { add: EventTarget.prototype.addEventListener, raf: window.requestAnimationFrame };
+  const kinds = ['ResizeObserver', 'MutationObserver', 'IntersectionObserver', 'PerformanceObserver'];
+  const Real = Object.fromEntries(kinds.map((k) => [k, window[k]]));
+  const watched = new Set(['scroll', 'scrollend', 'resize']);
+  EventTarget.prototype.addEventListener = function (type, ...rest) { if (watched.has(type)) added.push('listener ' + type); return saved.add.call(this, type, ...rest); };
+  window.requestAnimationFrame = (...args) => { added.push('frame'); return saved.raf.apply(window, args); };
+  for (const k of kinds) if (Real[k]) window[k] = class extends Real[k] { constructor(...args) { super(...args); added.push(k); } };
   let release;
-  try { release = anchorPopup(p, a); } finally { EventTarget.prototype.addEventListener = real; }
-  await showPopup(p);
-  await frames();
-  eq(added, [], 'anchorPopup adds no listener');
+  try {
+    release = anchorPopup(p, a);
+    await showPopup(p);
+    await hidePopup(p);
+    await showPopup(p);
+    const off = onToggle(p, () => {});
+    await frames();
+    off();
+  } finally {
+    EventTarget.prototype.addEventListener = saved.add;
+    window.requestAnimationFrame = saved.raf;
+    for (const k of kinds) if (Real[k]) window[k] = Real[k];
+  }
+  eq(added, [], 'anchor, show, hide, show and onToggle add no scroll or resize listener, frame or observer');
   const top = r(p).top;
   box.scrollTop = 30;
   await frames();
@@ -97,6 +115,12 @@ await test('popup-anchor: release restores both elements, the author\'s anchor-n
   eq([name(ai), pos(p1)], ['--mine', '--before'], 'released: both inline values back');
   r1();
   eq([name(ai), pos(p1)], ['--mine', '--before'], 'a second release does nothing');
+  // The guard's job: a second call must not count a second user off, or the anchor loses its name under another popup.
+  const d1 = anchorPopup(p1, ai), d2 = anchorPopup(p2, ai);
+  d1(); d1();
+  eq([name(ai) === `--mine, ${pos(p2)}`, pos(p2) !== ''], [true, true], 'a release called twice leaves the anchor named for the popup still on it');
+  d2();
+  eq([name(ai), pos(p2)], ['--mine', ''], 'the other release then restores');
   // A name from a stylesheet, two popups on one anchor.
   const s1 = anchorPopup(p1, ac), s2 = anchorPopup(p2, ac);
   eq([pos(p1) === pos(p2), name(ac)], [true, `--sheet, ${pos(p2)}`], 'one name per anchor, after the sheet\'s');
@@ -119,23 +143,35 @@ await test('popup-anchor: showPopup and hidePopup resolve at toggle, and never h
   eq([p.matches(':popover-open'), log], [true, []], 'open at once, not yet resolved');
   await shown;
   eq(log, ['toggle open', 'shown'], 'show resolves after its toggle');
-  await showPopup(p);
-  eq(log.length, 2, 'already open: resolves at once, no toggle');
+  eq(await raceTimer(showPopup(p), 1000), 'settled', 'already open: resolves at once');
+  eq(log.length, 2, 'already open: no toggle');
   await hidePopup(p).then(() => log.push('hidden'));
   eq(log.slice(2), ['toggle closed', 'hidden'], 'hide resolves after its toggle');
-  await hidePopup(p);
+  eq(await raceTimer(hidePopup(p), 1000), 'settled', 'already closed: resolves at once');
   const veto = (e) => e.preventDefault();
   p.addEventListener('beforetoggle', veto);
-  await showPopup(p);
+  eq(await raceTimer(showPopup(p), 1000), 'settled', 'a cancelled show resolves');
   p.removeEventListener('beforetoggle', veto);
   eq([p.matches(':popover-open'), log.length], [false, 4], 'a cancelled show resolves at once');
-  await Promise.all([showPopup(p), hidePopup(p)]);
+  eq(await raceTimer(Promise.all([showPopup(p), hidePopup(p)]), 1000), 'settled', 'show and hide in one task: both settle');
   eq(p.matches(':popover-open'), false, 'show and hide in one task: both settle');
+  // The popover attribute removed in the task of the call: Firefox fires no toggle, so both settle without one.
+  const q = (await fixture(14)).p;
+  eq(await raceTimer((async () => { const w = showPopup(q); q.removeAttribute('popover'); await w; })(), 1000), 'settled', 'show, then the attribute removed: settles');
+  q.setAttribute('popover', 'manual');
+  await showPopup(q);
+  eq(await raceTimer((async () => { const w = hidePopup(q); q.removeAttribute('popover'); await w; })(), 1000), 'settled', 'hide, then the attribute removed: settles');
+  const plain = document.createElement('div');
+  stage_append(plain);
+  let name = '';
+  await showPopup(plain).catch((e) => { name = e.name; });
+  eq([name, await raceTimer(hidePopup(plain), 1000)], ['NotSupportedError', 'settled'], 'no popover attribute: show rejects, hide resolves at once');
+  plain.remove();
   const loose = document.createElement('div');
   loose.popover = 'manual';
   let error = '';
   await showPopup(loose).catch((e) => { error = e.name; });
-  eq(error, 'InvalidStateError', 'not in a document: rejects with the browser\'s error');
+  eq([error, await raceTimer(hidePopup(loose), 1000)], ['InvalidStateError', 'settled'], 'not in a document: show rejects with the browser\'s error, hide resolves at once');
 });
 
 await test('popup-anchor: onToggle hears the browser\'s own light dismiss, by a press outside and by Escape', async () => {
