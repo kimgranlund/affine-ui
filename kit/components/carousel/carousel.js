@@ -4,8 +4,9 @@
  *   <div data-part="slides"><figure value="a">…</figure><figure value="b">…</figure></div>
  * </ui-carousel>
  * The WAI-ARIA tabbed carousel (APG, Carousel) with no automatic rotation. The author's slides are the direct children of one
- * [data-part=slides] child, laid out by scroll-snap; the element creates three parts after it, in this order: `prev`, `picker`
- * (a tablist, one span with role tab per drawn slide; the picks are no parts) and `next`. The element is a group with aria-roledescription "carousel", named by
+ * [data-part=slides] child, laid out by scroll-snap; the element creates the three parts it lacks after it: `prev`, `picker`
+ * (a tablist, one span with role tab per drawn slide; the picks are no parts) and `next`. Tab follows the DOM: slide content, prev, picker,
+ * next, when the author writes none of the parts; an author's own part stays where they wrote it, and the created ones come after the last child. The element is a group with aria-roledescription "carousel", named by
  * the author's aria-label; the slides part carries aria-live="polite" (unless the author wrote one) and tabindex -1, so a browser
  * does not make the scroller a tab stop of its own.
  *
@@ -17,7 +18,9 @@
  * and is seen at the next change or key. A slide that is not selected is `inert` (the kit sets it, and takes it off again only
  * where it set it), so nothing inside it takes Tab; a selected one is the author's own.
  * Each slide gets role tabpanel and aria-roledescription "slide" where it has none, and the aria-label "Slide N" where it has no
- * aria-label or aria-labelledby of its own (N its place among the drawn; the kit rewrites only a label it wrote). A pick is named as its slide is.
+ * aria-label or aria-labelledby of its own (N its place among the drawn; the kit rewrites only the exact text it wrote: any other aria-label,
+ * whenever the author wrote it, is theirs and stays). A pick is named as its slide is.
+ * An author's own prev, next or picker keeps its content and is named by it or by its own aria-label; only a part the element created gets the caret and its default name.
  *
  * The change path, key `value` (UIElement.proposeChange): prev, next and a click on a pick, reason `item-press` (Enter and Space
  * on a focused part are a click: `press`); Left and Right on the picker, Home and End, reason `list-navigation` (roving, focus
@@ -26,11 +29,13 @@
  * refusal leaves the value, and a refused scroll is scrolled back. A property write fires nothing. Prev and next stop at the ends:
  * they read aria-disabled there, stay focusable and do nothing.
  * Scrolling: the selected slide is brought to the inline start of the slides part (by rects, so it holds under rtl), at once on
- * connect and on a resize, and by a smooth scroll after a change unless the page prefers reduced motion. While one is under way
- * `settled` waits for it (a hold, which a scroll end, a stop short of the target, or 1.5 s ends) and a settle that is not at the
- * target is ignored, so quick presses give one change each. A scroll that settles with no scroll of ours under way is the
- * person's: the nearest slide to the inline start becomes the value. A settle is the `scrollend` event, or, where an engine has
- * none, 120 ms after the last `scroll`.
+ * connect and on a resize, and by a smooth scroll after a change unless the page prefers reduced motion. The scroll goes as far as the part can: a slide narrower than the part, near the end, cannot reach the inline start, and its
+ * value is still what was chosen. While a smooth scroll of ours is under way `settled` waits for it (a hold, which a settle at its
+ * destination, a newer scroll of ours, a disconnect or 1.5 s ends) and a settle elsewhere is ignored, so quick presses give one change each.
+ * The part remembers where we left it (`#rest`). A settle is the person's only when the part is somewhere else: a scroll we did not
+ * start. Then the slide nearest the inline start becomes the value, except that at the end of the scroll the last drawn slide wins when it is
+ * fully in view (so with slides narrower than the part the last few are reachable by a hand scroll only as the last one). A settle is the
+ * `scrollend` event, or, where an engine has none, 120 ms after the last `scroll`.
  * While disabled it has no tab stop, nothing moves or selects, and the slides do not scroll by hand.
  */
 import { UIElement } from '../../core/element.js';
@@ -40,8 +45,8 @@ import { press, tabStop } from '../shared.js';
 import { CARET_RIGHT } from '../icon/marks.js';
 
 let made = 0;
-/** How long a scroll of ours may stay unsettled (ms), and the quiet after the last scroll event in an engine with no scrollend. */
-const CAP = 1500, QUIET = 120;
+/** How long a scroll of ours may stay unsettled (ms), the quiet after the last scroll event in an engine with no scrollend, and how near its destination (px) a settle ends one of ours. */
+const CAP = 1500, QUIET = 120, REACHED = 2;
 /** Parts and picks already given `press`. @type {WeakSet<Element>} */
 const pressed = new WeakSet();
 
@@ -66,8 +71,10 @@ export class UICarousel extends UIElement {
 
   /** Bumped by the observers: slides added, removed, hidden, revalued, or the slides part replaced. */
   #tick = signal(0);
-  /** A scroll of ours under way: the slide it goes to and what ends it. @type {{ target: HTMLElement, end: () => void } | null} */
+  /** A scroll of ours under way: the slide it goes to and what ends it. @type {{ to: number, end: () => void } | null} */
   #moving = null;
+  /** Where the slides part was last left by us, or settled by a person's scroll: a settle there is nobody's scroll. */
+  #rest = 0;
 
   /** @returns {HTMLElement | null} */
   get slidesPart() { return this.querySelector(':scope > [data-part="slides"]'); }
@@ -116,36 +123,58 @@ export class UICarousel extends UIElement {
     return getComputedStyle(part).direction === 'rtl' ? r.right - (left + part.clientWidth) : r.left - left;
   }
 
+  /** How far the slides part may still scroll from where it is, by `dx` (scrollBy's sign, negative under rtl): `dx` cut to the scroll range. @param {HTMLElement} part @param {number} dx */
+  #reach(part, dx) {
+    const room = part.scrollWidth - part.clientWidth, rtl = getComputedStyle(part).direction === 'rtl';
+    const lo = rtl ? -room : 0, hi = rtl ? 0 : room;
+    return Math.min(hi, Math.max(lo, part.scrollLeft + dx)) - part.scrollLeft;
+  }
+
   /** Ends the scroll of ours that is under way, if any. */
   #stop() { const m = this.#moving; this.#moving = null; m?.end(); }
 
-  /** Brings a slide to the inline start of the slides part: at once, or smoothly unless reduced motion; `settled` waits for a smooth one. @param {HTMLElement | null} slide @param {boolean} [now] */
+  /**
+   * Brings a slide to the inline start of the slides part, as far as the part scrolls: at once, or smoothly unless reduced motion; `settled` waits
+   * for a smooth one. Where it leaves the part is remembered, so the settle that follows is not taken for a person's. @param {HTMLElement | null} slide @param {boolean} [now]
+   */
   #go(slide, now = false) {
     const part = this.slidesPart;
     this.#stop();
     if (!part || !slide) return;
-    const dx = this.#offset(part, slide);
-    if (Math.abs(dx) < 1) return;
-    if (now || reduced()) { part.scrollBy({ left: dx, behavior: 'instant' }); return; }
+    const move = this.#reach(part, this.#offset(part, slide));
+    if (Math.abs(move) < 1) { this.#rest = part.scrollLeft; return; }
+    if (now || reduced()) { part.scrollBy({ left: move, behavior: 'instant' }); this.#rest = part.scrollLeft; return; }
     let end = () => {};
     const done = new Promise((resolve) => { end = () => { clearTimeout(timer); resolve(undefined); }; });
     const timer = setTimeout(() => { if (this.#moving?.end === end) { this.#moving = null; end(); this.#settle(null); } else end(); }, CAP);
-    this.#moving = { target: slide, end };
+    this.#moving = { to: part.scrollLeft + move, end };
     this.hold(done);
-    part.scrollBy({ left: dx, behavior: 'smooth' });
+    part.scrollBy({ left: move, behavior: 'smooth' });
   }
 
   /**
-   * A scroll of the slides part has settled. One of ours ends when it is at its target (an earlier one cut short by a newer is not); otherwise it
-   * is the person's, and the nearest slide proposes itself, or is scrolled back to the selected one when refused or disabled. @param {Event | null} event
+   * A scroll of the slides part has settled. One of ours ends when the part is at its destination (a settle elsewhere, or one of an earlier scroll cut short by a
+   * newer, is not). With none of ours under way, it is the person's only if the part is not where we left it: the nearest slide proposes itself, or the part is
+   * scrolled back to the selected one when that is refused or disabled. @param {Event | null} event
    */
   #settle(event) {
     const part = this.slidesPart;
     if (!part) return;
-    if (this.#moving) { if (Math.abs(this.#offset(part, this.#moving.target)) < 1) this.#stop(); return; }
+    if (this.#moving) {
+      if (Math.abs(part.scrollLeft - this.#moving.to) < REACHED) { this.#rest = part.scrollLeft; this.#stop(); }
+      return;
+    }
+    if (Math.abs(part.scrollLeft - this.#rest) < 1) return;
     const on = this.#drawn(), now = this.#selected();
     let near = null, best = Infinity;
     for (const s of on) { const d = Math.abs(this.#offset(part, s)); if (d < best) { best = d; near = s; } }
+    const last = on[on.length - 1];
+    if (last && Math.abs(this.#reach(part, this.#offset(part, last))) < 1) {
+      // The scroll is at its end: the last slide wins if it is whole in view.
+      const b = part.getBoundingClientRect(), r = last.getBoundingClientRect();
+      if (r.left >= b.left + part.clientLeft - 1 && r.right <= b.left + part.clientLeft + part.clientWidth + 1) near = last;
+    }
+    this.#rest = part.scrollLeft;
     if (!near || near === now) return;
     const self = /** @type {any} */ (this);
     if (self.disabled || !this.proposeChange('value', this.#valueOf(near), { reason: 'drag', ...(event ? { event } : {}) })) this.#go(this.#selected());
@@ -159,12 +188,12 @@ export class UICarousel extends UIElement {
     const parts = {
       prev: /** @type {HTMLElement} */ (this.ensurePart('prev')), picker: /** @type {HTMLElement} */ (this.ensurePart('picker')), next: /** @type {HTMLElement} */ (this.ensurePart('next')),
     };
-    // An author's own part keeps their words; it gets only the role it needs.
+    // An author's own part keeps their content and their name; it gets only the role it needs. A created part gets the caret.
     attr(parts.prev, 'role', parts.prev.getAttribute('role') ?? 'button');
     attr(parts.next, 'role', parts.next.getAttribute('role') ?? 'button');
     attr(parts.picker, 'role', parts.picker.getAttribute('role') ?? 'tablist');
     for (const p of [parts.prev, parts.next]) {
-      if (!p.querySelector('svg')) p.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_RIGHT}"></path></svg>`;
+      if (p.hasAttribute('data-created') && !p.querySelector('svg')) p.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_RIGHT}"></path></svg>`;
     }
 
     // The slides part may arrive after connect or be replaced: the observers bump the tick, the effects below follow it.
@@ -192,21 +221,25 @@ export class UICarousel extends UIElement {
       if (!part.hasAttribute('tabindex')) part.setAttribute('tabindex', '-1');
     });
 
-    /** The label the author gave a slide: its aria-label, unless the kit wrote it. @param {HTMLElement} slide */
-    const authored = (slide) => (named.has(slide) ? null : slide.getAttribute('aria-label'));
-    const named = new WeakSet();
+    /** What the kit wrote as each slide's aria-label: any other text there is the author's. @type {WeakMap<HTMLElement, string>} */
+    const named = new WeakMap();
+    /** The label the author gave a slide: its aria-label, unless it is exactly what the kit wrote. @param {HTMLElement} slide */
+    const authored = (slide) => (named.has(slide) && named.get(slide) === slide.getAttribute('aria-label') ? null : slide.getAttribute('aria-label'));
     const picks = () => /** @type {HTMLElement[]} */ ([...parts.picker.querySelectorAll(':scope > [role="tab"]')]);
     // Every slide has an id, for the pick's aria-controls.
     this.effect(() => { for (const slide of this.#all()) if (!slide.id) slide.id = `ui-carousel-slide-${++made}`; });
     // The picker: one pick per drawn slide, reconciled in place so a focused pick keeps focus.
     this.effect(() => {
       const on = this.#drawn(), s = selected.value, now = picks();
+      const held = parts.picker.contains(document.activeElement);
       while (now.length < on.length) {
         const pick = document.createElement('span');
         pick.setAttribute('role', 'tab'); pick.id = `ui-carousel-pick-${++made}`;
         parts.picker.append(pick); now.push(pick);
       }
       while (now.length > on.length) now.pop()?.remove();
+      // A pick that had focus and was removed: focus goes to the pick of the slide now selected.
+      if (held && !parts.picker.contains(document.activeElement)) now[on.indexOf(/** @type {HTMLElement} */ (s))]?.focus({ preventScroll: true });
       now.forEach((pick, i) => {
         attr(pick, 'aria-controls', on[i].id || null);
         attr(pick, 'aria-label', authored(on[i]) ?? `Slide ${i + 1}`);
@@ -224,11 +257,17 @@ export class UICarousel extends UIElement {
         if (!slide.hasAttribute('role')) slide.setAttribute('role', 'tabpanel');
         if (!slide.hasAttribute('aria-roledescription')) slide.setAttribute('aria-roledescription', 'slide');
         const want = slide !== s;
-        if (want && !slide.inert) { slide.inert = true; mine.add(slide); }
+        if (want && !slide.inert) {
+          // Focus inside a slide that stops being shown goes to the new slide's pick, not to the body.
+          const held = slide.contains(document.activeElement) && document.activeElement !== document.body;
+          slide.inert = true; mine.add(slide);
+          if (held) (picks()[on.indexOf(/** @type {HTMLElement} */ (s))] ?? this.slidesPart)?.focus({ preventScroll: true });
+        }
         else if (!want && mine.has(slide)) { slide.inert = false; mine.delete(slide); }
         // A slide with no name of its own is named as its pick is: aria-label "Slide N", N its place among the drawn.
         const i = on.indexOf(slide);
-        if (i >= 0 && !slide.hasAttribute('aria-labelledby') && (named.has(slide) || !slide.hasAttribute('aria-label'))) { attr(slide, 'aria-label', `Slide ${i + 1}`); named.add(slide); }
+        if (named.has(slide) && named.get(slide) !== slide.getAttribute('aria-label')) named.delete(slide);
+        if (i >= 0 && !slide.hasAttribute('aria-labelledby') && (named.has(slide) || !slide.hasAttribute('aria-label'))) { attr(slide, 'aria-label', `Slide ${i + 1}`); named.set(slide, `Slide ${i + 1}`); }
         else if (i < 0 && named.has(slide)) { slide.removeAttribute('aria-label'); named.delete(slide); }
       }
     });
@@ -244,7 +283,14 @@ export class UICarousel extends UIElement {
     for (const p of [parts.prev, parts.next]) if (!pressed.has(p)) { pressed.add(p); press(p, { disabled: () => off.value || p.getAttribute('aria-disabled') === 'true' }); }
 
     // Every way the selected slide changes brings it to the start of the slides part; the first time, and a resize, at once.
-    this.effect(() => { const s = selected.value; this.#go(s, !first.done); first.done = true; });
+    // When only the slides changed (the selected one stays), the part is placed again at once and silently: the browser may have moved it by clamping.
+    let was = null, ticked = this.#tick.peek();
+    this.effect(() => {
+      const s = selected.value, tick = this.#tick.value, again = first.done && s === was && tick !== ticked;
+      was = s; ticked = tick;
+      if (again && this.#moving) return;
+      this.#go(s, !first.done || again); first.done = true;
+    });
     this.use((/** @type {HTMLElement} */ root) => {
       const resize = new ResizeObserver(() => { if (!this.#moving) this.#go(selected.value, true); });
       const watch = () => { resize.disconnect(); const part = this.slidesPart; if (part) resize.observe(part); };

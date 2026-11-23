@@ -1,6 +1,6 @@
 # carousel: result
 
-Lane for `ui-carousel` of `docs/loops/parity/plan.md` (F3), left out of the views lane (`docs/loops/views/result.md`), 2026-11-23. Built: `ui-carousel`, the APG tabbed carousel with no rotation. Green: `npm run build`, `npm run check:static` and `node scripts/check.mjs --only carousel,tabs,beforechange,conformance,site` (see the report for the line counts). The full check was not run.
+Lane for `ui-carousel` of `docs/loops/parity/plan.md` (F3), left out of the views lane (`docs/loops/views/result.md`), 2026-11-23. Built: `ui-carousel`, the APG tabbed carousel with no rotation. The full check ran at the gate: 6,344 passes (Chromium 1,999, Firefox 1,998, WebKit 1,998), 0 FAIL, 0 skip, 3 stale.
 
 ## Built
 - `kit/components/carousel/`: class, define file, stylesheet with its token block, manifest (a11y.pattern, `tabStops: 3`, five key lines and eleven keymap rows, two examples, one counter-example). Registered in `kit/components/registry.ts`, linked in `kit/test/index.html`, listed in `kit/test/suite.js`, `STATES` of `kit/test/cases.js` (`carousel: ['focus-visible']`).
@@ -17,7 +17,8 @@ Lane for `ui-carousel` of `docs/loops/parity/plan.md` (F3), left out of the view
 - **Ends: stop, no wrap**, for prev, next, Left, Right. At an end prev or next reads `aria-disabled`, keeps its tab stop and focus, and does nothing. The plan names no default; APG wraps. Home and End work.
 - A slide's value is its `value` attribute, else its 1-based place among the slides part's children.
 - The hand scroll's reason is `drag` (the closest word of `core/change.js`'s closed list); its source reads `programmatic` since a scroll event is no pointer event.
-- Slides take `aria-label` "Slide N" (N among the drawn) where they have no label of their own, and the pick is named the same; the kit rewrites only a label it wrote, so an author who labels a slide after the kit has done so loses the label at the next change (not tested).
+- Slides take `aria-label` "Slide N" (N among the drawn) where they have no label of their own, and the pick is named the same; the kit rewrites only the exact text it wrote, so an author's later label stays (fixed in `docs/loops/carousel-fix/result.md`; it was lost at the next change).
+- Timing inputs: a scroll of ours is held at most CAP 1500 ms; QUIET 120 ms after the last scroll where an engine has no scrollend. The dot is half an md icon (`--carousel-dot-size`).
 - Role `group` with `aria-roledescription` "carousel" (kinds `group`), the picker `tablist`, the slides `tabpanel`; `aria-live="polite"` and `tabindex="-1"` on the slides part where the author wrote none, so Chromium's keyboard-focusable scrollers do not add a stop.
 - Not selected means `inert`, set only where the kit set it. Drawn means no `hidden` attribute and no `display: none` from the slide to the slides part, and no `visibility: hidden`; a hide by a stylesheet is seen at the next change (as in `roving`).
 - Reduced motion is read at each scroll by one `matchMedia` line; connect and resize scroll at once.

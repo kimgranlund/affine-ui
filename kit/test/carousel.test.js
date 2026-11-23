@@ -4,6 +4,7 @@
 import '../components/carousel/carousel.define.js';
 import { BEFORECHANGE } from '../core/change.js';
 import { eq, test, mount, drive, mid, press, stage, wait, until, raceTimer } from './harness.js';
+import { nameOf } from './conformance.js';
 
 const S = [['a', 'First'], ['b', 'Second'], ['c', 'Third']];
 const slides = (items = S, extra = {}) => items.map(([v, t]) => `<figure value="${v}"${extra[v] ?? ''}><p>${t}</p></figure>`).join('');
@@ -41,6 +42,17 @@ const calm = (q) => { const m = realMatchMedia.call(window, q); return /prefers-
 window.matchMedia = calm;
 const smoothly = async (fn) => { window.matchMedia = realMatchMedia; try { await fn(); } finally { window.matchMedia = calm; } };
 const settle = async (el) => { await el.settled; await wait(0); await el.settled; };
+
+const LET = 'abcdefghijkl'.split('');
+const many = (n) => LET.slice(0, n).map((v) => [v, `Slide ${v}`]);
+/** n slides, each w wide (so the last ones cannot reach the inline-start edge). */
+const wide = (n, w, attrs = ' value="a"', width = '30em') => carousel(attrs, { items: many(n), width, extra: Object.fromEntries(many(n).map(([v]) => [v, ` style="width:${w}"`])) });
+/** Past the settle, and past the scrollend a frame or more behind it. */
+const quiet = async (el, ms = 200) => { await settle(el); await wait(ms); await settle(el); };
+/** The beforechange events as [value, reason]. */
+const bc = (l) => l.filter((x) => x[0] === BEFORECHANGE).map((x) => x.slice(1));
+const changes = (l) => l.filter((x) => x[0] === 'change').length;
+const NARROW = [['60%', 4], ['33.3333%', 6]];
 
 await test('ui-carousel geometry at 10, 14 and 22px: the controls H square, a pick a slot, the row one margin under the slides, the dot half an icon', async () => {
   for (const f of [10, 14, 22]) {
@@ -83,9 +95,11 @@ await test('ui-carousel: the author\'s own words stay: a slide\'s role and label
   await el.settled;
   const a = slideOf(el, 'a'), b = slideOf(el, 'b');
   eq([part(el, 'slides').getAttribute('aria-live'), part(el, 'slides').getAttribute('tabindex'), a.getAttribute('role'), a.hasAttribute('aria-labelledby'), picks(el)[0].getAttribute('aria-label'), part(el, 'prev').getAttribute('aria-label')], ['off', '0', 'group', false, 'Alpha', 'Back'], 'none overwritten');
+  eq([a.inert, b.inert], [false, true], 'a selected, b inert');
   el.value = 'b'; await settle(el);
+  eq([a.inert, b.inert], [true, true], 'b selected: its own inert (the author\'s) is left alone, a is the kit\'s');
   el.value = 'a'; await settle(el);
-  eq([b.inert, a.inert], [true, false], 'an author\'s own inert on the selected slide is left alone... and put back by the kit only where it set it');
+  eq([b.inert, a.inert], [true, false], 'back to a: the author\'s inert on b stays, the kit takes its own off a');
 });
 
 await test('ui-carousel: Next and Previous go one slide, reason item-press, and stop at the ends, keeping focus', async () => {
@@ -98,7 +112,7 @@ await test('ui-carousel: Next and Previous go one slide, reason item-press, and 
   part(el, 'next').focus();
   await press('Enter'); await settle(el);
   eq([shape(el), part(el, 'next').getAttribute('aria-disabled'), l.filter((x) => x[0] === BEFORECHANGE)], [{ ...at('c', 2) }, 'true', [[BEFORECHANGE, 'b', 'item-press'], [BEFORECHANGE, 'c', 'item-press']]], 'Enter on next: c, the last');
-  eq(document.activeElement, part(el, 'next'), 'focus stays on the control that went dead');
+  eq(document.activeElement === part(el, 'next'), true, 'focus stays on the control that went dead');
   const n = l.length;
   await press('Enter'); await press('Space'); await drive([{ click: mid(part(el, 'next')) }]); await settle(el);
   eq([l.length, el.value, errors], [n, 'c', []], 'at the end next does nothing, proposes nothing and throws nothing');
@@ -319,12 +333,18 @@ await test('ui-carousel: a held Enter or Space on next gives one step, not one p
   eq([el.value, l.filter((x) => x[0] === BEFORECHANGE).length], ['c', 2], 'released: one step');
 });
 
-await test('ui-carousel: a scroll nobody can make does not hold `settled`: hidden, or no layout', async () => {
-  const el = root(await mount(carousel())); await settle(el);
-  el.hidden = true;
-  const t0 = performance.now();
-  el.select('b'); await el.settled;
-  eq([el.value, performance.now() - t0 < 500], ['b', true], 'select() on a hidden carousel settles at once');
+await test('ui-carousel: a scroll nobody can make does not hold `settled`: hidden, no layout, or already as far as the part scrolls', async () => {
+  await smoothly(async () => {
+    const el = root(await mount(carousel())); await settle(el);
+    el.hidden = true;
+    const t0 = performance.now();
+    el.select('b'); await el.settled;
+    eq([el.value, performance.now() - t0 < 500], ['b', true], 'select() on a hidden carousel settles at once');
+    const far = root(await mount(wide(6, '33.3333%', ' value="d"'))); await quiet(far);
+    const t1 = performance.now();
+    far.select('e'); await far.settled;
+    eq([far.value, performance.now() - t1 < 500], ['e', true], 'e cannot reach the start: the part is already as far as it goes, and settled does not wait out the cap');
+  });
 });
 
 await test('ui-carousel: a smooth scroll cut short elsewhere ends, and the slide it stopped at is proposed once, reason drag', async () => {
@@ -368,6 +388,163 @@ await test('ui-carousel: a settle that is not at the target of our own scroll is
   eq([l.filter((x) => x[0] === BEFORECHANGE).length, await raceTimer(el.settled, 20)], [1, 'timer'], 'the stray settle proposed nothing, and settled is still pending');
   await el.settled; await wait(100);
   eq([el.value, seen(el), l.filter((x) => x[0] === BEFORECHANGE).length], ['c', 'c', 1], 'the scroll ends at c with the one proposal');
+  });
+});
+
+await test('ui-carousel: slides narrower than the part, reduced motion: next, keys, a pick and select reach the last slide with one change each, and nothing is proposed after', async () => {
+  for (const [w, n] of NARROW) {
+    const el = root(await mount(wide(n, w))); await quiet(el);
+    const l = log(el), last = LET[n - 1], want = [];
+    part(el, 'next').focus();
+    for (let i = 1; i < n; i++) { await press('Enter'); await quiet(el); want.push([LET[i], 'item-press']); }
+    eq([el.value, bc(l), changes(l), part(el, 'next').getAttribute('aria-disabled')], [last, want, n - 1, 'true'], `${w}: next, to the last, which reads dead`);
+    el.select('a'); await quiet(el); el.select(last); await quiet(el);
+    want.push(['a', 'imperative'], [last, 'imperative']);
+    eq([el.value, bc(l), shape(el).picked], [last, want, [last]], `${w}: select('a') then select('${last}')`);
+    picks(el)[n - 1].focus(); await press('Home'); await quiet(el); await press('End'); await quiet(el);
+    want.push(['a', 'list-navigation'], [last, 'list-navigation']);
+    eq([el.value, bc(l)], [last, want], `${w}: Home and End`);
+    await drive([{ click: mid(picks(el)[0]) }]); await quiet(el); await drive([{ click: mid(picks(el)[n - 1]) }]); await quiet(el);
+    want.push(['a', 'item-press'], [last, 'item-press']);
+    eq([el.value, bc(l), changes(l)], [last, want, want.length], `${w}: a pick on the first and on the last`);
+  }
+});
+
+await test('ui-carousel: slides narrower than the part, smooth: select the last, back, then next, one change each and the value stays; the end reads dead', async () => {
+  await smoothly(async () => {
+    for (const [w, n] of NARROW) {
+      const el = root(await mount(wide(n, w))); await quiet(el);
+      const l = log(el), last = LET[n - 1], prior = LET[n - 2];
+      el.select(last); await quiet(el, 300);
+      eq([el.value, bc(l), part(el, 'next').getAttribute('aria-disabled')], [last, [[last, 'imperative']], 'true'], `${w}: select('${last}') is one change, and the value stays`);
+      el.select('a'); await quiet(el, 300);
+      el.select(prior); await quiet(el, 300);
+      part(el, 'next').focus(); await press('Enter'); await quiet(el, 300);
+      eq([el.value, bc(l), changes(l), part(el, 'next').getAttribute('aria-disabled')], [last, [[last, 'imperative'], ['a', 'imperative'], [prior, 'imperative'], [last, 'item-press']], 4, 'true'], `${w}: next from the one before the last`);
+    }
+  });
+});
+
+await test('ui-carousel: a hand scroll over slides narrower than the part: the slide nearest the start, and at the end of the scroll the last slide when it is fully in view', async () => {
+  const el = root(await mount(wide(4, '60%'))); await quiet(el);
+  const l = log(el), sl = part(el, 'slides');
+  await hand(el, 'c'); await quiet(el);
+  eq([el.value, bc(l)], ['c', [['c', 'drag']]], 'to c: c');
+  sl.scrollBy({ left: 10000, behavior: 'instant' }); await quiet(el, 300);
+  eq([el.value, bc(l)], ['d', [['c', 'drag'], ['d', 'drag']]], 'to the end: d, the last, which is fully in view though c is nearer the start');
+  sl.dispatchEvent(new Event('scrollend')); await quiet(el, 100);
+  eq([el.value, bc(l).length], ['d', 2], 'a settle where we left the part is nobody\'s scroll');
+  const six = root(await mount(wide(6, '33.3333%', ' value="e"'))); await quiet(six);
+  const l6 = log(six);
+  eq([six.value, seen(six)], ['e', 'd'], 'e is selected though the part cannot put it at the start (d is)');
+  part(six, 'slides').dispatchEvent(new Event('scrollend')); await quiet(six, 100);
+  eq([six.value, bc(l6)], ['e', []], 'a settle where we left the part at its end: still e, nothing proposed');
+  part(six, 'slides').scrollBy({ left: -part(six, 'slides').clientWidth, behavior: 'instant' }); await quiet(six, 300);
+  eq([six.value, bc(l6)], ['a', [['a', 'drag']]], 'a hand scroll to the start: a');
+});
+
+await test('ui-carousel: hiding or removing slides before the selected one, so the old scroll is past the new end, changes nothing and fires nothing', async () => {
+  const four = [...many(4)];
+  for (const how of ['hidden', 'removed']) {
+    const el = root(await mount(carousel(' value="c"', { items: four }))); await quiet(el);
+    const l = log(el);
+    eq(seen(el), 'c', `${how}: c at the start`);
+    if (how === 'hidden') { slideOf(el, 'a').hidden = true; slideOf(el, 'b').hidden = true; } else { slideOf(el, 'a').remove(); slideOf(el, 'b').remove(); }
+    await quiet(el, 300);
+    eq([el.value, l, seen(el), shape(el).picked], ['c', [], 'c', ['c']], `${how}: c still selected and shown, no event`);
+  }
+  const el = root(await mount(carousel(' value="d"', { items: four }))); await quiet(el);
+  const l = log(el);
+  slideOf(el, 'a').hidden = true; await quiet(el, 300);
+  eq([el.value, l, seen(el)], ['d', [], 'd'], 'one hidden before the last: the same');
+});
+
+await test('ui-carousel: an author\'s own prev and next keep their content and are named by it; only a created part gets the caret and the default name', async () => {
+  const wrap = await mount(`<div style="width:30em"><ui-carousel aria-label="P" value="a"><div data-part="slides"><figure value="a">A</figure><figure value="b">B</figure></div><span data-part="next"><b id="nx">Onward</b></span><span data-part="prev">Back</span></ui-carousel></div>`);
+  const el = wrap.firstElementChild; await settle(el);
+  const prev = part(el, 'prev'), next = part(el, 'next'), nx = document.getElementById('nx');
+  eq([prev.textContent, prev.querySelector('svg'), prev.hasAttribute('aria-label'), prev.hasAttribute('data-created'), nameOf(prev)], ['Back', null, false, false, 'Back'], 'prev keeps its text and is named by it');
+  eq([next.firstElementChild === nx, next.textContent, next.querySelector('svg'), nameOf(next)], [true, 'Onward', null, 'Onward'], 'next keeps its element');
+  eq([...el.children].map((c) => c.getAttribute('data-part')), ['slides', 'next', 'prev', 'picker'], 'the author\'s order is theirs; the created picker follows');
+  wrap.insertAdjacentHTML('afterbegin', '<span id="head" tabindex="0">h</span>');
+  document.getElementById('head').focus();
+  await press('Tab');
+  eq(document.activeElement === next, true, 'Tab follows the author\'s order: next before prev');
+  await press('Tab');
+  eq(document.activeElement === prev, true, 'then prev');
+  const made = root(await mount(carousel())); await settle(made);
+  eq([part(made, 'prev').querySelector('svg') !== null, part(made, 'next').querySelector('svg') !== null, part(made, 'prev').getAttribute('aria-label')], [true, true, 'Previous slide'], 'a created part has the caret and its name');
+
+});
+
+await test('ui-carousel: an author\'s aria-label on a slide, written before or after the kit named it, stays; taken off, the kit names it again', async () => {
+  const el = root(await mount(carousel())); await settle(el);
+  const a = slideOf(el, 'a'), b = slideOf(el, 'b');
+  eq([a.getAttribute('aria-label'), picks(el)[0].getAttribute('aria-label')], ['Slide 1', 'Slide 1'], 'the kit\'s own');
+  a.setAttribute('aria-label', 'Alpha'); await settle(el);
+  eq([a.getAttribute('aria-label'), picks(el)[0].getAttribute('aria-label'), el.items()[0].label], ['Alpha', 'Alpha', 'Alpha'], 'an author\'s later label stays, and names the pick');
+  el.select('b'); await settle(el);
+  eq(a.getAttribute('aria-label'), 'Alpha', 'a change leaves it');
+  b.setAttribute('aria-label', 'Slide 1'); await settle(el);
+  eq(b.getAttribute('aria-label'), 'Slide 1', 'a label that is another slide\'s Slide N text is the author\'s too');
+  a.removeAttribute('aria-label'); await settle(el);
+  eq([a.getAttribute('aria-label'), picks(el)[0].getAttribute('aria-label')], ['Slide 1', 'Slide 1'], 'taken off, the kit names it again');
+});
+
+await test('ui-carousel: select() while focus is inside the shown slide keeps focus (on the new slide\'s pick); removing the selected last slide keeps focus on the pick that becomes selected', async () => {
+  const el = root(await mount(`<div style="width:30em"><ui-carousel aria-label="F" value="a"><div data-part="slides"><figure value="a"><button id="fa">x</button></figure><figure value="b"><button id="fb">y</button></figure><figure value="c">c</figure></div></ui-carousel></div>`)); await settle(el);
+  document.getElementById('fa').focus();
+  eq(document.activeElement.id, 'fa', 'focus is in the shown slide');
+  el.select('b'); await quiet(el, 100);
+  eq(document.activeElement === picks(el)[1], true, 'select(b): focus moved to b\'s pick, not dropped to the body');
+  picks(el)[1].focus(); el.select('c'); await quiet(el, 100);
+  picks(el)[2].focus();
+  slideOf(el, 'c').remove(); await quiet(el, 100);
+  eq([el.value, document.activeElement === picks(el)[0], picks(el).length], ['a', true, 2], 'the last slide removed while its pick had focus: focus is on the pick of the slide now selected');
+});
+
+await test('ui-carousel: at 380px and 22px text the picker wraps in the room between the controls: no pick touches a control, with 8 and 12 slides', async () => {
+  for (const n of [8, 12]) {
+    const wrap = await mount(`<div class="scope" style="font-size:22px;width:380px">${carousel(' value="a"', { items: many(n), width: '100%' })}</div>`);
+    const el = wrap.querySelector('ui-carousel'); await settle(el);
+    const ctl = [part(el, 'prev'), part(el, 'next')].map((c) => c.getBoundingClientRect()), box = el.getBoundingClientRect();
+    const hit = (a, b) => a.left < b.right - 0.01 && b.left < a.right - 0.01 && a.top < b.bottom - 0.01 && b.top < a.bottom - 0.01;
+    const bad = picks(el).map((p) => p.getBoundingClientRect()).filter((r) => ctl.some((c) => hit(r, c)) || r.left < box.left - 0.01 || r.right > box.right + 0.01);
+    eq([picks(el).length, bad.length], [n, 0], `${n} slides: every pick inside the element and clear of the controls`);
+  }
+});
+
+await test('ui-carousel: a press on a control or a pick is taken by the element (no browser default, focus without scrolling); a press on a slide is not; disabled, it still takes no focus', async () => {
+  const el = root(await mount(carousel())); await settle(el);
+  const down = (t, button = 0) => { const e = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button }); t.dispatchEvent(e); return e.defaultPrevented; };
+  eq([down(part(el, 'next')), document.activeElement === part(el, 'next')], [true, true], 'next: prevented, and focused');
+  eq([down(picks(el)[0]), document.activeElement === picks(el)[0]], [true, true], 'a pick: the same');
+  eq([down(part(el, 'prev'), 2), down(slideOf(el, 'a'))], [false, false], 'a right button, or a slide, is left to the browser');
+  el.disabled = true; await el.settled; part(el, 'prev').blur();
+  eq([down(part(el, 'prev')), document.activeElement === part(el, 'prev')], [true, false], 'disabled: prevented, no focus');
+});
+
+await test('ui-carousel: the first placement on connect is at once, not smooth', async () => {
+  await smoothly(async () => {
+    const used = [], real = Element.prototype.scrollBy;
+    Element.prototype.scrollBy = function (o) { used.push(o.behavior); return real.call(this, o); };
+    try { const el = root(await mount(carousel(' value="c"'))); await settle(el); eq([used.length > 0, used.every((b) => b === 'instant'), seen(el)], [true, true, 'c'], 'one instant scroll to c, none smooth'); }
+    finally { Element.prototype.scrollBy = real; }
+  });
+});
+
+await test('ui-carousel: slides hidden before the selected one are put right at once, never by a smooth glide, and `settled` does not wait', async () => {
+  await smoothly(async () => {
+    const el = root(await mount(carousel(' value="c"', { items: many(4) }))); await quiet(el);
+    const used = [], real = Element.prototype.scrollBy;
+    Element.prototype.scrollBy = function (o) { used.push(o.behavior); return real.call(this, o); };
+    try {
+      slideOf(el, 'a').hidden = true; slideOf(el, 'b').hidden = true;
+      const t0 = performance.now(); await el.settled;
+      eq([used.every((b) => b === 'instant'), performance.now() - t0 < 300], [true, true], 'no smooth scroll (in an engine that does not keep the part where it was)');
+      await quiet(el);
+      eq([el.value, seen(el)], ['c', 'c'], 'c still at the start');
+    } finally { Element.prototype.scrollBy = real; }
   });
 });
 

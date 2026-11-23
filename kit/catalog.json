@@ -4005,7 +4005,7 @@
         {
           "part": "picker",
           "by": "element",
-          "what": "A tablist of one pick (a span with role tab, no part of its own) per drawn slide, created and removed to match, named by its slide's aria-label else Slide N, controlling its slide; between the two controls; one tab stop, the selected pick."
+          "what": "A tablist of one pick (a span with role tab, no part of its own) per drawn slide, created and removed to match, named by its slide's aria-label else Slide N, controlling its slide; between the two controls; one tab stop, the selected pick. It wraps in the room between the controls."
         },
         {
           "part": "next",

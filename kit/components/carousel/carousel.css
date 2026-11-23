@@ -1,5 +1,5 @@
 /* <ui-carousel>: a grid of three columns. Row one is the slides, one scroll-snap row, each slide the whole width; row two is the previous control at the
-   start, the picker (one slot-sized tab per slide, a dot in each) between, and the next control at the end, one margin under the slides.
+   start, the picker (one slot-sized tab per slide, a dot in each, wrapping in the room) between, and the next control at the end, one margin under the slides.
    The previous control draws the next one's caret mirrored, and both turn under rtl.
    Source of this component's look. Contract: carousel.manifest.ts. A page links this file; see kit/CLAUDE.md. */
 
@@ -42,7 +42,7 @@
   ui-carousel:dir(rtl) > [data-part="prev"] > svg { transform: none; }
   ui-carousel:dir(rtl) > [data-part="next"] > svg { transform: scaleX(-1); }
   ui-carousel > :is([data-part="prev"], [data-part="next"])[aria-disabled="true"] { opacity: var(--_carousel-disabled-opacity); cursor: default; }
-  ui-carousel > [data-part="picker"] { grid-row: 2; grid-column: 2; justify-self: center; display: flex; min-width: 0; }
+  ui-carousel > [data-part="picker"] { grid-row: 2; grid-column: 2; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; min-width: 0; }
   ui-carousel > [data-part="picker"] > [role="tab"] {
     box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--_carousel-pick-size); height: var(--_carousel-pick-size);
     border-radius: var(--_carousel-dot-radius); cursor: pointer; outline: none; -webkit-user-select: none; user-select: none; }
