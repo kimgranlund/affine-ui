@@ -4,7 +4,9 @@ import '../components/tabs/tabs.define.js';
 import '../components/tab/tab.define.js';
 import '../components/tab-panel/tab-panel.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, press } from './harness.js';
+import { eq, test, mount, drive, mid, press, stage, wait } from './harness.js';
+
+const abs = (path) => new URL(path, import.meta.url).href;
 
 const T = [['general', 'General'], ['privacy', 'Privacy'], ['billing', 'Billing']];
 const tabs = (attrs = '', { extra = {}, items = T } = {}) => `<ui-tabs aria-label="Settings"${attrs}><div data-part="list">${items.map(([v, t]) => `<ui-tab value="${v}"${extra[v] ?? ''}>${t}</ui-tab>`).join('')}</div>${items.map(([v, t]) => `<ui-tab-panel value="${v}"><p>${t} text.</p></ui-tab-panel>`).join('')}</ui-tabs>`;
@@ -267,4 +269,132 @@ await test('ui-tabs: an agent finds it by its name and selects a tab', async () 
   const r = await agent.act({ steps: [{ ref: 'Settings', action: 'setValue', args: ['Billing'] }] });
   await el.settled;
   eq([r.ok, el.value, shape(el).shown], [true, 'billing', ['billing']], 'acted on by name');
+});
+
+// ---- views-fix: elements not yet upgraded, a list that arrives late, and the lines no test guarded ----
+
+/** A page of its own: the markup first, then one module script per define file, in the order given (ui-tabs reads tabs and panels the page defines later). */
+const framed = async (order, markup) => {
+  const files = { tabs: 'tabs/tabs', tab: 'tab/tab', 'tab-panel': 'tab-panel/tab-panel' };
+  const sheets = ['tabs/tabs', 'tab/tab', 'tab-panel/tab-panel'].map((n) => `<link rel="stylesheet" href="${abs(`../components/${n}.css`)}">`).join('');
+  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${sheets}<body style="margin:0">${markup}${order.map((n) => `<script type="module" src="${abs(`../components/${files[n]}.define.js`)}"></script>`).join('')}` });
+  f.style.cssText = 'width:600px;height:200px;border:0;display:block';
+  await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
+  const w = f.contentWindow, d = f.contentDocument;
+  await Promise.all(['ui-tabs', 'ui-tab', 'ui-tab-panel'].map((t) => w.customElements.whenDefined(t)));
+  const el = d.querySelector('ui-tabs'); await el.settled; await wait(30); await el.settled;
+  const read = () => {
+    const ts = [...d.querySelectorAll('ui-tab')], ps = [...d.querySelectorAll('ui-tab-panel')];
+    return { value: el.value, selected: ts.filter((t) => t.getAttribute('aria-selected') === 'true').map((t) => t.getAttribute('value')), stop: ts.filter((t) => t.tabIndex === 0).map((t) => t.getAttribute('value')),
+      shown: ps.filter((p) => !p.hidden).map((p) => p.getAttribute('value')), controls: ts.map((t) => t.getAttribute('aria-controls') === d.querySelector(`ui-tab-panel[value="${t.getAttribute('value')}"]`)?.id), labelled: ps.map((p) => p.getAttribute('aria-labelledby') === d.querySelector(`ui-tab[value="${p.getAttribute('value')}"]`)?.id) };
+  };
+  const at = (v) => { const fr = f.getBoundingClientRect(), b = d.querySelector(`ui-tab[value="${v}"]`).getBoundingClientRect(); return [Math.round(fr.left + b.left + b.width / 2), Math.round(fr.top + b.top + b.height / 2)]; };
+  return { f, d, el, read, at };
+};
+
+await test('ui-tabs: the three define files in any order give the same tabs, one tab stop and a working click', async () => {
+  const markup = '<ui-tabs aria-label="S" value="c"><div data-part="list"><ui-tab value="a">A</ui-tab><ui-tab value="b">B</ui-tab><ui-tab value="c">C</ui-tab></div><ui-tab-panel value="a">a</ui-tab-panel><ui-tab-panel value="b">b</ui-tab-panel><ui-tab-panel value="c">c</ui-tab-panel></ui-tabs>';
+  const want = { value: 'c', selected: ['c'], stop: ['c'], shown: ['c'], controls: [true, true, true], labelled: [true, true, true] };
+  for (const order of [['tabs', 'tab', 'tab-panel'], ['tab', 'tab-panel', 'tabs'], ['tab-panel', 'tabs', 'tab'], ['tabs', 'tab-panel', 'tab'], ['tab', 'tabs', 'tab-panel'], ['tab-panel', 'tab', 'tabs']]) {
+    const x = await framed(order, markup);
+    eq(x.read(), want, `${order.join(' > ')}: value c names the tab that reads selected, with its panel shown and every tab and panel wired`);
+    await drive([{ click: x.at('b') }]); await x.el.settled;
+    eq([x.read().value, x.read().selected, x.read().shown], ['b', ['b'], ['b']], `${order.join(' > ')}: a click on tab b selects it`);
+    x.f.remove();
+  }
+});
+
+await test('ui-tabs: a disabled tab the page defines last is still skipped, and its panel is never shown', async () => {
+  const markup = '<ui-tabs aria-label="S" value="b"><div data-part="list"><ui-tab value="a">A</ui-tab><ui-tab value="b" disabled>B</ui-tab><ui-tab value="c">C</ui-tab></div><ui-tab-panel value="a">a</ui-tab-panel><ui-tab-panel value="b">b</ui-tab-panel><ui-tab-panel value="c">c</ui-tab-panel></ui-tabs>';
+  const x = await framed(['tabs', 'tab-panel', 'tab'], markup);
+  eq([x.read().value, x.read().selected, x.read().shown], ['a', ['a'], ['a']], 'value names a disabled tab: the first enabled one is selected');
+  x.f.remove();
+});
+
+await test('ui-tabs: tabs with no panels, filled into a connected element, select the tab the value names', async () => {
+  const el = await mount('<ui-tabs aria-label="S" value="c"></ui-tabs>');
+  el.innerHTML = '<div data-part="list"><ui-tab value="a">A</ui-tab><ui-tab value="b">B</ui-tab><ui-tab value="c">C</ui-tab></div>';
+  await el.settled;
+  eq([el.value, shape(el).selected, shape(el).stop, shape(el).shown], ['c', ['c'], ['c'], []], 'filled after connect, no panels');
+  const parsed = await mount('<ui-tabs aria-label="S" value="c"><div data-part="list"><ui-tab value="a">A</ui-tab><ui-tab value="b">B</ui-tab><ui-tab value="c">C</ui-tab></div></ui-tabs>');
+  eq([parsed.value, shape(parsed).selected, shape(parsed).stop], ['c', ['c'], ['c']], 'parsed whole, no panels');
+});
+
+await test('ui-tabs: connected empty and given its list later, it is a tablist with a name, a tab stop, keys and clicks', async () => {
+  const wrap = await mount('<div><ui-tabs aria-label="Late" value="b"></ui-tabs></div>');
+  const el = wrap.firstElementChild;
+  el.innerHTML = '<div data-part="list"><ui-tab value="a">A</ui-tab><ui-tab value="b">B</ui-tab><ui-tab value="c">C</ui-tab></div><ui-tab-panel value="a">a</ui-tab-panel><ui-tab-panel value="b">b</ui-tab-panel><ui-tab-panel value="c">c</ui-tab-panel>';
+  await el.settled; await el.settled;
+  const list = el.querySelector('[data-part="list"]');
+  eq([list.getAttribute('role'), list.getAttribute('aria-label')], ['tablist', 'Late'], 'the late list is the tablist, named as the element is');
+  eq(shape(el), at('b', 'body'), 'b selected and shown, one tab stop');
+  tabOf(el, 'b').focus();
+  await press('ArrowRight'); await el.settled;
+  eq(shape(el), at('c'), 'Right moves and selects');
+  await drive([{ click: mid(tabOf(el, 'a')) }]); await el.settled;
+  eq(shape(el), at('a'), 'a click selects');
+  el.setAttribute('aria-label', 'Renamed'); await el.settled;
+  eq(list.getAttribute('aria-label'), 'Renamed', 'the name still follows the element');
+  const other = document.createElement('div'); other.setAttribute('data-part', 'list'); other.innerHTML = '<ui-tab value="a">A</ui-tab>';
+  list.replaceWith(other); await el.settled; await el.settled;
+  eq([list.hasAttribute('role'), list.hasAttribute('aria-label'), other.getAttribute('role'), other.getAttribute('aria-label')], [false, false, 'tablist', 'Renamed'], 'a replaced list gives its role and name back; the new one takes them');
+});
+
+await test('ui-tabs: a tab or panel disabled or given another value after connect moves the selection, the wiring and the shown panel', async () => {
+  const el = await mount(tabs(' value="privacy"'));
+  eq(shape(el), at('privacy', 'body'), 'privacy first');
+  tabOf(el, 'privacy').disabled = true; await el.settled;
+  eq([shape(el).selected, shape(el).shown, shape(el).stop], [['general'], ['general'], ['general']], 'the selected tab disabled: the first enabled is selected, shown, the stop');
+  tabOf(el, 'privacy').disabled = false; await el.settled;
+  eq(shape(el).selected, ['privacy'], 'enabled again: selected again');
+  tabOf(el, 'privacy').setAttribute('value', 'secret'); await el.settled;
+  eq([shape(el).selected, panelOf(el, 'privacy').getAttribute('aria-labelledby')], [['general'], null], 'the selected tab revalued: the selection moves, and its old panel has no tab');
+  panelOf(el, 'privacy').setAttribute('value', 'secret'); await el.settled;
+  eq([tabOf(el, 'secret').getAttribute('aria-controls') === panelOf(el, 'secret').id, panelOf(el, 'secret').getAttribute('aria-labelledby') === tabOf(el, 'secret').id], [true, true], 'the panel revalued: tab and panel find each other');
+  el.value = 'secret'; await el.settled;
+  eq([shape(el).shown, panelOf(el, 'secret').hidden], [['secret'], false], 'and it is the one shown when its tab is selected');
+});
+
+await test('ui-tabs: a ui-tabs inside the list is not this one\'s: its tabs are not listed, focused or selected', async () => {
+  const el = await mount('<ui-tabs aria-label="Outer" value="a"><div data-part="list"><ui-tab value="a">A</ui-tab><span><ui-tabs aria-label="Inner" value="x"><div data-part="list"><ui-tab value="x">X</ui-tab></div></ui-tabs></span><ui-tab value="b">B</ui-tab></div></ui-tabs>');
+  eq(el.items().map((i) => i.value), ['a', 'b'], 'the outer lists its own two tabs');
+  tabOf(el, 'a').focus();
+  await press('ArrowRight'); await el.settled;
+  eq([el.value, document.activeElement.getAttribute('value')], ['b', 'b'], 'Right goes from a to b, past the inner tab');
+});
+
+await test('ui-tabs: an inner ui-tabs with the same values leaves the outer wired to its own panels', async () => {
+  const inner = '<ui-tabs aria-label="Inner" value="a"><div data-part="list"><ui-tab value="a">A</ui-tab><ui-tab value="b">B</ui-tab><ui-tab value="c">C</ui-tab></div><ui-tab-panel value="a">ia</ui-tab-panel><ui-tab-panel value="b">ib</ui-tab-panel><ui-tab-panel value="c">ic</ui-tab-panel></ui-tabs>';
+  const el = await mount(`<ui-tabs aria-label="Outer" value="a"><div data-part="list"><ui-tab value="a">A</ui-tab><ui-tab value="b">B</ui-tab><ui-tab value="c">C</ui-tab></div><ui-tab-panel value="a">${inner}</ui-tab-panel><ui-tab-panel value="b">ob</ui-tab-panel><ui-tab-panel value="c">oc</ui-tab-panel></ui-tabs>`);
+  const own = [...el.children].filter((c) => c.localName === 'ui-tab-panel');
+  el.select('b'); await el.settled; await el.settled;
+  eq([own.map((p) => p.hidden), tabOf(el, 'b').getAttribute('aria-controls') === own[1].id, own[1].getAttribute('aria-labelledby') === tabOf(el, 'b').id], [[true, false, true], true, true], 'the outer shows its own panel b and wires its tab b to it');
+  el.select('c'); await el.settled; await el.settled;
+  eq([own.map((p) => p.hidden), tabOf(el, 'c').getAttribute('aria-controls') === own[2].id], [[true, true, false], true], 'and its panel c');
+});
+
+await test('ui-tabs: a name written after connect reaches the list, and an author\'s own name on the list stays', async () => {
+  const el = await mount(tabs(' value="general"'));
+  const list = el.querySelector('[data-part="list"]');
+  el.setAttribute('aria-label', 'Second'); await el.settled;
+  eq(list.getAttribute('aria-label'), 'Second', 'a new aria-label');
+  el.setAttribute('aria-labelledby', 'someone'); await el.settled;
+  eq([list.getAttribute('aria-labelledby'), list.getAttribute('aria-label')], ['someone', null], 'aria-labelledby takes over');
+  el.removeAttribute('aria-labelledby'); await el.settled;
+  eq([list.getAttribute('aria-labelledby'), list.getAttribute('aria-label')], [null, 'Second'], 'and gives way again');
+  const own = await mount('<ui-tabs aria-label="Outer"><div data-part="list" aria-label="Mine"><ui-tab value="a">A</ui-tab></div></ui-tabs>');
+  own.setAttribute('aria-label', 'Changed'); await own.settled;
+  eq(own.querySelector('[data-part="list"]').getAttribute('aria-label'), 'Mine', 'a name the author wrote on the list is never replaced');
+});
+
+await test('ui-tabs: a press focuses a tab without scrolling the list or the page (sent by script: a plain focus() would scroll)', async () => {
+  const many = Array.from({ length: 12 }, (_, i) => [`t${i}`, `Tab number ${i}`]);
+  const el = await mount(`<div style="width:16em">${tabs(' value="t0"', { items: many })}</div>`).then((w) => w.firstElementChild);
+  const list = el.querySelector('[data-part="list"]');
+  const tab = tabOf(el, 't11'), b = list.getBoundingClientRect();
+  eq(tab.getBoundingClientRect().left >= b.right, true, 'the last tab is out of view, to the end side');
+  const before = list.scrollLeft, y = window.scrollY;
+  const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
+  tab.dispatchEvent(down);
+  eq([down.defaultPrevented, document.activeElement === tab, list.scrollLeft, window.scrollY], [true, true, before, y], 'the press focused the tab out of view, and nothing scrolled');
 });

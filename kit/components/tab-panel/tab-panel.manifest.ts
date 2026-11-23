@@ -39,6 +39,8 @@ export default defineComponent({
     role: "tabpanel (on the element)",
     name: "Its tab, through aria-labelledby, which the tabs element writes.",
     keys: [],
+    pattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
+    tabStops: 2,
   },
   example,
   examples: [],
