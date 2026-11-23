@@ -1,0 +1,10 @@
+/* <ui-toggle-group>: the author's ui-button elements in a row, one row gap apart; each draws its own pressed look (button.css, aria-pressed).
+   Source of this component's look. Contract: toggle-group.manifest.ts. A page links this file, after button.css; see kit/CLAUDE.md. */
+@layer kit {
+  /* tokens */
+  ui-toggle-group {
+    --_toggle-group-gap: var(--toggle-group-gap, var(--row-gap, 0.875em));
+  }
+  ui-toggle-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_toggle-group-gap); min-width: 0; }
+  ui-toggle-group[hidden] { display: none !important; }
+}

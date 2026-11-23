@@ -10,6 +10,9 @@ import { openDialog } from 'affine-ui/core/dialog.js';
 /** Every icon the site's specimens and its trigger name, Phosphor's bold weight (MIT licence), @phosphor-icons/core 2.1.1, the path data of `<name>-bold.svg` as ui-icon keeps it: a published page may not reach the CDN.
  *  A specimen that names another icon draws nothing (the source is turned off below, and check fails on an empty ui-icon); add it here. */
 registerIcons({
+  "text-b": "M185.08,114.46A48,48,0,0,0,148,36H80A12,12,0,0,0,68,48V200a12,12,0,0,0,12,12h80a52,52,0,0,0,25.08-97.54ZM92,60h56a24,24,0,0,1,0,48H92Zm68,128H92V132h68a28,28,0,0,1,0,56Z",
+  "text-italic": "M204,56a12,12,0,0,1-12,12H160.65l-40,120H144a12,12,0,0,1,0,24H64a12,12,0,0,1,0-24H95.35l40-120H112a12,12,0,0,1,0-24h80A12,12,0,0,1,204,56Z",
+  "text-underline": "M204,224a12,12,0,0,1-12,12H64a12,12,0,0,1,0-24H192A12,12,0,0,1,204,224Zm-76-28a68.07,68.07,0,0,0,68-68V56a12,12,0,0,0-24,0v72a44,44,0,0,1-88,0V56a12,12,0,0,0-24,0v72A68.07,68.07,0,0,0,128,196Z",
   download: "M71.51,88.49a12,12,0,0,1,17-17L116,99V24a12,12,0,0,1,24,0V99l27.51-27.52a12,12,0,0,1,17,17l-48,48a12,12,0,0,1-17,0ZM224,116H188a12,12,0,0,0,0,24h32v56H36V140H68a12,12,0,0,0,0-24H32a20,20,0,0,0-20,20v64a20,20,0,0,0,20,20H224a20,20,0,0,0,20-20V136A20,20,0,0,0,224,116Zm-20,52a16,16,0,1,0-16,16A16,16,0,0,0,204,168Z",
   "envelope-simple": "M224,44H32A12,12,0,0,0,20,56V192a20,20,0,0,0,20,20H216a20,20,0,0,0,20-20V56A12,12,0,0,0,224,44ZM193.15,68,128,127.72,62.85,68ZM44,188V83.28l75.89,69.57a12,12,0,0,0,16.22,0L212,83.28V188Z",
   file: "M216.49,79.52l-56-56A12,12,0,0,0,152,20H56A20,20,0,0,0,36,40V216a20,20,0,0,0,20,20H200a20,20,0,0,0,20-20V88A12,12,0,0,0,216.49,79.52ZM160,57l23,23H160ZM60,212V44h76V92a12,12,0,0,0,12,12h48V212Z",
@@ -48,10 +51,10 @@ function route(focus = true, first = false) {
 addEventListener('hashchange', () => route(true));
 route(false, true);
 
-// ---- the trigger's panel (site/index.html): theme, text size and zoom, stored; "Show everything" and "Tune" open the dialogs outside the panel ----
+// ---- the trigger's panel (site/index.html): theme and text size, stored; "Show everything" and "Tune" open the dialogs outside the panel ----
 const KEY = 'affine-ui-site';
 const root = document.documentElement;
-/** @returns {{ theme?: string, size?: number, zoom?: number }} */
+/** @returns {{ theme?: string, size?: number }} */
 const stored = () => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 /** @param {object} change */
 const store = (change) => { try { localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...change })); } catch { /* storage refused: the setting lasts for this page */ } };
@@ -71,14 +74,11 @@ const within = (v, lo, hi, by) => { const n = Number(v); return Number.isFinite(
 // The tokens' own root size (tokens/control: 14px), read before any stored size is written: the slider's default and the size that writes no style.
 const BASE = Math.round(parseFloat(getComputedStyle(root).fontSize)) || 14;
 const size = (v) => { if (v === BASE) root.style.removeProperty('font-size'); else root.style.fontSize = `${v}px`; const f = el('size')?.closest('ui-field'); f?.setAttribute('help', `${v}px`); return v; };
-/** @param {number} v */
-const zoom = (v) => { if (v === 100) root.style.removeProperty('--site-zoom'); else root.style.setProperty('--site-zoom', String(v / 100)); const f = el('zoom')?.closest('ui-field'); f?.setAttribute('help', `${v}%`); return v; };
 
 const saved = stored();
-const start = { theme: theme(saved.theme), size: size(within(saved.size, 10, 22, BASE)), zoom: zoom(within(saved.zoom, 50, 200, 100)) };
+const start = { theme: theme(saved.theme), size: size(within(saved.size, 10, 22, BASE)) };
 if (el('theme')) { el('theme').value = start.theme; el('theme').addEventListener('change', () => store({ theme: theme(el('theme').value) })); }
 if (el('size')) { el('size').value = start.size; el('size').addEventListener('input', () => store({ size: size(within(el('size').value, 10, 22, BASE)) })); }
-if (el('zoom')) { el('zoom').value = start.zoom; el('zoom').addEventListener('input', () => store({ zoom: zoom(within(el('zoom').value, 50, 200, 100)) })); }
 
 // "Show everything": the Home index inside a modal dialog, cloned from Home's template on the first open so one source holds the rows.
 const everything = /** @type {HTMLDialogElement | null} */ (el('everything-dialog'));
@@ -95,7 +95,9 @@ el('everything')?.addEventListener('click', () => {
     table?.setAttribute('aria-labelledby', 'site-everything-h');
     everything.insertBefore(index, everything.querySelector('[data-part="actions"]'));
   }
+  // It opens empty, on every row, each time: a query left from the last visit is cleared (a write fires no `input`, so the index is told).
   const search = /** @type {any} */ (index.querySelector('[data-part="search"]'));
+  if (search && search.value) { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); }
   openDialog(everything);
   search?.focus();
 });
@@ -105,7 +107,8 @@ everything?.addEventListener('click', (e) => {
   if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   const hash = /** @type {string} */ (a.getAttribute('href'));
-  everything.addEventListener('close', () => { setTimeout(() => { if (location.hash === hash) route(true); else location.hash = hash; }); }, { once: true });
+  // The page already shown has no hashchange: its h1 is focused here, as after any other pick.
+  everything.addEventListener('close', () => { setTimeout(() => { if (location.hash === hash) /** @type {HTMLElement | null} */ (main.querySelector('h1'))?.focus(); else location.hash = hash; }); }, { once: true });
   everything.close('go');
 });
 
@@ -115,7 +118,7 @@ el('tune')?.addEventListener('click', () => {
   if (!tune) return;
   const frame = /** @type {HTMLIFrameElement | null} */ (tune.querySelector('iframe'));
   if (frame && !frame.srcdoc && frame.dataset.srcdoc) {
-    // Focus inside the frame keeps its keys from the dialog: an Escape the jig leaves alone closes Tune, as it would outside the frame.
+    // Focus inside the frame keeps its keys from the dialog: the jig's menu takes the first Escape and marks it handled (preventDefault), so only an Escape it leaves alone closes Tune, as it would outside the frame.
     frame.addEventListener('load', () => { try { frame.contentWindow?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && tune.open) tune.close(); }); } catch { /* not readable: the Close button remains */ } });
     frame.srcdoc = frame.dataset.srcdoc;
   }

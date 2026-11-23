@@ -33,15 +33,23 @@ import menubarManifest from './menubar/menubar.manifest.ts';
 
 // disclosure-views: imports begin
 import disclosureManifest from './disclosure/disclosure.manifest.ts';
+import accordionManifest from './accordion/accordion.manifest.ts';
+import tabsManifest from './tabs/tabs.manifest.ts';
+import tabManifest from './tab/tab.manifest.ts';
+import tabPanelManifest from './tab-panel/tab-panel.manifest.ts';
 // disclosure-views: imports end
 
 // lists-pickers: imports begin
 import listboxManifest from './listbox/listbox.manifest.ts';
+import comboboxManifest from './combobox/combobox.manifest.ts';
+import toggleGroupManifest from './toggle-group/toggle-group.manifest.ts';
 // lists-pickers: imports end
 
 // structures: imports begin
 import treeManifest from './tree/tree.manifest.ts';
 import treeItemManifest from './tree-item/tree-item.manifest.ts';
+import gridManifest from './grid/grid.manifest.ts';
+import treegridManifest from './treegrid/treegrid.manifest.ts';
 // structures: imports end
 
 // displays: imports begin
@@ -86,15 +94,23 @@ export const components = [
 
   // disclosure-views: begin
   disclosureManifest,
+  accordionManifest,
+  tabsManifest,
+  tabManifest,
+  tabPanelManifest,
   // disclosure-views: end
 
   // lists-pickers: begin
   listboxManifest,
+  comboboxManifest,
+  toggleGroupManifest,
   // lists-pickers: end
 
   // structures: begin
   treeManifest,
   treeItemManifest,
+  gridManifest,
+  treegridManifest,
   // structures: end
 
   // displays: begin

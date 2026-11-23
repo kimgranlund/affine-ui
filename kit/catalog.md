@@ -49,7 +49,7 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | `list` | author | option | many |  |
 |  |  | `value` | element |  |  |  |
 |  |  | `chevron` | element |  |  |  |
-| `ui-option` | option, part | (unmarked) | author | text, icon | many | ui-select > [data-part=list]; ui-listbox; under ui-select or ui-listbox |
+| `ui-option` | option, part | (unmarked) | author | text, icon | many | ui-select > [data-part=list]; ui-listbox; ui-combobox > [data-part=list]; under ui-select or ui-listbox or ui-combobox |
 | `ui-number` | form-control, control | (unmarked) | author | icon | optional, first |  |
 |  |  | `unit` | element | text | many |  |
 |  |  | `text` | element |  |  |  |
@@ -84,11 +84,21 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | (unmarked) | author | h1, h2, h3, h4, h5, h6 | optional, first |  |
 |  |  | `caret` | element |  |  |  |
 |  |  | `panel` | author | anything |  |  |
+| `ui-accordion` | group | (unmarked) | author | group | many |  |
+| `ui-tabs` | control | `list` | author | option | many, first |  |
+|  |  | (unmarked) | author | part | many |  |
+| `ui-tab` | option, control | (unmarked) | author | text, icon | many | ui-tabs > [data-part=list]; under ui-tabs |
+| `ui-tab-panel` | part | (unmarked) | author | anything |  | ui-tabs; under ui-tabs |
 | `ui-listbox` | form-control, control | (unmarked) | author | option, div | many |  |
+| `ui-combobox` | form-control, control | `list` | author | option, div | many |  |
+|  |  | `text` | element | nothing | many |  |
+| `ui-toggle-group` | group | (unmarked) | author | action | many |  |
 | `ui-tree` | control | (unmarked) | author | option | many |  |
 | `ui-tree-item` | option, control | `toggle` | element |  |  | ui-tree; under ui-tree |
 |  |  | (unmarked) | author | text, icon | many |  |
 |  |  | `group` | author | option | many, last |  |
+| `ui-grid` | control | (unmarked) | author | table, a, action, control, form-control | one |  |
+| `ui-treegrid` | control | (unmarked) | author | table, a, action, control, form-control | one |  |
 | `ui-avatar` | part | `image` | author | anything |  |  |
 |  |  | `fallback` | author | text | many |  |
 | `ui-progress` | part | `fill` | element |  |  |  |
@@ -381,7 +391,8 @@ Inside:
 - unmarked, by author: The label: text, optionally with one leading ui-icon. A select shows this text in its box when the option is chosen; typeahead in either list matches it.
 - Sits only inside `ui-select > [data-part=list]`.
 - Sits only inside `ui-listbox`.
-- Sits under `ui-select` or `ui-listbox` (SelectContext).
+- Sits only inside `ui-combobox > [data-part=list]`.
+- Sits under `ui-select` or `ui-listbox` or `ui-combobox` (SelectContext).
 
 States: `selected` The list's value names it: in a select the first of two options with the same value, in a listbox both. Its text is weight 500; a select shows it in its box, a listbox gives the row its selected ground. (the list's value: in a select a pick, a write, or, with no value and no placeholder, being the first enabled option; in a listbox a key, a click, a write or the value attribute); `active` It is the option the list names as active, the one aria-activedescendant points at: in a select the row is tinted, in a listbox it is ringed. (in a select only while the list is open: opening starts on the chosen option, or on none, then the keys or a pointer moving over it; in a listbox only while it has focus: focus starts on the selected option, else the first, then the keys or a click); `disabled` Cannot be picked or made active; its text is muted. (the disabled attribute).
 
@@ -1159,6 +1170,137 @@ A native button as the summary:
 <ui-disclosure><button type="button" data-part="summary">More options</button><div data-part="panel"><p>Advanced settings.</p></div></ui-disclosure>
 ```
 
+### ui-accordion
+
+group; experimental. A stack of ui-disclosure of which one at a time is open, or any number with `multiple`: the WAI-ARIA accordion pattern.
+
+Use: Several sections of one page that a person opens one at a time: questions and answers, the steps of a long form, settings grouped by topic.
+
+Load: `kit/components/accordion/accordion.css`, then `kit/components/accordion/accordion.define.js`.
+
+Attributes:
+- `multiple` boolean, config. Any number of members may be open. Off, opening one closes the others.
+
+Inside:
+- unmarked, by author: The member ui-disclosure elements, each with its summary (inside a heading, for the outline) and its panel. Only direct children are members: a disclosure inside a member's panel is that member's content.
+- On each group inside: Unless multiple, closes every other member when one opens, by removing its open attribute, which fires nothing on the members it closes; at connect, when multiple turns off and when members are added, the first open member stays open..
+
+Accessibility: role none. None of its own: each member is a group named by its summary.
+
+Example:
+
+```html
+<ui-accordion><ui-disclosure open><h3><span data-part="summary">Shipping</span></h3><div data-part="panel"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure><ui-disclosure><h3><span data-part="summary">Returns</span></h3><div data-part="panel"><p>Return any item within thirty days.</p></div></ui-disclosure><ui-disclosure><h3><span data-part="summary">Warranty</span></h3><div data-part="panel"><p>Two years on every part.</p></div></ui-disclosure></ui-accordion>
+```
+
+Any number open:
+
+```html
+<ui-accordion multiple><ui-disclosure open><h3><span data-part="summary">Shipping</span></h3><div data-part="panel"><p>Orders leave the warehouse within two days.</p></div></ui-disclosure><ui-disclosure open><h3><span data-part="summary">Returns</span></h3><div data-part="panel"><p>Return any item within thirty days.</p></div></ui-disclosure><ui-disclosure><h3><span data-part="summary">Warranty</span></h3><div data-part="panel"><p>Two years on every part.</p></div></ui-disclosure></ui-accordion>
+```
+
+### ui-tabs
+
+control; experimental. A row of ui-tab over the ui-tab-panel of the selected one, one tab stop: the WAI-ARIA tabs pattern, with automatic activation.
+
+Use: Several views of one subject, one shown at a time, where a person switches between them often: the sections of a settings page, the formats of one result.
+
+Load: `kit/components/tabs/tabs.css`, then `kit/components/tabs/tabs.define.js`.
+
+Attributes:
+- `value` string, state. The value of the selected tab. Reads the selected tab's value: when no drawn, enabled tab has the value written, the first drawn, enabled tab is selected, and the written value is kept for a tab that later matches.
+- `disabled` boolean, state. No tab stop among its tabs; nothing moves or selects, and every tab reads as disabled. The shown panel stays.
+
+Inside:
+- `data-part="list"`, by author: The row of ui-tab elements, first. It gets role tablist (unless it has a role) and the element's aria-label or aria-labelledby (unless it has its own).
+- unmarked, by author: The ui-tab-panel elements, after the list: each belongs to the tab with its value.
+- On each option inside: Selects one drawn, enabled tab (aria-selected, :state(selected)), gives it the one tab stop, and writes aria-controls on each tab with a panel; makes ids where there are none..
+- On each part inside: Shows the selected tab's panel and hides every other (their hidden attribute), and writes aria-labelledby on each panel, naming its tab..
+
+Events: `beforechange` Before each new value from a key, a click or an action. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `list-navigation` (Left, Right, Home, End), `item-press` (a click on a tab, or Enter or Space on one) or `imperative` (select, setValue). Cancel it to refuse: the selected tab, its panel and the tab stop stay; after a key, focus stays on the tab the key moved to. Never for a property write. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When a tab is selected by a person, select(), setValue() or an agent. `change` As input.
+
+States: `disabled` Takes no key or click; every tab reads as disabled. (the disabled attribute).
+
+Accessibility: role tablist (on the list part); the element itself has none and passes its name to the list. aria-label or aria-labelledby on the element, copied to the list; each tab is named by its text, each panel by its tab. Keys: Right and Left move to the next and previous enabled tab, wrapping, and select it; Under right-to-left, Left moves to the next tab and Right to the previous; Home and End move to the first and last enabled tab and select it; Tab moves from the selected tab into its panel; Enter and Space select a focused tab that is not selected. Pattern: [Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/).
+Rule `needs-name`: A set of tabs has no name of its own: give the element aria-label or aria-labelledby.
+
+Example:
+
+```html
+<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>
+```
+
+A disabled tab:
+
+```html
+<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy" disabled>Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>
+```
+
+The whole set disabled:
+
+```html
+<ui-tabs aria-label="Settings" value="general" disabled><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>
+```
+
+### ui-tab
+
+option, control; experimental. One tab in the list of a ui-tabs: selected while the tabs element's value is its own.
+
+Use: Inside the list part of a ui-tabs, one per panel.
+
+Load: `kit/components/tab/tab.css`, then `kit/components/tab/tab.define.js`.
+
+Attributes:
+- `value` string, id, required. What the tabs element's value becomes when it is selected; its panel is the ui-tab-panel with the same value.
+- `disabled` boolean, state. Skipped by the keys, never selected or focused by a click, and dimmed.
+
+Inside:
+- unmarked, by author: Its label.
+- Sits only inside `ui-tabs > [data-part=list]`.
+- Sits under `ui-tabs` (TabsContext).
+
+States: `selected` The tabs element's selected tab: it takes the tint ground and the ink colour. (the tabs element's value: a key, a click, an action or the value written); `disabled` Skipped and never selected; dimmed. (the disabled attribute, or a disabled ui-tabs).
+
+Accessibility: role tab (on the element), owned by the list part's tablist. Its text. Keys: A tab a key moves to takes the selection and the one tab stop. Pattern: [Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/).
+
+Example:
+
+```html
+<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>
+```
+
+A disabled tab:
+
+```html
+<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy" disabled>Privacy</ui-tab><ui-tab value="billing">Billing</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value="billing"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>
+```
+
+### ui-tab-panel
+
+part; experimental. The content of one tab of a ui-tabs: shown while the tab with its value is selected.
+
+Use: As a direct child of a ui-tabs, after its list, one per tab.
+
+Load: `kit/components/tab-panel/tab-panel.css`, then `kit/components/tab-panel/tab-panel.define.js`.
+
+Attributes:
+- `value` string, id, required. The value of its tab.
+
+Inside:
+- unmarked, by author: Its content.
+- Sits only inside `ui-tabs`.
+- Sits under `ui-tabs` (TabsContext).
+
+States: `shown` Its tab is selected and it is drawn; every other panel is hidden. (the tabs element's selected tab).
+
+Accessibility: role tabpanel (on the element). Its tab, through aria-labelledby, which the tabs element writes.
+
+Example:
+
+```html
+<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy">Privacy</ui-tab></div><ui-tab-panel value="general"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who sees your profile.</p></ui-tab-panel></ui-tabs>
+```
+
 ### ui-listbox
 
 form-control, control; experimental. A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.
@@ -1201,6 +1343,82 @@ Options in groups:
 
 ```html
 <ui-listbox name="city" aria-label="City"><div role="group" aria-label="Europe"><ui-option value="ams">Amsterdam</ui-option><ui-option value="ber">Berlin</ui-option></div><div role="group" aria-label="Asia"><ui-option value="tyo">Tokyo</ui-option></div></ui-listbox>
+```
+
+### ui-combobox
+
+form-control, control; experimental. A text box with a list of suggestions: typing filters the ui-option rows the author wrote, which open under the box, and choosing one writes its value into the text. The value is the text, as in ui-input.
+
+Use: Free text with suggestions: a value the person may type or choose from a list that is too long to scan, filtered as they type.
+
+Load: `kit/components/text/text.css`, `kit/components/combobox/combobox.css`, then `kit/components/combobox/combobox.define.js`.
+
+Attributes:
+- `name` string, id. The key the text is submitted under.
+- `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
+- `required` boolean, state. Empty text is valueMissing.
+- `value` string, config. The value attribute: the text until value is written, and what a form reset returns to.
+- `readonly` boolean, state. Not editable: the list still opens and the keys move in it, and a choice only closes it. Still focusable and submitted.
+- `placeholder` string, content. Shown, muted, while the text is empty.
+- `maxlength` number, config, default `Infinity`. Typing and paste stop at it.
+- `minlength` number, config, default `0`. Too short only after the user has edited the text.
+
+Inside:
+- `data-part="list"`, by author: A div marked data-part="list" holding the ui-option elements, directly or in a div with role group. The element gives it role listbox, an id, the element's own name and popover="manual", and shows it under the box while open. It writes `hidden` on the options the filter leaves out and takes off only its own. Nothing is moved or copied.
+- `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role combobox with aria-autocomplete="list", aria-expanded, aria-controls and aria-activedescendant, the name and every aria attribute. Created at the end.
+- On each option inside: Hides the options the filter leaves out, marks as selected the options whose value is the text, and names the active option with aria-activedescendant and :state(active) while the list is open.
+
+Events: `beforechange` Before each new text, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition, Escape clearing a closed list), `item-press` (a click on an option, Enter on the active option) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the text stays; a refused choice leaves the list closed. A composition step cannot be cancelled. Never for a property write, a form reset or the list opening or closing. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` On each user edit, a choice, an Escape that clears, `setValue()` or `clear()`. `change` A choice of an option changed the text; or the user commits (blur, Enter on a closed list) after editing, as in ui-input.
+
+States: `disabled` Takes no input, never opens and is dimmed. (the disabled attribute, or a disabled fieldset above); `invalid` The text breaks a constraint (required, minlength, maxlength), or a script set a custom message. (set by the element from its value, or by a script's setCustomValidity()); `user-invalid` Invalid and the person has been told: its border takes the bad colour. (set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()); `empty` The text is empty: the placeholder shows. (set by the element from its value); `open` The list is showing under the box. (typing that leaves an option shown, Down, Up or Alt+Down, a press in the box, or the open property; closed by a choice, Escape, Alt+Up, a press outside, focus leaving, typing that leaves no option shown, or open = false).
+
+Accessibility: role combobox (on the text part, with aria-autocomplete="list", aria-expanded, aria-controls and aria-activedescendant); the list is a listbox named from the element's own name. A ui-field around it, a label element for its id, or aria-label on the element. Keys: Typing filters the options to those whose text starts with the text, opens the list on them and leaves no option active; Down and Up open the list on the first or the last shown option, then move the active option, wrapping; disabled options are skipped; Alt+Down opens the list with no option active; Alt+Up closes it; Enter chooses the active option: its value becomes the text and the list closes; Escape closes an open list and keeps the text; on a closed list it clears the text; Left, Right, Home and End move the caret and leave no option active. Pattern: [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
+Rule `needs-name`: A combobox needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element.
+
+Example:
+
+```html
+<ui-combobox name="city" aria-label="City" placeholder="Type a city" required><div data-part="list"><ui-option>Amsterdam</ui-option><ui-option>Berlin</ui-option><ui-option>Bern</ui-option><ui-option>Copenhagen</ui-option></div></ui-combobox>
+```
+
+Named by a ui-field, with a disabled option and options in groups:
+
+```html
+<ui-field label="Airport"><ui-combobox name="airport"><div data-part="list"><div role="group" aria-label="Netherlands"><ui-option>Amsterdam</ui-option><ui-option disabled>Eindhoven</ui-option></div><div role="group" aria-label="Germany"><ui-option>Berlin</ui-option></div></div></ui-combobox></ui-field>
+```
+
+### ui-toggle-group
+
+group; experimental. A set of toggle buttons: the ui-button elements the author writes inside it are pressed by value, one or many, and it is one tab stop with the arrow keys moving among them.
+
+Use: A choice of one or many among a few options that act at once, shown as buttons in a row: text alignment, a view mode, formatting.
+
+Load: `kit/components/toggle-group/toggle-group.css`, then `kit/components/toggle-group/toggle-group.define.js`.
+
+Attributes:
+- `value` string, config. The value attribute: the one value pressed until the first write, and again whenever the attribute changes. Without it nothing is pressed.
+- `multiple` boolean, config. Many buttons may be pressed: a press toggles one, and the change key is `values`.
+- `disabled` boolean, state. Every button in it is disabled: the group writes disabled on each that has none and takes off only its own.
+
+Inside:
+- unmarked, by author: ui-button elements, at any depth, each with a value attribute (else its text is its value) and text or an aria-label. The group writes aria-pressed on each; nothing is moved or copied.
+- On each action inside: Writes aria-pressed on every ui-button inside, writes their tabindex (one tab stop), and writes disabled on them while the group is disabled.
+
+Events: `beforechange` Before each new selection from a press or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`: key `value` (a string) in single mode, `values` (a frozen array, in button order) in multiple mode; reason `press` (a click, Enter or Space on a button) or `imperative` (`setValue()`, `setValues()`). Cancel it to refuse: the selection and aria-pressed stay. Never for a property write, the value attribute or buttons coming and going. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` A press or an action changed the selection. `change` A press or an action changed the selection.
+
+Accessibility: role group (on the element); each ui-button keeps role button and gets aria-pressed. aria-label on the element, or a ui-field around it. Keys: Right and Left move focus to the next and the previous button, wrapping; Home and End to the first and the last; disabled buttons are skipped; Space or Enter presses the focused button: in single mode it alone is pressed, and pressing it again releases it; in multiple mode it toggles. Pattern: [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/).
+Rule `needs-name`: A toggle group has no name of its own: give it aria-label, or put it in a ui-field with a label.
+
+Example:
+
+```html
+<ui-toggle-group aria-label="Align" value="l"><ui-button value="l">Left</ui-button><ui-button value="c">Center</ui-button><ui-button value="r">Right</ui-button></ui-toggle-group>
+```
+
+Many pressed, with icon buttons and a disabled one:
+
+```html
+<ui-toggle-group aria-label="Text style" multiple value="b"><ui-button value="b" aria-label="Bold"><ui-icon name="text-b"></ui-icon></ui-button><ui-button value="i" aria-label="Italic"><ui-icon name="text-italic"></ui-icon></ui-button><ui-button value="u" aria-label="Underline" disabled><ui-icon name="text-underline"></ui-icon></ui-button></ui-toggle-group>
 ```
 
 ### ui-tree
@@ -1274,6 +1492,65 @@ An open parent, with a disabled child:
 
 ```html
 <ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs" expanded>Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item><ui-tree-item value="api" disabled>API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item></ui-tree>
+```
+
+### ui-grid
+
+control; experimental. The APG data grid on the author's own table: one tab stop, and the arrow keys move between its cells. It adds no look but the focused cell's ring.
+
+Use: A table a person moves around cell by cell from the keyboard, or whose cells hold controls: a results sheet, a list of builds with actions.
+
+Load: `kit/components/grid/grid.css`, then `kit/components/grid/grid.define.js`.
+
+Inside:
+- unmarked, by author: One native <table>, drawn by a table recipe (table.table, table.index) or the page. Its cells may hold links and kit controls, each reached by Enter.
+- On everything inside: Writes role grid on the table, row on each row, and gridcell, columnheader or rowheader on each cell, where the author wrote no role; copies its own aria-label and aria-labelledby onto a table that has no name; gives every drawn cell a tabindex, one of them 0, and no undrawn cell a 0; and gives every control inside a cell tabindex -1, unless the author wrote its tabindex.
+
+Accessibility: role grid (on the table; rows and cells take row, gridcell, columnheader and rowheader). aria-label or aria-labelledby on the element, copied onto the table when it has none of its own. Keys: Right and Left move to the next and previous cell in the row; Down and Up move to the cell in the same column of the next and previous row; Home and End move to the first and last cell of the row; Ctrl+Home and Ctrl+End move to the first cell of the first row and the last cell of the last row; Page Down and Page Up move ten rows down and up; Enter moves into the control a cell holds; Escape moves back to the cell. Pattern: [Grid](https://www.w3.org/WAI/ARIA/apg/patterns/grid/).
+Rule `needs-name`: A grid has no name of its own: give it aria-label or aria-labelledby.
+
+Example:
+
+```html
+<ui-grid aria-label="Builds"><table class="table"><thead><tr><th>Build</th><th>Branch</th><th data-figure>Time</th></tr></thead><tbody><tr><td>412</td><td>loop/412</td><td data-figure>52s</td></tr><tr><td>411</td><td>loop/411</td><td data-figure>51s</td></tr><tr><td>410</td><td>loop/410</td><td data-figure>50s</td></tr></tbody></table></ui-grid>
+```
+
+Cells that hold links, on the index recipe:
+
+```html
+<ui-grid aria-label="Builds"><table class="index"><thead><tr><th>Build</th><th>Branch</th><th data-figure>Time</th></tr></thead><tbody><tr><td>412</td><td><a href="#b412">main</a></td><td data-figure>62s</td></tr><tr><td>411</td><td><a href="#b411">loop/grid</a></td><td data-figure>58s</td></tr><tr><td>410</td><td><a href="#b410">loop/tree</a></td><td data-figure>70s</td></tr></tbody></table></ui-grid>
+```
+
+### ui-treegrid
+
+control; experimental. The APG treegrid on the author's own table: ui-grid's cells and keys, with body rows in levels that open and close.
+
+Use: A table whose rows nest and open level by level, with columns beside the hierarchy: files with sizes, a budget by category.
+
+Load: `kit/components/treegrid/treegrid.css`, then `kit/components/treegrid/treegrid.define.js`.
+
+Attributes:
+- `expanded` string, state. The keys of the open parent rows, space-separated: a row's key is its data-value, else its first cell's text, with each run of white space as one -. A parent whose key is empty never opens; two parents with one key open together.
+
+Inside:
+- unmarked, by author: One native <table>, drawn by a table recipe or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.
+- On everything inside: As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn.
+
+Events: `beforechange` Before `expanded` changes from a gesture or an action, with reason `press` (Right, Left, a click on a caret) or `imperative` (expand, collapse, toggle). Cancel it to refuse: the row stays as it was. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When a row opens or closes, from a person, an action or an agent. `change` As input.
+
+Accessibility: role treegrid (on the table; rows and cells take row, gridcell, columnheader and rowheader). aria-label or aria-labelledby on the element, copied onto the table when it has none of its own. Keys: Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell; Left on an open parent's first cell closes it; on any other row's first cell it moves to its parent row; Down and Up move to the cell in the same column of the next and previous shown row; Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid; Enter moves into the control a cell holds; Escape moves back to the cell. Pattern: [Treegrid](https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/).
+Rule `needs-name`: A treegrid has no name of its own: give it aria-label or aria-labelledby.
+
+Example:
+
+```html
+<ui-treegrid aria-label="Files"><table class="index"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody><tr data-value="kit"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level="2" data-value="core"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level="3"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level="3"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level="2"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr></tbody></table></ui-treegrid>
+```
+
+Two levels open, on the table recipe:
+
+```html
+<ui-treegrid aria-label="Files" expanded="kit core"><table class="table"><thead><tr><th>Name</th><th>Kind</th><th data-figure>Size</th></tr></thead><tbody><tr data-value="kit"><td>kit</td><td>Folder</td><td data-figure>3</td></tr><tr aria-level="2" data-value="core"><td>core</td><td>Folder</td><td data-figure>2</td></tr><tr aria-level="3"><td>roving.js</td><td>Module</td><td data-figure>9</td></tr><tr aria-level="3"><td>signals.js</td><td>Module</td><td data-figure>7</td></tr><tr aria-level="2"><td>catalog.md</td><td>Text</td><td data-figure>40</td></tr><tr><td>README.md</td><td>Text</td><td data-figure>1</td></tr></tbody></table></ui-treegrid>
 ```
 
 ### ui-avatar

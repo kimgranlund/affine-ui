@@ -462,7 +462,7 @@ async function siteWiring({ open, base, name, check }) {
     check(!bad.length, `${name}: site: the trigger's panel opens toward the middle from the top-left (below, to the right) and the bottom-right (above, to the left), inside the viewport, and the trigger, handle and panel have no box-shadow`, `${bad.join(' | ')}. The panel is block-trigger's; its markup is in site/index.html`);
   });
 
-  // c. Theme: the panel's select writes data-theme and changes the paper, under the published frame's host style too, and a reload keeps it; Text size and Zoom write the root font size and the specimens' zoom, kept by a reload
+  // c. Theme: the panel's select writes data-theme and changes the paper, under the published frame's host style too, and a reload keeps it; Text size writes the root font size, kept by a reload
   await line('the settings', async () => {
     const bad = [];
     for (const host of [false, true]) {
@@ -475,17 +475,17 @@ async function siteWiring({ open, base, name, check }) {
       const dark = await paper(), attr = await o.page.evaluate(() => document.documentElement.getAttribute('data-theme'));
       if (attr !== 'dark' || dark === before) bad.push(`${host ? 'under the host style' : 'alone'}: data-theme ${attr}, the paper ${before} then ${dark}; expected dark and another colour`);
       if (!host) {
-        for (const [sel, key] of [['size', 'End'], ['zoom', 'End']]) { await o.page.focus(`ui-slider[data-site="${sel}"]`); await o.page.keyboard.press(key); }
+        await o.page.focus('ui-slider[data-site="size"]'); await o.page.keyboard.press('End');
         await settle(o.page);
-        const read = () => o.page.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), size: getComputedStyle(document.documentElement).fontSize, zoom: getComputedStyle(document.querySelector('#page .specimens')).zoom, sheet: getComputedStyle(document.querySelector('#page article.sheet')).zoom }));
+        const read = () => o.page.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), size: getComputedStyle(document.documentElement).fontSize }));
         const now = await read();
         await o.page.reload(); await o.page.waitForFunction(() => customElements.get('block-trigger'), null, { timeout: 15000 }).catch(() => {}); await settle(o.page);
         const kept = await read();
-        for (const [when, v] of [['set', now], ['after a reload', kept]]) if (v.theme !== 'dark' || v.size !== '22px' || v.zoom !== '2' || v.sheet !== '1') bad.push(`${when}: theme ${v.theme}, root font size ${v.size}, specimens zoom ${v.zoom}, sheet zoom ${v.sheet}; expected dark, 22px, 2 and 1`);
+        for (const [when, v] of [['set', now], ['after a reload', kept]]) if (v.theme !== 'dark' || v.size !== '22px') bad.push(`${when}: theme ${v.theme}, root font size ${v.size}; expected dark and 22px`);
       }
       await done(o, bad);
     }
-    check(!bad.length, `${name}: site: the panel's Theme select writes data-theme and changes the paper (alone and under the published frame's host style); Text size at its end is a 22px root, Zoom at its end zooms the specimens to 2 and the sheet not; a reload keeps all three`, `${bad.join(' | ')}. The settings are wired in site/site.js; zoom is site.css's --site-zoom on .specimens`);
+    check(!bad.length, `${name}: site: the panel's Theme select writes data-theme and changes the paper (alone and under the published frame's host style); Text size at its end is a 22px root; a reload keeps both`, `${bad.join(' | ')}. The settings are wired in site/site.js`);
   });
 
   // d. at 380px and 22px text set from the panel, Home, the components page and the open modal index do not scroll sideways
@@ -502,9 +502,33 @@ async function siteWiring({ open, base, name, check }) {
     if (!dlg.open) bad.push('the modal index did not open');
     else if (dlg.left < -0.5 || dlg.right > dlg.w + 0.5) bad.push(`the modal index runs from ${dlg.left} to ${dlg.right} in ${dlg.w}`);
     const w = await wide('the modal index open'); if (w) bad.push(w);
+    // the index is the scroller: the dialog itself holds still (its content fits) while the index's rows run past its box
+    const sc = await o.page.evaluate(() => { const d = document.querySelector('dialog.site-everything'), i = d.querySelector('block-index'); return { dlg: d.scrollHeight - d.clientHeight, dlgX: d.scrollWidth - d.clientWidth, idx: i.scrollHeight - i.clientHeight, over: getComputedStyle(i).overflowY }; });
+    if (sc.dlg > 1 || sc.dlgX > 1 || sc.idx <= 1) bad.push(`the modal index at 380px: the dialog scrolls by ${sc.dlg}px (sideways ${sc.dlgX}px) and the index by ${sc.idx}px (overflow ${sc.over}); expected the dialog still and the index scrolling`);
     if (dlg.size !== '22px') bad.push(`the root font size is ${dlg.size}, not 22px`);
     await done(o, bad);
     check(!bad.length, `${name}: site: at 380px with 22px text set from the panel, Home, the components page and the open modal index do not scroll sideways`, `${bad.join(' | ')}. A wide table scrolls inside its sheet part or inside the dialog's block-index (site/site.css)`);
+  });
+
+  // d2. at 380px and at 14 and 22px text, every control of the panel fits the panel's width, from each of the trigger's eight places
+  await line('the panel at 380px', async () => {
+    const o = await fresh(); const bad = [];
+    await o.page.setViewportSize({ width: 380, height: 800 });
+    for (const size of [14, 22]) for (const place of ['top-left', 'top', 'top-right', 'right', 'bottom-right', 'bottom', 'bottom-left', 'left']) {
+      await o.page.evaluate(([p, f]) => { document.documentElement.style.fontSize = `${f}px`; document.querySelector('block-trigger').place = p; }, [place, size]);
+      await settle(o.page);
+      if (!(await openPanel(o.page))) { bad.push(`${size}px, ${place}: no panel`); continue; }
+      const g = await o.page.evaluate(() => {
+        const p = document.querySelector('block-trigger > [data-part="panel"]'), pr = p.getBoundingClientRect(), cs = getComputedStyle(p);
+        const inner = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+        const out = [...p.querySelectorAll('ui-slider, ui-select, ui-button, ui-field')].filter((c) => c.getBoundingClientRect().right > inner + 0.5).map((c) => `${c.localName}[${c.dataset.site ?? ''}] ${Math.round(c.getBoundingClientRect().width)}px`);
+        return { side: p.scrollWidth - p.clientWidth, out, doc: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      if (g.side > 0 || g.out.length || g.doc > 0) bad.push(`${size}px, ${place}: the panel scrolls sideways by ${g.side}px, the page by ${g.doc}px; past its content: ${g.out.join(', ') || 'none'}`);
+      await o.page.keyboard.press('Escape'); await settle(o.page);
+    }
+    await done(o, bad);
+    check(!bad.length, `${name}: site: at 380px with 14 and 22px text every control in the trigger's panel fits the panel's content width, from all eight places of the trigger, and neither the panel nor the page scrolls sideways`, `${bad.join(' | ')}. The panel's slider width is site.css's --slider-width`);
   });
 
   // e. the modal index: "sel" filters; Down reaches the rows, which arrows move over, and Enter on ui-select's row goes to its page and closes the dialog; Escape closes a row's preview, then the dialog, and focus is on the handle; no shadow on the dialog or the preview
@@ -520,7 +544,7 @@ async function siteWiring({ open, base, name, check }) {
     const first = await o.page.evaluate(() => document.activeElement?.getAttribute('href'));
     if (first !== shown.hrefs[0]) bad.push(`Down from the search focused ${first}, expected the first row shown, ${shown.hrefs[0]}`);
     // the filter reads each row's summary too, so the first row "sel" shows need not be ui-select's: Down walks to it
-    const toSelect = async () => { for (let i = 0; i <= shown.hrefs.length && (await o.page.evaluate(() => document.activeElement?.getAttribute('href'))) !== '#/components/select'; i++) await o.page.keyboard.press('ArrowDown'); await settle(o.page); };
+    const toSelect = async () => { for (let i = 0; i <= Math.max(total, shown.hrefs.length) && (await o.page.evaluate(() => document.activeElement?.getAttribute('href'))) !== '#/components/select'; i++) await o.page.keyboard.press('ArrowDown'); await settle(o.page); };
     await toSelect();
     const shadows = await o.page.evaluate(() => [getComputedStyle(document.querySelector('dialog.site-everything')).boxShadow, getComputedStyle(document.querySelector('dialog.site-everything .preview')).boxShadow, document.querySelector('dialog.site-everything .preview').matches(':popover-open'), document.activeElement?.getAttribute('href')]);
     if (shadows[3] !== '#/components/select') bad.push(`Down never reached ui-select's row (focus on ${shadows[3]})`);
@@ -530,13 +554,22 @@ async function siteWiring({ open, base, name, check }) {
     const went = await o.page.evaluate(() => ({ hash: location.hash, open: document.querySelector('dialog.site-everything').open, h1: document.activeElement === document.querySelector('#page h1') }));
     if (went.hash !== '#/components/select' || went.open || !went.h1) bad.push(`Enter on ui-select's row: hash ${went.hash}, dialog ${went.open ? 'open' : 'closed'}, focus ${went.h1 ? 'on' : 'not on'} the page's h1; expected #/components/select, closed, on`);
     await showAll();
+    const again = await o.page.evaluate(() => { const i = document.querySelector('dialog.site-everything block-index'); return { count: i.count, query: i.querySelector('[data-part="search"]').value, focus: document.activeElement === i.querySelector('[data-part="search"]') || i.querySelector('[data-part="search"]').contains(document.activeElement) }; });
+    if (again.count !== total || again.query) bad.push(`the second open: ${again.count} of ${total} rows with "${again.query}" typed; expected every row and an empty search`);
+    if (!again.focus) bad.push('the second open: focus is not in the search');
+    // the row of the page already shown: the dialog closes and the h1 takes focus, as after any other pick
+    await toSelect();
+    await o.page.keyboard.press('Enter'); await settle(o.page); await settle(o.page);
+    const same = await o.page.evaluate(() => ({ hash: location.hash, open: document.querySelector('dialog.site-everything').open, h1: document.activeElement === document.querySelector('#page h1') }));
+    if (same.hash !== '#/components/select' || same.open || !same.h1) bad.push(`Enter on the row of the page shown: hash ${same.hash}, dialog ${same.open ? 'open' : 'closed'}, focus ${same.h1 ? 'on' : 'not on'} the h1; expected #/components/select, closed, on`);
+    await showAll();
     await toSelect();
     const esc = [];
     for (let i = 0; i < 2; i++) { await o.page.keyboard.press('Escape'); await settle(o.page); esc.push(await o.page.evaluate(() => ({ preview: document.querySelector('dialog.site-everything .preview').matches(':popover-open'), open: document.querySelector('dialog.site-everything').open, handle: document.activeElement === document.querySelector('block-trigger-handle') }))); }
     if (esc[0].preview || !esc[0].open) bad.push(`the first Escape: preview ${esc[0].preview ? 'open' : 'closed'}, dialog ${esc[0].open ? 'open' : 'closed'}; expected the preview closed and the dialog open`);
     if (esc[1].open || !esc[1].handle) bad.push(`the second Escape: dialog ${esc[1].open ? 'open' : 'closed'}, focus ${esc[1].handle ? 'on' : 'not on'} the handle; expected closed, on`);
     await done(o, bad);
-    check(!bad.length, `${name}: site: in the modal index "sel" filters, Down goes to the first row shown, arrows reach ui-select's row, whose preview opens, and Enter goes to #/components/select with the dialog closed and the h1 focused; Escape closes the preview, then the dialog, with focus on the handle; no box-shadow on the modal or the preview`, `${bad.join(' | ')}. The dialog and its wiring are in site/index.html and site/site.js; the rows are block-index's`);
+    check(!bad.length, `${name}: site: in the modal index "sel" filters, Down goes to the first row shown, arrows reach ui-select's row, whose preview opens, and Enter goes to #/components/select with the dialog closed and the h1 focused; Escape closes the preview, then the dialog, with focus on the handle; the dialog opens empty on every row each time, and the row of the page shown closes it and focuses the h1; no box-shadow on the modal or the preview`, `${bad.join(' | ')}. The dialog and its wiring are in site/index.html and site/site.js; the rows are block-index's`);
   });
 
   // f. a Home row's preview opens from its link and a control inside it can be operated
@@ -603,6 +636,19 @@ async function siteWiring({ open, base, name, check }) {
     if (set && set.changes.length) bad.push(`its change set holds ${set.changes.length} changes`);
     const open = await o.page.evaluate(() => document.querySelector('dialog.site-tune').open);
     if (!open) bad.push('the Tune dialog is not open');
+    // the jig fills the dialog and the dialog does not scroll sideways, at 1280px and at 380px
+    const sideways = [];
+    for (const w of [1280, 380]) { await o.page.setViewportSize({ width: w, height: 800 }); await settle(o.page); sideways.push(await o.page.evaluate(() => { const d = document.querySelector('dialog.site-tune'); return d.scrollWidth - d.clientWidth; })); }
+    if (sideways.some((x) => x > 0)) bad.push(`the Tune dialog scrolls sideways by ${sideways[0]}px at 1280px and ${sideways[1]}px at 380px`);
+    await o.page.setViewportSize({ width: 1280, height: 800 }); await settle(o.page);
+    // the jig's own menu takes the first Escape and Tune the second
+    if (frame) {
+      await frame.click('#more', { timeout: 5000 }); await settle(o.page);
+      await o.page.keyboard.press('Escape'); await settle(o.page);
+      const one = await o.page.evaluate(() => document.querySelector('dialog.site-tune').open);
+      const menu = await frame.evaluate(() => document.getElementById('menu').hidden);
+      if (!one || !menu) bad.push(`one Escape with the jig's menu open: Tune ${one ? 'open' : 'closed'}, menu ${menu ? 'closed' : 'open'}; expected Tune open and the menu closed`);
+    }
     // focus is in the frame: Escape there must still close Tune, and focus goes back to the handle
     const inFrame = await o.page.evaluate(() => document.activeElement?.localName);
     if (frame) await frame.evaluate(() => document.querySelector('ui-slider, ui-number, button, [tabindex]')?.focus());
@@ -610,6 +656,6 @@ async function siteWiring({ open, base, name, check }) {
     const after = await o.page.evaluate(() => ({ open: document.querySelector('dialog.site-tune').open, handle: document.activeElement === document.querySelector('block-trigger-handle') }));
     if (after.open || !after.handle) bad.push(`Escape with focus in the jig (${inFrame}): Tune ${after.open ? 'stays open' : 'closed'}, focus ${after.handle ? 'on' : 'not on'} the handle`);
     await done(o, bad);
-    check(!bad.length, `${name}: site: Tune opens the built jig in an iframe given its srcdoc on the first press, its change set is empty, and Escape with focus in the jig closes Tune with focus on the handle`, `${bad.join(' | ')}. The jig is inlined by siteJig in scripts/lib.mjs and given to the iframe by site/site.js`);
+    check(!bad.length, `${name}: site: Tune opens the built jig in an iframe given its srcdoc on the first press, its change set is empty, the dialog does not scroll sideways at 1280px or 380px, the first Escape with the jig's menu open closes the menu only, and the next Escape with focus in the jig closes Tune with focus on the handle`, `${bad.join(' | ')}. The jig is inlined by siteJig in scripts/lib.mjs and given to the iframe by site/site.js`);
   });
 }
