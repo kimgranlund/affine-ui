@@ -1,0 +1,4 @@
+/* <block-jig>: no box of its own, so its regions are the page's grid items. Its look is its page's (jig/jig.src.html). */
+@layer kit {
+  block-jig { display: contents; }
+}

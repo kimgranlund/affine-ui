@@ -1,0 +1,49 @@
+import { defineBlock } from '../../manifest.ts';
+
+/** <block-jig>, the tuning jig. Consuming and authoring rules: ../CLAUDE.md; the jig's own contract: jig/CLAUDE.md. */
+export default defineBlock({
+  id: "jig",
+  tag: "block-jig",
+  class: "BlockJig",
+  base: "UIElement",
+  file: "jig.js",
+  css: "jig.css",
+  level: "page",
+  summary: "The live panel that tunes the system's constants against the real components and hands back a change set.",
+  props: [
+    { name: "sha256", type: "string", default: "", note: "The hash of the host tokens: the base a change set is made against. The build stamps it." },
+    { name: "version", type: "string", default: "", note: "The package version of that base. The build stamps it." },
+  ],
+  children: [
+    { part: "panel", by: "author", what: "The panel: an aside with data-jig=\"system\" holding the dials, read-outs, Solve and the change-set menu, by the ids the script looks up." },
+    { part: "stage", by: "author", what: "The stage: a main holding <div id=\"host\" data-jig-canvas>, which the block fills with the canvas." },
+    { part: "homes", by: "author", what: "A <script type=\"application/json\">: which stylesheet declares each constant, by its custom property." },
+  ],
+  regions: [
+    { part: "panel", required: true, what: "The panel markup (jig/jig.src.html): data-jig=\"system\", the dials' containers, the Solve ui-select and ui-number, the menu." },
+    { part: "stage", required: true, what: "Holds the canvas, <div id=\"host\" data-jig-canvas>; the block writes everything inside it." },
+    { part: "homes", required: true, what: "JSON, { \"--prop\": \"tokens/<group>/<file>\" }: the home of each change. Missing or invalid, every home reads tokens/." },
+  ],
+  uses: {
+    components: ["button", "card", "checkbox", "field", "icon", "input", "join", "number", "option", "radio", "radio-group", "select", "slider", "stack", "switch", "textarea"],
+    recipes: [],
+  },
+  private: [],
+  events: [],
+  states: [],
+  provides: [],
+  consumes: [],
+  tokens: [],
+  colors: [],
+  properties: [],
+  a11y: { role: null, name: "None: the panel is an aside the page names, the stage a main.", keys: ["Ctrl or Cmd Z, and with Shift, undo and redo a dial outside a text control"] },
+  example: "<block-jig sha256=\"…\" version=\"…\"><aside data-part=\"panel\" class=\"jig\" data-jig=\"system\">…</aside><main data-part=\"stage\" class=\"stage\"><div id=\"host\" data-jig-canvas></div></main><script type=\"application/json\" data-part=\"homes\">{}</script></block-jig>",
+  notes: [
+    "It sets window.jig = { changeSet, importSet } on connect; jig/CLAUDE.md states what they return.",
+    "With no panel or no stage it does nothing: no icons registered, no window.jig, no listener.",
+    "Its look is its page's: jig.css is display: contents, so the regions are the page's grid items; the palette, faces and panel CSS stay in jig/jig.src.html.",
+    "It looks its parts up by id in the document, so a page holds one block-jig.",
+    "A reconnect starts again from the base, as a fresh load: the dials, the history, the change set, the view, the note and the label begin anew. The collapsed panel and the open tab are read back from localStorage and the hash.",
+    "It writes the panel's collapsed state on body (class jig-off) and in localStorage, and the open tab in location.hash, as the page did.",
+  ],
+});
