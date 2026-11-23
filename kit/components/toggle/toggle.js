@@ -8,8 +8,8 @@
  * Its value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `checked`:
  *   a click, Space, or Enter on a switch   beforechange with reason `press` and the event, then input and change;
  *   setChecked(checked), toggle()          the actions a script or an agent calls: reason `imperative`, no event.
- * Each returns true if `checked` changed, false if it was disabled, unchanged or refused (beforechange cancelled:
- * `checked` and aria-checked stay). A property write, a form reset and a restore fire nothing.
+ * Each action returns true if `checked` changed, false if it was disabled, unchanged or refused (beforechange
+ * cancelled: `checked` and aria-checked stay). A property write, a form reset and a restore fire nothing.
  * A subclass declares `static agent` with its own `component`; key, state and actions are the same for both.
  */
 import { UIFormElement } from '../../core/form.js';

@@ -23,12 +23,16 @@
 //
 // Each row is two tests, "allowed" and "refused" (a row with no change is one), and each tag one "descriptor" test, so
 // every engine prints the same lines. Allowed asserts: what an action returns; each detail, its key, that it is frozen
-// and the event's flags; detail.event is the gesture's Event, or absent for an action; the order of events; that each
+// and the event's flags; that el[key] still reads `previous` during it; detail.event is an Event for a gesture (which
+// one is not asserted), or absent for an action; the order of events; that each
 // input with a new value comes after exactly one beforechange since the last input, whose detail.value is what el[key]
 // reads at that input, and an input with no new value after none; that no beforechange is left unannounced; how input
-// and change are built; and that no other element heard a beforechange (a control nested in another fires its own only).
-// Refused asserts what is heard, what an action returns, and that state() is unchanged. Descriptor asserts `static
-// agent`, and that each of its actions has an agent row whose picked control has that tag.
+// and change are built; and that no element outside the control heard a beforechange, input or change (a control nested
+// in another fires its own only). Refused asserts what is heard, what an action returns, and that state() is unchanged.
+// Descriptor asserts `static agent` (`key`, if it has one, and `state` name properties; `actions` name methods), and
+// that each action has an agent row on that tag that changes the value (any agent row, for a descriptor with no key). Last, every ui-<id> folder of
+// kit/components/registry.ts whose class has a non-null `static agent` must be in some family's `agents`: a control's
+// rows turn on when its class gains its descriptor, so a converted control cannot pass with an empty rows file.
 import { stage, eq, test, mount } from './harness.js';
 import { BEFORECHANGE, withSource } from '../core/change.js';
 import * as toggle from './beforechange/toggle.js';
@@ -54,9 +58,10 @@ const start = async (row) => {
       log.push({ type, now: el[row.key], ctor: e.constructor.name, bubbles: e.bubbles, composed: e.composed, cancelable: e.cancelable, inputType: e.inputType ?? null, data: e.data ?? null, detail: e.detail });
     }, { capture: !CORE.includes(type) }); // a further type is heard as its dispatch starts, before the control's own listener
   }
-  const stray = (e) => { if (e.target !== el) strays.push(e.target.localName); };
-  document.addEventListener(BEFORECHANGE, stray, { capture: true });
-  return { el, log, strays, stop: () => document.removeEventListener(BEFORECHANGE, stray, { capture: true }) };
+  // Outside the control: a beforechange, an input or a change on any other element that is not inside it (a part's own native input is).
+  const stray = (e) => { if (e.target !== el && !el.contains(e.target)) strays.push(`${e.type} on ${e.target.localName}`); };
+  for (const type of CORE) document.addEventListener(type, stray, { capture: true });
+  return { el, log, strays, stop: () => { for (const type of CORE) document.removeEventListener(type, stray, { capture: true }); } };
 };
 
 /** Runs the row's gesture or action, then waits for the control to settle. Returns what an action returned. */
@@ -84,6 +89,7 @@ const allowed = async (row) => {
     const proposals = log.filter((l) => l.type === BEFORECHANGE);
     eq(proposals.map(({ detail: { value, previous, reason, source } }) => ({ value, previous, reason, source })), row.changes.map(({ value, previous, reason, source }) => ({ value, previous, reason, source })), 'the beforechange details');
     proposals.forEach((p, i) => {
+      eq(p.now, p.detail.previous, `el.${row.key} still reads previous during beforechange`);
       eq([p.detail.key, Object.isFrozen(p.detail), p.ctor, p.bubbles, p.composed, p.cancelable], [row.key, true, 'CustomEvent', true, true, row.changes[i].cancelable ?? true], 'its key, a frozen detail and the flags');
       eq(row.action ? p.detail.event === undefined : p.detail.event instanceof Event, true, row.action ? 'an action passes no event' : 'a gesture passes the event it handled');
     });
@@ -101,7 +107,7 @@ const allowed = async (row) => {
       eq([l.ctor, l.bubbles, l.composed, l.inputType, l.data], [made.ctor, true, made.composed, made.inputType, made.data], `how ${l.type} is built`);
     }
     eq(pending.length, 0, 'every beforechange is announced by an input');
-    eq(strays, [], 'no other element heard a beforechange');
+    eq(strays, [], 'no element outside the control heard a beforechange, input or change');
   } finally { stop(); }
 };
 
@@ -127,11 +133,20 @@ for (const family of families) {
       const el = await mount(`<${tag}></${tag}>`);
       const descriptor = el.constructor.agent;
       eq(JSON.parse(JSON.stringify(descriptor)), expected, 'static agent');
-      eq([descriptor.key, ...(descriptor.state ?? [])].filter((p) => !(p in el)), [], 'key and state name properties');
+      // A control with no value (ui-button: press) has no key; then only state and actions are checked.
+      eq([...('key' in descriptor ? [descriptor.key] : []), ...(descriptor.state ?? [])].filter((p) => !(p in el)), [], 'key, if any, and state name properties');
       eq(descriptor.actions.filter((a) => typeof el[a] !== 'function'), [], 'actions name methods');
-      const covered = family.default.filter((r) => r.action && ('as' in r ? r.as : 'agent') === 'agent' && tagOf.get(r) === tag).map((r) => r.action[0]);
-      eq(descriptor.actions.filter((a) => !covered.includes(a)), [], 'actions with no agent row on this tag');
+      const covered = family.default.filter((r) => r.action && ('as' in r ? r.as : 'agent') === 'agent' && tagOf.get(r) === tag && (r.changes.length || !('key' in descriptor))).map((r) => r.action[0]); // a value-less control's actions propose nothing
+      eq(descriptor.actions.filter((a) => !covered.includes(a)), [], 'actions with no agent row on this tag that changes the value');
     });
   }
 }
+await test('beforechange: every kit control with a static agent is in a family\'s agents', async () => {
+  const registry = await (await fetch(new URL('../components/registry.ts', import.meta.url))).text();
+  const ids = [...registry.matchAll(/from '\.\/([\w-]+)\/\1\.manifest\.ts'/g)].map((m) => m[1]);
+  eq(ids.length > 10, true, `the registry's folders are read (${ids.length})`);
+  const listed = families.flatMap((f) => Object.keys(f.agents));
+  const agents = ids.map((id) => `ui-${id}`).filter((tag) => customElements.get(tag)?.agent != null);
+  eq(agents.filter((tag) => !listed.includes(tag)), [], 'a tag whose class has a static agent and no rows family lists it');
+});
 stage.replaceChildren();

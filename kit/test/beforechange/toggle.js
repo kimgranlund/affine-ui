@@ -10,6 +10,7 @@ export const agents = {
 // A press: a real mouse click, Space and (switch only) Enter, each from the keyboard while focused.
 const click = (el) => drive([{ click: mid(el) }]);
 const key = (k) => async (el) => { el.focus(); await drive([{ press: k }]); };
+const scriptClick = (el) => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); el.setChecked(true); };
 const on = { value: true, previous: false };
 const off = { value: false, previous: true };
 // What refusing must leave as it was: the property and what assistive technology reads.
@@ -27,7 +28,9 @@ for (const tag of ['ui-checkbox', 'ui-switch']) {
     { name: `${tag}: an agent's toggle()`, markup: `<${tag} checked>Updates</${tag}>`, key: 'checked', state, action: ['toggle'], changes: [{ ...off, reason: 'imperative', source: 'agent' }] },
     { name: `${tag}: a script's toggle()`, markup, key: 'checked', state, action: ['toggle'], as: null, changes: [{ ...on, reason: 'imperative', source: 'programmatic' }] },
     { name: `${tag}: setChecked to the value it has is no change`, markup, key: 'checked', state, action: ['setChecked', false], changes: [] },
-    { name: `${tag}: disabled, a click and setChecked change nothing`, markup: `<${tag} disabled>Updates</${tag}>`, key: 'checked', state, gesture: async (el) => { await click(el); el.setChecked(true); }, changes: [] },
+    // A browser delivers no real click to a disabled form-associated element, so the click comes from a script: the handler's own isDisabled test is what stops it.
+    { name: `${tag}: disabled, a dispatched click and setChecked change nothing`, markup: `<${tag} disabled>Updates</${tag}>`, key: 'checked', state, gesture: scriptClick, changes: [] },
+    { name: `${tag}: in a disabled fieldset, a dispatched click and setChecked change nothing`, markup: `<form><fieldset disabled><${tag}>Updates</${tag}></fieldset></form>`, pick: (root) => root.querySelector(tag), key: 'checked', state, gesture: scriptClick, changes: [] },
     { name: `${tag}: a property write fires nothing`, markup, key: 'checked', state, gesture: (el) => { el.checked = true; }, changes: [] },
     { name: `${tag}: a form reset fires nothing`, markup: `<form><${tag} checked>Updates</${tag}></form>`, pick: (root) => root.firstElementChild, key: 'checked', state, gesture: (el) => { el.checked = false; el.closest('form').reset(); }, changes: [] },
   );
