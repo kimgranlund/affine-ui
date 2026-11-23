@@ -63,3 +63,15 @@ await test('harness: a key held with keydown stays down until its keyup, and rel
   await drive([{ keydown: 'Shift' }, { keyup: 'Shift' }, { release: true }]);
   eq(ups.filter((u) => u[0] === 'Shift').length, 2, 'release lets up nothing that is already up');
 });
+
+await test('harness: eq tells two DOM nodes apart, alone and inside a list', async () => {
+  const el = await mount('<div><span id="a"></span><span id="b"></span></div>');
+  const a = el.querySelector('#a'), b = el.querySelector('#b');
+  const thrown = (fn) => { try { fn(); return ''; } catch (error) { return String(error.message); } };
+  eq(thrown(() => eq(a, a, 'same')), '', 'a node equals itself');
+  eq(thrown(() => eq([a, b], [a, b], 'same list')), '', 'a list of nodes equals the same list');
+  eq(/expected "node#\d+ <span#b>", got "node#\d+ <span#a>"/.test(thrown(() => eq(a, b, 'two'))), true, 'two different elements are not equal, and the message names them');
+  eq(thrown(() => eq([a, b], [b, a], 'order')) !== '', true, 'a list in another order is not equal');
+  eq(thrown(() => eq(document.activeElement, a, 'focus')) !== '', true, 'the focused element is not any element');
+  eq(thrown(() => eq({ n: 1, s: 'x' }, { n: 1, s: 'x' }, 'plain')), '', 'plain values compare as before');
+});

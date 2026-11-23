@@ -43,7 +43,13 @@ export const results = [];
 // The cost: the browser no longer moves focus to the first invalid control, so no test in this suite can observe failed-submit focus.
 stage.addEventListener('invalid', (e) => e.preventDefault(), true);
 
-export const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
+// JSON turns every DOM node into {} (and a window into a throw), so two different elements used to compare equal: a node is written as its identity, a number per node, with a label for the message.
+const seen = new WeakMap(); let nodes = 0;
+const show = (v) => JSON.stringify(v, (key, x) => {
+  if (x instanceof Node) { if (!seen.has(x)) seen.set(x, ++nodes); return `node#${seen.get(x)} <${x.nodeName.toLowerCase()}${x.id ? `#${x.id}` : ''}>`; }
+  return x;
+});
+export const eq = (a, b, what) => { if (show(a) !== show(b)) throw new Error(`${what}: expected ${show(b)}, got ${show(a)}`); };
 
 export const test = async (name, fn) => {
   // What `check` names when the suite's bound fires: the test that was running and how many had finished.
