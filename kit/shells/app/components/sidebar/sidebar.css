@@ -1,0 +1,22 @@
+/* <shell-app-sidebar>: a region padded one region padding (its end side less the border), its parts one region padding apart, a line on its end edge.
+   It is as wide as its content and sticks to the top of the page. Contract: sidebar.manifest.ts. Private to <shell-app>. */
+
+@layer kit {
+  /* tokens */
+  shell-app-sidebar {
+    --_shell-app-sidebar-padding: var(--shell-app-sidebar-padding, var(--region-padding, 1.5em));
+    --_shell-app-sidebar-gap: var(--shell-app-sidebar-gap, var(--region-padding, 1.5em));
+    --_shell-app-sidebar-width: var(--shell-app-sidebar-width, auto);
+    --_shell-app-sidebar-bg: var(--shell-app-sidebar-bg, var(--color-bench, white));
+    --_shell-app-sidebar-border-width: var(--shell-app-sidebar-border-width, var(--border, 1px));
+    --_shell-app-sidebar-border-color: var(--shell-app-sidebar-border-color, var(--color-line, gainsboro));
+    --_shell-app-sidebar-max-height: var(--shell-app-sidebar-max-height, 100dvh);
+  }
+  shell-app-sidebar { box-sizing: border-box; flex: none; position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--_shell-app-sidebar-gap);
+    width: var(--_shell-app-sidebar-width); max-height: var(--_shell-app-sidebar-max-height);
+    padding: var(--_shell-app-sidebar-padding); padding-inline-end: calc(var(--_shell-app-sidebar-padding) - var(--_shell-app-sidebar-border-width));
+    border-inline-end: var(--_shell-app-sidebar-border-width) solid var(--_shell-app-sidebar-border-color); background: var(--_shell-app-sidebar-bg); }
+  shell-app-sidebar[hidden], shell-app-sidebar > [hidden] { display: none !important; }
+  shell-app-sidebar > [data-part="head"], shell-app-sidebar > [data-part="foot"] { flex: none; }
+  shell-app-sidebar > [data-part="body"] { flex: 1 1 auto; min-height: 0; overflow: auto; }
+}
