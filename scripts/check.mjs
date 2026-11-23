@@ -1992,7 +1992,7 @@ section('vocabulary');
   for (const c of doc?.concepts ?? []) for (const e of c.evidence ?? []) await load(e.split(':')[0]);
   const texts = { 'tokens/manifest.ts': await read('tokens/manifest.ts'), 'kit/manifest.ts': await read('kit/manifest.ts') };
   const shape = doc ? vocabularyProblems(doc, lines) : [`docs/vocabulary.json does not parse: ${why}`];
-  check(!shape.length, `docs/vocabulary.json is well formed: ${doc?.concepts?.length ?? 0} terms, ids unique and hyphenated, every link and replacedBy an id, no label accepted twice, every evidence path and line exists and shows its term`, shape.slice(0, 6).join('; '));
+  check(!shape.length, `docs/vocabulary.json is well formed: ${doc?.concepts?.length ?? 0} terms, ids unique and hyphenated, every link and replacedBy an id, no label accepted twice, every evidence file exists and shows its term`, shape.slice(0, 6).join('; '));
   const closed = doc ? vocabularyClosure(doc, texts) : [];
   check(!closed.length, 'docs/vocabulary.json: every schema field and closed value a term names is in the schema file it names', closed.slice(0, 6).join('; '));
   const counted = await countRenames(root);
@@ -2023,8 +2023,7 @@ section('vocabulary');
     ['a label accepted by two terms', v((d) => { two(d).altLabel = [one(d).prefLabel.toUpperCase()]; }), 'is accepted by'],
     ['a retired label another term accepts', v((d) => { two(d).hiddenLabel = [one(d).prefLabel]; }), 'the retired label'],
     ['an evidence path that does not exist', v((d) => { one(d).evidence = ['docs/nowhere.md:3']; }), 'evidence docs/nowhere.md does not exist'],
-    ['an evidence line past the end', v((d) => { one(d).evidence = ['tokens/manifest.ts:99999']; }), 'the file has'],
-    ['an evidence line that does not show the term', v((d) => { one(d).prefLabel = 'zzqx'; }), 'that line shows none of "zzqx"'],
+    ['an evidence line that does not show the term', v((d) => { one(d).prefLabel = 'zzqx'; }), 'the file shows none of "zzqx"'],
     ['an evidence line that shows a retired label', v((d) => { one(d).prefLabel = 'zzqx'; one(d).hiddenLabel = [label.toUpperCase()]; }), null],
     ['an unknown field', v((d) => { one(d).synonyms = ['x']; }), 'unknown field synonyms'],
     ['a schema field the file lacks', v((d) => { one(d).schema = [{ file: 'kit/manifest.ts', field: 'Prop.nosuchfield' }]; }), 'kit/manifest.ts Prop has no field nosuchfield'],

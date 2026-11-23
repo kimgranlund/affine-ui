@@ -244,10 +244,11 @@ export function vocabularyProblems(doc, lines) {
       if (!path) { out.push(`${c.id}: evidence "${e}" is not a path or path:line`); continue; }
       const text = lines(path);
       if (text === null) out.push(`${c.id}: evidence ${path} does not exist`);
-      else if (line && +line > text.length) out.push(`${c.id}: evidence ${e}: the file has ${text.length} lines`);
-      else if (line) {
+      else {
+        // The term must be in the file. The line number is a hint for a reader and is not held: a rule tied to a line goes red on every edit above it.
         const labels = [c.prefLabel, ...(c.altLabel ?? []), ...(c.hiddenLabel ?? [])].filter(Boolean).map((l) => l.toLowerCase());
-        if (!labels.some((l) => text[+line - 1].toLowerCase().includes(l))) out.push(`${c.id}: evidence ${e}: that line shows none of ${labels.map((l) => `"${l}"`).join(', ')}`);
+        const whole = text.join('\n').toLowerCase();
+        if (!labels.some((l) => whole.includes(l))) out.push(`${c.id}: evidence ${e}: the file shows none of ${labels.map((l) => `"${l}"`).join(', ')}`);
       }
     }
     for (const id of [].concat(c.replacedBy ?? [])) if (!ids.includes(id)) out.push(`${c.id}: replacedBy names ${id}, which is no concept`);
