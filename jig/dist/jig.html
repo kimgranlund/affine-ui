@@ -150,6 +150,7 @@
   --shell-dock-width: calc(var(--shell-sidebar-width) + var(--shell-measure) + 2 * var(--page-margin));  /* the page width at which the sidebar docks beside the content */
   /* Grid */
   --grid-gutter: calc(var(--grid-gutter-factor) * var(--margin));
+  --grid-inset: calc(var(--grid-gutter) / 2);  /* half a gutter, M: two neighbours' insets make one gutter */
 }
 .tier-product, ui-tier { --tier: 1; }
 .tier-content, ui-tier[tier="content"] { --tier: var(--tier-content); font-size: calc(1em + var(--tier-content-text)); }
@@ -442,6 +443,7 @@ h3 { font-family: var(--display); font-weight: 500; font-size: 1.1rem; margin: 0
   --shell-dock-width: calc(var(--shell-sidebar-width) + var(--shell-measure) + 2 * var(--page-margin));  /* the page width at which the sidebar docks beside the content */
   /* Grid */
   --grid-gutter: calc(var(--grid-gutter-factor) * var(--margin));
+  --grid-inset: calc(var(--grid-gutter) / 2);  /* half a gutter, M: two neighbours' insets make one gutter */
 }
 
 .jig, .tool { --text-pad: calc(var(--text-edge) - var(--border)); }  /* text padding measured from the outer edge */
@@ -603,7 +605,7 @@ th .go { font-size: 0.84rem; color: var(--ink); }
 </head>
 <body>
 
-<block-jig sha256="1fa604162000af64c72f2740e928aba6166e8458cc8769a9ba091913d328fa29" version="0.32.0">
+<block-jig sha256="d8f5d986a54ed95a238d2277e9f63d9c1e10113f33065d08ba8767f527da3fe6" version="0.32.0">
 <aside data-part="panel" class="jig" data-jig="system" aria-label="System constants">
   <div class="jig-head">
     <div class="jig-top"><h1>Affine Geometry Jig</h1><ui-button id="jig-collapse" aria-expanded="true">Hide</ui-button></div>

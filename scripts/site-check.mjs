@@ -294,6 +294,17 @@ export function assetProblems(html, items) {
 }
 
 /** The static lines: the file is current, and the rules hold on it and bite on each fixture. */
+/** The grid is gutterless (tokens/grid, L-001): no stylesheet sets a gap from a gutter token on the sheet's grid, a specimens row, an index or the overlay, and each recipe that places elements on the sheet reads --grid-inset. `files` maps a path to its text. */
+export const gridProblems = (files) => {
+  const out = [];
+  for (const [path, css] of Object.entries(files)) {
+    if (!/^(kit\/recipes\/(sheet|index|specimens)\/|site\/site\.css)/.test(path)) continue;
+    for (const m of css.matchAll(/(?<![\w-])((?:column-|row-)?gap)\s*:\s*([^;}]*)/g)) if (/gutter/.test(m[2])) out.push(`${path} sets ${m[1]}: ${m[2].trim().slice(0, 50)}, a gutter on a grid that has none`);
+  }
+  for (const id of ['sheet', 'index', 'specimens']) { const css = files[`kit/recipes/${id}/${id}.css`]; if (css !== undefined && !css.includes('--grid-inset')) out.push(`kit/recipes/${id}/${id}.css places elements on the sheet and does not read --grid-inset`); }
+  return out;
+};
+
 export async function siteStatic({ check }) {
   let data, built, fresh;
   try { data = await siteData(); fresh = await siteHtml(); } catch (error) { check(false, 'site/dist/site.html builds', error.message); return; }
@@ -309,6 +320,10 @@ export async function siteStatic({ check }) {
   check(!p.parts.length, "site: each page's title, kicker, h1, summary, Use, Notes, specimens, index links and row previews equal their manifests, and every # link names a page", `${p.parts.slice(0, 6).join('; ')}${p.parts.length > 6 ? `; and ${p.parts.length - 6} more` : ''}. Look at the page's own function in site/pages.mjs (sitePagesFrom), then run \`npm run build\``);
   check(!assets.length, `site: every registered stylesheet and define file is in the file (${items.length} items)`, `${assets.slice(0, 6).join('; ')}. siteAssets in scripts/lib.mjs builds them from the registries; run \`npm run build\``);
   check(!p.specimens.length, 'site: every specimen passes validate and no id repeats on a page', `${p.specimens.slice(0, 6).join('; ')}: a specimen is a manifest example with its ids suffixed (suffixIds in site/pages.mjs); fix the example in its manifest, or the suffix`);
+  const gridFiles = {};
+  for (const f of ['kit/recipes/sheet/sheet.css', 'kit/recipes/index/index.css', 'kit/recipes/specimens/specimens.css', 'site/site.css']) gridFiles[f] = await read(f).catch(() => '');
+  check(!gridProblems(gridFiles).length, 'site: the grid has no gap (no gutter in a gap on the sheet, a specimens row, an index or the overlay) and sheet, index and specimens read --grid-inset', `${gridProblems(gridFiles).join('; ')}. The columns touch (tokens/grid); what is placed on them pads itself by --grid-inset.`);
+  check(gridProblems({ ...gridFiles, 'kit/recipes/sheet/sheet.css': gridFiles['kit/recipes/sheet/sheet.css'] + '\narticle.sheet > [data-part="part"] { column-gap: var(--_recipe-sheet-gutter); }' }).length > 0 && gridProblems({ ...gridFiles, 'kit/recipes/index/index.css': gridFiles['kit/recipes/index/index.css'].replaceAll('--grid-inset', '--x') }).length > 0, 'site: the grid line catches a gutter in a gap and a recipe that does not read --grid-inset', 'gridProblems in scripts/site-check.mjs no longer sees one');
   const samples = markupSamples(data);
   const lost = formatProblems(samples);
   check(!lost.length, `site: the formatter is lossless on every markup the pages print (${samples.length} samples: each example, counter-example, block example and story code): the formatted text parses to the same tree up to white space, and formatting it again changes nothing`, `${lost.slice(0, 4).join('; ')}${lost.length > 4 ? `; and ${lost.length - 4} more` : ''}. The formatter is site/format.mjs`);
@@ -482,34 +497,48 @@ export const gridWalk = async ({ paths }) => {
     const box = sheet.getBoundingClientRect();
     const px = (v) => { const e = document.createElement('i'); e.style.cssText = `position:absolute;margin-left:${v}`; sheet.append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; };
     const cols = px('var(--grid-columns)') ? Number(getComputedStyle(sheet).getPropertyValue('--grid-columns')) || 12 : 12;
-    const g = px('var(--grid-gutter)');
-    const c = (box.width - (cols - 1) * g) / cols;
-    const line = (j) => box.left + j * (c + g);
-    const lines = Array.from({ length: cols }, (_, j) => line(j));
+    const inset = px('var(--grid-inset)');
+    const lines = Array.from({ length: cols + 1 }, (_, k) => box.left + k * box.width / cols);
     const onLine = (x) => lines.some((l) => Math.abs(l - x) <= TOL);
+    const atInset = (x) => lines.some((l) => Math.abs(l + inset - x) <= TOL);
+    const inner = (el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).borderLeftWidth);
     const say = (m) => bad.push(m);
-    const bar = document.querySelector('.site-bar')?.getBoundingClientRect();
+    const cut = (v) => { const t = String(v).split(' ')[0], m = /calc\(100% - ([\d.]+)px\)/.exec(t); return t === '100%' ? 0 : m ? parseFloat(m[1]) : NaN; }; // what a background size takes off 100%
+    const barEl = document.querySelector('.site-bar'), bar = barEl?.getBoundingClientRect();
     if (!bar || Math.abs(bar.left - box.left) > TOL || Math.abs(bar.right - box.right) > TOL) say(`the bar runs ${bar?.left}..${bar?.right}, the sheet ${box.left}..${box.right}`);
+    else { const bcs = getComputedStyle(barEl); if (!atInset(bar.left + parseFloat(bcs.paddingLeft)) || Math.abs(bar.right - parseFloat(bcs.paddingRight) - (lines[cols] - inset)) > TOL) say(`the bar's items run ${bar.left + parseFloat(bcs.paddingLeft)}..${bar.right - parseFloat(bcs.paddingRight)}, not the first column line + ${inset} (${lines[0] + inset}) to the last column's end - ${inset} (${lines[cols] - inset})`); }
+    const vw = document.documentElement.clientWidth, left = px('var(--site-left)'), right = px('var(--site-right)');
+    if (Math.abs(lines[0] + inset - left) > TOL || Math.abs(lines[cols] - inset - (vw - right)) > TOL) say(`the sheet's text edges run ${lines[0] + inset}..${lines[cols] - inset}, the page padding gives ${left}..${vw - right}`);
+    if (barEl) { const bcs = getComputedStyle(barEl), l = bar.left + parseFloat(bcs.backgroundPositionX), rr = l + bar.width - cut(bcs.backgroundSize); if (Math.abs(l - (lines[0] + inset)) > TOL || Math.abs(rr - (lines[cols] - inset)) > TOL) say(`the bar's rule runs ${l}..${rr}, not ${lines[0] + inset}..${lines[cols] - inset}`); }
     for (const el of sheet.querySelectorAll(':scope > [data-part="head"], :scope > [data-part="part"]')) {
       const r = el.getBoundingClientRect();
+      const ecs = getComputedStyle(el);
+      if (parseFloat(ecs.borderTopWidth) > 0) { const pcs = getComputedStyle(el, '::before'), l = r.left + parseFloat(pcs.left), rr = r.right - parseFloat(pcs.right), tl = (el.querySelector(':scope > [data-part="label"]') ?? el.firstElementChild); const t0 = tl ? inner(tl) : lines[0] + inset; if (Math.abs(l - t0) > TOL || Math.abs(rr - (lines[cols] - inset)) > TOL) say(`the rule above a ${el.dataset.part} runs ${l}..${rr}, the first column's text starts at ${t0} and the last column's end less the inset is ${lines[cols] - inset}`); }
       if (Math.abs(r.left - box.left) > TOL || Math.abs(r.right - box.right) > TOL) say(`a ${el.dataset.part} (${el.querySelector('[data-part="label"]')?.textContent.trim().slice(0, 20)}) runs ${r.left}..${r.right}, not the sheet's ${box.left}..${box.right}`);
       const label = el.querySelector(':scope > [data-part="label"]');
       const body = el.querySelector(':scope > [data-part="body"]');
       if (!label || !body) continue;
       const lr = label.getBoundingClientRect(), br = body.getBoundingClientRect();
-      if (br.top < lr.bottom - 1 && Math.abs(lr.left - lines[0]) > TOL) say(`the label "${label.textContent.trim().slice(0, 20)}" starts at ${lr.left}, column 1 is at ${lines[0]}`);
+      const lt = inner(label);
+      if (Math.abs(lt - (lines[0] + inset)) > TOL) say(`the label "${label.textContent.trim().slice(0, 20)}" has its text at ${lt}, column line 1 + the inset is ${lines[0] + inset}`);
       if (br.top >= lr.bottom - 1) continue; // folded: the label is above its body
+      if (Math.abs(lr.right - lines[2]) > TOL) say(`the label "${label.textContent.trim().slice(0, 20)}" ends at ${lr.right}, column line 3 is at ${lines[2]}`);
       for (const k of body.children) {
         if (k.localName === 'template') continue;
         const kr = k.getBoundingClientRect();
         if (k.matches('table')) {
-          for (const th of k.querySelectorAll('thead th')) { const t = th.getBoundingClientRect(); const x = t.left + parseFloat(getComputedStyle(th).paddingLeft); if (!onLine(x)) say(`a ${th.textContent.trim()} column of ${k.dataset.table} starts at ${x}, no column line`); }
-          const last = [...k.querySelectorAll('thead th')].at(-1)?.getBoundingClientRect().right ?? 0;
-          if (last > lines[cols - 1] + c + TOL) say(`the ${k.dataset.table} table ends at ${last}, past column ${cols} (${lines[cols - 1] + c})`);
+          if (Math.abs(kr.left - lines[2]) > TOL) say(`the ${k.dataset.table} table starts at ${kr.left}, column line 3 is at ${lines[2]}`);
+          if (body.scrollWidth <= body.clientWidth + TOL && Math.abs(kr.right - lines[cols]) > TOL) say(`the ${k.dataset.table} table ends at ${kr.right}, the last column ends at ${lines[cols]}`);
+          for (const cell of k.querySelectorAll('thead th, tbody td, tbody th')) { if (cell.getClientRects().length === 0) continue; const x = inner(cell); if (!atInset(x)) say(`a cell "${cell.textContent.trim().slice(0, 20)}" of ${k.dataset.table} has its text at ${x}, no column line + ${inset}`); }
         } else if (k.matches('.specimens')) {
-          for (const f of k.children) { const x = f.getBoundingClientRect().left; if (!onLine(x + parseFloat(getComputedStyle(f).paddingLeft) * 0 + 0) && !onLine(x + parseFloat(getComputedStyle(f).paddingLeft))) say(`a specimen starts at ${x}, no column line`); }
+          for (const f of k.children) {
+            if (f.getClientRects().length === 0) continue;
+            const fr = f.getBoundingClientRect(), cap = f.querySelector('figcaption, [data-part="caption"]')?.textContent.trim().slice(0, 20);
+            if (!onLine(fr.left) || !onLine(fr.right)) say(`the specimen "${cap}" runs ${fr.left}..${fr.right}, not between two column lines`);
+            if (!atInset(inner(f))) say(`the specimen "${cap}" has its content at ${inner(f)}, no column line + ${inset}`);
+          }
         } else if (!k.matches('ul, ol, section, div')) {
-          if (Math.abs(kr.left - lines[2]) > TOL) say(`${k.localName} in "${label.textContent.trim().slice(0, 20)}" starts at ${kr.left}, column 3 is at ${lines[2]}`);
+          if (Math.abs(kr.left - (lines[2] + inset)) > TOL) say(`${k.localName} in "${label.textContent.trim().slice(0, 20)}" starts at ${kr.left}, column line 3 + the inset is ${lines[2] + inset}`);
         }
       }
     }
@@ -553,11 +582,13 @@ export const fitWalk = async ({ paths }) => {
         if (!joined) bad.push(`a row of ${row.length} specimens is not marked joined: data-joined is on every figure but the last`);
         if (row.length > 1) for (let k = 0; k < row.length - 1; k++) {
           const a = row[k].getBoundingClientRect(), b = row[k + 1].getBoundingClientRect();
+          if (Math.abs(a.right - b.left) > 1 / 16) bad.push(`the figures "${row[k].querySelector('figcaption')?.textContent}" and "${row[k + 1].querySelector('figcaption')?.textContent}" do not touch: ${a.right} and ${b.left}, so the row's rule is broken`);
           const rr = parseFloat(getComputedStyle(row[k], '::before').right);
-          if (!(rr < 0) || Math.abs(a.right - rr - b.left) > 1 / 16) bad.push(`the rule of "${row[k].querySelector('figcaption')?.textContent}" ends at ${a.right - rr}, the next figure starts at ${b.left}`);
+          if (rr !== 0) bad.push(`the rule of "${row[k].querySelector('figcaption')?.textContent}" ends ${rr}px past its figure, and the figures touch`);
         }
-        const lastRule = parseFloat(getComputedStyle(row.at(-1), '::before').right);
-        if (lastRule !== 0) bad.push(`the last figure of a row draws its rule ${lastRule}px past its end`);
+        const lastRule = parseFloat(getComputedStyle(row.at(-1), '::before').right), firstRule = parseFloat(getComputedStyle(row[0], '::before').left), ins = (() => { const e = document.createElement('i'); e.style.cssText = 'position:absolute;margin-left:var(--grid-inset)'; row[0].append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; })();
+        if (Math.abs(lastRule - ins) > 1 / 16) bad.push(`the last figure of a row draws its rule ${lastRule}px short of its end, one inset is ${ins}px`);
+        if (Math.abs(firstRule - ins) > 1 / 16) bad.push(`the first figure of a row draws its rule from ${firstRule}px, one inset is ${ins}px`);
         if ((i === 0) !== (getComputedStyle(row[0], '::before').display === 'none')) bad.push(i === 0 ? 'the first row of specimens draws a rule under the rule above it' : `row ${i + 1} of specimens draws no rule`);
         if (Math.abs(first.left - br.left) > 1 / 16 || last.right > br.right + 1 / 16) bad.push(`a row runs ${first.left}..${last.right}, the box ${br.left}..${br.right}`);
       });
@@ -617,6 +648,7 @@ export const hierarchyWalk = async ({ paths, extent }) => {
     const box = sheet.getBoundingClientRect();
     const tok = (name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; sheet.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
     const px = (v) => { const e = document.createElement('i'); e.style.cssText = `position:absolute;margin-left:${v}`; sheet.append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; };
+    const cut = (v) => { const t = String(v).split(' ')[0], m = /calc\(100% - ([\d.]+)px\)/.exec(t); return t === '100%' ? 0 : m ? parseFloat(m[1]) : NaN; }; // what a background size takes off 100%
     const rgb = (v) => (String(v).match(/rgba?\([^)]*\)/g) ?? [])[0] ?? null;
     const say = (m) => bad.push(m);
     const classes = [
@@ -637,9 +669,10 @@ export const hierarchyWalk = async ({ paths, extent }) => {
     if (new Set([edge, line, track]).size !== 3) say('the edge, line and track roles are not three colours');
     if (parts[1]) {
       const cs = getComputedStyle(parts[1]);
-      if (cs.borderTopColor !== edge || parseFloat(cs.borderTopWidth) <= 0) say(`a part's rule is ${cs.borderTopColor} ${cs.borderTopWidth}, the edge role is ${edge}`);
-      const r = parts[1].getBoundingClientRect();
-      if (extent && (Math.abs(r.left - box.left) > 1 / 16 || Math.abs(r.right - box.right) > 1 / 16)) say(`a part's rule runs ${r.left}..${r.right}, the sheet ${box.left}..${box.right}`);
+      const pcs = getComputedStyle(parts[1], '::before');
+      if (pcs.borderTopColor !== edge || parseFloat(pcs.borderTopWidth) <= 0) say(`a part's rule is ${pcs.borderTopColor} ${pcs.borderTopWidth}, the edge role is ${edge}`);
+      const r = parts[1].getBoundingClientRect(), ins = px('var(--grid-inset)'), ruleL = r.left + parseFloat(pcs.left), ruleR = r.right - parseFloat(pcs.right);
+      if (extent && (Math.abs(ruleL - (box.left + ins)) > 1 / 16 || Math.abs(ruleR - (box.right - ins)) > 1 / 16)) say(`a part's rule runs ${ruleL}..${ruleR}, not from the first column line + the inset to the last column's end - the inset (${box.left + ins}..${box.right - ins})`);
     }
     const ys = [];
     parts.slice(1).forEach((p) => ys.push(['a part rule', p.getBoundingClientRect().top]));
@@ -653,8 +686,10 @@ export const hierarchyWalk = async ({ paths, extent }) => {
       if (th) ys.push(['a head rule', th.getBoundingClientRect().bottom]);
       rows.slice(0, -1).forEach((r) => { if (r.getClientRects().length) ys.push(['a row rule', r.getBoundingClientRect().bottom]); });
       if (extent) {
-        const tr = t.getBoundingClientRect(), g = px('var(--grid-gutter)'), left = tr.left + g;
+        const tr = t.getBoundingClientRect(), left = tr.left;
         if (!(left > box.left + 1 / 16) || tr.right - left >= box.width - 1 / 16) say(`${t.dataset.table}: a row's rule runs ${left}..${tr.right}, as wide as the sheet ${box.left}..${box.right}`);
+        const rcells = [...(rows[0]?.querySelectorAll('td, th') ?? [])];
+        rcells.forEach((c, k) => { const cw = c.getBoundingClientRect().width, got = cw - cut(getComputedStyle(c).backgroundSize), want = cw - (k === 0 ? px('var(--grid-inset)') : 0) - (k === rcells.length - 1 ? px('var(--grid-inset)') : 0); if (Math.abs(got - want) > 1 / 16) say(`${t.dataset.table}: the rule under a cell of "${c.textContent.trim().slice(0, 20)}" is ${got}px wide, it should be ${want}px (the cell's ${cw}px, less one inset at the table's outer ends): the row's rule is broken or crosses an outer inset`); });
       }
     }
     for (const c of sheet.querySelectorAll('section.story[data-ruled] > pre[data-part="code"]')) { const r = c.getBoundingClientRect(), cs = getComputedStyle(c); if (parseFloat(cs.borderTopWidth) > 0) ys.push(['a code rule', r.top]); if (parseFloat(cs.borderBottomWidth) > 0) ys.push(['a code rule', r.bottom]); }

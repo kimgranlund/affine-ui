@@ -86,18 +86,19 @@ await test('tokens: the shell lengths are whole at F = 10, 14 and 22', async () 
   eq(at(22), ['368px', '134px', '98px', '968px', '1460px'], 'F = 22');
 });
 
-await test('tokens: the grid gutter is whole at F = 10, 14 and 22', async () => {
-  const at = (f) => {
+await test('tokens: the grid gutter and the grid inset (half of it, M) are whole at F = 10, 14 and 22', async () => {
+  const at = (f, token = '--grid-gutter') => {
     const el = stage.appendChild(document.createElement('div'));
     el.className = 'scope';
     el.style.fontSize = f + 'px';
     const i = el.appendChild(document.createElement('i'));
-    i.style.cssText = 'display:block;width:var(--grid-gutter)';
+    i.style.cssText = 'display:block;width:var(' + token + ')';
     const w = getComputedStyle(i).width;
     el.remove();
     return w;
   };
   eq([at(10), at(14), at(22)], ['2px', '10px', '26px'], 'F = 10, 14, 22');
+  eq([at(10, '--grid-inset'), at(14, '--grid-inset'), at(22, '--grid-inset')], ['1px', '5px', '13px'], 'the inset is M: half a gutter, F - 9');
 });
 
 // A host may wrap a page in a document of its own whose reset paints the body (a published artifact's frame does: body { background: #fff; color: #000 }).

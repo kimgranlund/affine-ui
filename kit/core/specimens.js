@@ -11,8 +11,8 @@
  *                     (three or four columns), itself or in an element inside it that clips what it holds (not a box of a pixel, a scroll-snap scroller or an ellipsis): the figure takes the whole line and the next figure starts a row after it. A rule, not a list:
  *                     whatever is wider than its span moves to a row of its own. An exhibit still wider than the whole line is left as it is;
  *                     it overflows visibly, and the part's body (the sheet's) scrolls.
- *     data-joined     another figure shares its row after it: its rule runs on across the gutter, so a row draws one rule, from the first
- *                     figure's start to the last figure's end.
+ *     data-joined     another figure shares its row after it. The figures touch (the grid has no gap), so a row draws one rule, from the first
+ *                     figure's start to the last figure's end, with no mark's help; the mark is kept for a page that reads it.
  *     data-first-row  the figure is in the first row: that row draws no rule, the one above it (a part's, a lede's) is there.
  *   Every mark is cleared and measured again at each change, so a mark never depends on an earlier one: figures are as wide as their span
  *   whatever the others do (specimens.css), so one pass decides all of them. It measures when the elements inside have settled, when the

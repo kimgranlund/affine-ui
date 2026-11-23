@@ -199,7 +199,7 @@ ui-tier { display: block; }
   --shell-dock-width: calc(var(--shell-sidebar-width) + var(--shell-measure) + 2 * var(--page-margin));  /* the page width at which the sidebar docks beside the content */
 }
 
-/* Grid: The page's twelve columns: how many, and the gutter between two of them. A column's width is not here: it is a share of the width the page has.
+/* Grid: The page's twelve columns: how many, the gutter (2M) and the inset a placed element pads itself by (M, half a gutter). The columns have no gap. A column's width is not here: it is a share of the width the page has.
    Source of truth for this group. Manifest: grid.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   --grid-columns: 12;
@@ -208,4 +208,5 @@ ui-tier { display: block; }
 
 :root, .scope, ui-tier {
   --grid-gutter: calc(var(--grid-gutter-factor) * var(--margin));
+  --grid-inset: calc(var(--grid-gutter) / 2);  /* half a gutter, M: two neighbours' insets make one gutter */
 }

@@ -207,7 +207,7 @@ ui-tier { display: block; }
   --shell-dock-width: calc(var(--shell-sidebar-width) + var(--shell-measure) + 2 * var(--page-margin));  /* the page width at which the sidebar docks beside the content */
 }
 
-/* Grid: The page's twelve columns: how many, and the gutter between two of them. A column's width is not here: it is a share of the width the page has.
+/* Grid: The page's twelve columns: how many, the gutter (2M) and the inset a placed element pads itself by (M, half a gutter). The columns have no gap. A column's width is not here: it is a share of the width the page has.
    Source of truth for this group. Manifest: grid.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   --grid-columns: 12;
@@ -216,6 +216,7 @@ ui-tier { display: block; }
 
 :root, .scope, ui-tier {
   --grid-gutter: calc(var(--grid-gutter-factor) * var(--margin));
+  --grid-inset: calc(var(--grid-gutter) / 2);  /* half a gutter, M: two neighbours' insets make one gutter */
 }
 </style>
 <style>
@@ -1984,7 +1985,7 @@ body { line-height: var(--line-body, 1.5em); }
     --_recipe-index-caption-gap: var(--recipe-index-caption-gap, var(--row-gap, 1em));
     --_recipe-index-prose-min-width: var(--recipe-index-prose-min-width, var(--shell-sidebar-width, calc(272em / 14)));
     --_recipe-index-columns: var(--recipe-index-columns, 10);
-    --_recipe-index-gutter: var(--recipe-index-gutter, var(--grid-gutter, 0.875em));
+    --_recipe-index-inset: var(--recipe-index-inset, var(--grid-inset, 0.4375em));
     --_recipe-index-measure: var(--recipe-index-measure, var(--shell-measure, 44em));
     --_recipe-index-min-width: var(--recipe-index-min-width, calc(2 * var(--shell-sidebar-width, calc(272em / 14))));
   }
@@ -2011,14 +2012,16 @@ body { line-height: var(--line-body, 1.5em); }
   table.index > thead > tr > th[aria-sort="ascending"]::after { content: "\2191" / ""; }
   table.index > thead > tr > th[aria-sort="descending"]::after { content: "\2193" / ""; }
   table.index > tbody > tr:has(a[href]):hover > :is(th, td) { background-color: var(--_recipe-index-hover-bg); }
-  /* On the grid (data-grid): the table is one gutter wider than the box's columns and starts one gutter before them, and each heading says how many columns its column takes (data-span, of --recipe-index-columns), so the columns are whole grid columns
-     (a cell of N columns is N/columns of the table, which is N columns and N gutters: its text, padded one gutter at the start, begins on a column line and ends on one). Layout is fixed, and a table narrower than two sidebars scrolls inside its box.
-     The rule under a cell is a background, so the first cell's can start where the text does and no rule passes the box's first column; a cell's own border is gone. A text span (data-part="text") keeps to one measure. */
-  table.index[data-grid] { table-layout: fixed; inline-size: calc(100% + var(--_recipe-index-gutter)); min-inline-size: var(--_recipe-index-min-width); margin-inline-start: calc(-1 * var(--_recipe-index-gutter)); }
-  table.index[data-grid] :is(th, td), table.index[data-grid] :is(th, td):is(:first-child, :last-child) { padding-inline: var(--_recipe-index-gutter) 0; border-bottom-width: 0; overflow-wrap: anywhere; vertical-align: top;
+  /* On the grid (data-grid): the table is exactly as wide as the columns it spans, and each heading says how many columns its column takes (data-span, of --recipe-index-columns), so a column is a pure share of the table (N/columns) and a whole number of grid columns.
+     Every cell, the first and the last too, pads itself by --grid-inset on each inline side, so its text begins one inset inside a column line. Layout is fixed, and a table narrower than two sidebars scrolls inside its box.
+     The rule under a cell is a background over the cell's whole width, so a row's rule is one unbroken line across the table, from the text of its first cell to the end of its last less one inset (flush with the text, as the sheet's rules are); a cell's own border is gone. A text span (data-part="text") keeps to one measure. */
+  table.index[data-grid] { table-layout: fixed; inline-size: 100%; min-inline-size: var(--_recipe-index-min-width); }
+  table.index[data-grid] :is(th, td), table.index[data-grid] :is(th, td):is(:first-child, :last-child) { padding-inline: var(--_recipe-index-inset); border-bottom-width: 0; overflow-wrap: anywhere; vertical-align: top;
     padding-block-end: var(--_recipe-index-padding-block); background: linear-gradient(var(--_recipe-index-line-color), var(--_recipe-index-line-color)) no-repeat 0 100% / 100% var(--_recipe-index-border-width); }
+  table.index[data-grid] :is(th, td):first-child { background-position: 100% 100%; background-size: calc(100% - var(--_recipe-index-inset)) var(--_recipe-index-border-width); }
+  table.index[data-grid] :is(th, td):last-child { background-position: 0 100%; background-size: calc(100% - var(--_recipe-index-inset)) var(--_recipe-index-border-width); }
+  table.index[data-grid] :is(th, td):only-child { background-position: var(--_recipe-index-inset) 100%; background-size: calc(100% - 2 * var(--_recipe-index-inset)) var(--_recipe-index-border-width); }
   table.index[data-grid] > thead > tr > th, table.index[data-grid] > thead > tr > th:is(:first-child, :last-child) { padding-block-end: var(--_recipe-index-head-padding-block); background-image: linear-gradient(var(--_recipe-index-head-line-color), var(--_recipe-index-head-line-color)); }
-  table.index[data-grid] :is(th, td):first-child { background-position: 100% 100%; background-size: calc(100% - var(--_recipe-index-gutter)) var(--_recipe-index-border-width); }
   table.index[data-grid] > thead > tr > th[data-span="1"] { inline-size: calc(1 * 100% / var(--_recipe-index-columns)); }
   table.index[data-grid] > thead > tr > th[data-span="2"] { inline-size: calc(2 * 100% / var(--_recipe-index-columns)); }
   table.index[data-grid] > thead > tr > th[data-span="3"] { inline-size: calc(3 * 100% / var(--_recipe-index-columns)); }

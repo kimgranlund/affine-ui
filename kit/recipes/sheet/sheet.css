@@ -1,16 +1,16 @@
-/* <article class="sheet">: the sheet recipe. A ruled page on twelve fluid columns: a head, then parts, each part a label of two columns beside a body of ten, one rule between neighbours and none above the first.
-   A column is (the part's width - 11 gutters) / 12, a share of the width the sheet has (tokens/grid); the gutter is 2M. A part folds to label-above-body when its label of two columns would be narrower than --recipe-sheet-label-min, with no media query:
-   the label's flex basis is clamp(label, (fold - 100%) * 99999, 100%), so it is two columns and a gutter wide at the fold and above and the whole line below it; the body takes the rest of the line, or the whole line when folded.
-   The head may be laid the same way: a head that holds a label first and a body after it. The label takes the text size of its part (--recipe-sheet-label-font-size), so an em fallback resolves the same on the part, the label and the body whatever element the label is.
-   The body is ten columns and scrolls sideways inside itself; it bleeds out by one part padding above and below and one part padding at its start, and pads itself by the same, so the scroll box does not clip a focus ring (its end side does not bleed: the sheet's edge is there).
-   Prose in a body keeps to one measure; a table is as wide as its content, at most the body. Source of this recipe's look. Contract: sheet.manifest.ts.
+/* <article class="sheet">: the sheet recipe. A ruled page on twelve gutterless columns: a head, then parts, each part a label of two columns beside a body of ten, one rule between neighbours and none above the first. The page gives back the outer half gutters: the sheet's columns reach one inset past the page's text edge on each side (site/site.css).
+   A column is one twelfth of the sheet's width, a share of the width the sheet has (tokens/grid); the columns have no gap. What is placed on them pads itself by --grid-inset (M) on each inline side: a label's text, and the text of what a body holds, start one inset inside their column line and end one inset short of it; a full rule runs from one inset inside the first column line to one inset short of the last column's end, so the text and the rules are flush at the page's edges.
+   A part folds to label-above-body when its label of two columns would be narrower than --recipe-sheet-label-min, with no media query: the label's flex basis is clamp(label, (fold - 100%) * 99999, 100%), so it is two columns wide at the fold and above and the whole line below it; the fold is where 100% = label-min * columns / span; the body takes the rest of the line, or the whole line when folded.
+   The head may be laid the same way: a head that holds a label first and a body after it; a head that holds neither pads itself the same. The label takes the text size of its part (--recipe-sheet-label-font-size), so an em fallback resolves the same on the part, the label and the body whatever element the label is.
+   The body is ten columns and scrolls sideways inside itself; it bleeds out by one part padding above and below and one part padding at its start, and pads itself by the same plus the inset, so the scroll box does not clip a focus ring (its end side does not bleed: the sheet's edge is there).
+   A table on the grid and a row of specimens (in a body, or in a story in it) are the body's whole ten columns, box to box: they take back the body's inset (a negative margin) and pad their own cells and figures by it. Prose in a body keeps to one measure; a table is as wide as its content, at most the body. Source of this recipe's look. Contract: sheet.manifest.ts.
    A page links this file after the CSS of the components inside it; see kit/recipes/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   article.sheet {
     --_recipe-sheet-columns: var(--recipe-sheet-columns, var(--grid-columns, 12));
-    --_recipe-sheet-gutter: var(--recipe-sheet-gutter, var(--grid-gutter, 0.875em));
+    --_recipe-sheet-inset: var(--recipe-sheet-inset, var(--grid-inset, 0.4375em));
     --_recipe-sheet-label-span: var(--recipe-sheet-label-span, 2);
     --_recipe-sheet-label-min: var(--recipe-sheet-label-min, calc(12 * var(--F, 1em)));
     --_recipe-sheet-measure: var(--recipe-sheet-measure, var(--shell-measure, 44em));
@@ -27,10 +27,13 @@
     --_recipe-sheet-count-fg: var(--recipe-sheet-count-fg, var(--color-faint, darkgray));
   }
   article.sheet { box-sizing: border-box; display: block; min-width: 0; }
-  article.sheet > * + * { border-top: var(--_recipe-sheet-rule-width) solid var(--_recipe-sheet-rule-color); }
-  article.sheet > [data-part="head"] + [data-part="part"] { border-top-color: var(--_recipe-sheet-head-rule-color); }
+  /* A full rule is the top border's room with the line drawn in it by a pseudo-element, from one inset in at the sheet's first column line to one inset short of its last column's end: it is flush with the text, not with the columns' outer edges. */
+  article.sheet > * + * { position: relative; border-top: var(--_recipe-sheet-rule-width) solid transparent; }
+  article.sheet > * + *::before { content: ""; position: absolute; top: calc(-1 * var(--_recipe-sheet-rule-width)); left: var(--_recipe-sheet-inset); right: var(--_recipe-sheet-inset); border-top: var(--_recipe-sheet-rule-width) solid var(--_recipe-sheet-rule-color); pointer-events: none; }
+  article.sheet > [data-part="head"] + [data-part="part"]::before { border-top-color: var(--_recipe-sheet-head-rule-color); }
   article.sheet > :is([data-part="head"], [data-part="part"]) { box-sizing: border-box; padding-block: var(--_recipe-sheet-part-padding); min-width: 0; }
-  article.sheet > :is([data-part="part"], [data-part="head"]:has(> [data-part="label"])) { display: flex; flex-wrap: wrap; column-gap: var(--_recipe-sheet-gutter); row-gap: var(--_recipe-sheet-part-padding); align-items: flex-start; }
+  article.sheet > [data-part="head"]:not(:has(> [data-part="label"])) { padding-inline: var(--_recipe-sheet-inset); }
+  article.sheet > :is([data-part="part"], [data-part="head"]:has(> [data-part="label"])) { display: flex; flex-wrap: wrap; column-gap: 0; row-gap: var(--_recipe-sheet-part-padding); align-items: flex-start; }
   article.sheet > [data-part="head"] [data-part="summary"] { color: var(--_recipe-sheet-summary-fg); }
   /* The four text roles, one decision (the manifest's notes): ink for what a reader scans for (the name of a page or a row, values, figures), muted for prose that is read, quiet for structure (labels, kickers, heads, captions), faint for what only orders the page (a count, a dash, a sheet number in a row). */
   article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(p, ul, ol) { color: var(--_recipe-sheet-prose-fg); }
@@ -38,13 +41,17 @@
   article.sheet > [data-part="head"] > [data-part="body"] > p:not([data-part]) { color: var(--_recipe-sheet-kicker-fg); }
   article.sheet [data-part="label"] [data-count] { color: var(--_recipe-sheet-count-fg); }
   article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="label"] { box-sizing: border-box; min-width: 0; margin: 0; font-size: var(--_recipe-sheet-label-font-size); line-height: var(--_recipe-sheet-label-line-height);
-    flex: 0 0 min(100%, clamp(calc(var(--_recipe-sheet-label-span) * ((100% - (var(--_recipe-sheet-columns) - 1) * var(--_recipe-sheet-gutter)) / var(--_recipe-sheet-columns)) + (var(--_recipe-sheet-label-span) - 1) * var(--_recipe-sheet-gutter)), calc((((var(--_recipe-sheet-label-min) - (var(--_recipe-sheet-label-span) - 1) * var(--_recipe-sheet-gutter)) * var(--_recipe-sheet-columns) / var(--_recipe-sheet-label-span) + (var(--_recipe-sheet-columns) - 1) * var(--_recipe-sheet-gutter)) - 100%) * 99999), 100%)); }
+    padding-inline: var(--_recipe-sheet-inset);
+    flex: 0 0 min(100%, clamp(calc(var(--_recipe-sheet-label-span) * 100% / var(--_recipe-sheet-columns)), calc((var(--_recipe-sheet-label-min) * var(--_recipe-sheet-columns) / var(--_recipe-sheet-label-span) - 100%) * 99999), 100%)); }
   article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] { box-sizing: border-box; min-width: 0; margin: 0; flex: 1 1 0; overflow-x: auto;
-    max-width: clamp(calc((var(--_recipe-sheet-columns) - var(--_recipe-sheet-label-span)) * ((100% - (var(--_recipe-sheet-columns) - 1) * var(--_recipe-sheet-gutter)) / var(--_recipe-sheet-columns)) + (var(--_recipe-sheet-columns) - var(--_recipe-sheet-label-span)) * var(--_recipe-sheet-gutter) - var(--_recipe-sheet-gutter) + var(--_recipe-sheet-part-padding)), calc((((var(--_recipe-sheet-label-min) - (var(--_recipe-sheet-label-span) - 1) * var(--_recipe-sheet-gutter)) * var(--_recipe-sheet-columns) / var(--_recipe-sheet-label-span) + (var(--_recipe-sheet-columns) - 1) * var(--_recipe-sheet-gutter)) - 100%) * 99999), calc(100% + var(--_recipe-sheet-part-padding)));
+    max-width: clamp(calc((var(--_recipe-sheet-columns) - var(--_recipe-sheet-label-span)) * 100% / var(--_recipe-sheet-columns) + var(--_recipe-sheet-part-padding)), calc((var(--_recipe-sheet-label-min) * var(--_recipe-sheet-columns) / var(--_recipe-sheet-label-span) - 100%) * 99999), calc(100% + var(--_recipe-sheet-part-padding)));
     margin-block: calc(-1 * var(--_recipe-sheet-part-padding)); padding-block: var(--_recipe-sheet-part-padding);
-    margin-inline-start: calc(-1 * var(--_recipe-sheet-part-padding)); padding-inline-start: var(--_recipe-sheet-part-padding); }
+    margin-inline-start: calc(-1 * var(--_recipe-sheet-part-padding)); padding-inline-start: calc(var(--_recipe-sheet-part-padding) + var(--_recipe-sheet-inset)); padding-inline-end: var(--_recipe-sheet-inset); }
   /* Prose keeps to a measure inside the ten columns; a table is as wide as its content and no wider than the body (its columns wrap inside it). */
   article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(p, ul, ol) { max-inline-size: var(--_recipe-sheet-measure); }
   article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > table:not([data-grid]) { inline-size: max-content; max-inline-size: 100%; }
+  /* A table on the grid and a row of specimens span the body's ten columns, box to box: the inset the body gives is taken back, and their cells and figures pad themselves by it. */
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(table[data-grid], div.specimens), article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > section.story > :is(table[data-grid], div.specimens) { margin-inline: calc(-1 * var(--_recipe-sheet-inset)); }
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > table[data-grid], article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > section.story > table[data-grid] { inline-size: calc(100% + 2 * var(--_recipe-sheet-inset)); }
   article.sheet[hidden], article.sheet [data-part][hidden] { display: none; }
 }

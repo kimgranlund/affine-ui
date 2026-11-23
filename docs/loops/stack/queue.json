@@ -1,0 +1,81 @@
+{
+  "next": 5,
+  "green": 0,
+  "layers": [
+    {
+      "id": "L-001",
+      "slug": "gutterless-grid-with-token-padding",
+      "title": "Gutterless grid with token padding",
+      "files": [
+        "tokens/grid",
+        "kit/recipes",
+        "site",
+        "scripts/site-check.mjs",
+        "kit/test",
+        "kit/core/specimens.js",
+        "kit/blocks/index"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-23T17:46:05Z",
+      "base": "689de45",
+      "started": "2026-11-23T17:46:05Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-23T18:20:47Z",
+      "checked": "static",
+      "commit": "1859171"
+    },
+    {
+      "id": "L-002",
+      "slug": "the-grid-holds-at-every-width",
+      "title": "The grid holds at every width",
+      "files": [
+        "kit/recipes",
+        "site",
+        "scripts/site-check.mjs",
+        "kit/test"
+      ],
+      "after": [
+        "L-001"
+      ],
+      "state": "queued",
+      "asked": "2026-11-23T17:46:05Z"
+    },
+    {
+      "id": "L-003",
+      "slug": "page-padding-steps-with-the-width",
+      "title": "Page padding steps with the width",
+      "files": [
+        "tokens/grid",
+        "kit/recipes",
+        "site",
+        "scripts/site-check.mjs",
+        "kit/test"
+      ],
+      "after": [
+        "L-001"
+      ],
+      "state": "queued",
+      "asked": "2026-11-23T17:46:05Z"
+    },
+    {
+      "id": "L-004",
+      "slug": "row-previews-open-beside-the-row",
+      "title": "Row previews open beside the row",
+      "files": [
+        "kit/recipes",
+        "kit/blocks/index",
+        "site",
+        "scripts/site-check.mjs",
+        "kit/test"
+      ],
+      "after": [
+        "L-001"
+      ],
+      "state": "queued",
+      "asked": "2026-11-23T17:46:05Z"
+    }
+  ]
+}

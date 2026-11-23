@@ -12,7 +12,7 @@ export default defineRecipe({
   children: [
     { part: "", by: "author", what: "An optional caption first (muted, label size), a thead of th cells (scope=\"col\"), a tbody of rows. Mark a numeric column's cells data-figure (th and td): end-aligned, and mono with tabular figures in the body. Mark the sorted heading aria-sort=\"ascending\" or \"descending\" (the recipe draws the arrow; the page does the sorting). A body th is a row header, drawn as a td. A cell may hold a span.tag, a span.count or a span.status. On the page's grid: mark the table data-grid and each heading data-span=\"N\" (1 to 10, summing to 10); a cell's prose may sit in a span[data-part=text], kept to one measure." },
   ],
-  tokens: ["--border", "--grid-gutter", "--gutter", "--line-body", "--margin", "--row-gap", "--shell-measure", "--shell-sidebar-width", "--text-edge", "--text-label"],
+  tokens: ["--border", "--grid-inset", "--gutter", "--line-body", "--margin", "--row-gap", "--shell-measure", "--shell-sidebar-width", "--text-edge", "--text-label"],
   colors: ["--color-faint", "--color-ink", "--color-line", "--color-muted", "--color-quiet", "--color-tint", "--color-track"],
   properties: [
     { name: "--recipe-index-border-width", default: "var(--border, 1px)" },
@@ -41,7 +41,7 @@ export default defineRecipe({
     { name: "--recipe-index-caption-gap", default: "var(--row-gap, 1em)" },
     { name: "--recipe-index-prose-min-width", default: "var(--shell-sidebar-width, calc(272em / 14))", note: "The least width of a column whose heading is marked data-prose: one sidebar (16F + 16)." },
     { name: "--recipe-index-columns", default: "10", note: "The columns of the box the table sits in: a heading's data-span is a share of it." },
-    { name: "--recipe-index-gutter", default: "var(--grid-gutter, 0.875em)" },
+    { name: "--recipe-index-inset", default: "var(--grid-inset, 0.4375em)", note: "What a cell of a table on the grid pads itself by at each inline side, first and last included: M, so its text starts one inset inside a column line." },
     { name: "--recipe-index-measure", default: "var(--shell-measure, 44em)", note: "The widest a text span (data-part=text) in a cell runs." },
     { name: "--recipe-index-min-width", default: "calc(2 * var(--shell-sidebar-width, calc(272em / 14)))", note: "The least width of a table on the grid: two sidebars; a box narrower than that scrolls it." },
   ],
