@@ -87,20 +87,21 @@ await test('ui-progress: hidden hides the element, and a hidden fill stays hidde
 const abs = (path) => new URL(path, import.meta.url).href;
 const frameOf = async (tokens) => {
   const links = [...(tokens ? ['geometry', 'color', 'motion'].map((n) => `../../tokens/tokens.${n}.css`).concat('../../tokens/reset.css') : []), '../components/progress/progress.css'].map((h) => `<link rel="stylesheet" href="${abs(h)}">`).join('');
-  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<script type="module" src="${abs('../components/progress/progress.define.js')}"></script><body style="margin:0;font-size:16px"><div class="scope" style="font-size:16px;width:300px"><ui-progress value="50" aria-label="a"></ui-progress></div>` });
+  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<script type="module" src="${abs('../components/progress/progress.define.js')}"></script><body style="margin:0;font-size:16px"><div class="scope" style="font-size:16px;width:300px"><ui-progress value="50" aria-label="a"></ui-progress><ui-progress aria-label="b"></ui-progress></div>` });
   f.style.cssText = 'width:400px;height:200px;border:0;display:block';
   await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
   const d = f.contentDocument, w = f.contentWindow;
   await w.customElements.whenDefined('ui-progress');
   const el = d.querySelector('ui-progress'); await el.settled;
   const r = el.getBoundingClientRect(), fr = el.querySelector('[data-part="fill"]').getBoundingClientRect();
-  const out = [Math.round(r.height * 64) / 64, parseFloat(w.getComputedStyle(el).borderTopLeftRadius), fr.width];
+  const dashes = w.getComputedStyle(d.querySelectorAll('ui-progress')[1].querySelector('[data-part="fill"]')).backgroundImage;
+  const out = [Math.round(r.height * 64) / 64, parseFloat(w.getComputedStyle(el).borderTopLeftRadius), fr.width, dashes.match(/[\d.]+px/g)];
   f.remove();
   return out;
 };
 await test('ui-progress: at 16px it measures the same with the token files and without', async () => {
   stage.replaceChildren();
   const withTokens = await frameOf(true), without = await frameOf(false);
-  eq(withTokens[2], 150, 'first: with the tokens, half filled');
-  eq(without, withTokens, 'without the tokens: the same thickness, corner and fill');
+  eq([withTokens[2], withTokens[3]], [150, ['0px', '6px', '6px', '12px']], 'first: with the tokens, half filled, and the indeterminate dashes and gaps 6px (a handle\'s width at 16px)');
+  eq(without, withTokens, 'without the tokens: the same thickness, corner, fill and dash lengths (the colours are the named fallbacks)');
 });

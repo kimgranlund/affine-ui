@@ -9,7 +9,7 @@
  * step from min and held inside min and max (min and max are held inside 0 to 100, max at least min). `orientation`:
  * horizontal (the default) puts the panes side by side, start at the inline start, and the handle's aria-orientation is vertical;
  * vertical stacks them, start on top, and the handle's aria-orientation is horizontal. A vertical splitter needs a height.
- * The class keeps --pn on the element, value / 100, which the stylesheet sizes the start pane from.
+ * The class keeps --pn on the element, value / 100, which the stylesheet sizes the start track of its grid from.
  *
  * The handle: aria-valuenow, aria-valuemin, aria-valuemax, aria-orientation, aria-controls (the start pane's id, made when it
  * has none) and aria-labelledby (the element's own aria-labelledby, else the element's id, made when it has none, so the handle
@@ -19,12 +19,13 @@
  * Its value changes only through the change path, key `value`, passed the snapped value:
  *   a key on the handle           beforechange with reason `step-key`, then input and change. Horizontal: Left one step less and
  *                                 Right one more, mirrored in a right-to-left splitter; vertical: Up one less, Down one more;
- *                                 Home min, End max, either orientation.
+ *                                 Home min, End the last step at or under max, either orientation.
  *   each move of a drag           `drag`, then input. A press on the handle moves nothing: the handle keeps where the pointer took it.
  *   the release                   announce('change'), no beforechange, only if the value is other than at the press (or at a key during the drag);
  *   a cancelled pointer's restore `drag`, not cancelable, then input if the drag fired one;
  *   setValue(value), increment(), decrement()   the actions: reason `imperative`, input then change.
  * A refused key changes nothing; a refused move leaves the handle where it is and the drag carries on.
+ * A drag selects no text (the document's selectstart is cancelled while it is held), and it reads the element's content box.
  * A drag is the primary pointer's on the handle: it holds the pointer's capture, and follows only that pointer id. It ends
  * at the release, a lost capture, a move with the primary button up, or a cancel.
  */
@@ -139,19 +140,28 @@ export class UISplitter extends UIElement {
       if (to === undefined) return;
       event.preventDefault();
       // A key during a drag commits, and the drag carries on from where the key put the handle, under the pointer where it now is.
-      if (this.#propose(to, 'step-key', event) && before !== null) { before = this.value; grab = last - centreOf(this.getBoundingClientRect()); }
+      if (this.#propose(to, 'step-key', event) && before !== null) { before = this.value; grab = last - centreOf(content()); }
     });
 
-    /** The pointer's place along the axis, from the start pane's edge of the element. @param {PointerEvent} event @param {DOMRect} box */
+    /** The element's content box: the room the panes and the handle share is inside its padding and border. */
+    const content = () => {
+      const box = this.getBoundingClientRect(), st = getComputedStyle(this);
+      const px = (/** @type {string} */ n) => parseFloat(st.getPropertyValue(n)) || 0;
+      const left = box.left + px('border-left-width') + px('padding-left'), right = box.right - px('border-right-width') - px('padding-right');
+      const top = box.top + px('border-top-width') + px('padding-top'), bottom = box.bottom - px('border-bottom-width') - px('padding-bottom');
+      return { left, right, top, bottom, width: right - left, height: bottom - top };
+    };
+    /** @typedef {{ left: number, right: number, top: number, bottom: number, width: number, height: number }} Box */
+    /** The pointer's place along the axis, from the start pane's edge of the content box. @param {PointerEvent} event @param {Box} box */
     const along = (event, box) => (!horizontal() ? event.clientY - box.top : rtl() ? box.right - event.clientX : event.clientX - box.left);
-    /** The handle's size along the axis, and the room the panes share. @param {DOMRect} box */
+    /** The handle's size along the axis, and the room the panes share. @param {Box} box */
     const measure = (box) => {
       const h = handle.getBoundingClientRect(), size = horizontal() ? h.width : h.height;
       return { size, room: (horizontal() ? box.width : box.height) - size };
     };
     // The handle's centre along the axis, from the value, not from layout: the stylesheet follows the value an effect later, so a
     // press or a key in the same task as a change would read the old place.
-    const centreOf = (/** @type {DOMRect} */ box) => { const { size, room } = measure(box); return (this.value / 100) * room + size / 2; };
+    const centreOf = (/** @type {Box} */ box) => { const { size, room } = measure(box); return (this.value / 100) * room + size / 2; };
     const release = () => {
       if (before === null) return;
       const moved = before !== this.value;
@@ -161,7 +171,7 @@ export class UISplitter extends UIElement {
     };
     this.listen(handle, 'pointerdown', (/** @type {PointerEvent} */ event) => {
       if (event.button !== 0 || !event.isPrimary) return;
-      const box = this.getBoundingClientRect();
+      const box = content();
       before = this.value;
       heard = false;
       held = event.pointerId;
@@ -172,12 +182,14 @@ export class UISplitter extends UIElement {
     this.listen(handle, 'pointermove', (/** @type {PointerEvent} */ event) => {
       if (before === null || event.pointerId !== held) return;
       if (!(event.buttons & 1)) { release(); return; }
-      const box = this.getBoundingClientRect(), { size, room } = measure(box);
+      const box = content(), { size, room } = measure(box);
       if (room <= 0) return; // hidden, or not laid out: no position to read
       last = along(event, box);
       const share = (last - grab - size / 2) / room;
       if (this.#propose(Math.min(1, Math.max(0, share)) * 100, 'drag', event, 'input')) heard = true;
     });
+    // A drag selects no text: WebKit starts a selection across the panes from a press on the handle, which user-select alone does not stop.
+    this.listen(this.ownerDocument, 'selectstart', (/** @type {Event} */ event) => { if (before !== null) event.preventDefault(); }, { capture: true });
     this.listen(handle, 'pointerup', (/** @type {PointerEvent} */ event) => { if (event.pointerId === held) release(); });
     this.listen(handle, 'lostpointercapture', (/** @type {PointerEvent} */ event) => { if (event.pointerId === held) release(); });
     // A cancelled pointer (the browser took a touch for a scroll) changed nothing: back to the value at the press, with one input if the drag fired any.
