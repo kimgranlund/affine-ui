@@ -1331,7 +1331,7 @@ Attributes:
 Inside:
 - `data-part="slides"`, by author: The slides: its direct children, each with a value attribute (else its place counts). It is a live region (aria-live polite, unless the author wrote one) and not a tab stop. Each slide gets role tabpanel and aria-roledescription slide where it has none, and is inert while it is not the selected slide.
 - `data-part="prev"`, by element: The previous control, a button after the slides. It stays focusable and reads aria-disabled at the first slide.
-- `data-part="picker"`, by element: A tablist of one pick (a span with role tab, no part of its own) per drawn slide, created and removed to match, named by its slide's aria-label else Slide N, controlling its slide; between the two controls; one tab stop, the selected pick.
+- `data-part="picker"`, by element: A tablist of one pick (a span with role tab, no part of its own) per drawn slide, created and removed to match, named by its slide's aria-label else Slide N, controlling its slide; between the two controls; one tab stop, the selected pick. It wraps in the room between the controls.
 - `data-part="next"`, by element: The next control, a button after the picker. It stays focusable and reads aria-disabled at the last slide.
 - On everything inside: Marks every slide that is not selected inert, ids each slide, and writes role, aria-roledescription and aria-label (Slide N) on a slide that has none, naming it as its pick is..
 

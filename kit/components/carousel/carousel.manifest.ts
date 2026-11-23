@@ -31,7 +31,7 @@ export default defineComponent({
   children: [
     { part: "slides", by: "author", what: "The slides: its direct children, each with a value attribute (else its place counts). It is a live region (aria-live polite, unless the author wrote one) and not a tab stop. Each slide gets role tabpanel and aria-roledescription slide where it has none, and is inert while it is not the selected slide." },
     { part: "prev", by: "element", what: "The previous control, a button after the slides. It stays focusable and reads aria-disabled at the first slide." },
-    { part: "picker", by: "element", what: "A tablist of one pick (a span with role tab, no part of its own) per drawn slide, created and removed to match, named by its slide's aria-label else Slide N, controlling its slide; between the two controls; one tab stop, the selected pick." },
+    { part: "picker", by: "element", what: "A tablist of one pick (a span with role tab, no part of its own) per drawn slide, created and removed to match, named by its slide's aria-label else Slide N, controlling its slide; between the two controls; one tab stop, the selected pick. It wraps in the room between the controls." },
     { part: "next", by: "element", what: "The next control, a button after the picker. It stays focusable and reads aria-disabled at the last slide." },
   ],
   effects: [
@@ -102,9 +102,11 @@ export default defineComponent({
     "Previous and next stop at the first and last slide (they do not wrap), as do Left and Right on the picker; at an end a control reads aria-disabled, keeps focus and does nothing.",
     "Only drawn slides count: one that is hidden, or in a hidden element, or display: none, or visibility: hidden, is never selected, picked or reached by a key or an action. A hide by a stylesheet rule is seen at the next change or key.",
     "Slides added, removed, hidden or given another value after connect move the selection by the same rule, silently, and the picker follows. The elements may be defined in any order.",
-    "A change of slide scrolls the slides part so the slide's inline-start edge meets its own (smoothly, or at once under prefers-reduced-motion); `settled` waits for a smooth scroll, up to 1.5 s. Quick presses give one change each.",
-    "A hand scroll (a swipe, a wheel, the keys of a scroller) that settles on another slide proposes it, reason `drag`, once; refused, or while disabled, the slides scroll back. A settle is the scrollend event, or 120 ms after the last scroll where an engine has none.",
+    "A change of slide scrolls the slides part so the slide's inline-start edge meets its own, as far as the part scrolls (smoothly, or at once under prefers-reduced-motion); `settled` waits for a smooth scroll, up to 1.5 s. Quick presses give one change each. Slides added, removed or hidden are put right at once.",
+    "A hand scroll (a swipe, a wheel, the keys of a scroller) is a settle with the part somewhere our own scroll did not leave it. The slide nearest the inline-start edge becomes the value, reason `drag`, once; at the end of the scroll the last slide wins when it is fully in view. Refused, or while disabled, the slides scroll back. A settle is the scrollend event, or 120 ms after the last scroll where an engine has none.",
     "A slide that is not selected is inert, so Tab never reaches a control inside it.",
-    "Slides are the width of the slides part unless the page says otherwise. A narrower slide is brought to the inline-start edge too (under rtl, the right one), but the last slides cannot reach it when the scroll ends first: the scroll then stops short, and that slide is never the nearest by position, so a hand scroll cannot pick it.",
+    "Slides are the width of the slides part unless the page says otherwise. A narrower slide is brought to the inline-start edge too (under rtl, the right one), but the last slides cannot reach it: the scroll goes as far as it can, and that slide is still the value that was chosen. By a hand scroll only the last of them can be chosen (the scroll's end), the others by a control, a key, a pick or an action.",
+    "A part the author writes (prev, next, picker) keeps its content and is named by it or by its own aria-label; only a created part gets the caret and the default name, and the author's parts stay where they are written, so Tab follows the author's order. With none written the order is: slide content, prev, picker, next.",
+    "An author's aria-label on a slide stays whenever it is not exactly the Slide N text the kit wrote; the pick takes it as its name.",
   ],
 });

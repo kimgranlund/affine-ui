@@ -87,6 +87,13 @@ await test('conformance: roles are named and owned, and id references resolve', 
   eq(faults('<t-conf aria-controls="nope">Go</t-conf>'), ["<t-conf> (button)'s aria-controls names nope, which is not in the document"], 'a dangling aria-controls');
 });
 
+await test('conformance: what is inert is not shown to the gate: a nameless element inside [inert] is not reported, one outside it is, and an owner fault is reported either way', async () => {
+  const faults = (html) => { const host = hostIn(); host.innerHTML = html; const f = roles(host); host.remove(); return f; };
+  eq(faults('<div inert><t-conf></t-conf></div>'), [], 'a nameless button under an inert ancestor is not in the accessibility tree: not reported');
+  eq(faults('<div><t-conf></t-conf></div>'), ['<t-conf> (button) has no name'], 'the same button with no inert above it is reported');
+  eq(faults('<div inert><div role="tab" aria-label="T">T</div></div>'), ['<div> (tab) is not owned by tablist'], 'an inert tab outside a tablist is still reported for its owner');
+});
+
 await test('conformance: tab stops are counted, and focus that draws nothing is found', async () => {
   const host = hostIn();
   host.innerHTML = '<t-conf>A</t-conf><t-conf>B</t-conf>';
