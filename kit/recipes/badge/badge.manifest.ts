@@ -12,7 +12,7 @@ export default defineRecipe({
   children: [
     { part: "", by: "author", what: "Short text or a number. No interactive content." },
   ],
-  tokens: ["--border", "--margin", "--nested-height", "--nested-radius", "--text-label"],
+  tokens: ["--border", "--line-body", "--margin", "--nested-height", "--nested-radius", "--text-label"],
   colors: ["--color-accent", "--color-bad", "--color-bench", "--color-ink", "--color-line", "--color-tint", "--color-track"],
   properties: [
     { name: "--recipe-badge-height", default: "var(--nested-height, calc(24em / 14))" },
@@ -21,6 +21,7 @@ export default defineRecipe({
     { name: "--recipe-badge-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--recipe-badge-font-weight", default: "500" },
     { name: "--recipe-badge-line-height", default: "1" },
+    { name: "--recipe-badge-line-box", default: "var(--line-body, calc(24em / 14))", note: "The line the badge sits in: its margin makes its box exactly one line, so it never makes a line taller." },
     { name: "--recipe-badge-border-width", default: "var(--border, 1px)" },
     { name: "--recipe-badge-border-color", default: "var(--color-line, gainsboro)" },
     { name: "--recipe-badge-bg", default: "var(--color-track, gainsboro)" },

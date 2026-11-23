@@ -11,6 +11,7 @@
     --_recipe-badge-font-size: var(--recipe-badge-font-size, var(--text-label, 0.875em));
     --_recipe-badge-font-weight: var(--recipe-badge-font-weight, 500);
     --_recipe-badge-line-height: var(--recipe-badge-line-height, 1);
+    --_recipe-badge-line-box: var(--recipe-badge-line-box, var(--line-body, calc(24em / 14)));
     --_recipe-badge-border-width: var(--recipe-badge-border-width, var(--border, 1px));
     --_recipe-badge-border-color: var(--recipe-badge-border-color, var(--color-line, gainsboro));
     --_recipe-badge-bg: var(--recipe-badge-bg, var(--color-track, gainsboro));
@@ -22,8 +23,8 @@
     --_recipe-badge-bad-bg: var(--recipe-badge-bad-bg, var(--color-bench, white));
     --_recipe-badge-bad-fg: var(--recipe-badge-bad-fg, var(--color-bad, crimson));
   }
-  span.badge { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: middle; white-space: nowrap;
-    height: var(--_recipe-badge-height); padding-inline: var(--_recipe-badge-padding-inline);
+  span.badge { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: top; white-space: nowrap;
+    height: var(--_recipe-badge-height); margin-block: calc((var(--_recipe-badge-line-box) - var(--_recipe-badge-height)) / 2); padding-inline: var(--_recipe-badge-padding-inline);
     border: var(--_recipe-badge-border-width) solid var(--_recipe-badge-border-color); border-radius: var(--_recipe-badge-radius);
     background: var(--_recipe-badge-bg); color: var(--_recipe-badge-fg);
     font-size: var(--_recipe-badge-font-size); font-weight: var(--_recipe-badge-font-weight); line-height: var(--_recipe-badge-line-height); }
