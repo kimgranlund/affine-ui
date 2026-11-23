@@ -127,7 +127,7 @@ export default defineTokens({
       avoid: [{ when: "running text", instead: "body" }] },
   ],
   modifiers: [
-    { id: "kicker", name: "Kicker", class: "t-kicker", on: ["label"], sets: { color: "var(--color-muted, dimgray)", weight: "500", tracking: "0.16em", transform: "uppercase", face: "ibm-plex-mono" }, elements: ["span", "p"],
+    { id: "kicker", name: "Kicker", class: "t-kicker", on: ["label"], sets: { color: "var(--color-quiet, gray)", weight: "500", tracking: "0.16em", transform: "uppercase", face: "ibm-plex-mono" }, elements: ["span", "p"],
       what: "A short line in muted, widely spaced capitals, in IBM Plex Mono with `fonts.css`.",
       use: "On a label, above a name or beside a part: a sheet number, a part label, the kind of thing a heading names (`class=\"ty t-label t-kicker\"`).",
       avoid: [{ when: "the only heading of a section", instead: "title", why: "a kicker sits beside a name; it is never a heading by itself" }] },
