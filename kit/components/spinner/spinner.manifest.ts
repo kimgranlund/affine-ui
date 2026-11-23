@@ -39,21 +39,23 @@ export default defineComponent({
     { name: "--spinner-arc-color", default: "var(--color-accent, skyblue)", note: "The quarter that shows the turn." },
     { name: "--spinner-turn-duration", default: "1s", note: "The period of one full turn, at an even pace. An input, not derived, and not yet the user's: the plan keeps the spinner's period for the user (docs/loops/parity/plan.md, For the register, item 2), so 1s stands until it is set. Under reduced motion the ring holds still whatever it is." },
   ],
-  a11y: { role: "progressbar (on the element, through ElementInternals, with no value: an indeterminate progress bar)", name: "aria-label or aria-labelledby on the element: what is going on (\"Saving\", \"Loading results\").", keys: [] },
+  a11y: { role: "progressbar (on the element, through ElementInternals, with no value: an indeterminate progress bar)", name: "aria-label or aria-labelledby on the element: what is going on (\"Saving\", \"Loading results\"). Beside a text that already says it, aria-hidden=\"true\" instead: no name, and the bar is not read twice.", keys: [] },
   example: "<ui-spinner aria-label=\"Saving\"></ui-spinner>",
   examples: [
     { title: "Size md", markup: "<ui-spinner size=\"md\" aria-label=\"Loading results\"></ui-spinner>" },
     { title: "Size sm", markup: "<ui-spinner size=\"sm\" aria-label=\"Checking\"></ui-spinner>" },
+    { title: "Decorative, beside a text that says it", markup: "<p><ui-spinner size=\"sm\" aria-hidden=\"true\"></ui-spinner> Saving the draft</p>" },
   ],
   rules: [
-    { id: "needs-name", text: "A spinner needs a name: give it aria-label or aria-labelledby saying what is going on." },
+    { id: "needs-name", text: "A spinner needs a name: give it aria-label or aria-labelledby saying what is going on, or aria-hidden=\"true\" when a text beside it already says it." },
   ],
   counterExamples: [
     { title: "A spinner with no name", markup: "<ui-spinner></ui-spinner>", breaks: "needs-name", fix: "<ui-spinner aria-label=\"Saving\"></ui-spinner>" },
   ],
   behaviour: [
-    "The ring is the element's ::before, a conic ground cut to a ring by a radial mask (not a border, which engines snap to whole pixels); the element's own box is one slot square and never moves, so a spinner in a row does not shake its neighbours. Only the ring turns, a full turn per --spinner-turn-duration, at an even pace, for as long as it is drawn.",
+    "The ring is the element's ::before, a conic ground cut to a ring by a radial mask one track thick and to the circle of its square by a clip-path (a mask's outer edge is not trusted: WebKit leaves the corners of the square painted without the clip) — not a border, which engines snap to whole pixels; the element's own box is one slot square and never moves, so a spinner in a row does not shake its neighbours. Only the ring turns, a full turn per --spinner-turn-duration, at an even pace, for as long as it is drawn.",
     "Under prefers-reduced-motion: reduce the ring holds still, its accent quarter at the block start: no animation, at any period.",
+    "Under forced colours the ring keeps the kit's own colours (forced-color-adjust: none), since the browser would drop the gradient ground and draw nothing.",
     "It holds no value and takes no focus: when the work is done, the page removes it or sets hidden, and says what happened in words.",
     "When the share done is known, a ui-progress with a value says how much; a ui-progress with no value is the same indeterminate role as a bar across its container.",
   ],

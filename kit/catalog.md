@@ -490,7 +490,7 @@ A disabled option, and one with an icon:
 form-control, control; stable. A value box: a unit, a number the user types, and arrow keys that step it inside min and max.
 
 Use: A quantity the person types or steps with the arrow keys, inside min and max.
-Avoid when An identifier made of digits: a code, a phone number, a card number: use `ui-input`. It is a spinbutton: the arrow keys step the value, and text that is not a number makes it invalid, so the form is not submitted; an identifier is text, not a quantity.
+Avoid when An identifier made of digits: a phone number, a card number, an account number: use `ui-input`. It is a spinbutton: the arrow keys step the value, and text that is not a number makes it invalid, so the form is not submitted; an identifier is text, not a quantity.
 
 Load: `kit/components/text/text.css`, `kit/components/number/number.css`, then `kit/components/number/number.define.js`.
 
@@ -1952,8 +1952,8 @@ Attributes:
 
 Inside:
 
-Accessibility: role progressbar (on the element, through ElementInternals, with no value: an indeterminate progress bar). aria-label or aria-labelledby on the element: what is going on ("Saving", "Loading results").
-Rule `needs-name`: A spinner needs a name: give it aria-label or aria-labelledby saying what is going on.
+Accessibility: role progressbar (on the element, through ElementInternals, with no value: an indeterminate progress bar). aria-label or aria-labelledby on the element: what is going on ("Saving", "Loading results"). Beside a text that already says it, aria-hidden="true" instead: no name, and the bar is not read twice.
+Rule `needs-name`: A spinner needs a name: give it aria-label or aria-labelledby saying what is going on, or aria-hidden="true" when a text beside it already says it.
 
 Example:
 
@@ -1971,4 +1971,10 @@ Size sm:
 
 ```html
 <ui-spinner size="sm" aria-label="Checking"></ui-spinner>
+```
+
+Decorative, beside a text that says it:
+
+```html
+<p><ui-spinner size="sm" aria-hidden="true"></ui-spinner> Saving the draft</p>
 ```
