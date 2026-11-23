@@ -2684,7 +2684,7 @@
     {
       "tag": "ui-tree",
       "kinds": [
-        "group"
+        "control"
       ],
       "base": "UIElement",
       "status": "experimental",
@@ -2718,7 +2718,7 @@
           "by": "author",
           "what": "The top-level ui-tree-item elements; their children sit in each item's group part.",
           "accepts": [
-            "part"
+            "option"
           ],
           "count": "many"
         }
@@ -2750,6 +2750,11 @@
           "name": "disabled",
           "means": "Takes no key or click; every item reads as disabled.",
           "reach": "the disabled attribute"
+        },
+        {
+          "name": "empty",
+          "means": "No item can be active (there is none, or none is enabled and visible): with visible focus the tree draws the focus ring on itself.",
+          "reach": "set by the element, from its items"
         }
       ],
       "a11y": {
@@ -2761,7 +2766,7 @@
           "Right opens a closed item, or moves to its first child",
           "Left closes an open item, or moves to its parent",
           "Enter and Space select the active item",
-          "A letter moves to the next visible item whose label starts with it"
+          "A letter moves to the first visible item whose label starts with what was typed; the same letter again steps to the next"
         ],
         "pattern": {
           "name": "Tree View",
@@ -2791,7 +2796,8 @@
     {
       "tag": "ui-tree-item",
       "kinds": [
-        "part"
+        "option",
+        "control"
       ],
       "base": "UIElement",
       "status": "experimental",
@@ -2848,7 +2854,7 @@
           "by": "author",
           "what": "The child items; the element gives it role group when it has none.",
           "accepts": [
-            "part"
+            "option"
           ],
           "count": "many",
           "order": "last"
@@ -3148,6 +3154,13 @@
       ]
     },
     "ui-tree": {
+      "nested-interactive": [
+        {
+          "title": "A tree inside a link",
+          "markup": "<a href=\"/files\"><ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree></a>",
+          "fix": "<ui-tree aria-label=\"Files\"><ui-tree-item value=\"a\">A</ui-tree-item></ui-tree>"
+        }
+      ],
       "needs-name": [
         {
           "title": "A tree with no name",

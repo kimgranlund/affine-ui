@@ -9,5 +9,6 @@
   }
   ui-tree { display: block; outline: none; }
   ui-tree[hidden] { display: none !important; }
+  ui-tree:focus-visible:state(empty) { outline: var(--_tree-focus-ring); outline-offset: var(--_tree-focus-offset); }
   ui-tree:focus-visible ui-tree-item:state(active)::before { outline: var(--_tree-focus-ring); outline-offset: var(--_tree-focus-offset); }
 }

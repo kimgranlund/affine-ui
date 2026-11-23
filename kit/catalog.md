@@ -75,10 +75,10 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | (unmarked) | author | h1, h2, h3, h4, h5, h6 | optional, first |  |
 |  |  | `caret` | element |  |  |  |
 |  |  | `panel` | author | anything |  |  |
-| `ui-tree` | group | (unmarked) | author | part | many |  |
-| `ui-tree-item` | part | `toggle` | element |  |  | ui-tree; under ui-tree |
+| `ui-tree` | control | (unmarked) | author | option | many |  |
+| `ui-tree-item` | option, control | `toggle` | element |  |  | ui-tree; under ui-tree |
 |  |  | (unmarked) | author | text, icon | many |  |
-|  |  | `group` | author | part | many, last |  |
+|  |  | `group` | author | option | many, last |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -900,7 +900,7 @@ A native button as the summary:
 
 ### ui-tree
 
-group; experimental. A hierarchy of ui-tree-item, one tab stop, from which one item is selected: the APG tree view, single-select.
+control; experimental. A hierarchy of ui-tree-item, one tab stop, from which one item is selected: the APG tree view, single-select.
 
 Use: A hierarchy a person opens level by level and picks one item from: files, a table of contents, nested categories.
 
@@ -916,9 +916,9 @@ Inside:
 
 Events: `beforechange` Before each new value from a gesture or an action. `detail: { key, value, previous, reason, source, event }`, reason `item-press` (Enter, Space or a click) or `imperative` (select, setValue). Cancel it to refuse: the value stays and the active item stays where the key or click moved it. An item's own beforechange for `expanded` also bubbles through the tree: read event.target. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When an item is selected, by a person, select(), setValue() or an agent; also, bubbling from an item, when one opens or closes. `change` As input.
 
-States: `disabled` Takes no key or click; every item reads as disabled. (the disabled attribute).
+States: `disabled` Takes no key or click; every item reads as disabled. (the disabled attribute); `empty` No item can be active (there is none, or none is enabled and visible): with visible focus the tree draws the focus ring on itself. (set by the element, from its items).
 
-Accessibility: role tree (on the element). aria-label or aria-labelledby on the element. Keys: Down and Up move to the next and previous visible item; Home and End move to the first and last visible item; Right opens a closed item, or moves to its first child; Left closes an open item, or moves to its parent; Enter and Space select the active item; A letter moves to the next visible item whose label starts with it. Pattern: [Tree View](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
+Accessibility: role tree (on the element). aria-label or aria-labelledby on the element. Keys: Down and Up move to the next and previous visible item; Home and End move to the first and last visible item; Right opens a closed item, or moves to its first child; Left closes an open item, or moves to its parent; Enter and Space select the active item; A letter moves to the first visible item whose label starts with what was typed; the same letter again steps to the next. Pattern: [Tree View](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
 Rule `needs-name`: A tree has no name of its own: give it aria-label or aria-labelledby.
 
 Example:
@@ -935,7 +935,7 @@ A tree with an open item and a disabled item:
 
 ### ui-tree-item
 
-part; experimental. One item of a ui-tree: a row with its label, and, when it is a parent, its child items in a group part shown while it is expanded.
+option, control; experimental. One item of a ui-tree: a row with its label, and, when it is a parent, its child items in a group part shown while it is expanded.
 
 Use: An item in a ui-tree; it is a parent when it holds a group part of further items.
 
