@@ -49,3 +49,25 @@ Each by one mutation of `carousel.js`, all three engines unless said. Overlappin
 - Nothing was looked at on screen. The carets' paths are the repo's `CARET_RIGHT`; the mirrored glyph is untested in a picture.
 - Colour pairs the carousel draws (edge on paper, dot on paper, accent dot) are not in the colour manifest.
 - `docs/STATE.md`, decisions and registers untouched. `site/dist/site.html` is rebuilt (the page is generated).
+
+## Suite cost (fix, 2026-11-23)
+The gate was red in three engines with "kit suite timed out after 60s": not a hang, the carousel's 24 tests alone took 20.3 s in Chromium (`?only=carousel`, trusted input through a stand-in `drive`), against well under a second for `ui-tabs`.
+
+**Cause, measured per test (Chromium, before):** nearly every test waited out a real smooth scroll. The component scrolls with `behavior: 'smooth'` unless reduced motion is on, and a smooth scroll takes 300 to 500 ms; `await settle(el)` after each key, click or `value` write waits for it, 20 to 40 times in the file. The slowest: the hidden-slide test 3.3 s (twelve settles), the hand-scroll test 1.9 s (of which 1.5 s was one `hand(el, 'c')` to the slide already shown: no scroll, so no `scrollend`, so the helper sat out its 1.5 s race), the picker keys 1.8 s, the cut-short test 1.7 s (the element's own 1.5 s cap, the only wait that can end that scroll). Not the cause: the component. Its `scrollend` path, its 120 ms quiet (only where an engine has no `scrollend`) and the hold end at once; `settled` resolves when the scroll ends. The component is unchanged.
+
+**What changed (`kit/test/carousel.test.js` only):**
+- The file runs with `prefers-reduced-motion: reduce` answered true (a stub of `window.matchMedia`, put back at the end of the file), so the element scrolls at once. `smoothly(fn)` gives the real function back for the tests that prove the smooth path: three quick Nexts, reduced motion, a settle off target, the cut-short scroll, and the rtl narrow slide (instant scroll does not redden the rtl branch in Chromium and Firefox, so it stays smooth).
+- The no-op `hand(el, 'c')` is gone (the next line's `scrollBy` is the same check).
+- The cut-short test shortens the element's 1.5 s cap to 250 ms with a `setTimeout` stub scoped to the test; the mutation that removes the cap still reddens it. "A settle that is not at the target" scrolls one slide further (to `c`, not `e`), and the quick-Nexts quiet wait is 120 ms, not 300.
+
+**Timings** (the suite page `/kit/test/`, a Playwright script with the check's `drive`, on a machine that ran this suite at 61 s without the carousel, so only the differences carry):
+| | Chromium | Firefox | WebKit |
+|---|---|---|---|
+| carousel file alone, before | 20.3 s | not taken | not taken |
+| carousel file alone, after | 3.5 s | 4.0 s | 2.3 s |
+| whole page without the carousel (1,620 tests) | 61.6 s | 63.7 s | 48.2 s |
+| whole page with it, after (1,644) | 65.3 s | 68.1 s | 50.5 s |
+The carousel adds 3.7, 4.4 and 2.3 s. What is left is genuine smooth scrolls: quick Nexts 0.8 s, a settle off target 0.6 to 0.9 s, reduced motion 0.4 to 0.7 s, the rtl narrow slide 0.4 s.
+
+**Mutations rerun after the change** (one at a time, `check --only carousel`, red in all three engines unless noted): `scrollend` handler removed (the hand scroll and the refused hand scroll: two red in each engine), the scroll-back removed (refused hand scroll), reduced-motion line forced false (reduced motion), the rtl branch removed (rtl narrow slide; red only in WebKit while that test scrolled at once, hence it stays smooth), `!!target` removed (ends), `press` removed from prev and next (five tests), the own-scroll guard removed (off-target and cut-short; one test in Firefox), the cap timer removed (cut-short), the hand scroll's disabled guard removed (refused/disabled).
+Not rerun: the `display`/visibility mutations, the slides observer, the property read of `value`, the inert and ResizeObserver mutations; none of them touch scrolling, and their tests only changed by the global reduced-motion stub.

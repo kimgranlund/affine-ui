@@ -34,6 +34,12 @@ const hand = async (el, v) => {
   await Promise.race([end, wait(1500)]);
   await el.settled;
 };
+// A smooth scroll takes 300 to 500 ms to end in every engine and most tests wait for one; they ask for reduced motion (the element then scrolls at once), and the tests that
+// prove the smooth path run inside smoothly(), which gives the real matchMedia back. The window's own function is restored when the file is done.
+const realMatchMedia = window.matchMedia;
+const calm = (q) => { const m = realMatchMedia.call(window, q); return /prefers-reduced-motion/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : m; };
+window.matchMedia = calm;
+const smoothly = async (fn) => { window.matchMedia = realMatchMedia; try { await fn(); } finally { window.matchMedia = calm; } };
 const settle = async (el) => { await el.settled; await wait(0); await el.settled; };
 
 await test('ui-carousel geometry at 10, 14 and 22px: the controls H square, a pick a slot, the row one margin under the slides, the dot half an icon', async () => {
@@ -130,13 +136,15 @@ await test('ui-carousel: under rtl, Left selects the next slide and Right the pr
 });
 
 await test('ui-carousel: three quick Nexts give three changes, and the settle adds none', async () => {
+  await smoothly(async () => {
   const el = root(await mount(carousel(' value="a"', { items: [...S, ['d', 'Fourth'], ['e', 'Fifth']] })));
   const l = log(el);
   part(el, 'next').focus();
   await drive([{ press: 'Enter' }, { press: 'Enter' }, { press: 'Enter' }]);
-  await settle(el); await wait(300); await settle(el);
+  await settle(el); await wait(120); await settle(el);
   eq([l.filter((x) => x[0] === BEFORECHANGE).map((x) => x[1]), el.value, seen(el)], [['b', 'c', 'd'], 'd', 'd'], 'b, c, d and nothing after the scroll came to rest');
   eq(l.filter((x) => x[0] === 'change').length, 3, 'three change events');
+  });
 });
 
 await test('ui-carousel: a hand scroll that settles on another slide proposes it once, reason drag; a second settle there is no change', async () => {
@@ -144,7 +152,6 @@ await test('ui-carousel: a hand scroll that settles on another slide proposes it
   const l = log(el);
   await hand(el, 'c');
   eq([shape(el), l], [at('c', 2), [[BEFORECHANGE, 'c', 'drag'], ['input'], ['change']]], 'one proposal, input and change');
-  await hand(el, 'c');
   part(el, 'slides').scrollBy({ left: 1, behavior: 'instant' }); await wait(200); await el.settled;
   eq([el.value, l.length], ['c', 3], 'a settle on the selected slide proposes nothing');
   await hand(el, 'a');
@@ -239,6 +246,7 @@ await test('ui-carousel: disabled, no tab stop among its controls; keys, clicks 
 });
 
 await test('ui-carousel: reduced motion scrolls at once; otherwise smoothly, and `settled` waits for it', async () => {
+  await smoothly(async () => {
   const el = root(await mount(carousel()));
   const sl = part(el, 'slides'), real = sl.scrollBy.bind(sl), used = [];
   sl.scrollBy = (o) => { used.push(o.behavior); return real(o); };
@@ -251,6 +259,7 @@ await test('ui-carousel: reduced motion scrolls at once; otherwise smoothly, and
     el.select('c'); await el.settled;
     eq([used, seen(el)], [['instant'], 'c'], 'reduced motion: at once');
   } finally { window.matchMedia = media; delete sl.scrollBy; }
+  });
 });
 
 await test('ui-carousel: a resize keeps the selected slide at the start', async () => {
@@ -319,34 +328,47 @@ await test('ui-carousel: a scroll nobody can make does not hold `settled`: hidde
 });
 
 await test('ui-carousel: a smooth scroll cut short elsewhere ends, and the slide it stopped at is proposed once, reason drag', async () => {
+  await smoothly(async () => {
   const el = root(await mount(carousel(' value="a"', { items: [...S, ['d', 'Fourth'], ['e', 'Fifth']] }))); await settle(el);
   const l = log(el), sl = part(el, 'slides');
-  el.select('e');
-  await wait(30);
-  sl.scrollTo({ left: sl.clientWidth, behavior: 'instant' });
-  eq(await raceTimer(el.settled, 4000), 'settled', 'settled resolves though the target was never reached');
+  // The element's cap on a scroll of its own is 1.5 s (CAP): the one wait that ends this scroll. Shortened here to 250 ms for the page's timers, so the test proves the cap and does not sit through it.
+  const realSet = window.setTimeout;
+  window.setTimeout = (f, ms, ...a) => realSet(f, ms === 1500 ? 250 : ms, ...a);
+  try {
+    el.select('e');
+    await wait(30);
+    sl.scrollTo({ left: sl.clientWidth, behavior: 'instant' });
+    eq(await raceTimer(el.settled, 4000), 'settled', 'settled resolves though the target was never reached');
+  } finally { window.setTimeout = realSet; }
   await wait(100);
   eq([el.value, seen(el), l.filter((x) => x[0] === BEFORECHANGE).map((x) => x.slice(1))], ['b', 'b', [['e', 'imperative'], ['b', 'drag']]], 'the stop at b is the person\'s: one drag proposal');
+  });
 });
 
 await test('ui-carousel: under rtl a slide narrower than the part is brought to the inline-start (right) edge, not the left one', async () => {
+  await smoothly(async () => {
   const wrap = await mount(`<div dir="rtl">${carousel(' value="a"', { items: [...S, ['d', 'Fourth']], extra: { a: ' style="width:60%"', b: ' style="width:60%"', c: ' style="width:60%"', d: ' style="width:60%"' } })}</div>`);
   const el = wrap.querySelector('ui-carousel'), sl = part(el, 'slides'); await settle(el);
   el.select('b'); await el.settled; await wait(100);
   const b = slideOf(el, 'b').getBoundingClientRect(), p = sl.getBoundingClientRect();
   near(b.right, p.right, 'b\'s right edge meets the part\'s right edge');
   eq(seen(el), 'b', 'b is at the start');
+  });
 });
 
 await test('ui-carousel: a settle that is not at the target of our own scroll is ignored: no proposal, and `settled` keeps waiting', async () => {
-  const el = root(await mount(carousel(' value="a"', { items: [...S, ['d', 'Fourth'], ['e', 'Fifth']] }))); await settle(el);
+  await smoothly(async () => {
+  const el = root(await mount(carousel(' value="a"'))); await settle(el);
   const l = log(el), sl = part(el, 'slides');
-  el.select('e');
+  el.select('c');
   await wait(0);
-  const mid_ = Math.abs(offset(el, slideOf(el, 'e')));
-  eq(mid_ > 1, true, 'the smooth scroll to e is under way');
+  const mid_ = Math.abs(offset(el, slideOf(el, 'c')));
+  eq(mid_ > 1, true, 'the smooth scroll to c is under way');
   sl.dispatchEvent(new Event('scrollend'));
   eq([l.filter((x) => x[0] === BEFORECHANGE).length, await raceTimer(el.settled, 20)], [1, 'timer'], 'the stray settle proposed nothing, and settled is still pending');
   await el.settled; await wait(100);
-  eq([el.value, seen(el), l.filter((x) => x[0] === BEFORECHANGE).length], ['e', 'e', 1], 'the scroll ends at e with the one proposal');
+  eq([el.value, seen(el), l.filter((x) => x[0] === BEFORECHANGE).length], ['c', 'c', 1], 'the scroll ends at c with the one proposal');
+  });
 });
+
+window.matchMedia = realMatchMedia;
