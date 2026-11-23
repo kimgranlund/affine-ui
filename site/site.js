@@ -4,10 +4,11 @@
  *  A hash that does not start with `#/` (a link inside a specimen, `#p2`) is not a route: after the page is shown it changes nothing, and on the first load the page shows Home. */
 
 // The package's own name: the build pastes this file into a bundle whose root is the repo, and the layer check reads it from site/, and both resolve `affine-ui/…` through package.json's exports.
-import { registerIcons } from 'affine-ui/components/icon/icon.js';
+import { registerIcons, setIconSource } from 'affine-ui/components/icon/icon.js';
+import { openDialog } from 'affine-ui/core/dialog.js';
 
-/** Every icon the site's specimens name, Phosphor's bold weight (MIT licence), @phosphor-icons/core 2.1.1, the path data of `<name>-bold.svg` as ui-icon keeps it: a published page may not reach the CDN.
- *  A specimen that names another icon still loads it by name from the CDN; add it here. */
+/** Every icon the site's specimens and its trigger name, Phosphor's bold weight (MIT licence), @phosphor-icons/core 2.1.1, the path data of `<name>-bold.svg` as ui-icon keeps it: a published page may not reach the CDN.
+ *  A specimen that names another icon draws nothing (the source is turned off below, and check fails on an empty ui-icon); add it here. */
 registerIcons({
   download: "M71.51,88.49a12,12,0,0,1,17-17L116,99V24a12,12,0,0,1,24,0V99l27.51-27.52a12,12,0,0,1,17,17l-48,48a12,12,0,0,1-17,0ZM224,116H188a12,12,0,0,0,0,24h32v56H36V140H68a12,12,0,0,0,0-24H32a20,20,0,0,0-20,20v64a20,20,0,0,0,20,20H224a20,20,0,0,0,20-20V136A20,20,0,0,0,224,116Zm-20,52a16,16,0,1,0-16,16A16,16,0,0,0,204,168Z",
   "envelope-simple": "M224,44H32A12,12,0,0,0,20,56V192a20,20,0,0,0,20,20H216a20,20,0,0,0,20-20V56A12,12,0,0,0,224,44ZM193.15,68,128,127.72,62.85,68ZM44,188V83.28l75.89,69.57a12,12,0,0,0,16.22,0L212,83.28V188Z",
@@ -21,6 +22,11 @@ registerIcons({
   tray: "M208,28H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28Zm-4,24v92H179.31a19.86,19.86,0,0,0-14.14,5.86L147,168H109L90.83,149.86A19.86,19.86,0,0,0,76.69,144H52V52ZM52,204V168H75l18.14,18.14A19.86,19.86,0,0,0,107.31,192h41.38a19.86,19.86,0,0,0,14.14-5.86L181,168h23v36Z",
   user: "M234.38,210a123.36,123.36,0,0,0-60.78-53.23,76,76,0,1,0-91.2,0A123.36,123.36,0,0,0,21.62,210a12,12,0,1,0,20.77,12c18.12-31.32,50.12-50,85.61-50s67.49,18.69,85.61,50a12,12,0,0,0,20.77-12ZM76,96a52,52,0,1,1,52,52A52.06,52.06,0,0,1,76,96Z",
 });
+
+// The site is one file in a frame that may have no network: an icon not registered above draws nothing rather than asking the CDN.
+setIconSource(null);
+// The handle's icon is written here, after the icons are registered: one in the markup would connect before them and ask the CDN.
+document.querySelector('block-trigger-handle')?.append(Object.assign(document.createElement('ui-icon'), { name: 'ruler' }));
 
 const main = /** @type {HTMLElement} */ (document.getElementById('page'));
 let shown = /** @type {string | null} */ (null);
@@ -41,3 +47,77 @@ function route(focus = true, first = false) {
 
 addEventListener('hashchange', () => route(true));
 route(false, true);
+
+// ---- the trigger's panel (site/index.html): theme, text size and zoom, stored; "Show everything" and "Tune" open the dialogs outside the panel ----
+const KEY = 'affine-ui-site';
+const root = document.documentElement;
+/** @returns {{ theme?: string, size?: number, zoom?: number }} */
+const stored = () => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+/** @param {object} change */
+const store = (change) => { try { localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...change })); } catch { /* storage refused: the setting lasts for this page */ } };
+/** @param {string} name */
+const el = (name) => /** @type {any} */ (document.querySelector(`[data-site="${name}"]`));
+const THEMES = ['system', 'light', 'dark'];
+/** @param {unknown} v */
+// "system" writes the scheme the system prefers, and follows it: a published frame's host style sets `:root { color-scheme: light }` after the site's, which would beat the
+// tokens' `light dark`, while `:root[data-theme]` is more specific than the host's rule.
+const dark = matchMedia('(prefers-color-scheme: dark)');
+let chosen = 'system';
+const theme = (v) => { chosen = THEMES.includes(String(v)) ? String(v) : 'system'; root.setAttribute('data-theme', chosen === 'system' ? (dark.matches ? 'dark' : 'light') : chosen); return chosen; };
+dark.addEventListener('change', () => { if (chosen === 'system') theme('system'); });
+/** @param {unknown} v @param {number} lo @param {number} hi @param {number} by */
+const within = (v, lo, hi, by) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : by; };
+/** @param {number} v */
+// The tokens' own root size (tokens/control: 14px), read before any stored size is written: the slider's default and the size that writes no style.
+const BASE = Math.round(parseFloat(getComputedStyle(root).fontSize)) || 14;
+const size = (v) => { if (v === BASE) root.style.removeProperty('font-size'); else root.style.fontSize = `${v}px`; const f = el('size')?.closest('ui-field'); f?.setAttribute('help', `${v}px`); return v; };
+/** @param {number} v */
+const zoom = (v) => { if (v === 100) root.style.removeProperty('--site-zoom'); else root.style.setProperty('--site-zoom', String(v / 100)); const f = el('zoom')?.closest('ui-field'); f?.setAttribute('help', `${v}%`); return v; };
+
+const saved = stored();
+const start = { theme: theme(saved.theme), size: size(within(saved.size, 10, 22, BASE)), zoom: zoom(within(saved.zoom, 50, 200, 100)) };
+if (el('theme')) { el('theme').value = start.theme; el('theme').addEventListener('change', () => store({ theme: theme(el('theme').value) })); }
+if (el('size')) { el('size').value = start.size; el('size').addEventListener('input', () => store({ size: size(within(el('size').value, 10, 22, BASE)) })); }
+if (el('zoom')) { el('zoom').value = start.zoom; el('zoom').addEventListener('input', () => store({ zoom: zoom(within(el('zoom').value, 50, 200, 100)) })); }
+
+// "Show everything": the Home index inside a modal dialog, cloned from Home's template on the first open so one source holds the rows.
+const everything = /** @type {HTMLDialogElement | null} */ (el('everything-dialog'));
+el('everything')?.addEventListener('click', () => {
+  if (!everything) return;
+  let index = everything.querySelector('block-index');
+  if (!index) {
+    const home = /** @type {HTMLTemplateElement | null} */ (document.querySelector('template[data-route="/"]'));
+    const source = home?.content.querySelector('block-index');
+    if (!source) return;
+    index = /** @type {Element} */ (source.cloneNode(true));
+    // Home's table is named by its part's label, which is not in the dialog: the dialog's heading names it here.
+    const table = index.querySelector('table');
+    table?.setAttribute('aria-labelledby', 'site-everything-h');
+    everything.insertBefore(index, everything.querySelector('[data-part="actions"]'));
+  }
+  const search = /** @type {any} */ (index.querySelector('[data-part="search"]'));
+  openDialog(everything);
+  search?.focus();
+});
+// Choosing a row: the dialog closes first (the trigger then puts focus on its handle), then the hash moves and the router focuses the page's h1.
+everything?.addEventListener('click', (e) => {
+  const a = e.target instanceof Element ? e.target.closest('a[href^="#/"]') : null;
+  if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  const hash = /** @type {string} */ (a.getAttribute('href'));
+  everything.addEventListener('close', () => { setTimeout(() => { if (location.hash === hash) route(true); else location.hash = hash; }); }, { once: true });
+  everything.close('go');
+});
+
+// "Tune": the built jig in an iframe, given its srcdoc on the first open so a page load does not run it.
+const tune = /** @type {HTMLDialogElement | null} */ (el('tune-dialog'));
+el('tune')?.addEventListener('click', () => {
+  if (!tune) return;
+  const frame = /** @type {HTMLIFrameElement | null} */ (tune.querySelector('iframe'));
+  if (frame && !frame.srcdoc && frame.dataset.srcdoc) {
+    // Focus inside the frame keeps its keys from the dialog: an Escape the jig leaves alone closes Tune, as it would outside the frame.
+    frame.addEventListener('load', () => { try { frame.contentWindow?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && tune.open) tune.close(); }); } catch { /* not readable: the Close button remains */ } });
+    frame.srcdoc = frame.dataset.srcdoc;
+  }
+  openDialog(tune);
+});
