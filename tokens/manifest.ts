@@ -61,16 +61,17 @@ export type TokenLayer = {
   readBy: ('tokens' | 'components' | 'pages')[];
 };
 
-/** What sort of token it is. Colour: a step of a scale (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack. Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a time or an easing. */
+/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack. Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a time or an easing. */
 export const TOKEN_KINDS = ['scale-step', 'alias', 'role', 'ring', 'face', 'input', 'helper', 'size', 'line-height', 'length', 'factor', 'time', 'easing'] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 
-/** When not to use a token, a role or a modifier, and what instead. `instead` is a token of the same system (a role's or modifier's: another role's or modifier's id). */
+/** When not to use a token, a role or a modifier, and what instead. Optional everywhere: a token with none has no when-not-to written (the list is in docs/loops/schema-fix/result.md); `check` does not require one. `instead` is a token of the same system (a role's or modifier's: another role's or modifier's id). */
 export type TokenAvoid = { when: string; instead: string; why?: string };
 
 /**
  * How to use one token, or several that share it (`--neutral-1` to `-12`). `check` holds: every name is a token of the group and sits in one entry only;
- * `layer` is one of the group's `layers`; in the type and colour groups every token has an entry, and a semantic one has `what` and `use`; an `avoid.instead` names a token that exists.
+ * `layer` is one of the group's `layers`; in the type and colour groups every token has an entry, and a semantic one has `what` and `use`; an `avoid.instead` names a token that exists; an `on` names a token of the group;
+ * in every group the thirteen of `GUIDED_BY_NAME` (scripts/token-schema.mjs) have an entry with `what` and `use`.
  */
 export type TokenGuide = {
   tokens: string[];
@@ -109,7 +110,7 @@ export type TypeRole = {
   class: string;
   /** The md size: a derived entry of the group, and its `line`, equal to that entry's. */
   size: { token: string; line: string };
-  /** The line height, in words. */
+  /** The line height, in words. `check` holds it against `.ty` in `type-roles.css`: "size + leading" is what `.ty` makes unless the role's class sets its own. */
   lineHeight: string;
   /** The face id (of `faces`) it renders in, without and with `tokens/fonts.css`. */
   face: WithAndWithout<string>;
@@ -119,7 +120,7 @@ export type TypeRole = {
   tracking?: string;
   /** True for the one role a tier multiplies. */
   tierMultiplied: boolean;
-  /** The HTML elements it usually sits on. */
+  /** The HTML elements it usually sits on. Judgement, held by no check: no stylesheet says where a class is used. The user confirms it (docs/loops/type-roles/result.md). */
   elements: string[];
   /** Its size in px at 14px text: sm, md and lg (docs/model.md, "Type"). */
   sizes: { sm: number; md: number; lg: number };
@@ -137,6 +138,7 @@ export type TypeModifier = {
   on: string[];
   /** What its class sets, as `type-roles.css` and `fonts.css` write it. `face` is with `fonts.css`; without it the role's face stays. */
   sets: { color?: string; weight?: string; tracking?: string; transform?: string; face?: string };
+  /** The HTML elements it usually sits on. Judgement, like a role's: no check holds it. */
   elements: string[];
   what: string;
   use: string;
@@ -151,7 +153,7 @@ export type TypeFace = {
   family: string;
   /** The custom property that holds it, or null for the reset's own fallback. */
   token: string | null;
-  /** The file that declares the stack. */
+  /** The file that declares the stack: `check` reads it and requires the token (or, with none, the family) in it. */
   declaredIn: string;
   /** Where the face's files come from. */
   source: string;
@@ -180,8 +182,8 @@ export type TokenGroup = {
   contrast?: ContrastPair[];
   /** The token system the group belongs to. Required: `check` fails on a group without one. */
   system: TokenSystem;
-  /** The group's layers, in stack order. */
-  layers?: TokenLayer[];
+  /** The group's layers, in stack order. Required: `check` fails on a group that declares none, or lacks one its tokens need (`implementation` always; `semantic` with derived entries, roles or a constant guided as semantic; `primitive` with a constant not guided as semantic, and in the colour system always). */
+  layers: TokenLayer[];
   /** How to use its tokens. Complete in the type and colour groups; elsewhere it covers the tokens every component reads. */
   guidance?: TokenGuide[];
   /** Type group only: the roles a page sets on text (`class="ty t-title"`). */

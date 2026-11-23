@@ -14,8 +14,9 @@ import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart } from './lib.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
+import { countRenames, QUERIES } from './rename-counts.mjs';
 import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
-import { tokenSchemaProblems, colourPairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure } from './token-schema.mjs'; // the token schema and the vocabulary
+import { tokenSchemaProblems, colourPairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure, renameDrift } from './token-schema.mjs'; // the token schema and the vocabulary
 
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, recipe-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -129,65 +130,101 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   const register = (await read('docs/STATE.md')).split(/^## Open decisions/m)[1]?.split(/^### /m)[0] ?? '';
   const open = [...register.matchAll(/^- \*\*(Q\d+)\*\*/gm)].map((m) => m[1]);
   const typeGroup = groups.find((g) => g.id === 'type');
-  const typeCss = { roles: await read('tokens/type/type-roles.css'), fonts: await read('tokens/fonts.css'), reset: await read('tokens/reset.css') };
+  const typeCss = { roles: await read('tokens/type/type-roles.css'), fonts: await read('tokens/fonts.css'), reset: await read('tokens/reset.css'), color: await read('tokens/color/color.css') };
   const body = colorGroup.constants.find((c) => c.name === '--font-body')?.default;
   const steps = [...(await read('tokens/tokens.palettes.css').catch(() => '')).matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
+  // Kit stylesheets: components, recipes, blocks and shells. Pages (demo/, site/) are not held to the alias rule.
   const compCss = [];
-  for (const f of await readdir(at('kit/components'), { recursive: true })) if (f.endsWith('.css')) compCss.push([`kit/components/${f}`, await read('kit/components', f)]);
+  for (const dir of ['kit/components', 'kit/recipes', 'kit/blocks', 'kit/shells']) for (const f of await readdir(at(dir), { recursive: true }).catch(() => [])) if (f.endsWith('.css')) compCss.push([`${dir}/${f}`, await read(dir, f)]);
   const run = (gs, css = typeCss, files = compCss) => {
     const ty = gs.find((g) => g.id === 'type'), co = gs.find((g) => g.id === 'color');
-    return [...tokenSchemaProblems(gs, schema, { decisions, open }), ...colourPairProblems(co), ...typeRoleProblems(ty, css, body), ...aliasReads(files, steps).map(([f, n]) => `${f} reads ${n}: a component reads roles, never an alias or a scale step`)];
+    return [...tokenSchemaProblems(gs, schema, { decisions, open }), ...colourPairProblems(co, css.color), ...typeRoleProblems(ty, css, body), ...aliasReads(files, steps).map(([f, n, v]) => `${f} ${v} ${n}: a kit stylesheet reads roles, never an alias or a scale step`)];
   };
-  const schemaLines = tokenSchemaProblems(groups, schema, { decisions, open }), pairLines = colourPairProblems(colorGroup), typeLines = typeRoleProblems(typeGroup, typeCss, body), aliasLines = aliasReads(compCss, steps);
-  check(!schemaLines.length, 'tokens: every group has a system and its layers; guidance names its tokens once, in a layer the group declares; type and colour tokens all have guidance, semantic ones what and use; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
-  check(!pairLines.length, 'tokens/color: every role\'s pairs are entries of contrast, and every contrast pair is listed by its fg and its ground, both roles (or the ring), each ground in its fg\'s on', pairLines.slice(0, 6).join('; '));
-  check(!typeLines.length, 'tokens/type: the roles and modifiers are the classes of type-roles.css, both ways; sizes, lines, weights, tracking and faces equal type-roles.css, fonts.css, reset.css and the model; each face\'s stack, weights and users agree', typeLines.slice(0, 6).join('; '));
-  check(!aliasLines.length, 'kit/components: no stylesheet reads a colour alias or a scale step (components read roles)', aliasLines.map(([f, n]) => `${f} reads ${n}`).slice(0, 6).join('; '));
-  // Fixtures: each breaks one rule in memory; the line passes when each prints its problem.
+  const schemaLines = tokenSchemaProblems(groups, schema, { decisions, open }), pairLines = colourPairProblems(colorGroup, typeCss.color), typeLines = typeRoleProblems(typeGroup, typeCss, body), aliasLines = aliasReads(compCss, steps);
+  check(!schemaLines.length, 'tokens: every group declares its layers (every one its tokens need) and a system; guidance names its tokens once, in a layer the group declares, each on a token of the group; type and colour tokens all have guidance, semantic ones what and use, and so do the thirteen of GUIDED_BY_NAME; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
+  check(!pairLines.length, 'tokens/color: the roles and the ring are the ones color.css declares, each of the kind its name says; every role\'s pairs are entries of contrast, and every contrast pair is listed by its fg and its ground, both roles (or the ring), each ground in its fg\'s on', pairLines.slice(0, 6).join('; '));
+  check(!typeLines.length, 'tokens/type: the roles and modifiers are the classes of type-roles.css, both ways; sizes (and the token each class reads), lines, line heights, weights, tracking and faces equal type-roles.css, fonts.css, reset.css and the model; each face\'s stack, file, weights and users agree', typeLines.slice(0, 6).join('; '));
+  const dirsSeen = ['kit/components/', 'kit/recipes/', 'kit/blocks/', 'kit/shells/'].filter((d) => !compCss.some(([f]) => f.startsWith(d)));
+  check(!aliasLines.length && !dirsSeen.length, `kit stylesheets (${compCss.length}: components, recipes, blocks, shells): none reads or sets a colour alias or a scale step, even with a CSS escape in its name (they read roles); demo/ and site/ are pages and may read an alias`, [...aliasLines.map(([f, n, v]) => `${f} ${v} ${n}`), ...dirsSeen.map((d) => `no stylesheet found under ${d}`)].slice(0, 6).join('; '));
+  // Fixtures: each breaks one rule in memory; the line passes when each prints its problem. Each takes what it breaks by name and supplies the rest itself, so a valid edit of the tree
+  // (an answered question, a removed `guidance`) cannot end the check with a TypeError: a thing not found is a stand-in, and the fixture reports that it printed nothing.
   const g = (id, gs) => gs.find((x) => x.id === id);
-  const edit = (fn) => { const gs = structuredClone(groups); fn(gs); return run(gs); };
+  const guideFor = (gs, grp, name) => g(grp, gs)?.guidance?.find((x) => x.tokens.includes(name)) ?? { tokens: [], pairs: [], on: [], avoid: [] };
+  const roleFor = (gs, id) => g('type', gs).roles.find((r) => r.id === id) ?? { size: {}, sizes: {}, avoid: [{}] };
+  const modFor = (gs, id) => g('type', gs).modifiers.find((r) => r.id === id) ?? { sets: {}, on: [], avoid: [{}] };
+  const faceFor = (gs, id) => g('type', gs).faces.find((r) => r.id === id) ?? { usedBy: [], weights: [] };
+  const firstOf = (gs, grp) => g(grp, gs).constants[0].name;
+  const edit = (fn, css = typeCss) => { const gs = structuredClone(groups); fn(gs); return run(gs, css); };
+  const dropLayer = (grp, id) => edit((gs) => { g(grp, gs).layers = g(grp, gs).layers.filter((l) => l.id !== id); });
   const cases = [
     ['a group without a system', edit((gs) => { delete g('motion', gs).system; }), 'tokens/motion: system is undefined'],
     ['a system not in the list', edit((gs) => { g('radius', gs).system = 'layout'; }), 'system is "layout"'],
+    ['the shell group without its layers', edit((gs) => { delete g('shell', gs).layers; }), 'tokens/shell: declares no layers'],
+    ['the small group with an empty layer list', edit((gs) => { g('small', gs).layers = []; }), 'tokens/small: declares no layers'],
+    ['the tiers group without its layers', edit((gs) => { delete g('tiers', gs).layers; }), 'tokens/tiers: declares no layers'],
+    ['the grid group without its layers', edit((gs) => { delete g('grid', gs).layers; }), 'tokens/grid: declares no layers'],
+    ['control without its primitive layer', dropLayer('control', 'primitive'), 'tokens/control: declares no primitive layer'],
+    ['colour without its implementation layer', dropLayer('color', 'implementation'), 'tokens/color: declares no implementation layer'],
+    ['colour without its primitive layer (the scales)', dropLayer('color', 'primitive'), 'tokens/color: declares no primitive layer'],
+    ['motion without its semantic layer', edit((gs) => { const m = g('motion', gs); m.guidance = [{ tokens: m.constants.map((c) => c.name), layer: 'semantic', what: 'x', use: 'y' }]; m.layers = m.layers.filter((l) => l.id !== 'semantic'); }), 'tokens/motion: declares no semantic layer'],
+    ['type without its semantic layer', dropLayer('type', 'semantic'), 'tokens/type: declares no semantic layer'],
     ['a layer out of stack order', edit((gs) => { g('control', gs).layers.reverse(); }), 'out of stack order'],
-    ['a token in a layer its group does not declare', edit((gs) => { g('motion', gs).guidance[0].layer = 'primitive'; }), 'is not a token layer the group declares'],
-    ['guidance on a token the group lacks', edit((gs) => { g('type', gs).guidance[0].tokens.push('--text-huge'); }), 'which is not a token of the group'],
-    ['a token with guidance twice', edit((gs) => { g('type', gs).guidance[3].tokens.push('--text-label'); }), '--text-label has guidance twice'],
-    ['a colour token with no guidance', edit((gs) => { g('color', gs).guidance.at(-1).tokens = []; }), 'no guidance for --font-display'],
-    ['a semantic type token without use', edit((gs) => { g('type', gs).guidance.find((x) => x.layer === 'semantic').use = ' '; }), 'needs what and use'],
-    ['avoid names no token', edit((gs) => { g('color', gs).guidance.find((x) => x.avoid).avoid[0].instead = '--color-paperish'; }), 'which is no token of the color system'],
-    ['avoid names a token of another system', edit((gs) => { g('color', gs).guidance.find((x) => x.avoid).avoid[0].instead = '--slot'; }), 'which is no token of the color system'],
-    ['a question that is not open', edit((gs) => { g('color', gs).guidance.find((x) => x.question).question = 'Q2'; }), 'question Q2 is not open'],
-    ['a pair not in contrast', edit((gs) => { g('color', gs).guidance.find((x) => x.tokens[0] === '--color-ink').pairs.push('--color-ink on --color-accent'); }), 'which is not an entry of contrast'],
-    ['a contrast pair its fg does not list', edit((gs) => { const x = g('color', gs).guidance.find((y) => y.tokens[0] === '--color-muted'); x.pairs = x.pairs.slice(1); }), 'the pairs of --color-muted do not list it'],
+    ['a token in a layer its group does not declare', edit((gs) => { g('motion', gs).guidance = [{ tokens: [firstOf(gs, 'motion')], layer: 'primitive', what: 'x', use: 'y' }]; }), 'is not a token layer the group declares'],
+    ['guidance on a token the group lacks', edit((gs) => { guideFor(gs, 'type', '--text-body').tokens.push('--text-huge'); }), 'which is not a token of the group'],
+    ['a token with guidance twice', edit((gs) => { guideFor(gs, 'type', '--text-body').tokens.push('--text-label'); }), '--text-label has guidance twice'],
+    ['a colour token with no guidance', edit((gs) => { guideFor(gs, 'color', '--font-display').tokens = []; }), 'no guidance for --font-display'],
+    ['a semantic type token without use', edit((gs) => { guideFor(gs, 'type', '--leading').use = ' '; }), 'needs what and use'],
+    ['avoid names no token', edit((gs) => { guideFor(gs, 'color', '--color-ink').avoid = [{ when: 'x', instead: '--color-paperish' }]; }), 'which is no token of the color system'],
+    ['avoid names a token of another system', edit((gs) => { guideFor(gs, 'color', '--color-ink').avoid = [{ when: 'x', instead: '--slot' }]; }), 'which is no token of the color system'],
+    ['an on that is no token of the group', edit((gs) => { guideFor(gs, 'color', '--color-ink').on = ['--color-nowhere']; }), 'on names --color-nowhere, which is not a token of the group'],
+    ['a question that is not open', edit((gs) => { guideFor(gs, 'color', '--color-paper').question = 'Q0'; }), 'question Q0 is not open'],
+    ['a decision not in docs/decisions.md', edit((gs) => { guideFor(gs, 'color', '--color-paper').decision = 'D999'; }), 'decision D999 is not in docs/decisions.md'],
+    ['a kind outside TOKEN_KINDS', edit((gs) => { guideFor(gs, 'color', '--color-paper').kind = 'speed'; }), 'kind "speed" is not one of'],
+    ['a layer id outside the stack', edit((gs) => { g('motion', gs).layers[0].id = 'raw'; }), 'layer "raw" is not one of'],
+    ['control without its guidance (the first dozen)', edit((gs) => { g('control', gs).guidance = []; }), '--control-height needs a guidance entry with what and use'],
+    ['a motion token with no use', edit((gs) => { guideFor(gs, 'motion', '--motion-easing').use = ''; }), '--motion-easing needs a guidance entry'],
+    ['a pair not in contrast', edit((gs) => { guideFor(gs, 'color', '--color-ink').pairs.push('--color-ink on --color-accent'); }), 'which is not an entry of contrast'],
+    ['a contrast pair its fg does not list', edit((gs) => { const x = guideFor(gs, 'color', '--color-muted'); x.pairs = x.pairs.slice(1); }), 'the pairs of --color-muted do not list it'],
     ['a contrast fg that is not a role', edit((gs) => { g('color', gs).contrast.push({ fg: '--neutral-9', ground: '--color-paper', kind: 'text' }); }), 'its fg --neutral-9 is not a role or the ring'],
-    ['a ground missing from on', edit((gs) => { g('color', gs).guidance.find((y) => y.tokens[0] === '--color-edge').on = ['--color-paper']; }), 'which its on does not list'],
+    ['a ground missing from on', edit((gs) => { guideFor(gs, 'color', '--color-edge').on = ['--color-paper']; }), 'which its on does not list'],
+    ['a role with no pair', edit((gs) => { guideFor(gs, 'color', '--color-tint').pairs = []; }), '--color-tint: a role with no pair'],
+    ['a pair that does not name its token', edit((gs) => { guideFor(gs, 'color', '--color-bad').pairs.push('--color-ink on --color-paper'); }), 'which does not name it'],
+    ['a role given another kind', edit((gs) => { guideFor(gs, 'color', '--color-tint').kind = 'alias'; }), '--color-tint: color.css declares it as role (by its name), the manifest says kind alias'],
+    ['an alias given the kind of a role', edit((gs) => { guideFor(gs, 'color', '--accent-9').kind = 'role'; }), '--accent-9: color.css declares it as alias'],
+    ['a role color.css declares and the manifest lacks', edit(() => {}, { ...typeCss, color: typeCss.color + '\n:root { --color-ghost: red; }' }), '--color-ghost: color.css declares it and the manifest has no guidance'],
+    ['a role the manifest has and color.css lacks', edit(() => {}, { ...typeCss, color: typeCss.color.replace(/--color-tint\s*:/, '--color-tinx:') }), '--color-tint: the manifest has it as a role; color.css does not declare it'],
     ['a role class missing from type-roles.css', run(groups, { ...typeCss, roles: typeCss.roles.replace(/\.t-title\b/g, '.t-titel') }), 'the manifest\'s t-title is not a class of type-roles.css'],
     ['a class in type-roles.css that no role names', run(groups, { ...typeCss, roles: typeCss.roles + '\n.t-caption { --_s: var(--text-label); }' }), 'has .t-caption, which is no role'],
-    ['a size line that is not the derived entry\'s', edit((gs) => { g('type', gs).roles[1].size.line = '2F - 6'; }), 'heading: its line is 2F - 6'],
-    ['a size token that is not a derived entry', edit((gs) => { g('type', gs).roles[0].size.token = '--title-step'; }), 'is not a derived entry'],
+    ['a size line that is not the derived entry\'s', edit((gs) => { roleFor(gs, 'heading').size.line = '2F - 6'; }), 'heading: its line is 2F - 6'],
+    ['a size token that is not a derived entry', edit((gs) => { roleFor(gs, 'display').size.token = '--title-step'; }), 'is not a derived entry'],
+    ['Title pointed at the body size, which is a derived entry', edit((gs) => { Object.assign(roleFor(gs, 'title').size, { token: '--text-body', line: 'F' }); }), 'title: its size token is --text-body, type-roles.css has .t-title read --text-title'],
+    ['a line height the stylesheet does not make', edit((gs) => { roleFor(gs, 'body').lineHeight = 'size'; }), 'body: lineHeight "size", type-roles.css makes "size + leading"'],
+    ['a role class that sets its own line height', run(groups, { ...typeCss, roles: typeCss.roles.replace('.t-body { --_s: var(--text-body); }', '.t-body { --_s: var(--text-body); line-height: 1; }') }), 'body: lineHeight "size + leading", type-roles.css makes null'],
     ['a weight the stylesheet does not set', run(groups, { ...typeCss, roles: typeCss.roles.replace('.t-title { --_s: var(--text-title); font-weight: 600; }', '.t-title { --_s: var(--text-title); font-weight: 700; }') }), 'title: weight'],
     ['fonts.css giving Display another weight', run(groups, { ...typeCss, fonts: typeCss.fonts.replace('font-weight: 800', 'font-weight: 900') }), 'display: weight'],
     ['fonts.css wiring Title to the display face', run(groups, { ...typeCss, fonts: typeCss.fonts.replace('.t-display, .t-heading', '.t-display, .t-title, .t-heading') }), 'title: face'],
-    ['a size at 14px off the model', edit((gs) => { g('type', gs).roles[5].sizes.md = 13; }), 'label: md at 14px is 13'],
-    ['a second tier-multiplied role', edit((gs) => { g('type', gs).roles[1].tierMultiplied = true; }), 'only Display, is tierMultiplied'],
-    ['the kicker\'s weight unlike its class', edit((gs) => { g('type', gs).modifiers[0].sets.weight = '600'; }), 'kicker: sets.weight is 600'],
-    ['a face whose stack is not its file\'s', edit((gs) => { g('type', gs).faces[2].family = 'Courier, monospace'; }), 'face ibm-plex-mono: family'],
-    ['a face weight fonts.css does not import', edit((gs) => { g('type', gs).faces[1].weights = [600, 700]; }), 'face inter-tight: weights'],
-    ['a face usedBy that disagrees with the roles', edit((gs) => { g('type', gs).faces[0].usedBy.push('heading'); }), 'face inter: usedBy'],
+    ['a size at 14px off the model', edit((gs) => { roleFor(gs, 'label').sizes.md = 13; }), 'label: md at 14px is 13'],
+    ['a second tier-multiplied role', edit((gs) => { roleFor(gs, 'heading').tierMultiplied = true; }), 'only Display, is tierMultiplied'],
+    ['five roles', edit((gs) => { g('type', gs).roles.pop(); }), '5 roles, the model has six'],
+    ['a role whose avoid names no role', edit((gs) => { roleFor(gs, 'display').avoid = [{ when: 'x', instead: 'caption' }]; }), 'display: avoid names caption'],
+    ['a modifier on no role', edit((gs) => { modFor(gs, 'kicker').on = ['caption']; }), 'kicker: on names caption'],
+    ['the kicker\'s weight unlike its class', edit((gs) => { modFor(gs, 'kicker').sets.weight = '600'; }), 'kicker: sets.weight is 600'],
+    ['a face whose stack is not its file\'s', edit((gs) => { faceFor(gs, 'ibm-plex-mono').family = 'Courier, monospace'; }), 'face ibm-plex-mono: family'],
+    ['a face weight fonts.css does not import', edit((gs) => { faceFor(gs, 'inter-tight').weights = [600, 700]; }), 'face inter-tight: weights'],
+    ['a face usedBy that disagrees with the roles', edit((gs) => { faceFor(gs, 'inter').usedBy.push('heading'); }), 'face inter: usedBy'],
+    ['a face declared in a file that does not declare it', edit((gs) => { faceFor(gs, 'inter').declaredIn = 'tokens/fonts.css'; }), 'face inter: tokens/fonts.css does not declare --font-body'],
+    ['a face with no token whose family its file lacks', edit((gs) => { faceFor(gs, 'system-ui').family = 'cursive, serif'; }), 'face system-ui: tokens/reset.css does not declare cursive, serif'],
+    ['a face declared in a file the check does not read', edit((gs) => { faceFor(gs, 'inter').declaredIn = 'tokens/nowhere.css'; }), 'face inter: declaredIn tokens/nowhere.css is not a file the check reads'],
     ['a component reading an alias', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: var(--accent-11); } }']]), 'kit/components/x/x.css reads --accent-11'],
     ['a component reading a scale step, upper case and spaced', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: VAR( --Violet-9, red); } }']]), 'reads --violet-9'],
+    ['a pattern reading an alias through a CSS escape', run(groups, typeCss, [['kit/recipes/x/x.css', '@layer kit { x { color: var(--\\61 ccent-9); } }']]), 'kit/recipes/x/x.css reads --accent-9'],
+    ['a block reading a neutral through an escaped dash', run(groups, typeCss, [['kit/blocks/x/x.css', '@layer kit { x { color: var(--neutral\\-3); } }']]), 'kit/blocks/x/x.css reads --neutral-3'],
+    ['a shell setting an alias', run(groups, typeCss, [['kit/shells/x/x.css', '@layer kit { x { --accent-9: red; } }']]), 'kit/shells/x/x.css sets --accent-9'],
+    ['a stylesheet setting a scale step through an escape', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { --\\6e eutral-2: red; } }']]), 'sets --neutral-2'],
     ['a scale step only in a comment', run(groups, typeCss, [['kit/components/x/x.css', '/* var(--neutral-3) */ @layer kit { x { color: var(--color-ink); } }']]), null],
-    ['a decision not in docs/decisions.md', edit((gs) => { g('color', gs).guidance.find((x) => x.decision).decision = 'D999'; }), 'decision D999 is not in docs/decisions.md'],
-    ['a kind outside TOKEN_KINDS', edit((gs) => { g('motion', gs).guidance[0].kind = 'speed'; }), 'kind "speed" is not one of'],
-    ['a layer id outside the stack', edit((gs) => { g('motion', gs).layers[0].id = 'raw'; }), 'layer "raw" is not one of'],
-    ['a role whose avoid names no role', edit((gs) => { g('type', gs).roles[0].avoid[0].instead = 'caption'; }), 'display: avoid names caption'],
-    ['a modifier on no role', edit((gs) => { g('type', gs).modifiers[0].on = ['caption']; }), 'kicker: on names caption'],
-    ['five roles', edit((gs) => { g('type', gs).roles.pop(); }), '5 roles, the model has six'],
-    ['a role with no pair', edit((gs) => { const x = g('color', gs); x.guidance.find((y) => y.tokens[0] === '--color-tint').pairs = []; }), '--color-tint: a role with no pair'],
-    ['a pair that does not name its token', edit((gs) => { g('color', gs).guidance.find((y) => y.tokens[0] === '--color-bad').pairs.push('--color-ink on --color-paper'); }), 'which does not name it'],
   ];
-  const missed = cases.filter(([, problems, want]) => want === null ? problems.length : !problems.some((p) => p.includes(want))).map(([what, problems]) => `${what}: ${problems.slice(0, 2).join('; ') || 'nothing'}`);
+  const baseline = run(groups); // a fixture that must stay quiet adds nothing to what the tree itself reports
+  const missed = cases.filter(([, problems, want]) => want === null ? problems.some((p) => !baseline.includes(p)) : !problems.some((p) => p.includes(want))).map(([what, problems]) => `${what}: ${problems.slice(0, 2).join('; ') || 'nothing'}`);
   check(!missed.length, `tokens: the schema, colour-pair, type-role and alias-read rules each bite (${cases.length} fixtures)`, missed.join(' | '));
 }
 
@@ -1951,37 +1988,61 @@ section('vocabulary');
   try { doc = JSON.parse(await read('docs/vocabulary.json')); } catch (e) { why = e.message; }
   const lineCount = new Map();
   const lines = (p) => lineCount.get(p) ?? null;
-  for (const c of doc?.concepts ?? []) for (const e of c.evidence ?? []) { const p = e.split(':')[0]; if (!lineCount.has(p)) lineCount.set(p, await read(p).then((t) => t.split('\n').length, () => null)); }
+  const load = async (p) => { if (!lineCount.has(p)) lineCount.set(p, await read(p).then((t) => t.split('\n'), () => null)); };
+  for (const c of doc?.concepts ?? []) for (const e of c.evidence ?? []) await load(e.split(':')[0]);
   const texts = { 'tokens/manifest.ts': await read('tokens/manifest.ts'), 'kit/manifest.ts': await read('kit/manifest.ts') };
   const shape = doc ? vocabularyProblems(doc, lines) : [`docs/vocabulary.json does not parse: ${why}`];
-  check(!shape.length, `docs/vocabulary.json is well formed: ${doc?.concepts?.length ?? 0} terms, ids unique and hyphenated, every link an id, no label accepted twice, every evidence path and line exists`, shape.slice(0, 6).join('; '));
+  check(!shape.length, `docs/vocabulary.json is well formed: ${doc?.concepts?.length ?? 0} terms, ids unique and hyphenated, every link and replacedBy an id, no label accepted twice, every evidence path and line exists and shows its term`, shape.slice(0, 6).join('; '));
   const closed = doc ? vocabularyClosure(doc, texts) : [];
   check(!closed.length, 'docs/vocabulary.json: every schema field and closed value a term names is in the schema file it names', closed.slice(0, 6).join('; '));
-  // Fixtures: each breaks one rule in memory.
-  const base = doc ?? { schemes: [{ id: 's' }], concepts: [] };
+  const counted = await countRenames(root);
+  const drift = doc ? renameDrift(doc, counted) : [];
+  // Not a failure: every merge that writes the word moves these totals, and a check that goes red on each merge is ceremony. The line prints the figures to write when someone plans the rename.
+  if (drift.length) console.log(`stale  docs/vocabulary.json: a rename's totals moved since they were written (${drift.slice(0, 4).join('; ')}); rewrite them before the rename lane (scripts/rename-counts.mjs counts them)`);
+  else check(true, 'docs/vocabulary.json: each rename\'s totals are what scripts/rename-counts.mjs counts in the tree');
+  // Fixtures: each breaks one rule in memory, on a small vocabulary this block supplies (so no edit of the real one can end the check), over two real files.
+  await load('tokens/manifest.ts');
+  const found = [];
+  lineCount.get('tokens/manifest.ts').forEach((l, i) => { for (const w of l.match(/[a-z]{5,}/gi) ?? []) if (!found.some((f) => f.w.toLowerCase() === w.toLowerCase() || f.w.toLowerCase().includes(w.toLowerCase()) || w.toLowerCase().includes(f.w.toLowerCase()))) found.push({ w, e: `tokens/manifest.ts:${i + 1}` }); });
+  const [first, second] = found; // two terms of the file, each named by a word on its own line
+  const label = first.w, evidence = first.e;
+  const base = { schemes: [{ id: 's' }], concepts: [
+    { id: 'alpha', prefLabel: label, definition: 'a', scheme: 's', evidence: [evidence], rename: { status: 'in use, to be renamed', from: 'a', to: 'b', touches: [{ query: 'recipe (the word)', pattern: String(QUERIES['recipe (the word)']), total: 3, files: 1, byFolder: { kit: 3 } }] } },
+    { id: 'beta', prefLabel: second.w, definition: 'b', scheme: 's', evidence: [second.e] },
+  ] };
   const v = (fn) => { const d = structuredClone(base); fn(d); return [...vocabularyProblems(d, lines), ...vocabularyClosure(d, texts)]; };
-  const one = (d) => d.concepts[0];
+  const one = (d) => d.concepts[0], two = (d) => d.concepts[1];
+  const drifted = (fn) => { const d = structuredClone(base); fn(d); return renameDrift(d, structuredClone(counted)); };
   const cases = [
-    ['an id used twice', v((d) => { d.concepts.push({ ...structuredClone(one(d)), prefLabel: 'other label', altLabel: [] }); }), 'the id is used twice'],
+    ['a small vocabulary that is well formed', v(() => {}), null],
+    ['an id used twice', v((d) => { d.concepts.push({ ...structuredClone(two(d)), prefLabel: 'other label', altLabel: [] }); }), 'the id is used twice'],
     ['an id with a capital', v((d) => { one(d).id = 'Token-layer'; }), 'an id is lowercase words joined by hyphens'],
     ['a broader id that does not exist', v((d) => { one(d).broader = ['no-such-term']; }), 'broader names no-such-term'],
     ['a narrower id that does not exist', v((d) => { one(d).narrower = ['no-such-term']; }), 'narrower names no-such-term'],
-    ['a label accepted by two terms', v((d) => { d.concepts[1].altLabel = [one(d).prefLabel.toUpperCase()]; }), 'is accepted by'],
-    ['a retired label another term accepts', v((d) => { d.concepts[1].hiddenLabel = [one(d).prefLabel]; }), 'the retired label'],
+    ['a replacedBy id that does not exist', v((d) => { one(d).deprecated = true; one(d).replacedBy = 'no-such-term'; }), 'replacedBy names no-such-term'],
+    ['a label accepted by two terms', v((d) => { two(d).altLabel = [one(d).prefLabel.toUpperCase()]; }), 'is accepted by'],
+    ['a retired label another term accepts', v((d) => { two(d).hiddenLabel = [one(d).prefLabel]; }), 'the retired label'],
     ['an evidence path that does not exist', v((d) => { one(d).evidence = ['docs/nowhere.md:3']; }), 'evidence docs/nowhere.md does not exist'],
-    ['an evidence line past the end', v((d) => { one(d).evidence = [`${one(d).evidence[0].split(':')[0]}:99999`]; }), 'the file has'],
+    ['an evidence line past the end', v((d) => { one(d).evidence = ['tokens/manifest.ts:99999']; }), 'the file has'],
+    ['an evidence line that does not show the term', v((d) => { one(d).prefLabel = 'zzqx'; }), 'that line shows none of "zzqx"'],
+    ['an evidence line that shows a retired label', v((d) => { one(d).prefLabel = 'zzqx'; one(d).hiddenLabel = [label.toUpperCase()]; }), null],
     ['an unknown field', v((d) => { one(d).synonyms = ['x']; }), 'unknown field synonyms'],
-    ['a schema field the file lacks', v((d) => { one(d).schema = [{ file: 'kit/manifest.ts', field: 'Prop.purpose' }]; }), 'kit/manifest.ts Prop has no field purpose'],
-    ['a closed value the file lacks', v((d) => { one(d).schema = [{ file: 'tokens/manifest.ts', field: 'TokenGroup.system', values: ['layout'] }]; }), "has no value 'layout'"],
-    ['a schema type the file lacks', v((d) => { one(d).schema = [{ file: 'kit/manifest.ts', field: 'PatternManifest' }]; }), 'has no type PatternManifest'],
+    ['a schema field the file lacks', v((d) => { one(d).schema = [{ file: 'kit/manifest.ts', field: 'Prop.nosuchfield' }]; }), 'kit/manifest.ts Prop has no field nosuchfield'],
+    ['a closed value the file lacks', v((d) => { one(d).schema = [{ file: 'tokens/manifest.ts', field: 'TokenGroup.system', values: ['nosuchvalue'] }]; }), "has no value 'nosuchvalue'"],
+    ['a schema type the file lacks', v((d) => { one(d).schema = [{ file: 'kit/manifest.ts', field: 'NoSuchType' }]; }), 'has no type NoSuchType'],
     ['a schema file other than the two', v((d) => { one(d).schema = [{ file: 'docs/registry.ts', field: 'x' }]; }), 'a term names a field of tokens/manifest.ts or kit/manifest.ts'],
     ['an undeclared scheme', v((d) => { one(d).scheme = 'other'; }), 'scheme other is not declared'],
     ['a missing definition', v((d) => { one(d).definition = ' '; }), 'needs a prefLabel and a definition'],
     ['no evidence', v((d) => { one(d).evidence = []; }), 'needs evidence'],
-    ['a malformed rename', v((d) => { d.concepts.find((x) => x.rename).rename.touches[0].total = 'many'; }), 'a rename needs status'],
+    ['a malformed rename', v((d) => { one(d).rename.touches[0].total = 'many'; }), 'a rename needs status'],
+    ['a rename total that has drifted', drifted(() => {}), `"recipe (the word)" counts have moved: the file says 3 in 1 files, the tree has ${counted['recipe (the word)'].total} in ${counted['recipe (the word)'].files} files`],
+    ['a rename whose figures are the tree\'s', drifted((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)']); }), null],
+    ['a rename by-folder figure that has drifted', drifted((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)'], { byFolder: { kit: 1 } }); }), 'counts have moved'],
+    ['a rename query the counter does not have', drifted((d) => { one(d).rename.touches[0].query = 'nothing'; }), 'is none of scripts/rename-counts.mjs'],
+    ['a rename pattern that is not the query\'s', drifted((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)'], { pattern: '/x/g' }); }), 'has pattern /x/g'],
   ];
-  const missed = cases.filter(([, problems, want]) => !problems.some((p) => p.includes(want))).map(([what, problems]) => `${what}: ${problems.slice(0, 2).join('; ') || 'nothing'}`);
-  check(!missed.length, `docs/vocabulary.json: its shape and closure rules each bite (${cases.length} fixtures)`, missed.join(' | '));
+  const missed = cases.filter(([, problems, want]) => want === null ? problems.length : !problems.some((p) => p.includes(want))).map(([what, problems]) => `${what}: ${problems.slice(0, 2).join('; ') || 'nothing'}`);
+  check(!missed.length, `docs/vocabulary.json: its shape, closure and rename rules each bite (${cases.length} fixtures, on a vocabulary of their own)`, missed.join(' | '));
 }
 
 section('entry files');

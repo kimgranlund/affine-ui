@@ -33,7 +33,7 @@ export default defineTokens({
       use: "A button's, an input's and a select's corner." },
     { tokens: ["--nested-radius"], layer: "semantic", kind: "length", scales: "fixed",
       what: "The corner one level in: the control radius less M, 3px at every size.",
-      use: "A part inside a control and an item inside a popup: a check box's mark, an option, a menu item, a badge." },
+      use: "A part inside a control and an item inside a popup: an option, a menu item, a badge, a kbd, a small button, and the row of a check box, a radio or a switch (its mark reads `--mark-radius`)." },
     { tokens: ["--surface-radius"], layer: "semantic", kind: "length", scales: "F",
       what: "The corner one level out: the control radius plus M.",
       use: "A card, a popover, a hover card, an alert, a toast." },
