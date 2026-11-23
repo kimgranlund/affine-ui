@@ -1004,7 +1004,8 @@
         }
       ],
       "within": [
-        "ui-select > [data-part=list]"
+        "ui-select > [data-part=list]",
+        "ui-listbox"
       ],
       "effects": [],
       "events": [],
@@ -1052,7 +1053,8 @@
         {
           "context": "SelectContext",
           "from": [
-            "ui-select"
+            "ui-select",
+            "ui-listbox"
           ]
         }
       ],
@@ -2682,6 +2684,158 @@
       "joinable": false
     },
     {
+      "tag": "ui-listbox",
+      "kinds": [
+        "form-control"
+      ],
+      "base": "UIFormElement",
+      "status": "experimental",
+      "summary": "A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.",
+      "use": "A choice of one or many among a list that should stay in view, at most eight rows tall before it scrolls.",
+      "load": {
+        "css": [
+          "kit/components/listbox/listbox.css"
+        ],
+        "define": "kit/components/listbox/listbox.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": "",
+          "role": "id",
+          "note": "The key the value is submitted under; in multiple mode each selected value is one entry under it."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "Also true when a fieldset above is disabled: read isDisabled."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false,
+          "role": "state",
+          "note": "No option selected is valueMissing."
+        },
+        {
+          "name": "value",
+          "attribute": false,
+          "type": "string",
+          "default": "",
+          "role": "state",
+          "note": "A property only: the first selected value in option order, or '' when none is selected. In multiple mode read `values`, the array of every selected value. Writing it selects the options with that value alone and fires no event."
+        },
+        {
+          "name": "defaultValue",
+          "attribute": "value",
+          "type": "string",
+          "default": "",
+          "role": "config",
+          "note": "The value attribute: the one value selected until the first write, again at a form reset and whenever the attribute changes. Without it nothing is selected."
+        },
+        {
+          "name": "multiple",
+          "type": "boolean",
+          "default": false,
+          "role": "config",
+          "note": "Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "ui-option elements, at any depth: directly, or in a div with role group and its own aria-label. Nothing is moved or copied; an option with the hidden attribute is left out of the keys and the value.",
+          "accepts": [
+            "option",
+            "div"
+          ],
+          "count": "many"
+        }
+      ],
+      "effects": [
+        {
+          "on": "option",
+          "does": "Marks the options whose value is selected, and names the active option with aria-activedescendant and :state(active) while the listbox has focus"
+        }
+      ],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new selection from a key, a click or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`: key `value` (a string) in single mode, `values` (a frozen array, in option order) in multiple mode; reason `list-navigation` (a moving or typed key in single mode, Shift with a moving key or Ctrl+A in multiple), `item-press` (Space, a click) or `imperative` (`setValue()`, `setValues()`). Cancel it to refuse: the selection stays and the active option still moves. Never for a property write, a form reset, the value attribute or options coming and going.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "A key, a click or an action changed the selection."
+        },
+        {
+          "name": "change",
+          "when": "A key, a click or an action changed the selection."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled",
+          "means": "Takes no key and no click; it is dimmed.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
+        },
+        {
+          "name": "invalid",
+          "means": "The value is invalid: required and nothing selected, or a custom message is set.",
+          "reach": "set by the element itself, from its value"
+        },
+        {
+          "name": "user-invalid",
+          "means": "Invalid and the person has been told: the border takes the bad colour.",
+          "reach": "set by the element itself, after a change, a failed submit or a script's checkValidity()"
+        }
+      ],
+      "a11y": {
+        "role": "listbox (on the element, with a tab stop, aria-activedescendant, aria-multiselectable and aria-required)",
+        "name": "A ui-field around it, a label for its id, or aria-label on the element.",
+        "keys": [
+          "Down and Up move the active option one, Page Down and Page Up ten, Home and End to the ends; none wrap. In single mode the option moved to is selected",
+          "Space selects the active option in single mode and toggles it in multiple mode",
+          "A typed character moves to the first option whose text starts with it; in single mode it is selected",
+          "Multiple: the moving keys move the active option and select nothing; Shift with a moving key selects every enabled option from the active one to where it lands",
+          "Multiple: Ctrl+A selects every enabled option",
+          "Disabled options are skipped"
+        ],
+        "pattern": {
+          "name": "Listbox",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "A listbox has no name of its own: put it in a ui-field with a label, or give it aria-label."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-listbox name=\"region\" aria-label=\"Region\" value=\"us\"><ui-option value=\"eu\">Europe</ui-option><ui-option value=\"us\">United States</ui-option><ui-option value=\"ca\">Canada</ui-option></ui-listbox>"
+        },
+        {
+          "title": "Many selected, with a disabled option",
+          "markup": "<ui-listbox name=\"toppings\" aria-label=\"Toppings\" multiple><ui-option value=\"a\">Anchovies</ui-option><ui-option value=\"b\">Basil</ui-option><ui-option value=\"c\" disabled>Capers</ui-option></ui-listbox>"
+        },
+        {
+          "title": "Options in groups",
+          "markup": "<ui-listbox name=\"city\" aria-label=\"City\"><div role=\"group\" aria-label=\"Europe\"><ui-option value=\"ams\">Amsterdam</ui-option><ui-option value=\"ber\">Berlin</ui-option></div><div role=\"group\" aria-label=\"Asia\"><ui-option value=\"tyo\">Tokyo</ui-option></div></ui-listbox>"
+        }
+      ],
+      "needs": [],
+      "joinable": false
+    },
+    {
       "tag": "ui-tree",
       "kinds": [
         "group"
@@ -3144,6 +3298,15 @@
           "title": "A link inside the summary",
           "markup": "<ui-disclosure><span data-part=\"summary\">Shipping, <a href=\"/rates\">see rates</a></span><div data-part=\"panel\"><p>Two days.</p></div></ui-disclosure>",
           "fix": "<ui-disclosure><span data-part=\"summary\">Shipping</span><div data-part=\"panel\"><p>Two days. <a href=\"/rates\">See rates</a>.</p></div></ui-disclosure>"
+        }
+      ]
+    },
+    "ui-listbox": {
+      "needs-name": [
+        {
+          "title": "A listbox with no name",
+          "markup": "<ui-listbox name=\"region\"><ui-option value=\"eu\">Europe</ui-option></ui-listbox>",
+          "fix": "<ui-listbox name=\"region\" aria-label=\"Region\"><ui-option value=\"eu\">Europe</ui-option></ui-listbox>"
         }
       ]
     },

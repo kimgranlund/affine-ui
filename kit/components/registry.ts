@@ -30,6 +30,7 @@ import disclosureManifest from './disclosure/disclosure.manifest.ts';
 // disclosure-views: imports end
 
 // lists-pickers: imports begin
+import listboxManifest from './listbox/listbox.manifest.ts';
 // lists-pickers: imports end
 
 // structures: imports begin
@@ -73,6 +74,7 @@ export const components = [
   // disclosure-views: end
 
   // lists-pickers: begin
+  listboxManifest,
   // lists-pickers: end
 
   // structures: begin

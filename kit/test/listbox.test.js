@@ -1,0 +1,246 @@
+// Tests of ui-listbox (kit/components/listbox), the pilot of the lists-pickers family (docs/loops/parity/plan.md, F4).
+// Keys are trusted, through drive(). Each group asserts the opposite state first, so a driver that does nothing fails.
+import '../components/listbox/listbox.define.js';
+import { BEFORECHANGE } from '../core/change.js';
+import { eq, test, mount, drive, mid, wait, form } from './harness.js';
+
+const opts = (list) => list.map(([v, t, extra = '']) => `<ui-option value="${v}"${extra}>${t}</ui-option>`).join('');
+const REGIONS = [['eu', 'Europe'], ['us', 'United States'], ['ca', 'Canada'], ['cl', 'Chile']];
+/** The values of the options that read :state(selected), and of the one that reads :state(active). */
+const selected = (el) => [...el.querySelectorAll('ui-option')].filter((o) => o.matches(':state(selected)')).map((o) => o.getAttribute('value'));
+const active = (el) => el.querySelector('ui-option:state(active)')?.getAttribute('value') ?? null;
+const keys = async (...list) => { await drive(list.map((press) => ({ press }))); await wait(0); };
+const changes = (el) => { const log = []; el.addEventListener('change', (e) => { if (e.target === el) log.push(JSON.stringify(el.multiple ? el.values : el.value)); }); return log; };
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+
+await test('ui-listbox: geometry at 10, 14 and 22px: rows H tall inside M (border and inset), n·H + 2M up to eight rows, then 8H + 2M and it scrolls to the last row', async () => {
+  for (const F of [10, 14, 22]) {
+    // From the formula (CLAUDE.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
+    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
+    const three = opts(REGIONS.slice(0, 3)), twelve = opts('abcdefghijkl'.split('').map((c) => [c, c.toUpperCase()]));
+    const root = await mount(`<div class="scope" style="font-size:${F}px"><ui-listbox id="s" aria-label="S">${three}</ui-listbox><ui-listbox id="l" aria-label="L">${twelve}</ui-listbox></div>`);
+    const s = root.querySelector('#s'), l = root.querySelector('#l');
+    near(s.getBoundingClientRect().height, 3 * H + 2 * M, `${F}px: three rows`);
+    near(l.getBoundingClientRect().height, 8 * H + 2 * M, `${F}px: twelve rows, capped at eight`);
+    // Scrolled to the end, the last row sits M above the outer edge, as the first sits M below it at the start. At 10px the row's
+    // line height is the body's 20px, inherited into the scope (measured: the scope sets no line height of its own), taller than
+    // H = 14, so the last row's text overflows it by 3px and the end scrolls that much further; a ui-select's list at 10px measures
+    // the same. There the last row is in view, at least M above the edge.
+    l.scrollTop = l.scrollHeight;
+    const lb = l.getBoundingClientRect(), last = l.querySelector('ui-option:last-child').getBoundingClientRect();
+    const gap = lb.bottom - last.bottom, what = `${F}px: scrolled to the end, the last row ends M above the edge (scrollHeight ${l.scrollHeight}, clientHeight ${l.clientHeight})`;
+    if (F === 10) { if (!(gap >= M - 0.02 && gap <= M + 3.02)) throw new Error(`${what}: expected ${M} to ${M + 3}, got ${gap}`); } else near(gap, M, what);
+    const box = s.getBoundingClientRect(), first = s.querySelector('ui-option').getBoundingClientRect();
+    near(first.height, H, `${F}px: a row is H`);
+    near(first.top - box.top, M, `${F}px: the first row sits M below the outer edge`);
+    near(first.left - box.left, M, `${F}px: a row sits M in from the outer edge`);
+  }
+});
+
+await test('ui-listbox: single mode, selection follows the active option, and the form reads it', async () => {
+  const f = await form(`<ui-listbox name="r" aria-label="Region" value="us">${opts(REGIONS)}</ui-listbox>`);
+  const el = f.querySelector('ui-listbox'), log = changes(el);
+  eq([el.value, selected(el), active(el), new FormData(f).getAll('r')], ['us', ['us'], null, ['us']], 'before focus: us selected, nothing active');
+  el.focus();
+  await el.settled;
+  eq([active(el), el.getAttribute('aria-activedescendant') === el.querySelector('[value="us"]').id], ['us', true], 'focus: the selected option is active');
+  await keys('ArrowDown');
+  eq([el.value, selected(el), active(el), new FormData(f).getAll('r'), log], ['ca', ['ca'], 'ca', ['ca'], ['"ca"']], 'Down selects the next');
+  await keys('Home');
+  eq([el.value, active(el)], ['eu', 'eu'], 'Home');
+  await keys('ArrowUp');
+  eq([el.value, log.length], ['eu', 2], 'Up at the first stays, and fires nothing');
+  await keys('End', 'ArrowDown');
+  eq([el.value, log], ['cl', ['"ca"', '"eu"', '"cl"']], 'End, and Down at the last stays');
+  await keys('Space');
+  eq(log.length, 3, 'Space on the selected option is no change');
+  el.blur();
+  await el.settled;
+  eq([active(el), el.hasAttribute('aria-activedescendant'), selected(el)], [null, false, ['cl']], 'blur: nothing shows active, the selection stays');
+});
+
+await test('ui-listbox: multiple mode, Space toggles, Shift with an arrow extends, Ctrl+A selects all', async () => {
+  const f = await form(`<ui-listbox name="t" aria-label="Toppings" multiple>${opts([['a', 'Anchovies'], ['b', 'Basil'], ['c', 'Capers', ' disabled'], ['d', 'Dill'], ['e', 'Egg']])}</ui-listbox>`);
+  const el = f.querySelector('ui-listbox'), log = changes(el);
+  eq([el.values, el.value, selected(el), new FormData(f).getAll('t'), el.internals.ariaMultiSelectable], [[], '', [], [], 'true'], 'nothing selected at first');
+  el.focus();
+  await keys('ArrowDown');
+  eq([active(el), selected(el), log], ['b', [], []], 'Down moves and selects nothing');
+  await keys('Space');
+  eq([selected(el), el.values, el.value, new FormData(f).getAll('t')], [['b'], ['b'], 'b', ['b']], 'Space selects');
+  await keys('Space');
+  eq([selected(el), log], [[], ['["b"]', '[]']], 'Space again toggles it off');
+  await keys('Shift+ArrowDown');
+  eq([active(el), selected(el)], ['d', ['b', 'd']], 'Shift+Down skips the disabled option and selects from b to d');
+  await keys('Shift+ArrowUp');
+  eq([active(el), selected(el)], ['b', ['b', 'd']], 'Shift+Up from d back to b keeps both');
+  await keys('Home', 'Shift+End');
+  eq([active(el), selected(el)], ['e', ['a', 'b', 'd', 'e']], 'Shift+End selects the range, the disabled one left out');
+  await keys('Space', 'Space');
+  eq(selected(el), ['a', 'b', 'd', 'e'], 'Space twice toggles e off and on');
+  await keys('Space');
+  eq(selected(el), ['a', 'b', 'd'], 'and off');
+  await keys('Control+a');
+  eq([selected(el), new FormData(f).getAll('t')], [['a', 'b', 'd', 'e'], ['a', 'b', 'd', 'e']], 'Ctrl+A selects every enabled option');
+  const before = log.length;
+  await keys('Control+a');
+  eq(log.length, before, 'Ctrl+A with all selected is no change');
+});
+
+await test('ui-listbox: Ctrl+A in single mode selects nothing', async () => {
+  // Not the first option: a Ctrl+A that selected all would land on the first in single mode.
+  const el = await mount(`<ui-listbox aria-label="R" value="us">${opts(REGIONS)}</ui-listbox>`);
+  el.focus();
+  await keys('Control+a');
+  eq([selected(el), el.value], [['us'], 'us'], 'single');
+});
+
+await test('ui-listbox: Page Down and Page Up move ten, clamped, and select in single mode', async () => {
+  const letters = 'abcdefghijklmnopqrstuvwxy'.split('');
+  const el = await mount(`<ui-listbox aria-label="L">${opts(letters.map((c) => [c, c.toUpperCase()]))}</ui-listbox>`);
+  el.focus();
+  await el.settled;
+  eq([active(el), selected(el)], ['a', []], 'focus: the first is active, nothing selected');
+  await keys('PageDown');
+  eq([active(el), selected(el)], ['k', ['k']], 'Page Down: ten on');
+  await keys('PageDown', 'PageDown');
+  eq(active(el), 'y', 'Page Down clamps at the last');
+  await keys('PageUp');
+  eq(active(el), 'o', 'Page Up: ten back');
+  // The active option is shown: the listbox scrolled, the page did not.
+  const box = el.getBoundingClientRect(), row = el.querySelector('[value="o"]').getBoundingClientRect();
+  eq([el.scrollTop > 0, row.top >= box.top, row.bottom <= box.bottom, document.scrollingElement.scrollTop], [true, true, true, 0], 'the active option is in view, the page unscrolled');
+});
+
+await test('ui-listbox: typeahead moves to a match, and the same letter steps on; a letter then Space toggles nothing', async () => {
+  const el = await mount(`<ui-listbox aria-label="R" value="eu">${opts(REGIONS)}</ui-listbox>`);
+  el.focus();
+  await keys('c');
+  eq([active(el), el.value], ['ca', 'ca'], 'c: Canada, selected');
+  await keys('c');
+  eq([active(el), el.value], ['cl', 'cl'], 'c again steps to Chile');
+  await wait(600);
+  const m = await mount(`<ui-listbox aria-label="T" multiple>${opts([['a', 'Anchovies'], ['b', 'Basil'], ['c', 'Bay']])}</ui-listbox>`);
+  m.focus();
+  await keys('b', 'Space');
+  eq([active(m), selected(m)], ['b', []], 'multiple: b moves without selecting, and Space joins the live string');
+  await wait(600);
+  await keys('Space');
+  eq(selected(m), ['b'], 'Space once the string is gone toggles');
+});
+
+await test('ui-listbox: a refused beforechange leaves the selection, and the active option moves', async () => {
+  const el = await mount(`<ui-listbox aria-label="R" value="eu">${opts(REGIONS)}</ui-listbox>`);
+  const seen = [];
+  el.addEventListener(BEFORECHANGE, (e) => { seen.push([e.detail.key, e.detail.value, e.detail.previous, e.detail.reason]); e.preventDefault(); });
+  const log = changes(el);
+  el.focus();
+  await keys('ArrowDown');
+  eq([seen, el.value, selected(el), active(el), log], [[['value', 'us', 'eu', 'list-navigation']], 'eu', ['eu'], 'us', []], 'single');
+  const m = await mount(`<ui-listbox aria-label="T" multiple>${opts([['a', 'A'], ['b', 'B']])}</ui-listbox>`);
+  const heard = [];
+  m.addEventListener(BEFORECHANGE, (e) => { heard.push([e.detail.key, e.detail.value, e.detail.reason]); e.preventDefault(); });
+  m.focus();
+  await keys('Space', 'Shift+ArrowDown', 'Control+a');
+  eq([heard, m.values], [[['values', ['a'], 'item-press'], ['values', ['a', 'b'], 'list-navigation'], ['values', ['a', 'b'], 'list-navigation']], []], 'multiple');
+});
+
+await test('ui-listbox: form value, required and reset', async () => {
+  const f = await form(`<ui-listbox name="r" aria-label="R" value="eu" required>${opts(REGIONS)}</ui-listbox><ui-listbox name="t" aria-label="T" multiple>${opts([['a', 'A'], ['b', 'B'], ['c', 'C']])}</ui-listbox>`);
+  const [one, many] = f.querySelectorAll('ui-listbox');
+  eq([new FormData(f).getAll('r'), new FormData(f).getAll('t'), one.checkValidity()], [['eu'], [], true], 'at first');
+  one.value = '';
+  many.values = ['c', 'a', 'zz'];
+  eq([new FormData(f).getAll('r'), new FormData(f).getAll('t'), many.values, many.value, one.checkValidity(), one.validity.valueMissing], [[], ['a', 'c'], ['a', 'c'], 'a', false, true], 'written: one empty and invalid, many in option order, an unknown value not read');
+  one.value = 'ca';
+  f.reset();
+  await one.settled;
+  eq([one.value, many.values, new FormData(f).getAll('r'), new FormData(f).getAll('t')], ['eu', [], ['eu'], []], 'reset: back to the value attribute');
+  one.setAttribute('value', 'us');
+  await one.settled;
+  eq([one.value, selected(one)], ['us', ['us']], 'the value attribute changing puts it back');
+  eq(one.setValue('Canada'), true, 'setValue by label');
+  eq([one.value, many.setValues(['b', 'C'])], ['ca', true], 'setValues');
+  eq(many.values, ['b', 'c'], 'setValues by value and by label');
+});
+
+await test('ui-listbox: disabled takes no key and no click; a disabled option is never active or selected by a key', async () => {
+  const f = await form(`<fieldset><ui-listbox id="a" aria-label="A" value="eu">${opts(REGIONS)}</ui-listbox></fieldset><ui-listbox id="b" aria-label="B" value="eu" disabled>${opts(REGIONS)}</ui-listbox><ui-listbox id="c" aria-label="C" value="eu">${opts([['eu', 'Europe'], ['us', 'United States', ' disabled'], ['ca', 'Canada']])}</ui-listbox>`);
+  const a = f.querySelector('#a'), b = f.querySelector('#b'), c = f.querySelector('#c');
+  c.focus();
+  await keys('ArrowDown');
+  eq([active(c), c.value], ['ca', 'ca'], 'Down skips the disabled option');
+  await keys('u');
+  eq(active(c), 'ca', 'typeahead skips it');
+  await drive([{ click: mid(c.querySelector('[value="us"]')) }]);
+  eq(c.value, 'ca', 'a click on it selects nothing');
+  a.focus();
+  await keys('ArrowDown');
+  eq(a.value, 'us', 'enabled, Down selects');
+  f.querySelector('fieldset').disabled = true;
+  await a.settled;
+  a.focus();
+  await keys('ArrowDown', 'Space', 'c');
+  eq([a.value, active(a), a.tabIndex], ['us', null, -1], 'in a disabled fieldset: nothing moves or shows');
+  b.focus();
+  await keys('ArrowDown', 'End');
+  await drive([{ click: mid(b.querySelector('[value="ca"]')) }]);
+  eq(b.value, 'eu', 'disabled: a real click on an option selects nothing');
+  b.querySelector('[value="us"]').click();
+  eq([b.value, active(b), b.hasAttribute('aria-activedescendant'), b.setValue('ca')], ['eu', null, false, false], 'disabled: keys, a real click, a script click and setValue change nothing');
+});
+
+await test('ui-listbox: a click selects in single mode and toggles in multiple', async () => {
+  const root = await mount(`<div><ui-listbox id="s" aria-label="S" value="eu">${opts(REGIONS)}</ui-listbox><ui-listbox id="m" aria-label="M" multiple>${opts([['a', 'A'], ['b', 'B'], ['c', 'C']])}</ui-listbox></div>`);
+  const s = root.querySelector('#s'), m = root.querySelector('#m');
+  const reasons = [];
+  root.addEventListener(BEFORECHANGE, (e) => reasons.push([e.target.id, e.detail.reason, e.detail.source]));
+  await drive([{ click: mid(s.querySelector('[value="ca"]')) }]);
+  eq([s.value, document.activeElement === s, active(s)], ['ca', true, 'ca'], 'single: selected, focused and active');
+  await drive([{ click: mid(m.querySelector('[value="c"]')) }]);
+  await drive([{ click: mid(m.querySelector('[value="a"]')) }]);
+  await drive([{ click: mid(m.querySelector('[value="c"]')) }]);
+  eq([m.values, reasons], [['a'], [['s', 'item-press', 'mouse'], ['m', 'item-press', 'mouse'], ['m', 'item-press', 'mouse'], ['m', 'item-press', 'mouse']]], 'multiple: each click toggles');
+  // Hovering moves nothing.
+  await drive([{ move: mid(m.querySelector('[value="b"]')) }]);
+  eq(active(m), 'c', 'hover leaves the active option');
+});
+
+await test('ui-listbox: options added, hidden and removed after connect', async () => {
+  const el = await mount(`<ui-listbox aria-label="R" value="us">${opts(REGIONS.slice(0, 3))}</ui-listbox>`);
+  el.focus();
+  await keys('End');
+  eq([el.value, active(el)], ['ca', 'ca'], 'End: the last of three');
+  el.insertAdjacentHTML('beforeend', opts([['mx', 'Mexico']]));
+  await el.settled;
+  await keys('End');
+  eq([el.value, active(el)], ['mx', 'mx'], 'an option added is reached');
+  el.querySelector('[value="ca"]').hidden = true;
+  await el.settled;
+  await keys('ArrowUp');
+  eq(active(el), 'us', 'a hidden option is skipped');
+  const mx = el.querySelector('[value="mx"]');
+  await keys('End');
+  mx.remove();
+  await el.settled;
+  eq([el.value, el.values, active(el), el.hasAttribute('aria-activedescendant')], ['', [], null, false], 'the selected and active option leaves: nothing selected, nothing active');
+  el.append(mx);
+  await el.settled;
+  eq(el.value, 'mx', 'it comes back selected: the value was kept');
+  await keys('ArrowUp');
+  eq(active(el), 'mx', 'with no active option, Up starts from the last enabled option');
+  const late = await mount(`<ui-listbox aria-label="L" value="b"></ui-listbox>`);
+  eq(late.value, '', 'no options: nothing reads');
+  late.innerHTML = opts([['a', 'A'], ['b', 'B']]);
+  await late.settled;
+  eq([late.value, selected(late)], ['b', ['b']], 'options that arrive meet the value attribute');
+});
+
+await test('ui-listbox: a ui-field names it', async () => {
+  const f = await form(`<ui-field label="Region"><ui-listbox name="r">${opts(REGIONS)}</ui-listbox></ui-field>`);
+  const el = f.querySelector('ui-listbox');
+  await f.querySelector('ui-field').settled;
+  const ids = (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
+  eq(ids.map((id) => document.getElementById(id)?.textContent.trim()).join(' '), 'Region', 'its name, by aria-labelledby');
+});
+

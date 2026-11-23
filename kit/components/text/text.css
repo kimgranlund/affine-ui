@@ -7,9 +7,10 @@
 /* white-space keeps spaces as typed (the browser would insert a no-break space otherwise). The part scrolls
    inside its box to keep the caret in view; hidden overflow draws no scrollbar and still scrolls. */
 @layer kit {
-  ui-input > [data-part="text"], ui-number > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0; overflow: hidden; white-space: pre;
+  ui-input > [data-part="text"], ui-number > [data-part="text"], ui-combobox > [data-part="text"], ui-otp > [data-part="text"], ui-date-picker > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0; overflow: hidden; white-space: pre;
     background: transparent; color: inherit; font: inherit; cursor: text; }
   ui-textarea > [data-part="text"] { box-sizing: border-box; display: block; flex: 1 0 auto; margin: 0; border: 0; outline: 0; white-space: pre-wrap; overflow-wrap: break-word;
     background: transparent; color: inherit; font: inherit; cursor: text; }
-  ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before { content: attr(data-placeholder) / ""; pointer-events: none; }
+  ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before,
+  ui-combobox:state(empty) > [data-part="text"]::before, ui-otp:state(empty) > [data-part="text"]::before, ui-date-picker:state(empty) > [data-part="text"]::before { content: attr(data-placeholder) / ""; pointer-events: none; }
 }
