@@ -1,0 +1,45 @@
+/* <block-nav-menu>: a navigation bar of links and ui-disclosure items. The top list runs in a row; each disclosure's panel opens under its
+   summary, over what follows (an absolutely positioned box in the page, not in the top layer, so it stays inside a modal dialog around it).
+   The current link (aria-current="page") has the tint ground and a heavier weight. Hover is the track ground.
+   No shadow: an edge, a gap and the ground. Contract: nav-menu.manifest.ts. */
+
+@layer kit {
+  /* tokens */
+  block-nav-menu {
+    --_block-nav-menu-gap: var(--block-nav-menu-gap, var(--margin, 0.4375em));
+    --_block-nav-menu-link-height: var(--block-nav-menu-link-height, var(--control-height, 2.375em));
+    --_block-nav-menu-link-line-height: var(--block-nav-menu-link-line-height, var(--line-body, 1.5em));
+    --_block-nav-menu-link-padding-inline: var(--block-nav-menu-link-padding-inline, var(--text-edge, 0.875em));
+    --_block-nav-menu-link-radius: var(--block-nav-menu-link-radius, var(--control-radius, 0.625em));
+    --_block-nav-menu-link-fg: var(--block-nav-menu-link-fg, var(--color-ink, black));
+    --_block-nav-menu-hover-bg: var(--block-nav-menu-hover-bg, var(--color-track, gainsboro));
+    --_block-nav-menu-current-bg: var(--block-nav-menu-current-bg, var(--color-tint, paleturquoise));
+    --_block-nav-menu-current-font-weight: var(--block-nav-menu-current-font-weight, 600);
+    --_block-nav-menu-focus-ring: var(--block-nav-menu-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_block-nav-menu-focus-offset: var(--block-nav-menu-focus-offset, -2px);
+    --_block-nav-menu-panel-offset: var(--block-nav-menu-panel-offset, var(--margin, 0.4375em));
+    --_block-nav-menu-panel-padding: var(--block-nav-menu-panel-padding, var(--inset, 0.375em));
+    --_block-nav-menu-panel-border-width: var(--block-nav-menu-panel-border-width, var(--border, 1px));
+    --_block-nav-menu-panel-border-color: var(--block-nav-menu-panel-border-color, var(--color-edge, lightgray));
+    --_block-nav-menu-panel-radius: var(--block-nav-menu-panel-radius, var(--control-radius, 0.625em));
+    --_block-nav-menu-panel-bg: var(--block-nav-menu-panel-bg, var(--color-bench, white));
+    --_block-nav-menu-panel-fg: var(--block-nav-menu-panel-fg, var(--color-ink, black));
+  }
+  block-nav-menu { display: block; min-width: 0; box-shadow: none; }
+  block-nav-menu[hidden] { display: none !important; }
+  block-nav-menu :is(ul, ol) { margin: 0; padding: 0; list-style: none; }
+  block-nav-menu > :is(ul, ol) { display: flex; flex-wrap: wrap; align-items: start; gap: var(--_block-nav-menu-gap); }
+  block-nav-menu li { position: relative; min-width: 0; }
+  block-nav-menu :is(li, a[href], ul, ol)[hidden] { display: none !important; }
+  block-nav-menu a[href] { box-sizing: border-box; display: flex; align-items: center; min-height: var(--_block-nav-menu-link-height); line-height: var(--_block-nav-menu-link-line-height); padding-inline: var(--_block-nav-menu-link-padding-inline);
+    border-radius: var(--_block-nav-menu-link-radius); color: var(--_block-nav-menu-link-fg); text-decoration: none; white-space: nowrap; }
+  block-nav-menu a[href]:hover, block-nav-menu ui-disclosure > [data-part="summary"]:hover { background: var(--_block-nav-menu-hover-bg); }
+  block-nav-menu a[href]:focus-visible { outline: var(--_block-nav-menu-focus-ring); outline-offset: var(--_block-nav-menu-focus-offset); }
+  block-nav-menu a[href][aria-current="page"] { background: var(--_block-nav-menu-current-bg); font-weight: var(--_block-nav-menu-current-font-weight); }
+  block-nav-menu ui-disclosure > [data-part="summary"]:focus-visible { outline-offset: var(--_block-nav-menu-focus-offset); }
+  block-nav-menu ui-disclosure:has([aria-current="page"]) > [data-part="summary"] { font-weight: var(--_block-nav-menu-current-font-weight); }
+  block-nav-menu ui-disclosure > [data-part="panel"] { box-sizing: border-box; position: absolute; z-index: 1; inset-block-start: 100%; inset-inline-start: 0; margin: 0; margin-block-start: var(--_block-nav-menu-panel-offset);
+    padding: var(--_block-nav-menu-panel-padding); border: var(--_block-nav-menu-panel-border-width) solid var(--_block-nav-menu-panel-border-color); border-radius: var(--_block-nav-menu-panel-radius);
+    background: var(--_block-nav-menu-panel-bg); color: var(--_block-nav-menu-panel-fg); box-shadow: none; }
+  block-nav-menu ui-disclosure > [data-part="panel"][hidden] { display: none !important; }
+}

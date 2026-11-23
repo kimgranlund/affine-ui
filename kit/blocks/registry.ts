@@ -3,11 +3,15 @@ import type { LayerManifest } from '../manifest.ts';
 import jigManifest from './jig/jig.manifest.ts';
 import triggerManifest from './trigger/trigger.manifest.ts';
 import indexManifest from './index/index.manifest.ts';
+import commandManifest from './command/command.manifest.ts';
+import navMenuManifest from './nav-menu/nav-menu.manifest.ts';
 
 export const blocks: LayerManifest[] = [
   jigManifest,
   triggerManifest,
   indexManifest,
+  commandManifest,
+  navMenuManifest,
 ];
 
 export default blocks;
