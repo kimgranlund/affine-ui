@@ -295,3 +295,65 @@ await test('ui-tooltip: removed while open it reads closed and is not shown when
   await calm(p);
   eq(shape(p), SHUT, 'cancelled: open reads false again');
 });
+
+await test('ui-tooltip: its text is what the pointer hits: a trusted drag across it selects it, and it stays open', async () => {
+  await mount(save(14));
+  const p = $('p'), t = $('t');
+  await away();
+  getSelection()?.removeAllRanges();
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  const pb = r(p), s = getComputedStyle(p), y = Math.round(pb.top + pb.height / 2);
+  const x0 = pb.left + parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth) + 1, x1 = pb.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth) - 1;
+  eq(getSelection()?.toString() ?? '', '', 'nothing selected first');
+  await move(pb.left + 4, y);
+  await drive([{ down: [Math.round(x0), y] }, { move: [Math.round((x0 + x1) / 2), y] }, { up: [Math.round(x1), y] }]);
+  await calm(p);
+  eq([(getSelection()?.toString() ?? '').trim().length > 4, p.contains(getSelection()?.anchorNode ?? null), isOpen(p)], [true, true, true], `a drag selected its text (${JSON.stringify(getSelection()?.toString())})`);
+  getSelection()?.removeAllRanges();
+});
+
+for (const side of ['end', 'below']) {
+  await test(`ui-tooltip: side="${side || 'below'}" at 15px, the pointer walks from the trigger out through its rounded corner and across the gap, and it stays open at every step`, async () => {
+    await mount(`<div class="scope" id="w" style="font-size:15px"><ui-button id="t" style="position:fixed;top:200.5px;left:300.3px">Save</ui-button><ui-tooltip id="p" for="t" side="${side}">Saves the draft</ui-tooltip></div>`);
+    const p = $('p'), t = $('t');
+    await away();
+    const tb = r(t);
+    await move(tb.left + tb.width / 2, tb.top + tb.height / 2);
+    await calm(p);
+    eq(shape(p), OPEN, 'open on the trigger');
+    const pb = r(p), radius = parseFloat(getComputedStyle(t).borderTopRightRadius);
+    eq(radius > 2, true, `the trigger's corner is rounded (${radius}px)`);
+    // Along the trigger's top edge (end) or right edge (below), 1.5px in: through the corner, outside its curve, then the gap.
+    const path = side === 'end'
+      ? Array.from({ length: Math.ceil(pb.left + 4 - (tb.right - radius)) }, (_, i) => [tb.right - radius + i, tb.top + 1.5])
+      : Array.from({ length: Math.ceil(pb.top + 4 - (tb.bottom - radius)) }, (_, i) => [tb.right - 1.5, tb.bottom - radius + i]);
+    const closedAt = [];
+    for (const [x, y] of path) { await drive([{ move: [x, y] }]); await p.settled; if (!isOpen(p)) { closedAt.push([x, y]); break; } }
+    eq(closedAt, [], 'open at every step of the walk');
+  });
+}
+
+await test('ui-tooltip: a tooltip whose trigger leaves the document while it is open closes: after a hover, when the pointer moves; opened by script, at a press elsewhere', async () => {
+  await mount(save(14));
+  let p = $('p');
+  await away();
+  const tb = r($('t'));
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  eq(shape(p), OPEN, 'open on hover');
+  $('t').remove();
+  await away();
+  await calm(p);
+  eq([p.open, isOpen(p)], [false, false], 'trigger gone, the pointer moved: closed');
+  await mount(save(14));
+  p = $('p');
+  p.open = true;
+  await calm(p);
+  $('t').remove();
+  // A press with no move before it, as a touch gives (a trusted mouse press moves first, which closes it by the move).
+  document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+  await calm(p);
+  eq([p.open, isOpen(p)], [false, false], 'trigger gone, a press elsewhere: closed');
+});
