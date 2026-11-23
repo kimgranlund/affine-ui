@@ -1261,9 +1261,11 @@ function schemaProblems(m, ctx) {
   for (const e of m.examples ?? []) { keysIn(e, ['title', 'markup'], 'an example'); if (!str(e.title) || !str(e.markup)) p.push('an example with no title or markup'); }
   for (const a of m.avoid ?? []) {
     keysIn(a, ['when', 'instead', 'why'], 'an avoid');
-    const choice = ctx.choices.find((ch) => ch.options.some((o) => o.use === a.instead));
-    if (!choice) p.push(`avoid "${a.when}": instead "${a.instead}" is the use of no option in kit/choices.ts`);
-    else if (!choice.options.some((o) => o.use === m.tag || o.use.startsWith(m.tag + ' '))) p.push(`avoid "${a.when}": the choice ${choice.id} has no option for ${m.tag}`);
+    // Every choice that holds the instead; the avoid stands when one of them also has an option for this tag (an option can sit in several choices: ui-select, ui-tabs).
+    const holding = ctx.choices.filter((ch) => ch.options.some((o) => o.use === a.instead));
+    const forTag = (ch) => ch.options.some((o) => o.use === m.tag || o.use.startsWith(m.tag + ' '));
+    if (!holding.length) p.push(`avoid "${a.when}": instead "${a.instead}" is the use of no option in kit/choices.ts`);
+    else if (!holding.some(forTag)) p.push(holding.length === 1 ? `avoid "${a.when}": the choice ${holding[0].id} has no option for ${m.tag}` : `avoid "${a.when}": no choice that holds ${a.instead} (${holding.map((ch) => ch.id).join(', ')}) has an option for ${m.tag}`);
   }
   return p;
 }
@@ -1520,16 +1522,16 @@ const PARSER_FORMS = [
 }
 {
   // The demo shows every component: demo/index.html holds at least one element of each registered component. A component that only sits inside another (its manifest's `within`, such as ui-tab-panel
-  // inside ui-tabs) is covered by its container, when the page holds a container. Blocks and shells have pages of their own (the shell page, the jig, the site).
-  const tagsOf = (html) => new Set([...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(ui-[a-z0-9-]+)(?=[\s>\/])/gi)].map((m) => m[1].toLowerCase()));
+  // inside ui-tabs) is covered by its container, when the page holds a container. A tag in a comment, a `<template>` or a script's text is not an element the page holds. Blocks and shells have pages of their own (the shell page, the jig, the site).
+  const tagsOf = (html) => new Set([...html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|template)\b[\s\S]*?<\/\1\s*>/gi, '').matchAll(/<(ui-[a-z0-9-]+)(?=[\s>\/])/gi)].map((m) => m[1].toLowerCase()));
   const uncovered = (html, comps) => { const held = tagsOf(html); return comps.filter((c) => !held.has(c.tag) && !(c.within ?? []).some((w) => held.has(/^(ui-[a-z0-9-]+)/.exec(w)?.[1]))).map((c) => c.tag); };
   const html = await read('demo/index.html').catch(() => '');
   const missing = uncovered(html, list);
   check(!missing.length, `demo: demo/index.html holds an element of every registered component (${list.length}; a part that only sits inside another is covered by its container)`, `no element on the demo for: ${missing.join(', ')}. Add a card for it in demo/index.html, with its define import in demo/demo.js and its stylesheet linked (read its manifest, kit/components/<id>/<id>.manifest.ts), and check the markup with npm run validate`);
   const fix = [{ tag: 'ui-a' }, { tag: 'ui-b-part', within: ['ui-b > [data-part=list]'] }, { tag: 'ui-b' }];
-  const cases = [['an element missing', '<ui-b></ui-b>', ['ui-a']], ['a part whose container is held', '<ui-a></ui-a><ui-b></ui-b>', []], ['a part whose container is missing', '<ui-a></ui-a><!-- <ui-b> -->', ['ui-b-part', 'ui-b']], ['a tag only in a comment, and a longer tag name', '<!-- <ui-a> --><ui-a-more></ui-a-more><ui-b></ui-b>', ['ui-a']], ['a tag in upper case', '<UI-A></UI-A><UI-B></UI-B>', []]];
+  const cases = [['an element missing', '<ui-b></ui-b>', ['ui-a']], ['a part whose container is held', '<ui-a></ui-a><ui-b></ui-b>', []], ['a part whose container is missing', '<ui-a></ui-a><!-- <ui-b> -->', ['ui-b-part', 'ui-b']], ['a tag only in a comment, and a longer tag name', '<!-- <ui-a> --><ui-a-more></ui-a-more><ui-b></ui-b>', ['ui-a']], ['a tag in upper case', '<UI-A></UI-A><UI-B></UI-B>', []], ['a tag only inside a template', '<template><ui-a></ui-a></template><ui-b></ui-b>', ['ui-a']], ['a tag only in a script string', '<script>const s = "<ui-a></ui-a>";</script><ui-b></ui-b>', ['ui-a']], ['a tag held beside a template and a script', '<template><ui-a></ui-a></template><script type="module">el.innerHTML = "<ui-a>";</script><ui-a></ui-a><ui-b></ui-b>', []]];
   const bad = cases.filter(([, h, want]) => JSON.stringify(uncovered(h, fix)) !== JSON.stringify(want)).map(([what, h, want]) => `${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(uncovered(h, fix))}`);
-  check(!bad.length, 'demo: the every-component rule catches a missing element, a comment, a longer tag name, and covers a part by its container, on fixtures', bad.join('; '));
+  check(!bad.length, 'demo: the every-component rule catches a missing element, a comment, a template, a script string, a longer tag name, and covers a part by its container, on fixtures', bad.join('; '));
 }
 {
   // The real catalog's own proofs: every named rule is used by a manifest, the user's three cases, and each recipe's examples as documents.
@@ -1612,6 +1614,7 @@ const PARSER_FORMS = [
     ['a failing example', (m) => { m.examples[0].markup = '<ui-button variant="huge">x</ui-button>'; }, 'its example "Icon only" fails: enum-value'],
     ['an avoid with no matching choice', (m) => { m.avoid[0].instead = 'a link'; }, 'instead "a link" is the use of no option in kit/choices.ts'],
     ['an avoid whose choice has no option for the tag', (m) => { m.avoid[0].instead = 'ui-switch'; }, 'the choice on-off has no option for ui-button'],
+    ['an avoid whose several choices have no option for the tag', (m) => { m.avoid[0].instead = 'ui-select'; }, 'no choice that holds ui-select (one-of, menu-or-select, type-or-pick, list-in-view) has an option for ui-button'],
     ['notes beside behaviour', (m) => { m.notes = ['x']; }, 'notes: they move'],
     ['an unknown key', (m) => { m.colour = 'red'; }, 'the unknown key colour'],
     ['an unknown key in a part', (m) => { m.children[0].accept = ['text']; }, 'part "" has the unknown key accept'],
@@ -1643,7 +1646,9 @@ const PARSER_FORMS = [
     ['a drive whose attrs are not text', (m) => { m.states[0].drive = { attrs: { disabled: true } }; }, 'drive.attrs is not { attribute: text }'],
   ];
   const problems = [];
-  for (const [what, make] of [['the fixture', good], ['the fixture outside the frozen 18 with a keymap', goodConf]]) { const clean = run(make()); if (clean.length) problems.push(`${what} itself fails: ${clean.join(' | ')}`); }
+  // An instead held by several choices resolves to one that also has the tag: ui-tooltip is in over-the-page first, which has no ui-button, and in icon-words, which has one.
+  const goodTwoChoices = () => { const m = good(); m.avoid.push({ when: 'The words describe a button that already has a name', instead: 'ui-tooltip', why: 'A description is read after the name.' }); return m; };
+  for (const [what, make] of [['the fixture', good], ['the fixture outside the frozen 18 with a keymap', goodConf], ['the fixture with an avoid whose instead is in two choices, the second with its tag', goodTwoChoices]]) { const clean = run(make()); if (clean.length) problems.push(`${what} itself fails: ${clean.join(' | ')}`); }
   for (const [what, change, want, make = good] of faults) {
     const m = make();
     let ss = sheets;
@@ -2038,6 +2043,13 @@ if (!process.argv.includes('--static')) {
   if (!engines) { console.log('cannot run the browser checks: Playwright is not installed (npm install, then npx playwright install)'); process.exit(fails.length ? 1 : 2); }
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}`;
+  // The server's root is the site, generated from the source at each request (scripts/serve.mjs): the same text the build writes.
+  {
+    const root = await fetch(`${base}/`).then(async (r) => ({ status: r.status, type: r.headers.get('content-type') ?? '', body: await r.text() })).catch((error) => ({ status: 0, type: '', body: String(error) }));
+    const built = (await diskFs.read('site/dist/site.html')) ?? '';
+    check(root.status === 200 && /^text\/html/.test(root.type) && root.body === built, 'serve: the root answers with the site, generated from the source',
+      root.status !== 200 ? `GET / answered ${root.status}: ${root.body.slice(0, 300)}` : root.body === built ? `its content type is "${root.type}"` : 'GET / differs from site/dist/site.html: run `npm run build`, or freshSite() in scripts/serve.mjs no longer calls what the build calls');
+  }
   let ran = 0;
   const report = check;
   for (const name of ['chromium', 'firefox', 'webkit']) {
@@ -2197,6 +2209,20 @@ if (!process.argv.includes('--static')) {
         if (after.errors.length) problems.push(`${what}, after upgrade: ${after.errors.map((e) => `${e.id} (${e.at}: ${e.message})`).join('; ')} in ${got.upgraded.slice(0, 300)}`);
       }
       check(!problems.length, `${name}: ${m.tag} examples run`, `${problems.join('; ')}. Each example, each examples[].markup and each counter-example's fix is mounted in a <form>, settled, parsed by both, and its upgraded markup validated (scripts/validate.mjs, upgraded mode): an attribute the element writes on itself that is no prop widens the global list in validate.mjs, never a manifest`);
+    }
+    if (named({ layer: 'components', id: 'spinner' })) {
+      // Reduced motion stays with each component: a spinner's ring turns, and with the preference on it holds still.
+      const ringMotion = () => page.evaluate(async (define) => {
+        if (!customElements.get('ui-spinner')) await import(new URL('/' + define, location.href).href);
+        const s = document.createElement('ui-spinner'); s.setAttribute('aria-label', 'Saving'); document.body.append(s);
+        await s.settled;
+        const out = getComputedStyle(s, '::before').animationName; s.remove(); return out;
+      }, defineOf['ui-spinner']).catch((e) => `threw ${first(e)}`);
+      const turning = await ringMotion();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const still = await ringMotion();
+      await page.emulateMedia({ reducedMotion: null });
+      check(turning === 'ui-spinner-turn' && still === 'none', `${name}: ui-spinner: its ring turns, and holds still under prefers-reduced-motion`, `the ring's animation-name is ${JSON.stringify(turning)} with no preference and ${JSON.stringify(still)} with reduce, where ui-spinner-turn and none are wanted: the @media (prefers-reduced-motion: reduce) rule in kit/components/spinner/spinner.css is lost, or the ring no longer turns`);
     }
     if (!partial) {
     // Reduced motion stays with each component: with the preference on, a switch's track has no transition.
@@ -2367,6 +2393,77 @@ if (!process.argv.includes('--static')) {
       check(!builtIcons.length, `${name}: demo/dist/demo.html draws every ui-icon from the page's own icons`, builtIcons.join(' | '));
       await built.close();
     }
+    // Focus rings are not clipped on the demo, and the code field's wrapper is no stray Tab stop. At 1280 and 380px: the code field and the tab panel take focus, and the
+    // outline each draws (its width and offset out from the box that owns it) lies inside the padding box of every ancestor that scrolls or clips; then Tab from the Day
+    // field to the code field passes only stops that have a role and a name (a box that scrolls is a Tab stop in Firefox, so an unnamed one would show here).
+    const ringProblems = [], viewport = page.viewportSize() ?? { width: 1280, height: 720 };
+    for (const width of [1280, 380]) {
+      await page.setViewportSize({ width, height: viewport.height });
+      await frames(page);
+      for (const [what, selector] of [['the code field', '#book ui-otp [data-part="text"]'], ['the tab panel', 'ui-tabs ui-tab-panel:not([hidden])']]) {
+        const out = await page.evaluate((selector) => {
+          const el = document.querySelector(selector);
+          if (!el) return { missing: true };
+          el.focus();
+          let owner = el;
+          while (owner && getComputedStyle(owner).outlineStyle === 'none') owner = owner.parentElement;
+          if (!owner) return { noRing: true };
+          const own = getComputedStyle(owner), reach = parseFloat(own.outlineWidth) + parseFloat(own.outlineOffset), b = owner.getBoundingClientRect();
+          const ring = { left: b.left - reach, top: b.top - reach, right: b.right + reach, bottom: b.bottom + reach }, clipped = [];
+          for (let a = owner.parentElement; a && a !== document.documentElement && a !== document.body; a = a.parentElement) {
+            const s = getComputedStyle(a);
+            if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+            const ab = a.getBoundingClientRect(), pad = { left: ab.left + a.clientLeft, top: ab.top + a.clientTop };
+            pad.right = pad.left + a.clientWidth; pad.bottom = pad.top + a.clientHeight;
+            const over = [ring.left < pad.left - 0.01 && 'left', ring.right > pad.right + 0.01 && 'right', ring.top < pad.top - 0.01 && 'top', ring.bottom > pad.bottom + 0.01 && 'bottom'].filter(Boolean);
+            if (over.length) clipped.push(`${a.localName}${a.className ? '.' + a.className : ''} (overflow ${s.overflowX}/${s.overflowY}) cuts the ${over.join(', ')}`);
+          }
+          return { clipped, reach };
+        }, selector);
+        if (out.missing) ringProblems.push(`${width}px: no ${what} on the page`);
+        else if (out.noRing) ringProblems.push(`${width}px: ${what} draws no outline when focused`);
+        else if (out.clipped.length) ringProblems.push(`${width}px: the outline of ${what} is cut by ${out.clipped.join('; ')}`);
+      }
+    }
+    await page.setViewportSize(viewport);
+    await frames(page);
+    const stops = await page.evaluate(async () => {
+      const day = document.querySelector('#book ui-date-picker [data-part="text"]') ?? document.querySelector('#book ui-date-picker input, #book ui-date-picker'), code = document.querySelector('#book ui-otp [data-part="text"]');
+      day.focus();
+      return { code: !!code };
+    });
+    const named = [], tabbed = [];
+    for (let n = 0; n < 12 && stops.code; n++) {
+      await page.keyboard.press('Tab');
+      const at = await page.evaluate(() => {
+        const a = document.activeElement;
+        if (!a || a === document.body) return { body: true };
+        const own = a.closest('[role]') ?? a, role = a.getAttribute('role') ?? a.internals?.role ?? ({ button: 'button', a: 'link', input: 'textbox' })[a.localName] ?? null;
+        const ids = (a.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+        const name = (a.getAttribute('aria-label') || ids || a.closest('ui-field, ui-otp, ui-date-picker')?.getAttribute('aria-label') || a.closest('ui-field')?.getAttribute('label') || (a.textContent ?? '')).replace(/\s+/g, ' ').trim();
+        return { tag: `${a.localName}${a.className ? '.' + a.className : ''}${a.getAttribute('data-part') ? '[' + a.getAttribute('data-part') + ']' : ''}`, role: role ?? own.getAttribute('role'), name, code: !!a.closest('#book ui-otp') };
+      });
+      if (at.body) { tabbed.push('the document'); break; }
+      if (at.code) { tabbed.push('the code field'); break; }
+      tabbed.push(at.tag);
+      if (!at.role || !at.name) named.push(`${at.tag} has ${at.role ? 'a role' : 'no role'} and ${at.name ? 'a name' : 'no name'}`);
+    }
+    check(!ringProblems.length && stops.code && !named.length && tabbed.at(-1) === 'the code field', `${name}: on the demo the code field's and the tab panel's focus outlines lie inside every scrolling or clipping ancestor at 1280 and 380px, and Tab from Day to the code field stops only at an element with a role and a name`, [...ringProblems, !stops.code && 'no code field in #book', ...named, tabbed.at(-1) !== 'the code field' && `Tab never reached the code field: ${tabbed.join(' > ')}`].filter(Boolean).join(' | '));
+    // The page's own section rule does not reach the toast recipe's `section.toasts`: two toasts sit one gutter apart (the recipe's gap), not a surface padding.
+    for (let n = 0; n < 2; n++) await page.click('#toast-btn');
+    const toasts = await page.evaluate(async () => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const region = document.querySelector('section.toasts'), items = [...region.querySelectorAll(':scope > [data-part="toast"]')].map((t) => t.getBoundingClientRect());
+      const probe = document.createElement('i');
+      probe.style.cssText = 'position:absolute;display:block;width:var(--gutter)';
+      region.append(probe);
+      const gutter = probe.getBoundingClientRect().width;
+      probe.remove();
+      const gap = items.length > 1 ? items[1].top - items[0].bottom : null, set = getComputedStyle(region).rowGap;
+      region.replaceChildren();
+      return { count: items.length, gap, gutter, set };
+    });
+    check(toasts.count === 2 && toasts.gap !== null && Math.abs(toasts.gap - toasts.gutter) < 0.02, `${name}: on the demo two toasts sit one gutter apart, the toast recipe's gap, and the page's own section rule does not reach them`, `${toasts.count} toasts, ${toasts.gap}px apart (the region's row gap reads ${toasts.set}), the gutter is ${toasts.gutter}px`);
     // A real drag on the demo's size slider resizes its scope: the opposite state first (14px text, a 30px control), then the drag.
     const demoSize = () => page.evaluate(() => { const s = document.getElementById('size'), sc = document.getElementById('scope'), b = sc?.querySelector('ui-button'); return { value: s ? s.value : null, font: sc ? sc.style.fontSize : null, height: b ? b.getBoundingClientRect().height : null, out: document.getElementById('size-out')?.textContent ?? null }; });
     let dragged = null, dragError = '';

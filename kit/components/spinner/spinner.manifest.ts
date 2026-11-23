@@ -1,0 +1,60 @@
+import { defineComponent } from '../../manifest.ts';
+
+/** <ui-spinner>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "spinner",
+  tag: "ui-spinner",
+  class: "UISpinner",
+  base: "UIElement",
+  file: "spinner.js",
+  css: "spinner.css",
+  kinds: ["part"],
+  summary: "A busy mark: a ring in a slot-square box, as an icon's, that turns, in the track colour with a quarter in the accent, one range track thick.",
+  use: "A small mark that work is going on, in a row, beside a word or in a card, where a bar would not fit and the share done is not shown.",
+  status: "experimental",
+  props: [
+    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The ring is an icon's drawing: F, between F and S, or S. The box stays one slot square, so only lg, the default, fills it.", role: "config", valueNotes: {
+      sm: "The ring is F across (the small icon), one small range track thick.",
+      md: "The ring is between F and S across (the middle icon), one middle range track thick.",
+      lg: "The default: the ring fills the slot (S across), one range track thick.",
+    } },
+  ],
+  children: [],
+  effects: [],
+  events: [],
+  states: [],
+  provides: [],
+  consumes: [],
+  tokens: ["--mark", "--mark-md", "--mark-sm", "--range-track", "--range-track-md", "--range-track-sm", "--slot"],
+  colors: ["--color-accent", "--color-track"],
+  properties: [
+    { name: "--spinner-box-size", default: "var(--slot, 1.5em)", note: "The box the page lays out: one slot square at every size, as an icon's." },
+    { name: "--spinner-ring-size", default: "var(--mark, 1.5em)", note: "The ring across, size lg: the mark, which is the slot." },
+    { name: "--spinner-ring-width", default: "var(--range-track, calc(1em / 3))", note: "The ring's thickness, size lg: the slider's track, as a progress bar's." },
+    { name: "--spinner-sm-ring-size", default: "var(--mark-sm, 1em)", note: "The ring across, size sm." },
+    { name: "--spinner-sm-ring-width", default: "var(--range-track-sm, calc(1em / 6))", note: "The ring's thickness, size sm: the small range track, never under one border." },
+    { name: "--spinner-md-ring-size", default: "var(--mark-md, 1.25em)", note: "The ring across, size md." },
+    { name: "--spinner-md-ring-width", default: "var(--range-track-md, 0.25em)", note: "The ring's thickness, size md." },
+    { name: "--spinner-track-color", default: "var(--color-track, gainsboro)", note: "Three quarters of the ring." },
+    { name: "--spinner-arc-color", default: "var(--color-accent, skyblue)", note: "The quarter that shows the turn." },
+    { name: "--spinner-turn-duration", default: "1s", note: "The period of one full turn, at an even pace. An input, not derived, and not yet the user's: the plan keeps the spinner's period for the user (docs/loops/parity/plan.md, For the register, item 2), so 1s stands until it is set. Under reduced motion the ring holds still whatever it is." },
+  ],
+  a11y: { role: "progressbar (on the element, through ElementInternals, with no value: an indeterminate progress bar)", name: "aria-label or aria-labelledby on the element: what is going on (\"Saving\", \"Loading results\").", keys: [] },
+  example: "<ui-spinner aria-label=\"Saving\"></ui-spinner>",
+  examples: [
+    { title: "Size md", markup: "<ui-spinner size=\"md\" aria-label=\"Loading results\"></ui-spinner>" },
+    { title: "Size sm", markup: "<ui-spinner size=\"sm\" aria-label=\"Checking\"></ui-spinner>" },
+  ],
+  rules: [
+    { id: "needs-name", text: "A spinner needs a name: give it aria-label or aria-labelledby saying what is going on." },
+  ],
+  counterExamples: [
+    { title: "A spinner with no name", markup: "<ui-spinner></ui-spinner>", breaks: "needs-name", fix: "<ui-spinner aria-label=\"Saving\"></ui-spinner>" },
+  ],
+  behaviour: [
+    "The ring is the element's ::before, a conic ground cut to a ring by a radial mask (not a border, which engines snap to whole pixels); the element's own box is one slot square and never moves, so a spinner in a row does not shake its neighbours. Only the ring turns, a full turn per --spinner-turn-duration, at an even pace, for as long as it is drawn.",
+    "Under prefers-reduced-motion: reduce the ring holds still, its accent quarter at the block start: no animation, at any period.",
+    "It holds no value and takes no focus: when the work is done, the page removes it or sets hidden, and says what happened in words.",
+    "When the share done is known, a ui-progress with a value says how much; a ui-progress with no value is the same indeterminate role as a bar across its container.",
+  ],
+});

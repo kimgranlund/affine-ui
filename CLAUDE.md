@@ -10,7 +10,7 @@ Four parts, one source of truth each: **tokens** (the system), **kit** (light-DO
 npm run build          # regenerate tokens/tokens.*.css, kit/catalog.*, jig/dist/, demo/dist/, site/dist/
 npm run check          # everything: manifests, generated files, Node tests, browser tests in three engines, the jig, the site
 npm run check:static   # the same without a browser
-npm run serve          # http://127.0.0.1:8080/demo/, /jig/dist/jig.html, /site/dist/site.html (modules need a server)
+npm run serve          # http://127.0.0.1:8080/ is the site, live from the source; /demo/, /jig/dist/jig.html (modules need a server)
 ```
 
 Node 22.18 or later (it runs the `.ts` manifests directly). No framework and no runtime dependency in the code; `ui-icon` loads icon files from a CDN at run time (decision D21).

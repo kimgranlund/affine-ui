@@ -27,7 +27,11 @@ await test('ui-otp: geometry at 10, 14 and 22px: each slot is H square, M apart;
     const root = await mount(`<div class="scope" style="font-size:${F}px">${otp(' value="1234" length="4"')}</div>`);
     const el = root.firstElementChild, b = el.getBoundingClientRect(), cells = cellsOf(el);
     near(b.height, H, `${F}px: the element is H tall`);
-    near(b.width, 4 * H + 3 * M, `${F}px: four slots and three gaps`);
+    // The room past the last slot, as padding: the indent less a character, a gap and a border width. 1ch and --border are probed on the element.
+    const probe = (v) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:${v}`; el.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+    const room = (H - probe('1ch')) / 2 + M + probe('var(--border)');
+    near(b.width, 4 * H + 3 * M + room, `${F}px: four slots, three gaps and the caret's room`);
+    near(cells[3].getBoundingClientRect().right + room, b.right, `${F}px: the room is past the last slot, inside the element`);
     cells.forEach((c, i) => {
       const r = c.getBoundingClientRect();
       near(r.width, H, `${F}px: slot ${i} wide`);
@@ -38,7 +42,7 @@ await test('ui-otp: geometry at 10, 14 and 22px: each slot is H square, M apart;
     });
     const part = textOf(el).getBoundingClientRect();
     near(part.left, b.left, `${F}px: the text starts at the first slot`);
-    eq([part.width >= b.width + M, part.width <= b.width + H], [true, true], `${F}px: the text lies over every slot and is wider by less than a slot (the caret's room past the last one)`);
+    near(part.width, b.width, `${F}px: the text is as wide as the element: over every slot and the caret's room, none of it outside`);
     near(part.height, H, `${F}px: and is as tall`);
   }
 });
@@ -172,8 +176,11 @@ await test('ui-otp: full, with focus in the text, the text never scrolls and eac
   for (const F of [10, 14, 22]) {
     const root = await mount(`<div class="scope" style="font-size:${F}px"><ui-otp aria-label="Code" name="c" length="6"></ui-otp></div>`);
     const el = root.firstElementChild, part = textOf(el);
+    root.style.cssText += ';overflow:auto;width:max-content;max-width:100%';
     const steady = async (when) => {
       const cells = cellsOf(el);
+      // Nothing of the element lies outside its border box: it does not scroll, and a parent that scrolls has nothing to scroll (WebKit rounds up by a pixel).
+      eq([el.scrollWidth - el.clientWidth <= 1, root.scrollWidth - root.clientWidth <= 1, root.scrollLeft, textOf(el).getBoundingClientRect().right <= el.getBoundingClientRect().right + 0.01], [true, true, 0, true], `${F}px, ${when}: the element's scrollWidth is its clientWidth, its overflow:auto parent does not scroll, and the text is inside its box`);
       // WebKit reports scrollWidth in whole pixels, a fraction up: a pixel of slack is that rounding; the old overflow was 15 to 18.
       eq([part.scrollLeft, part.scrollWidth - part.clientWidth <= 1], [0, true], `${F}px, ${when}: the text has not scrolled and nothing overflows it`);
       eq(el.value, '123456', `${F}px, ${when}: still full`);

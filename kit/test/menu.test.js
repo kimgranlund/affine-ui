@@ -382,3 +382,67 @@ await test('ui-menu: a disabled item keeps the menu open when clicked; a listene
   await settle(w);
   eq([shown(m), document.activeElement.id], [false, 'after'], 'Enter on an item whose listener moves focus: closed, focus where the listener put it');
 });
+
+await test('ui-menu-item: a disabled item is silent, as a disabled ui-button is: the page hears no click from a trusted click, from keys or from click(); an enabled item still does', async () => {
+  const w = await mount(menu(14, ''));
+  const m = $('m');
+  $('copy').disabled = true;
+  m.open = true;
+  await settle(w);
+  const heard = [];
+  w.addEventListener('click', (e) => heard.push(['page', e.target.closest('ui-menu-item')?.id]));
+  for (const id of ['cut', 'copy']) $(id).addEventListener('click', () => heard.push(['item', id]));
+  await drive([{ click: mid($('copy')) }]);
+  await settle(w);
+  eq([heard, shown(m)], [[], true], 'a trusted click on a disabled item: nobody hears it and the menu stays open');
+  // Keys: Enter and Space on the disabled item itself (a script can focus it), which its menu turns into a click.
+  $('copy').focus();
+  await press('Enter');
+  await press('Space');
+  await settle(w);
+  eq([heard, shown(m)], [[], true], 'Enter and Space on a disabled item');
+  $('copy').click();
+  $('copy').querySelector('[data-part="mark"]')?.click();
+  await settle(w);
+  eq([heard, shown(m)], [[], true], 'click() on a disabled item, and on its part');
+  eq($('copy').press(), false, 'press() on it is false');
+  // Enabled again, it is heard.
+  $('copy').disabled = false;
+  await settle(w);
+  $('copy').click();
+  await settle(w);
+  eq(heard, [['item', 'copy'], ['page', 'copy']], 'an enabled item is heard by itself and then the page');
+  m.open = true;
+  await settle(w);
+  heard.length = 0;
+  await drive([{ click: mid($('cut')) }]);
+  await settle(w);
+  eq([heard, shown(m)], [[['item', 'cut'], ['page', 'cut']], false], 'a trusted click on an enabled item: heard, and the menu closes');
+});
+
+await test('ui-menu-item: a disabled item holding a submenu stays silent, and an enabled item inside that submenu is still heard', async () => {
+  const w = await mount(menu(14, ''));
+  $('send').disabled = true;
+  $('m').open = true;
+  await settle(w);
+  const heard = [];
+  w.addEventListener('click', (e) => heard.push(e.target.closest('ui-menu-item')?.id));
+  $('send').click();
+  $('mail').click();
+  eq(heard, ['mail'], 'the disabled parent is silent, its enabled child is heard');
+});
+
+await test('ui-menu-item: press() on a plain item clicks it as a person does (the page hears the click, the menu closes) and on a disabled one does nothing; the descriptor offers it', async () => {
+  const w = await mount(menu(14, ''));
+  const m = $('m');
+  $('copy').disabled = true;
+  m.open = true;
+  await settle(w);
+  const heard = [];
+  w.addEventListener('click', (e) => heard.push(e.target.closest('ui-menu-item')?.id));
+  eq(customElements.get('ui-menu-item').agent.actions.includes('press'), true, 'the descriptor lists press');
+  eq([$('copy').press(), heard, shown(m)], [false, [], true], 'disabled: false, silent, still open');
+  eq([$('cut').press(), heard], [true, ['cut']], 'plain: true, the page hears one click');
+  await settle(w);
+  eq(shown(m), false, 'the menu closed after it, as after a click');
+});

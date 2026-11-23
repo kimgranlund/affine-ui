@@ -13,6 +13,7 @@
 //               (cancelable defaults to true); [] means no beforechange.
 //   state       (el) => what refusing must leave as it was (JSON-compared); default [el[key]].
 //   Optional:
+//   withEvent   an action that makes a click (a menu item's press): the detail carries that click.
 //   returns     what an action returns; default true when `changes` is not empty.
 //   log         further event types to hear on the control or inside it (`beforeinput` on a text part, `step`), in
 //               the capture phase, so before the control's own listener; then `events` is required.
@@ -113,7 +114,8 @@ const allowed = async (row) => {
     proposals.forEach((p, i) => {
       eq(p.now, p.detail.previous, `el.${row.key} still reads previous during beforechange`);
       eq([p.detail.key, Object.isFrozen(p.detail), p.ctor, p.bubbles, p.composed, p.cancelable], [row.key, true, 'CustomEvent', true, true, row.changes[i].cancelable ?? true], 'its key, a frozen detail and the flags');
-      eq(row.action ? p.detail.event === undefined : p.detail.event instanceof Event, true, row.action ? 'an action passes no event' : 'a gesture passes the event it handled');
+      const clicks = row.action && !row.withEvent; // withEvent: an action that clicks (ui-menu-item's press) passes the click it made
+      eq(clicks ? p.detail.event === undefined : p.detail.event instanceof Event, true, clicks ? 'an action passes no event' : 'a gesture passes the event it handled');
     });
     eq(log.map((l) => l.type), row.events ?? row.changes.flatMap(() => CORE), 'the order of events heard');
     let pending = [];

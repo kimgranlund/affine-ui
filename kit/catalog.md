@@ -20,10 +20,11 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 - At once, as it changes: `ui-switch`
 - When the form is submitted: `ui-checkbox`
 
-**The person enters digits. Is it a quantity?** (number)
+**The person enters digits. What are they?** (number)
 
 - A quantity that can be stepped up and down: `ui-number`
-- An identifier made of digits: a code, a phone number, a card number: `ui-input`
+- An identifier made of digits: a phone number, a card number, an account number: `ui-input`
+- A short code the person copies from a message: a verification code, a PIN: `ui-otp`
 
 **A field needs a label. Should it be visible?** (label)
 
@@ -176,6 +177,7 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-splitter` | group | `start` | author | anything |  |  |
 |  |  | `handle` | element |  |  |  |
 |  |  | `end` | author | anything |  |  |
+| `ui-spinner` | part | (unmarked) | author | anything |  |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -344,8 +346,9 @@ A group with hidden labels:
 
 form-control, control; stable. A single-line text control and its box: icons, affixes and nested controls sit inside it, around a text part the element creates.
 
-Use: A single line of text the person types: a name, an email address, a URL, a search, or an identifier made of digits (a code, a phone number, a card number).
+Use: A single line of text the person types: a name, an email address, a URL, a search, or an identifier made of digits (a phone number, a card number).
 Avoid when A quantity that can be stepped up and down: use `ui-number`. It has no step, min or max: the arrow keys do not change its value and it does not check that the text is a number.
+Avoid when A short code the person copies from a message, a verification code or a PIN: use `ui-otp`. It shows no slots: the person cannot see how many characters the code has or which one they are on.
 
 Load: `kit/components/text/text.css`, `kit/components/input/input.css`, then `kit/components/input/input.define.js`.
 
@@ -989,6 +992,7 @@ Above its trigger, named by a heading inside:
 surface; experimental. A tooltip: a short text that describes its trigger, shown beside it in the top layer while the pointer is over it or it has focus.
 
 Use: A short description of a control whose own name is not enough: the keyboard shortcut of a button, what an icon button does in a few words. Never the only name of a control (give it aria-label), and never anything a person must press.
+Avoid when The words are the control's only name: use `ui-button aria-label="…"`. A tooltip is a description, read after the name, and a touch screen never shows it on hover: a control named only by one has no name.
 
 Load: `kit/components/tooltip/tooltip.css`, then `kit/components/tooltip/tooltip.define.js`.
 
@@ -1057,6 +1061,7 @@ Beside a row, to its right:
 control; experimental. A menu of actions, opened by its trigger (a menu button), at the end of an item as a submenu, or at a point. The element is the menu: a popover in the top layer, placed by CSS anchor positioning, with focus on its items while it is open.
 
 Use: A short list of actions or settings behind one button, a submenu of an item, or a menu opened at a point by a script (a context menu).
+Avoid when Picking sets one value of a form, and the box then shows the chosen option: use `ui-select`. A menu keeps no value and submits nothing: each item runs an action or changes a setting at once.
 
 Load: `kit/components/menu/menu.css`, then `kit/components/menu/menu.define.js`.
 
@@ -1113,7 +1118,7 @@ Inside:
 - Sits only inside `ui-menu`.
 - Sits only inside `ui-menubar`.
 
-Events: `click` The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. `beforechange` Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` `checked` changed by a click or setChecked(). `change` `checked` changed by a click or setChecked().
+Events: `click` The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. A disabled item fires none to the page. `beforechange` Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` `checked` changed by a click or setChecked(). `change` `checked` changed by a click or setChecked().
 
 States: `active` It holds focus: the row is tinted. (its menu's keys, typeahead, the pointer moving over it, or the menu opening on it); `checked` A checkbox or radio item that is checked: its mark shows. (a click, Space or Enter on it, setChecked(true), or the checked attribute); `expanded` Its submenu is open: the row is tinted. (Right, Enter, Space or a click on it; until the submenu closes); `disabled` Skipped and muted. (the disabled attribute).
 
@@ -1147,7 +1152,7 @@ Use: Commands on a thing a person points at (a canvas, a row, a file) that would
 Load: `kit/components/context-menu/context-menu.css`, then `kit/components/context-menu/context-menu.define.js`.
 
 Inside:
-- `data-part="target"`, by author: The element a right click or Shift+F10 opens the menu on, marked data-part="target". It gets tabindex 0 unless the author wrote a tabindex.
+- `data-part="target"`, by author: The element a right click or Shift+F10 opens the menu on, marked data-part="target". It gets tabindex 0 unless the author wrote a tabindex. It takes focus, so give it a role and a name (`role="group" aria-label="Canvas"`).
 - unmarked, by author: One ui-menu, with no `for`: its items are the commands.
 - On each control inside: Opens its ui-menu with openAt at the pointer or at the target, after moving focus to the target.
 
@@ -1158,13 +1163,13 @@ Accessibility: role none. None of its own: the target is the author's element, n
 Example:
 
 ```html
-<ui-context-menu><div data-part="target">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy">Copy</ui-menu-item><hr><ui-menu-item value="paste">Paste</ui-menu-item></ui-menu></ui-context-menu>
+<ui-context-menu><div data-part="target" role="group" aria-label="Canvas">Right-click the canvas, or focus it and press Shift+F10</div><ui-menu><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy">Copy</ui-menu-item><hr><ui-menu-item value="paste">Paste</ui-menu-item></ui-menu></ui-context-menu>
 ```
 
 Checkable items and a submenu:
 
 ```html
-<ui-context-menu><div data-part="target" tabindex="0">Layer 1</div><ui-menu aria-label="Layer"><ui-menu-item type="checkbox" value="visible" checked>Visible</ui-menu-item><ui-menu-item type="checkbox" value="locked">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value="front">Front</ui-menu-item><ui-menu-item value="back">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>
+<ui-context-menu><div data-part="target" tabindex="0" role="group" aria-label="Layer">Layer 1</div><ui-menu aria-label="Layer"><ui-menu-item type="checkbox" value="visible" checked>Visible</ui-menu-item><ui-menu-item type="checkbox" value="locked">Locked</ui-menu-item><ui-menu-item>Move to<ui-menu><ui-menu-item value="front">Front</ui-menu-item><ui-menu-item value="back">Back</ui-menu-item></ui-menu></ui-menu-item></ui-menu></ui-context-menu>
 ```
 
 ### ui-menubar
@@ -1275,6 +1280,7 @@ Any number open:
 control; experimental. A row of ui-tab over the ui-tab-panel of the selected one, one tab stop: the WAI-ARIA tabs pattern, with automatic activation.
 
 Use: Several views of one subject, one shown at a time, where a person switches between them often: the sections of a settings page, the formats of one result.
+Avoid when The pick is one answer, held as a value of a form, and shows no panel of its own: use `ui-radio-group`. Tabs hold no form value: each tab shows its panel, and the rest are hidden.
 
 Load: `kit/components/tabs/tabs.css`, then `kit/components/tabs/tabs.define.js`.
 
@@ -1421,6 +1427,7 @@ The whole set disabled:
 form-control, control; experimental. A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.
 
 Use: A choice of one or many among a list that should stay in view, at most eight rows tall before it scrolls.
+Avoid when Space is short, or only the chosen option needs to show until the person opens the list: use `ui-select`. A listbox stays open on the page, up to eight rows tall.
 
 Load: `kit/components/listbox/listbox.css`, then `kit/components/listbox/listbox.define.js`.
 
@@ -1465,6 +1472,7 @@ Options in groups:
 form-control, control; experimental. A text box with a list of suggestions: typing filters the ui-option rows the author wrote, which open under the box, and choosing one writes its value into the text. The value is the text, as in ui-input.
 
 Use: Free text with suggestions: a value the person may type or choose from a list that is too long to scan, filtered as they type.
+Avoid when The person may pick only one of the listed options, and never type a value of their own: use `ui-select`. A combobox takes any text typed, so a value outside the list can be submitted.
 
 Load: `kit/components/text/text.css`, `kit/components/combobox/combobox.css`, then `kit/components/combobox/combobox.define.js`.
 
@@ -1507,6 +1515,7 @@ Named by a ui-field, with a disabled option and options in groups:
 group; experimental. A set of toggle buttons: the ui-button elements the author writes inside it are pressed by value, one or many, and it is one tab stop with the arrow keys moving among them.
 
 Use: A choice of one or many among a few options that act at once, shown as buttons in a row: text alignment, a view mode, formatting.
+Avoid when The pick is one answer, held as a value of a form: use `ui-radio-group`. A toggle group holds no form value: its buttons act at once and are read as pressed or not, not as one answer to a question.
 
 Load: `kit/components/toggle-group/toggle-group.css`, then `kit/components/toggle-group/toggle-group.define.js`.
 
@@ -1928,4 +1937,38 @@ A coarser step:
 
 ```html
 <ui-splitter step="5" aria-label="Source"><div data-part="start">Navigation</div><div data-part="end">Content</div></ui-splitter>
+```
+
+### ui-spinner
+
+part; experimental. A busy mark: a ring in a slot-square box, as an icon's, that turns, in the track colour with a quarter in the accent, one range track thick.
+
+Use: A small mark that work is going on, in a row, beside a word or in a card, where a bar would not fit and the share done is not shown.
+
+Load: `kit/components/spinner/spinner.css`, then `kit/components/spinner/spinner.define.js`.
+
+Attributes:
+- `size` enum, config, default `lg`: `sm` (The ring is F across (the small icon), one small range track thick.), `md` (The ring is between F and S across (the middle icon), one middle range track thick.), `lg` (The default: the ring fills the slot (S across), one range track thick.). The ring is an icon's drawing: F, between F and S, or S. The box stays one slot square, so only lg, the default, fills it.
+
+Inside:
+
+Accessibility: role progressbar (on the element, through ElementInternals, with no value: an indeterminate progress bar). aria-label or aria-labelledby on the element: what is going on ("Saving", "Loading results").
+Rule `needs-name`: A spinner needs a name: give it aria-label or aria-labelledby saying what is going on.
+
+Example:
+
+```html
+<ui-spinner aria-label="Saving"></ui-spinner>
+```
+
+Size md:
+
+```html
+<ui-spinner size="md" aria-label="Loading results"></ui-spinner>
+```
+
+Size sm:
+
+```html
+<ui-spinner size="sm" aria-label="Checking"></ui-spinner>
 ```

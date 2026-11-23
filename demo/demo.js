@@ -47,6 +47,7 @@ import '../kit/components/grid/grid.define.js';
 import '../kit/components/treegrid/treegrid.define.js';
 import '../kit/components/avatar/avatar.define.js';
 import '../kit/components/progress/progress.define.js';
+import '../kit/components/spinner/spinner.define.js';
 import '../kit/components/splitter/splitter.define.js';
 import '../kit/blocks/command/command.define.js';
 import '../kit/blocks/nav-menu/nav-menu.define.js';

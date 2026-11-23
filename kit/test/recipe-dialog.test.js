@@ -94,6 +94,20 @@ await test('openDialog: focus is inside the dialog while it is open, and back on
   eq(document.activeElement === opener, true, 'focus on the opener after close');
 });
 
+await test('recipe dialog, the alert dialog: autofocus on the safe action puts focus there on open, even when the destructive one comes first; Escape resolves ""', async () => {
+  // The destructive action is first, so without autofocus showModal would focus it: the test fails if the recipe's autofocus does not take.
+  await mount('<div class="scope" style="font-size:14px"><button id="opener">Open</button><dialog class="dialog" role="alertdialog" id="d" aria-labelledby="h" aria-describedby="s"><h2 data-part="heading" id="h">Delete the file?</h2><p data-part="description" id="s">It cannot be undone.</p>'
+    + '<form method="dialog" data-part="actions"><ui-button type="submit" variant="primary" value="ok" id="ok">Delete</ui-button><ui-button type="submit" value="cancel" id="no" autofocus>Cancel</ui-button></form></dialog></div>');
+  const d = $('d');
+  $('opener').focus();
+  eq(document.activeElement.id, 'opener', 'first: focus on the opener');
+  const done = openDialog(d);
+  await settled();
+  eq([d.matches(':modal'), d.getAttribute('role'), document.activeElement.id], [true, 'alertdialog', 'no'], 'a modal alertdialog, focus on Cancel, not on Delete');
+  await press('Escape');
+  eq(await state(done), ['resolved', ''], 'Escape closes it with no answer, as any modal recipe dialog');
+});
+
 await test('openDialog: focus goes back to the opener also when the browser does not (a dialog shown not modal, focus on body at close)', async () => {
   // The browser puts focus back after a modal dialog, or when focus is inside the dialog at close. Here the dialog is not modal and the focused button is removed first,
   // so focus is on body at close and no engine restores it: only the helper does.

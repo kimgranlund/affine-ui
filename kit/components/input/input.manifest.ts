@@ -10,9 +10,10 @@ export default defineComponent({
   css: "input.css",
   kinds: ["form-control", "control"],
   summary: "A single-line text control and its box: icons, affixes and nested controls sit inside it, around a text part the element creates.",
-  use: "A single line of text the person types: a name, an email address, a URL, a search, or an identifier made of digits (a code, a phone number, a card number).",
+  use: "A single line of text the person types: a name, an email address, a URL, a search, or an identifier made of digits (a phone number, a card number).",
   avoid: [
     { when: "A quantity that can be stepped up and down", instead: "ui-number", why: "It has no step, min or max: the arrow keys do not change its value and it does not check that the text is a number." },
+    { when: "A short code the person copies from a message, a verification code or a PIN", instead: "ui-otp", why: "It shows no slots: the person cannot see how many characters the code has or which one they are on." },
   ],
   status: "stable",
   props: [
