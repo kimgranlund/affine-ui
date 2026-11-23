@@ -1,0 +1,53 @@
+/* <table class="index">: the index recipe, a ruled list of what exists. Every row is one control tall (--control-height) wherever it holds text, a tag or a count: a cell is one body line between a margin above and a margin less a border below, its rule inside its box.
+   Cells are padded one text edge at each side and the first and last of a row sit flush, so the text lines up with the sheet's; the head is muted at label size over a rule of the edge colour; a column marked data-figure is end-aligned and its
+   body cells are mono with tabular figures; a sorted heading (aria-sort) is ink with an arrow after it, in ink; a row under the pointer is tinted; cells wrap anywhere. Parts: the caption, the head (thead) and the body (tbody).
+   The head cells set their own font size, so their fallbacks are over 14, the label at 16px (as badge.css). Source of this recipe's look. Contract: index.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  table.index {
+    --_recipe-index-border-width: var(--recipe-index-border-width, var(--border, 1px));
+    --_recipe-index-line-color: var(--recipe-index-line-color, var(--color-line, gainsboro));
+    --_recipe-index-head-line-color: var(--recipe-index-head-line-color, var(--color-edge, lightgray));
+    --_recipe-index-padding-block: var(--recipe-index-padding-block, var(--margin, 0.4375em));
+    --_recipe-index-padding-inline: var(--recipe-index-padding-inline, var(--text-edge, 0.875em));
+    --_recipe-index-edge-padding: var(--recipe-index-edge-padding, 0px);
+    --_recipe-index-line-height: var(--recipe-index-line-height, var(--line-body, 1.5em));
+    --_recipe-index-fg: var(--recipe-index-fg, var(--color-ink, black));
+    --_recipe-index-hover-bg: var(--recipe-index-hover-bg, var(--color-tint, paleturquoise));
+    --_recipe-index-figure-font: var(--recipe-index-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_recipe-index-head-fg: var(--recipe-index-head-fg, var(--color-muted, dimgray));
+    --_recipe-index-head-font-size: var(--recipe-index-head-font-size, var(--text-label, 0.875em));
+    --_recipe-index-head-font-weight: var(--recipe-index-head-font-weight, 500);
+    --_recipe-index-head-padding-block: var(--recipe-index-head-padding-block, var(--margin, 0.5em));
+    --_recipe-index-head-padding-inline: var(--recipe-index-head-padding-inline, var(--text-edge, 1em));
+    --_recipe-index-head-line-height: var(--recipe-index-head-line-height, var(--line-body, calc(24em / 14)));
+    --_recipe-index-sorted-fg: var(--recipe-index-sorted-fg, var(--color-ink, black));
+    --_recipe-index-sort-mark-fg: var(--recipe-index-sort-mark-fg, var(--color-ink, black));
+    --_recipe-index-sort-mark-gap: var(--recipe-index-sort-mark-gap, var(--gutter, 0.5em));
+    --_recipe-index-caption-fg: var(--recipe-index-caption-fg, var(--color-muted, dimgray));
+    --_recipe-index-caption-font-size: var(--recipe-index-caption-font-size, var(--text-label, 0.875em));
+    --_recipe-index-caption-gap: var(--recipe-index-caption-gap, var(--row-gap, 1em));
+  }
+  table.index { box-sizing: border-box; width: 100%; border-collapse: separate; border-spacing: 0; color: var(--_recipe-index-fg); }
+  table.index > caption { caption-side: top; text-align: start; padding: 0 0 var(--_recipe-index-caption-gap); color: var(--_recipe-index-caption-fg); font-size: var(--_recipe-index-caption-font-size); }
+  table.index :is(th, td) { box-sizing: border-box; text-align: start; vertical-align: middle; overflow-wrap: anywhere;
+    padding-block: var(--_recipe-index-padding-block) calc(var(--_recipe-index-padding-block) - var(--_recipe-index-border-width)); padding-inline: var(--_recipe-index-padding-inline);
+    line-height: var(--_recipe-index-line-height); border: 0 solid var(--_recipe-index-line-color); border-bottom-width: var(--_recipe-index-border-width); }
+  table.index :is(th, td):first-child { padding-inline-start: var(--_recipe-index-edge-padding); }
+  table.index :is(th, td):last-child { padding-inline-end: var(--_recipe-index-edge-padding); }
+  table.index > thead > tr > th { padding-block: var(--_recipe-index-head-padding-block) calc(var(--_recipe-index-head-padding-block) - var(--_recipe-index-border-width)); padding-inline: var(--_recipe-index-head-padding-inline);
+    border-bottom-color: var(--_recipe-index-head-line-color); line-height: var(--_recipe-index-head-line-height);
+    color: var(--_recipe-index-head-fg); font-size: var(--_recipe-index-head-font-size); font-weight: var(--_recipe-index-head-font-weight); }
+  table.index > thead > tr > th:first-child { padding-inline-start: var(--_recipe-index-edge-padding); }
+  table.index > thead > tr > th:last-child { padding-inline-end: var(--_recipe-index-edge-padding); }
+  table.index > tbody > tr > th { color: var(--_recipe-index-fg); font-size: inherit; font-weight: inherit; }
+  table.index :is(th, td)[data-figure] { text-align: end; }
+  table.index > tbody > tr > td[data-figure] { font-family: var(--_recipe-index-figure-font); font-variant-numeric: tabular-nums; }
+  table.index > thead > tr > th[aria-sort] { white-space: nowrap; }
+  table.index > thead > tr > th:is([aria-sort="ascending"], [aria-sort="descending"]) { color: var(--_recipe-index-sorted-fg); }
+  table.index > thead > tr > th:is([aria-sort="ascending"], [aria-sort="descending"])::after { margin-inline-start: var(--_recipe-index-sort-mark-gap); color: var(--_recipe-index-sort-mark-fg); }
+  table.index > thead > tr > th[aria-sort="ascending"]::after { content: "\2191" / ""; }
+  table.index > thead > tr > th[aria-sort="descending"]::after { content: "\2193" / ""; }
+  table.index > tbody > tr:hover > :is(th, td) { background: var(--_recipe-index-hover-bg); }
+}

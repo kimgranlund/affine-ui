@@ -1,0 +1,25 @@
+/* <span class="count">: the count recipe. A number in a pill: the mono face with tabular figures, at least one nested control tall and wide, a radius of half its height, a line of the edge colour, muted.
+   Like the tag, its margin makes its box one body line. Source of this recipe's look. Contract: count.manifest.ts. A page links this file; see kit/recipes/CLAUDE.md.
+   Each fallback is over 14, the count's own font size at 16px (as badge.css). */
+
+@layer kit {
+  /* tokens */
+  span.count {
+    --_recipe-count-height: var(--recipe-count-height, var(--nested-height, calc(24em / 14)));
+    --_recipe-count-padding-inline: var(--recipe-count-padding-inline, var(--margin, 0.5em));
+    --_recipe-count-font-size: var(--recipe-count-font-size, var(--text-label, 0.875em));
+    --_recipe-count-font: var(--recipe-count-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_recipe-count-line-height: var(--recipe-count-line-height, 1);
+    --_recipe-count-line-box: var(--recipe-count-line-box, var(--line-body, calc(24em / 14)));
+    --_recipe-count-border-width: var(--recipe-count-border-width, var(--border, 1px));
+    --_recipe-count-border-color: var(--recipe-count-border-color, var(--color-edge, lightgray));
+    --_recipe-count-bg: var(--recipe-count-bg, transparent);
+    --_recipe-count-fg: var(--recipe-count-fg, var(--color-muted, dimgray));
+  }
+  span.count { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: top; white-space: nowrap;
+    height: var(--_recipe-count-height); min-width: var(--_recipe-count-height); margin-block: calc((var(--_recipe-count-line-box) - var(--_recipe-count-height)) / 2); padding-inline: var(--_recipe-count-padding-inline);
+    border: var(--_recipe-count-border-width) solid var(--_recipe-count-border-color); border-radius: calc(var(--_recipe-count-height) / 2);
+    background: var(--_recipe-count-bg); color: var(--_recipe-count-fg);
+    font-family: var(--_recipe-count-font); font-size: var(--_recipe-count-font-size); font-variant-numeric: tabular-nums; line-height: var(--_recipe-count-line-height); }
+  span.count[hidden] { display: none; }
+}

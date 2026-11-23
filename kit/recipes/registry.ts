@@ -25,6 +25,13 @@ import drawer from './drawer/drawer.manifest.ts';
 
 // pages: imports begin
 import sheet from './sheet/sheet.manifest.ts';
+import indexRecipe from './index/index.manifest.ts';
+import tag from './tag/tag.manifest.ts';
+import status from './status/status.manifest.ts';
+import count from './count/count.manifest.ts';
+import grid from './grid/grid.manifest.ts';
+import story from './story/story.manifest.ts';
+import specimens from './specimens/specimens.manifest.ts';
 // pages: imports end
 
 export const recipes: RecipeManifest[] = [
@@ -54,6 +61,13 @@ export const recipes: RecipeManifest[] = [
 
   // pages: begin
   sheet,
+  indexRecipe,
+  tag,
+  status,
+  count,
+  grid,
+  story,
+  specimens,
   // pages: end
 
 ];
