@@ -2,17 +2,20 @@
 // node scripts/check.mjs            everything
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
 // node scripts/check.mjs --only a,b a PARTIAL run for a lane that builds: the static sections, then per engine only kit/test/<a>.test.js and <b>.test.js and the
-//                                   headless, props and reach lines of components a and b. Its last line says it was partial; it is never the gate.
-import { readFile, readdir } from 'node:fs/promises';
+//                                   headless, props and reach lines of a and b (a component id, a block's, shell's or private component's tag, or recipe-<id>);
+//                                   `pages` adds the demo pages and the jig. Its last line says it was partial; it is never the gate.
+import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
+import { rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, recipes, blocks, shells, privateComponents, elementsFrom, recipeItemsFrom } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
 
 const fails = [];
-// --only a,b | --only=a,b: component ids and kit/test file names (kit/test/<name>.test.js). Anything else is exit 2, so a typo cannot pass for a run.
+// --only a,b | --only=a,b: component ids, layer tags, recipe-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
 const onlyArg = (() => { const i = process.argv.findIndex((a) => a === '--only' || a.startsWith('--only=')); return i < 0 ? null : (process.argv[i].startsWith('--only=') ? process.argv[i].slice(7) : process.argv[i + 1] ?? '').split(',').filter(Boolean); })();
 const section = (name) => console.log(`\n${name}`);
 const check = (ok, what, detail = '') => { console.log(`${ok ? 'pass' : 'FAIL'}  ${what}${ok || !detail ? '' : '\n        ' + detail}`); if (!ok) fails.push(what); };
@@ -235,9 +238,313 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
   return [...new Set(problems)];
 }
 
+const line1 = (e) => String(e?.message ?? e).split('\n')[0];
+// ---- the layers above components (kit/recipes, kit/blocks, kit/shells; docs/loops/layers/plan.md, L1): each rule reads through a file source, so the disk and a fixture go through the same code ----
+/** The repo on disk: `read` a file (null if none), `dirs` and `files` of a folder ('' is the root); a symbolic link is neither, so node_modules is never entered. */
+const diskFs = {
+  read: (p) => readFile(at(p), 'utf8').catch(() => null),
+  dirs: async (p) => (await readdir(at(p || '.'), { withFileTypes: true }).catch(() => [])).filter((d) => d.isDirectory()).map((d) => d.name).sort(),
+  files: async (p) => (await readdir(at(p || '.'), { withFileTypes: true }).catch(() => [])).filter((d) => d.isFile()).map((d) => d.name).sort(),
+};
+/** A fixture: the same three over a map of path to text. */
+const memoryFs = (map) => {
+  const under = (p) => Object.keys(map).filter((k) => !p || k.startsWith(p + '/')).map((k) => (p ? k.slice(p.length + 1) : k).split('/'));
+  return { read: async (p) => map[p] ?? null, dirs: async (p) => [...new Set(under(p).filter((s) => s.length > 1).map((s) => s[0]))].sort(), files: async (p) => under(p).filter((s) => s.length === 1).map((s) => s[0]).sort() };
+};
+const pkgExports = JSON.parse(await read('package.json')).exports ?? {};
+/** Where a specifier written in `importer` lands, from the root: ./ and ../ from its folder, /x from the root, affine-ui/… through package.json `exports`; null for a package, a URL or node:, false when it is no path. */
+function landsAt(importer, spec) {
+  const norm = (s, base) => { try { return decodeURIComponent(new URL(s, base).pathname).slice(1); } catch { return false; } };
+  if (spec.startsWith('./') || spec.startsWith('../')) return norm(spec, `file:///${importer}`);
+  if (spec.startsWith('/') && !spec.startsWith('//')) return norm(spec, 'file:///');
+  for (const [key, target] of Object.entries(pkgExports)) {
+    const k = key.replace(/^\.\//, ''), t = String(target).replace(/^\.\//, '');
+    if (k.endsWith('*') ? spec.startsWith(`affine-ui/${k.slice(0, -1)}`) : spec === `affine-ui/${k}`) return norm('/' + (k.endsWith('*') ? t.slice(0, -1) + spec.slice(`affine-ui/${k.slice(0, -1)}`.length) : t), 'file:///');
+  }
+  return null;
+}
+const esb = await esbuild();
+/** esbuild over a file source: every import resolved by `landsAt` and loaded from `fs`; what is not ours stays external. */
+const fsPlugin = (fs) => ({ name: 'fs', setup(b) {
+  b.onResolve({ filter: /.*/ }, (a) => {
+    const path = a.kind === 'entry-point' ? a.path : landsAt(a.importer, a.path);
+    return typeof path === 'string' ? { path, namespace: 'fs' } : { path: a.path, external: true };
+  });
+  b.onLoad({ filter: /.*/, namespace: 'fs' }, async (a) => {
+    const contents = await fs.read(a.path);
+    return contents === null ? { errors: [{ text: `${a.path} does not exist` }] } : { contents, loader: a.path.endsWith('.ts') ? 'ts' : 'js' };
+  });
+} });
+/** One entry bundled from a file source: the files that put code in the output, and what the entry exports. esbuild parses, so a comment or a string imports nothing. */
+async function bundled(fs, entry) {
+  if (!esb) throw new Error('esbuild is not installed: run `npm install`');
+  const r = await esb.build({ entryPoints: [entry], bundle: true, write: false, format: 'esm', metafile: true, logLevel: 'silent', outdir: 'out', absWorkingDir: root, plugins: [fsPlugin(fs)] })
+    .catch((e) => { throw new Error((e.errors ?? []).map((x) => `${x.location ? `${x.location.file}:${x.location.line}: ` : ''}${x.text}`).join('; ') || line1(e)); });
+  const outs = Object.values(r.metafile.outputs);
+  return { inputs: new Set(outs.flatMap((o) => Object.entries(o.inputs).filter(([, v]) => v.bytesInOutput > 0).map(([k]) => k.replace(/^fs:/, '')))), exports: outs.flatMap((o) => o.exports) };
+}
+let emptyDir = null;
+/** The specifiers a script imports, statically or by a literal import(), read by esbuild. Only the script's own: a template import() makes esbuild read the files it matches, and their imports reach the plugin too. */
+async function specifiersOf(code, file) {
+  if (!esb) throw new Error('esbuild is not installed: run `npm install`');
+  const seen = [];
+  if (!emptyDir) { emptyDir = await realpath(await mkdtemp(join(tmpdir(), 'affine-specs-'))); process.on('exit', () => rmSync(emptyDir, { recursive: true, force: true })); } // a template import() is matched against the files of resolveDir: an empty one matches none
+  await esb.build({ stdin: { contents: code, sourcefile: file, loader: 'js', resolveDir: emptyDir }, bundle: true, write: false, logLevel: 'silent', format: 'esm', plugins: [{ name: 'specs', setup(b) { b.onResolve({ filter: /.*/ }, (a) => { if (a.importer === join(emptyDir, file)) seen.push(a.path); return { path: a.path, external: true }; }); } }] })
+    .catch((e) => { throw new Error(`${file}: ${(e.errors ?? [])[0]?.text ?? line1(e)}`); });
+  return seen;
+}
+/** The script elements of a page, its comments removed first: any case, any spacing around `=`, any quotes. */
+function scriptsOf(html) {
+  const out = [];
+  for (const m of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    const attrs = Object.fromEntries([...m[1].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? '']));
+    out.push({ src: attrs.src ?? null, module: (attrs.type ?? '').trim().toLowerCase() === 'module', body: m[2] });
+  }
+  return out;
+}
+/** The stylesheet links of a page, comments removed, each href from the root. */
+const linksOf = (page, html) => [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<link\b([^>]*)>/gi)].map((m) => Object.fromEntries([...m[1].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? ''])))
+  .filter((a) => a.rel?.toLowerCase().split(/\s+/).includes('stylesheet') && a.href).map((a) => landsAt(page, a.href.startsWith('/') || /^\w+:/.test(a.href) ? a.href : './' + a.href.replace(/^\.\//, ''))).filter((p) => typeof p === 'string');
+/** Every entry file inside the budget: every CLAUDE.md at any depth (not under node_modules, .git, dist or .claude/worktrees, where other checkouts live), each agent and each skill's SKILL.md. */
+async function entryFiles(fs) {
+  const out = [];
+  const skip = (p) => /(^|\/)(node_modules|\.git|dist)$/.test(p) || p === '.claude/worktrees';
+  const walk = async (dir) => {
+    if ((await fs.files(dir)).includes('CLAUDE.md')) out.push(dir ? `${dir}/CLAUDE.md` : 'CLAUDE.md');
+    for (const d of await fs.dirs(dir)) { const p = dir ? `${dir}/${d}` : d; if (!skip(p)) await walk(p); }
+  };
+  await walk('');
+  out.push(...(await fs.files('.claude/agents')).map((f) => `.claude/agents/${f}`));
+  for (const s of await fs.dirs('.claude/skills')) if ((await fs.files(`.claude/skills/${s}`)).includes('SKILL.md')) out.push(`.claude/skills/${s}/SKILL.md`);
+  return out;
+}
+/** Each entry file against the budget: `{ file, ok, what, detail }`. */
+async function budgetLines(fs, maxLines, maxWords) {
+  const out = [];
+  for (const file of await entryFiles(fs)) {
+    const text = await fs.read(file);
+    if (text === null) continue;
+    const lines = text.split('\n').filter((l) => l.trim());
+    const long = lines.filter((l) => l.trim().split(/\s+/).length > maxWords);
+    out.push({ file, ok: lines.length <= maxLines && !long.length, what: `${file}: ${lines.length} of ${maxLines} lines`,
+      detail: lines.length > maxLines ? `${lines.length - maxLines} over: delete or merge a line before adding one (CLAUDE.md, Learning)` : `${long.length} line(s) over ${maxWords} words, starting "${long[0]?.trim().slice(0, 50)}"` });
+  }
+  return out;
+}
+
+/** What is wrong with a layer stylesheet's shape: a rule outside `@layer kit`, a selector that does not start at `start`, a px above 2 (any case). Comments are stripped first. */
+function sheetShapeProblems(file, raw, start) {
+  const text = stripComments(raw), problems = [];
+  let depth = 0, prelude = '';
+  for (const ch of text) {
+    if (depth) { if (ch === '{') depth++; else if (ch === '}') depth--; continue; }
+    if (ch === '{') { if (!/^@layer\s+kit$/i.test(prelude.trim())) problems.push(`${file}: \`${squash(prelude) || '{'}\` is outside @layer kit: every rule sits inside \`@layer kit { … }\``); prelude = ''; depth = 1; }
+    else if (ch === ';') { if (prelude.trim()) problems.push(`${file}: \`${squash(prelude)};\` is outside @layer kit`); prelude = ''; }
+    else prelude += ch;
+  }
+  if (prelude.trim()) problems.push(`${file}: \`${squash(prelude).slice(0, 40)}\` is outside @layer kit`);
+  const startsHere = (sel) => sel.startsWith(start) && !/^[\w-]/.test(sel.slice(start.length));
+  for (const r of cssRules(text)) {
+    if (/^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/i.test(r.selector)) continue; // a keyframe
+    const parts = []; let d = 0, s = 0;
+    for (let k = 0; k <= r.selector.length; k++) { const ch = r.selector[k]; if (ch === '(' || ch === '[') d++; else if (ch === ')' || ch === ']') d--; if ((ch === ',' && !d) || k === r.selector.length) { parts.push(r.selector.slice(s, k).trim()); s = k + 1; } }
+    for (const sel of parts) if (!startsHere(sel)) problems.push(`${file}: the selector \`${sel}\` does not start at ${start}`);
+  }
+  for (const m of text.matchAll(/(?<![\w.-])(\d*\.?\d+)px\b/gi)) if (Number(m[1]) > 2) problems.push(`${file}: a ${m[0]} literal: lengths come from tokens`);
+  return problems;
+}
+/** The token rules every layer stylesheet keeps, as a component's do: tokens and colours read equal the manifest's; properties listed, then a token block on `start` with the stem's names (blockProblems), else no token read. */
+async function sheetTokenProblems(fs, { m, stem, start, own, base, ids, all }) {
+  const problems = [];
+  const raw = await fs.read(own);
+  if (raw === null) return [`${own} does not exist`];
+  const baseRaws = [];
+  for (const f of base) baseRaws.push({ file: f, raw: (await fs.read(f)) ?? '' });
+  const text = [...baseRaws.map((b) => stripComments(b.raw)), stripComments(raw)].join('\n');
+  const used = [...new Set(varCalls(text).map((v) => v.name).filter((n) => n.startsWith('--')))];
+  const geometry = used.filter((n) => allTokens.has(n) && !n.startsWith('--color-') && !n.startsWith('--font-') && n !== '--focus-ring');
+  const colors = used.filter((n) => n.startsWith('--color-'));
+  if (!Array.isArray(m.tokens) || !same(geometry, m.tokens)) problems.push(`tokens: ${diff(geometry, m.tokens ?? [])} (first: the stylesheet; second: the manifest)`);
+  if (!Array.isArray(m.colors) || !same(colors, m.colors)) problems.push(`colors: ${diff(colors, m.colors ?? [])} (first: the stylesheet; second: the manifest)`);
+  if (!Array.isArray(m.properties)) problems.push('the manifest has no `properties` field: list its own properties, an empty list if its stylesheet reads no token');
+  else if (!m.properties.length) { const reads = [...new Set(varCalls(stripComments(raw)).map((v) => v.name).filter(isTokenRead))]; if (reads.length) problems.push(`${own} reads tokens (${reads.join(', ')}) and the manifest lists no properties: list them, named --${stem}-<role>`); }
+  else if (!raw.includes('/* tokens */')) problems.push(`${own} has no \`/* tokens */\` block: a manifest that lists properties opens its stylesheet with one, on ${start}, names --${stem}-<role> and --_${stem}-<role>`);
+  else problems.push(...blockProblems({ c: { id: stem, tag: start, properties: m.properties }, ids, own: [{ file: own, raw }], base: baseRaws, all }));
+  return problems;
+}
+/** The exact define file of a block, a shell or a private component (a block's and a shell's also import what it uses and its private components, in the manifest's order). */
+function defineText(e) {
+  const m = e.m;
+  if (e.layer === 'private') return `// @ts-check\n/** Registers <${m.tag}>. */\nimport { define } from '../../../../core/element.js';\nimport { ${m.class} } from './${m.file}';\ndefine('${m.tag}', ${m.class});\n`;
+  const uses = (m.uses?.components ?? []).map((id) => `import '../../components/${id}/${id}.define.js';\n`).join('');
+  const own = (m.private ?? []).map((id) => `import './components/${id}/${id}.define.js';\n`).join('');
+  return `// @ts-check\n/** Registers <${m.tag}>. */\nimport { define } from '../../core/element.js';\n${uses}${own}import { ${m.class} } from './${m.file}';\ndefine('${m.tag}', ${m.class});\n`;
+}
+/**
+ * Every layer of a world: `data` holds the registries as read ({ components, recipes, blocks, shells, private }), `fs` the files. Returns the lines to print, `{ ok, what, detail }`.
+ * The rules: every registry lists every folder; tags, define files, classes and stylesheets of blocks, shells and private components; recipes and their scripts; `uses` against the bundle; no page imports a private folder.
+ */
+async function layerLines(fs, data) {
+  const lines = [], line = (ok, what, problems) => lines.push({ ok, what, detail: problems.join('; ') });
+  const items = elementsFrom(data).filter((e) => e.layer !== 'components');
+  const recipeList = recipeItemsFrom(data.recipes);
+  const componentIds = data.components.map((c) => c.id);
+  // the registries
+  {
+    const problems = [];
+    const folders = async (dir) => { const out = []; for (const d of await fs.dirs(dir)) if ((await fs.files(`${dir}/${d}`)).includes(`${d}.manifest.ts`)) out.push(d); return out; };
+    for (const [layer, list] of [['recipes', data.recipes], ['blocks', data.blocks], ['shells', data.shells]]) {
+      const have = await folders(`kit/${layer}`);
+      if (!same(list.map((m) => m.id), have)) problems.push(`kit/${layer}/registry.ts and its folders differ: ${diff(list.map((m) => m.id), have)} (first: the registry; second: the folders)`);
+    }
+    for (const layer of ['blocks', 'shells']) for (const owner of await fs.dirs(`kit/${layer}`)) {
+      const dir = `kit/${layer}/${owner}/components`;
+      const have = await folders(dir), p = data.private.find((x) => x.layer === layer && x.owner === owner), m = data[layer].find((b) => b.id === owner);
+      if (!have.length && !p) continue;
+      if (!p || p.list === null) { problems.push(`${dir} has no registry.ts: list its components there`); continue; }
+      if (!same(p.list.map((c) => c.id), have)) problems.push(`${dir}/registry.ts and its folders differ: ${diff(p.list.map((c) => c.id), have)} (first: the registry; second: the folders)`);
+      if (m && !same(m.private ?? [], p.list.map((c) => c.id))) problems.push(`kit/${layer}/${owner}: the manifest's private and ${dir}/registry.ts differ: ${diff(m.private ?? [], p.list.map((c) => c.id))}`);
+    }
+    line(!problems.length, 'kit/recipes, kit/blocks and kit/shells: each registry, and each private components/registry.ts, lists every folder', problems);
+  }
+  const stems = [...items.map((e) => e.tag), ...recipeList.map((r) => r.key)];
+  const all = [];
+  for (const x of [...elementsFrom(data).filter((e) => e.layer === 'components'), ...items, ...recipeList]) all.push({ file: x.css.at(-1), raw: (await fs.read(x.css.at(-1))) ?? '' });
+  // blocks, shells and their private components
+  for (const e of items) {
+    const m = e.m, problems = [];
+    const want = e.layer === 'private' ? `${e.owner.split('/')[0].slice(0, -1)}-${e.owner.split('/')[1]}-${m.id}` : `${e.layer.slice(0, -1)}-${m.id}`;
+    if (m.tag !== want) problems.push(`tag is ${m.tag}, expected ${want}: ${e.layer === 'private' ? 'a private component is <block|shell>-<owner>-<id>' : `a ${e.layer.slice(0, -1)} is ${e.layer.slice(0, -1)}-<id>`}`);
+    const source = ((await fs.read(e.file)) ?? '') + (m.base === 'UIToggleElement' ? (await fs.read('kit/components/toggle/toggle.js')) ?? '' : m.base === 'UITextElement' ? (await fs.read('kit/components/text/text.js')) ?? '' : '');
+    if ((await fs.read(e.file)) === null) problems.push(`${e.file} does not exist`);
+    if (/(?<![\w.])define\(|customElements\.define/.test(source)) problems.push(`${m.file} or its base registers a tag: that belongs in ${m.id}.define.js`);
+    if ((await fs.read(e.define)) !== defineText(e)) problems.push(`${e.define} is missing or is not exactly: ${JSON.stringify(defineText(e))}`);
+    if (/attachShadow|shadowRoot|adoptedStyleSheets|<slot[\s>]/i.test(source)) problems.push('uses a shadow root or a slot: every layer is light DOM');
+    if (e.layer !== 'blocks') {
+      if (varCalls(stripComments(source)).some((v) => v.name.startsWith('--'))) problems.push(`${m.file} reads a token in script: the look belongs in ${m.css} (a block may: it reads and prints token values)`);
+      for (const x of source.matchAll(/(?<![\w.-])(\d*\.?\d+)px\b/gi)) if (Number(x[1]) > 2) problems.push(`a ${x[0]} literal in ${m.file}: lengths come from tokens`);
+    }
+    if (e.layer !== 'private') {
+      if (!Array.isArray(m.regions) || m.regions.some((r) => typeof r.part !== 'string' || typeof r.required !== 'boolean' || typeof r.what !== 'string')) problems.push('regions must be a list of { part, required, what }');
+      if (!Array.isArray(m.uses?.components) || !Array.isArray(m.uses?.recipes)) problems.push('uses must be { components: [], recipes: [] }');
+      if (!Array.isArray(m.private)) problems.push('private must be a list of ids');
+      for (const id of m.uses?.components ?? []) if (!componentIds.includes(id)) problems.push(`uses names the component ${id}, which kit/components/registry.ts does not hold`);
+      for (const id of m.uses?.recipes ?? []) if (!recipeList.some((r) => r.id === id)) problems.push(`uses names the recipe ${id}, which kit/recipes/registry.ts does not hold`);
+    }
+    problems.push(...sheetShapeProblems(e.css.at(-1), (await fs.read(e.css.at(-1))) ?? '', m.tag));
+    problems.push(...await sheetTokenProblems(fs, { m, stem: m.tag, start: m.tag, own: e.css.at(-1), base: e.css.slice(0, -1), ids: stems, all: all.filter((f) => f.file !== e.css.at(-1)) }));
+    line(!problems.length, `${e.dir}: the manifest matches ${m.file}, ${m.id}.define.js and ${m.css}`, problems);
+    if (e.layer === 'private') continue;
+    // uses, against what the define file bundles: each component's define file, each private one, each recipe's script
+    const usesBad = [];
+    try {
+      const { inputs } = await bundled(fs, e.define);
+      const got = componentIds.filter((id) => inputs.has(`kit/components/${id}/${id}.define.js`));
+      if (!same(got, m.uses?.components ?? [])) usesBad.push(`uses.components: ${diff(got, m.uses?.components ?? [])} (first: what ${e.define} bundles; second: the manifest)`);
+      const privGot = items.filter((p) => p.owner === `${e.layer}/${m.id}` && inputs.has(p.define)).map((p) => p.id);
+      if (!same(privGot, m.private ?? [])) usesBad.push(`private: ${diff(privGot, m.private ?? [])} (first: what ${e.define} bundles; second: the manifest)`);
+      for (const r of recipeList.filter((r) => r.script)) {
+        const named = (m.uses?.recipes ?? []).includes(r.id), there = inputs.has(r.script);
+        if (named !== there) usesBad.push(named ? `uses names the recipe ${r.id} and ${e.define} does not bundle its script ${r.script}` : `${e.define} bundles ${r.script}, the script of the recipe ${r.id}, and uses does not name it`);
+      }
+    } catch (error) { usesBad.push(`${e.define} does not bundle: ${line1(error)}`); }
+    line(!usesBad.length, `${e.dir}: uses and private equal what ${m.id}.define.js bundles`, usesBad);
+  }
+  // recipes
+  for (const r of recipeList) {
+    const m = r.m, problems = [];
+    if (typeof m.selector !== 'string' || !(m.selector === m.element || m.selector.startsWith(m.element + '.') || m.selector.startsWith(m.element + '['))) problems.push(`selector ${m.selector} does not start at its element ${m.element}`);
+    if ((m.children ?? []).some((c) => c.by !== 'author')) problems.push('a recipe makes nothing: every child is by "author"');
+    if (m.script) {
+      try { const { exports } = await bundled(fs, m.script); for (const x of m.exports ?? []) if (!exports.includes(x.name)) problems.push(`${m.script} does not export ${x.name}, which the manifest declares`); }
+      catch (error) { problems.push(`${m.script} does not bundle: ${line1(error)}`); }
+    } else if ((m.exports ?? []).length) problems.push('exports are declared and script is null');
+    problems.push(...sheetShapeProblems(r.css[0], (await fs.read(r.css[0])) ?? '', m.selector));
+    problems.push(...await sheetTokenProblems(fs, { m, stem: r.key, start: m.selector, own: r.css[0], base: [], ids: stems, all: all.filter((f) => f.file !== r.css[0]) }));
+    line(!problems.length, `${r.dir}: the manifest matches ${m.css}${m.script ? ` and ${m.script}` : ''}`, problems);
+  }
+  // pages may not import a private components/ folder: every .js and .mjs under demo, jig and kit/test, and each page's scripts (src, and the body of a module script)
+  {
+    const problems = [];
+    const pageFiles = [];
+    const walk = async (dir) => { for (const f of await fs.files(dir)) if (/\.(html|m?js)$/.test(f)) pageFiles.push(`${dir}/${f}`); for (const d of await fs.dirs(dir)) if (d !== 'dist' && d !== 'node_modules') await walk(`${dir}/${d}`); };
+    for (const dir of ['demo', 'jig', 'kit/test']) await walk(dir);
+    const privateAt = (p) => /^kit\/(blocks|shells)\/[^/]+\/components\//.test(p ?? '');
+    for (const f of pageFiles) {
+      const text = (await fs.read(f)) ?? '';
+      try {
+        const specs = [];
+        // An src is a URL: a bare name is relative to the page, as ./ is. An import specifier is not (a bare name is a package).
+        const url = (src) => (src.startsWith('/') || src.startsWith('.') || /^\w+:/.test(src) ? src : './' + src);
+        if (f.endsWith('.html')) for (const s of scriptsOf(text)) { if (s.src) specs.push([s.src, url(s.src)]); if (s.module && !s.src) for (const x of await specifiersOf(s.body, f)) specs.push([x, x]); }
+        else for (const x of await specifiersOf(text, f)) specs.push([x, x]);
+        for (const [shown, spec] of specs) { const to = landsAt(f, spec); if (privateAt(to)) problems.push(`${f} imports ${shown}, a private component of kit/${to.split('/').slice(1, 3).join('/')}: import its owner's define file`); }
+      } catch (error) { problems.push(`could not read ${f}: ${line1(error)}`); }
+    }
+    line(!problems.length, 'no page imports a block\'s or shell\'s private components (every script and module script under demo, jig and kit/test)', problems);
+  }
+  return lines;
+}
+
+/**
+ * The page-links rule: each page links the CSS of every element and recipe it uses, once, each base's file before its own; a block or a shell also needs the CSS of what it uses and of its private components, before its own.
+ * `pages` is [[page, sources]]: sources null means every component (kit/test/index.html); else the texts searched for tags and recipe selectors.
+ */
+async function linkProblems(fs, pages, data) {
+  const els = elementsFrom(data), recipeList = recipeItemsFrom(data.recipes), problems = [];
+  const recipeUsed = (r, text) => {
+    const [, el = '', classes = ''] = /^([a-z][\w-]*)?((?:\.[\w-]+)*)/i.exec(r.m.selector) ?? [];
+    const cls = classes.split('.').filter(Boolean);
+    return [...text.matchAll(new RegExp(`<${el || '[a-z][\\w-]*'}\\b([^>]*)>`, 'gi'))].some((m) => cls.every((c) => new RegExp(`\\bclass\\s*=\\s*["']?[^"'>]*(?<![\\w-])${c}(?![\\w-])`, 'i').test(m[1])));
+  };
+  for (const [page, sources] of pages) {
+    const html = (await fs.read(page)) ?? '';
+    const sheets = linksOf(page, html);
+    const linked = sheets.filter((p) => /^kit\/(components|recipes|blocks|shells)\//.test(p));
+    const base = ['geometry', 'color', 'motion'].map((k) => `tokens/tokens.${k}.css`).concat('tokens/reset.css');
+    if (base.some((f) => sheets.includes(f))) {
+      const pos = base.map((f) => sheets.indexOf(f));
+      for (const f of base) if (!sheets.includes(f)) problems.push(`${page} links a token file and not ${f}`);
+      if (!pos.includes(-1) && pos.some((n, i) => i && n < pos[i - 1])) problems.push(`${page} does not link geometry, color, motion, reset in that order`);
+      const firstOther = sheets.findIndex((p) => linked.includes(p));
+      if (firstOther !== -1 && pos.some((n) => n > firstOther)) problems.push(`${page} links a component before the token files`);
+    }
+    const text = sources ? (await Promise.all(sources.map((s) => fs.read(s)))).map((t) => t ?? '').join('\n') : null;
+    const usedEls = els.filter((e) => (text === null ? e.layer === 'components' : new RegExp(`(?<![\\w-])${e.tag}(?![\\w-])`).test(text)));
+    const usedRecipes = text === null ? [] : recipeList.filter((r) => recipeUsed(r, text));
+    const need = (files, own, what) => {
+      for (const f of files) if (!linked.includes(f)) problems.push(`${page} uses ${what} and does not link ${f}`);
+      for (const f of files) if (f !== own && linked.includes(f) && linked.includes(own) && linked.indexOf(f) > linked.indexOf(own)) problems.push(`${page} links ${f} after ${own}`);
+    };
+    for (const e of usedEls) {
+      const files = [...e.css];
+      if (e.layer === 'blocks' || e.layer === 'shells') {
+        const deps = [...(e.m.uses?.components ?? []).flatMap((id) => els.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(e.m.uses?.recipes ?? []).flatMap((id) => recipeList.find((r) => r.id === id)?.css ?? []), ...els.filter((p) => p.owner === `${e.layer}/${e.id}`).flatMap((p) => p.css)];
+        files.unshift(...deps);
+      }
+      need([...new Set(files)], e.css.at(-1), e.tag);
+    }
+    for (const r of usedRecipes) need(r.css, r.css[0], `the recipe ${r.m.selector}`);
+    for (const f of new Set(linked)) if (linked.indexOf(f) !== linked.lastIndexOf(f)) problems.push(`${page} links ${f} twice`);
+  }
+  return [...new Set(problems)];
+}
+/** The pages the links rule reads: kit/test/index.html (every component), kit/test/parse.html, and every demo/*.html with the local scripts it loads. */
+async function linkPages(fs) {
+  const pages = [['kit/test/index.html', null], ['kit/test/parse.html', ['kit/test/parse.html']]];
+  for (const f of (await fs.files('demo')).filter((f) => f.endsWith('.html'))) {
+    const page = `demo/${f}`, html = (await fs.read(page)) ?? '';
+    const local = scriptsOf(html).filter((s) => s.src).map((s) => landsAt(page, s.src.startsWith('/') || /^\w+:/.test(s.src) ? s.src : './' + s.src.replace(/^\.\//, ''))).filter((p) => typeof p === 'string' && p.startsWith('demo/'));
+    pages.push([page, [page, ...local]]);
+  }
+  return pages;
+}
+
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
 const list = await components();
+const layerData = { components: list, recipes: await recipes(), blocks: await blocks(), shells: await shells(), private: await privateComponents() };
+const layerSheets = [...elementsFrom(layerData).filter((e) => e.layer !== 'components'), ...recipeItemsFrom(layerData.recipes)].map((x) => x.css.at(-1));
 const folders = await manifestFolders('kit/components');
 check(same(list.map((c) => c.id), folders), 'kit/components/registry.ts lists every component folder', diff(list.map((c) => c.id), folders));
 for (const c of list) {
@@ -270,6 +577,7 @@ for (const c of list) {
     const raws = files.map((f) => ({ file: f.file, raw: f.raw }));
     const every = [];
     for (const o of list) for (const file of cssFiles(o).slice(-1)) every.push({ file, raw: await read('kit/components', file).catch(() => '') });
+    for (const file of layerSheets) every.push({ file, raw: await read(file).catch(() => '') });
     const blockBad = blockProblems({ c, ids: list.map((o) => o.id), own: raws.slice(-1), base: raws.slice(0, -1), all: every });
     check(!blockBad.length, `kit/${c.id}: the token block is first, holds only tokens, and matches the manifest`, blockBad.join('; '));
   }
@@ -439,6 +747,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
     defines.push(...here.filter((f) => f.endsWith('.define.js')));
     classes.push(...here.filter((f) => f === `kit/components/${d.name}/${d.name}.js`));
   }
+  for (const e of elementsFrom(layerData).filter((e) => e.layer !== 'components')) { defines.push(e.define); classes.push(e.file); all.push(e.define, e.file); }
   const glob = (g) => new RegExp('^' + g.replace(/^\.\//, '').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '(?:.*/)?') + '$');
   const exists = async (p) => { try { await readFile(at(p)); return true; } catch { try { await readdir(at(p)); return true; } catch { return false; } } };
   const problems = [];
@@ -446,7 +755,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
     const t = String(target).replace(/^\.\//, '');
     if (!await exists(t.replace(/\/?\*.*$/, '') || '.')) problems.push(`exports "${key}" names ${target}, which does not exist`);
   }
-  for (const key of ['./core/*', './components/*']) if (!pkg.exports?.[key]) problems.push(`exports has no "${key}"`);
+  for (const key of ['./core/*', './components/*', './recipes/*', './blocks/*', './shells/*']) if (!pkg.exports?.[key]) problems.push(`exports has no "${key}"`);
   const effects = pkg.sideEffects || [];
   if (!Array.isArray(effects)) problems.push('sideEffects is not a list');
   else {
@@ -455,37 +764,121 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
     for (const g of effects.filter((g) => !g.startsWith('**') && g.includes('*'))) if (!all.some((f) => glob(g).test(f))) problems.push(`sideEffects ${g} matches no file`);
     for (const f of classes) if (effects.some((g) => glob(g).test(f))) problems.push(`sideEffects reaches the class file ${f}: only define files and css have effects`);
   }
-  check(!problems.length, 'package.json exports and sideEffects name only files that exist, exports has ./core/* and ./components/*, and sideEffects matches every define file and no class file', problems.join('; '));
+  check(!problems.length, 'package.json exports and sideEffects name only files that exist, exports has ./core/*, ./components/*, ./recipes/*, ./blocks/* and ./shells/*, and sideEffects matches every define file and no class file', problems.join('; '));
 }
 
-// Each page links the CSS of every ui-* tag it uses, once, each base's file before its component's own: the cascade is the link order.
+// Each page links the CSS of every ui-* tag it uses, once, each base's file before its component's own: the cascade is the link order. Since the layers: every demo/*.html, and block and shell tags (with what they use) and recipe selectors too.
 {
-  const pages = [['kit/test/index.html', null], ['kit/test/parse.html', ['kit/test/parse.html']], ['demo/index.html', ['demo/index.html', 'demo/demo.js']]];
-  const problems = [];
-  for (const [page, sources] of pages) {
-    const html = await read(page);
-    const dir = page.slice(0, page.lastIndexOf('/'));
-    const linked = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map((m) => new URL(m[1], `http://x/${dir}/`).pathname.slice(1)).filter((p) => p.startsWith('kit/components/')).map((p) => p.slice('kit/components/'.length));
-    // A page that links any token file links all three, then reset.css, before every component.
-    const sheets = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map((m) => new URL(m[1], `http://x/${dir}/`).pathname.slice(1));
-    const base = ['geometry', 'color', 'motion'].map((k) => `tokens/tokens.${k}.css`).concat('tokens/reset.css');
-    if (base.some((f) => sheets.includes(f))) {
-      const pos = base.map((f) => sheets.indexOf(f));
-      for (const f of base) if (!sheets.includes(f)) problems.push(`${page} links a token file and not ${f}`);
-      if (!pos.includes(-1) && pos.some((n, i) => i && n < pos[i - 1])) problems.push(`${page} does not link geometry, color, motion, reset in that order`);
-      const firstOther = sheets.findIndex((p) => p.startsWith('kit/components/'));
-      if (firstOther !== -1 && pos.some((n) => n > firstOther)) problems.push(`${page} links a component before the token files`);
-    }
-    const text = sources ? (await Promise.all(sources.map((s) => read(s)))).join('\n') : null;
-    const used = list.filter((c) => !text || new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(text));
-    for (const c of used) {
-      const files = cssFiles(c);
-      for (const f of files) if (!linked.includes(f)) problems.push(`${page} uses ${c.tag} and does not link ${f}`);
-      for (const f of files.slice(0, -1)) if (linked.includes(f) && linked.indexOf(f) > linked.indexOf(files.at(-1))) problems.push(`${page} links ${f} after ${files.at(-1)}`);
-    }
-    for (const f of new Set(linked)) if (linked.indexOf(f) !== linked.lastIndexOf(f)) problems.push(`${page} links ${f} twice`);
-  }
+  const problems = await linkProblems(diskFs, await linkPages(diskFs), layerData);
   check(!problems.length, 'each page links the CSS of every ui-* tag it uses, base first', problems.join('; '));
+}
+
+// ---- layers: recipes, blocks and shells (docs/loops/layers/plan.md, L1), from their registries; then each rule proved on a fixture ----
+section('layers');
+for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detail);
+{
+  // Each layer rule proved on a fixture world, in memory, through the same functions as the repo: a recipe with a script (note), a block that uses a component and the recipe (x), a shell with a private component (y, y-bar), a page that uses them.
+  // The world passes as written; each fault below changes it and must print its own problem; each commented-out form of an import, and a skipped CLAUDE.md, must stay green.
+  const lines = (n) => Array.from({ length: n }, (_, i) => `line ${i + 1}`).join('\n') + '\n';
+  const files = {
+    'kit/core/element.js': 'export class UIElement extends HTMLElement {}\nexport function define(tag, c) { customElements.define(tag, c); }\n',
+    'kit/core/note.js': "export function openNote(el) { return el.localName; }\n// export function closeNote() {}\n",
+    'kit/components/button/button.define.js': "globalThis.button = 1;\n",
+    'kit/components/card/card.define.js': "globalThis.card = 1;\n",
+    'kit/recipes/note/note.manifest.ts': 'export default {};\n',
+    'kit/recipes/note/note.css': '/* a fixture */\n@layer kit {\n  /* tokens */\n  aside.note {\n    --_recipe-note-gap: var(--recipe-note-gap, var(--gutter, 0.4375em));\n  }\n  aside.note { display: grid; gap: var(--_recipe-note-gap); }\n  aside.note > [data-part="title"] { font-weight: inherit; }\n}\n',
+    'kit/blocks/x/x.manifest.ts': 'export default {};\n',
+    'kit/blocks/x/x.js': "import { UIElement } from '../../core/element.js';\nimport { openNote } from '../../core/note.js';\n// import '../../components/card/card.define.js';\nconst probe = 'var(--margin) 3px'; // a block may read and print token values\nexport class BlockX extends UIElement { connected() { openNote(this); return probe; } }\n",
+    'kit/blocks/x/x.define.js': "// @ts-check\n/** Registers <block-x>. */\nimport { define } from '../../core/element.js';\nimport '../../components/button/button.define.js';\nimport { BlockX } from './x.js';\ndefine('block-x', BlockX);\n",
+    'kit/blocks/x/x.css': '@layer kit {\n  block-x { display: contents; } /* 3px */\n}\n',
+    'kit/blocks/x/CLAUDE.md': lines(60),
+    'kit/shells/y/y.manifest.ts': 'export default {};\n',
+    'kit/shells/y/y.js': "import { UIElement } from '../../core/element.js';\nexport class ShellY extends UIElement {}\n",
+    'kit/shells/y/y.define.js': "// @ts-check\n/** Registers <shell-y>. */\nimport { define } from '../../core/element.js';\nimport './components/bar/bar.define.js';\nimport { ShellY } from './y.js';\ndefine('shell-y', ShellY);\n",
+    'kit/shells/y/y.css': '@layer kit {\n  shell-y { display: flex; }\n  shell-y > main { flex: 1; }\n}\n',
+    'kit/shells/y/components/registry.ts': 'export default [];\n',
+    'kit/shells/y/components/bar/bar.manifest.ts': 'export default {};\n',
+    'kit/shells/y/components/bar/bar.js': "import { UIElement } from '../../../../core/element.js';\nexport class ShellYBar extends UIElement {}\n",
+    'kit/shells/y/components/bar/bar.define.js': "// @ts-check\n/** Registers <shell-y-bar>. */\nimport { define } from '../../../../core/element.js';\nimport { ShellYBar } from './bar.js';\ndefine('shell-y-bar', ShellYBar);\n",
+    'kit/shells/y/components/bar/bar.css': '@layer kit {\n  shell-y-bar { display: block; }\n}\n',
+    'demo/y.html': '<!doctype html>\n<link rel="stylesheet" href="../kit/components/button/button.css">\n<link rel="stylesheet" href="../kit/recipes/note/note.css">\n<link rel="stylesheet" href="../kit/blocks/x/x.css">\n<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n<link rel="stylesheet" href="../kit/shells/y/y.css">\n'
+      + '<shell-y><shell-y-bar></shell-y-bar><main><block-x><aside class="note"></aside></block-x></main></shell-y>\n'
+      + '<!-- <script type="module" src="../kit/shells/y/components/bar/bar.define.js"></script> -->\n<script type="module" src="./y.js"></script>\n'
+      + "<script type=\"module\">\n  import '../kit/shells/y/y.define.js';\n  // import '../kit/shells/y/components/bar/bar.define.js';\n</script>\n",
+    'demo/y.js': "import '../kit/blocks/x/x.define.js';\n// import '../kit/shells/y/components/bar/bar.js';\n",
+    'node_modules/pkg/CLAUDE.md': lines(61),
+    '.claude/worktrees/other/kit/CLAUDE.md': lines(61),
+  };
+  const base = { properties: [], tokens: [], colors: [], props: [], children: [], events: [], states: [], provides: [], consumes: [], a11y: { role: null, name: '', keys: [] }, example: '', notes: [], summary: '' };
+  const button = list.find((c) => c.id === 'button'), card = list.find((c) => c.id === 'card');
+  const world = () => ({
+    components: [button, card],
+    recipes: [{ ...base, id: 'note', element: 'aside', selector: 'aside.note', css: 'note.css', script: 'kit/core/note.js', exports: [{ name: 'openNote', signature: 'openNote(el) → string' }], tokens: ['--gutter'], properties: [{ name: '--recipe-note-gap', default: 'var(--gutter, 0.4375em)' }] }],
+    blocks: [{ ...base, id: 'x', tag: 'block-x', class: 'BlockX', base: 'UIElement', file: 'x.js', css: 'x.css', level: 'region', regions: [{ part: '', required: true, what: 'anything' }], uses: { components: ['button'], recipes: ['note'] }, private: [] }],
+    shells: [{ ...base, id: 'y', tag: 'shell-y', class: 'ShellY', base: 'UIElement', file: 'y.js', css: 'y.css', level: 'page', regions: [{ part: 'main', required: true, what: 'main' }], uses: { components: [], recipes: [] }, private: ['bar'] }],
+    private: [{ layer: 'shells', owner: 'y', dir: 'kit/shells/y/components', list: [{ ...base, id: 'bar', tag: 'shell-y-bar', class: 'ShellYBar', base: 'UIElement', file: 'bar.js', css: 'bar.css', level: 'region' }] }],
+  });
+  /** Every problem the rules find in a world: the layer lines, the page links of demo/*.html, the budget. */
+  const run = async (map, data) => {
+    const fs = memoryFs(map), out = [];
+    for (const l of await layerLines(fs, data)) if (!l.ok) out.push(`${l.what}: ${l.detail}`);
+    out.push(...await linkProblems(fs, (await linkPages(fs)).filter(([p]) => p.startsWith('demo/')), data));
+    for (const l of await budgetLines(fs, 60, 70)) if (!l.ok) out.push(`${l.what}: ${l.detail}`);
+    return out;
+  };
+  const edit = (path, from, to) => (m) => { if (!m[path]?.includes(from)) throw new Error(`the fixture ${path} has no ${JSON.stringify(from)}`); m[path] = m[path].replace(from, to); };
+  const add = (path, text) => (m) => { m[path] = text; };
+  const drop = (path) => (m) => { delete m[path]; };
+  const html = 'demo/y.html', priv = "'../kit/shells/y/components/bar/bar.define.js'";
+  // [what, change to the files, change to the registries, a part of the problem it must print]
+  const faults = [
+    ['an unlisted block folder', add('kit/blocks/z/z.manifest.ts', ''), null, 'kit/blocks/registry.ts and its folders differ: only in the first: none; only in the second: z'],
+    ['an unlisted recipe folder', add('kit/recipes/z/z.manifest.ts', ''), null, 'kit/recipes/registry.ts and its folders differ'],
+    ['an unlisted private folder', add('kit/shells/y/components/baz/baz.manifest.ts', ''), null, 'kit/shells/y/components/registry.ts and its folders differ'],
+    ['a private folder with no registry', null, (d) => { d.private[0].list = null; }, 'kit/shells/y/components has no registry.ts'],
+    ['a ui- tag on a block', null, (d) => { d.blocks[0].tag = 'ui-x'; }, 'tag is ui-x, expected block-x'],
+    ['a private component tagged without its owner', null, (d) => { d.private[0].list[0].tag = 'shell-bar'; }, 'tag is shell-bar, expected shell-y-bar'],
+    ['a define file that registers two tags', edit('kit/blocks/x/x.define.js', "define('block-x', BlockX);", "define('block-x', BlockX);\ndefine('block-x2', BlockX);"), null, 'kit/blocks/x/x.define.js is missing or is not exactly'],
+    ['a define file that registers a tag of another layer', edit('kit/shells/y/components/bar/bar.define.js', "define('shell-y-bar'", "define('ui-bar'"), null, 'bar.define.js is missing or is not exactly'],
+    ['a class that registers its tag', edit('kit/shells/y/y.js', 'export class', "customElements.define('shell-y', class {});\nexport class"), null, 'y.js or its base registers a tag'],
+    ['uses missing a component its define file bundles', edit('kit/blocks/x/x.js', "// import '../../components/card", "import '../../components/card"), null, 'only in the first: card; only in the second: none (first: what kit/blocks/x/x.define.js bundles'],
+    ['uses naming a component its define file does not bundle', null, (d) => { d.blocks[0].uses.components.push('card'); }, 'only in the first: none; only in the second: card (first: what kit/blocks/x/x.define.js bundles'],
+    ['uses naming a component that does not exist', null, (d) => { d.blocks[0].uses.components.push('nope'); }, 'uses names the component nope'],
+    ['uses not naming a recipe whose script is bundled', null, (d) => { d.blocks[0].uses.recipes = []; }, 'bundles kit/core/note.js, the script of the recipe note, and uses does not name it'],
+    ['private not naming a private component its define file bundles', null, (d) => { d.shells[0].private = []; }, "the manifest's private and kit/shells/y/components/registry.ts differ"],
+    ['a recipe script missing an export', null, (d) => { d.recipes[0].exports.push({ name: 'closeNote', signature: '' }); }, 'kit/core/note.js does not export closeNote'],
+    ['a recipe selector that is not its element', null, (d) => { d.recipes[0].selector = 'div.note'; }, 'selector div.note does not start at its element aside'],
+    ['a recipe rule that does not start at its selector', edit('kit/recipes/note/note.css', 'aside.note > [data-part', 'aside.notes > [data-part'), null, 'the selector `aside.notes > [data-part="title"]` does not start at aside.note'],
+    ['a recipe token block with a component stem', edit('kit/recipes/note/note.css', '--_recipe-note-gap: var(--recipe-note-gap,', '--_note-gap: var(--note-gap,'), null, 'is not a private name of recipe-note'],
+    ...[['src', `<script type="module" src=${priv}></script>`], ['src in upper case', `<SCRIPT TYPE="MODULE" SRC=${priv}></SCRIPT>`], ['src with spaces', `<script type = "module" src = ${priv} ></script>`], ['src unquoted', '<script src=../kit/shells/y/components/bar/bar.define.js></script>'],
+      ['an inline import', `<script type="module">import ${priv};</script>`], ['an inline import()', `<script type="module">await import(${priv});</script>`]]
+      .map(([how, tag]) => [`a page html importing a private folder by ${how}`, edit(html, '<script type="module" src="./y.js">', `${tag}\n<script type="module" src="./y.js">`), null, 'demo/y.html imports ../kit/shells/y/components/bar/bar.define.js, a private component of kit/shells/y']),
+    ['a page script importing a private folder', edit('demo/y.js', "// import '../kit/shells/y/components/bar/bar.js'", "import '../kit/shells/y/components/bar/bar.js'"), null, 'demo/y.js imports ../kit/shells/y/components/bar/bar.js'],
+    ['a test file importing a private folder by the package', add('kit/test/y.test.js', "import 'affine-ui/shells/y/components/bar/bar.js';\n"), null, 'kit/test/y.test.js imports affine-ui/shells/y/components/bar/bar.js'],
+    ...['gap: 3px', 'gap: 3PX', 'gap: .5px 3.5px'].map((v) => [`${JSON.stringify(v)} in a block's CSS`, edit('kit/blocks/x/x.css', 'display: contents;', `display: contents; ${v};`), null, 'kit/blocks/x/x.css: a 3']),
+    ['a rule outside @layer kit', edit('kit/blocks/x/x.css', '@layer kit {', 'block-x { color: red; }\n@layer kit {'), null, '`block-x` is outside @layer kit'],
+    ['a block selector that is not its tag', edit('kit/blocks/x/x.css', 'block-x { display', 'block-xy { display'), null, 'the selector `block-xy` does not start at block-x'],
+    ['a token read with no properties listed', edit('kit/shells/y/y.css', 'flex: 1;', 'flex: 1; padding: var(--margin, 0.4375em);'), null, 'reads tokens (--margin) and the manifest lists no properties'],
+    ['a shell class reading a token', edit('kit/shells/y/y.js', 'export class ShellY extends UIElement {}', "export class ShellY extends UIElement { connected() { this.style.gap = 'var(--margin)'; } }"), null, 'y.js reads a token in script'],
+    ['a 4px in a private class', edit('kit/shells/y/components/bar/bar.js', '{}', "{ connected() { this.style.width = '4px'; } }"), null, 'a 4px literal in bar.js'],
+    ['a shadow root in a block', edit('kit/blocks/x/x.js', 'connected() {', 'connected() { this.attachShadow({ mode: "open" });'), null, 'uses a shadow root or a slot'],
+    ['a nested CLAUDE.md of 61 lines', add('kit/blocks/x/CLAUDE.md', lines(61)), null, 'kit/blocks/x/CLAUDE.md: 61 of 60 lines'],
+    ['a page using shell-y without linking its private CSS', edit(html, '<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n', ''), null, 'demo/y.html uses shell-y and does not link kit/shells/y/components/bar/bar.css'],
+    ['a page using block-x without linking a component it uses', edit(html, '<link rel="stylesheet" href="../kit/components/button/button.css">\n', ''), null, 'demo/y.html uses block-x and does not link kit/components/button/button.css'],
+    ['a page linking a shell before its private CSS', edit(html, '<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n<link rel="stylesheet" href="../kit/shells/y/y.css">', '<link rel="stylesheet" href="../kit/shells/y/y.css">\n<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">'), null, 'demo/y.html links kit/shells/y/components/bar/bar.css after kit/shells/y/y.css'],
+    ['a page using the recipe without linking it', edit(html, '<link rel="stylesheet" href="../kit/recipes/note/note.css">\n', ''), null, 'demo/y.html uses the recipe aside.note and does not link kit/recipes/note/note.css'],
+  ];
+  const problems = [];
+  const clean = await run({ ...files }, world()).catch((e) => [`threw: ${line1(e)}`]);
+  if (clean.length) problems.push(`the fixture itself fails: ${clean.join(' | ')}`);
+  for (const [what, change, data, want] of faults) {
+    const map = { ...files }, d = world();
+    try { change?.(map); data?.(d); } catch (e) { problems.push(`${what}: ${line1(e)}`); continue; }
+    const got = await run(map, d).catch((e) => [`threw: ${line1(e)}`]);
+    if (!got.some((p) => p.includes(want))) problems.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
+  }
+  // The line names no count: a fault added later does not rename it.
+  check(!problems.length, 'layers: the block, shell and recipe rules catch each fault in their fixtures', problems.join('; '));
 }
 
 // ---- generated files are current ----
@@ -497,10 +890,10 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
     const bundle = await jigBundle();
     const have = new Set(bundle.ids);
     const src = await read('jig/jig.src.html');
-    const used = list.filter((c) => new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(src));
-    const missing = used.filter((c) => !have.has(c.id)).map((c) => c.tag);
+    const used = elementsFrom(layerData).filter((c) => new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(src));
+    const missing = used.filter((c) => !have.has(c.key)).map((c) => c.tag);
     const exported = bundle.exports.includes('registerIcons');
-    check(!missing.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', missing.length ? `the jig's bundle has no define file for ${missing.join(', ')}: add import '../kit/components/<id>/<id>.define.js' to jig/kit.js (a comment does not import)` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
+    check(!missing.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', missing.length ? `the jig's bundle has no define file for ${missing.join(', ')}: add the define file to jig/kit.js, '../kit/components/<id>/<id>.define.js' (or a block's or shell's), (a comment does not import)` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
   } catch (error) { check(false, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses', `the bundle does not build: ${error.message}`); }
 }
 
@@ -573,7 +966,7 @@ section('records');
   if (new Set(ids).size !== ids.length) qBad.push(`an id is used twice: ${ids.join(', ')}`);
   for (const m of open.matchAll(/^[-*] \*\*(?!Q\d+\*\* \(.*?\): )[^\n]{0,40}/gm)) qBad.push(`an entry without an id and a head: "${m[0]}"`);
   const elsewhere = [['docs/STATE.md', state.replace(open, open.replace(/^- \*\*Q\d+\*\* /gm, '- '))]]; // the whole file but the entries' own ids: the settled part and an entry's text are scanned too
-  for (const f of ['CLAUDE.md', '.claude/CLAUDE.md', 'kit/CLAUDE.md', 'tokens/CLAUDE.md', 'scripts/CLAUDE.md', 'jig/CLAUDE.md', 'demo/CLAUDE.md', 'docs/registry.ts', '.claude/skills/build-loop/SKILL.md', '.claude/skills/build-loop/briefs.md', '.claude/agents/planner.md', '.claude/agents/builder.md', '.claude/agents/reviewer.md', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
+  for (const f of [...new Set(['CLAUDE.md', '.claude/CLAUDE.md', 'kit/CLAUDE.md', 'tokens/CLAUDE.md', 'scripts/CLAUDE.md', 'jig/CLAUDE.md', 'demo/CLAUDE.md', ...(await entryFiles(diskFs)).filter((f) => f.endsWith('CLAUDE.md'))]), 'docs/registry.ts', '.claude/skills/build-loop/SKILL.md', '.claude/skills/build-loop/briefs.md', '.claude/agents/planner.md', '.claude/agents/builder.md', '.claude/agents/reviewer.md', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
   for (const [f, text] of elsewhere) for (const m of text.matchAll(/(?<![\w-])Q(\d+)(?![\w-])/g)) if (!ids.includes(`Q${m[1]}`)) qBad.push(`${f} refers to Q${m[1]}, which the register does not hold (answered, or never asked)`);
   check(!qBad.length, 'docs/STATE.md: every open question has an id, the date asked and what it blocks, and no file refers to one that is not open', [...new Set(qBad)].join('; '));
 
@@ -601,17 +994,7 @@ section('entry files');
   const budget = /(\d+) non-blank lines per entry file, (\d+) words per line/.exec(await read('CLAUDE.md'));
   check(!!budget, 'CLAUDE.md states the budget for entry files', 'the Learning section must say "N non-blank lines per entry file, M words per line"');
   const [maxLines, maxWords] = budget ? [+budget[1], +budget[2]] : [0, 0];
-  const dirs = (await readdir(root, { withFileTypes: true })).filter((d) => d.isDirectory() && !['node_modules', '.git'].includes(d.name)).map((d) => d.name);
-  const files = ['CLAUDE.md', ...dirs.map((d) => `${d}/CLAUDE.md`), ...(await readdir(at('.claude/agents')).catch(() => [])).map((f) => `.claude/agents/${f}`)];
-  for (const s of await readdir(at('.claude/skills')).catch(() => [])) files.push(`.claude/skills/${s}/SKILL.md`);
-  for (const file of files) {
-    const text = await read(file).catch(() => null);
-    if (text === null) continue;
-    const lines = text.split('\n').filter((l) => l.trim());
-    const long = lines.filter((l) => l.trim().split(/\s+/).length > maxWords);
-    check(lines.length <= maxLines && !long.length, `${file}: ${lines.length} of ${maxLines} lines`,
-      lines.length > maxLines ? `${lines.length - maxLines} over: delete or merge a line before adding one (CLAUDE.md, Learning)` : `${long.length} line(s) over ${maxWords} words, starting "${long[0]?.trim().slice(0, 50)}"`);
-  }
+  for (const l of await budgetLines(diskFs, maxLines, maxWords)) check(l.ok, l.what, l.detail);
 }
 
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
@@ -758,11 +1141,17 @@ const partial = !!onlyArg;
 let only = null, onlyFiles = [];
 if (partial) {
   const files = (await readdir(at('kit/test'))).filter((f) => f.endsWith('.test.js')).map((f) => f.slice(0, -'.test.js'.length));
-  const unknown = onlyArg.filter((n) => !files.includes(n) && !list.some((c) => c.id === n));
-  if (!onlyArg.length || unknown.length) { console.log(`--only ${onlyArg.join(',')}: ${onlyArg.length ? `unknown ${unknown.join(', ')}` : 'names nothing'}. A name is a component id (kit/components/registry.ts) or a file kit/test/<name>.test.js.`); process.exit(2); }
+  const keys = [...elementsFrom(layerData).filter((e) => e.layer !== 'components').map((e) => e.key), ...recipeItemsFrom(layerData.recipes).map((r) => r.key)];
+  const unknown = onlyArg.filter((n) => !files.includes(n) && !list.some((c) => c.id === n) && !keys.includes(n) && n !== 'pages');
+  if (!onlyArg.length || unknown.length) { console.log(`--only ${onlyArg.join(',')}: ${onlyArg.length ? `unknown ${unknown.join(', ')}` : 'names nothing'}. A name is a component id (kit/components/registry.ts), a block's, shell's or private component's tag, recipe-<id>, a file kit/test/<name>.test.js, or pages (the demo and the jig).`); process.exit(2); }
   only = new Set(onlyArg);
   onlyFiles = onlyArg.filter((n) => files.includes(n));
 }
+/** Whether a partial run names this item: a component by its id, anything else by its key (a tag, recipe-<id>); a private component also when its owner's tag is named. */
+const named = (x) => !only || (x.layer === 'components' ? only.has(x.id) : only.has(x.key) || (x.layer === 'private' && only.has(`${x.owner.split('/')[0].slice(0, -1)}-${x.owner.split('/')[1]}`)));
+const layerEls = elementsFrom(layerData), layerRecipes = recipeItemsFrom(layerData.recipes);
+/** Each tag's define file, from the root: what a frame imports for a tag in an example. */
+const defineOf = Object.fromEntries(layerEls.map((e) => [e.tag, e.define]));
 if (!process.argv.includes('--static')) {
   section(partial ? 'browser (partial: --only)' : 'browser');
   let pw;
@@ -804,7 +1193,10 @@ if (!process.argv.includes('--static')) {
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.error);
 
-    // every manifest against its live class
+    // every manifest against its live class: components, private components, blocks and shells. The suite defines the components; the other layers' define files are imported here.
+    const extra = layerEls.filter((e) => e.layer !== 'components' && named(e)).map((e) => `/${e.define}`);
+    const importFailed = await page.evaluate(async (urls) => { const bad = []; for (const u of urls) await import(u).catch((e) => bad.push(`${u}: ${e.message}`)); return bad; }, extra);
+    if (importFailed.length) check(false, `${name}: the define files of the layers above components import on the suite page`, importFailed.join(' | '));
     const live = await page.evaluate((list) => list.map((c) => {
       const ctor = customElements.get(c.tag);
       if (!ctor) return { id: c.id, problem: 'not defined' };
@@ -814,21 +1206,25 @@ if (!process.argv.includes('--static')) {
       if (JSON.stringify(attrs) !== JSON.stringify(want)) return { id: c.id, problem: `props differ. class: ${attrs.join(', ')}. manifest: ${want.join(', ')}` };
       const off = c.props.filter((p) => !Object.is(el[p.name], p.default) && String(el[p.name]) !== String(p.default));
       return { id: c.id, problem: off.length ? 'defaults differ: ' + off.map((p) => `${p.name} is ${el[p.name]}, manifest says ${p.default}`).join('; ') : '' };
-    }), list.filter((c) => !only || only.has(c.id)).map((c) => ({ ...c, props: c.props.map((p) => ({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default })) })));
-    for (const r of live) check(!r.problem, `${name}: ui-${r.id} props and defaults match its manifest`, r.problem);
+    }), layerEls.filter(named).map((e) => ({ ...e.m, id: e.tag, props: e.m.props.map((p) => ({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default })) })));
+    for (const r of live) check(!r.problem, `${name}: ${r.id} props and defaults match its manifest`, r.problem);
     // A component that lists `properties` must lay out the same without the tokens as with them, at 16px. See docs/model.md "Fallbacks without the tokens".
     // Two frames, each with its own registry: one links the four page files (tokens, colour, motion, reset) and the component's CSS, the example in a `.scope` at 16px; the other links the component's CSS only, at 16px.
     // The same line height and face on both, inline on the host (reset.css gives them to the first, on :root; they are not the component's), and every element's box, padding, border, radius, gap, font size and line height are compared. Each enum value and boolean is set on the root in turn.
-    const headless = list.filter((c) => c.properties?.length && (!only || only.has(c.id))).map((c) => ({ id: c.id, tag: c.tag, example: c.example, props: c.props, css: cssFiles(c) }));
+    // A block or a shell also links what it uses and its private components; a recipe has no tag, its root is its selector.
+    const headless = [...layerEls, ...layerRecipes].filter((x) => x.m.properties?.length && named(x)).map((x) => {
+      const deps = x.layer === 'blocks' || x.layer === 'shells' ? [...(x.m.uses?.components ?? []).flatMap((id) => layerEls.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(x.m.uses?.recipes ?? []).flatMap((id) => layerRecipes.find((r) => r.id === id)?.css ?? []), ...layerEls.filter((p) => p.owner === `${x.layer}/${x.id}`).flatMap((p) => p.css)] : [];
+      return { tag: x.tag ?? x.key, root: x.tag ?? x.m.selector, example: x.m.example, props: x.m.props ?? [], css: [...new Set([...deps, ...x.css])], defines: defineOf };
+    });
     for (const c of headless) {
       const problem = await page.evaluate(async (c) => {
         const url = (path) => new URL('/' + path, location.href).href;
-        const tagsIn = [...new Set([c.tag, ...[...c.example.matchAll(/<(ui-[a-z-]+)/g)].map((m) => m[1])])];
+        const tagsIn = [...new Set([c.tag, ...[...c.example.matchAll(/<((?:ui|block|shell)-[a-z-]+)/g)].map((m) => m[1])])].filter((t) => c.defines[t]);
         const sheet = (files) => files.map((f) => `<link rel="stylesheet" href="${url(f)}">`).join('');
         const base = '<style>body { margin: 0; width: 600px; }</style>', face = 'font-family:system-ui,sans-serif;'; // the face is inline on the host: no stylesheet linked in one frame only can outrank it
         const frames = {
-          with: `<!doctype html>${sheet(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css'])}${sheet(c.css.map((f) => 'kit/components/' + f))}${base}<body><div class="scope" style="font-size:16px"><div id="host" style="${face}line-height:var(--line-body)"></div></div>`,
-          without: `<!doctype html>${sheet(c.css.map((f) => 'kit/components/' + f))}${base}<body><div style="font-size:16px"><div id="host" style="${face}line-height:1.5em"></div></div>`,
+          with: `<!doctype html>${sheet(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css'])}${sheet(c.css)}${base}<body><div class="scope" style="font-size:16px"><div id="host" style="${face}line-height:var(--line-body)"></div></div>`,
+          without: `<!doctype html>${sheet(c.css)}${base}<body><div style="font-size:16px"><div id="host" style="${face}line-height:1.5em"></div></div>`,
         };
         const variants = [{}, ...c.props.filter((p) => p.type === 'boolean').map((p) => ({ [p.attribute || p.name.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())]: '' })), ...c.props.filter((p) => p.type === 'enum').flatMap((p) => (p.values || []).map((v) => ({ [p.attribute || p.name.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())]: v })))];
         const measure = async (html) => {
@@ -839,13 +1235,13 @@ if (!process.argv.includes('--static')) {
           await new Promise((r) => frame.addEventListener('load', r, { once: true }));
           try {
             const win = frame.contentWindow, doc = frame.contentDocument, host = doc.getElementById('host');
-            for (const id of tagsIn) await win.eval(`import(${JSON.stringify(url('kit/components/' + id.slice(3) + '/' + id.slice(3) + '.define.js'))})`);
+            for (const tag of tagsIn) await win.eval(`import(${JSON.stringify(url(c.defines[tag]))})`);
             const icon = await win.eval(`import(${JSON.stringify(url('kit/components/icon/icon.js'))})`);
             icon.setIconSource(null);
             const out = [];
             for (const attrs of variants) {
               host.innerHTML = c.example;
-              const root = host.querySelector(c.tag);
+              const root = host.querySelector(c.root);
               for (const [k, v] of Object.entries(attrs)) root.setAttribute(k, v);
               for (let n = 0; n < 3; n++) await new Promise((r) => setTimeout(r, 0)); // not rAF: WebKit runs none in a frame that is off screen
               const o = host.getBoundingClientRect();
@@ -910,7 +1306,7 @@ if (!process.argv.includes('--static')) {
     }
 
     // the demo and the jig, bounded together by PAGES_BOUND_MS: a call on a hung page never returns
-    const pagesPart = partial ? Promise.resolve() : (async () => {
+    const pagesPart = partial && !only.has('pages') ? Promise.resolve() : (async () => {
     // the demo: loads clean, and every ui-select on it is named and one control tall
     page = await context.newPage();
     errors = [];
@@ -932,7 +1328,7 @@ if (!process.argv.includes('--static')) {
         probe.remove();
         return { name: box.id || box.getAttribute('name') || box.getAttribute('aria-label') || box.localName, role: box.internals?.role ?? null, options: box.querySelectorAll(':scope > [data-part="list"] > ui-option').length, native: box.querySelectorAll('select').length, named, height: box.getBoundingClientRect().height, want };
       });
-      const undefinedTags = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-') && !customElements.get(t)))];
+      const undefinedTags = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => /^(ui|block|shell)-/.test(t) && !customElements.get(t)))];
       return { defined: !!customElements.get('ui-field'), undefinedTags, tags: new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-'))).size, selects };
     });
     check(demo.defined && !demo.undefinedTags.length && !errors.length, `${name}: the demo loads with no error and defines every ui-* tag it holds (${demo.tags} tags)`, [!demo.defined && 'ui-field is not defined on /demo/', demo.undefinedTags.length && `not defined: ${demo.undefinedTags.join(', ')}: add the define import to demo/demo.js`, ...errors].filter(Boolean).join(' | '));
@@ -1001,7 +1397,7 @@ if (!process.argv.includes('--static')) {
       await built.waitForFunction(() => customElements.get('demo-rating'), null, { timeout: 15000 }).catch(() => {});
       const b = await built.evaluate(async () => {
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const tags = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => t.startsWith('ui-')))];
+        const tags = [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => /^(ui|block|shell)-/.test(t)))];
         const scope = document.createElement('div');
         scope.style.fontSize = '14px';
         const button = document.createElement('ui-button');
@@ -1025,6 +1421,19 @@ if (!process.argv.includes('--static')) {
     check(!dragError && beforeDrag.value === '14' && beforeDrag.height === 30 && v < 14 && v >= 10 && dragged.font === `${v}px` && dragged.height === 4 * v - 26 && dragged.out === `${v}px text, ${4 * v - 26}px controls`, `${name}: dragging the demo's size slider resizes its scope`, `before ${JSON.stringify(beforeDrag)}, after ${JSON.stringify(dragged)}${dragError ? ', ' + dragError : ''}. #size must exist, expected: a real drag from 0.9 to 0.12 of its width changes its value to 10 or more but under 14, and the scope's font size and its control's height (4F - 26) must follow; look at the slider's input handler in demo/ and the part positions in slider.css`);
     if (cdp) await cdp.detach();
     await page.close();
+
+    // Every other demo/*.html (a shell's page, say): loads with no error, and every ui-, block- and shell- tag on it is defined.
+    for (const f of (await readdir(at('demo'))).filter((f) => f.endsWith('.html') && f !== 'index.html').sort()) {
+      const other = await context.newPage(), otherErrors = [];
+      other.on('pageerror', (e) => otherErrors.push(e.message));
+      other.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED/.test(m.text())) otherErrors.push(m.text()); });
+      await other.goto(`${base}/demo/${f}`);
+      const tagsOn = () => [...new Set([...document.querySelectorAll('*')].map((e) => e.localName).filter((t) => /^(ui|block|shell)-/.test(t)))];
+      await other.waitForFunction(`(${tagsOn})().every((t) => customElements.get(t))`, null, { timeout: 5000 }).catch(() => {});
+      const o = await other.evaluate(`(async () => { await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const tags = (${tagsOn})(); return { tags: tags.length, undefinedTags: tags.filter((t) => !customElements.get(t)) }; })()`);
+      check(o.tags > 0 && !o.undefinedTags.length && !otherErrors.length, `${name}: demo/${f} loads with no error and defines every ui-, block- and shell- tag it holds (${o.tags} tags)`, [!o.tags && 'it holds no ui-, block- or shell- element', o.undefinedTags.length && `not defined: ${o.undefinedTags.join(', ')}: import its define file in the page's script (a block's or shell's brings what it uses)`, ...otherErrors].filter(Boolean).join(' | '));
+      await other.close();
+    }
 
     // the jig: loads clean, holds the contract's shape, an arrow key makes one change, and no rule fails across the range
     page = await context.newPage();
@@ -1333,6 +1742,6 @@ if (!process.argv.includes('--static')) {
 }
 
 if (fails.length) console.log(`\n${fails.length} failed:\n  ${fails.join('\n  ')}`);
-if (partial) console.log(`\nPARTIAL RUN, NOT THE GATE (--only ${onlyArg.join(',')}): the static sections, ${process.argv.includes('--static') ? 'no browser,' : `test files ${onlyFiles.join(', ') || '(none)'} and the props, headless and reach lines of the named components; not run: every other test file, the colour-scheme and motion lines, the demo, the jig, the GC line.`} Run npm run check before you finish.`);
+if (partial) console.log(`\nPARTIAL RUN, NOT THE GATE (--only ${onlyArg.join(',')}): the static sections, ${process.argv.includes('--static') ? 'no browser,' : `test files ${onlyFiles.join(', ') || '(none)'} and the props, headless and reach lines of the named items${only.has('pages') ? ', and the demo pages and the jig' : ''}; not run: every other test file, the motion and GC lines${only.has('pages') ? '' : ', the demo pages, the jig and the colour-scheme line'}.`} Run npm run check before you finish.`);
 else if (!fails.length) console.log('\nall checks passed');
 process.exit(fails.length ? 1 : 0);
