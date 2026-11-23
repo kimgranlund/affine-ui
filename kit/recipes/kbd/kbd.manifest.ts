@@ -12,7 +12,7 @@ export default defineRecipe({
   children: [
     { part: "", by: "author", what: "The key's name: \"Esc\", \"⌘\", \"K\". For a chord write one kbd per key." },
   ],
-  tokens: ["--border", "--margin", "--nested-height", "--nested-radius", "--text-label"],
+  tokens: ["--border", "--line-body", "--margin", "--nested-height", "--nested-radius", "--text-label"],
   colors: ["--color-bench", "--color-line", "--color-muted"],
   properties: [
     { name: "--recipe-kbd-height", default: "var(--nested-height, calc(24em / 14))" },
@@ -24,6 +24,7 @@ export default defineRecipe({
     { name: "--recipe-kbd-fg", default: "var(--color-muted, dimgray)" },
     { name: "--recipe-kbd-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--recipe-kbd-font-weight", default: "500" },
+    { name: "--recipe-kbd-line-box", default: "var(--line-body, calc(24em / 14))", note: "The line the key sits in: its margin makes its box exactly one line, so it never makes a line taller." },
   ],
   a11y: { role: null, name: "Its text.", keys: [] },
   example: "<kbd class=\"kbd\">Esc</kbd>",

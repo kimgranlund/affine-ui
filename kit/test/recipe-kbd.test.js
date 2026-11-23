@@ -31,6 +31,16 @@ for (const f of [10, 14, 22]) {
   });
 }
 
+for (const f of [10, 14, 22]) {
+  await test(`recipe kbd at ${f}px: a line that holds one is exactly as tall as a plain line, and it sits in the middle of that line`, async () => {
+    await mount(`<div class="scope" id="w" style="font-size:${f}px"><p id="p" style="margin:0;line-height:var(--line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--line-body)">Some text <kbd class="kbd" id="e">Esc</kbd> after</p></div>`);
+    const w = $('w'), plain = $('p').getBoundingClientRect(), line = $('q').getBoundingClientRect(), e = $('e').getBoundingClientRect();
+    near(plain.height, token(w, '--line-body'), 'plain line');
+    near(line.height, plain.height, 'line with kbd');
+    near(e.top - line.top, line.bottom - e.bottom, 'kbd centred in its line');
+  });
+}
+
 for (const scheme of ['light', 'dark']) {
   await test(`recipe kbd in ${scheme}: bench ground, line edge, muted text`, async () => {
     await mount(markup(14, `color-scheme:${scheme}`));

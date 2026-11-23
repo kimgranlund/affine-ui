@@ -12,12 +12,13 @@ export default defineRecipe({
   children: [
     { part: "", by: "author", what: "A native table's own parts: an optional caption first, a thead of th cells (scope=\"col\"), a tbody. Mark a numeric column's cells data-figure (th and td). Mark the sorted heading aria-sort=\"ascending\" or \"descending\" (the recipe draws the caret; the page does the sorting). A cell may hold a span.badge." },
   ],
-  tokens: ["--border", "--gutter", "--margin", "--row-gap", "--text-edge"],
+  tokens: ["--border", "--gutter", "--line-body", "--margin", "--row-gap", "--text-edge"],
   colors: ["--color-accent", "--color-ink", "--color-line", "--color-muted"],
   properties: [
     { name: "--recipe-table-border-width", default: "var(--border, 1px)" },
     { name: "--recipe-table-border-color", default: "var(--color-line, gainsboro)" },
     { name: "--recipe-table-padding-block", default: "var(--margin, 0.4375em)", note: "Above and below the text of a cell." },
+    { name: "--recipe-table-line-height", default: "var(--line-body, 1.5em)", note: "A cell's line: the body line of its scope, so a row is as tall inside a .scope as under a root of that size." },
     { name: "--recipe-table-padding-inline", default: "var(--text-edge, 0.875em)", note: "At each side of a cell." },
     { name: "--recipe-table-fg", default: "var(--color-ink, black)" },
     { name: "--recipe-table-head-fg", default: "var(--color-muted, dimgray)" },
