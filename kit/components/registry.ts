@@ -23,6 +23,8 @@ import popoverManifest from './popover/popover.manifest.ts';
 // overlays: imports end
 
 // menus: imports begin
+import menuManifest from './menu/menu.manifest.ts';
+import menuItemManifest from './menu-item/menu-item.manifest.ts';
 // menus: imports end
 
 // disclosure-views: imports begin
@@ -30,6 +32,7 @@ import disclosureManifest from './disclosure/disclosure.manifest.ts';
 // disclosure-views: imports end
 
 // lists-pickers: imports begin
+import listboxManifest from './listbox/listbox.manifest.ts';
 // lists-pickers: imports end
 
 // structures: imports begin
@@ -66,6 +69,8 @@ export const components = [
   // overlays: end
 
   // menus: begin
+  menuManifest,
+  menuItemManifest,
   // menus: end
 
   // disclosure-views: begin
@@ -73,6 +78,7 @@ export const components = [
   // disclosure-views: end
 
   // lists-pickers: begin
+  listboxManifest,
   // lists-pickers: end
 
   // structures: begin

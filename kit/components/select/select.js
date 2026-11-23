@@ -45,16 +45,12 @@
  */
 import { UIFormElement } from '../../core/form.js';
 import { signal, untracked } from '../../core/signals.js';
-import { createContext } from '../../core/context.js';
 import { tabStop, place, anchored } from '../shared.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
+import { SelectContext } from '../option/context.js';
 
-/**
- * What a ui-option reads from the select it sits in.
- * @typedef {{ selected: { readonly value: HTMLElement | null }, active: import('../../core/signals.js').Signal<HTMLElement | null>, disabled: { readonly value: boolean }, pick: (option: HTMLElement) => void, activate: (option: HTMLElement, x: number, y: number, still: boolean) => void }} SelectApi
- * @type {import('../../core/context.js').Context<SelectApi | null>}
- */
-export const SelectContext = createContext('select', null);
+/** What a ui-option reads from the select it sits in: SelectContext and its SelectApi live in ../option/context.js, shared with ui-listbox. */
+export { SelectContext };
 
 let serial = 0;
 /** How long a typeahead string lives after its last key, in ms. */
@@ -358,8 +354,9 @@ export class UISelect extends UIFormElement {
       this.listen(document, 'readystatechange', () => { this.#settle(); parsed.resolve(undefined); });
     }
 
+    const selected = this.computed(() => this.selected);
     this.provide(SelectContext, {
-      selected: this.computed(() => this.selected),
+      isSelected: (option) => selected.value === option,
       active: this.#active,
       disabled: this.computed(() => this.isDisabled),
       pick: (option) => this.#pick(option, this.#clicking()),

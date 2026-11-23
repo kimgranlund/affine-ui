@@ -1,0 +1,108 @@
+import { defineComponent } from '../../manifest.ts';
+
+/** The lines of a11y.keys: each is the `says` of keymap rows, which npm run check drives in three engines. */
+const KEYS = [
+  "Space on a checkbox or radio item checks it and the menu stays open; Enter checks it and closes the menu",
+  "Right, Enter or Space on an item with a submenu opens the submenu on its first item",
+  "Left or Escape in a submenu closes it, focus back on its item",
+];
+
+// The keymap's mounts sit in a fieldset: the disabled pass of the gate sets `disabled` on the mount's outermost element, which then disables the trigger.
+const view = (extra = '') => `<fieldset><ui-button id="k-view">View</ui-button><ui-menu for="k-view"><ui-menu-item type="checkbox" value="grid"${extra}>Grid</ui-menu-item><ui-menu-item type="checkbox" value="rulers" checked>Rulers</ui-menu-item><ui-menu-item value="zoom">Zoom<ui-menu><ui-menu-item value="in">Zoom in</ui-menu-item><ui-menu-item value="out">Zoom out</ui-menu-item><ui-menu-item value="fit">Fit</ui-menu-item></ui-menu></ui-menu-item></ui-menu></fieldset>`;
+const V = view();
+const R = `<fieldset><ui-button id="k-size">Size</ui-button><ui-menu for="k-size"><ui-menu-item type="radio" value="s">Small</ui-menu-item><ui-menu-item type="radio" value="m" checked>Medium</ui-menu-item><ui-menu-item type="radio" value="l">Large</ui-menu-item></ui-menu></fieldset>`;
+const at = (v: string) => `ui-menu-item[value="${v}"]`;
+const checked = (v: string) => `${at(v)}:state(checked)`;
+const sub = 'ui-menu-item[value="zoom"] > ui-menu:state(open)';
+const top = 'fieldset > ui-menu:state(open)';
+
+/** <ui-menu-item>. Authoring and consuming rules: ../../CLAUDE.md */
+export default defineComponent({
+  id: "menu-item",
+  tag: "ui-menu-item",
+  class: "UIMenuItem",
+  base: "UIElement",
+  file: "menu-item.js",
+  css: "menu-item.css",
+  kinds: ["part"],
+  summary: "One row of a ui-menu: an action, a checkbox or a radio item, or the trigger of a submenu it holds. Its menu moves focus and closes; the item holds whether it is checked.",
+  use: "One action or setting in a ui-menu.",
+  status: "experimental",
+  props: [
+    { name: "type", type: "enum", default: "item", values: ["item", "checkbox", "radio"], note: "Its role.", role: "config",
+      valueNotes: { item: "An action, role menuitem: a page listens for its click.", checkbox: "A setting that is on or off, role menuitemcheckbox: a click flips `checked`.", radio: "One of a set, role menuitemradio: the radio items with the same parent element (the menu, or a div role=group) are the set, and a click checks this one and unchecks the others." } },
+    { name: "checked", type: "boolean", default: false, note: "For a checkbox or radio item: whether it is checked. Changed by a click through the change path (beforechange, then input and change); a property write fires nothing. A plain item ignores it.", role: "state" },
+    { name: "value", type: "string", default: "", note: "What a page tells the items apart by; items() of the menu reports it, or the label when it is empty.", role: "id" },
+    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys and the pointer, a click does nothing and keeps the menu open; muted.", role: "state" },
+  ],
+  within: ["ui-menu"],
+  children: [
+    { part: "", by: "author", what: "The label: text, optionally with one leading ui-icon; and, last, at most one ui-menu, its submenu.", accepts: ["text", "icon", "surface"], count: "many" },
+    { part: "mark", by: "element", what: "A span at the start, aria-hidden, holding a tick (checkbox) or a dot (radio) svg, drawn while checked; not shown on a plain item." },
+    { part: "chevron", by: "element", what: "A span at the end, aria-hidden, holding a caret-right svg (Phosphor), made while the item holds a submenu." },
+  ],
+  effects: [],
+  events: [
+    { name: "click", when: "The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open." },
+    { name: "beforechange", when: "Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
+    { name: "input", when: "`checked` changed by a click or setChecked()." },
+    { name: "change", when: "`checked` changed by a click or setChecked()." },
+  ],
+  states: [
+    { name: "active", means: "It holds focus: the row is tinted.", reach: "its menu's keys, typeahead, the pointer moving over it, or the menu opening on it", drive: { keys: ["ArrowDown"] } },
+    { name: "checked", means: "A checkbox or radio item that is checked: its mark shows.", reach: "a click, Space or Enter on it, setChecked(true), or the checked attribute", drive: { attrs: { type: "checkbox", checked: "" } } },
+    { name: "expanded", means: "Its submenu is open: the row is tinted.", reach: "Right, Enter, Space or a click on it; until the submenu closes" },
+    { name: "disabled", means: "Skipped and muted.", reach: "the disabled attribute", drive: { attrs: { disabled: "" } } },
+  ],
+  provides: [],
+  consumes: [],
+  tokens: ["--control-height", "--gutter", "--icon-md", "--margin", "--nested-radius", "--slot"],
+  colors: ["--color-ink", "--color-muted", "--color-tint"],
+  properties: [
+    { name: "--menu-item-height", default: "var(--control-height, 2.375em)" },
+    { name: "--menu-item-gap", default: "var(--gutter, 0.4375em)", note: "Between the mark, an icon, the text and the chevron." },
+    { name: "--menu-item-padding-inline", default: "var(--margin, 0.4375em)" },
+    { name: "--menu-item-radius", default: "var(--nested-radius, 0.1875em)" },
+    { name: "--menu-item-fg", default: "var(--color-ink, black)" },
+    { name: "--menu-item-active-bg", default: "var(--color-tint, paleturquoise)", note: "The focused row, and the row whose submenu is open." },
+    { name: "--menu-item-disabled-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--menu-item-mark-size", default: "var(--slot, 1.5em)", note: "The mark's box and the chevron's." },
+    { name: "--menu-item-glyph-size", default: "var(--icon-md, 1.25em)", note: "The tick, the dot and the caret." },
+    { name: "--menu-item-chevron-fg", default: "var(--color-muted, dimgray)" },
+  ],
+  a11y: { role: "menuitem, menuitemcheckbox or menuitemradio by type (on the element, with aria-checked and aria-disabled through its internals); an item with a submenu gets aria-haspopup=menu, aria-expanded and aria-controls", name: "Its text; an item with a submenu, its own text without the submenu's.", keys: KEYS,
+    pattern: { name: "Menu Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/" },
+    tabStops: 1,
+    keymap: [
+      { says: KEYS[0], markup: V, start: "tab", before: ["Enter"], keys: ["Space"], expect: { focus: at("grid"), states: { [checked("grid")]: true, [top]: true }, changes: 1 } },
+      { says: KEYS[0], markup: V, start: "tab", before: ["Enter"], keys: ["Enter"], expect: { focus: "ui-button", states: { [checked("grid")]: true, [top]: false }, changes: 1 } },
+      { says: KEYS[0], markup: V, start: "tab", before: ["Enter", "ArrowDown"], keys: ["Space"], expect: { focus: at("rulers"), states: { [checked("rulers")]: false, [top]: true }, changes: 1 } },
+      { says: KEYS[0], markup: R, start: "tab", before: ["Enter", "ArrowDown", "ArrowDown"], keys: ["Space"], expect: { focus: at("l"), states: { [checked("l")]: true, [checked("m")]: false, [checked("s")]: false, "ui-menu:state(open)": true }, changes: 1 } },
+      { says: KEYS[0], markup: R, start: "tab", before: ["Enter"], keys: ["Enter"], expect: { focus: "ui-button", states: { [checked("s")]: true, [checked("m")]: false, "ui-menu:state(open)": false }, changes: 1 } },
+      { says: KEYS[1], markup: V, start: "tab", before: ["Enter", "ArrowUp"], keys: ["ArrowRight"], expect: { focus: at("in"), active: at("in"), states: { [sub]: true, [top]: true }, attrs: { [at("zoom")]: { "aria-expanded": "true" } } } },
+      { says: KEYS[1], markup: V, start: "tab", before: ["Enter", "ArrowUp"], keys: ["Enter"], expect: { focus: at("in"), states: { [sub]: true } } },
+      { says: KEYS[1], markup: V, start: "tab", before: ["Enter", "ArrowUp"], keys: ["Space"], expect: { focus: at("in"), states: { [sub]: true } } },
+      { says: KEYS[2], markup: V, start: "tab", before: ["Enter", "ArrowUp", "ArrowRight", "ArrowDown"], keys: ["ArrowLeft"], expect: { focus: at("zoom"), active: at("zoom"), states: { [sub]: false, [top]: true }, attrs: { [at("zoom")]: { "aria-expanded": "false" } } } },
+      { says: KEYS[2], markup: V, start: "tab", before: ["Enter", "ArrowUp", "ArrowRight"], keys: ["Escape"], expect: { focus: at("zoom"), states: { [sub]: false, [top]: true } } },
+    ],
+  },
+  example: "<div><ui-button id=\"view-menu\">View</ui-button><ui-menu for=\"view-menu\"><ui-menu-item value=\"reload\">Reload</ui-menu-item><ui-menu-item type=\"checkbox\" value=\"grid\" checked>Grid</ui-menu-item><ui-menu-item type=\"checkbox\" value=\"rulers\" disabled>Rulers</ui-menu-item></ui-menu></div>",
+  examples: [
+    { title: "Radio items as one set in a group", markup: "<div><ui-button id=\"size-menu\">Size</ui-button><ui-menu for=\"size-menu\"><div role=\"group\" aria-label=\"Size\"><ui-menu-item type=\"radio\" value=\"s\">Small</ui-menu-item><ui-menu-item type=\"radio\" value=\"m\" checked>Medium</ui-menu-item><ui-menu-item type=\"radio\" value=\"l\">Large</ui-menu-item></div></ui-menu></div>" },
+    { title: "An item that holds a submenu, with an icon", markup: "<div><ui-button id=\"send-menu\">Send</ui-button><ui-menu for=\"send-menu\"><ui-menu-item><ui-icon name=\"globe\"></ui-icon>Share to<ui-menu><ui-menu-item value=\"mail\">Mail</ui-menu-item><ui-menu-item value=\"chat\">Chat</ui-menu-item></ui-menu></ui-menu-item><ui-menu-item value=\"print\">Print</ui-menu-item></ui-menu></div>" },
+  ],
+  rules: [
+    { id: "needs-text", text: "An item is named by its text: write the label inside it." },
+  ],
+  counterExamples: [
+    { title: "An item outside a menu", markup: "<div><ui-menu-item>Copy</ui-menu-item></div>", breaks: "within", fix: "<ui-menu><ui-menu-item>Copy</ui-menu-item></ui-menu>" },
+    { title: "An item with no text", markup: "<ui-menu><ui-menu-item value=\"copy\"></ui-menu-item></ui-menu>", breaks: "needs-text", fix: "<ui-menu><ui-menu-item value=\"copy\">Copy</ui-menu-item></ui-menu>" },
+  ],
+  behaviour: [
+    "A click on an enabled checkbox item proposes `checked` flipped, on a radio item that is not checked `checked` true (reason `item-press`); an allowed radio write unchecks the other radio items with the same parent element by a property write, which fires nothing, and a refusal leaves every item as it was. A checked radio item clicked again stays checked and fires nothing.",
+    "setChecked(checked) is an action: reason `imperative`, no event. It returns false for a plain item, an item with a submenu, a radio item asked to uncheck, a disabled item, no change and a refusal.",
+    "One control tall, its text one margin in, the nested corner; a checkbox or radio item's text sits after a slot-sized mark and a gutter, so in a menu that mixes them a plain item's text does not line up with a checkable one's. The chevron is a slot box at the end, muted. The focused row and the row with an open submenu are tinted; a disabled row is muted.",
+    "It has a tab index from its menu (one of the items is 0, the others -1, core/roving.js), but the menu is not shown while closed, so the menu adds no Tab stop. The focused row draws the tint, not an outline.",
+    "Keys are its menu's: see menu.manifest.ts. The rows above put the items of a menu in a fieldset only so that the gate's disabled pass disables the trigger.",
+  ],
+});

@@ -11,7 +11,7 @@ const around = (inner) => `<div><span tabindex="0" id="before">Before</span>${in
 const $ = (sel) => /** @type {any} */ (stage.querySelector(sel));
 const item = (v) => $(`ui-tree-item[value="${v}"]`);
 /** The value of the active item: what :state(active) is on, and what aria-activedescendant names. */
-const active = () => { const on = [...stage.querySelectorAll('ui-tree-item')].filter((i) => i.matches(':state(active)')); const t = $('ui-tree'); return [on.map((i) => i.getAttribute('value')).join(','), t.getAttribute('aria-activedescendant') === (on[0]?.id ?? null)]; };
+const active = () => { const on = [...stage.querySelectorAll('ui-tree-item')].filter((i) => i.matches(':state(active)')); const id = $('ui-tree').getAttribute('aria-activedescendant'); return [on.map((i) => i.getAttribute('value')).join(','), !!id && document.getElementById(id) === on[0]]; };
 const at = (v) => [v, true];
 const into = async () => { $('#before').focus(); await drive([{ press: 'Tab' }]); await $('ui-tree').settled; };
 const keys = async (...ks) => { await drive(ks.map((k) => ({ press: k }))); await $('ui-tree').settled; };
@@ -96,21 +96,22 @@ await test('ui-tree: Enter and Space select the active item; the arrows do not',
 });
 
 await test('ui-tree: typeahead reaches a visible item by its own label', async () => {
-  await mount(around(FILES));
+  // Docs, open, holds Guide: its text is "DocsGuide…", its own label "Docs". Only the own label lets "docsg" reach Docsguard.
+  await mount(around(FILES.replace('value="docs">', 'value="docs" expanded>').replace('<ui-tree-item value="readme">', '<ui-tree-item value="docsguard">Docsguard</ui-tree-item><ui-tree-item value="readme">')));
   await into();
   await keys('l');
   eq(active(), at('license'), 'l reaches License');
   await new Promise((r) => setTimeout(r, 600));
+  await keys('d', 'o', 'c', 's', 'g');
+  eq(active(), at('docsguard'), '"docsg" reaches Docsguard: Docs\' own label does not hold its children\'s text');
+  await new Promise((r) => setTimeout(r, 600));
+  await keys('Home', 'ArrowLeft');
+  await new Promise((r) => setTimeout(r, 600));
   await keys('g');
-  eq(active(), at('license'), 'g reaches nothing: Guide is under a closed item');
+  eq(active(), at('docs'), 'with Docs closed, g reaches nothing: Guide is under a closed item');
   await new Promise((r) => setTimeout(r, 600));
-  await keys('Home', 'ArrowRight');
-  await new Promise((r) => setTimeout(r, 600));
-  await keys('g');
-  eq(active(), at('guide'), 'with Docs open, g reaches Guide (Docs\' own label does not hold its children\'s text)');
-  await new Promise((r) => setTimeout(r, 600));
-  await keys('d');
-  eq(active(), at('docs'), 'd reaches Docs, not Deep, which is closed');
+  await keys('d', 'd');
+  eq(active(), at('docsguard'), 'd twice steps from Docs to the next item starting with d, passing over closed Deep');
 });
 
 await test('ui-tree: a refused beforechange leaves the value and expanded as they were', async () => {
@@ -182,7 +183,7 @@ await test('ui-tree: a click selects its row and makes it active; a click on the
   eq([t.value, item('docs').expanded], ['guide', true], 'a click on a child row selects the child, not its parent');
 });
 
-await test('ui-tree: when the active item is hidden, the nearest visible item above it is active', async () => {
+await test('ui-tree: when the active item is hidden or an item above it closes, its nearest visible ancestor is active; with none, the selected item, else the first enabled visible item', async () => {
   await mount(around(FILES.replace('value="docs">', 'value="docs" expanded>').replace('value="docs" id="t"', 'value="license" id="t"')));
   await into();
   await keys('Home', 'ArrowDown');
@@ -209,7 +210,7 @@ await test('ui-tree: geometry at 10, 14 and 22px: a control-height row, the togg
       near(tog(v).height + 2 * M, H, `${f}px: ${v}'s row is the control height`);
       near(tog(v).width, S, `${f}px: ${v}'s toggle is a slot wide`);
       near(tog(v).left - box(item(v)).left, M, `${f}px: ${v}'s toggle is one margin from its start edge`);
-      near(textLeft(item(v)) - box(item(v)).left, S + 2 * M, `${f}px: ${v}'s label sits after the toggle and its margins`);
+      near(textLeft(item(v)) - box(item(v)).left, M + S + G, `${f}px: ${v}'s label sits a gutter after the toggle`);
       near(parseFloat(getComputedStyle(item(v), '::before').height), H, `${f}px: ${v}'s row ground is the control height`);
     }
     near(box(item('guide')).top - box(item('docs')).top, H, `${f}px: a child row starts one row below its parent's`);
@@ -220,4 +221,146 @@ await test('ui-tree: geometry at 10, 14 and 22px: a control-height row, the togg
   }
 });
 
+
+// ---- the review's findings (docs/loops/structures-fix/result.md) ----
+const many = (n) => `<ui-tree aria-label="Many" value="i0">${Array.from({ length: n }, (_, k) => k === 3 ? `<ui-tree-item value="i3">Parent<div data-part="group">${Array.from({ length: 30 }, (_, c) => `<ui-tree-item value="c${c}">Child ${c}</ui-tree-item>`).join('')}</div></ui-tree-item>` : `<ui-tree-item value="i${k}">${k === n - 1 ? 'Zulu' : `Item ${k}`}</ui-tree-item>`).join('')}</ui-tree>`;
+const inBox = (el) => { const box = el.closest('#box').getBoundingClientRect(), r = el.getBoundingClientRect(), h = parseFloat(getComputedStyle(el, '::before').height); return r.top >= box.top - 0.5 && r.top + h <= box.bottom + 0.5; };
+await test('ui-tree: every way the active item changes scrolls its row into view inside a scrolling box', async () => {
+  await mount(around(`<div id="box" tabindex="-1" style="height:120px;overflow:auto">${many(40)}</div>`));
+  const t = $('ui-tree'), last = item('i39'), box = $('#box');
+  eq([inBox(last), box.scrollTop], [false, 0], 'the last row starts out of view');
+  await into();
+  await keys('End');
+  eq([active(), inBox(last)], [at('i39'), true], 'End');
+  await keys('Home');
+  eq([active(), inBox(item('i0'))], [at('i0'), true], 'Home');
+  await keys('z');
+  eq([active(), inBox(last)], [at('i39'), true], 'a letter');
+  box.scrollTop = 0;
+  await keys('ArrowUp');
+  eq([active(), inBox(item('i38'))], [at('i38'), true], 'Up, after the box was scrolled away');
+  t.select('i3'); item('i3').expanded = true; await t.settled;
+  box.scrollTop = 0;
+  await keys('ArrowRight');
+  eq([active(), inBox(item('c0'))], [at('c0'), true], 'Right, to the first child');
+  box.scrollTop = box.scrollHeight;
+  await keys('ArrowLeft');
+  eq([active(), inBox(item('i3'))], [at('i3'), true], 'Left, to the parent');
+  box.scrollTop = 0;
+  t.select('i39'); await t.settled;
+  eq([active(), inBox(last)], [at('i39'), true], 'select()');
+});
+
+await test('ui-tree: a label wider than its row stays on one line beside the toggle, cut with an ellipsis, at level 1 and 2', async () => {
+  const long = 'A label far too long to sit on one line of this narrow tree';
+  await mount(`<div class="scope" style="font-size:14px;width:10em"><ui-tree aria-label="Files" value="a"><ui-tree-item value="a">${long}<div data-part="group"><ui-tree-item value="b">${long}</ui-tree-item></div></ui-tree-item></ui-tree></div>`);
+  item('a').expanded = true; await $('ui-tree').settled;
+  const w = stage.firstElementChild, H = token(w, '--control-height');
+  for (const v of ['a', 'b']) {
+    const el = item(v), tog = el.querySelector(':scope > [data-part="toggle"]').getBoundingClientRect(), r = document.createRange();
+    r.selectNodeContents([...el.childNodes].find((x) => x.nodeType === 3));
+    const rects = [...r.getClientRects()], top = el.getBoundingClientRect().top;
+    eq([rects.every((q) => Math.abs(q.top - rects[0].top) < 0.5), rects[0].left >= tog.right - 0.5], [true, true], `level ${v === 'a' ? 1 : 2}: one line, after the toggle`);
+    eq([rects[0].top >= top, rects[0].bottom <= top + H, Math.abs(rects[0].top + rects[0].height / 2 - top - H / 2) <= 1], [true, true, true], `level ${v === 'a' ? 1 : 2}: the label sits inside the row, centred to a pixel (the face's ascent and descent differ)`);
+    eq([getComputedStyle(el).textOverflow, el.scrollWidth > el.clientWidth], ['ellipsis', true], `level ${v === 'a' ? 1 : 2}: cut with an ellipsis`);
+  }
+  near(item('b').getBoundingClientRect().top - item('a').getBoundingClientRect().top, H, 'the child row is one row below');
+});
+
+await test('ui-tree: a pointer\'s click is placed by its height: beside a child in the indent selects the child; a leaf\'s empty toggle selects the leaf', async () => {
+  await mount(around(FILES.replace('value="docs">', 'value="docs" expanded>')));
+  const t = $('ui-tree'), g = item('guide').getBoundingClientRect(), d = item('docs').getBoundingClientRect();
+  const x = Math.round((d.left + g.left) / 2), y = Math.round(g.top + parseFloat(getComputedStyle(item('guide'), '::before').height) / 2);
+  eq(document.elementFromPoint(x, y)?.closest('ui-tree-item') === item('docs'), true, 'the point in the indent is inside Docs\' box, not Guide\'s');
+  await drive([{ click: [x, y] }]); await t.settled;
+  eq([t.value, active()], ['guide', at('guide')], 'a click in the indent beside Guide selects Guide');
+  await drive([{ click: mid(item('readme').querySelector('[data-part="toggle"]')) }]); await t.settled;
+  eq([t.value, active()], ['readme', at('readme')], 'a click on a leaf\'s empty toggle box selects the leaf');
+});
+
+await test('ui-tree: an item in a hidden group part is not reached', async () => {
+  await mount(around(FILES.replace('value="docs">', 'value="docs" expanded>')));
+  await into();
+  await keys('ArrowDown');
+  eq(active(), at('guide'), 'with the group shown, Down reaches Guide');
+  item('docs').querySelector('[data-part="group"]').hidden = true;
+  await $('ui-tree').settled;
+  await keys('Home', 'ArrowDown');
+  eq([active(), getComputedStyle(item('docs').querySelector('[data-part="group"]')).display], [at('readme'), 'none'], 'with the group hidden, Down passes over it, and the group is not drawn');
+});
+
+await test('ui-tree: under direction rtl, Left opens and Right closes, the indent and the closed caret are mirrored', async () => {
+  await mount(around(`<div dir="rtl" style="width:20em">${FILES}</div>`));
+  const caret = (v) => getComputedStyle(item(v).querySelector('[data-part="toggle"]'), '::before').transform;
+  eq(caret('docs').startsWith('matrix(-1'), true, 'the closed caret points at the end edge: left');
+  await into();
+  await keys('ArrowRight');
+  eq(item('docs').expanded, false, 'Right does not open under rtl');
+  await keys('ArrowLeft');
+  eq([item('docs').expanded, caret('docs').startsWith('matrix(-1')], [true, false], 'Left opens it; the open caret points down');
+  const g = item('guide').getBoundingClientRect(), d = item('docs').getBoundingClientRect();
+  eq([g.right < d.right - 1, Math.abs(g.left - d.left) < 0.5], [true, true], 'the child is indented from the right');
+  await keys('ArrowRight');
+  eq(item('docs').expanded, false, 'Right closes it under rtl');
+});
+
+await test('ui-tree: a focused tree with no enabled item draws its focus ring on itself', async () => {
+  await mount(around('<ui-tree aria-label="Files"><ui-tree-item value="a" disabled>A</ui-tree-item></ui-tree>'));
+  const t = $('ui-tree');
+  eq([t.matches(':state(empty)'), getComputedStyle(t).outlineStyle], [true, 'none'], 'no ring before focus');
+  await into();
+  eq([document.activeElement === t, getComputedStyle(t).outlineStyle !== 'none'], [true, true], 'a ring on the tree');
+  item('a').disabled = false; await t.settled;
+  eq([t.matches(':state(empty)'), getComputedStyle(t).outlineStyle, active()], [false, 'none', at('a')], 'with an enabled item, the ring moves to its row');
+});
+
+await test('ui-tree: hidden items, groups and trees are not drawn, and a hidden item is not counted', async () => {
+  await mount(FILES.replace('value="docs">', 'value="docs" expanded>'));
+  const t = $('ui-tree'), group = item('docs').querySelector('[data-part="group"]');
+  eq([getComputedStyle(item('readme')).display, getComputedStyle(group).display, getComputedStyle(t).display, item('license').getAttribute('aria-setsize')], ['block', 'block', 'block', '3'], 'shown, and counted');
+  item('readme').hidden = true; group.hidden = true;
+  await t.settled;
+  eq([getComputedStyle(item('readme')).display, getComputedStyle(group).display, item('license').getAttribute('aria-setsize'), item('license').getAttribute('aria-posinset')], ['none', 'none', '2', '2'], 'a hidden item is not drawn or counted (the attribute alone, no child added or removed), and a hidden group is not drawn');
+  t.hidden = true;
+  eq(getComputedStyle(t).display, 'none', 'a hidden tree is not drawn');
+});
+
+await test('ui-tree: Left does not move to a disabled parent; Right moves to the first enabled child', async () => {
+  // License is selected, so a fallback for a disabled active item would land there, not on API.
+  await mount(around(FILES.replace('value="docs">', 'value="docs" expanded>').replace('value="guide">', 'value="guide" disabled>').replace('value="docs" id="t"', 'value="license" id="t"')));
+  await into();
+  await keys('Home', 'ArrowRight');
+  eq(active(), at('api'), 'Right on open Docs passes over its disabled first child');
+  item('docs').disabled = true; await $('ui-tree').settled;
+  await keys('ArrowLeft');
+  eq(active(), at('api'), 'Left does not move to a disabled parent');
+});
+
+await test('ui-tree: keys with Ctrl, Alt or Meta, or from an element inside the tree, are not the tree\'s', async () => {
+  await mount(around(FILES.replace('>Readme<', '>Readme <span tabindex="0" id="inner">i</span><')));
+  await into();
+  await keys('Control+ArrowRight');
+  eq(item('docs').expanded, false, 'Ctrl+Right opens nothing');
+  $('#inner').focus();
+  await keys('ArrowRight', 'Enter');
+  eq([item('docs').expanded, $('ui-tree').value], [false, 'docs'], 'Right and Enter on a focused element inside open and select nothing');
+});
+
+await test('ui-tree: a click in a tree inside an item is the inner tree\'s alone', async () => {
+  await mount('<ui-tree aria-label="Outer" value="o" id="outer"><ui-tree-item value="o">Outer <ui-tree aria-label="Inner" id="inner" value="x"><ui-tree-item value="x">X</ui-tree-item><ui-tree-item value="y">Y</ui-tree-item></ui-tree></ui-tree-item><ui-tree-item value="p">P</ui-tree-item></ui-tree>');
+  const outer = $('#outer'), inner = $('#inner');
+  await drive([{ click: mid(inner.querySelector('ui-tree-item[value="y"]')) }]); await outer.settled;
+  eq([outer.value, inner.value], ['o', 'y'], 'the inner tree selects; the outer one keeps its value');
+  inner.querySelector('ui-tree-item[value="x"]').click(); await outer.settled;
+  eq([outer.value, inner.value], ['o', 'x'], 'a script\'s click() on an inner item too');
+});
+
+await test('ui-tree: select() moves the active item', async () => {
+  await mount(around(FILES));
+  await into();
+  eq(active(), at('docs'), 'docs at first');
+  $('ui-tree').select('license'); await $('ui-tree').settled;
+  await keys('ArrowUp');
+  eq(active(), at('readme'), 'select() made License active: Up goes on from it');
+});
 stage.replaceChildren();

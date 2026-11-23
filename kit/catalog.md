@@ -49,7 +49,7 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | `list` | author | option | many |  |
 |  |  | `value` | element |  |  |  |
 |  |  | `chevron` | element |  |  |  |
-| `ui-option` | option, part | (unmarked) | author | text, icon | many | ui-select > [data-part=list]; under ui-select |
+| `ui-option` | option, part | (unmarked) | author | text, icon | many | ui-select > [data-part=list]; ui-listbox; under ui-select or ui-listbox |
 | `ui-number` | form-control, control | (unmarked) | author | icon | optional, first |  |
 |  |  | `unit` | element | text | many |  |
 |  |  | `text` | element |  |  |  |
@@ -71,14 +71,19 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-join` | group | (unmarked) | author | form-control | many |  |
 | `ui-tier` | page | (unmarked) | author | anything | many |  |
 | `ui-popover` | surface | (unmarked) | author | anything |  |  |
+| `ui-menu` | surface | (unmarked) | author | part, hr, div | many |  |
+| `ui-menu-item` | part | (unmarked) | author | text, icon, surface | many | ui-menu |
+|  |  | `mark` | element |  |  |  |
+|  |  | `chevron` | element |  |  |  |
 | `ui-disclosure` | group | `summary` | author | text, icon | many |  |
 |  |  | (unmarked) | author | h1, h2, h3, h4, h5, h6 | optional, first |  |
 |  |  | `caret` | element |  |  |  |
 |  |  | `panel` | author | anything |  |  |
-| `ui-tree` | group | (unmarked) | author | part | many |  |
-| `ui-tree-item` | part | `toggle` | element |  |  | ui-tree; under ui-tree |
+| `ui-listbox` | form-control | (unmarked) | author | option, div | many |  |
+| `ui-tree` | control | (unmarked) | author | option | many |  |
+| `ui-tree-item` | option, control | `toggle` | element |  |  | ui-tree; under ui-tree |
 |  |  | (unmarked) | author | text, icon | many |  |
-|  |  | `group` | author | part | many, last |  |
+|  |  | `group` | author | option | many, last |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -364,7 +369,8 @@ Attributes:
 Inside:
 - unmarked, by author: The label: text, optionally with one leading ui-icon. The select shows this text in its box when the option is chosen.
 - Sits only inside `ui-select > [data-part=list]`.
-- Sits under `ui-select` (SelectContext).
+- Sits only inside `ui-listbox`.
+- Sits under `ui-select` or `ui-listbox` (SelectContext).
 
 States: `selected` It is the option the select's value names, the first of two with the same value: its text is weight 500 and the select shows it in its box. (the select's value: a pick, the select's value written, or, with no value and no placeholder, being the first enabled option); `active` It is the option the select names as active, the one aria-activedescendant points at: the row is tinted. (only while the list is open: opening starts on the chosen option, or on none when no option is chosen, then the select's keys or a pointer moving over it); `disabled` Cannot be picked or made active; its text is muted. (the disabled attribute).
 
@@ -885,6 +891,91 @@ Above its trigger, named by a heading inside:
 <ui-button id="reply">Reply</ui-button><ui-popover for="reply" side="above" aria-labelledby="reply-title"><strong id="reply-title">Quick reply</strong><ui-input name="reply" aria-label="Message"></ui-input></ui-popover>
 ```
 
+### ui-menu
+
+surface; experimental. A menu of actions, opened by its trigger (a menu button), at the end of an item as a submenu, or at a point. The element is the menu: a popover in the top layer, placed by CSS anchor positioning, with focus on its items while it is open.
+
+Use: A short list of actions or settings behind one button, a submenu of an item, or a menu opened at a point by a script (a context menu).
+
+Load: `kit/components/menu/menu.css`, then `kit/components/menu/menu.define.js`.
+
+Attributes:
+- `for` string, id. The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt().
+- `side` enum, config, default `below`: `below` (Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.), `end` (At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit. A submenu.). Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end.
+
+Inside:
+- unmarked, by author: ui-menu-item rows, hr separators and div role=group holding rows. A group's radio items are one set.
+- On each part inside: Moves focus among its own items (not a submenu's) with the arrow keys, Home, End, typeahead and the pointer; a click on one that holds no submenu closes the menu.
+
+Events: `beforetoggle` The platform's, as for any popover: before it shows and hides. `toggle` The platform's, after it showed or hid.
+
+States: `open` The menu is showing. (its trigger activated, Down or Up on it, setOpen(true), openAt() or the open property; closed by an item's click, Escape, Tab, a press outside, focus leaving, setOpen(false) or close()); `end` It opens at the end of its trigger, as a submenu does. (side="end", or no side attribute on a menu inside a ui-menu-item); `point` It was opened at a point by openAt() and has no anchor. (openAt(x, y), until it closes).
+
+Accessibility: role menu (on the element, labelled by its trigger); its trigger gets aria-haspopup=menu, aria-expanded and aria-controls. aria-labelledby its trigger, written by the element unless the author named the menu. Keys: On the trigger: Enter, Space or Down opens the menu on its first item; Up opens it on the last; Open: Up and Down move to the previous and next item and wrap; Home and End go to the first and the last; a typed character moves to an item that starts with it; disabled items are skipped; Enter on an item activates it and closes the menu, focus back on the trigger; Escape closes the menu, focus back on the trigger; Tab closes the menu, and focus moves on from the trigger. Pattern: [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
+
+Example:
+
+```html
+<div><ui-button id="edit-menu">Edit</ui-button><ui-menu for="edit-menu"><ui-menu-item value="cut">Cut</ui-menu-item><ui-menu-item value="copy">Copy</ui-menu-item><hr><ui-menu-item value="paste">Paste</ui-menu-item></ui-menu></div>
+```
+
+A disabled item and a group:
+
+```html
+<div><ui-button id="file-menu">File</ui-button><ui-menu for="file-menu"><ui-menu-item value="new">New</ui-menu-item><ui-menu-item value="save" disabled>Save</ui-menu-item><div role="group" aria-label="Export"><ui-menu-item value="pdf">PDF</ui-menu-item><ui-menu-item value="png">PNG</ui-menu-item></div></ui-menu></div>
+```
+
+A submenu:
+
+```html
+<div><ui-button id="share-menu">Share</ui-button><ui-menu for="share-menu"><ui-menu-item value="link">Copy link</ui-menu-item><ui-menu-item>Send to<ui-menu><ui-menu-item value="mail">Mail</ui-menu-item><ui-menu-item value="chat">Chat</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>
+```
+
+### ui-menu-item
+
+part; experimental. One row of a ui-menu: an action, a checkbox or a radio item, or the trigger of a submenu it holds. Its menu moves focus and closes; the item holds whether it is checked.
+
+Use: One action or setting in a ui-menu.
+
+Load: `kit/components/menu-item/menu-item.css`, then `kit/components/menu-item/menu-item.define.js`.
+
+Attributes:
+- `type` enum, config, default `item`: `item` (An action, role menuitem: a page listens for its click.), `checkbox` (A setting that is on or off, role menuitemcheckbox: a click flips `checked`.), `radio` (One of a set, role menuitemradio: the radio items with the same parent element (the menu, or a div role=group) are the set, and a click checks this one and unchecks the others.). Its role.
+- `checked` boolean, state. For a checkbox or radio item: whether it is checked. Changed by a click through the change path (beforechange, then input and change); a property write fires nothing. A plain item ignores it.
+- `value` string, id. What a page tells the items apart by; items() of the menu reports it, or the label when it is empty.
+- `disabled` boolean, state. Skipped by the keys and the pointer, a click does nothing and keeps the menu open; muted.
+
+Inside:
+- unmarked, by author: The label: text, optionally with one leading ui-icon; and, last, at most one ui-menu, its submenu.
+- `data-part="mark"`, by element: A span at the start, aria-hidden, holding a tick (checkbox) or a dot (radio) svg, drawn while checked; not shown on a plain item.
+- `data-part="chevron"`, by element: A span at the end, aria-hidden, holding a caret-right svg (Phosphor), made while the item holds a submenu.
+- Sits only inside `ui-menu`.
+
+Events: `click` The platform's: a real click, or the one its menu makes from Enter or Space. Activate the action here; preventDefault() keeps the menu open. `beforechange` Before `checked` changes from a click on a checkbox or radio item (reason `item-press`, the click as its event) or setChecked() (reason `imperative`). `detail: { key, value, previous, reason, source, event }`, key `checked`. Cancel it to refuse: nothing changes, no input or change fires, and the menu still closes after Enter or a click. Never for a property write or a radio item that another one unchecked. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` `checked` changed by a click or setChecked(). `change` `checked` changed by a click or setChecked().
+
+States: `active` It holds focus: the row is tinted. (its menu's keys, typeahead, the pointer moving over it, or the menu opening on it); `checked` A checkbox or radio item that is checked: its mark shows. (a click, Space or Enter on it, setChecked(true), or the checked attribute); `expanded` Its submenu is open: the row is tinted. (Right, Enter, Space or a click on it; until the submenu closes); `disabled` Skipped and muted. (the disabled attribute).
+
+Accessibility: role menuitem, menuitemcheckbox or menuitemradio by type (on the element, with aria-checked and aria-disabled through its internals); an item with a submenu gets aria-haspopup=menu, aria-expanded and aria-controls. Its text; an item with a submenu, its own text without the submenu's. Keys: Space on a checkbox or radio item checks it and the menu stays open; Enter checks it and closes the menu; Right, Enter or Space on an item with a submenu opens the submenu on its first item; Left or Escape in a submenu closes it, focus back on its item. Pattern: [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
+Rule `needs-text`: An item is named by its text: write the label inside it.
+
+Example:
+
+```html
+<div><ui-button id="view-menu">View</ui-button><ui-menu for="view-menu"><ui-menu-item value="reload">Reload</ui-menu-item><ui-menu-item type="checkbox" value="grid" checked>Grid</ui-menu-item><ui-menu-item type="checkbox" value="rulers" disabled>Rulers</ui-menu-item></ui-menu></div>
+```
+
+Radio items as one set in a group:
+
+```html
+<div><ui-button id="size-menu">Size</ui-button><ui-menu for="size-menu"><div role="group" aria-label="Size"><ui-menu-item type="radio" value="s">Small</ui-menu-item><ui-menu-item type="radio" value="m" checked>Medium</ui-menu-item><ui-menu-item type="radio" value="l">Large</ui-menu-item></div></ui-menu></div>
+```
+
+An item that holds a submenu, with an icon:
+
+```html
+<div><ui-button id="send-menu">Send</ui-button><ui-menu for="send-menu"><ui-menu-item><ui-icon name="globe"></ui-icon>Share to<ui-menu><ui-menu-item value="mail">Mail</ui-menu-item><ui-menu-item value="chat">Chat</ui-menu-item></ui-menu></ui-menu-item><ui-menu-item value="print">Print</ui-menu-item></ui-menu></div>
+```
+
 ### ui-disclosure
 
 group; experimental. A summary that shows and hides a panel: the WAI-ARIA disclosure pattern. The summary is the button; the panel is hidden while closed.
@@ -933,9 +1024,53 @@ A native button as the summary:
 <ui-disclosure><button type="button" data-part="summary">More options</button><div data-part="panel"><p>Advanced settings.</p></div></ui-disclosure>
 ```
 
+### ui-listbox
+
+form-control; experimental. A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.
+
+Use: A choice of one or many among a list that should stay in view, at most eight rows tall before it scrolls.
+
+Load: `kit/components/listbox/listbox.css`, then `kit/components/listbox/listbox.define.js`.
+
+Attributes:
+- `name` string, id. The key the value is submitted under; in multiple mode each selected value is one entry under it.
+- `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
+- `required` boolean, state. No option selected is valueMissing.
+- `value` string, config. The value attribute: the one value selected until the first write, again at a form reset and whenever the attribute changes. Without it nothing is selected.
+- `multiple` boolean, config. Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`.
+
+Inside:
+- unmarked, by author: ui-option elements, at any depth: directly, or in a div with role group and its own aria-label. Nothing is moved or copied; an option with the hidden attribute is left out of the keys and the value.
+- On each option inside: Marks the options whose value is selected, and names the active option with aria-activedescendant and :state(active) while the listbox has focus.
+
+Events: `beforechange` Before each new selection from a key, a click or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`: key `value` (a string) in single mode, `values` (a frozen array, in option order) in multiple mode; reason `list-navigation` (a moving or typed key in single mode, Shift with a moving key or Ctrl+A in multiple), `item-press` (Space, a click) or `imperative` (`setValue()`, `setValues()`). Cancel it to refuse: the selection stays and the active option still moves. Never for a property write, a form reset, the value attribute or options coming and going. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` A key, a click or an action changed the selection. `change` A key, a click or an action changed the selection.
+
+States: `disabled` Takes no key and no click; it is dimmed. (the disabled attribute, or a disabled fieldset above); `invalid` The value is invalid: required and nothing selected, or a custom message is set. (set by the element itself, from its value); `user-invalid` Invalid and the person has been told: the border takes the bad colour. (set by the element itself, after a change, a failed submit or a script's checkValidity()).
+
+Accessibility: role listbox (on the element, with a tab stop, aria-activedescendant, aria-multiselectable and aria-required). A ui-field around it, a label for its id, or aria-label on the element. Keys: Down and Up move the active option one, Page Down and Page Up ten, Home and End to the ends; none wrap. In single mode the option moved to is selected; Space selects the active option in single mode and toggles it in multiple mode; A typed character moves to the first option whose text starts with it; in single mode it is selected; Multiple: the moving keys move the active option and select nothing; Shift with a moving key selects every enabled option from the active one to where it lands; Multiple: Ctrl+A selects every enabled option; Disabled options are skipped. Pattern: [Listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/).
+Rule `needs-name`: A listbox has no name of its own: put it in a ui-field with a label, or give it aria-label.
+
+Example:
+
+```html
+<ui-listbox name="region" aria-label="Region" value="us"><ui-option value="eu">Europe</ui-option><ui-option value="us">United States</ui-option><ui-option value="ca">Canada</ui-option></ui-listbox>
+```
+
+Many selected, with a disabled option:
+
+```html
+<ui-listbox name="toppings" aria-label="Toppings" multiple><ui-option value="a">Anchovies</ui-option><ui-option value="b">Basil</ui-option><ui-option value="c" disabled>Capers</ui-option></ui-listbox>
+```
+
+Options in groups:
+
+```html
+<ui-listbox name="city" aria-label="City"><div role="group" aria-label="Europe"><ui-option value="ams">Amsterdam</ui-option><ui-option value="ber">Berlin</ui-option></div><div role="group" aria-label="Asia"><ui-option value="tyo">Tokyo</ui-option></div></ui-listbox>
+```
+
 ### ui-tree
 
-group; experimental. A hierarchy of ui-tree-item, one tab stop, from which one item is selected: the APG tree view, single-select.
+control; experimental. A hierarchy of ui-tree-item, one tab stop, from which one item is selected: the APG tree view, single-select.
 
 Use: A hierarchy a person opens level by level and picks one item from: files, a table of contents, nested categories.
 
@@ -951,9 +1086,9 @@ Inside:
 
 Events: `beforechange` Before each new value from a gesture or an action. `detail: { key, value, previous, reason, source, event }`, reason `item-press` (Enter, Space or a click) or `imperative` (select, setValue). Cancel it to refuse: the value stays and the active item stays where the key or click moved it. An item's own beforechange for `expanded` also bubbles through the tree: read event.target. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When an item is selected, by a person, select(), setValue() or an agent; also, bubbling from an item, when one opens or closes. `change` As input.
 
-States: `disabled` Takes no key or click; every item reads as disabled. (the disabled attribute).
+States: `disabled` Takes no key or click; every item reads as disabled. (the disabled attribute); `empty` No item can be active (there is none, or none is enabled and visible): with visible focus the tree draws the focus ring on itself. (set by the element, from its items).
 
-Accessibility: role tree (on the element). aria-label or aria-labelledby on the element. Keys: Down and Up move to the next and previous visible item; Home and End move to the first and last visible item; Right opens a closed item, or moves to its first child; Left closes an open item, or moves to its parent; Enter and Space select the active item; A letter moves to the next visible item whose label starts with it. Pattern: [Tree View](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
+Accessibility: role tree (on the element). aria-label or aria-labelledby on the element. Keys: Down and Up move to the next and previous visible item; Home and End move to the first and last visible item; Right opens a closed item, or moves to its first child; Left closes an open item, or moves to its parent; Enter and Space select the active item; A letter moves to the first visible item whose label starts with what was typed; the same letter again steps to the next. Pattern: [Tree View](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/).
 Rule `needs-name`: A tree has no name of its own: give it aria-label or aria-labelledby.
 
 Example:
@@ -970,7 +1105,7 @@ A tree with an open item and a disabled item:
 
 ### ui-tree-item
 
-part; experimental. One item of a ui-tree: a row with its label, and, when it is a parent, its child items in a group part shown while it is expanded.
+option, control; experimental. One item of a ui-tree: a row with its label, and, when it is a parent, its child items in a group part shown while it is expanded.
 
 Use: An item in a ui-tree; it is a parent when it holds a group part of further items.
 

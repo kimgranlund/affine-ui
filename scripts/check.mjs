@@ -8,9 +8,8 @@ import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, recipes, blocks, shells, privateComponents, elementsFrom, recipeItemsFrom, registryLacksDefault } from './lib.mjs';
+import { join } from 'node:path';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, recipes, blocks, shells, privateComponents, elementsFrom, recipeItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart } from './lib.mjs';
@@ -51,7 +50,7 @@ for (const kind of ['geometry', 'color', 'motion']) check((await read(`tokens/to
 // Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
 const colorGroup = groups.find((g) => g.id === 'color');
 const fallbackOf = Object.fromEntries(colorGroup.constants.map((c) => [c.name, /fallback: ([^;]+)/.exec(c.note ?? '')?.[1].trim()]));
-for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.css', 'reset.css']) {
+for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.css', 'reset.css', 'tokens.palettes.css']) {
   const css = (await read('tokens', file).catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
   const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g), ...css.matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
   const bare = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]))].filter((n) => !own.has(n));
@@ -59,21 +58,33 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
 }
 
-// The colour aliases and the bad role are @radix-ui/colors, as the manifest rule says: the installed package is the exact devDependency, and each hex equals its file's (sRGB block only).
+// The colour aliases and the bad role are the source file's, as the manifest rule says (tokens/color/source/radix-hct.dtcg.json, read by scripts/lib.mjs), in color.css and in the manifest.
 {
-  const pin = JSON.parse(await read('package.json')).devDependencies?.['@radix-ui/colors'];
-  let problems = [], dir = null;
-  try { dir = dirname(createRequire(import.meta.url).resolve('@radix-ui/colors/package.json')); } catch { problems.push('@radix-ui/colors is not installed: run `npm install`'); }
-  if (dir) {
-    const version = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')).version;
-    if (version !== pin || !colorGroup.rules.some((r) => r.includes(`@radix-ui/colors\` ${pin},`))) problems.push(`installed ${version}, package.json pins ${pin}, and the colour manifest's rule must name that version`);
-    const hexOf = async (file, n) => { const css = (await readFile(join(dir, file + '.css'), 'utf8').catch(() => '')); return new RegExp(`--[a-z-]+-${n}:\\s*(#[0-9a-f]+);`).exec(css.slice(0, css.indexOf('}')))?.[1]; };
-    const want = {};
-    for (const [alias, l, d] of [['neutral', 'slate', 'sand-dark'], ['accent', 'sky', 'blue-dark']]) for (let n = 1; n <= 12; n++) want[`--${alias}-${n}`] = `light-dark(${await hexOf(l, n)}, ${await hexOf(d, n)})`;
-    want['--color-bad'] = `light-dark(${await hexOf('red', 11)}, ${await hexOf('red-dark', 11)})`;
-    for (const [name, value] of Object.entries(want)) { const got = colorGroup.constants.find((c) => c.name === name)?.default; if (got !== value) problems.push(`${name} is ${got}, the package says ${value}`); }
+  const problems = [];
+  let want = {};
+  try { want = colorDefaults(await colorSource()); } catch (e) { problems.push(`${colorSourcePath} cannot be read: ${e.message}`); }
+  const css = await read('tokens/color/color.css');
+  for (const [name, value] of Object.entries(want)) {
+    const inCss = new RegExp(`^\\s*${name}:\\s*([^;]+);`, 'm').exec(css)?.[1].trim();
+    const inManifest = colorGroup.constants.find((c) => c.name === name)?.default;
+    if (/undefined/.test(value)) problems.push(`${name}: the source lacks a step (${value})`);
+    if (inCss !== value) problems.push(`${name} is ${inCss} in color.css, the source says ${value}`);
+    if (inManifest !== value) problems.push(`${name} is ${inManifest} in the manifest, the source says ${value}`);
   }
-  check(!problems.length, 'tokens/color: every alias and the bad role equal @radix-ui/colors 3.0.0, light and dark', problems.slice(0, 4).join('; '));
+  if (!colorGroup.rules.some((r) => r.includes(colorSourcePath))) problems.push(`the colour manifest's rules must name ${colorSourcePath}`);
+  check(!problems.length && Object.keys(want).length === 25, `tokens/color: every alias and the bad role equal ${colorSourcePath}, light and dark`, problems.slice(0, 4).join('; '));
+}
+// tokens/tokens.palettes.css: optional, generated from the same source, every scale with 12 steps, 12 alpha steps and the 050 to 950 ramp. Its "loads alone" line is above.
+{
+  let built = null, why = '';
+  try { built = await paletteFile(); } catch (e) { why = e.message; }
+  check(built !== null && (await read('tokens/tokens.palettes.css').catch(() => '')) === built, 'tokens/tokens.palettes.css is current', why ? `it does not build: ${why}` : 'run `npm run build`');
+  if (built !== null) {
+    const src = await colorSource();
+    const scales = Object.keys(src.light), names = [...built.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
+    const want = scales.flatMap((s) => [...Array.from({ length: 12 }, (_, i) => `--${s}-${i + 1}`), ...Array.from({ length: 12 }, (_, i) => `--${s}-a${i + 1}`), ...['050', ...Array.from({ length: 18 }, (_, i) => String(100 + 50 * i))].map((k) => `--${s}-${k}`)]);
+    check(scales.length === 31 && same(names, want), `tokens/tokens.palettes.css holds the ${scales.length} scales of the source: 1 to 12, a1 to a12 and 050 to 950 each (${names.length} names)`, diff(names, want).slice(0, 300));
+  }
 }
 // Contrast (scripts/contrast.mjs): the colour manifest's pairs by APCA Lc in both schemes; the WCAG ratio is printed and never fails.
 {
@@ -552,7 +563,7 @@ async function layerLines(fs, data) {
         for (const [shown, spec] of specs) { const to = landsAt(f, spec); if (privateAt(to)) problems.push(`${f} imports ${shown}, a private component of kit/${to.split('/').slice(1, 3).join('/')}: import its owner's define file`); }
       } catch (error) { problems.push(`could not read ${f}: ${line1(error)}`); }
     }
-    line(!problems.length, 'no page imports a block\'s or shell\'s private components (every script and module script under demo, jig and kit/test)', problems);
+    line(!problems.length, 'no page imports a block\'s or shell\'s private components (every script and module script under demo, jig, kit/test and site)', problems);
   }
   return lines;
 }
@@ -803,7 +814,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
       if (barrel(m[1])) problems.push(`${f} imports ${m[1]}`);
     }
   }
-  check(!problems.length, 'kit/ has no barrel: no index.js (or .mjs) under kit/, and no file under kit, demo, jig, scripts or tokens imports one or a bare components/ or core/ folder; only node_modules is left out', problems.join('; '));
+  check(!problems.length, 'kit/ has no barrel: no index.js (or .mjs) under kit/, and no file under kit, demo, jig, scripts, tokens or site imports one or a bare components/ or core/ folder; only node_modules is left out', problems.join('; '));
 }
 {
   // Layers, lowest first. Found by esbuild (it parses, so a comment or a string is no import); a plugin records every specifier and resolves it here: ./ and ../, /kit/..., and a bare package name through `exports`.
@@ -2261,7 +2272,8 @@ if (!process.argv.includes('--static')) {
     // The colour scheme: no attribute follows the OS preference, and data-theme forces one whatever the OS says. Paper is the root's background, accent a primary button's.
     {
       const read = () => page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.querySelector('ui-button[variant="primary"]')).backgroundColor]);
-      const slateSky = ['rgb(249, 249, 251)', 'rgb(124, 226, 254)'], sandBlue = ['rgb(17, 17, 16)', 'rgb(0, 144, 255)'];
+      const src = await colorSource(), rgbOf = (m, sc, n) => { const h = src[m][sc][n].$value.hex; return `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ')})`; };
+      const slateSky = [rgbOf('light', 'slate', 2), rgbOf('light', 'sky', 9)], sandBlue = [rgbOf('dark', 'sand', 1), rgbOf('dark', 'blue', 9)]; // paper and accent, from the source file
       const got = [];
       try {
         for (const [scheme, theme, want, label] of [['light', null, slateSky, 'light media'], ['dark', null, sandBlue, 'dark media'], ['dark', 'light', slateSky, 'data-theme light under dark media'], ['light', 'dark', sandBlue, 'data-theme dark under light media']]) {
@@ -2271,7 +2283,7 @@ if (!process.argv.includes('--static')) {
           if (now.join() !== want.join()) got.push(`${label}: ${now.join(' / ')}, expected ${want.join(' / ')}`);
         }
       } finally { await page.emulateMedia({ colorScheme: null }); await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
-      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme`, got.join(' | ') + ' (paper and accent of Slate and Sky in light, Sand and Blue in dark: tokens/color/color.css)');
+      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme`, got.join(' | ') + ' (paper and accent of slate and sky in light, sand and blue in dark, from tokens/color/source/radix-hct.dtcg.json: tokens/color/color.css)');
     }
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {
