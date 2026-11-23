@@ -8,19 +8,24 @@ export default defineComponent({
   base: "UIElement",
   file: "radio.js",
   css: "radio.css",
-  level: "control",
+  kinds: ["option", "control"],
   summary: "One choice in a ui-radio-group. Checked is whether the group's value equals its own.",
+  use: "One choice among a few, all visible at once, in a ui-radio-group.",
+  status: "stable",
   props: [
-    { name: "value", type: "string", default: "" },
-    { name: "disabled", type: "boolean", default: false },
+    { name: "value", type: "string", default: "", note: "What the group's value becomes when this radio is chosen. It is checked while the group's value equals it.", role: "id", required: true },
+    { name: "disabled", type: "boolean", default: false, note: "Takes no click or Space, and is dimmed; a disabled group disables every radio in it.", role: "state" },
   ],
   children: [
     { part: "mark", by: "element", what: "The round mark, before the label." },
-    { part: "", by: "author", what: "The label." },
+    { part: "", by: "author", what: "The label.", accepts: ["text", "icon"], count: "many" },
   ],
-  events: [
+  effects: [],
+  events: [],
+  states: [
+    { name: "checked", means: "The group's value equals its value: the mark is filled with the accent and holds a dot.", reach: "the group's value: a click or Space on it, the group's arrow keys, or the group's value written" },
+    { name: "disabled", means: "Takes no click or Space; it is dimmed and takes no pointer events.", reach: "the disabled attribute, or a disabled radio group above" },
   ],
-  states: ["checked", "disabled"],
   provides: [],
   consumes: ["RadioContext"],
   tokens: ["--border", "--gutter", "--mark", "--nested-radius", "--slot"],
@@ -47,5 +52,15 @@ export default defineComponent({
   ],
   a11y: { role: "radio (on the element)", name: "Its text.", keys: ["Space selects; the group handles the arrows"] },
   example: "<ui-radio value=\"team\">Team</ui-radio>",
-  notes: [],
+  examples: [
+    { title: "A disabled radio, in its group", markup: "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"solo\" disabled>Solo</ui-radio></ui-radio-group>" },
+  ],
+  rules: [
+    { id: "needs-text", text: "A radio is named by its text alone: write the label inside it." },
+  ],
+  counterExamples: [
+    { title: "A radio outside a group", markup: "<ui-radio value=\"team\">Team</ui-radio>", breaks: "context", fix: "<ui-radio-group aria-label=\"Plan\"><ui-radio value=\"team\">Team</ui-radio></ui-radio-group>" },
+    { title: "A radio with no text", markup: "<ui-radio-group aria-label=\"Plan\"><ui-radio value=\"team\"></ui-radio></ui-radio-group>", breaks: "needs-text", fix: "<ui-radio-group aria-label=\"Plan\"><ui-radio value=\"team\">Team</ui-radio></ui-radio-group>" },
+  ],
+  behaviour: [],
 });

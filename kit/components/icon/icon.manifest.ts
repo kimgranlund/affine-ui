@@ -8,18 +8,24 @@ export default defineComponent({
   base: "UIElement",
   file: "icon.js",
   css: "icon.css",
-  level: "part",
+  kinds: ["icon", "part"],
   summary: "One icon in a slot-sized box. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.",
+  use: "A symbol beside text or inside a button, input or option: a Phosphor icon by name, or the author's own svg.",
+  status: "stable",
   props: [
-    { name: "name", type: "string", default: "", note: "A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone." },
-    { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The glyph: F, between F and S, or S. The box is always S." },
+    { name: "name", type: "string", default: "", note: "A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone.", role: "id" },
+    { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The glyph: F, between F and S, or S. The box is always S.", role: "config", valueNotes: {
+      sm: "Beside text or in a dense control, where the glyph should be as tall as the text: F.",
+      md: "The usual size, beside body text or inside a control: a glyph between F and S.",
+      lg: "On its own, or where the glyph should fill its box: S.",
+    } },
   ],
   children: [
     { part: "glyph", by: "element", what: "The svg it draws a registered icon in." },
-    { part: "", by: "author", what: "With no name: an svg of the author's own." },
+    { part: "", by: "author", what: "With no name: an svg of the author's own.", accepts: ["svg"], count: "optional" },
   ],
-  events: [
-  ],
+  effects: [],
+  events: [],
   states: [],
   provides: [],
   consumes: [],
@@ -33,7 +39,15 @@ export default defineComponent({
   ],
   a11y: { role: null, name: "None: the glyph is hidden from assistive technology. Name the control the icon sits in.", keys: [] },
   example: "<ui-icon name=\"user\"></ui-icon>",
-  notes: [
+  examples: [
+    { title: "A larger icon", markup: "<ui-icon name=\"magnifying-glass\" size=\"lg\"></ui-icon>" },
+    { title: "The author's own svg, with no name", markup: "<ui-icon><svg viewBox=\"0 0 256 256\" aria-hidden=\"true\"><path d=\"M128 24a104 104 0 1 0 104 104A104 104 0 0 0 128 24Z\"/></svg></ui-icon>" },
+  ],
+  rules: [],
+  counterExamples: [
+    { title: "A size that is not one of the three", markup: "<ui-icon name=\"user\" size=\"xl\"></ui-icon>", breaks: "enum-value", fix: "<ui-icon name=\"user\" size=\"lg\"></ui-icon>" },
+  ],
+  behaviour: [
     "An unregistered name is fetched once per page from jsDelivr, at @phosphor-icons/core 2.1.1, regular weight. Every viewer's browser makes that request, and offline the icon is blank: the box keeps its size. `settled` does not wait for an icon file.",
     "registerIcons({ name: pathData }) draws a name at once with no request. Path data is on a 256 grid.",
     "setIconSource(base) loads from your own host; setIconSource((name) => url) for a weight whose files carry a suffix; setIconSource(null) loads nothing.",

@@ -8,15 +8,25 @@ export default defineComponent({
   base: "UIElement",
   file: "stack.js",
   css: "stack.css",
-  level: "group",
+  kinds: ["group"],
   summary: "A column, or with row a row, with one of the system's gaps.",
+  use: "Lay out a few children in a column or a row with the system's space between them.",
+  status: "stable",
   props: [
-    { name: "gap", type: "enum", default: "group", values: ["field", "group", "row", "surface", "section", "page"] },
-    { name: "row", type: "boolean", default: false },
+    { name: "gap", type: "enum", default: "group", values: ["field", "group", "row", "surface", "section", "page"], role: "config", valueNotes: {
+      field: "A label, its control and its help: the smallest space.",
+      group: "Fields or controls that belong together in a form: the column's default.",
+      row: "Controls that sit side by side: the space between controls in a row.",
+      surface: "The children of a surface: the same space as a card's padding.",
+      section: "Sections of a page, or a heading that starts a new section of text.",
+      page: "The largest space: the parts of a whole page, as wide as the page margin.",
+    } },
+    { name: "row", type: "boolean", default: false, note: "A row that wraps, its children centred on the cross axis; a gap value wins over its row gap.", role: "config" },
   ],
   children: [
-    { part: "", by: "author", what: "Anything." },
+    { part: "", by: "author", what: "Anything.", count: "many" },
   ],
+  effects: [],
   events: [
   ],
   states: [],
@@ -35,5 +45,13 @@ export default defineComponent({
   ],
   a11y: { role: null, name: "None.", keys: [] },
   example: "<ui-stack gap=\"group\"><ui-input aria-label=\"Name\"></ui-input><ui-button>Save</ui-button></ui-stack>",
-  notes: [],
+  examples: [
+    { title: "A row of buttons", markup: "<ui-stack row><ui-button>Cancel</ui-button><ui-button variant=\"primary\">Save</ui-button></ui-stack>" },
+    { title: "A tight column of label and text", markup: "<ui-stack gap=\"field\"><strong>Plan</strong><span>Team</span></ui-stack>" },
+  ],
+  rules: [],
+  counterExamples: [
+    { title: "A gap that is not one of the system's", markup: "<ui-stack gap=\"large\"><ui-button>Save</ui-button></ui-stack>", breaks: "enum-value", fix: "<ui-stack gap=\"page\"><ui-button>Save</ui-button></ui-stack>" },
+  ],
+  behaviour: [],
 });

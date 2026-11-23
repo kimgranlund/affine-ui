@@ -8,12 +8,17 @@ export default defineComponent({
   base: "UIElement",
   file: "join.js",
   css: "join.css",
-  level: "group",
+  kinds: ["group"],
   summary: "Joins controls in a row: they overlap by the border and keep only the outer corners.",
+  use: "Controls that act as one: an input and the button that sends it.",
+  status: "stable",
   props: [
   ],
   children: [
-    { part: "", by: "author", what: "ui-input, ui-number and ui-button elements." },
+    { part: "", by: "author", what: "ui-input and ui-button elements.", accepts: ["form-control"], count: "many" },
+  ],
+  effects: [
+    { on: "form-control", does: "Joined in a row: each overlaps its neighbour by the border and keeps only the outer corners round, through --radius-start and --radius-end." },
   ],
   events: [
   ],
@@ -28,5 +33,14 @@ export default defineComponent({
   ],
   a11y: { role: null, name: "None.", keys: [] },
   example: "<ui-join><ui-input placeholder=\"Work email\" aria-label=\"Work email\"></ui-input><ui-button variant=\"primary\">Invite</ui-button></ui-join>",
-  notes: [],
+  examples: [
+    { title: "An input joined to its button", markup: "<ui-join><ui-input aria-label=\"Coupon\"></ui-input><ui-button>Apply</ui-button></ui-join>" },
+  ],
+  rules: [
+    { id: "join-needs-joinable", text: "Only controls whose stylesheet reads --radius-start can be joined: ui-input and ui-button; ui-number and ui-select keep their own corners." },
+  ],
+  counterExamples: [
+    { title: "A number in a join", markup: "<ui-join><ui-number aria-label=\"Quantity\"></ui-number><ui-button>Add</ui-button></ui-join>", breaks: "join-needs-joinable", fix: "<ui-join><ui-input aria-label=\"Quantity\"></ui-input><ui-button>Add</ui-button></ui-join>" },
+  ],
+  behaviour: [],
 });
