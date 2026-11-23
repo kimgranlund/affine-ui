@@ -1,4 +1,5 @@
-/* <shell-app>: the frame of a page. An optional sidebar, then the author's <main>, touching, on the paper ground.
+/* <shell-app>: the frame of a page. An optional sidebar in the first column, then an optional author <header> over the author's <main>, touching, on the paper ground.
+   The sidebar's column is the docked sidebar width when the shell is wider than the dock width, and the rail at or below it: a clamp, with no query and no script.
    Source of this shell's look. Contract: app.manifest.ts. A page links its private sidebar's CSS before this file; see kit/shells/CLAUDE.md. */
 
 @layer kit {
@@ -8,8 +9,23 @@
     --_shell-app-min-height: var(--shell-app-min-height, 100dvh);
     --_shell-app-main-padding: var(--shell-app-main-padding, var(--page-margin, 2.375em));
     --_shell-app-main-gap: var(--shell-app-main-gap, var(--page-margin, 2.375em));
+    --_shell-app-dock-width: var(--shell-app-dock-width, var(--shell-sidebar-width, 17em));
+    --_shell-app-rail-width: var(--shell-app-rail-width, var(--shell-rail-width, 5.375em));
+    --_shell-app-breakpoint: var(--shell-app-breakpoint, var(--shell-dock-width, 65.75em));
+    --_shell-app-header-height: var(--shell-app-header-height, var(--shell-header-height, 3.875em));
+    --_shell-app-header-padding-inline: var(--shell-app-header-padding-inline, var(--page-margin, 2.375em));
+    --_shell-app-header-gap: var(--shell-app-header-gap, var(--row-gap, 0.875em));
+    --_shell-app-header-border-width: var(--shell-app-header-border-width, var(--border, 1px));
+    --_shell-app-header-border-color: var(--shell-app-header-border-color, var(--color-line, gainsboro));
   }
-  shell-app { box-sizing: border-box; display: flex; align-items: flex-start; min-height: var(--_shell-app-min-height); background: var(--_shell-app-bg); }
+  shell-app { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: var(--_shell-app-min-height); background: var(--_shell-app-bg); }
+  /* Above the breakpoint the second term is at least 999 times a pixel over the rail, so the column is the docked width; at the breakpoint and below it is the rail. */
+  shell-app:has(> shell-app-sidebar) { grid-template-columns: clamp(var(--_shell-app-rail-width), calc(var(--_shell-app-rail-width) + (100% - var(--_shell-app-breakpoint)) * 999), var(--_shell-app-dock-width)) minmax(0, 1fr); }
+  shell-app:has(> header) { grid-template-rows: auto minmax(0, 1fr); }
   shell-app[hidden] { display: none !important; }
-  shell-app > main { box-sizing: border-box; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--_shell-app-main-gap); padding: var(--_shell-app-main-padding); }
+  shell-app > shell-app-sidebar { grid-column: 1 / 2; grid-row: 1 / -1; }
+  shell-app > header { grid-column: -2 / -1; grid-row: 1 / 2; box-sizing: border-box; min-width: 0; display: flex; align-items: center; gap: var(--_shell-app-header-gap);
+    min-height: var(--_shell-app-header-height); padding-inline: var(--_shell-app-header-padding-inline);
+    border-block-end: var(--_shell-app-header-border-width) solid var(--_shell-app-header-border-color); }
+  shell-app > main { grid-column: -2 / -1; grid-row: -2 / -1; align-self: start; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: var(--_shell-app-main-gap); padding: var(--_shell-app-main-padding); }
 }
