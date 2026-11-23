@@ -1,0 +1,30 @@
+/* <ui-popover>: a non-modal dialog in the top layer, anchored to its trigger by CSS (kit/core/popup.js states what this file must carry).
+   Source of this component's look. Contract: popover.manifest.ts. A page links this file; see kit/CLAUDE.md.
+   A sibling (tooltip, hover card) copies this file: the token block, the closed rule, one placement rule per side. */
+
+@layer kit {
+  /* tokens */
+  ui-popover {
+    --_popover-padding: var(--popover-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
+    --_popover-border-width: var(--popover-border-width, var(--border, 1px));
+    --_popover-border-color: var(--popover-border-color, var(--color-edge, lightgray));
+    --_popover-radius: var(--popover-radius, var(--surface-radius, 1.0625em));
+    --_popover-bg: var(--popover-bg, var(--color-paper, whitesmoke));
+    --_popover-fg: var(--popover-fg, var(--color-ink, black));
+    --_popover-offset: var(--popover-offset, var(--margin, 0.4375em));
+    --_popover-max-width: var(--popover-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
+    --_popover-max-height: var(--popover-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
+  }
+  /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
+  ui-popover:not(:popover-open), ui-popover[hidden] { display: none !important; }
+  /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). */
+  ui-popover { box-sizing: border-box; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-block;
+    inset: 0; margin: 0; margin-top: var(--_popover-offset); width: max-content; height: max-content;
+    max-width: var(--_popover-max-width); max-height: var(--_popover-max-height); overflow: auto;
+    padding: var(--_popover-padding); border: var(--_popover-border-width) solid var(--_popover-border-color);
+    border-radius: var(--_popover-radius); background: var(--_popover-bg); color: var(--_popover-fg); }
+  ui-popover[side="above"] { position-area: top span-right; margin-top: 0; margin-bottom: var(--_popover-offset); }
+  /* start and end are left and right: position-area takes physical keywords only at the floor, so right to left is not mirrored. */
+  ui-popover[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-right: var(--_popover-offset); }
+  ui-popover[side="end"] { position-area: right span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-left: var(--_popover-offset); }
+}
