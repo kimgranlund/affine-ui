@@ -116,4 +116,30 @@ await test('recipe story: without the token files, at 16px, the measure, the for
   near(a.lede[0], 704, 'the measure at 16px');
 });
 
+// L-011: a sample holds a code part and its Copy button, a pair holds two sides.
+const sampleMarkup = (width) => `<div class="scope" id="w" style="font-size:14px"><section class="story" data-ruled id="s" aria-label="Test" style="width:${width}px"><div data-part="sample" id="sm"><pre data-part="code" id="code" tabindex="0" aria-label="Code">a line of code</pre><button data-part="copy" id="cp">Copy</button></div></section></div>`;
+await test('recipe story: a sample keeps its Copy button inside the code box, in its top end corner, and is at most one measure wide', async () => {
+  await mount(sampleMarkup(1200));
+  const w = $('w'), c = box('cp'), p = box('code');
+  eq([c.left >= p.left - 0.02, c.right <= p.right + 0.02, c.top >= p.top - 0.02, c.bottom <= p.bottom + 0.02], [true, true, true, true], `Copy ${c.left}..${c.right} x ${c.top}..${c.bottom} lies inside the code ${p.left}..${p.right} x ${p.top}..${p.bottom}`);
+  eq([c.top - p.top <= p.bottom - c.bottom, p.right - c.right <= c.left - p.left], [true, true], 'in the top end corner');
+  near(box('sm').width, token(w, '--shell-measure'), 'a sample is one measure wide in a wider story');
+  near(parseFloat(getComputedStyle($('code'), '::before').height), token(w, '--control-height'), 'the room kept for the button at the first line is one control tall');
+  $('s').style.width = '300px';
+  near(box('sm').width, 300, 'a sample fits a narrower story');
+  eq($('code').scrollWidth <= $('code').clientWidth + 0.02, true, 'the ruled code wraps, it does not scroll');
+});
+const pairMarkup = (width) => `<div class="scope" id="w" style="font-size:14px"><section class="story" data-ruled id="s" aria-label="Test" style="width:${width}px"><div data-part="pair" id="pair"><div data-part="side" id="one"><p data-part="figure" id="f1">Do not</p><div data-part="sample"><pre data-part="code" id="c1" tabindex="0" aria-label="One">one</pre></div></div><div data-part="side" id="two"><p data-part="figure">Do</p><div data-part="sample"><pre data-part="code" id="c2" tabindex="0" aria-label="Two">two</pre></div></div></div></section></div>`;
+await test('recipe story: a pair is two halves side by side while each half is at least a sidebar wide, else one under the other, with no rule between a label and its code', async () => {
+  await mount(pairMarkup(1000));
+  const w = $('w'), least = token(w, '--shell-sidebar-width'), inset = token(w, '--grid-inset');
+  eq([box('one').top, box('two').left], [box('two').top, box('one').right], 'side by side where a half is wider than the least');
+  near(box('one').width, 500, 'a half'); near(box('f1').left - box('one').left, inset, 'the label is one inset in');
+  eq([css('c1').borderTopWidth, css('c1').paddingTop], ['0px', '0px'], 'no rule between the label and its code');
+  $('s').style.width = `${2 * least - 2}px`;
+  eq([box('two').left, box('two').top > box('one').bottom - 0.02], [box('one').left, true], 'one under the other where a half is under the least');
+  $('s').style.width = `${2 * least}px`;
+  eq(box('one').top, box('two').top, 'side by side at exactly twice the least');
+});
+
 stage.replaceChildren();

@@ -25,6 +25,9 @@
     --_recipe-story-code-bg: var(--recipe-story-code-bg, var(--color-bench, white));
     --_recipe-story-ruled-bg: var(--recipe-story-ruled-bg, transparent);
     --_recipe-story-ruled-color: var(--recipe-story-ruled-color, var(--color-line, gainsboro));
+    --_recipe-story-copy-size: var(--recipe-story-copy-size, var(--control-height, calc(38em / 14)));
+    --_recipe-story-side-min: var(--recipe-story-side-min, var(--shell-sidebar-width, 17em));
+    --_recipe-story-pair-inset: var(--recipe-story-pair-inset, var(--grid-inset, 0.4375em));
   }
   section.story { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_recipe-story-gap); min-width: 0; }
   section.story > [data-part] { min-width: 0; margin: 0; }
@@ -33,16 +36,28 @@
   section.story > [data-part="figure"] { color: var(--_recipe-story-figure-fg); font-size: var(--_recipe-story-figure-font-size); }
   section.story > [data-part="formula"] { box-sizing: border-box; padding: var(--_recipe-story-formula-padding); border: 0 solid var(--_recipe-story-formula-rule-color); border-inline-start-width: var(--_recipe-story-formula-rule-width);
     overflow-x: auto; font-family: var(--_recipe-story-formula-font); font-size: var(--_recipe-story-formula-font-size); }
-  section.story > [data-part="code"] { box-sizing: border-box; padding: var(--_recipe-story-code-padding); overflow-x: auto; white-space: pre;
+  section.story [data-part="code"] { box-sizing: border-box; padding: var(--_recipe-story-code-padding); overflow-x: auto; white-space: pre;
     border: var(--_recipe-story-code-border-width) solid var(--_recipe-story-code-border-color); border-radius: var(--_recipe-story-code-radius); background: var(--_recipe-story-code-bg);
     font-family: var(--_recipe-story-code-font); font-size: var(--_recipe-story-code-font-size); }
   /* Ruled (data-ruled): code is mono between two rules of the line colour, padded one surface padding above and below and none at its sides, wrapping, with no box, bench or corner; a formula has no rule at its start. Nothing else is drawn. */
-  section.story[data-ruled] > [data-part="code"] { padding-inline: 0; border-width: var(--_recipe-story-code-border-width) 0; border-color: var(--_recipe-story-ruled-color); border-radius: 0; background: var(--_recipe-story-ruled-bg); white-space: pre-wrap; overflow-wrap: normal; }
+  section.story[data-ruled] [data-part="code"] { padding-inline: 0; border-width: var(--_recipe-story-code-border-width) 0; border-color: var(--_recipe-story-ruled-color); border-radius: 0; background: var(--_recipe-story-ruled-bg); white-space: pre-wrap; overflow-wrap: normal; }
   /* A code block that starts or ends a body has no rule on that side: the part's rule is there, and two rules a few pixels apart read as a double line. */
-  section.story[data-ruled] > [data-part="code"]:first-child { border-top-width: 0; }
-  section.story[data-ruled] > [data-part="code"]:is(:last-child, :has(+ [data-part="copy"]:last-child)) { border-bottom-width: 0; }
-  /* The Copy button sits under the code it copies, at the inline end. */
+  section.story[data-ruled] > [data-part="code"]:first-child, section.story[data-ruled]:first-child > [data-part="sample"]:first-child > [data-part="code"] { border-top-width: 0; }
+  section.story[data-ruled] > [data-part="code"]:is(:last-child, :has(+ [data-part="copy"]:last-child)), section.story[data-ruled]:last-child > [data-part="sample"]:last-child > [data-part="code"] { border-bottom-width: 0; }
+  /* A sample holds a code part and its Copy button: the button sits in the code's top end corner, and the code keeps a button's room free at its first line (a float no text runs under). A sample is at most one measure wide, so the corner is near the code. */
+  section.story [data-part="sample"] > [data-part="code"] { margin: 0; }
+  section.story [data-part="sample"] { position: relative; max-inline-size: var(--_recipe-story-lede-measure); }
+  section.story [data-part="sample"] > [data-part="copy"] { position: absolute; inset-block-start: var(--_recipe-story-code-border-width); inset-inline-end: 0; }
+  section.story [data-part="sample"] > [data-part="code"]::before { content: ""; float: inline-end; inline-size: calc(3 * var(--_recipe-story-copy-size)); block-size: var(--_recipe-story-copy-size); }
+  /* The Copy button of a code part with no sample sits under it, at the inline end. */
   section.story > [data-part="copy"] { justify-self: end; }
+  /* A pair (Do not, Do) is two sides, each a figure and a sample, each at least a sidebar wide: side by side while two of them fit the pair's width, else one under the other (the clamp is a switch, not a media query). Each side pads itself one inset (the sheet gives the body's inset back, so the pair spans it box to box), so its text starts one inset inside a column line. The label is not cut from its code by a rule. */
+  section.story > [data-part="pair"] { display: flex; flex-wrap: wrap; row-gap: var(--_recipe-story-gap); }
+  section.story > [data-part="pair"] > [data-part="side"] { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; row-gap: var(--_recipe-story-gap); min-width: 0; padding-inline: var(--_recipe-story-pair-inset);
+    flex: 0 0 clamp(50%, calc((var(--_recipe-story-side-min) - 50%) * 99999), 100%); }
+  section.story > [data-part="pair"] > [data-part="side"] > [data-part="figure"] { margin: 0; }
+  section.story[data-ruled] > [data-part="pair"] [data-part="code"] { border-top-width: 0; padding-block-start: 0; }
+  section.story[data-ruled] > [data-part="pair"]:last-child [data-part="code"] { border-bottom-width: 0; }
   section.story[data-ruled] > [data-part="formula"] { padding-inline-start: 0; border-inline-start-width: 0; }
   section.story[hidden], section.story > [data-part][hidden] { display: none; }
 }

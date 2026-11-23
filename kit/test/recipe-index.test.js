@@ -181,6 +181,18 @@ for (const f of [10, 14, 22]) {
   });
 }
 
+// L-011: a default (td[data-tokens]) never breaks inside a name.
+await test('recipe index: a default breaks only after a space, never inside a token, and a token wider than its cell scrolls in the cell', async () => {
+  const tok = (t) => t.split(' ').map((x) => `<span data-token>${x}</span>`).join(' ');
+  await mount(`<div class="scope" id="w" style="font-size:14px;width:240px"><table class="index" data-grid id="t"><thead><tr><th scope="col" data-span="10">Default</th></tr></thead><tbody><tr><td data-tokens id="d"><code id="cd">${tok('calc(var(--text-edge, 0.875em) - var(--border, 1px)) + calc(var(--margin, 0.4375em) * 2) + var(--gutter, 1em) + var(--slot, 1.75em)')}</code></td></tr><tr><td data-tokens id="e"><code id="ce">${tok('var(--a-very-long-property-name-that-no-cell-can-hold-anywhere-at-all-ever-more, 1px)')}</code></td></tr></tbody></table></div>`);
+  const line = token($('w'), '--line-body');
+  const spans = [...$('cd').querySelectorAll('[data-token]')];
+  eq(spans.map((x) => x.getBoundingClientRect().height <= line + 0.02), spans.map(() => true), 'each token is one line: no break inside a name or a call');
+  eq($('cd').getBoundingClientRect().height > line + 0.02, true, 'the default wraps between tokens');
+  const wide = $('ce');
+  eq([wide.scrollWidth > wide.clientWidth, css('ce').overflowX], [true, 'auto'], 'a token wider than the cell scrolls inside it');
+});
+
 await test('recipe index: a public --recipe-index-* property on an ancestor reaches it', async () => {
   await mount(markup(14, '--recipe-index-padding-block:9px;--recipe-index-padding-inline:21px;--recipe-index-edge-padding:5px;--recipe-index-line-color:rgb(1, 2, 3);--recipe-index-head-line-color:rgb(4, 5, 6);--recipe-index-hover-bg:rgb(7, 8, 9);--recipe-index-border-width:2px;--recipe-index-head-fg:rgb(10, 11, 12);--recipe-index-sorted-fg:rgb(13, 14, 15);--recipe-index-sort-mark-fg:rgb(16, 17, 18)'));
   eq([css('c2').paddingTop, css('c2').paddingBottom, css('c2').paddingLeft, css('c1').paddingLeft, css('c3').paddingRight, css('c2').borderBottomColor, css('h2').borderBottomColor, css('c2').borderBottomWidth, css('h2').color, css('h1').color, css('h1', '::after').color],

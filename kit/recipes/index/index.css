@@ -81,6 +81,10 @@
   table.index[data-grid] > thead > tr > th[data-span="10"] { inline-size: 100%; }
   table.index[data-grid] > thead > tr > th[data-prose] { min-inline-size: 0; }
   table.index[data-grid] :is(th, td)[data-figure] { white-space: normal; }
+  /* A default (td[data-tokens]) breaks only after a space: each run between spaces is a box (span[data-token]) that never splits inside its name, and a run wider than the cell scrolls inside the cell. */
+  table.index[data-grid] td[data-tokens] { overflow-wrap: normal; }
+  table.index td[data-tokens] > code { display: block; overflow-x: auto; }
+  table.index td[data-tokens] > code > [data-token] { display: inline-block; vertical-align: top; white-space: nowrap; }
   table.index > tbody > tr > td > [data-part="text"] { display: block; max-inline-size: var(--_recipe-index-measure); color: var(--_recipe-index-text-fg); }
   /* Rule levels: between rows the line colour, under the head the edge colour, under the last row none (the next part's rule closes the table). Text roles: a cell's prose is muted, an empty cell (data-empty) and a sheet number (data-sheet) faint. */
   table.index > tbody:last-of-type > tr:last-child > :is(th, td) { border-bottom-color: transparent; }

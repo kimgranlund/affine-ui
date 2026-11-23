@@ -12,11 +12,14 @@ export default defineRecipe({
   children: [
     { part: "lede", by: "author", what: "Optional. The opening sentence or two, at title size, at most one measure wide." },
     { part: "figure", by: "author", what: "Many. A caption for what is beside it: muted, label size." },
-    { part: "copy", by: "author", what: "Optional, directly after a code part: a button that copies that code's text. At the inline end, under it. A page wires it; the recipe only places it." },
+    { part: "sample", by: "author", what: "Optional. Holds a code part and its copy part. At most one measure wide; the copy button sits in the code's top end corner." },
+    { part: "copy", by: "author", what: "Optional, directly after a code part: a button that copies that code's text. In a sample it sits in the code's top end corner; with no sample, under the code at the inline end. A page wires it; the recipe only places it." },
+    { part: "pair", by: "author", what: "Optional. Two sides, each a figure and a sample, such as Do not and Do: side by side while two of them are each a sidebar wide, else one under the other. Spans the box it is in, edge to edge, and pads each side by --grid-inset." },
+    { part: "side", by: "author", what: "One half of a pair: a figure above a sample." },
     { part: "formula", by: "author", what: "Many. A formula or an equation in the mono face at heading size, a rule of the accent at its start." },
     { part: "code", by: "author", what: "Many. A pre, or an element with white-space preserved, on the bench: a line of the edge colour, the surface radius, scrolling sideways. Give a scrolling one tabindex=\"0\" and a name." },
   ],
-  tokens: ["--border", "--shell-measure", "--surface-padding", "--surface-radius", "--text-heading", "--text-label", "--text-title"],
+  tokens: ["--border", "--control-height", "--grid-inset", "--shell-measure", "--shell-sidebar-width", "--surface-padding", "--surface-radius", "--text-heading", "--text-label", "--text-title"],
   colors: ["--color-accent", "--color-bench", "--color-edge", "--color-line", "--color-muted", "--color-quiet"],
   properties: [
     { name: "--recipe-story-gap", default: "var(--surface-padding, 1.5em)" },
@@ -39,11 +42,15 @@ export default defineRecipe({
     { name: "--recipe-story-code-bg", default: "var(--color-bench, white)" },
     { name: "--recipe-story-ruled-bg", default: "transparent", note: "The ground of the ruled variant's code: none." },
     { name: "--recipe-story-ruled-color", default: "var(--color-line, gainsboro)", note: "The two rules of the ruled variant's code (data-ruled on the section)." },
+    { name: "--recipe-story-copy-size", default: "var(--control-height, calc(38em / 14))", note: "The room a sample keeps free for its copy button at the code's first line: a float this tall and three times as wide." },
+    { name: "--recipe-story-side-min", default: "var(--shell-sidebar-width, 17em)", note: "The least width of a pair's side: two sides sit side by side only while each is at least this wide." },
+    { name: "--recipe-story-pair-inset", default: "var(--grid-inset, 0.4375em)", note: "What a pair gives back of the box it is in (a negative margin) and pads each side by." },
   ],
   a11y: { role: null, name: "A section has no name of its own: give it aria-label or aria-labelledby.", keys: [] },
   example: "<section class=\"story\" aria-label=\"Example\"><p data-part=\"lede\">Every length is a line of the font size.</p><p data-part=\"formula\">H = 4F - 26</p><p data-part=\"figure\">H at three sizes.</p><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">const h = (f) => 4 * f - 26;</pre></section>",
   examples: [
     { title: "Ruled", markup: "<section class=\"story\" data-ruled><p data-part=\"formula\">H = 4F - 26</p><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">--control-height: calc(var(--slot) + 2 * var(--margin));</pre></section>" },
+    { title: "A sample and a pair", markup: "<section class=\"story\" data-ruled aria-label=\"Sample and pair\"><div data-part=\"sample\"><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">--control-height: calc(var(--slot) + 2 * var(--margin));</pre><ui-button data-part=\"copy\" size=\"sm\" aria-label=\"Copy code\">Copy</ui-button></div><p data-part=\"lede\">What breaks.</p><div data-part=\"pair\"><div data-part=\"side\"><p data-part=\"figure\">Do not</p><div data-part=\"sample\"><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Do not\">&lt;ui-button&gt;&lt;/ui-button&gt;</pre></div></div><div data-part=\"side\"><p data-part=\"figure\">Do</p><div data-part=\"sample\"><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Do\">&lt;ui-button aria-label=\"x\"&gt;&lt;/ui-button&gt;</pre></div></div></div></section>" },
   ],
   notes: [
     "The story is one grid column, minmax(0, 1fr): a child wider than the story (a table at its least width) scrolls in the sheet's body and does not stretch the column, which a percentage width on that child would otherwise follow.",
