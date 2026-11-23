@@ -552,7 +552,7 @@ async function layerLines(fs, data) {
         for (const [shown, spec] of specs) { const to = landsAt(f, spec); if (privateAt(to)) problems.push(`${f} imports ${shown}, a private component of kit/${to.split('/').slice(1, 3).join('/')}: import its owner's define file`); }
       } catch (error) { problems.push(`could not read ${f}: ${line1(error)}`); }
     }
-    line(!problems.length, 'no page imports a block\'s or shell\'s private components (every script and module script under demo, jig and kit/test)', problems);
+    line(!problems.length, 'no page imports a block\'s or shell\'s private components (every script and module script under demo, jig, kit/test and site)', problems);
   }
   return lines;
 }
@@ -803,7 +803,7 @@ check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').fi
       if (barrel(m[1])) problems.push(`${f} imports ${m[1]}`);
     }
   }
-  check(!problems.length, 'kit/ has no barrel: no index.js (or .mjs) under kit/, and no file under kit, demo, jig, scripts or tokens imports one or a bare components/ or core/ folder; only node_modules is left out', problems.join('; '));
+  check(!problems.length, 'kit/ has no barrel: no index.js (or .mjs) under kit/, and no file under kit, demo, jig, scripts, tokens or site imports one or a bare components/ or core/ folder; only node_modules is left out', problems.join('; '));
 }
 {
   // Layers, lowest first. Found by esbuild (it parses, so a comment or a string is no import); a plugin records every specifier and resolves it here: ./ and ../, /kit/..., and a bare package name through `exports`.
