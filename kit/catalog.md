@@ -200,7 +200,7 @@ Inside:
 - `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute. Created at the end; write <span data-part="text"></span> where it belongs to put children after it.
 - Joinable: it may sit in `ui-join`.
 
-Events: `input` On each user edit, from the element, so event.target.value is the new value. `change` When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. `beforeinput` Before each edit, from the text part; it bubbles. Cancel it to refuse the edit.
+Events: `input` On each user edit, and after `setValue()` or `clear()`, from the element, so event.target.value is the new value. `change` When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. `beforechange` Before each new value from a gesture or an action, after `beforeinput`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value. `beforeinput` Before each edit, from the text part; it bubbles. Cancel it to refuse the edit.
 
 States: `disabled`; `invalid`; `user-invalid`; `empty`.
 
@@ -231,7 +231,7 @@ Inside:
 - `data-part="value"`, by element: A span at the end holding the chosen option's text, or the placeholder. The chosen text is the combobox's value in the accessibility tree; the placeholder is not (aria-hidden), and nor is the span while the list is open (the list's selected option is read then). An author may write their own.
 - `data-part="chevron"`, by element: A span holding a caret-up-down svg (Phosphor), at the end, aria-hidden. An author may write their own instead.
 
-Events: `input` A pick changed the value (a click, Enter, Space, Alt+Up or Tab on the open list, or a mouse release over an option). `change` A pick changed the value.
+Events: `beforechange` Before each new value from a pick or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (a click on an option, a release over one, Enter, Space, Alt+Up or Tab on the open list) or `imperative` (`setValue()`); `detail.value` is the value the property will read. Cancel it to refuse the pick: `value` stays, the list still closes as after any pick, and no input or change fires. Never for a property write, a form reset, the choice settling when options arrive or leave, `setOpen()` or `close()`; `open` is not a change key. `input` A pick changed the value (a click, Enter, Space, Alt+Up or Tab on the open list, or a mouse release over an option), or `setValue()` or an agent's action did. `change` A pick changed the value, or `setValue()` or an agent's action did.
 
 States: `disabled`; `invalid`; `user-invalid`; `open`; `placeholder`.
 
@@ -292,7 +292,7 @@ Inside:
 - `data-part="unit"`, by element: The unit, at the start.
 - `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role spinbutton, inputmode decimal, aria-valuenow, aria-valuemin, aria-valuemax, the name and every aria attribute. Created at the end.
 
-Events: `step` Before an arrow key or stepBy() changes the value. detail: { direction, value }. Cancel it to take the step over. It fires also when the step would change nothing (at min or max), so a host can still take that over. `input` On each user edit and each applied step that changes the value, from the element, so event.target.value is the new value. `change` When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. It also fires after each applied step, as a native number input does (a typed edit made before the step is committed with it, so blur then fires none). `beforeinput` Before each edit, from the text part; it bubbles. Cancel it to refuse the edit.
+Events: `step` Before an arrow key or stepBy() changes the value. detail: { direction, value }. Cancel it to take the step over. It fires also when the step would change nothing (at min or max), so a host can still take that over. `input` On each user edit, each applied step, `setValue()` and `clear()` that changes the value, from the element, so event.target.value is the new value. `change` When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. It also fires after each applied step, as a native number input does (a typed edit made before the step is committed with it, so blur then fires none). `beforechange` Before each new value from a gesture or an action, after `beforeinput` and `step`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition), `step-key` (an arrow key) or `imperative` (`setValue()`, `clear()`, `increment()`, `decrement()`, `stepBy()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value. `beforeinput` Before each edit, from the text part; it bubbles. Cancel it to refuse the edit.
 
 States: `disabled`; `invalid`; `user-invalid`; `empty`.
 
@@ -325,7 +325,7 @@ Attributes:
 Inside:
 - `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role textbox, aria-multiline, the name and every aria attribute. Created at the end.
 
-Events: `input` On each user edit, from the element, so event.target.value is the new value. `change` When the user commits (blur) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. `beforeinput` Before each edit, from the text part; it bubbles. Cancel it to refuse the edit.
+Events: `input` On each user edit, and after `setValue()` or `clear()`, from the element, so event.target.value is the new value. `change` When the user commits (blur) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. `beforechange` Before each new value from a gesture or an action, after `beforeinput`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value. `beforeinput` Before each edit, from the text part; it bubbles. Cancel it to refuse the edit.
 
 States: `disabled`; `invalid`; `user-invalid`; `empty`.
 
@@ -356,7 +356,7 @@ Inside:
 - `data-part="track"`, by element: The thick track, at the end, aria-hidden. It breaks one thumb-width around the thumb.
 - `data-part="thumb"`, by element: The pill thumb, at the end, aria-hidden.
 
-Events: `input` Each time the value changes while the pointer moves, and on a key. `change` When the pointer is released and the value differs from the last one committed (the press, or a key during the drag), and on a key.
+Events: `beforechange` Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped value the property will read. Reason `step-key` (a key), `track-press` (the press that jumps the thumb), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused press or move leaves the thumb where it is and the drag carries on, and the release fires change only if an allowed move changed the value. The restore after a pointercancel is not cancelable. Never for a property write, a form reset, or the release's change. `input` Each time the value changes while the pointer moves, on a key, and on `setValue()`, `increment()`, `decrement()` or an agent's action. A cancelled pointer fires one for the restored value if the press fired any. `change` When the pointer is released and the value differs from the last one committed (the press, or a key during the drag), and on a key, `setValue()`, `increment()`, `decrement()` or an agent's action.
 
 States: `disabled`; `invalid`; `user-invalid`.
 
@@ -385,7 +385,7 @@ Inside:
 - `data-part="mark"`, by element: The box and its tick, before the label.
 - unmarked, by author: The label.
 
-Events: `input` When the user toggles it. `change` When the user toggles it.
+Events: `beforechange` Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `checked`, reason `press` (a click, Space) or `imperative` (`setChecked()`, `toggle()`). Cancel it to refuse the change; `checked` and aria-checked stay as they were, and no input or change fires. Never for a property write or a form reset. `input` When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does. `change` When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does.
 
 States: `checked`; `disabled`; `invalid`; `user-invalid`.
 
@@ -414,7 +414,7 @@ Inside:
 - `data-part="track"`, by element: The track, before the label. Its thumb is drawn by the stylesheet.
 - unmarked, by author: The label.
 
-Events: `input` When the user toggles it. `change` When the user toggles it.
+Events: `beforechange` Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `checked`, reason `press` (a click, Space, Enter) or `imperative` (`setChecked()`, `toggle()`). Cancel it to refuse the change; `checked` and aria-checked stay as they were, and no input or change fires. Never for a property write or a form reset. `input` When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does. `change` When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does.
 
 States: `checked`; `disabled`; `invalid`; `user-invalid`.
 
@@ -441,7 +441,7 @@ Attributes:
 Inside:
 - unmarked, by author: ui-radio elements, at any depth.
 
-Events: `input` When the value changes. `change` When the value changes.
+Events: `beforechange` Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, with reason `item-press` (a radio's click or Space), `list-navigation` (an arrow key) or `imperative` (an action). Cancel it to refuse the change: the value stays, and focus stays where an arrow key moved it. Never for a property write or a form reset. `input` When the user picks a radio, or `setValue()`, `select()` or an agent's action does. `change` When the user picks a radio, or `setValue()`, `select()` or an agent's action does.
 
 States: `disabled`; `invalid`; `user-invalid`.
 

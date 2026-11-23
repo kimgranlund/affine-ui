@@ -3,35 +3,63 @@
  * <ui-radio-group name="plan" value="team"> <ui-radio value="free">Free</ui-radio> … </ui-radio-group>
  * The provider pattern between siblings: the group holds the value and provides it; each radio consumes it
  * and asks the group to select. Neither imports the other's class, and a radio can sit at any depth.
+ *
+ * Its value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
+ *   a radio's click, or Space on it       beforechange with reason `item-press` and the event, then input and change;
+ *   an arrow key on a radio               the same with reason `list-navigation`: focus moves to the next enabled radio
+ *                                         first, then that radio is proposed. A refusal leaves the value and the focus there;
+ *   setValue(value or label), select(value)  the actions a script or an agent calls: reason `imperative`, no event.
+ * An action returns true if the value changed, false if disabled, unmatched, unchanged or refused. A radio that is
+ * disabled is never matched. items() lists the radios: [{ value, label, disabled }].
+ * A property write, a form reset and a restore fire nothing.
  */
 import { UIFormElement } from '../../core/form.js';
 import { signal } from '../../core/signals.js';
 import { createContext } from '../../core/context.js';
-import { commit } from '../shared.js';
 
 /**
- * @typedef {{ value: import('../../core/signals.js').Signal<string>, disabled: { readonly value: boolean }, select: (value: string) => void }} RadioGroup
+ * @typedef {{ value: import('../../core/signals.js').Signal<string>, disabled: { readonly value: boolean }, select: (value: string, how: { reason: 'item-press', event: Event }) => void }} RadioGroup
  * @type {import('../../core/context.js').Context<RadioGroup | null>}
  */
 export const RadioContext = createContext('radio-group', null);
 
 export class UIRadioGroup extends UIFormElement {
   static role = 'radiogroup';
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
+  static agent = Object.freeze({ component: 'radio-group', key: 'value', state: Object.freeze(['required']), actions: Object.freeze(['setValue', 'select']), items: 'items' });
   #children = signal(0);
 
   /** @returns {HTMLElement[]} */
   #radios() { return [...this.querySelectorAll('ui-radio')].filter((r) => !/** @type {any} */ (r).disabled); }
+
+  /** The radios an agent may choose among. @returns {{ value: string, label: string, disabled?: boolean }[]} */
+  items() {
+    return [...this.querySelectorAll('ui-radio')].map((r) => {
+      const radio = /** @type {any} */ (r);
+      return { value: radio.value, label: (r.textContent ?? '').trim(), ...(radio.disabled ? { disabled: true } : {}) };
+    });
+  }
+
+  /** An action: chooses the enabled radio with this value, reason `imperative`. @param {string} value @returns {boolean} True if the value changed. */
+  select(value) {
+    if (this.isDisabled || !this.#radios().some((r) => /** @type {any} */ (r).value === value)) return false;
+    return this.proposeChange('value', value, { reason: 'imperative' });
+  }
+
+  /** An action: chooses the enabled radio whose value, or else whose label, is this. @param {string} valueOrLabel @returns {boolean} True if the value changed. */
+  setValue(valueOrLabel) {
+    const radios = this.#radios().map((r) => /** @type {any} */ (r));
+    const text = String(valueOrLabel);
+    const hit = radios.find((r) => r.value === text) ?? radios.find((r) => (r.textContent ?? '').trim() === text);
+    return hit ? this.select(hit.value) : false;
+  }
 
   connected() {
     const self = /** @type {any} */ (this);
     this.provide(RadioContext, {
       value: this.prop('value'),
       disabled: this.computed(() => this.isDisabled),
-      select: (value) => {
-        if (this.isDisabled || self.value === value) return;
-        self.value = value;
-        commit(this);
-      },
+      select: (value, how) => { if (!this.isDisabled) this.proposeChange('value', value, how); },
     });
     // Radios may arrive or leave later: the tab stop follows.
     const observer = new MutationObserver(() => { this.#children.value++; });
@@ -52,7 +80,7 @@ export class UIRadioGroup extends UIFormElement {
       e.preventDefault();
       const next = radios[(at + step + radios.length) % radios.length];
       next.focus();
-      next.click();
+      if (!this.isDisabled) this.proposeChange('value', /** @type {any} */ (next).value, { reason: 'list-navigation', event: e });
     });
   }
 }

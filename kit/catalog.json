@@ -485,11 +485,15 @@
       "events": [
         {
           "name": "input",
-          "when": "On each user edit, from the element, so event.target.value is the new value."
+          "when": "On each user edit, and after `setValue()` or `clear()`, from the element, so event.target.value is the new value."
         },
         {
           "name": "change",
           "when": "When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not."
+        },
+        {
+          "name": "beforechange",
+          "when": "Before each new value from a gesture or an action, after `beforeinput`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value."
         },
         {
           "name": "beforeinput",
@@ -600,12 +604,16 @@
       ],
       "events": [
         {
+          "name": "beforechange",
+          "when": "Before each new value from a pick or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (a click on an option, a release over one, Enter, Space, Alt+Up or Tab on the open list) or `imperative` (`setValue()`); `detail.value` is the value the property will read. Cancel it to refuse the pick: `value` stays, the list still closes as after any pick, and no input or change fires. Never for a property write, a form reset, the choice settling when options arrive or leave, `setOpen()` or `close()`; `open` is not a change key."
+        },
+        {
           "name": "input",
-          "when": "A pick changed the value (a click, Enter, Space, Alt+Up or Tab on the open list, or a mouse release over an option)."
+          "when": "A pick changed the value (a click, Enter, Space, Alt+Up or Tab on the open list, or a mouse release over an option), or `setValue()` or an agent's action did."
         },
         {
           "name": "change",
-          "when": "A pick changed the value."
+          "when": "A pick changed the value, or `setValue()` or an agent's action did."
         }
       ],
       "states": [
@@ -824,11 +832,15 @@
         },
         {
           "name": "input",
-          "when": "On each user edit and each applied step that changes the value, from the element, so event.target.value is the new value."
+          "when": "On each user edit, each applied step, `setValue()` and `clear()` that changes the value, from the element, so event.target.value is the new value."
         },
         {
           "name": "change",
           "when": "When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. It also fires after each applied step, as a native number input does (a typed edit made before the step is committed with it, so blur then fires none)."
+        },
+        {
+          "name": "beforechange",
+          "when": "Before each new value from a gesture or an action, after `beforeinput` and `step`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition), `step-key` (an arrow key) or `imperative` (`setValue()`, `clear()`, `increment()`, `decrement()`, `stepBy()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value."
         },
         {
           "name": "beforeinput",
@@ -954,11 +966,15 @@
       "events": [
         {
           "name": "input",
-          "when": "On each user edit, from the element, so event.target.value is the new value."
+          "when": "On each user edit, and after `setValue()` or `clear()`, from the element, so event.target.value is the new value."
         },
         {
           "name": "change",
           "when": "When the user commits (blur) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not."
+        },
+        {
+          "name": "beforechange",
+          "when": "Before each new value from a gesture or an action, after `beforeinput`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value."
         },
         {
           "name": "beforeinput",
@@ -1069,12 +1085,16 @@
       ],
       "events": [
         {
+          "name": "beforechange",
+          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped value the property will read. Reason `step-key` (a key), `track-press` (the press that jumps the thumb), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused press or move leaves the thumb where it is and the drag carries on, and the release fires change only if an allowed move changed the value. The restore after a pointercancel is not cancelable. Never for a property write, a form reset, or the release's change."
+        },
+        {
           "name": "input",
-          "when": "Each time the value changes while the pointer moves, and on a key."
+          "when": "Each time the value changes while the pointer moves, on a key, and on `setValue()`, `increment()`, `decrement()` or an agent's action. A cancelled pointer fires one for the restored value if the press fired any."
         },
         {
           "name": "change",
-          "when": "When the pointer is released and the value differs from the last one committed (the press, or a key during the drag), and on a key."
+          "when": "When the pointer is released and the value differs from the last one committed (the press, or a key during the drag), and on a key, `setValue()`, `increment()`, `decrement()` or an agent's action."
         }
       ],
       "states": [
@@ -1164,12 +1184,16 @@
       ],
       "events": [
         {
+          "name": "beforechange",
+          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `checked`, reason `press` (a click, Space) or `imperative` (`setChecked()`, `toggle()`). Cancel it to refuse the change; `checked` and aria-checked stay as they were, and no input or change fires. Never for a property write or a form reset."
+        },
+        {
           "name": "input",
-          "when": "When the user toggles it."
+          "when": "When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does."
         },
         {
           "name": "change",
-          "when": "When the user toggles it."
+          "when": "When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does."
         }
       ],
       "states": [
@@ -1260,12 +1284,16 @@
       ],
       "events": [
         {
+          "name": "beforechange",
+          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `checked`, reason `press` (a click, Space, Enter) or `imperative` (`setChecked()`, `toggle()`). Cancel it to refuse the change; `checked` and aria-checked stay as they were, and no input or change fires. Never for a property write or a form reset."
+        },
+        {
           "name": "input",
-          "when": "When the user toggles it."
+          "when": "When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does."
         },
         {
           "name": "change",
-          "when": "When the user toggles it."
+          "when": "When the user toggles it, or `setChecked()`, `toggle()` or an agent's action does."
         }
       ],
       "states": [
@@ -1345,12 +1373,16 @@
       ],
       "events": [
         {
+          "name": "beforechange",
+          "when": "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, with reason `item-press` (a radio's click or Space), `list-navigation` (an arrow key) or `imperative` (an action). Cancel it to refuse the change: the value stays, and focus stays where an arrow key moved it. Never for a property write or a form reset."
+        },
+        {
           "name": "input",
-          "when": "When the value changes."
+          "when": "When the user picks a radio, or `setValue()`, `select()` or an agent's action does."
         },
         {
           "name": "change",
-          "when": "When the value changes."
+          "when": "When the user picks a radio, or `setValue()`, `select()` or an agent's action does."
         }
       ],
       "states": [

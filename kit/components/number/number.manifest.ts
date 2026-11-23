@@ -32,8 +32,9 @@ export default defineComponent({
   ],
   events: [
     { name: "step", when: "Before an arrow key or stepBy() changes the value. detail: { direction, value }. Cancel it to take the step over. It fires also when the step would change nothing (at min or max), so a host can still take that over." },
-    { name: "input", when: "On each user edit and each applied step that changes the value, from the element, so event.target.value is the new value." },
+    { name: "input", when: "On each user edit, each applied step, `setValue()` and `clear()` that changes the value, from the element, so event.target.value is the new value." },
     { name: "change", when: "When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. It also fires after each applied step, as a native number input does (a typed edit made before the step is committed with it, so blur then fires none)." },
+    { name: "beforechange", when: "Before each new value from a gesture or an action, after `beforeinput` and `step`, before the `input` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition), `step-key` (an arrow key) or `imperative` (`setValue()`, `clear()`, `increment()`, `decrement()`, `stepBy()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value." },
     { name: "beforeinput", when: "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit." },
   ],
   states: ["disabled", "invalid", "user-invalid", "empty"],

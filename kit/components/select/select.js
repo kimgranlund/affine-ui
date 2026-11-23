@@ -19,7 +19,13 @@
  * as the list is then. At no other moment: an option added, or enabled or disabled, changes nothing, and an option that appears later with
  * the value of the attribute or of an earlier write does not take the value over. With no options, a written value or the attribute is
  * the value, kept for the options to meet.
- * A pick fires input and change when it changed the value; a script write fires nothing.
+ * Its value changes through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
+ *   a pick (click, Enter, Space, Alt+Up, Tab, or a release over an option)   beforechange with reason `item-press` and the event,
+ *                                    then the write, the list closing, input and change; a refusal leaves the value and closes the list too;
+ *   setValue(value or label)         an action: reason `imperative`, no event; the list stays as it is. It returns true if the value changed,
+ *                                    false if it was disabled, named no enabled option, was no change or was refused.
+ * setOpen(open) and close() are actions on the list; `open` is not a change key, so they fire no beforechange. A property write, a form
+ * reset, the settling of the choice and an option leaving fire nothing. `items()` lists the options for an agent.
  * Open: a mouse press on the box toggles the list (a touch or pen tap opens it on release: a scroll that starts on
  * the box does not), Enter or Space on the closed box opens it, Escape closes it, a press outside closes it, a click on an
  * enabled option picks it, and so does releasing the mouse over one after the press that opened the list. `open` is a
@@ -40,7 +46,7 @@
 import { UIFormElement } from '../../core/form.js';
 import { signal, untracked } from '../../core/signals.js';
 import { createContext } from '../../core/context.js';
-import { commit, tabStop, place, anchored } from '../shared.js';
+import { tabStop, place, anchored } from '../shared.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
 
 /**
@@ -66,6 +72,8 @@ export class UISelect extends UIFormElement {
     placeholder: String,
   };
   static resets = [];
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). `open` is state, not a change key, so setOpen and close are methods an agent's descriptor does not list. */
+  static agent = Object.freeze({ component: 'select', key: 'value', state: Object.freeze(['open', 'placeholder', 'required']), actions: Object.freeze(['setValue']), items: 'items' });
   static parts = {
     value: { tag: 'span', at: /** @type {const} */ ('end') },
     chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
@@ -96,6 +104,8 @@ export class UISelect extends UIFormElement {
   #press = false;
   /** The pointer id of a touch or pen press on the box that has not ended or been cancelled; -1 for none. */
   #tap = -1;
+  /** The last click that reached the select, heard in capture: an option's click has no event of its own to pass to the pick. @type {Event | undefined} */
+  #click;
   /** The lists this select has named, so that a name the author wrote is never overwritten. */
   #named = new WeakSet();
 
@@ -182,6 +192,20 @@ export class UISelect extends UIFormElement {
     if (this.#seen && !this.isConnected) this.#settle();
   }
 
+  /** What `value` reads after it is written `text`: the first option with it, else the fallback; with no options, what was written. @param {string} text */
+  #resolved(text) {
+    const options = this.options;
+    if (!options.length) return text;
+    const option = this.#byValue(options, text) ?? this.#fallback(options);
+    return option ? this.#valueOf(option) : '';
+  }
+
+  /** The option a value or a label names (a value first, a label ignoring case after), or null. @param {string} text */
+  #find(text) {
+    const options = this.options, want = String(text).trim().toLowerCase();
+    return this.#byValue(options, String(text)) ?? options.find((o) => this.#labelOf(o).toLowerCase() === want) ?? null;
+  }
+
   /** The option the value names, or null. Reactive. @returns {HTMLElement | null} */
   get selected() { const options = this.options, choice = this.#choice.value; return options.length ? this.#resolve(options, choice)?.option ?? null : null; }
 
@@ -199,14 +223,36 @@ export class UISelect extends UIFormElement {
     super.formResetCallback();
   }
 
-  /** @param {HTMLElement} option */
-  #pick(option) {
+  /** @param {HTMLElement} option @param {Event} [event] The press or key that picked it. */
+  #pick(option, event) {
     if (this.isDisabled || this.#off(option)) return;
-    const before = this.value;
-    this.value = this.#valueOf(option);
+    const text = this.#valueOf(option), next = this.#resolved(text);
+    // The value it would have is the one it has: the write still makes the choice (as it always did), and nothing is proposed.
+    if (next === this.value) { this.value = text; this.#open.value = false; return; }
+    // The list closes inside the write, before input and change, as it always did; a refusal closes it too and leaves the value.
+    this.proposeChange('value', next, { reason: 'item-press', event, write: (value) => { this.value = value; this.#open.value = false; } });
     this.#open.value = false;
-    if (this.value !== before) commit(this);
   }
+
+  /** The click now being dispatched on this select, if any: an option's own click listener has no event to pass. @returns {Event | undefined} */
+  #clicking() { const event = this.#click; return event && event.eventPhase !== Event.NONE ? event : undefined; }
+
+  /** An action: proposes the value of the option a value or a label names, reason `imperative`. @param {string} text @returns {boolean} True if the value changed. */
+  setValue(text) {
+    if (this.isDisabled) return false;
+    const option = this.#find(text);
+    if (!option || this.#off(option)) return false;
+    return this.proposeChange('value', this.#resolved(this.#valueOf(option)), { reason: 'imperative' });
+  }
+
+  /** An action: opens or closes the list. @param {boolean} open @returns {boolean} True if it changed. */
+  setOpen(open) { const was = this.#open.peek(); this.open = open; return this.#open.peek() !== was; }
+
+  /** An action: closes the list. @returns {boolean} True if it changed. */
+  close() { return this.setOpen(false); }
+
+  /** What an agent may choose among. @returns {{ value: string, label: string, disabled?: boolean }[]} */
+  items() { return this.options.map((o) => ({ value: this.#valueOf(o), label: this.#labelOf(o), ...(this.#off(o) && { disabled: true }) })); }
 
   /** A select that leaves the document has its typeahead timer stopped (it is closed already: see disconnectedCallback). */
   disconnected() { this.#forget(); }
@@ -254,10 +300,10 @@ export class UISelect extends UIFormElement {
     if (!this.#open.peek()) this.#active.value = null;
   }
 
-  /** Picks the active option, or just closes when there is none. */
-  #finish() {
+  /** Picks the active option, or just closes when there is none. @param {Event} [event] The key that did it. */
+  #finish(event) {
     const active = this.#active.peek();
-    if (active) this.#pick(active); else this.#open.value = false;
+    if (active) this.#pick(active, event); else this.#open.value = false;
   }
 
   /** Scrolls the list, and only the list, so that `option` lies inside it with the padding kept clear. @param {HTMLElement} option */
@@ -314,7 +360,7 @@ export class UISelect extends UIFormElement {
       selected: this.computed(() => this.selected),
       active: this.#active,
       disabled: this.computed(() => this.isDisabled),
-      pick: (option) => this.#pick(option),
+      pick: (option) => this.#pick(option, this.#clicking()),
       // A pointer that has not moved is not a move: a list that scrolls under a still pointer sends one to the row that arrives under it.
       // `still` is the pointer event's own word that nothing moved (a mouse with no movement): what the browser sends for a list that
       // scrolled under a pointer parked where it was before the list opened, which no position seen over an option can tell.
@@ -430,6 +476,7 @@ export class UISelect extends UIFormElement {
     // A press on the box toggles the list; one inside the list is the options' own.
     /** @param {Event} event */
     const inList = (event) => event.target instanceof Node && !!this.list?.contains(event.target);
+    this.listen(this, 'click', (event) => { this.#click = event; }, { capture: true });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (this.isDisabled) event.preventDefault(); });
     // A mouse opens it on the press, as a native select does, and a release over an option after that press picks it. A touch or a pen
     // opens it on the tap: a press that turns into a scroll ends in pointercancel and opens nothing.
@@ -455,7 +502,7 @@ export class UISelect extends UIFormElement {
       this.#press = false;
       if (!press || event.button !== 0 || !(event.target instanceof Element)) return;
       const option = event.target.closest('ui-option');
-      if (option && this.list?.contains(option)) this.#pick(/** @type {HTMLElement} */ (option));
+      if (option && this.list?.contains(option)) this.#pick(/** @type {HTMLElement} */ (option), event);
     });
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.target !== this || this.isDisabled || event.ctrlKey || event.metaKey) return;
@@ -463,10 +510,10 @@ export class UISelect extends UIFormElement {
       if (event.altKey) {
         // Only Alt+Down (open, without moving) and Alt+Up (pick and close) are the pattern's; other Alt keys are the browser's.
         if (key === 'ArrowDown') { event.preventDefault(); if (!open) this.#openAt(undefined); }
-        else if (key === 'ArrowUp' && open) { event.preventDefault(); this.#finish(); }
+        else if (key === 'ArrowUp' && open) { event.preventDefault(); this.#finish(event); }
         return;
       }
-      if (key === 'Tab') { if (open) { this.#finish(); this.#hide(); } return; }
+      if (key === 'Tab') { if (open) { this.#finish(event); this.#hide(); } return; }
       if (key === 'Escape') {
         if (!open) return;
         event.preventDefault();
@@ -478,7 +525,7 @@ export class UISelect extends UIFormElement {
       if (event.repeat && (key === 'Enter' || key === ' ')) { event.preventDefault(); return; }
       if (key === 'Enter' || (key === ' ' && !this.#typed)) {
         event.preventDefault();
-        if (open) this.#finish(); else this.#openAt(undefined);
+        if (open) this.#finish(event); else this.#openAt(undefined);
         return;
       }
       if (key.length === 1) { event.preventDefault(); this.#type(key); return; }

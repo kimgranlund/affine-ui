@@ -25,8 +25,9 @@ export default defineComponent({
     { part: "thumb", by: "element", what: "The pill thumb, at the end, aria-hidden." },
   ],
   events: [
-    { name: "input", when: "Each time the value changes while the pointer moves, and on a key." },
-    { name: "change", when: "When the pointer is released and the value differs from the last one committed (the press, or a key during the drag), and on a key." },
+    { name: "beforechange", when: "Before each new value from a gesture or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, `value` the snapped value the property will read. Reason `step-key` (a key), `track-press` (the press that jumps the thumb), `drag` (a move of the drag, and the restore of a cancelled pointer) or `imperative` (`setValue()`, `increment()`, `decrement()`). Cancel it to refuse: a refused key changes nothing, a refused press or move leaves the thumb where it is and the drag carries on, and the release fires change only if an allowed move changed the value. The restore after a pointercancel is not cancelable. Never for a property write, a form reset, or the release's change." },
+    { name: "input", when: "Each time the value changes while the pointer moves, on a key, and on `setValue()`, `increment()`, `decrement()` or an agent's action. A cancelled pointer fires one for the restored value if the press fired any." },
+    { name: "change", when: "When the pointer is released and the value differs from the last one committed (the press, or a key during the drag), and on a key, `setValue()`, `increment()`, `decrement()` or an agent's action." },
   ],
   states: ["disabled", "invalid", "user-invalid"],
   provides: [],
@@ -51,6 +52,7 @@ export default defineComponent({
   a11y: { role: "slider (on the element, with aria-valuenow, aria-valuemin and aria-valuemax)", name: "A label for its id, or aria-label on the element.", keys: ["Right and Up one step more, Left and Down one less", "Page Up and Page Down ten steps", "Home and End to min and max"] },
   example: "<ui-slider name=\"size\" min=\"10\" max=\"22\" value=\"14\" aria-label=\"Font size\"></ui-slider>",
   notes: [
+    "Its `static agent` names key `value`; the state `min`, `max` and `step`; the actions `setValue`, `increment` and `decrement`; and `commits: ['value']`, so an agent reports a drag once, at its change. Each action returns true if the value changed.",
     "A press anywhere on the element jumps the thumb there and captures the pointer; the element sets touch-action: pan-y: a vertical swipe on it scrolls the page, a horizontal drag moves the thumb. The press focuses it through the browser's own default, so a mouse press draws no focus ring and a Tab does.",
     "The drag ends when the primary button is released, when the element becomes disabled (nothing more fires from that drag, whether a move, a cancel, a release or a lost capture comes next, and the value stays the dragged one, not the last committed), or at a lost pointer capture (for example a script's releasePointerCapture). A pointercancel, which is a touch the browser took for a scroll, ends it too but fires no change: the value returns to the last committed one, and if the press had fired input, one input carries the restored value, so the last input heard is always the value.",
     "A move while the slider has no width (hidden mid-drag) changes nothing; the release still commits a change if the value moved before.",

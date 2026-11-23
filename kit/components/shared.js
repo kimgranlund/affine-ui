@@ -1,12 +1,6 @@
 // @ts-check
 /** Small pieces several components share. They import nothing from the core, so anything can mount them. */
 
-/** Dispatches bubbling input and change events, as a native control does when the user commits a value. @param {HTMLElement} el */
-export const commit = (el) => {
-  el.dispatchEvent(new Event('input', { bubbles: true }));
-  el.dispatchEvent(new Event('change', { bubbles: true }));
-};
-
 /**
  * press: makes an element activate from the keyboard the way a native button does. A behaviour: mount it with
  * this.use(press, { disabled }). Enter activates at key down, Space at key up; activation is root.click(), so a
