@@ -12,8 +12,9 @@
  * Opening, with no delay: the pointer entering the trigger, or focus on the trigger. Closing: the pointer leaving both the trigger and the
  * tooltip while the trigger does not hold focus, focus leaving the trigger while the pointer is over neither, Escape (dismissable,
  * core/dismiss.js: a manual popover has no Escape of its own, so it keeps dismissable's, which cancels the key and so leaves an open
- * modal dialog or ui-popover around it open), `open = false` or close(). The tooltip is hoverable: the pointer crosses the offset between the
- * two over the ring its CSS draws, so it stays open. After Escape it stays closed until the pointer enters the trigger again or the trigger
+ * modal dialog or ui-popover around it open), `open = false` or close(). The tooltip is hoverable: it stays open while the pointer is over the
+ * trigger's box (rounded corners included) or within one offset of the tooltip on any side (inZone), so the pointer crosses the gap;
+ * nothing covers its text. A trigger that has left the document closes it at the next pointer move or press. After Escape it stays closed until the pointer enters the trigger again or the trigger
  * is focused again.
  * The browser can close a popover with no toggle event (WebKit on a modal dialog's showModal(), a same-task move): each hover and focus
  * reads the live :popover-open first, so `open` is never stale when it is asked to open. A modal dialog that opens elsewhere and takes
@@ -27,6 +28,20 @@ import { anchorPopup, showPopup, hidePopup, onToggle } from '../../core/popup.js
 import { dismissable } from '../../core/dismiss.js';
 
 let made = 0;
+
+/**
+ * The hover bridge: whether the point is over the trigger's box (its corners too, rounded or not), or over the popup's box grown on every
+ * side by its offset, read as its largest margin, so the gap between the two belongs to the popup on whichever side it opened.
+ * @param {HTMLElement} popup @param {Element} trigger @param {number} x @param {number} y
+ */
+const inZone = (popup, trigger, x, y) => {
+  const a = trigger.getBoundingClientRect();
+  if (x >= a.left && x <= a.right && y >= a.top && y <= a.bottom) return true;
+  if (!popup.matches(':popover-open')) return false;
+  const b = popup.getBoundingClientRect(), s = getComputedStyle(popup);
+  const g = Math.max(0, ...[s.marginTop, s.marginRight, s.marginBottom, s.marginLeft].map((m) => parseFloat(m) || 0));
+  return x >= b.left - g && x <= b.right + g && y >= b.top - g && y <= b.bottom + g;
+};
 
 /** @param {Element} el @param {string} id */
 const tokensOf = (el, id) => (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).includes(id);
@@ -71,11 +86,9 @@ export class UITooltip extends UIElement {
       const wrote = !tokensOf(t, id);
       if (wrote) t.setAttribute('aria-describedby', [t.getAttribute('aria-describedby') ?? '', id].join(' ').trim());
       const off = new AbortController(), on = { signal: off.signal };
-      /** @param {Event} e */
-      const inside = (e) => { const to = /** @type {PointerEvent} */ (e).relatedTarget; return to instanceof Node && (this.contains(to) || t.contains(to)); };
-      /** @param {Event} e */
+      /** @param {PointerEvent} e */
       const leave = (e) => {
-        if (inside(e)) return;
+        if (inZone(this, t, e.clientX, e.clientY)) return;
         this.#over = false;
         if (!t.contains(this.ownerDocument.activeElement)) this.open = false;
       };
@@ -118,6 +131,23 @@ export class UITooltip extends UIElement {
       if (this.open !== open) this.open = open;
     }));
     this.effect(() => { this.state('open', this.open); });
+
+    // While open: the pointer's moves decide the bridge (it stays open while the pointer is in the zone, and closes when the pointer it
+    // held leaves it); a trigger that has left the document closes it at the next move or press.
+    this.effect(() => {
+      if (!this.open) return;
+      const doc = this.ownerDocument, t = this.#trigger, off = new AbortController(), on = { capture: true, signal: off.signal };
+      doc.addEventListener('pointermove', (e) => {
+        if (!t) return;
+        if (!t.isConnected) { this.open = false; return; }
+        if (inZone(this, t, e.clientX, e.clientY)) { this.#over = true; return; }
+        if (!this.#over) return;
+        this.#over = false;
+        if (!t.contains(doc.activeElement)) this.open = false;
+      }, on);
+      doc.addEventListener('pointerdown', () => { if (t && !t.isConnected) this.open = false; }, on);
+      return () => off.abort();
+    });
 
     // Escape: one layer of the document's stack while open. A manual popover has no Escape of its own, so it keeps dismissable's.
     this.effect(() => {

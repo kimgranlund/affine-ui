@@ -14,7 +14,9 @@
  * card while neither holds focus, and dismissable (core/dismiss.js) while open: Escape (a manual popover has none of its own, so it keeps
  * dismissable's), a press outside the trigger and the card, focus moving outside them; `open = false` or close(). When it closes with
  * focus inside it, focus goes back to the trigger (which does not open it again) unless it has already moved to an element outside.
- * The pointer crosses the offset between trigger and card over the ring its CSS draws, so it stays open.
+ * It stays open while the pointer is over the trigger's box (rounded corners included) or within one offset of the card on any side
+ * (inZone), so the pointer crosses the gap; nothing covers what is inside. A trigger that has left the document closes it at the next
+ * pointer move or press.
  * The browser can close a popover with no toggle event: each hover and focus reads the live :popover-open first.
  * The trigger is looked up by id in the element's root when `for` changes, at connection, and once more when the document finishes parsing.
  * A trigger whose id changes later is not followed, nor is a trigger added or replaced by script after connection: set `for` again.
@@ -25,6 +27,20 @@ import { anchorPopup, showPopup, hidePopup, onToggle } from '../../core/popup.js
 import { dismissable } from '../../core/dismiss.js';
 
 let made = 0;
+
+/**
+ * The hover bridge: whether the point is over the trigger's box (its corners too, rounded or not), or over the popup's box grown on every
+ * side by its offset, read as its largest margin, so the gap between the two belongs to the popup on whichever side it opened.
+ * @param {HTMLElement} popup @param {Element} trigger @param {number} x @param {number} y
+ */
+const inZone = (popup, trigger, x, y) => {
+  const a = trigger.getBoundingClientRect();
+  if (x >= a.left && x <= a.right && y >= a.top && y <= a.bottom) return true;
+  if (!popup.matches(':popover-open')) return false;
+  const b = popup.getBoundingClientRect(), s = getComputedStyle(popup);
+  const g = Math.max(0, ...[s.marginTop, s.marginRight, s.marginBottom, s.marginLeft].map((m) => parseFloat(m) || 0));
+  return x >= b.left - g && x <= b.right + g && y >= b.top - g && y <= b.bottom + g;
+};
 
 export class UIHoverCard extends UIElement {
   static props = {
@@ -69,10 +85,9 @@ export class UIHoverCard extends UIElement {
       const wrote = !t.hasAttribute('aria-details');
       if (wrote) t.setAttribute('aria-details', id);
       const off = new AbortController(), on = { signal: off.signal };
-      /** @param {Event} e */
+      /** @param {PointerEvent} e */
       const leave = (e) => {
-        const to = /** @type {PointerEvent} */ (e).relatedTarget;
-        if (to instanceof Node && (this.contains(to) || t.contains(to))) return;
+        if (inZone(this, t, e.clientX, e.clientY)) return;
         this.#over = false;
         const a = this.ownerDocument.activeElement;
         if (!(a && (t.contains(a) || this.contains(a)))) this.open = false;
@@ -112,6 +127,23 @@ export class UIHoverCard extends UIElement {
     }));
     this.listen(this, 'focusin', () => { this.#held = true; });
     this.effect(() => { this.state('open', this.open); });
+
+    // While open: the pointer's moves decide the bridge (it stays open while the pointer is in the zone, and closes when the pointer it
+    // held leaves it); a trigger that has left the document closes it at the next move or press.
+    this.effect(() => {
+      if (!this.open) return;
+      const doc = this.ownerDocument, t = this.#trigger, off = new AbortController(), on = { capture: true, signal: off.signal };
+      doc.addEventListener('pointermove', (e) => {
+        if (!t) return;
+        if (!t.isConnected) { this.open = false; return; }
+        if (inZone(this, t, e.clientX, e.clientY)) { this.#over = true; return; }
+        if (!this.#over) return;
+        this.#over = false;
+        if (!(t.contains(doc.activeElement) || this.contains(doc.activeElement))) this.open = false;
+      }, on);
+      // A press: dismissable's outside rule closes it once the trigger is gone, since the press is then outside both.
+      return () => off.abort();
+    });
 
     // Escape, a press outside, focus leaving: one layer of the document's stack while open. A manual popover has no Escape of its own.
     this.effect(() => {

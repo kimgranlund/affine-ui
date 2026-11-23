@@ -217,3 +217,46 @@ await test('recipe-toast: a bad option rejects with a TypeError, and a page with
   stage.replaceChildren();
   eq(await why(toast('x')), 'Error', 'no region');
 });
+
+const none = () => {};
+// prep runs before the first toast, so a page's own close listener runs before the region's; now: call toast() in the same task as the loss.
+for (const [what, prep, lose, back, now] of [
+  ['a dialog whose close listener (added before the toast) removes it', (d) => d.addEventListener('close', () => d.remove()), (d) => d.close(), 'home', false],
+  ['an open dialog removed with no close, toast() called in the same task', none, (d) => d.remove(), 'home', true],
+  ['a dialog whose content is rendered again', none, (d) => { d.replaceChildren(Object.assign(document.createElement('ui-button'), { id: 'again', textContent: 'Again' })); }, 'dialog', false],
+]) {
+  await test(`recipe-toast: ${what}: the region comes back (${back === 'home' ? 'where it was written' : 'into the dialog, still open'}), the next toast() works, and the pending toast settles`, async () => {
+    await mount(`${page()}<dialog id="d"><ui-button id="in">Inside</ui-button></dialog>`);
+    const d = $('d'), home = region().parentElement;
+    prep(d);
+    d.showModal();
+    $('in').focus();
+    const first = toast('In the dialog', { action: 'Undo' });
+    await frames();
+    eq([region().parentElement === d, await state(first)], [true, 'pending'], 'moved into the dialog, pending');
+    lose(d);
+    const early = now ? toast('At once', { action: 'Retry' }) : null;
+    await until(() => region()?.isConnected && region().matches(':popover-open'), 1000);
+    await frames();
+    const second = early ?? toast('After', { action: 'Retry' });
+    await frames();
+    eq([region()?.parentElement === (back === 'home' ? home : d), region()?.matches(':popover-open')], [true, true], 'back, shown');
+    eq([toasts().length, await state(second)], [2, 'pending'], 'the first toast still in it, and the next toast() works');
+    await drive([{ click: mid(part(toasts()[0], 'action')) }]);
+    await drive([{ click: mid(part(toasts()[0], 'dismiss')) }]);
+    eq([await state(first), await state(second)], ['action', 'dismiss'], 'both settle');
+    if (d.open) d.close();
+  });
+}
+
+await test('recipe-toast: Tab reaches a toast where the section is written: written before a control, the toast\'s buttons come before it', async () => {
+  await mount('<div class="scope" style="font-size:14px"><ui-button id="b">Before</ui-button><section class="toasts" aria-label="Notifications"></section><ui-button id="after">After</ui-button></div>');
+  const one = toast('Saved', { action: 'Undo' });
+  await frames();
+  $('b').focus();
+  const seen = [];
+  for (let i = 0; i < 3; i++) { await press('Tab'); const a = document.activeElement; seen.push(a?.id || a?.dataset?.part || a?.localName); }
+  eq(seen, ['action', 'dismiss', 'after'], 'before, the toast\'s two buttons, then after');
+  part(toasts()[0], 'dismiss').click();
+  eq(await one, 'dismiss', 'dismissed');
+});

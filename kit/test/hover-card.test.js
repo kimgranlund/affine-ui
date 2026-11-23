@@ -2,7 +2,7 @@
 // A test loads its own CSS and define file. Every expected length is a probe of its token, not a literal. Input is trusted (drive).
 import '../components/hover-card/hover-card.define.js';
 import '../components/popover/popover.define.js';
-import { stage, eq, test, mount, drive, press, until, wait } from './harness.js';
+import { stage, eq, test, mount, drive, mid, press, until, wait } from './harness.js';
 
 for (const href of ['../components/hover-card/hover-card.css', '../components/popover/popover.css']) {
   await new Promise((resolve, reject) => {
@@ -288,4 +288,75 @@ await test('ui-hover-card: removed while open it reads closed; for changed moves
   p.open = true;
   await calm(p);
   eq(shape(p), SHUT, 'cancelled: open reads false again');
+});
+
+await test('ui-hover-card: a trusted press reaches a link and a ui-button inside the open card, and it stays open', async () => {
+  await mount('<div class="scope" style="font-size:14px"><ui-button id="t" style="position:fixed;top:60px;left:40px">Ada</ui-button><ui-hover-card id="p" for="t"><p id="txt" style="margin:0">Analyst.</p><a id="link" href="#ada">Profile</a> <ui-button id="more">Follow</ui-button></ui-hover-card></div>');
+  const p = $('p'), t = $('t'), hits = [];
+  $('link').addEventListener('click', (e) => { e.preventDefault(); hits.push('link'); });
+  $('more').addEventListener('click', () => hits.push('button'));
+  await away();
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  eq([shape(p), hits], [OPEN, []], 'open, nothing pressed yet');
+  const lb = r($('link'));
+  await move(tb.left + 10, r(p).top + 2);
+  eq(document.elementFromPoint(lb.left + 3, lb.top + lb.height / 2) === $('link'), true, 'the link is what the pointer hits');
+  await drive([{ click: [Math.round(lb.left + 3), Math.round(lb.top + lb.height / 2)] }]);
+  await calm(p);
+  await drive([{ click: mid($('more')) }]);
+  await calm(p);
+  eq([hits, ...shape(p)], [['link', 'button'], ...OPEN], 'both pressed, the card open');
+});
+
+await test('ui-hover-card: side="end" at 15px, the pointer walks from the trigger out through its rounded corner and across the gap, and it stays open at every step', async () => {
+  await mount('<div class="scope" style="font-size:15px"><ui-button id="t" style="position:fixed;top:200.5px;left:300.3px">Ada</ui-button><ui-hover-card id="p" for="t" side="end">Analyst.</ui-hover-card></div>');
+  const p = $('p'), t = $('t');
+  await away();
+  const tb = r(t);
+  await move(tb.left + tb.width / 2, tb.top + tb.height / 2);
+  await calm(p);
+  const pb = r(p), radius = parseFloat(getComputedStyle(t).borderTopRightRadius);
+  const path = Array.from({ length: Math.ceil(pb.left + 4 - (tb.right - radius)) }, (_, i) => [tb.right - radius + i, tb.top + 1.5]);
+  const closedAt = [];
+  for (const [x, y] of path) { await drive([{ move: [x, y] }]); await p.settled; if (!isOpen(p)) { closedAt.push([x, y]); break; } }
+  eq([radius > 2, closedAt], [true, []], 'a rounded corner, and open at every step');
+});
+
+await test('ui-hover-card: a press on the trigger while it is open leaves it open (a trigger that takes no focus, so focus cannot open it again)', async () => {
+  await mount('<div class="scope" style="font-size:14px"><span id="t" style="position:fixed;top:60px;left:40px;padding:8px">Ada Lovelace</span><ui-hover-card id="p" for="t">Analyst.</ui-hover-card></div>');
+  const p = $('p'), t = $('t');
+  await away();
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  eq(shape(p), OPEN, 'open on hover');
+  await drive([{ down: [Math.round(tb.left + 10), Math.round(tb.top + tb.height / 2)] }, { up: [Math.round(tb.left + 10), Math.round(tb.top + tb.height / 2)] }]);
+  await calm(p);
+  eq(shape(p), OPEN, 'pressed: still open');
+});
+
+await test('ui-hover-card: a card whose trigger leaves the document while it is open closes: after a hover, when the pointer moves; opened by script, at a press elsewhere', async () => {
+  await mount(ada(14));
+  let p = $('p');
+  await away();
+  const tb = r($('t'));
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  eq(shape(p), OPEN, 'open on hover');
+  $('t').remove();
+  await away();
+  await calm(p);
+  eq([p.open, isOpen(p)], [false, false], 'trigger gone, the pointer moved: closed');
+  await mount(ada(14));
+  p = $('p');
+  document.activeElement?.blur();
+  p.open = true;
+  await calm(p);
+  $('t').remove();
+  // A press with no move before it, as a touch gives (a trusted mouse press moves first, which closes it by the move).
+  document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+  await calm(p);
+  eq([p.open, isOpen(p)], [false, false], 'trigger gone, a press elsewhere: closed');
 });

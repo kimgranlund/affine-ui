@@ -49,6 +49,7 @@ export default defineComponent({
     { name: "--hover-card-fg", default: "var(--color-ink, black)" },
     { name: "--hover-card-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the card, on the side it opens; the hover bridge is as wide." },
     { name: "--hover-card-max-width", default: "calc(100vw - 2 * var(--page-margin, 2.375em))", note: "An interim cap: the width of a popup is the user's to choose." },
+    { name: "--hover-card-max-height", default: "calc(100vh - 2 * var(--page-margin, 2.375em))", note: "Past it the content scrolls." },
   ],
   a11y: {
     role: "none of its own; the trigger's aria-details names it, unless the author wrote one",
@@ -84,10 +85,11 @@ export default defineComponent({
   behaviour: [
     "The element is the popup: it sets popover=\"manual\" on itself, so opening it closes no open ui-popover, and is anchored to its trigger by CSS anchor positioning (kit/core/popup.js); no script places or follows it. Under an open modal dialog it must sit inside the dialog, or it is inert.",
     "It opens with no delay when the pointer enters the trigger or the trigger takes focus. It closes when the pointer has left both the trigger and the card and neither holds focus, on Escape, on a press outside both, and when focus moves to an element outside both. Writing `open`, and close(), open and close it too. Opening moves no focus.",
-    "It is hoverable: a transparent ring one --hover-card-offset wide around it belongs to it, so the pointer crosses from the trigger into the card without closing it, on whichever side it opened. The ring also keeps it open while the pointer is that close to it elsewhere.",
+    "It is hoverable: it stays open while the pointer is over the trigger's box, its rounded corners included, or within one --hover-card-offset of the card on any side, so the pointer crosses from the trigger into it on whichever side it opened. It also stays open while the pointer is that close to it elsewhere. Nothing covers what is inside: links and buttons in it take the pointer. A press on the trigger leaves it open.",
+    "A card whose trigger leaves the document while it is open closes at the next pointer move or press.",
     "When it closes with focus inside it, focus returns to the trigger (and does not open it again), unless focus has already moved to an element outside. Escape is cancelled, so an open modal dialog around it stays open.",
     "The trigger gets aria-details naming the card when the author wrote none, removed when the card is removed or `for` changes. A card with no id gets ui-hover-card-<n>.",
-    "It opens one --margin below the trigger, its start edge at the trigger's, and flips above when it does not fit below and does fit above; when it fits neither it slides into the viewport and covers its trigger. Start and end flip to the other side. It is as wide as its content, at most the viewport less two page margins. It has no height cap and does not scroll: the bridge needs overflow visible. It has the paper ground, an edge border, the surface radius and padding, and no shadow.",
+    "It opens one --margin below the trigger, its start edge at the trigger's, and flips above when it does not fit below and does fit above; when it fits neither it slides into the viewport and covers its trigger. Start and end flip to the other side. It is as wide as its content, at most the viewport less two page margins, and as tall, with the same cap, scrolling past it. It has the paper ground, an edge border, the surface radius and padding, and no shadow.",
     "The browser can close a popover with no toggle event (WebKit on a modal dialog's showModal()); each hover and focus reads the live state first, so it opens again. A modal dialog that opens elsewhere takes focus outside it, which closes it, so the dialog's first Escape closes the dialog.",
     "The trigger is found by id when `for` changes, at connection, and once more when the document finishes parsing. A trigger whose id changes later is not followed, and a trigger added or replaced by script after the card connected is not found; set `for` again.",
     "Known limits: start and end are left and right in right to left too; touch and pen were not driven, and with no hover a touch screen reaches it only by focus.",

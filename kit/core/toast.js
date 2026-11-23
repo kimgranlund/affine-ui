@@ -27,9 +27,13 @@
  *     to the end of the topmost (the one that holds focus, else the last), and shown again over it; it goes back to where the
  *     author wrote it, or into the next modal still open, when that dialog closes. It is placed at each call, at the `close` of
  *     the dialog it is in, and at each focus change while it holds a toast (a modal that opens moves focus into itself).
- *     A modal opened by a page that moves no focus covers the region until the next of those.
+ *     A modal opened by a page that moves no focus covers the region until the next of those. While it is in a dialog, a
+ *     MutationObserver on the document brings it back where it was written if it leaves the document (the dialog removed, with or
+ *     without a close, or its content rendered again: then into the dialog again while it is still open), with its toasts, whose
+ *     promises settle when they are answered or time out. When the place it was written has left the document too, the page
+ *     removed it: it stays out, and its toasts' promises do not settle.
  *   - It holds a timer per toast with a timeout, a `close` listener per dialog it was moved into, and one focusin listener on the
- *     document per region while it holds a toast; no observer, no frame.
+ *     document per region while it holds a toast, and one MutationObserver while the region is in a dialog; no frame.
  */
 import { announce } from './live.js';
 
@@ -56,23 +60,42 @@ const modalOf = (doc) => {
 /** @param {HTMLElement} region */
 const toastsOf = (region) => region.querySelectorAll(':scope > [data-part="toast"]');
 
+/** @type {WeakMap<HTMLElement, MutationObserver>} while the region is moved into a dialog: what brings it back if it leaves the document */
+const lost = new WeakMap();
+/** @type {WeakMap<Document, HTMLElement>} the region toast() last used, found again after a dialog took it out of the document */
+const regions = new WeakMap();
+
+/** Back where the author wrote it. When that place has left the document too, the page removed the region: it stays out. @param {HTMLElement} region */
+function goHome(region) {
+  const mark = homes.get(region);
+  homes.delete(region);
+  if (mark?.isConnected) mark.replaceWith(region); else mark?.remove();
+}
+
 /** @param {HTMLElement} region */
 function place(region) {
-  if (!region.isConnected) return;
+  // Taken out of the document with the dialog it was moved into (removed with no close, or its content rendered again): back home first.
   const doc = region.ownerDocument;
+  if (!region.isConnected) {
+    if (!homes.has(region)) return;
+    goHome(region);
+    if (!region.isConnected) { lost.get(region)?.disconnect(); lost.delete(region); watching.get(region)?.abort(); watching.delete(region); return; }
+  }
   const modal = modalOf(doc);
   if (modal && !modal.contains(region)) {
     if (!homes.has(region)) { const mark = doc.createComment('section.toasts'); region.before(mark); homes.set(region, mark); }
     modal.append(region);
-  } else if (!modal && homes.has(region)) {
-    const mark = /** @type {Comment} */ (homes.get(region));
-    homes.delete(region);
-    if (mark.isConnected) mark.replaceWith(region); else mark.remove();
-  }
+  } else if (!modal && homes.has(region)) goHome(region);
   if (modal && !watched.has(modal)) {
     watched.add(modal);
     modal.addEventListener('close', () => { watched.delete(modal); place(region); }, { once: true });
   }
+  let seen = lost.get(region);
+  if (homes.has(region) && !seen) {
+    seen = new MutationObserver(() => { if (!region.isConnected) place(region); });
+    seen.observe(doc, { childList: true, subtree: true });
+    lost.set(region, seen);
+  } else if (!homes.has(region) && seen) { seen.disconnect(); lost.delete(region); }
   const any = toastsOf(region).length > 0;
   // The live state, read at each call: a browser can hide a popover with no toggle (a move, WebKit's showModal()).
   const open = region.matches(':popover-open');
@@ -84,7 +107,7 @@ function place(region) {
     const stop = off = new AbortController();
     watching.set(region, stop);
     doc.addEventListener('focusin', () => {
-      if (!region.isConnected) { stop.abort(); watching.delete(region); return; }
+      if (!region.isConnected && !homes.has(region)) { stop.abort(); watching.delete(region); return; }
       const modal = modalOf(doc);
       if ((modal ? !modal.contains(region) : homes.has(region)) || !region.matches(':popover-open')) place(region);
     }, { capture: true, signal: stop.signal });
@@ -115,8 +138,11 @@ export async function toast(content, { action, timeout, tone, dismiss = 'Dismiss
   if (action !== undefined) checkLabel(action, 'action');
   checkLabel(dismiss, 'dismiss');
   const doc = document;
-  const region = /** @type {HTMLElement | null} */ (doc.querySelector('section.toasts'));
+  let region = /** @type {HTMLElement | null} */ (doc.querySelector('section.toasts'));
+  const known = regions.get(doc);
+  if (!region && known && homes.has(known)) { place(known); region = known; }
   if (!region) throw new Error('toast: the document holds no <section class="toasts">');
+  regions.set(doc, region);
   if (region.getAttribute('popover') !== 'manual') region.setAttribute('popover', 'manual');
   track(region);
 

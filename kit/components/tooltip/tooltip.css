@@ -1,7 +1,7 @@
 /* <ui-tooltip>: a short text that describes its trigger, in the top layer, anchored to the trigger by CSS (kit/core/popup.js states what this file must carry).
    Source of this component's look. Contract: tooltip.manifest.ts. A page links this file; see kit/CLAUDE.md.
-   A sibling of ui-popover (its token block, closed rule and placement rules), with a hover bridge: a transparent ring one offset wide
-   around it (::before), so the pointer crosses the gap to the trigger without leaving it. The ring is on every side, so it holds when it flips. */
+   A sibling of ui-popover (its token block, closed rule and placement rules). Its hover bridge is in tooltip.js, from the pointer's place:
+   no box covers its text, which the pointer hits and selects. */
 
 @layer kit {
   /* tokens */
@@ -20,11 +20,9 @@
   ui-tooltip:not(:popover-open), ui-tooltip[hidden] { display: none !important; }
   /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). */
   ui-tooltip { box-sizing: border-box; display: block; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-block;
-    inset: 0; margin: 0; margin-top: var(--_tooltip-offset); width: max-content; height: max-content; max-width: var(--_tooltip-max-width); overflow: visible;
+    inset: 0; margin: 0; margin-top: var(--_tooltip-offset); width: max-content; height: max-content; max-width: var(--_tooltip-max-width);
     padding: var(--_tooltip-padding-block) var(--_tooltip-padding-inline); border: var(--_tooltip-border-width) solid var(--_tooltip-border-color);
     border-radius: var(--_tooltip-radius); background: var(--_tooltip-bg); color: var(--_tooltip-fg); }
-  /* The bridge: one offset beyond the border on every side, hit as the tooltip, drawn as nothing. */
-  ui-tooltip::before { content: ""; position: absolute; inset: calc(-1 * (var(--_tooltip-offset) + var(--_tooltip-border-width))); }
   ui-tooltip[side="above"] { position-area: top span-right; margin-top: 0; margin-bottom: var(--_tooltip-offset); }
   /* start and end are left and right: position-area takes physical keywords only at the floor, so right to left is not mirrored. */
   ui-tooltip[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-right: var(--_tooltip-offset); }
