@@ -64,6 +64,6 @@ Rules:
 - **Reveal.** Moving the active item scrolls its row into view by the least amount; the focus a pointer press gives must not reveal the row that was active, or the click lands elsewhere.
 - **Popups.** A top-layer popup uses `core/popup.js`, follows its live `:popover-open` (never `event.newState`), and mounts `dismissable` while open: with `popover="auto"` pass `escape: false`, so the browser closes only the topmost layer; a `popover="manual"` one keeps Escape.
 - **Tests of a guard.** When a guard makes a repeated call harmless or names a direction, use a fixture where the wrong path lands elsewhere (a second user, a third item), because a sole user or a two-item wrapping list passes without it. When a keydown handler changes the state its own branch tests, drive the key held in a form, because the repeat takes the other branch.
-- **Stubs.** When a test file stubs an environment answer for speed (reduced motion, a timer), rerun each guard's mutation under the stub, because a test whose subject runs only on the un-stubbed path passes with the guard deleted.
+- **Stubs and paint.** When a test stubs an environment answer (reduced motion, a timer), rerun each guard's mutation under the stub, because a test whose subject runs only off the stub passes with the guard deleted. When a drawing is a mask or a gradient, assert painted pixels inside and outside its shape, WebKit included, because a computed style passes while the shape is wrong.
 
 Known gaps are in `docs/STATE.md`.
