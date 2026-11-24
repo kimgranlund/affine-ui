@@ -8,6 +8,7 @@
 
 import { formatMarkup, isMarkup } from './format.mjs';
 import { LEDE, LAYERS, TABS, NOT_LIVE } from './copy.mjs';
+import { lc, resolve, threshold } from '../scripts/contrast.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -36,9 +37,13 @@ export const COLUMNS = {
   readout: ['Token', 'Line', 'Pixels'],
   layers: ['Layer', 'What it is', 'Count'],
   readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'],
+  roles: ['Role', 'Light', 'Dark', 'Use'],
+  contrast: ['Pair', 'Needs', 'Light', 'Dark', 'Under'],
+  'rule-levels': ['Level', 'Property', 'Role', 'Where'],
+  tiers: ['Token', 'Product', 'Content', 'Brand'],
 };
 /** The columns printed as figures: `th[data-figure]` and `td[data-figure]`, which the index pattern end-aligns, sets mono and never wraps. */
-export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'] };
+export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], contrast: ['Light', 'Dark'], 'rule-levels': ['Level'], tiers: ['Product', 'Content', 'Brand'] };
 /** The whole grid columns each column takes, in both layouts of a sheet's body, the same on every sheet for the same role (twin: SPAN_TWIN in scripts/site-check.mjs). Beside a label the body is ten columns (`beside`: the name two, a type, a default and a role one each, the note the rest); folded under it the body is all twelve (`folded`: no column under two, so a word of seven mono characters fits the narrowest grid, `--pattern-index-min-width`, at any text size). A table whose column is empty on every row does not draw it, and the last column takes what it had, in both sets. */
 export const SPANS = {
   settings: { beside: [2, 1, 1, 6], folded: [3, 2, 2, 5] }, parts: { beside: [2, 1, 1, 1, 1, 4], folded: [2, 2, 2, 2, 2, 2] }, events: { beside: [2, 8], folded: [3, 9] }, states: { beside: [2, 4, 4], folded: [3, 4, 5] },
@@ -46,13 +51,14 @@ export const SPANS = {
   regions: { beside: [2, 1, 7], folded: [3, 2, 7] }, uses: { beside: [5, 5], folded: [6, 6] }, constants: { beside: [3, 2, 5], folded: [4, 2, 6] }, derived: { beside: [2, 2, 1, 1, 1, 3], folded: [2, 2, 2, 2, 2, 2] },
   index: { beside: [3, 6, 1], folded: [3, 7, 2] }, 'index-lite': { beside: [3, 7], folded: [3, 9] }, stories: { beside: [3, 7], folded: [3, 9] }, news: { beside: [1, 9], folded: [2, 10] },
   readout: { beside: [4, 4, 2], folded: [4, 4, 4] }, layers: { beside: [2, 6, 2], folded: [2, 8, 2] }, readers: { beside: [2, 4, 2, 2], folded: [3, 3, 3, 3] },
+  roles: { beside: [3, 1, 1, 5], folded: [4, 2, 2, 4] }, contrast: { beside: [3, 2, 1, 1, 3], folded: [4, 2, 2, 2, 2] }, 'rule-levels': { beside: [1, 4, 2, 3], folded: [2, 4, 4, 2] }, tiers: { beside: [4, 2, 2, 2], folded: [6, 2, 2, 2] },
 };
 /** The tables that drop a column no row fills. */
 export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'constants', 'readers'];
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
-export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], news: ['What'] };
+export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], news: ['What'], roles: ['Use'] };
 /** The text columns that keep to one measure: their cells hold the words in a span[data-part=text]. */
-const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'] };
+const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], roles: ['Use'], contrast: ['Under'], 'rule-levels': ['Where'] };
 const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by' };
 
 /** Text as printed in a cell or a paragraph: escaped first, then each `backtick pair` becomes <code>. The cell's text content is the text without the backticks. */
@@ -116,13 +122,13 @@ const a11yData = (a, seen) => (a ? { role: seen.take('a11y', `Role: ${a.role ?? 
 /** A manifest's rules as sentences with their ids; a rule some counter-example breaks is shown there, so it is not listed again. */
 const ruleItems = (rules, covered, seen) => (rules ?? []).map((r, i) => (typeof r === 'string' ? { id: '', text: r } : { id: r.id, text: r.text })).filter((r) => !covered.has(r.id)).map((r) => ({ ...r, text: seen.take('rules', r.text) })).filter((r) => r.text);
 
-/** A small calc() evaluator for the geometry tokens at a text size F: every length in px, `1em` is F, unitless numbers as they are. Throws on anything else (a colour, a time). */
+/** A small calc() evaluator for the geometry tokens at a text size F: every length in px, `1em` is F, unitless numbers as they are. Throws on anything else (a colour, a time). `set` gives a token a value of its own, as a scope that redefines it does (`{ '--tier': 1.5 }` inside a content tier). */
 export function tokenValues(groups) {
   const defs = {};
   for (const g of groups.filter((g) => GEOMETRY(g.id))) { for (const c of g.constants) defs[c.name] = c.default; for (const d of g.derived) defs[d.name] = d.formula; }
-  return (name, F) => {
+  return (name, F, set = {}) => {
     const seen = new Set();
-    const value = (n) => { if (!(n in defs) || seen.has(n)) throw new Error(`no value for ${n}`); seen.add(n); const v = evaluate(defs[n]); seen.delete(n); return v; };
+    const value = (n) => { if (n in set) return set[n]; if (!(n in defs) || seen.has(n)) throw new Error(`no value for ${n}`); seen.add(n); const v = evaluate(defs[n]); seen.delete(n); return v; };
     const evaluate = (text) => {
       const t = String(text).match(/--[\w-]+|\d*\.?\d+(?:px|em)?|[a-z-]+\(|[()+*/,-]/g) ?? [];
       let i = 0;
@@ -148,6 +154,54 @@ export function tokenValues(groups) {
     return name === '--F' ? F : value(name);
   };
 }
+
+// ---- the colour and tier stories' read-outs (site/stories/colour-by-role.mjs, three-tiers.mjs): every figure and step from a manifest ----
+/** The step a colour role points at in a mode, as the colour manifest writes it: `var(--neutral-2)` is "neutral 2"; a literal is its source's name where the note gives one ("source: light red 11 | dark red 11"), else the literal ("white"). */
+export function stepOf(group, name, mode) {
+  const c = group.constants.find((x) => x.name === name);
+  let v = String(c?.default ?? '').trim();
+  const ld = /^light-dark\(([\s\S]*)\)$/.exec(v);
+  if (ld) { let depth = 0, cut = -1; for (let i = 0; i < ld[1].length && cut < 0; i++) { const ch = ld[1][i]; if (ch === '(') depth++; else if (ch === ')') depth--; else if (ch === ',' && !depth) cut = i; } v = (mode === 'light' ? ld[1].slice(0, cut) : ld[1].slice(cut + 1)).trim(); }
+  const alias = /^var\(--(neutral|accent)-(\d+)\)$/.exec(v);
+  if (alias) return `${alias[1]} ${alias[2]}`;
+  const source = /source: light (.+?) \| dark (.+?)(?:;|$)/.exec(c?.note ?? '');
+  if (source && /^#/.test(v)) return mode === 'light' ? source[1] : source[2];
+  return v;
+}
+/** The inline style of a `span.badge` that draws a colour by its own token, through the badge's public properties only. With `ground`, the contrast pair of that foreground on that ground: text on the ground, or a border on it. Without, the role as the colour manifest's pairs use it: a ground under the first text measured on it (ink where none is), else the foreground of its first pair. A whole outline value (the focus ring), which no badge property draws, draws its ground alone. A swatch that is not a border's is edged in the line role, so it is a box on any ground. */
+export function swatchStyle(group, name, ground = null) {
+  const list = group.contrast ?? [];
+  const TEXT_KINDS = ['body', 'text', 'large'];
+  const draw = (p) => (p.kind === 'focus' ? `--pattern-badge-bg: var(${p.ground}); --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(--color-line)` : p.kind === 'border'
+    ? `--pattern-badge-bg: var(${p.ground}); --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(${p.fg})`
+    : `--pattern-badge-bg: var(${p.ground}); --pattern-badge-fg: var(${p.fg}); --pattern-badge-border-color: var(--color-line)`);
+  if (ground) { const p = list.find((x) => x.fg === name && x.ground === ground); return p ? draw(p) : null; }
+  if (list.some((x) => x.ground === name)) { const on = list.find((x) => x.ground === name && TEXT_KINDS.includes(x.kind)); return `--pattern-badge-bg: var(${name}); --pattern-badge-fg: var(${on?.fg ?? '--color-ink'}); --pattern-badge-border-color: var(--color-edge)`; }
+  const p = list.find((x) => x.fg === name);
+  return p ? draw(p) : null;
+}
+/** A colour token's name without its stem: `--color-paper` is "paper", `--focus-ring` "focus-ring". */
+export const shortName = (n) => n.replace(/^--(color-)?/, '');
+/** An APCA Lc as printed: its magnitude to two places, so a measure just under its threshold (74.97 under 75) never prints as the threshold. */
+export const lcFigure = (v) => Math.abs(v).toFixed(2);
+/** Each pair of the colour manifest's `contrast` list as a row: the pair, its kind and the Lc it needs, the Lc in light and in dark, and where it is under, with what holds it there. */
+export function contrastRows(group) {
+  return (group.contrast ?? []).map((p) => {
+    const need = threshold[p.kind];
+    const m = ['light', 'dark'].map((mode) => Math.abs(lc(resolve(group.constants, p.fg, mode), resolve(group.constants, p.ground, mode))));
+    const under = ['light', 'dark'].filter((_, i) => m[i] < need);
+    const why = !under.length ? '' : under.every((x) => p.known?.modes.includes(x)) ? (p.known.decision ? `accepted under ${p.known.decision}` : `open under ${p.known.question}`) : 'not listed as known';
+    return { pair: p, cells: [`${shortName(p.fg)} on ${shortName(p.ground)}`, `${p.kind}, ${need}`, lcFigure(m[0]), lcFigure(m[1]), under.length ? `${under.join(' and ')}, ${why}` : ''] };
+  });
+}
+/** The rule levels the patterns' manifests name: each property whose note starts "Rule level N, <where>:", its level, the role its default reads and the words for where it is drawn. */
+export function ruleLevels(patterns) {
+  return patterns.flatMap((r) => (r.properties ?? []).map((p) => ({ p, m: /^Rule level (\d+), ([^:]+):/.exec(p.note ?? '') })).filter((x) => x.m).map(({ p, m }) => ({ level: Number(m[1]), name: p.name, role: /var\((--color-[\w-]+)/.exec(p.default)?.[1] ?? '', where: m[2] }))).sort((a, b) => a.level - b.level);
+}
+/** A tier's multiplier and text step, from the tiers group: product is `--tier` and no step; content and brand are `--tier-<id>` and `--tier-<id>-text`. */
+export const tierOf = (values, id, F) => (id === 'product' ? { tier: values('--tier', F), step: 0 } : { tier: values(`--tier-${id}`, F), step: values(`--tier-${id}-text`, F) });
+/** A token inside a tier, at the text size F of the scope around it: the tier sets its own text size (F plus its step) and its multiplier, and `--tier-inner` follows. */
+export const inTier = (values, name, id, F) => { const t = tierOf(values, id, F); return values(name, F + t.step, { '--tier': t.tier }); };
 /** A figure as printed: the value to four places with no trailing zeros (a token at a whole F is a whole or a short ratio). */
 export const figure = (v) => (Number.isFinite(v) ? String(Number(v.toFixed(4))) : '');
 
@@ -207,7 +261,7 @@ export function suffixIds(markup, suffix) {
 
 const cell = (text, isFigure, isText) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isFigure ? `<td data-figure>${rich(text)}</td>` : isText ? `<td><span data-part="text">${rich(text)}</span></td>` : `<td>${rich(text)}</td>`);
 /** A name, a value or a formula is code: the first column of every table but the prose ones, and these columns by name. */
-const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'] };
+const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-levels': ['Property'], tiers: ['Token'] };
 /** A default is words and tokens: each run between spaces is one box that does not break inside (a name, a call), so a line breaks only after a space, and a token wider than its cell scrolls in the cell. The text is the same. */
 const tokenSpans = (text) => esc(text).split(' ').map((w) => `<span data-token>${w}</span>`).join(' ');
 const codeCell = (text, isFigure, isDefault) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isDefault ? `<td data-tokens><code>${tokenSpans(text)}</code></td>` : `<td${isFigure ? ' data-figure' : ''}><code>${esc(text)}</code></td>`);
@@ -285,6 +339,11 @@ const page = (path, title, kind, id, body, tbs, spec, codeList = []) => ({ path,
 /** The bar's tabs: a list of links for block-nav-menu, none current (site.js marks the one the route is under). */
 export const tabsHtml = () => `<ul>${TABS.map((t) => `<li><a href="#${t.path}">${esc(t.label)}</a></li>`).join('')}</ul>`;
 
+/** A colour drawn by its own token in a `span.badge`, through the badge's public properties (swatchStyle): `ground` picks the pair, `rule` draws the colour as the border alone. The text is the name, in code; a pair's cell writes "on" and the ground after it, outside the badge, so the cell can wrap. */
+const swatch = (g, name, ground, text, rule = false) => {
+  const style = rule ? `--pattern-badge-bg: var(--color-paper); --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(${name})` : swatchStyle(g, name, ground);
+  return style ? `<span class="badge" style="${style}"><code>${esc(text)}</code></span>` : `<code>${esc(text)}</code>`;
+};
 /** A story's blocks as markup in a `section.story`, with the tables, specimens and codes it holds. */
 function storyBody(story, ctx) {
   const tbs = [], spec = [], codeList = [];
@@ -308,6 +367,42 @@ function storyBody(story, ctx) {
         tbs.push(tb);
         const cells = rows.map((r) => [undefined, undefined, `<td data-figure data-readout="${r[0]}">${esc(r[2])}</td>`]);
         return `<div data-live="geometry"><ui-field label="Text size" help="14px"><ui-slider name="live-size" min="10" max="22" value="14" data-live="size"></ui-slider></ui-field><div class="scope" data-live="scope" style="font-size: 14px">${story.live.markup}</div></div>${tableHtml(tb, `site-${p.id}`, cells)}`;
+      }
+      if (b.roles) {
+        // each colour role: a badge drawn with the role itself, then the step it points at in each scheme, and its use
+        const g = ctx.color, roles = g.guidance.filter((x) => x.kind === 'role').flatMap((x) => x.tokens.map((t) => ({ t, use: x.use })));
+        const tb = table('roles', roles.map((r) => [shortName(r.t), stepOf(g, r.t, 'light'), stepOf(g, r.t, 'dark'), r.use]));
+        tbs.push(tb);
+        return tableHtml(tb, `site-${p.id}`, roles.map((r) => [`<td>${swatch(g, r.t, null, shortName(r.t))}</td>`]));
+      }
+      if (b.contrast) {
+        // each measured pair, drawn as the swatch of its foreground on its ground (the focus ring, a whole outline value, as its ground alone)
+        const g = ctx.color, rows = contrastRows(g);
+        const tb = table('contrast', rows.map((r) => r.cells));
+        tbs.push(tb);
+        return tableHtml(tb, `site-${p.id}`, rows.map((r) => [`<td>${swatch(g, r.pair.fg, r.pair.ground, shortName(r.pair.fg))} on <code>${esc(shortName(r.pair.ground))}</code></td>`]));
+      }
+      if (b.ruleLevels) {
+        const g = ctx.color, rows = ruleLevels(ctx.patterns);
+        const tb = table('rule-levels', rows.map((r) => [String(r.level), r.name, shortName(r.role), r.where]));
+        tbs.push(tb);
+        return tableHtml(tb, `site-${p.id}`, rows.map((r) => [undefined, undefined, `<td>${swatch(g, r.role, null, shortName(r.role), true)}</td>`]));
+      }
+      if (b.tiers) {
+        // the same markup in each tier at one text size, then each token the tiers move, inside each tier, from the formulas (the browser reads each one again)
+        const ids = ctx.tierIds, F = b.tiers.size;
+        const s = specimens(ids.map((id, i) => ({ markup: b.tiers.markup.replaceAll('{tier}', id), size: F, caption: `${id[0].toUpperCase()}${id.slice(1)}, ${figure(F + tierOf(ctx.values, id, F).step)}px text`, suffix: `${story.slug}t${i}` })));
+        spec.push(...s.markup);
+        const tb = table('tiers', b.tiers.tokens.map((n) => [n, ...ids.map((id) => figure(inTier(ctx.values, n, id, F)))]));
+        tbs.push(tb);
+        const cells = b.tiers.tokens.map((n) => [undefined, ...ids.map((id) => `<td data-figure data-probe="${esc(n)}" data-probe-tier="${id}" data-probe-size="${F}">${esc(figure(inTier(ctx.values, n, id, F)))}</td>`)]);
+        return s.html + tableHtml(tb, `site-${p.id}`, cells);
+      }
+      if (b.pair) {
+        // one Do not and Do, as a manifest's counter-example is drawn: the sentence, then the two samples, each with its Copy
+        const x = b.pair;
+        codeList.push(x.dont.text, x.do.text);
+        return `<p data-part="lede">${rich(x.lede)}</p><div data-part="pair"><div data-part="side"><p data-part="figure">Do not</p>${code(x.dont.text, x.dont.title)}</div><div data-part="side"><p data-part="figure">Do</p>${code(x.do.text, x.do.title)}</div></div>`;
       }
       throw new Error(`story ${story.slug}: a block this page does not know`);
     }).join('');
@@ -385,7 +480,8 @@ export function sitePagesFrom({ catalog, components, patterns, blocks, shells, t
   });
 
   // Stories: one sheet each, in a reading measure, then their index.
-  const ctx = { components, byTag, values, derived: tokens.flatMap((g) => g.derived) };
+  const tierProp = components.find((m) => m.id === 'tier')?.props.find((x) => x.name === 'tier');
+  const ctx = { components, byTag, values, derived: tokens.flatMap((g) => g.derived), color: tokens.find((g) => g.id === 'color'), patterns, tierIds: tierProp?.values ?? [] };
   stories.forEach((st, n) => {
     const b = storyBody(st, ctx);
     routes.push(page(`/stories/${st.slug}`, st.title, 'story', st.slug, head(st.title, st.summary) + b.html, b.tables, b.specimens, b.codes));

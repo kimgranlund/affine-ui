@@ -1,4 +1,4 @@
-// A story: its source is this file (site/stories/registry.mjs lists it). Blocks: lede, p, figure, formula (text; `backticks` print as code), code ({ kind: 'html' | 'css' | 'sh', text, title }), specimens ({ markup, caption, size }), live ('geometry'), table ({ component, id }).
+// A story: its source is this file (site/stories/registry.mjs lists it). Blocks: lede, p, figure, formula (text; `backticks` print as code), code ({ kind: 'html' | 'css' | 'sh', text, title, from }: a css sample with `from` is that file's text, and every name a css sample reads is declared, which `check` holds), specimens ({ markup, caption, size }), live ('geometry'), table ({ component, id }), roles, contrast, ruleLevels (colour-by-role.mjs), tiers ({ size, markup with {tier}, tokens }) and pair ({ lede, dont, do }).
 export default {
   slug: 'every-length',
   title: 'Every length is a line',
@@ -16,7 +16,7 @@ export default {
     ] },
     { id: 'whole', label: 'Whole pixels', blocks: [
       { p: 'The slopes and offsets are integers, so every length is a whole number of pixels at every whole F. Nothing is rounded: a fractional pixel means a constant is wrong, not that a `round()` is missing.' },
-      { code: { kind: 'css', title: 'The height of a control, in tokens/control', text: '--control-height: calc(var(--slot) + 2 * var(--margin));' } },
+      { code: { kind: 'css', title: 'The height of a control, in tokens/control', from: 'tokens/control/control.css', text: '--control-height: calc(var(--slot) + 2 * var(--margin));' } },
     ] },
   ],
   // The live block's markup and the tokens it reads out (the lines are the manifests': the check reads them again).

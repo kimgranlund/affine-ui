@@ -7,6 +7,7 @@ import { parse, validate } from './validate.mjs';
 import { LEDE, LAYERS, TABS, NOT_LIVE } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { tree } from './validate.mjs';
+import { lc, resolve, threshold } from './contrast.mjs';
 
 const kebab = (name) => name.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase());
 const minus = (s) => String(s ?? '').replace(/ - /g, ' − ');
@@ -18,6 +19,7 @@ export const HEADS = {
   keys: ['Key', 'Does'], properties: ['Name', 'Default', 'Note'], exports: ['Name', 'Signature', 'What'], regions: ['Part', 'Required', 'What'], uses: ['Components', 'Patterns'],
   constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
   stories: ['Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'],
+  roles: ['Role', 'Light', 'Dark', 'Use'], contrast: ['Pair', 'Needs', 'Light', 'Dark', 'Under'], 'rule-levels': ['Level', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
 };
 
 /** A line such as `4F - 26` or `F - 9` at a text size F, read by a pattern of its own (the page's evaluator reads the formulas). */
@@ -46,6 +48,15 @@ export const said = (key) => { const chord = key.includes('+'); return key.split
 /** The first letter of a sentence after a prefix is lower case unless it starts a name in code or an acronym. */
 const lower = (t) => (/^(`|ui-)/.test(t) || /^[A-Z][A-Z]/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 
+/** The step a colour role names in a mode, read here a second time from the colour manifest: the alias it reads (`neutral 2`), else, for a hex, the name its note's source gives, else the value as written. */
+const stepIn = (group, name, mode) => {
+  const c = group.constants.find((x) => x.name === name), v = String(c?.default ?? '');
+  const pick = v.startsWith('light-dark(') ? (() => { const inner = v.slice('light-dark('.length, -1); let d = 0; for (let i = 0; i < inner.length; i++) { if (inner[i] === '(') d++; else if (inner[i] === ')') d--; else if (inner[i] === ',' && d === 0) return (mode === 'light' ? inner.slice(0, i) : inner.slice(i + 1)).trim(); } return inner; })() : v.trim();
+  const m = pick.match(/^var\(--(neutral|accent)-(\d+)\)$/);
+  if (m) return `${m[1]} ${m[2]}`;
+  const src = String(c?.note ?? '').match(/source: light ([^|;]+?) \| dark ([^|;]+?)(;|$)/);
+  return src && pick.startsWith('#') ? (mode === 'light' ? src[1] : src[2]) : pick;
+};
 /** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens. */
 export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [] }) {
   const out = {};
@@ -137,14 +148,28 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   layerPage('/blocks', 'Blocks and shells', LAYERS.blocks, of('blocks', 'shells'));
   layerPage('/tokens', 'Tokens', LAYERS.tokens, of('tokens'));
   // stories
+  const color = tokens.find((g) => g.id === 'color');
+  const tierIds = components.find((m) => m.id === 'tier')?.props.find((x) => x.name === 'tier')?.values ?? [];
   stories.forEach((st, n) => {
     const blocks = st.parts.flatMap((p) => p.blocks);
     const tbs = {};
     for (const b of blocks) {
       if (b.table) { const m = components.find((c) => c.id === b.table.component), c = catalog.components.find((x) => x.tag === m.tag); once = printOnce(); tbs[b.table.id] = settings(c.props); }
       if (b.live) tbs.readout = st.live.tokens.map((t) => { const d = tokens.flatMap((g) => g.derived).find((x) => x.name === t); return [t, minus(d.line), String(lineAt(d.line, 14))]; });
+      if (b.roles) tbs.roles = color.guidance.filter((x) => x.kind === 'role').flatMap((x) => x.tokens.map((t) => [t.replace('--color-', ''), stepIn(color, t, 'light'), stepIn(color, t, 'dark'), x.use]));
+      if (b.contrast) tbs.contrast = color.contrast.map((pr) => {
+        const need = threshold[pr.kind], at = ['light', 'dark'].map((mode) => Math.abs(lc(resolve(color.constants, pr.fg, mode), resolve(color.constants, pr.ground, mode))));
+        const under = ['light', 'dark'].filter((_, i) => at[i] < need), held = under.length && under.every((x) => pr.known?.modes.includes(x));
+        const why = !under.length ? '' : `${under.join(' and ')}, ${held ? (pr.known.decision ? `accepted under ${pr.known.decision}` : `open under ${pr.known.question}`) : 'not listed as known'}`;
+        const bare = (x) => x.replace('--color-', '').replace(/^--/, '');
+        return [`${bare(pr.fg)} on ${bare(pr.ground)}`, `${pr.kind}, ${need}`, ...at.map((v) => v.toFixed(2)), why];
+      });
+      if (b.ruleLevels) tbs['rule-levels'] = patterns.flatMap((r) => r.properties ?? []).map((x) => [x, String(x.note ?? '').match(/^Rule level (\d+), (.+?):/)]).filter(([, m]) => m).sort((a, z) => Number(a[1][1]) - Number(z[1][1])).map(([x, m]) => [m[1], x.name, (x.default.match(/--color-([a-z-]+)/) ?? [])[1] ?? '', m[2]]);
+      // a tier's figures are probed in the browser against the token inside a ui-tier (null cells); the static line holds that none is blank
+      if (b.tiers) tbs.tiers = b.tiers.tokens.map((t) => [t, ...tierIds.map(() => null)]);
     }
-    out[`/stories/${st.slug}`] = { page: info(st.title, st.title, st.summary, { specimens: blocks.flatMap((b) => (b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup }))), codes: blocks.filter((b) => b.code).map((b) => b.code.text) }), tables: keep(tbs) };
+    const specimens = blocks.flatMap((b) => [...(b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup })), ...(b.tiers ? tierIds.map((id) => ({ size: b.tiers.size, markup: b.tiers.markup.split('{tier}').join(id) })) : [])]);
+    out[`/stories/${st.slug}`] = { page: info(st.title, st.title, st.summary, { specimens, codes: blocks.flatMap((b) => (b.code ? [b.code.text] : b.pair ? [b.pair.dont.text, b.pair.do.text] : [])) }), tables: keep(tbs) };
   });
   out['/stories'] = { page: info('Stories', 'Stories', LAYERS.stories), tables: { stories: stories.map((st) => [st.title, sentence(st.summary)]) } };
   // home
@@ -369,6 +394,7 @@ export function siteProblems(html, data) {
       if (g.rows.length !== rows.length) problems.tables.push(`${r.path} ${id}: ${g.rows.length} rows, expected ${rows.length}`);
       g.rows.forEach((cells, i) => { if (cells.length !== g.columns.length) problems.tables.push(`${r.path} ${id} row ${i + 1}: ${cells.length} cells under ${g.columns.length} columns`); });
       // a geometry group prints every derived figure; the browser line holds each to its token, so a blank one must not pass for unchecked
+      if (id === 'tiers') g.rows.forEach((cells) => { if (cells.slice(1).some((c) => c === '' || !Number.isFinite(Number(c)))) problems.tables.push(`${r.path} tiers ${cells[0]}: a figure is blank or not a number (${cells.slice(1).join(' / ')}): tokenValues in site/pages.mjs cannot read its formula`); });
       if (id === 'derived' && !['/tokens/color', '/tokens/motion'].includes(r.path)) g.rows.forEach((cells) => { if (cells.slice(2, 5).some((c) => c === '')) problems.tables.push(`${r.path} derived ${cells[0]}: a figure is blank (${cells.slice(3).join(' / ')}): tokenValues in site/pages.mjs cannot read its formula`); });
       rows.forEach((row, i) => {
         const cells = (g.rows[i] ?? []).slice(0, row.length).map((c, j) => (row[j] === null ? null : c));
@@ -451,6 +477,8 @@ export async function siteStatic({ check }) {
   check(!bare.length, 'site: every token constant says why it is what it is (a note on each)', `${bare.join(', ')} has no note: a value that is not derived is an input named once with its reason (D27); write it in the group's manifest`);
 
   // The stories: each is held to the validator and to the tree. A code sample of kind html with `validate` passes as a fragment; one with `files` names only files that exist; a live block's markup and every specimen pass too.
+  // every name a css sample may read: each token group's constants and derived, and every component's, pattern's, block's and shell's properties
+  const declared = new Set([...data.tokens.flatMap((g) => [...g.constants, ...g.derived].map((x) => x.name)), ...[...data.components, ...data.patterns, ...data.blocks, ...data.shells].flatMap((m) => (m.properties ?? []).map((x) => x.name))]);
   const storyProblems = async (list) => {
     const out = [];
     const slugs = list.map((st) => st.slug);
@@ -464,6 +492,15 @@ export async function siteStatic({ check }) {
         for (const x of b.specimens ?? []) checkMarkup(x.markup, 'a specimen');
         if (b.live) checkMarkup(st.live.markup, 'the live block');
         if (b.table && !data.components.some((c) => c.id === b.table.component)) out.push(`${st.slug} prints the table of ${b.table.component}, which is no component`);
+        if (b.tiers) for (const id of data.components.find((c) => c.id === 'tier')?.props.find((x) => x.name === 'tier')?.values ?? []) checkMarkup(b.tiers.markup.split('{tier}').join(id), `the ${id} tier's specimen`);
+        // a css sample: each name it reads is declared somewhere (a token, a manifest's property, or a private name in the file it or its pair's Do quotes), and a sample with `from` is that file's text, character for character
+        for (const c of [b.code, b.pair?.dont, b.pair?.do].filter((x) => x?.kind === 'css')) {
+          // a Do not names the private names of the file its Do quotes
+          const own = c.from ? await read(c.from).catch(() => null) : null, beside = !c.from && b.pair?.do?.from ? await read(b.pair.do.from).catch(() => '') : '';
+          if (c.from && own === null) out.push(`${st.slug} code "${c.title}" quotes ${c.from}, which is not in the tree`);
+          else if (c.from && !own.includes(c.text)) out.push(`${st.slug} code "${c.title}" is not in ${c.from}: quote the line as the file has it`);
+          for (const m of c.text.matchAll(/(--[\w-]+)/g)) if (!declared.has(m[1]) && !`${own ?? ''}${beside}`.includes(`${m[1]}:`)) out.push(`${st.slug} code "${c.title}" names ${m[1]}, which no token group or manifest declares`);
+        }
       }
       if (!st.title || !st.summary || !st.parts.length) out.push(`${st.slug} lacks a title, a summary or a part`);
     }
@@ -474,6 +511,9 @@ export async function siteStatic({ check }) {
   const badSample = [{ slug: 'x', title: 'x', summary: 'x', parts: [{ blocks: [{ code: { kind: 'html', validate: 'fragment', title: 't', text: '<ui-button variant="huge">x</ui-button>' } }, { code: { kind: 'html', files: true, title: 'f', text: '<link rel="stylesheet" href="kit/nowhere.css">' } }] }] }];
   const badGot = await storyProblems(badSample);
   check(badGot.length === 2, 'site: the story rules catch an invalid sample and a file that is not there in a fixture', `got ${badGot.length} problems: ${badGot.join('; ')}`);
+  const badCss = [{ slug: 'y', title: 'y', summary: 'y', parts: [{ blocks: [{ pair: { lede: 'y', dont: { kind: 'css', title: 'a', text: 'a { color: var(--accnet-9); }' }, do: { kind: 'css', title: 'b', from: 'kit/components/button/button.css', text: '--_button-primary-bg: var(--button-primary-bg, var(--color-accent, white));' } } }, { tiers: { size: 14, markup: '<ui-tier tier="{tier}"><ui-button variant="huge">x</ui-button></ui-tier>', tokens: [] } }] }] }];
+  const cssGot = await storyProblems(badCss);
+  check(cssGot.length === 5 && cssGot.some((x) => x.includes('--accnet-9')) && cssGot.some((x) => x.includes('is not in kit/components/button/button.css')), 'site: the story rules catch, in a fixture, a css sample naming a token nothing declares, a quote its file does not hold, and a tier specimen that does not validate (once per tier)', `got ${cssGot.length} problems: ${cssGot.join('; ')}`);
 
   // The fixtures: each fault must give its own problem, and the real site none (above).
   const faults = [];
@@ -568,6 +608,22 @@ const walk = (opts) => async ({ paths, probe, size }) => {
     // what sticks out: elements past the edge with no ancestor that clips them (text that overflows its box shows as its box, so look inside the first one named)
     const clipped = (e) => { for (let a = e.parentElement; a && a !== main; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible') return true; return false; };
     if (r.width > r.client) r.wide = [...main.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > r.client + 0.5 && !clipped(e)).slice(0, 3).map((e) => `${e.localName}${e.className ? '.' + String(e.className).split(' ')[0] : ''}${e.dataset.part ? `[data-part=${e.dataset.part}]` : ''} to ${Math.round(e.getBoundingClientRect().right)}`);
+    if (probe && main.querySelector('td[data-probe]')) {
+      // a tier's figure (site/stories/three-tiers.mjs) is its token read inside a ui-tier of that tier, in a .scope of the printed text size
+      r.probes = r.probes ?? [];
+      for (const td of main.querySelectorAll('td[data-probe]')) {
+        const scope = Object.assign(document.createElement('div'), { className: 'scope' });
+        scope.style.fontSize = `${td.dataset.probeSize}px`;
+        const tier = document.createElement('ui-tier'); tier.setAttribute('tier', td.dataset.probeTier);
+        const el = document.createElement('div');
+        tier.append(el); scope.append(tier); document.body.append(scope);
+        const read = (v) => { el.style.marginLeft = v; return parseFloat(getComputedStyle(el).marginLeft); };
+        const a = read(`var(${td.dataset.probe})`), b = read(`calc(var(${td.dataset.probe}) * 1px)`);
+        const v = a !== 0 ? a : b, fig = td.textContent.trim();
+        if (!(Math.abs(v - parseFloat(fig)) <= 1 / 64 + 0.001)) r.probes.push(`${td.dataset.probe} in the ${td.dataset.probeTier} tier at ${td.dataset.probeSize}px: printed ${fig}, the token is ${v}`);
+        scope.remove();
+      }
+    }
     if (probe && path.startsWith('/tokens/') && r.tables.derived) {
       r.probes = [];
       for (const [i, F] of [10, 14, 22].entries()) {
@@ -598,10 +654,10 @@ export const SPAN_TWIN = {
   settings: [[2, 1, 1, 6], [3, 2, 2, 5]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], keys: [[3, 7], [4, 8]],
   properties: [[3, 3, 4], [4, 3, 5]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
   derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 6, 1], [3, 7, 2]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
-  readers: [[2, 4, 2, 2], [3, 3, 3, 3]],
+  readers: [[2, 4, 2, 2], [3, 3, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], contrast: [[3, 2, 1, 1, 3], [4, 2, 2, 2, 2]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]],
 };
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
-export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start'];
+export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers'];
 export const GRID_WIDTHS = [320, 380, 600, 768, 820, 1024, 1280, 1600, 2000];
 
 /** The page's twelve columns, computed from the live sheet and checked against what a person sees: in the page. For every route it returns `{ path, bad, n, parts }`: the places where something does not start or end where the grid says (tolerance 1/16px), how many elements it measured and in how many parts.
@@ -668,8 +724,10 @@ export const gridWalk = async ({ paths, twin, heads }) => {
       let found = null;
       for (let t = w.nextNode(); t; t = w.nextNode()) {
         if (!t.data.trim() || t.parentElement.closest('template, ui-button, button, ui-input, [hidden]')) continue;
-        const r = document.createRange(); r.selectNodeContents(t);
-        const rs = [...r.getClientRects()].filter((x) => x.width > 0);
+        // a badge (a swatch, kit/patterns/badge) is a box like a control: its edge sits on the line and its label is padded inside it
+        const badge = t.parentElement.closest('span.badge');
+        const r = document.createRange(); if (badge) r.selectNode(badge); else r.selectNodeContents(t);
+        const rs = (badge ? [badge.getBoundingClientRect()] : [...r.getClientRects()]).filter((x) => x.width > 0);
         if (!rs.length) continue;
         found = last ? rs[rs.length - 1] : rs[0];
         if (!last) break;

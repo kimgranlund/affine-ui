@@ -1,5 +1,5 @@
 {
-  "next": 15,
+  "next": 18,
   "green": 4,
   "layers": [
     {
@@ -340,6 +340,54 @@
       "checked": "static",
       "commit": "ca9c809",
       "green": "green-4"
+    },
+    {
+      "id": "L-015",
+      "slug": "stories-colour-by-role-three-tiers",
+      "title": "Stories: colour by role, three tiers",
+      "files": [
+        "site",
+        "scripts/site-check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T02:41:52Z",
+      "base": "7e8b2e1",
+      "started": "2026-11-24T02:41:52Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T04:00:12Z",
+      "checked": "static",
+      "commit": "f592549"
+    },
+    {
+      "id": "L-016",
+      "slug": "one-envelope-shape-for-every-layer-s-man",
+      "title": "One envelope shape for every layer's manifest (schema 4a)",
+      "files": [
+        "kit/manifest.ts",
+        "scripts/check.mjs"
+      ],
+      "after": [
+        "L-015"
+      ],
+      "state": "queued",
+      "asked": "2026-11-24T02:54:26Z"
+    },
+    {
+      "id": "L-017",
+      "slug": "a-description-s-gap-by-its-nearest-drawn",
+      "title": "A description's gap by its nearest drawn sibling; two unguarded check lines",
+      "files": [
+        "kit",
+        "scripts/check.mjs"
+      ],
+      "after": [
+        "L-015"
+      ],
+      "state": "queued",
+      "asked": "2026-11-24T03:00:53Z"
     }
   ]
 }
