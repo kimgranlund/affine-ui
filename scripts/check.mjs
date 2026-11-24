@@ -3532,10 +3532,22 @@ if (!process.argv.includes('--static')) {
     }
     // site: every page of site/dist/site.html and the heavy fixture (scripts/site-check.mjs), bounded on its own
     if (!abandoned && (!partial || only.has('site'))) {
-      const SITE_BOUND_MS = 120000;
-      const siteEnd = await bounded(siteBrowser({ context, base, name, check }), SITE_BOUND_MS);
+      // Like the kit part's, the site's bounds catch a hang, not a slow part: it grows with every page. It is stalled when no line is reported for SITE_STALL_MS
+      // (its longest phase, the specimens' fit in Firefox, takes about 40s), and has SITE_CAP_MS in all, for a page that keeps reporting and never ends.
+      const SITE_STALL_MS = 120000, SITE_CAP_MS = 600000;
+      let siteBeat = Date.now(), siteLast = 'nothing yet'; const siteStart = Date.now();
+      const siteCheck = (ok, what, ...rest) => { siteBeat = Date.now(); siteLast = what; return check(ok, what, ...rest); };
+      let siteWhy = '', siteWatch;
+      const siteStalled = new Promise((resolve) => { siteWatch = setInterval(() => {
+        const now = Date.now();
+        if (now - siteBeat > SITE_STALL_MS) { siteWhy = `no line reported for ${SITE_STALL_MS / 1000}s after "${siteLast}"`; resolve(TIMED_OUT); }
+        else if (now - siteStart > SITE_CAP_MS) { siteWhy = `more than ${SITE_CAP_MS / 1000}s in all, the last line "${siteLast}"`; resolve(TIMED_OUT); }
+      }, 1000); });
+      const siteEnd = await Promise.race([siteBrowser({ context, base, name, check: siteCheck }).then((v) => v, (error) => ({ error })), siteStalled]);
+      clearInterval(siteWatch);
+      console.log(`time  ${name}: the site's lines finished in ${((Date.now() - siteStart) / 1000).toFixed(1)}s`);
       if (siteEnd?.error) { abandoned = true; report(false, `${name}: the site failed: ${first(siteEnd.error)}`, `a call on /site/dist/site.html or the heavy fixture threw (scripts/site-check.mjs). The ${name} browser was closed and the other engines ran.`); }
-      else if (siteEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the site timed out after ${SITE_BOUND_MS / 1000}s`, `/site/dist/site.html or the heavy fixture did not finish in ${SITE_BOUND_MS / 1000}s: a page hangs, or a settled never resolves. Open the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
+      else if (siteEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the site timed out: ${siteWhy}`, `/site/dist/site.html or the heavy fixture stopped: a page hangs, or a settled never resolves (a slow part is not a hang: the bound is ${SITE_STALL_MS / 1000}s with no line, ${SITE_CAP_MS / 1000}s in all). Open the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
     }
     await closeBrowser(browser);
   }

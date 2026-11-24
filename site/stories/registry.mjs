@@ -4,6 +4,7 @@ import manifest from './manifest.mjs';
 import start from './start.mjs';
 import colourByRole from './colour-by-role.mjs';
 import threeTiers from './three-tiers.mjs';
+import sizeByState from './size-by-state.mjs';
 
-export const stories = [everyLength, manifest, start, colourByRole, threeTiers];
+export const stories = [everyLength, manifest, start, colourByRole, threeTiers, sizeByState];
 export default stories;

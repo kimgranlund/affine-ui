@@ -20,6 +20,7 @@ export const HEADS = {
   constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
   stories: ['Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'],
   roles: ['Role', 'Light', 'Dark', 'Use'], contrast: ['Pair', 'Needs', 'Light', 'Dark', 'Under'], 'rule-levels': ['Level', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
+  unshown: ['Component', 'State', 'How it happens'],
 };
 
 /** A line such as `4F - 26` or `F - 9` at a text size F, read by a pattern of its own (the page's evaluator reads the formulas). */
@@ -57,6 +58,30 @@ const stepIn = (group, name, mode) => {
   const src = String(c?.note ?? '').match(/source: light ([^|;]+?) \| dark ([^|;]+?)(;|$)/);
   return src && pick.startsWith('#') ? (mode === 'light' ? src[1] : src[2]) : pick;
 };
+/** The size-by-state matrix (L-023), derived here a second time from the component manifests: each one whose status is stable and whose kinds hold form-control, and of its object states those that an attribute sets, which is the state's `drive.attrs`, or else the boolean setting whose attribute its `reach` names first as "the <name> attribute". The first rows are the first example with all those attributes taken off its root; then one row per such state, in manifest order, with that state's attributes on. A control with none of them is no part. `[{ tag, id, rows: [[state, markup]], unshown: [[state, reach]] }]`. */
+export const matrixOf = (components) => {
+  const root = (markup) => { const end = markup.indexOf('>'); return [markup.slice(0, end), markup.slice(end)]; };
+  const off = (markup, name) => { const [head, rest] = root(markup); const words = [...head.matchAll(/\s([^\s=]+)(="[^"]*")?/g)]; return `${head.split(/\s/)[0]}${words.filter((w) => w[1] !== name).map((w) => w[0]).join('')}${rest}`; };
+  const on = (markup, name, value) => { const [head, rest] = root(off(markup, name)); return `${head} ${name}${value === '' ? '' : `="${value}"`}${rest}`; };
+  const out = [];
+  for (const m of components) {
+    if (m.status !== 'stable' || !(m.kinds || []).includes('form-control')) continue;
+    const flags = m.props.filter((p) => p.type === 'boolean' && p.attribute !== false).map((p) => (typeof p.attribute === 'string' ? p.attribute : kebab(p.name)));
+    const setBy = (s) => {
+      if (s.drive?.attrs) return s.drive.attrs;
+      const at = flags.map((f) => [f, String(s.reach || '').search(new RegExp(`\\bthe ${f} attribute\\b`))]).filter(([, i]) => i >= 0).sort((a, z) => a[1] - z[1]);
+      return at.length ? { [at[0][0]]: '' } : null;
+    };
+    const objects = m.states.filter((s) => typeof s === 'object');
+    const set = objects.filter((s) => setBy(s));
+    if (!set.length) continue;
+    let base = m.example;
+    for (const s of set) for (const n of Object.keys(setBy(s))) base = off(base, n);
+    out.push({ tag: m.tag, id: m.id, rows: [['', base], ...set.map((s) => [s.name, Object.entries(setBy(s)).reduce((x, [n, v]) => on(x, n, v), base)])], unshown: objects.filter((s) => !setBy(s)).map((s) => [s.name, s.reach]) });
+  }
+  return out;
+};
+
 /** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens.
  *  It never reads `data.index` (L-020): every index row's name, summary, status, layer and path, and each head's summary, come from the manifests and registries. It does read `data.catalog`, which is built from the index's `m`; `check` holds each item's `m` to the registry's own (L-022). */
 export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [] }) {
@@ -151,8 +176,10 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   // stories
   const color = tokens.find((g) => g.id === 'color');
   const tierIds = components.find((m) => m.id === 'tier')?.props.find((x) => x.name === 'tier')?.values ?? [];
+  const matrix = matrixOf(components);
   stories.forEach((st, n) => {
     const blocks = st.parts.flatMap((p) => p.blocks);
+    const inOrder = st.parts.flatMap((p) => (p.matrix ? matrix.map((c) => ({ matrix: c })) : p.blocks));
     const tbs = {};
     for (const b of blocks) {
       if (b.table) { const m = components.find((c) => c.id === b.table.component), c = catalog.components.find((x) => x.tag === m.tag); once = printOnce(); tbs[b.table.id] = settings(c.props); }
@@ -168,8 +195,9 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
       if (b.ruleLevels) tbs['rule-levels'] = patterns.flatMap((r) => r.properties ?? []).map((x) => [x, String(x.note ?? '').match(/^Rule level (\d+), (.+?):/)]).filter(([, m]) => m).sort((a, z) => Number(a[1][1]) - Number(z[1][1])).map(([x, m]) => [m[1], x.name, (x.default.match(/--color-([a-z-]+)/) ?? [])[1] ?? '', m[2]]);
       // a tier's figures are probed in the browser against the token inside a ui-tier (null cells); the static line holds that none is blank
       if (b.tiers) tbs.tiers = b.tiers.tokens.map((t) => [t, ...tierIds.map(() => null)]);
+      if (b.unshown) tbs.unshown = matrix.flatMap((c) => c.unshown.map(([state, reach]) => [c.tag, state, reach]));
     }
-    const specimens = blocks.flatMap((b) => [...(b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup })), ...(b.tiers ? tierIds.map((id) => ({ size: b.tiers.size, markup: b.tiers.markup.split('{tier}').join(id) })) : [])]);
+    const specimens = inOrder.flatMap((b) => [...(b.matrix ? b.matrix.rows.flatMap(([, markup]) => atSizes(markup)) : []), ...(b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup })), ...(b.tiers ? tierIds.map((id) => ({ size: b.tiers.size, markup: b.tiers.markup.split('{tier}').join(id) })) : [])]);
     out[`/stories/${st.slug}`] = { page: info(st.title, st.title, st.summary, { specimens, codes: blocks.flatMap((b) => (b.code ? [b.code.text] : b.pair ? [b.pair.dont.text, b.pair.do.text] : [])) }), tables: keep(tbs) };
   });
   out['/stories'] = { page: info('Stories', 'Stories', LAYERS.stories), tables: { stories: stories.map((st) => [st.title, sentence(st.summary)]) } };
@@ -243,7 +271,7 @@ export function tablesIn(html) {
 export const specimensIn = (html) => [...html.matchAll(/<div class="scope" style="font-size: [\d.]+px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => m[1]);
 
 const unesc = (s) => s.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
-const SUFFIX = /-(?:[sh](?:10|14|22)|e\d+)(?=["\s])/g;
+const SUFFIX = /-(?:[sh](?:10|14|22)|e\d+|m\d+s(?:10|14|22))(?=["\s])/g;
 /** The parts of one page held to the manifest by a derivation of its own: title, head, Use, Notes, specimens, links and the index rows' previews. */
 function pageProblems(r, w, out, routePaths, version) {
   const nodes = parse(r.html).nodes;
@@ -520,10 +548,11 @@ export async function siteStatic({ check }) {
   const faults = [];
   const button = routesOf(built).find((r) => r.path === '/components/button');
   if (!button) { check(false, 'site: the page rules catch each fault in their fixtures', 'the real site has no /components/button page to break: run `npm run build`'); return; }
-  const swapIn = (path, edit) => built.replace(routesOf(built).find((r) => r.path === path).html, (h) => edit(h));
+  const swapIn = (path, edit) => { const r = routesOf(built).find((x) => x.path === path); return r ? built.replace(r.html, (h) => edit(h)) : built; }; // a page that is gone leaves the file as it is, which the loop below reports as a fixture that changed nothing
   const stale = structuredClone(data);
   stale.catalog.components.find((c) => c.tag === 'ui-button').props.find((x) => x.name === 'variant').default = 'quiet';
   const notesPattern = data.patterns.find((r) => r.notes?.length && r.element !== 'dialog')?.id;
+  const matrixCount = expected(data)['/stories/matrix']?.page.specimens.length ?? 0;
   const cut = (id) => new RegExp(`<section data-part="part" aria-labelledby="site-${id}">[\\s\\S]*?</section>`);
   const cases = [
     ['a missing route', built.replace(/<template data-route="\/components\/button"[\s\S]*?<\/template><!--\/route-->/, ''), data, 'routes', 'no page for /components/button'],
@@ -552,6 +581,9 @@ export async function siteStatic({ check }) {
     ['a Rules part for a rule a counter-example shows', swapIn('/components/button', (h) => h.replace('<section data-part="part" aria-labelledby="site-counter">', '<section data-part="part" aria-labelledby="site-rules"><h2 data-part="label" id="site-rules">Rules</h2><div data-part="body"><ul><li>An icon and no text makes an icon button: give it aria-label. icon-only-needs-name</li></ul></div></section><section data-part="part" aria-labelledby="site-counter">')), data, 'parts', 'a Rules part no manifest calls for'],
     ['a reader dropped from a Read by cell', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?)<span data-token><a href="[^"]*">[^<]*<\/a>,<\/span> /, '$1')), data, 'tables', '/tokens/color readers row 1'],
     ['a Read by link to another page', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?<span data-token>)<a href="#\/components\/[^"]*">/, '$1<a href="#/components/card">')), data, 'parts', '/tokens/color: Read by links'],
+    // the matrix (L-023): a state's row of three dropped, and a control's part written in by hand, each fail against the second derivation
+    ['a state row dropped from the matrix', swapIn('/stories/matrix', (h) => h.replace(/(?:<figure data-part="specimen"><figcaption>disabled, (?:10|14|22)px<\/figcaption>[\s\S]*?<!--\/specimen--><\/div><\/figure>){3}/, '')), data, 'parts', `/stories/matrix: ${matrixCount - 3} specimens, expected ${matrixCount}`],
+    ['a control added to the matrix by hand', swapIn('/stories/matrix', (h) => h.replace('<section data-part="part" aria-labelledby="site-unshown">', '<section data-part="part" aria-labelledby="site-matrix-icon"><h2 data-part="label" class="ty t-label t-kicker" id="site-matrix-icon">ui-icon</h2><div data-part="body"><div class="specimens"><figure data-part="specimen"><figcaption>14px</figcaption><div class="scope" style="font-size: 14px" data-specimen><ui-icon name="user"></ui-icon><!--/specimen--></div></figure></div></div></section><section data-part="part" aria-labelledby="site-unshown">')), data, 'parts', `/stories/matrix: ${matrixCount + 1} specimens, expected ${matrixCount}`],
     ['every title X', built.replace(/data-title="[^"]*"/g, 'data-title="X"').replace(/(<h1[^>]*>)[^<]*/g, '$1X'), data, 'parts', '/components/button: title "X"'],
   ];
   const brokenAsset = (edit) => assetProblems(edit(built), items);
@@ -572,11 +604,15 @@ export async function siteStatic({ check }) {
   const { sitePagesFrom } = await import('../site/pages.mjs');
   const siteParts = await siteAssets();
   const wrongItem = (key, edit) => ({ ...data, index: { items: data.index.items.map((it) => (it.key === key ? edit({ ...it }) : it)) } });
+  const withManifest = (id, edit) => ({ ...data, components: data.components.map((m) => (m.id === id ? edit(structuredClone(m)) : m)) });
   const indexCases = [
     ['an index item with a wrong summary', wrongItem('ui-button', (it) => ({ ...it, summary: 'Nothing of the kind.' })), 'tables', '/components index row 2: ["ui-button","Nothing of the kind."'],
     ['an index item with a wrong status', wrongItem('ui-button', (it) => ({ ...it, status: 'deprecated' })), 'tables', '"deprecated"], expected ["ui-button","A button.","stable"]'],
     ['a pattern item with a status its manifest lacks', wrongItem('pattern-dialog', (it) => ({ ...it, status: 'stable' })), 'tables', '/patterns: a index table no manifest calls for'],
     ['an index item with a wrong layer', wrongItem('pattern-dialog', (it) => ({ ...it, layer: 'blocks' })), 'tables', '/patterns index'],
+    // the matrix's generator: a manifest edited under it, the expectation untouched (a state it would drop, a control its filter would let in)
+    ['a matrix that drops the checkbox\'s checked state', withManifest('checkbox', (m) => ({ ...m, states: m.states.filter((s) => s.name !== 'checked') })), 'parts', '/stories/matrix: specimen'],
+    ['a matrix that takes in ui-radio', withManifest('radio', (m) => ({ ...m, kinds: [...m.kinds, 'form-control'] })), 'parts', '/stories/matrix: '],
   ];
   for (const [what, d, kind, wantText] of indexCases) {
     const html = await siteHtml({ pages: sitePagesFrom(d), assets: siteParts });
@@ -584,7 +620,7 @@ export async function siteStatic({ check }) {
     const got = siteProblems(html, data)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, and a pattern item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, and a pattern item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -676,10 +712,10 @@ export const SPAN_TWIN = {
   settings: [[2, 1, 1, 6], [3, 2, 2, 5]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], keys: [[3, 7], [4, 8]],
   properties: [[3, 3, 4], [4, 3, 5]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
   derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 6, 1], [3, 7, 2]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
-  readers: [[2, 4, 2, 2], [3, 3, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], contrast: [[3, 2, 1, 1, 3], [4, 2, 2, 2, 2]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]],
+  readers: [[2, 4, 2, 2], [3, 3, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], contrast: [[3, 2, 1, 1, 3], [4, 2, 2, 2, 2]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]], unshown: [[2, 2, 6], [3, 3, 6]],
 };
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
-export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers'];
+export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix'];
 export const GRID_WIDTHS = [320, 380, 600, 768, 820, 1024, 1280, 1600, 2000];
 
 /** The page's twelve columns, computed from the live sheet and checked against what a person sees: in the page. For every route it returns `{ path, bad, n, parts }`: the places where something does not start or end where the grid says (tolerance 1/16px), how many elements it measured and in how many parts.

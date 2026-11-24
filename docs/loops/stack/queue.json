@@ -1,5 +1,5 @@
 {
-  "next": 23,
+  "next": 25,
   "green": 7,
   "layers": [
     {
@@ -523,6 +523,45 @@
       "checked": "static",
       "commit": "70b1099",
       "green": "green-7"
+    },
+    {
+      "id": "L-023",
+      "slug": "a-component-by-size-by-state-matrix-on-t",
+      "title": "A component by size by state matrix on the site",
+      "files": [
+        "site",
+        "scripts/site-check.mjs",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T09:26:54Z",
+      "base": "690081f",
+      "started": "2026-11-24T09:26:54Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T10:35:09Z",
+      "checked": "static",
+      "commit": "ebaf402"
+    },
+    {
+      "id": "L-024",
+      "slug": "five-faults-the-three-engine-look-found",
+      "title": "Five faults the three-engine look found",
+      "files": [
+        "kit",
+        "demo",
+        "site",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs"
+      ],
+      "after": [
+        "L-023"
+      ],
+      "state": "queued",
+      "asked": "2026-11-24T09:52:25Z"
     }
   ]
 }
