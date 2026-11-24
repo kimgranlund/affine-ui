@@ -181,17 +181,17 @@ function jig(block, homes, again) {
   }
   var TIER_PRODUCT =
     '<div class="textblock"><span class="ty t-label t-kicker">Workspace</span><span class="ty t-heading">Team settings</span><span class="ty t-body t-subtitle">Manage who is on the team and how you are billed.</span></div>' +
-    '<ui-card heading="Invite by link"><p data-part="description">Share one link with the whole team. It expires after seven days.</p>' +
+    '<ui-card heading="Invite by link"><div data-part="head"><p data-part="description">Share one link with the whole team. It expires after seven days.</p></div>' +
       '<ui-stack class="grp">' + field("tier-product-email", "email", "Work email, Product tier", 'placeholder="Work email"', ico(USER, "md")) +
       field("tier-product-team", "search", "Team, Product tier", 'placeholder="Find a team"', ico(SEARCH, "md")) + "</ui-stack>" +
       '<div data-part="actions"><ui-button variant="primary">Create link</ui-button><ui-button>Cancel</ui-button></div></ui-card>' +
-    '<ui-card heading="Billing"><p data-part="description">Invoices list each seat on its own line.</p><div data-part="actions"><ui-button>View invoices</ui-button></div></ui-card>';
+    '<ui-card heading="Billing"><div data-part="head"><p data-part="description">Invoices list each seat on its own line.</p></div><div data-part="actions"><ui-button>View invoices</ui-button></div></ui-card>';
   var TIER_CONTENT =
     '<div class="prose">' +
       '<div class="textblock"><span class="ty t-label t-kicker">Guide</span><span class="ty t-heading">Invite your team</span><span class="ty t-body t-subtitle">Two ways to bring people in, and who is allowed to use each.</span></div>' +
       '<span class="ty t-subheading">Invite by link</span>' +
       '<span class="ty t-body">Share one link with the whole team instead of adding people one by one. Anyone who opens it joins as a member. A link expires after seven days, and you can turn it off at any time.</span>' +
-      '<ui-card heading="Try it"><p data-part="description">Send yourself an invite to see what a teammate gets.</p>' +
+      '<ui-card heading="Try it"><div data-part="head"><p data-part="description">Send yourself an invite to see what a teammate gets.</p></div>' +
         "<ui-join>" + field("tier-content-email", "email", "Work email, Content tier", 'placeholder="Work email"', ico(USER, "md")) + '<ui-button variant="primary">Create link</ui-button></ui-join></ui-card>' +
       '<span class="ty t-subheading">Who can create links</span>' +
       '<span class="ty t-body">Owners and admins. Members can ask for one from the team page, and an owner approves it.</span>' +
@@ -237,7 +237,7 @@ function jig(block, homes, again) {
       '<ui-button variant="primary">' + ico(PLUS, "md") + "New member</ui-button>" +
     "</div></section>" +
     '<section><h3>Small, nested and joined</h3><div class="pgx" style="padding:0;background:none">' +
-        '<ui-card id="small-card" heading="Small, nested and joined controls"><p data-part="description">Marks sit in a slot box, at the icon sizes sm, md and lg. A nested control is the slot.</p>' +
+        '<ui-card id="small-card" heading="Small, nested and joined controls"><div data-part="head"><p data-part="description">Marks sit in a slot box, at the icon sizes sm, md and lg. A nested control is the slot.</p></div>' +
           "<ui-stack>" +
             '<div class="row" style="column-gap:var(--surface-padding)">' +
               "<ui-checkbox checked>Email me updates</ui-checkbox><ui-checkbox>Weekly digest</ui-checkbox>" +
@@ -281,7 +281,7 @@ function jig(block, homes, again) {
       '<div class="rg main">' +
         '<div class="textblock"><span class="ty t-label t-kicker">Workspace</span><span class="ty t-heading">Team settings</span><span class="ty t-body t-subtitle">Manage who is on the team and how you are billed.</span></div>' +
         '<div class="row" id="nest-bar"><ui-button variant="primary">' + ico(PLUS, "md") + 'New member</ui-button><ui-button aria-label="Download">' + ico(DOWN, "lg") + "</ui-button></div>" +
-        '<ui-card id="nest-card" heading="Account details"><p data-part="description">How people find you and pay you.</p>' +
+        '<ui-card id="nest-card" heading="Account details"><div data-part="head"><p data-part="description">How people find you and pay you.</p></div>' +
           '<ui-stack id="nest-grp">' +
             field("f-user", "text", "Username", 'placeholder="Username"', ico(USER, "md")) +
             '<ui-field id="nest-field" help="We check that the site is reachable.">' + field("f-url-box", "text", "Website", 'placeholder="yoursite.com"', '<span class="affix">http://</span>') + "</ui-field>" +
@@ -291,7 +291,7 @@ function jig(block, homes, again) {
           "</ui-stack>" +
           '<div data-part="actions"><ui-button variant="primary">Save</ui-button><ui-button>Cancel</ui-button></div>' +
         "</ui-card>" +
-        '<ui-card level="dialog" id="nest-dialog" heading="Remove Rana from the team?"><p data-part="description">She loses access to every project straight away.</p>' +
+        '<ui-card level="dialog" id="nest-dialog" heading="Remove Rana from the team?"><div data-part="head"><p data-part="description">She loses access to every project straight away.</p></div>' +
           '<div data-part="actions"><ui-button variant="primary">Remove</ui-button><ui-button>Keep</ui-button></div></ui-card>' +
       '</div>' +
     '</div>' +
