@@ -1,6 +1,6 @@
 {
-  "next": 36,
-  "green": 14,
+  "next": 37,
+  "green": 15,
   "layers": [
     {
       "id": "L-001",
@@ -823,7 +823,8 @@
       ],
       "finished": "2026-11-24T21:54:52Z",
       "checked": "static",
-      "commit": "4742a3f"
+      "commit": "4742a3f",
+      "green": "green-15"
     },
     {
       "id": "L-035",
@@ -855,7 +856,33 @@
       ],
       "finished": "2026-11-24T22:58:45Z",
       "checked": "static",
-      "commit": "985cbec"
+      "commit": "985cbec",
+      "green": "green-15"
+    },
+    {
+      "id": "L-036",
+      "slug": "an-index-shows-its-row-s-preview-on-a-st",
+      "title": "An index shows its row's preview on a stage beside the list",
+      "files": [
+        "kit/blocks/index",
+        "kit/patterns/index",
+        "kit/patterns/preview",
+        "kit/test",
+        "kit/blocks/CLAUDE.md",
+        "kit/patterns/CLAUDE.md",
+        "site",
+        "demo",
+        "scripts/site-check.mjs",
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-24T22:58:53Z",
+      "base": "59c80a6",
+      "started": "2026-11-24T22:58:53Z",
+      "before": [
+        ".env.example"
+      ]
     }
   ]
 }
