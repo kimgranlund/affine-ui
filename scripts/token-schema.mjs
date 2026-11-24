@@ -262,25 +262,34 @@ export function vocabularyProblems(doc, lines) {
 }
 
 /**
- * Every field and closed value a concept's `schema` names is in the schema file it names: `Type.field` is a field of `export type Type` there (or `Type` alone, the type), and each value is a quoted literal of the file.
- * `texts` maps tokens/manifest.ts and kit/manifest.ts to their text.
+ * A rename's touches against the counter. `counted` is `countRenames()` of scripts/rename-counts.mjs: query → { pattern, total, files, byFolder }.
+ * A touch whose query is unknown, or whose pattern is not the query's, cannot be counted at all, in use or done: that fails (`renameProblems`).
+ * A rename in use whose figures differ from the recount is drift (`renameDrift`), printed as `stale` with the new figures to write. A done rename keeps its query and pattern, held as above, and its figures are not recounted: the retired label stays in history the rename left alone.
  */
-/**
- * A rename's totals against a recount. `counted` is `countRenames()` of scripts/rename-counts.mjs: query → { pattern, total, files, byFolder }.
- * A touch whose query is unknown, whose pattern is not the query's, or whose figures differ fails, and the message carries the new figures to write. A done rename keeps its query and pattern, held as before, and its figures are not recounted: the retired label stays in history the rename left alone.
- */
+export function renameProblems(doc, counted) {
+  const out = [];
+  for (const c of doc?.concepts ?? []) for (const t of c.rename?.touches ?? []) {
+    const now = counted[t.query];
+    if (!now) out.push(`${c.id}: rename query "${t.query}" is none of scripts/rename-counts.mjs; name one of its QUERIES`);
+    else if (t.pattern !== now.pattern) out.push(`${c.id}: "${t.query}" has pattern ${t.pattern}, the query's is ${now.pattern}; write the query's pattern`);
+  }
+  return out;
+}
+
 export function renameDrift(doc, counted) {
   const out = [];
   for (const c of doc?.concepts ?? []) for (const t of c.rename?.touches ?? []) {
     const now = counted[t.query];
-    if (!now) { out.push(`${c.id}: rename query "${t.query}" is none of scripts/rename-counts.mjs`); continue; }
-    if (t.pattern !== now.pattern) out.push(`${c.id}: "${t.query}" has pattern ${t.pattern}, the query's is ${now.pattern}`);
-    if (c.rename.status === 'done') continue;
+    if (!now || t.pattern !== now.pattern || c.rename.status === 'done') continue;
     if (t.total !== now.total || t.files !== now.files || JSON.stringify(t.byFolder) !== JSON.stringify(now.byFolder)) out.push(`${c.id}: "${t.query}" counts have moved: the file says ${t.total} in ${t.files} files, the tree has ${now.total} in ${now.files} files, ${JSON.stringify(now.byFolder)}`);
   }
   return out;
 }
 
+/**
+ * Every field and closed value a concept's `schema` names is in the schema file it names: `Type.field` is a field of `export type Type` there (or `Type` alone, the type), and each value is a quoted literal of the file.
+ * `texts` maps tokens/manifest.ts and kit/manifest.ts to their text.
+ */
 export function vocabularyClosure(doc, texts) {
   const out = [];
   for (const c of doc?.concepts ?? []) for (const s of c.schema ?? []) {

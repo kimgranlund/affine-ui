@@ -16,7 +16,7 @@ import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssRe
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
-import { tokenSchemaProblems, colourPairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure, renameDrift } from './token-schema.mjs'; // the token schema and the vocabulary
+import { tokenSchemaProblems, colourPairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift } from './token-schema.mjs'; // the token schema and the vocabulary
 
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, pattern-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -2127,6 +2127,8 @@ section('vocabulary');
   const closed = doc ? vocabularyClosure(doc, texts) : [];
   check(!closed.length, 'docs/vocabulary.json: every schema field and closed value a term names is in the schema file it names', closed.slice(0, 6).join('; '));
   const counted = await countRenames(root);
+  const broken = doc ? renameProblems(doc, counted) : [];
+  check(!broken.length, 'docs/vocabulary.json: every rename touch, in use or done, names a query scripts/rename-counts.mjs has, with that query\'s pattern', broken.slice(0, 4).join('; '));
   const drift = doc ? renameDrift(doc, counted) : [];
   // Not a failure: every merge that writes the word moves these totals, and a check that goes red on each merge is ceremony. The line prints the figures to write when someone plans the rename.
   if (drift.length) console.log(`stale  docs/vocabulary.json: a rename's totals moved since they were written (${drift.slice(0, 4).join('; ')}); rewrite them before the rename lane (scripts/rename-counts.mjs counts them)`);
@@ -2145,6 +2147,8 @@ section('vocabulary');
   const one = (d) => d.concepts[0], two = (d) => d.concepts[1];
   const done = (d) => { one(d).rename = { status: 'done', from: 'a', to: 'b', touches: [{ query: 'recipe (the word)', pattern: String(QUERIES['recipe (the word)']), before: { total: 3, files: 1, byFolder: { kit: 3 } }, after: { total: 0, files: 0, byFolder: {} } }] }; };
   const drifted = (fn) => { const d = structuredClone(base); fn(d); return renameDrift(d, structuredClone(counted)); };
+  // A touch the counter cannot count fails, and is not drift: its FAIL says why, and no stale line says totals moved.
+  const failing = (fn) => { const d = structuredClone(base); fn(d); const c = structuredClone(counted), s = renameDrift(d, c); return s.length ? [`printed as stale, not a FAIL (${s.length} drift lines)`] : renameProblems(d, c); };
   const cases = [
     ['a small vocabulary that is well formed', v(() => {}), null],
     ['an id used twice', v((d) => { d.concepts.push({ ...structuredClone(two(d)), prefLabel: 'other label', altLabel: [] }); }), 'the id is used twice'],
@@ -2169,15 +2173,17 @@ section('vocabulary');
     ['a rename total that has drifted', drifted(() => {}), `"recipe (the word)" counts have moved: the file says 3 in 1 files, the tree has ${counted['recipe (the word)'].total} in ${counted['recipe (the word)'].files} files`],
     ['a rename whose figures are the tree\'s', drifted((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)']); }), null],
     ['a rename by-folder figure that has drifted', drifted((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)'], { byFolder: { kit: 1 } }); }), 'counts have moved'],
-    ['a rename query the counter does not have', drifted((d) => { one(d).rename.touches[0].query = 'nothing'; }), 'is none of scripts/rename-counts.mjs'],
-    ['a rename pattern that is not the query\'s', drifted((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)'], { pattern: '/x/g' }); }), 'has pattern /x/g'],
+    ['a rename query the counter does not have', failing((d) => { one(d).rename.touches[0].query = 'nothing'; }), 'is none of scripts/rename-counts.mjs'],
+    ['a rename pattern that is not the query\'s', failing((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)'], { pattern: '/x/g' }); }), 'has pattern /x/g'],
+    ['a done rename whose pattern is not the query\'s', failing((d) => { done(d); one(d).rename.touches[0].pattern = '/x/g'; }), 'has pattern /x/g'],
+    ['a rename whose figures are the tree\'s has no problem', failing((d) => { Object.assign(one(d).rename.touches[0], counted['recipe (the word)']); }), null],
     // A done rename (L-009): before and after figures, held for shape and query, never recounted, so it prints no stale line.
     ['a done rename with its before and after figures', v((d) => { done(d); }), null],
     ['a done rename with no after figures', v((d) => { done(d); delete one(d).rename.touches[0].after; }), 'a rename needs'],
     ['a done rename that still has a status of in use', v((d) => { done(d); one(d).rename.status = 'in use, to be renamed'; }), 'a rename needs'],
     ['a rename with a status of its own', v((d) => { done(d); one(d).rename.status = 'half done'; }), 'a rename needs'],
     ['a done rename whose figures are not the tree\'s', drifted((d) => { done(d); }), null],
-    ['a done rename whose query the counter does not have', drifted((d) => { done(d); one(d).rename.touches[0].query = 'nothing'; }), 'is none of scripts/rename-counts.mjs'],
+    ['a done rename whose query the counter does not have', failing((d) => { done(d); one(d).rename.touches[0].query = 'nothing'; }), 'is none of scripts/rename-counts.mjs'],
   ];
   const missed = cases.filter(([, problems, want]) => want === null ? problems.length : !problems.some((p) => p.includes(want))).map(([what, problems]) => `${what}: ${problems.slice(0, 2).join('; ') || 'nothing'}`);
   check(!missed.length, `docs/vocabulary.json: its shape, closure and rename rules each bite (${cases.length} fixtures, on a vocabulary of their own)`, missed.join(' | '));

@@ -212,6 +212,10 @@ await test('ui-menu: a submenu near the viewport\'s bottom slides up to end at i
   const corner = await at(vw - 100, vh - 180);
   eq([corner.open, corner.side, corner.lastShown], [true, 'start', true], 'at the bottom right corner: moved to the start side, every row on screen');
   near(corner.bottom, vh, 'at the bottom right corner: it ends at the viewport\'s bottom');
+  // L-014: mid-page at the right edge it flips to the start side and stays level with its item: flip-inline alone, not the slide.
+  const right = await at(vw - 100, 100);
+  eq([right.open, right.side, right.lastShown], [true, 'start', true], 'mid-page at the right edge: moved to the start side, every row on screen');
+  near(right.level, 0, 'mid-page at the right edge: its first row level with its item, not slid to the bottom');
 });
 
 await test('ui-menu: openAt places it at the point, slid inside the viewport, with no anchor; Escape gives focus back to what had it', async () => {

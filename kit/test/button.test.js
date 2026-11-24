@@ -97,3 +97,21 @@ await test('ui-button: icon-start and icon-end follow the children in its row, t
   await frames(3);
   eq(states(), [true, true], 'the appended label not displayed by an ancestor\'s class: watched since it was added, the icon is at both edges');
 });
+
+// L-014: a button that hugs its content. An ancestor's class makes its label absolute at its own size: the label keeps its size, the button shrinks,
+// so only the button's own resize tells the mark. The style change comes after the first ResizeObserver delivery is past.
+await test('ui-button: a hug-width button whose label an ancestor\'s class places out of flow marks the icon at both edges, by its own resize', async () => {
+  const el = await mount('<div class="scope" id="w" style="font-size:14px"><style>#w.abs #l { position: absolute }</style>'
+    + '<ui-button id="b"><ui-icon name="plus"></ui-icon><span id="l">Label</span></ui-button></div>');
+  const b = el.querySelector('#b'), l = el.querySelector('#l'), w = el.querySelector('#w') ?? el;
+  const states = () => [b.matches(':state(icon-start)'), b.matches(':state(icon-end)')];
+  await settled();
+  await frames(2);
+  await pause(400);
+  eq(states(), [true, false], 'an icon then a label: the start holds an icon, the end does not');
+  const [bw, lw] = [b.getBoundingClientRect().width, l.getBoundingClientRect().width];
+  w.classList.add('abs');
+  await frames(3);
+  eq([b.getBoundingClientRect().width < bw, Math.abs(l.getBoundingClientRect().width - lw) < 0.02], [true, true], 'the button shrank and the label kept its width');
+  eq(states(), [true, true], 'the label absolute by an ancestor\'s class: the icon is at both edges (marked a frame after the button\'s resize)');
+});

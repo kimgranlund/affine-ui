@@ -281,7 +281,7 @@ await test('the card, dialog, drawer and empty patterns: an element not drawn in
       document.head.append(link);
     });
   }
-  const undrawn = '<style>.l012-none { color: inherit }</style><template><p>t</p></template><script type="application/json">{}</script><link rel="x-none" href="#"><meta itemprop="x" content="y"><div hidden>h</div><div data-kit-live="polite">live</div><div popover>pop</div><dialog>d</dialog>';
+  const undrawn = '<style>.l012-none { color: inherit }</style><template><p>t</p></template><script type="application/json">{}</script><link rel="x-none" href="#"><meta itemprop="x" content="y"><datalist><option value="x"></option></datalist><div hidden>h</div><div data-kit-live="polite">live</div><div popover>pop</div><dialog>d</dialog>';
   const kids = (u) => `${u}<h2 data-part="heading">Head</h2>${u}<p data-part="description">Desc</p>${u}<p>Body</p>${u}<div data-part="actions"><ui-button>OK</ui-button></div>${u}`;
   const hosts = (u) => `<ui-card>${kids(u)}</ui-card><div class="empty">${kids(u)}</div><dialog class="dialog" open>${kids(u)}</dialog><dialog class="drawer" open>${kids(u)}</dialog>`;
   const read = () => [...stage.querySelectorAll('ui-card, div.empty, dialog.dialog, dialog.drawer')].map((h) => {
@@ -293,4 +293,39 @@ await test('the card, dialog, drawer and empty patterns: an element not drawn in
   const plain = read();
   await mount(`<div class="scope" style="font-size:14px">${hosts(undrawn)}</div>`);
   eq(read(), plain, 'each drawn child at the same offset, each surface as tall, with undrawn elements at the start, around the heading and the description, and at the end');
+});
+
+// L-014: the description takes no gap when the nearest drawn sibling before it is a drawn heading, not when any heading comes earlier:
+// an earlier heading, drawn or hidden, with a body or a second heading after it, does not count. A description after a drawn body does take the gap.
+await test('the card, dialog, drawer and empty patterns: a description right under its heading takes no gap, also after an earlier heading; one after a body takes it', async () => {
+  const H = (a = '') => `<h2 data-part="heading"${a}>Head</h2>`, D = '<p data-part="description" class="d">Desc</p>', P = '<p class="b">Body</p>';
+  const cases = [
+    ['H P H D', `${H()}${P}${H()}${D}`, 0],
+    ['[H hidden] H D', `${H(' hidden')}${H()}${D}`, 0],
+    ['[H hidden] P H D', `${H(' hidden')}${P}${H()}${D}`, 0],
+    ['H D', `${H()}${D}`, 0],
+    ['H P D', `${H()}${P}${D}`, 'gap'],
+    ['H P [H hidden] D', `${H()}${P}${H(' hidden')}${D}`, 'gap'],
+  ];
+  const hosts = (k) => `<ui-card>${k}</ui-card><div class="empty">${k}</div><dialog class="dialog" open>${k}</dialog><dialog class="drawer" open>${k}</dialog>`;
+  const got = [], want = [];
+  for (const [name, kids, expect] of cases) {
+    await mount(`<div class="scope" style="font-size:14px">${hosts(kids)}${hosts(`${H()}${P}`)}</div>`);
+    const all = [...stage.querySelectorAll('ui-card, div.empty, dialog.dialog, dialog.drawer')];
+    all.slice(0, 4).forEach((h, i) => {
+      const gap = getComputedStyle(all[i + 4].querySelector('.b')).marginTop; // a body right after a heading: the surface's gap
+      got.push(`${h.localName}.${h.className} ${name}: ${getComputedStyle(h.querySelector('.d')).marginTop}`);
+      want.push(`${h.localName}.${h.className} ${name}: ${expect === 0 ? '0px' : gap}`);
+    });
+  }
+  eq(got, want, 'the description\'s margin: none right under the nearest drawn heading, the gap after a drawn body');
+  eq(want.some((l) => !/: 0px$/.test(l)), true, 'the gap cases expect a gap that is not 0');
+});
+
+// L-014: a hidden heading or actions row is not drawn in any of the four surfaces, though each sets its display.
+await test('the card, dialog, drawer and empty patterns: a hidden heading or actions row is not displayed', async () => {
+  const k = '<h2 data-part="heading" hidden>Head</h2><p>Body</p><div data-part="actions" hidden><ui-button>OK</ui-button></div>';
+  await mount(`<div class="scope" style="font-size:14px"><ui-card>${k}</ui-card><div class="empty">${k}</div><dialog class="dialog" open>${k}</dialog><dialog class="drawer" open>${k}</dialog></div>`);
+  eq([...stage.querySelectorAll('[data-part="heading"], [data-part="actions"]')].map((e) => `${e.parentElement.localName}.${e.parentElement.className} ${e.dataset.part}: ${getComputedStyle(e).display}`),
+    ['ui-card', 'div.empty', 'dialog.dialog', 'dialog.drawer'].flatMap((s) => [`${s.replace(/^ui-card$/, 'ui-card.')} heading: none`, `${s.replace(/^ui-card$/, 'ui-card.')} actions: none`]), 'each hidden part is display: none');
 });

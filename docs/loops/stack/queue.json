@@ -1,5 +1,5 @@
 {
-  "next": 14,
+  "next": 15,
   "green": 3,
   "layers": [
     {
@@ -318,6 +318,26 @@
       "finished": "2026-11-24T02:01:25Z",
       "checked": "static",
       "commit": "df8c436"
+    },
+    {
+      "id": "L-014",
+      "slug": "the-second-review-s-finding-and-unguarde",
+      "title": "The second review's finding and unguarded lines in L-012",
+      "files": [
+        "kit",
+        "scripts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T02:03:54Z",
+      "base": "cf38b5f",
+      "started": "2026-11-24T02:03:54Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T02:26:51Z",
+      "checked": "static",
+      "commit": "ca9c809"
     }
   ]
 }
