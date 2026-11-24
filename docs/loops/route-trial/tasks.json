@@ -1,0 +1,439 @@
+{
+  "status": "Status: maintained.",
+  "about": "The route trial's task list and answer key (schema 6a, docs/loops/schema-stages/plan.md). One consumer task per option of kit/choices.ts, its answer that option's use; one author task per Author section of the folder guides. Each task's wording is a pick, not confirmed; the task count and any pass bar are the user's (Q26).",
+  "expect": "Each entry of expect is a repo path, or a path to a .md file then # and the exact text of one of its headings (kit/catalog.md#ui-button). A trial's answer matches when it names every entry. npm run check holds that each names an existing file or heading.",
+  "record": "A trial record is docs/loops/route-trial/<name>.json: { \"status\": \"Status: record.\", \"rows\": [{ \"id\": \"<task id>\", \"opened\": [\"<path>\", \"…\"], \"answer\": \"<the agent's answer>\", \"match\": true | false }] }, one row per task id, in any order, opened in the order the files were opened. npm run check holds one row per task.",
+  "tasks": [
+    {
+      "id": "click-1",
+      "as": "consumer",
+      "task": "The person clicks it. What happens? They go somewhere: another page, a section, a file. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#Which to use"
+      ]
+    },
+    {
+      "id": "click-2",
+      "as": "consumer",
+      "task": "The person clicks it. What happens? Something happens here: submit, open, toggle, delete. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-button",
+        "kit/components/button/button.manifest.ts"
+      ]
+    },
+    {
+      "id": "one-of-1",
+      "as": "consumer",
+      "task": "The person picks one of several options. How many are there? A few, and all of them should be visible at once. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-radio-group",
+        "kit/components/radio-group/radio-group.manifest.ts"
+      ]
+    },
+    {
+      "id": "one-of-2",
+      "as": "consumer",
+      "task": "The person picks one of several options. How many are there? Many, or space is short. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-select",
+        "kit/components/select/select.manifest.ts"
+      ]
+    },
+    {
+      "id": "on-off-1",
+      "as": "consumer",
+      "task": "The person turns something on or off. When does it take effect? At once, as it changes. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-switch",
+        "kit/components/switch/switch.manifest.ts"
+      ]
+    },
+    {
+      "id": "on-off-2",
+      "as": "consumer",
+      "task": "The person turns something on or off. When does it take effect? When the form is submitted. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-checkbox",
+        "kit/components/checkbox/checkbox.manifest.ts"
+      ]
+    },
+    {
+      "id": "number-1",
+      "as": "consumer",
+      "task": "The person enters digits. What are they? A quantity that can be stepped up and down. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-number",
+        "kit/components/number/number.manifest.ts"
+      ]
+    },
+    {
+      "id": "number-2",
+      "as": "consumer",
+      "task": "The person enters digits. What are they? An identifier made of digits: a phone number, a card number, an account number. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-input",
+        "kit/components/input/input.manifest.ts"
+      ]
+    },
+    {
+      "id": "number-3",
+      "as": "consumer",
+      "task": "The person enters digits. What are they? A short code the person copies from a message: a verification code, a PIN. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-otp",
+        "kit/components/otp/otp.manifest.ts"
+      ]
+    },
+    {
+      "id": "label-1",
+      "as": "consumer",
+      "task": "A field needs a label. Should it be visible? No: the form is short and familiar, and a placeholder or an icon says what goes in. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-field",
+        "kit/components/field/field.manifest.ts"
+      ]
+    },
+    {
+      "id": "label-2",
+      "as": "consumer",
+      "task": "A field needs a label. Should it be visible? Yes, in every other case. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-field",
+        "kit/components/field/field.manifest.ts"
+      ]
+    },
+    {
+      "id": "menu-or-select-1",
+      "as": "consumer",
+      "task": "A button opens a list. What does picking from it do? It runs an action or changes a setting, and no value of a form is kept. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-menu",
+        "kit/components/menu/menu.manifest.ts"
+      ]
+    },
+    {
+      "id": "menu-or-select-2",
+      "as": "consumer",
+      "task": "A button opens a list. What does picking from it do? It sets one value of a form, and the box then shows the chosen option. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-select",
+        "kit/components/select/select.manifest.ts"
+      ]
+    },
+    {
+      "id": "type-or-pick-1",
+      "as": "consumer",
+      "task": "The person chooses a value from a list under a box. May they type it? Yes: they may type a value of their own, or the list is too long to scan and is filtered as they type. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-combobox",
+        "kit/components/combobox/combobox.manifest.ts"
+      ]
+    },
+    {
+      "id": "type-or-pick-2",
+      "as": "consumer",
+      "task": "The person chooses a value from a list under a box. May they type it? No: they pick one of the listed options and only those. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-select",
+        "kit/components/select/select.manifest.ts"
+      ]
+    },
+    {
+      "id": "list-in-view-1",
+      "as": "consumer",
+      "task": "The person picks from a list. Should the list stay in view? Yes: it stays on the page, at most eight rows tall before it scrolls, and one or many may be picked. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-listbox",
+        "kit/components/listbox/listbox.manifest.ts"
+      ]
+    },
+    {
+      "id": "list-in-view-2",
+      "as": "consumer",
+      "task": "The person picks from a list. Should the list stay in view? No: the box shows only the chosen option and the list opens under it. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-select",
+        "kit/components/select/select.manifest.ts"
+      ]
+    },
+    {
+      "id": "few-in-view-1",
+      "as": "consumer",
+      "task": "The person picks among a few options, all in view. What does the pick do? It is one answer, held as a value of the form. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-radio-group",
+        "kit/components/radio-group/radio-group.manifest.ts"
+      ]
+    },
+    {
+      "id": "few-in-view-2",
+      "as": "consumer",
+      "task": "The person picks among a few options, all in view. What does the pick do? It acts at once on something on the page, one or many pressed: text alignment, a view mode, formatting. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-toggle-group",
+        "kit/components/toggle-group/toggle-group.manifest.ts"
+      ]
+    },
+    {
+      "id": "few-in-view-3",
+      "as": "consumer",
+      "task": "The person picks among a few options, all in view. What does the pick do? It shows the panel of content that belongs to that option, one panel at a time. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-tabs",
+        "kit/components/tabs/tabs.manifest.ts"
+      ]
+    },
+    {
+      "id": "sections-1",
+      "as": "consumer",
+      "task": "Content is split into sections the person opens or switches between. How many, and how are they read? One section they may open or skip: details under a summary line, an optional part of a form. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-disclosure",
+        "kit/components/disclosure/disclosure.manifest.ts"
+      ]
+    },
+    {
+      "id": "sections-2",
+      "as": "consumer",
+      "task": "Content is split into sections the person opens or switches between. How many, and how are they read? Several sections of one page, opened one at a time: questions and answers, settings grouped by topic. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-accordion",
+        "kit/components/accordion/accordion.manifest.ts"
+      ]
+    },
+    {
+      "id": "sections-3",
+      "as": "consumer",
+      "task": "Content is split into sections the person opens or switches between. How many, and how are they read? Several views of one subject, one shown at a time, that they switch between often. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-tabs",
+        "kit/components/tabs/tabs.manifest.ts"
+      ]
+    },
+    {
+      "id": "one-at-a-time-1",
+      "as": "consumer",
+      "task": "Content is shown one piece at a time. What are the pieces? A few slides of one subject (photos, steps, cards) the person moves along, and not content they must all see. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-carousel",
+        "kit/components/carousel/carousel.manifest.ts"
+      ]
+    },
+    {
+      "id": "one-at-a-time-2",
+      "as": "consumer",
+      "task": "Content is shown one piece at a time. What are the pieces? Views of one subject, each named by its tab, that they switch between often. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-tabs",
+        "kit/components/tabs/tabs.manifest.ts"
+      ]
+    },
+    {
+      "id": "over-the-page-1",
+      "as": "consumer",
+      "task": "Something opens over the page. What does the person do with it? Reads a short description of a control whose own name is not enough, and presses nothing in it. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-tooltip",
+        "kit/components/tooltip/tooltip.manifest.ts"
+      ]
+    },
+    {
+      "id": "over-the-page-2",
+      "as": "consumer",
+      "task": "Something opens over the page. What does the person do with it? Gets a preview by pointing at a name, a link or a row, of what is also reachable on the page it leads to. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-hover-card",
+        "kit/components/hover-card/hover-card.manifest.ts"
+      ]
+    },
+    {
+      "id": "over-the-page-3",
+      "as": "consumer",
+      "task": "Something opens over the page. What does the person do with it? Works in place with content and controls opened from a button, without leaving the page. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-popover",
+        "kit/components/popover/popover.manifest.ts"
+      ]
+    },
+    {
+      "id": "over-the-page-4",
+      "as": "consumer",
+      "task": "Something opens over the page. What does the person do with it? Answers or finishes a task, with the rest of the page shut until they close it. Which element do I write?",
+      "expect": [
+        "kit/patterns/dialog/dialog.manifest.ts"
+      ]
+    },
+    {
+      "id": "icon-words-1",
+      "as": "consumer",
+      "task": "A button shows only an icon. Are the words it needs its name or a description? Its name: what the button is, which every icon button needs. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-button",
+        "kit/components/button/button.manifest.ts"
+      ]
+    },
+    {
+      "id": "icon-words-2",
+      "as": "consumer",
+      "task": "A button shows only an icon. Are the words it needs its name or a description? A description beside the name it already has: its keyboard shortcut, what it does in a few words. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-tooltip",
+        "kit/components/tooltip/tooltip.manifest.ts"
+      ]
+    },
+    {
+      "id": "rows-1",
+      "as": "consumer",
+      "task": "Data sits in rows or in levels. How does the person work with it? They read it in rows and columns, and no cell holds a control. Which element do I write?",
+      "expect": [
+        "kit/patterns/table/table.manifest.ts"
+      ]
+    },
+    {
+      "id": "rows-2",
+      "as": "consumer",
+      "task": "Data sits in rows or in levels. How does the person work with it? They move cell by cell from the keyboard, or its cells hold controls. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-grid",
+        "kit/components/grid/grid.manifest.ts"
+      ]
+    },
+    {
+      "id": "rows-3",
+      "as": "consumer",
+      "task": "Data sits in rows or in levels. How does the person work with it? Its rows nest and open level by level, with columns beside the hierarchy. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-treegrid",
+        "kit/components/treegrid/treegrid.manifest.ts"
+      ]
+    },
+    {
+      "id": "rows-4",
+      "as": "consumer",
+      "task": "Data sits in rows or in levels. How does the person work with it? A hierarchy with no columns, opened level by level, from which they pick one item. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-tree",
+        "kit/components/tree/tree.manifest.ts"
+      ]
+    },
+    {
+      "id": "date-1",
+      "as": "consumer",
+      "task": "The person gives a calendar date. Where is the month shown? In a popup under a box they may also type the date in, as one value of a form. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-date-picker",
+        "kit/components/date-picker/date-picker.manifest.ts"
+      ]
+    },
+    {
+      "id": "date-2",
+      "as": "consumer",
+      "task": "The person gives a calendar date. Where is the month shown? On the page itself, always in view; it holds no value of a form, so the page reads it. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-calendar",
+        "kit/components/calendar/calendar.manifest.ts"
+      ]
+    },
+    {
+      "id": "author-tokens",
+      "as": "author",
+      "task": "Change the value of a constant in the radius token group.",
+      "expect": [
+        "tokens/CLAUDE.md#Author",
+        "tokens/radius/radius.css",
+        "tokens/radius/radius.manifest.ts"
+      ]
+    },
+    {
+      "id": "author-kit",
+      "as": "author",
+      "task": "Add a new component to the kit.",
+      "expect": [
+        "kit/CLAUDE.md#Author a component",
+        "kit/manifest.ts",
+        "kit/components/registry.ts",
+        "kit/test/suite.js"
+      ]
+    },
+    {
+      "id": "author-patterns",
+      "as": "author",
+      "task": "Add a new pattern: markup and CSS on a native element.",
+      "expect": [
+        "kit/patterns/CLAUDE.md#Author a pattern",
+        "kit/manifest.ts",
+        "kit/patterns/registry.ts"
+      ]
+    },
+    {
+      "id": "author-blocks",
+      "as": "author",
+      "task": "Add a new block that composes kit components.",
+      "expect": [
+        "kit/blocks/CLAUDE.md#Author a block",
+        "kit/manifest.ts",
+        "kit/blocks/registry.ts"
+      ]
+    },
+    {
+      "id": "author-shells",
+      "as": "author",
+      "task": "Add a new shell: the frame of a page.",
+      "expect": [
+        "kit/shells/CLAUDE.md#Author a shell",
+        "kit/blocks/CLAUDE.md#Author a block",
+        "kit/shells/registry.ts"
+      ]
+    },
+    {
+      "id": "author-jig",
+      "as": "author",
+      "task": "Add a dial to the jig for a new token constant.",
+      "expect": [
+        "jig/CLAUDE.md#Author",
+        "kit/blocks/jig/jig.js"
+      ]
+    },
+    {
+      "id": "author-demo",
+      "as": "author",
+      "task": "Show a newly added component on the demo page.",
+      "expect": [
+        "demo/CLAUDE.md#Author",
+        "demo/index.html",
+        "kit/components/registry.ts"
+      ]
+    },
+    {
+      "id": "author-site",
+      "as": "author",
+      "task": "Change the columns of a table on the site's sheets.",
+      "expect": [
+        "site/CLAUDE.md#Author",
+        "site/pages.mjs",
+        "scripts/site-check.mjs"
+      ]
+    },
+    {
+      "id": "author-scripts",
+      "as": "author",
+      "task": "Add a new generated file to the build.",
+      "expect": [
+        "scripts/CLAUDE.md#Author",
+        "scripts/lib.mjs",
+        "scripts/build.mjs",
+        "scripts/check.mjs"
+      ]
+    },
+    {
+      "id": "author-claude",
+      "as": "author",
+      "task": "Change the report block the builder agent ends with.",
+      "expect": [
+        ".claude/CLAUDE.md#Author",
+        ".claude/agents/builder.md",
+        ".claude/skills/build-loop/SKILL.md"
+      ]
+    }
+  ]
+}

@@ -2285,6 +2285,72 @@ section('records');
     if (now !== p.published) console.log(`stale  ${p.title}: ${p.source} is not what was published (${p.published || 'never recorded'}); republish it, then set published: "${now}" in docs/registry.ts`);
   }
   check(!pageBad.length, 'docs/registry.ts: every published page has a url and a kind, a snapshot its date, a generated page its source', pageBad.join('; '));
+
+  // The route trial (docs/loops/route-trial/tasks.json, schema 6a): its answer key names what exists, and each trial record beside it answers every task once.
+  // A heading is a Markdown heading line outside a code fence, its text matched exactly (`kit/catalog.md#ui-button` is `### ui-button`).
+  const headingsOf = (text) => { const out = new Set(); let fence = false; for (const line of text.split('\n')) { if (/^\s*(```|~~~)/.test(line)) fence = !fence; else if (!fence) { const m = /^#{1,6} +(.+?) *#* *$/.exec(line); if (m) out.add(m[1]); } } return out; };
+  const routeProblems = async (doc, records, readText) => {
+    const out = []; // [rule, message]
+    const tasks = Array.isArray(doc?.tasks) ? doc.tasks : [];
+    if (!Array.isArray(doc?.tasks) || !tasks.length) out.push(['shape', 'tasks.json has no tasks array']);
+    if (typeof doc?.status !== 'string' || !/^Status: /.test(doc.status)) out.push(['shape', 'tasks.json needs a "status" field that reads "Status: …"']);
+    const ids = tasks.map((t) => t?.id);
+    for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) out.push(['duplicate', `the id "${id}" is used twice`]);
+    for (const t of tasks) {
+      if (typeof t?.id !== 'string' || !t.id || typeof t.task !== 'string' || !t.task || !Array.isArray(t.expect) || !t.expect.length) { out.push(['shape', `task ${JSON.stringify(t?.id)} needs an id, a task and a non-empty expect`]); continue; }
+      if (t.as !== 'consumer' && t.as !== 'author') out.push(['as', `${t.id}: "as" is ${JSON.stringify(t.as)}, not consumer or author`]);
+      for (const e of t.expect) {
+        const [path, heading] = String(e).split(/#(.*)/s);
+        const text = await readText(path);
+        if (text === null) { out.push(['path', `${t.id}: ${path} does not exist`]); continue; }
+        if (heading !== undefined && !(path.endsWith('.md') && headingsOf(text).has(heading))) out.push(['heading', `${t.id}: ${path} has no heading "${heading}"`]);
+      }
+    }
+    for (const [name, rec] of records) {
+      const rows = Array.isArray(rec?.rows) ? rec.rows : [];
+      if (!Array.isArray(rec?.rows)) { out.push(['record', `${name}: has no rows array`]); continue; }
+      const seen = rows.map((r) => r?.id);
+      for (const id of ids) { const n = seen.filter((s) => s === id).length; if (n !== 1) out.push(['record', `${name}: ${n ? n + ' rows' : 'no row'} for task ${id}`]); }
+      for (const s of new Set(seen.filter((s) => !ids.includes(s)))) out.push(['record', `${name}: a row for ${JSON.stringify(s)}, which is no task`]);
+      for (const r of rows) if (!(Array.isArray(r?.opened) && typeof r?.answer === 'string' && typeof r?.match === 'boolean')) out.push(['record', `${name}: the row for ${JSON.stringify(r?.id)} needs opened (a list), answer (text) and match (true or false)`]);
+    }
+    return out;
+  };
+  const readOrNull = (p) => read(p).catch(() => null);
+  const trialDir = 'docs/loops/route-trial';
+  let trial = null, trialWhy = '';
+  try { trial = JSON.parse(await read(`${trialDir}/tasks.json`)); } catch (e) { trialWhy = e.message; }
+  const records = [];
+  for (const f of (await readdir(at(trialDir)).catch(() => [])).filter((f) => f.endsWith('.json') && f !== 'tasks.json').sort()) {
+    try { records.push([`${trialDir}/${f}`, JSON.parse(await read(`${trialDir}/${f}`))]); } catch (e) { records.push([`${trialDir}/${f}`, { why: e.message }]); }
+  }
+  const trialBad = trial ? await routeProblems(trial, records, readOrNull) : [['shape', `${trialDir}/tasks.json cannot be read: ${trialWhy}`]];
+  check(!trialBad.length, `route trial: every task's answer names an existing file or heading, ids are unique, and each trial record has a row per task (${trial?.tasks?.length ?? 0} tasks, ${records.length} records)`, trialBad.map((p) => p[1]).join('; ') + `. Fix ${trialDir}/tasks.json or the record: an expect entry is a repo path, or a .md path, # and a heading's exact text`);
+
+  // Fixtures, each one change to a sample that passes, each caught by its own rule alone.
+  {
+    const files = { 'a.md': '# A\n\n## Author\n\n```\n## Fenced\n```\n', 'b.ts': 'x' };
+    const readFixture = async (p) => files[p] ?? null;
+    const sample = () => ({ status: 'Status: maintained.', tasks: [{ id: 't1', as: 'consumer', task: 'one', expect: ['a.md#A', 'b.ts'] }, { id: 't2', as: 'author', task: 'two', expect: ['a.md#Author'] }] });
+    const row = (id) => ({ id, opened: ['a.md'], answer: 'b.ts', match: true });
+    const fixtureBad = [];
+    const control = await routeProblems(sample(), [['r.json', { rows: [row('t1'), row('t2')] }]], readFixture);
+    if (control.length) fixtureBad.push(`the unchanged sample is refused: ${control.map((p) => p[1]).join('; ')}`);
+    const cases = [
+      ['path', 'a missing path', (d) => { d.tasks[0].expect[1] = 'c.ts'; }],
+      ['heading', 'a missing heading', (d) => { d.tasks[0].expect[0] = 'a.md#B'; }],
+      ['heading', 'a heading only inside a code fence', (d) => { d.tasks[1].expect[0] = 'a.md#Fenced'; }],
+      ['duplicate', 'a duplicate id', (d) => { d.tasks.push({ ...d.tasks[0] }); }],
+      ['as', 'an "as" that is neither value', (d) => { d.tasks[1].as = 'maintainer'; }],
+      ['record', 'a record with a task left out', null, [['r.json', { rows: [row('t1')] }]]],
+    ];
+    for (const [rule, what, change, recs] of cases) {
+      const d = sample(); change?.(d);
+      const got = await routeProblems(d, recs ?? [['r.json', { rows: [row('t1'), row('t2')] }]], readFixture);
+      if (!got.length || got.some((p) => p[0] !== rule)) fixtureBad.push(`${what}: expected the ${rule} rule alone, got ${got.length ? got.map((p) => `${p[0]} (${p[1]})`).join(', ') : 'nothing'}`);
+    }
+    check(!fixtureBad.length, 'route trial: the answer-key rules catch a missing path, a missing heading, a fenced heading, a duplicate id, an "as" that is neither value and a record with a task left out, on fixtures', fixtureBad.join('; '));
+  }
 }
 
 // ---- entry files: each stays inside the budget the root CLAUDE.md states ----
