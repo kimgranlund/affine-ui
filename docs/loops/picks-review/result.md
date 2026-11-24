@@ -61,7 +61,7 @@ Counts: 93 keep (4 of them with a note that asks for something), 54 change, 1 un
 | `specimens-as-code` | Site sheets for the jig and trigger: The jig and trigger sheets show their example as code, not live. | "Render them live in a frame" |
 | `group-heading-no-tab` | Site group heading links: A group heading's link is skipped by Tab. | "Leave it in the Tab order" |
 | `copy-button` | Site Copy button: Copy is a text button with no icon, sits in the code's top end corner and copies the formatted markup. | "An icon button that copies the raw source" |
-| `hash-routes` | Site addresses: Site addresses use # routes (/#/components/select), and the demo and jig keep their old addresses. | "Plain paths such as /components/select" |
+| `hash-routes` | Site addresses: Site addresses use # routes (/#/components/select), and the demo and jig keep their old addresses. | "Plain paths such as /components/select"; withdrawn the same day, when told the published single-file page takes only a plain `#name`: "Keep hash routes". Stays as built. |
 | `bar-380-wrap` | Site bar at 380px: At 380px the bar wraps its tabs onto lines with no sideways scroll. | "A menu button" |
 | `jig-own-palette` | Jig: The jig keeps its own colours rather than the kit's palette. | "The jig uses the kit's palette" |
 
