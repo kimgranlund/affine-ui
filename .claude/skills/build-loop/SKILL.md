@@ -24,9 +24,9 @@ A lane is one goal in its own worktree, owned by one agent that plans, builds an
 | A design nobody knows yet goes to the `planner` first, once; its plan is the lane's brief | a wrong design costs more than a plan |
 | What a later lane leans on lands first: a cancellable event before the components that fire it, a schema before the manifests that follow it | or every lane is retrofitted |
 
-**A fan-out is a lane with helpers.** For one pattern over many files: first the machine gate for that kind of work (rules in `check`, a harness), then one pilot instance, reviewed; only then `builder`s in one message on disjoint files, in the lane's worktree. The 16 stylesheets of 2026-11-22 took a minute and passed first time because the block rules, the reach part and `paint` already existed.
+**A fan-out is a lane with helpers.** For one change repeated over many files: first the machine gate for that kind of work (rules in `check`, a harness), then one pilot instance, reviewed; only then `builder`s in one message on disjoint files, in the lane's worktree. The 16 stylesheets of 2026-11-22 took a minute and passed first time because the block rules, the reach part and `paint` already existed.
 
-Pick the agent by the work: a `builder` for a pattern or a mechanical lane; for new behaviour in `kit/core` or a new interactive component, a general agent with `model: "opus"`, briefed as a lane owner. You build inline only what is faster than writing its brief.
+Pick the agent by the work: a `builder` for a repeated change or a mechanical lane; for new behaviour in `kit/core` or a new interactive component, a general agent with `model: "opus"`, briefed as a lane owner. You build inline only what is faster than writing its brief.
 
 ## The merge queue
 
@@ -40,7 +40,7 @@ Pick the agent by the work: a `builder` for a pattern or a mechanical lane; for 
 
 | Risk | Such as | Review |
 |---|---|---|
-| Low: the gate proves it | a pattern applied, a rename, docs, a token remap | none |
+| Low: the gate proves it | a repeated change applied, a rename, docs, a token remap | none |
 | Medium: something a page or a later lane leans on | a check line, a token group, a harness | one, of the lane's whole range |
 | High: new behaviour | `kit/core`, a new interactive component, forms, focus, timing | one per component or core change, and the pilot of any fan-out |
 

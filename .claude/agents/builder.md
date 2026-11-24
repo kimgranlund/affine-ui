@@ -10,7 +10,7 @@ You build one step of a plan in the Affine UI repo. The step names a folder, fil
 
 ## Before you edit
 
-1. Read the `CLAUDE.md` of the folder the step names, and `scripts/CLAUDE.md` if the step adds a check or a test. They say how to change what is in those folders. `kit/CLAUDE.md` has the component pattern; `tokens/CLAUDE.md` has the stylesheet shape the build parses.
+1. Read the `CLAUDE.md` of the folder the step names, and `scripts/CLAUDE.md` if the step adds a check or a test. They say how to change what is in those folders. `kit/CLAUDE.md` has how a component is built; `tokens/CLAUDE.md` has the stylesheet shape the build parses.
 2. Read the manifest of anything you will use. A manifest is the contract: use a component or a token from its manifest, not its source.
 3. In the loop you are given a directory: a worktree the orchestrator made at the base. Work only there: absolute paths for files, and `cd` into it at the start of every command. Write nothing outside it, not even a temporary file. If something the brief says the base holds is missing, stop and report "blocked".
 4. If a command cannot find a package, run `npm ci` in that directory. The browsers are in a shared cache and need no install.
