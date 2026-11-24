@@ -1313,6 +1313,32 @@ const { FROZEN } = await import(at('kit/test/cases.js'));
 /** A role whose component takes focus and so must state its APG pattern, its tab stops and a keymap (outside FROZEN). */
 const INTERACTIVE_ROLES = new Set(['button', 'link', 'checkbox', 'switch', 'radio', 'radiogroup', 'combobox', 'listbox', 'slider', 'spinbutton', 'textbox', 'searchbox', 'tab', 'tablist', 'menu', 'menubar', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'tree', 'treeitem', 'grid', 'treegrid']);
 const APG = 'https://www.w3.org/WAI/ARIA/apg/patterns/';
+/** Each row of `a.keymap` has the KeyRow shape of kit/manifest.ts and says a line of `a.keys`, word for word. Shared by the component schema and the layer schema. */
+function keymapRowProblems(a) {
+  const p = [];
+  const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  const str = (x) => typeof x === 'string' && x.trim() !== '';
+  const strs = (x) => Array.isArray(x) && x.every(str);
+  const keysIn = (o, keys, what) => { for (const k of Object.keys(o ?? {})) if (!keys.includes(k)) p.push(`${what} has the unknown key ${k}`); };
+  if (!Array.isArray(a.keymap)) return ['a11y.keymap is not a list of rows'];
+  a.keymap.forEach((r, i) => {
+    const w = `keymap row ${i + 1}`;
+    if (!isObj(r)) { p.push(`${w} is not a row`); return; }
+    keysIn(r, ['says', 'markup', 'start', 'before', 'keys', 'expect'], w);
+    if (!(a.keys ?? []).includes(r.says)) p.push(`${w} says ${JSON.stringify(r.says)}, which is not a line of a11y.keys, word for word`);
+    if (!str(r.start)) p.push(`${w} has no start (a selector, or 'tab')`);
+    if (r.markup !== undefined && !str(r.markup)) p.push(`${w}: markup is not markup`);
+    if (!strs(r.keys) || !r.keys.length) p.push(`${w} has no keys`);
+    if (r.before !== undefined && !strs(r.before)) p.push(`${w}: before is not a list of keys`);
+    if (!isObj(r.expect) || !Object.keys(r.expect).length) { p.push(`${w} expects nothing`); return; }
+    keysIn(r.expect, ['focus', 'active', 'attrs', 'states', 'changes'], `${w} expect`);
+    for (const k of ['focus', 'active']) if (k in r.expect && !str(r.expect[k])) p.push(`${w}: expect.${k} is not a selector`);
+    if ('changes' in r.expect && !(Number.isInteger(r.expect.changes) && r.expect.changes >= 0)) p.push(`${w}: expect.changes is not a whole number`);
+    if ('attrs' in r.expect && (!isObj(r.expect.attrs) || Object.values(r.expect.attrs).some((v) => !isObj(v) || Object.values(v).some((x) => x !== null && typeof x !== 'string')))) p.push(`${w}: expect.attrs is not { selector: { attribute: text or null } }`);
+    if ('states' in r.expect && (!isObj(r.expect.states) || Object.values(r.expect.states).some((v) => typeof v !== 'boolean'))) p.push(`${w}: expect.states is not { state or selector: true or false }`);
+  });
+  return p;
+}
 function a11yProblems(m) {
   const p = [];
   const a = m.a11y;
@@ -1329,23 +1355,7 @@ function a11yProblems(m) {
   }
   if (a.tabStops !== undefined && !(Number.isInteger(a.tabStops) && a.tabStops >= 0)) p.push('a11y.tabStops is not a whole number');
   if (a.keymap !== undefined) {
-    if (!Array.isArray(a.keymap)) p.push('a11y.keymap is not a list of rows');
-    else a.keymap.forEach((r, i) => {
-      const w = `keymap row ${i + 1}`;
-      if (!isObj(r)) { p.push(`${w} is not a row`); return; }
-      keysIn(r, ['says', 'markup', 'start', 'before', 'keys', 'expect'], w);
-      if (!(a.keys ?? []).includes(r.says)) p.push(`${w} says ${JSON.stringify(r.says)}, which is not a line of a11y.keys, word for word`);
-      if (!str(r.start)) p.push(`${w} has no start (a selector, or 'tab')`);
-      if (r.markup !== undefined && !str(r.markup)) p.push(`${w}: markup is not markup`);
-      if (!strs(r.keys) || !r.keys.length) p.push(`${w} has no keys`);
-      if (r.before !== undefined && !strs(r.before)) p.push(`${w}: before is not a list of keys`);
-      if (!isObj(r.expect) || !Object.keys(r.expect).length) { p.push(`${w} expects nothing`); return; }
-      keysIn(r.expect, ['focus', 'active', 'attrs', 'states', 'changes'], `${w} expect`);
-      for (const k of ['focus', 'active']) if (k in r.expect && !str(r.expect[k])) p.push(`${w}: expect.${k} is not a selector`);
-      if ('changes' in r.expect && !(Number.isInteger(r.expect.changes) && r.expect.changes >= 0)) p.push(`${w}: expect.changes is not a whole number`);
-      if ('attrs' in r.expect && (!isObj(r.expect.attrs) || Object.values(r.expect.attrs).some((v) => !isObj(v) || Object.values(v).some((x) => x !== null && typeof x !== 'string')))) p.push(`${w}: expect.attrs is not { selector: { attribute: text or null } }`);
-      if ('states' in r.expect && (!isObj(r.expect.states) || Object.values(r.expect.states).some((v) => typeof v !== 'boolean'))) p.push(`${w}: expect.states is not { state or selector: true or false }`);
-    });
+    p.push(...keymapRowProblems(a));
     if (Array.isArray(a.keymap)) for (const line of a.keys ?? []) if (!a.keymap.some((r) => r?.says === line)) p.push(`the line of a11y.keys ${JSON.stringify(line)} is the says of no keymap row: write a row that proves it, or move the sentence to behaviour`);
   }
   const role = /^[a-z]+/.exec(a.role ?? '')?.[0] ?? null;
@@ -1839,6 +1849,114 @@ const PARSER_FORMS = [
     if (!got.some((p) => p.includes(want))) problems.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
   }
   check(!problems.length, 'schema: the manifest checks catch each fault in their fixtures', problems.join('; '));
+}
+
+// ---- schema, the layers (docs/loops/schema-stages/plan.md, 4a): every pattern, block, shell and private manifest holds only its type's keys, and each field of ENVELOPE it carries has the component's shape ----
+/** The fields of PatternManifest, LayerManifest (ComponentManifest's, with a layer's own) and PrivateManifest (LayerManifest's without regions, uses and private), in kit/manifest.ts. */
+const PATTERN_KEYS = ['id', 'summary', 'element', 'selector', 'css', 'script', 'exports', 'children', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'notes'];
+const LAYER_KEYS = [...NEW_KEYS, 'notes', 'level', 'regions', 'uses', 'private'];
+const PRIVATE_KEYS = LAYER_KEYS.filter((k) => !['regions', 'uses', 'private'].includes(k));
+const { ENVELOPE } = await import(at('kit/manifest.ts'));
+/**
+ * What is wrong with a layer manifest's keys and envelope shapes. `layer`: pattern, block, shell or private. Shapes only where a field is present: it requires nothing that is optional today,
+ * and runs no rule of the component schema (no apgPattern, tabStops or keymap required, no validator rule ids): those wait on 4b and 4c.
+ */
+function layerSchemaProblems(m, layer) {
+  const p = [];
+  const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  const str = (x) => typeof x === 'string' && x.trim() !== '';
+  const keysIn = (o, keys, what) => { for (const k of Object.keys(o ?? {})) if (!keys.includes(k)) p.push(`${what} has the unknown key ${k}`); };
+  const type = { pattern: 'PatternManifest', block: 'LayerManifest', shell: 'LayerManifest', private: 'PrivateManifest' }[layer];
+  const allowed = { pattern: PATTERN_KEYS, block: LAYER_KEYS, shell: LAYER_KEYS, private: PRIVATE_KEYS }[layer];
+  if (!type) return [`no layer ${layer}: pattern, block, shell or private`];
+  if (!isObj(m)) return ['the manifest is not an object'];
+  for (const k of Object.keys(m)) if (!allowed.includes(k)) p.push(`the unknown key ${k}: kit/manifest.ts ${type} has no such field${layer === 'pattern' && k === 'behaviour' ? ' (a pattern keeps notes)' : ''}${layer === 'private' && ['regions', 'uses', 'private'].includes(k) ? ' (a private component has no regions, uses or private of its own)' : ''}`);
+  // the envelope, each field where present
+  if ('id' in m && !str(m.id)) p.push('id is not a name');
+  if ('summary' in m && !str(m.summary)) p.push('summary is not a sentence');
+  if ('status' in m && !['stable', 'experimental'].includes(m.status)) p.push(`status ${JSON.stringify(m.status)} is not stable or experimental`);
+  if ('use' in m && !str(m.use)) p.push('use is not a sentence');
+  if ('avoid' in m) {
+    if (!Array.isArray(m.avoid)) p.push('avoid is not a list');
+    else for (const a of m.avoid) { if (!isObj(a)) { p.push('an avoid is not { when, instead, why }'); continue; } keysIn(a, ['when', 'instead', 'why'], 'an avoid'); if (!str(a.when) || !str(a.instead) || !str(a.why)) p.push('an avoid lacks a when, an instead or a why'); }
+  }
+  if ('a11y' in m) {
+    const a = m.a11y;
+    if (!isObj(a)) p.push('a11y is not { role, name, keys }');
+    else {
+      keysIn(a, layer === 'pattern' ? ['role', 'name', 'keys'] : ['role', 'name', 'keys', 'apgPattern', 'tabStops', 'keymap'], 'a11y');
+      if (a.role !== null && typeof a.role !== 'string') p.push('a11y.role is not text or null');
+      if (typeof a.name !== 'string') p.push('a11y.name is not text');
+      if (!Array.isArray(a.keys) || !a.keys.every(str)) p.push('a11y.keys is not a list of sentences');
+      if (a.apgPattern !== undefined && a.apgPattern !== null) {
+        if (!isObj(a.apgPattern) || !str(a.apgPattern.name) || !str(a.apgPattern.url)) p.push('a11y.apgPattern is not { name, url } or null');
+        else { keysIn(a.apgPattern, ['name', 'url'], 'a11y.apgPattern'); if (!a.apgPattern.url.startsWith(APG)) p.push(`a11y.apgPattern.url ${a.apgPattern.url} is not an APG pattern page (${APG}…)`); }
+      }
+      if (a.tabStops !== undefined && !(Number.isInteger(a.tabStops) && a.tabStops >= 0)) p.push('a11y.tabStops is not a whole number');
+      if (a.keymap !== undefined) p.push(...keymapRowProblems(a));
+    }
+  }
+  if ('example' in m && typeof m.example !== 'string') p.push('example is not markup');
+  if ('examples' in m) {
+    if (!Array.isArray(m.examples)) p.push('examples is not a list');
+    else for (const e of m.examples) {
+      if (!isObj(e)) { p.push('an example is not { title, markup }'); continue; }
+      keysIn(e, ['title', 'markup', 'state'], 'an example');
+      if (!str(e.title) || !str(e.markup)) p.push('an example with no title or markup');
+      if ('state' in e && !['hover', 'focus-visible'].includes(e.state)) p.push(`example "${e.title}": state ${JSON.stringify(e.state)} is not hover or focus-visible`);
+    }
+  }
+  if ('rules' in m) {
+    if (!Array.isArray(m.rules)) p.push('rules is not a list');
+    else for (const r of m.rules) { if (!isObj(r)) { p.push('a rule is not { id, text }'); continue; } keysIn(r, ['id', 'text'], `rule ${r.id}`); if (!str(r.id) || !str(r.text)) p.push(`rule ${r.id ?? '?'} lacks an id or a text`); }
+  }
+  if ('counterExamples' in m) {
+    if (!Array.isArray(m.counterExamples)) p.push('counterExamples is not a list');
+    else for (const x of m.counterExamples) {
+      if (!isObj(x)) { p.push('a counter-example is not { title, markup, breaks, fix }'); continue; }
+      keysIn(x, ['title', 'markup', 'breaks', 'fix'], `counter-example "${x.title}"`);
+      for (const k of ['title', 'markup', 'breaks', 'fix']) if (!str(x[k])) p.push(`counter-example "${x.title ?? '?'}" has no ${k}`);
+    }
+  }
+  return p;
+}
+{
+  const bad = [];
+  const every = [...layerData.patterns.map((m) => ['pattern', m]), ...layerData.blocks.map((m) => ['block', m]), ...layerData.shells.map((m) => ['shell', m]), ...layerData.private.flatMap((x) => (x.list ?? []).map((m) => ['private', m]))];
+  for (const [layer, m] of every) { const got = layerSchemaProblems(m, layer); if (got.length) bad.push(`${layer} ${m.id}: ${got.join('; ')}`); }
+  check(!bad.length && every.length > 0, `schema: every pattern, block, shell and private manifest holds only its type's keys, in their shapes (kit/manifest.ts, ENVELOPE: ${ENVELOPE.join(', ')})`, bad.join(' | ') || 'no layer manifest was read');
+}
+{
+  // Each layer-schema rule proved on fixtures: a pattern, a block with a keymap, a shell and a private component that pass as written; each fault changes one and must print its own problem.
+  const a11y = () => ({ role: null, name: '', keys: [] });
+  const pattern = () => ({ id: 'note', summary: 'A note.', element: 'aside', selector: 'aside.note', css: 'note.css', script: null, exports: [], children: [], tokens: [], colors: [], properties: [], a11y: a11y(), example: '<aside class="note"></aside>', examples: [{ title: 'focused', markup: '<aside class="note"></aside>', state: 'focus-visible' }], notes: [] });
+  const element = (id, tag) => ({ id, tag, class: 'X', base: 'UIElement', file: `${id}.js`, css: `${id}.css`, level: 'region', summary: 'An element.', props: [], children: [], events: [], states: [], provides: [], consumes: [], tokens: [], colors: [], properties: [], a11y: a11y(), example: `<${tag}></${tag}>`, examples: [], notes: [] });
+  const block = () => ({ ...element('x', 'block-x'), regions: [], uses: { components: [], patterns: [] }, private: [], status: 'experimental',
+    a11y: { role: 'group', name: 'Its aria-label', keys: ['Enter opens it.'], keymap: [{ says: 'Enter opens it.', start: 'tab', keys: ['Enter'], expect: { states: { open: true } } }] },
+    counterExamples: [{ title: 'No name', markup: '<block-x></block-x>', breaks: 'needs-name', fix: '<block-x aria-label="X"></block-x>' }] });
+  const shell = () => ({ ...element('y', 'shell-y'), level: 'page', regions: [{ part: 'main', required: true, what: 'main' }], uses: { components: [], patterns: [] }, private: ['bar'] });
+  const priv = () => element('bar', 'shell-y-bar');
+  const makers = { pattern, block, shell, private: priv };
+  // [what, layer, change, a part of the problem it must print]
+  const faults = [
+    ['a pattern with colour', 'pattern', (m) => { m.colour = 'x'; }, 'the unknown key colour: kit/manifest.ts PatternManifest has no such field'],
+    ['a pattern with behaviour', 'pattern', (m) => { m.behaviour = ['x']; }, 'the unknown key behaviour'],
+    ['a pattern with kinds', 'pattern', (m) => { m.kinds = ['surface']; }, 'the unknown key kinds'],
+    ['a block with status beta', 'block', (m) => { m.status = 'beta'; }, 'status "beta" is not stable or experimental'],
+    ['a block whose keymap row says no line of its keys', 'block', (m) => { m.a11y.keymap[0].says = 'Enter opens the panel.'; }, 'keymap row 1 says "Enter opens the panel.", which is not a line of a11y.keys'],
+    ['a pattern example with the state active', 'pattern', (m) => { m.examples[0].state = 'active'; }, 'state "active" is not hover or focus-visible'],
+    ['a block counter-example with no fix', 'block', (m) => { delete m.counterExamples[0].fix; }, 'counter-example "No name" has no fix'],
+    ['a private manifest with regions', 'private', (m) => { m.regions = []; }, 'the unknown key regions: kit/manifest.ts PrivateManifest has no such field'],
+  ];
+  const problems = [];
+  for (const [layer, make] of Object.entries(makers)) { const clean = layerSchemaProblems(make(), layer); if (clean.length) problems.push(`the ${layer} fixture itself fails: ${clean.join(' | ')}`); }
+  for (const [what, layer, change, want] of faults) {
+    const m = makers[layer]();
+    change(m);
+    const got = layerSchemaProblems(m, layer);
+    if (!got.some((x) => x.includes(want))) problems.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
+  }
+  check(!problems.length, 'schema: the layer-manifest rules catch each fault in their fixtures', problems.join('; '));
 }
 
 // ---- conformance, the static lines (docs/loops/parity/plan.md, L2): what a component outside the frozen 18 must have beside its keymap, and the anchor floor ----

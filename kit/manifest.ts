@@ -13,6 +13,11 @@
 /** What a component can be. Adding one is asked of the user. */
 export const KINDS = ['form-control', 'action', 'icon', 'option', 'field', 'group', 'surface', 'part', 'control', 'page'] as const;
 export type Kind = (typeof KINDS)[number];
+/**
+ * The envelope: the fields every layer's manifest may share. Wherever a manifest of any layer (component, pattern, block, shell, private component) carries one of these, it has the component's shape.
+ * No field moves between the types below; `npm run check` holds each pattern, block, shell and private manifest to its type's keys and these shapes (layerSchemaProblems in scripts/check.mjs).
+ */
+export const ENVELOPE = ['id', 'summary', 'status', 'use', 'avoid', 'a11y', 'example', 'examples', 'rules', 'counterExamples'] as const;
 
 export type Prop = {
   /** The property name. The attribute is the same name in kebab case. */
@@ -200,9 +205,11 @@ export type PatternManifest = {
  * Its define file imports the define file of each component in `uses` and of each private component, then registers its own tag.
  * Its properties are named --<tag>-<role> (--shell-app-bg), private --_<tag>-<role>.
  */
-export type LayerManifest = Omit<ComponentManifest, 'tag' | 'kinds' | 'use' | 'status' | 'effects' | 'rules' | 'counterExamples' | 'behaviour' | 'states'> & Partial<Pick<ComponentManifest, 'kinds' | 'use' | 'status' | 'effects' | 'rules' | 'counterExamples' | 'behaviour'>> & {
+export type LayerManifest = Omit<ComponentManifest, 'tag' | 'kinds' | 'use' | 'status' | 'effects' | 'rules' | 'counterExamples' | 'behaviour' | 'states' | 'examples'> & Partial<Pick<ComponentManifest, 'kinds' | 'use' | 'status' | 'effects' | 'rules' | 'counterExamples' | 'behaviour'>> & {
   /** block-<id> or shell-<id>. */
   tag: string;
+  /** More examples, as a pattern's: the reach lines mount each as a case and drive it into `state`. */
+  examples: { title: string; markup: string; state?: 'hover' | 'focus-visible' }[];
   /** Custom states, as names or as a component's. */
   states: (string | State)[];
   /** A layer manifest keeps its level and its notes; the validator does not look inside a block or a shell. */
