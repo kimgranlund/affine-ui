@@ -58,6 +58,8 @@ function fold() {
   const need = mark.getBoundingClientRect().width + nav.getBoundingClientRect().width + end.getBoundingClientRect().width + 2 * gap;
   const now = need > room + 0.01;
   if (now) bar.setAttribute('data-fold', ''); else bar.removeAttribute('data-fold');
+  // Settings' fields are inline (label beside control) while the bar is one line: a popover ten control heights wide then has its full width. Folded, the window may be narrower than the label column and a control, so they stack.
+  for (const field of document.querySelectorAll('ui-popover.site-settings ui-field[label]')) field.setAttribute('layout', now ? 'stacked' : 'inline');
   // The bar's height as laid out, which the Settings popover's cap gives up while the bar is folded (site.css). Measured, as the fold is: anchor-size() would say it, and in WebKit a press in the popover then resets its scroll (L-029).
   document.documentElement.style.setProperty('--site-bar-block-size', `${bar.getBoundingClientRect().height}px`);
   return was !== now;
