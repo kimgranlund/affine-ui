@@ -12,7 +12,7 @@ export default defineComponent({
   summary: "A hover card: more about its trigger (a person, a link, a row), shown beside it in the top layer while the pointer is over the trigger or the card, or the trigger has focus.",
   use: "A preview a person gets by pointing: who a name is, where a link goes, the details of a row. Never the only way to reach what it holds: put that on the page the trigger leads to, since a touch screen has no hover.",
   avoid: [
-    { when: "The person must press something in it, or it is the only way to what it holds", instead: "ui-popover", why: "A hover card opens while its trigger is pointed at or has focus, and closes when both are left; a touch screen has no hover." },
+    { when: "The person must press something in it, or it is the only way to what it holds", instead: "ui-popover", why: "A hover card opens only while its trigger is pointed at or has focus, and closes once the pointer and focus have left both the trigger and the card; a touch screen has no hover." },
   ],
   status: "experimental",
   props: [

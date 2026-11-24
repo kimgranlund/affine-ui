@@ -1175,7 +1175,7 @@ Above its trigger:
 surface; experimental. A hover card: more about its trigger (a person, a link, a row), shown beside it in the top layer while the pointer is over the trigger or the card, or the trigger has focus.
 
 Use: A preview a person gets by pointing: who a name is, where a link goes, the details of a row. Never the only way to reach what it holds: put that on the page the trigger leads to, since a touch screen has no hover.
-Avoid when The person must press something in it, or it is the only way to what it holds: use `ui-popover`. A hover card opens while its trigger is pointed at or has focus, and closes when both are left; a touch screen has no hover.
+Avoid when The person must press something in it, or it is the only way to what it holds: use `ui-popover`. A hover card opens only while its trigger is pointed at or has focus, and closes once the pointer and focus have left both the trigger and the card; a touch screen has no hover.
 
 Load: `kit/components/hover-card/hover-card.css`, then `kit/components/hover-card/hover-card.define.js`.
 
@@ -1352,7 +1352,7 @@ A disabled bar item, a submenu and a checkbox item:
 group; experimental. A summary that shows and hides a panel: the WAI-ARIA disclosure pattern. The summary is the button; the panel is hidden while closed.
 
 Use: One section of content the person may open or skip: details under a summary line, an optional part of a form, a long note.
-Avoid when Several sections of one page, opened one at a time: questions and answers, settings grouped by topic: use `ui-accordion`. Each disclosure opens and closes on its own and closes no other; an accordion holds several and keeps one open at a time.
+Avoid when Several sections of one page, opened one at a time: questions and answers, settings grouped by topic: use `ui-accordion`. Each disclosure opens and closes on its own and closes no other; an accordion holds several and, unless `multiple`, keeps one open at a time.
 
 Load: `kit/components/disclosure/disclosure.css`, then `kit/components/disclosure/disclosure.define.js`.
 

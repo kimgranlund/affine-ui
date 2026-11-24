@@ -3873,7 +3873,7 @@
         {
           "when": "The person must press something in it, or it is the only way to what it holds",
           "instead": "ui-popover",
-          "why": "A hover card opens while its trigger is pointed at or has focus, and closes when both are left; a touch screen has no hover."
+          "why": "A hover card opens only while its trigger is pointed at or has focus, and closes once the pointer and focus have left both the trigger and the card; a touch screen has no hover."
         }
       ],
       "load": {
@@ -4453,7 +4453,7 @@
         {
           "when": "Several sections of one page, opened one at a time: questions and answers, settings grouped by topic",
           "instead": "ui-accordion",
-          "why": "Each disclosure opens and closes on its own and closes no other; an accordion holds several and keeps one open at a time."
+          "why": "Each disclosure opens and closes on its own and closes no other; an accordion holds several and, unless `multiple`, keeps one open at a time."
         }
       ],
       "load": {

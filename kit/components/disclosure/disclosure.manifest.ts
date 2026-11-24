@@ -19,7 +19,7 @@ export default defineComponent({
   summary: "A summary that shows and hides a panel: the WAI-ARIA disclosure pattern. The summary is the button; the panel is hidden while closed.",
   use: "One section of content the person may open or skip: details under a summary line, an optional part of a form, a long note.",
   avoid: [
-    { when: "Several sections of one page, opened one at a time: questions and answers, settings grouped by topic", instead: "ui-accordion", why: "Each disclosure opens and closes on its own and closes no other; an accordion holds several and keeps one open at a time." },
+    { when: "Several sections of one page, opened one at a time: questions and answers, settings grouped by topic", instead: "ui-accordion", why: "Each disclosure opens and closes on its own and closes no other; an accordion holds several and, unless `multiple`, keeps one open at a time." },
   ],
   status: "experimental",
   props: [
