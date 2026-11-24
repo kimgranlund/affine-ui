@@ -22,7 +22,7 @@ The programme strand is the one whose method is D27's. Gerstner's *Designing Pro
 | The rule, not the instance | Gerstner | Every length a line in F, `a·F + b` with integer a and b, so it is whole at every whole F | Built: `docs/model.md`, "The control" |
 | Nesting by one step | Gerstner, Müller-Brockmann | Radius r = F − 6, plus or minus one margin M per level; padding and gap per level | Built: `docs/model.md`, "Radius" and "Levels" |
 | Few sizes, held | Vignelli | Six type roles, each a line in F, line height size + (S − F) | Built: `docs/model.md`, "Type" |
-| Scale by context, not by hand | Aicher (one identity over many surfaces) | Tiers: text F, F + 2, F + 4, space ×1, ×1.5, ×2 | Built; the multipliers are inputs, not derived; Q1 |
+| Scale by context, not by hand | Aicher (one identity over many surfaces) | Tiers: text F, F + 2, F + 4, space ×1, ×1.5, ×2 | Built; the multipliers are inputs, not derived; a page's edge never reads the tier (D61) |
 | The rule as structure | Crouwel, Müller-Brockmann (ruled rows) | The border B = 1px, the one length that does not scale, and the line role | Built; B is a fixed input by design |
 | The grid | Müller-Brockmann, Gerstner's mobile grid | Twelve columns that share the page's width, the gutter a token each placed element pads itself with | Built (`tokens/grid/`, D36): the column's width is the one length on a page that is not a line in F |
 | The measure | Müller-Brockmann, Vignelli | A text column's width as a multiple of F | Built: `--shell-measure`, 44F (D33) |
