@@ -1,5 +1,5 @@
 {
-  "next": 20,
+  "next": 22,
   "green": 5,
   "layers": [
     {
@@ -451,6 +451,43 @@
       "finished": "2026-11-24T06:50:44Z",
       "checked": "static",
       "commit": "65e8f78"
+    },
+    {
+      "id": "L-020",
+      "slug": "the-site-s-entries-projected-from-the-in",
+      "title": "The site's entries projected from the index (schema 5c)",
+      "files": [
+        "scripts/lib.mjs",
+        "site/pages.mjs",
+        "scripts/site-check.mjs",
+        "site/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T06:50:44Z",
+      "base": "1a5c7f0",
+      "started": "2026-11-24T06:50:44Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T07:22:51Z",
+      "checked": "static",
+      "commit": "a8c4e40"
+    },
+    {
+      "id": "L-021",
+      "slug": "a-block-s-keymap-runs-in-the-conformance",
+      "title": "A block's keymap runs in the conformance gate (schema 4c)",
+      "files": [
+        "scripts/check.mjs",
+        "kit/blocks",
+        "kit/test/conformance.js"
+      ],
+      "after": [
+        "L-020"
+      ],
+      "state": "queued",
+      "asked": "2026-11-24T06:50:44Z"
     }
   ]
 }

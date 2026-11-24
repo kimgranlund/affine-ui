@@ -57,7 +57,8 @@ const stepIn = (group, name, mode) => {
   const src = String(c?.note ?? '').match(/source: light ([^|;]+?) \| dark ([^|;]+?)(;|$)/);
   return src && pick.startsWith('#') ? (mode === 'light' ? src[1] : src[2]) : pick;
 };
-/** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens. */
+/** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens.
+ *  It never reads `data.index` (L-020): every index row's name, summary, status, layer and path, and each head's summary, come from the manifests and registries, so a wrong index item cannot agree with a wrong page. */
 export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [] }) {
   const out = {};
   const keep = (o) => Object.fromEntries(Object.entries(o).filter(([, rows]) => rows.length).map(([id, rows]) => {
@@ -97,14 +98,14 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   components.forEach((m, n) => {
     const c = catalog.components.find((x) => x.tag === m.tag);
     once = printOnce();
-    once('head', c.summary);
+    once('head', m.summary);
     const useText = once('use', c.use), avoid = (c.avoid ?? []).map((a) => once('use', `Not when ${lower(a.when)}: use ${a.instead}. ${a.why}`)).filter((t) => t.trim());
     const counter = (m.counterExamples ?? []).map((x) => { const rule = (c.rules ?? []).find((r) => typeof r !== 'string' && r.id === x.breaks); return `${x.title}.${rule ? ` ${once('counter', rule.text)}` : ''} ${x.breaks}`; });
     const settingsRows = settings(c.props), eventRows = events(c.events), k = a11y(c.a11y, m.a11y), partRows = parts(c.children), stateRows = states(c.states), propRows = props(m.properties);
     const ruleList = rules(c.rules, (m.counterExamples ?? []).map((x) => x.breaks));
-    const page = info(m.tag, m.tag, c.summary, { use: useText || avoid.length ? { text: useText, avoid } : null, counter, a11y: { lines: k.lines, list: k.list }, rules: ruleList, specimens: [...atSizes(c.examples[0].markup), ...others(c.examples.slice(1))], codes: [c.examples[0].markup, ...(m.counterExamples ?? []).flatMap((x) => [x.markup, x.fix])], notes: list(m.behaviour ?? []) });
+    const page = info(m.tag, m.tag, m.summary, { use: useText || avoid.length ? { text: useText, avoid } : null, counter, a11y: { lines: k.lines, list: k.list }, rules: ruleList, specimens: [...atSizes(c.examples[0].markup), ...others(c.examples.slice(1))], codes: [c.examples[0].markup, ...(m.counterExamples ?? []).flatMap((x) => [x.markup, x.fix])], notes: list(m.behaviour ?? []) });
     out[`/components/${m.id}`] = { page, tables: keep({ settings: settingsRows, events: eventRows, ...keyed(k), parts: partRows, states: stateRows, properties: propRows }) };
-    index.push({ name: m.tag, summary: c.summary, kind: 'component', status: c.status || '', path: `/components/${m.id}`, layer: 'components', preview: c.examples[0].markup });
+    index.push({ name: m.tag, summary: m.summary, kind: 'component', status: m.status || '', path: `/components/${m.id}`, layer: 'components', preview: m.example }); // the manifest's own, not the catalog's: the catalog is built through the index (L-018), which the pages' entries now come from (L-020)
   });
   patterns.forEach((r, n) => {
     const dialog = r.element === 'dialog';
@@ -567,7 +568,23 @@ export async function siteStatic({ check }) {
     const got = siteProblems(html, d)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  // The index fixtures (L-020): pages built from an index with one item wrong, the expectation untouched, must fail. Each edits the index input alone.
+  const { sitePagesFrom } = await import('../site/pages.mjs');
+  const siteParts = await siteAssets();
+  const wrongItem = (key, edit) => ({ ...data, index: { items: data.index.items.map((it) => (it.key === key ? edit({ ...it }) : it)) } });
+  const indexCases = [
+    ['an index item with a wrong summary', wrongItem('ui-button', (it) => ({ ...it, summary: 'Nothing of the kind.' })), 'tables', '/components index row 2: ["ui-button","Nothing of the kind."'],
+    ['an index item with a wrong status', wrongItem('ui-button', (it) => ({ ...it, status: 'deprecated' })), 'tables', '"deprecated"], expected ["ui-button","A button.","stable"]'],
+    ['a pattern item with a status its manifest lacks', wrongItem('pattern-dialog', (it) => ({ ...it, status: 'stable' })), 'tables', '/patterns: a index table no manifest calls for'],
+    ['an index item with a wrong layer', wrongItem('pattern-dialog', (it) => ({ ...it, layer: 'blocks' })), 'tables', '/patterns index'],
+  ];
+  for (const [what, d, kind, wantText] of indexCases) {
+    const html = await siteHtml({ pages: sitePagesFrom(d), assets: siteParts });
+    if (html === built) { faults.push(`${what}: the fixture edit changed nothing`); continue; }
+    const got = siteProblems(html, data)[kind];
+    if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
+  }
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, and a pattern item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -584,7 +601,12 @@ export async function heavySite() {
   const { KINDS } = await import('../kit/manifest.ts');
   const catalog = { ...catalogFrom({ components: comps, choices: data.catalog.choices, kinds: KINDS, version: data.version, css: () => '' }), readBy: data.catalog.readBy }; // the token sheets keep their Read by tables
   const { sitePagesFrom } = await import('../site/pages.mjs');
-  const pages = sitePagesFrom({ ...data, components: comps, catalog });
+  // the index the pages list from, with the clones after the real components: each a copy of ui-select's item (site-check builds no index of its own and never derives from one)
+  const selectItem = data.index.items.find((it) => it.key === 'ui-select');
+  const lastComp = data.index.items.findLastIndex((it) => it.layer === 'components');
+  const cloneItems = clones.map((m) => ({ ...selectItem, key: m.tag, id: m.id, name: m.tag, summary: m.summary, m }));
+  const idx = { items: [...data.index.items.slice(0, lastComp + 1), ...cloneItems, ...data.index.items.slice(lastComp + 1)] };
+  const pages = sitePagesFrom({ ...data, index: idx, components: comps, catalog });
   return { html: await siteHtml({ pages, assets: await siteAssets() }), pages, heavy: `/components/${heavy.id}`, counts: { components: comps.length, settings: heavy.props.length, words: heavy.summary.split(' ').length, properties: heavy.properties.length } };
 }
 

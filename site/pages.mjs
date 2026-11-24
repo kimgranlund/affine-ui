@@ -1,5 +1,5 @@
 // The site's pages, from the registries and manifests: pure, so build, check and the heavy fixture all call it the same way (site/CLAUDE.md).
-// sitePagesFrom({ catalog, components, patterns, blocks, shells, tokens, version, news, stories }) → { routes: [{ path, title, kind, id, sheet, tables: [{ id, columns, rows }], specimens: [markup], html }] }
+// sitePagesFrom({ index, catalog, components, patterns, blocks, shells, tokens, version, news, stories }) → { routes: [{ path, title, kind, id, sheet, tables: [{ id, columns, rows }], specimens: [markup], html }] }
 //   catalog     kit/catalog.json's shape (lib.mjs catalog()): a component's settings, parts, events, states, accessibility, rules and examples
 //   components  the component manifests: their properties, which the catalog leaves out on purpose
 //   patterns, blocks, shells, tokens  their manifests, from the registries
@@ -411,13 +411,17 @@ function storyBody(story, ctx) {
   return { html: parts.join(''), tables: tbs, specimens: spec, codes: codeList };
 }
 
-export function sitePagesFrom({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [] }) {
+export function sitePagesFrom({ index: registryIndex, catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [] }) {
+  if (!registryIndex?.items) throw new Error('sitePagesFrom needs the index (scripts/lib.mjs indexFrom): the entries the indexes list come from its items');
   const values = tokenValues(tokens);
   const byTag = new Map(catalog.components.map((c) => [c.tag, c]));
   // who has a page, by the name the catalog's readBy gives it: a tag, or a pattern's id
   const readerPages = { components: Object.fromEntries(components.map((m) => [m.tag, { label: m.tag, path: `/components/${m.id}` }])), patterns: Object.fromEntries(patterns.map((r) => [r.id, { label: r.selector, path: `/patterns/${r.id}` }])), blocks: Object.fromEntries(blocks.map((b) => [b.tag, { label: b.tag, path: `/blocks/${b.id}` }])), shells: Object.fromEntries(shells.map((b) => [b.tag, { label: b.tag, path: `/shells/${b.id}` }])) };
   const routes = [];
-  const entries = []; // every page but the layers' own: one row each, in layer then registry order
+  // The entries the indexes list (L-020, schema 5c): one per index item but the private components, its name, summary, status and layer the item's; the path its layer and id; the preview its manifest's first example where the row shows one.
+  const KIND = { tokens: 'token group', components: 'component', patterns: 'pattern', blocks: 'block', shells: 'shell' };
+  const previewOf = (it) => (it.layer === 'components' || it.layer === 'shells' ? it.m.example : it.layer === 'patterns' && it.m.element !== 'dialog' ? it.m.example : null);
+  const entries = registryIndex.items.filter((it) => it.layer in KIND).map((it) => ({ name: it.name, path: `/${it.layer}/${it.id}`, summary: it.summary, kind: KIND[it.layer], status: it.status ?? '', layer: it.layer, preview: previewOf(it) }));
 
   const removedAll = [];
   components.forEach((m, n) => {
@@ -435,7 +439,6 @@ export function sitePagesFrom({ catalog, components, patterns, blocks, shells, t
     const notes = (m.behaviour ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim());
     const body = head(m.tag, c.summary) + (use ? part('use', 'Use', use) : '') + part('specimens', 'Specimens', live.html + codes(`${m.tag}, the example`, [{ markup: first.markup, title: 'Example, markup' }])) + counterPart(m.counterExamples, ledes) + (more ? part('examples', 'Examples', more.html) : '') + tablesHtml(sheet) + notesPart(notes, 'Behaviour');
     routes.push(page(`/components/${m.id}`, m.tag, 'component', m.id, body, tbs, [...live.markup, ...(more?.markup ?? [])], [first.markup, ...counterCodes(m.counterExamples)]));
-    entries.push({ name: m.tag, path: `/components/${m.id}`, summary: c.summary, kind: 'component', status: c.status ?? '', layer: 'components', preview: first.markup });
     removedAll.push(...seen.removed.map((x) => ({ route: `/components/${m.id}`, ...x })));
   });
   patterns.forEach((r, n) => {
@@ -450,7 +453,6 @@ export function sitePagesFrom({ catalog, components, patterns, blocks, shells, t
     const shown = asCode ? part('example', 'Example', codes(`${r.selector}, the example`, all.map((e) => ({ markup: e.markup, title: `${e.title}, markup` })))) : part('specimens', 'Specimens', live.html + codes(`${r.selector}, the example`, [{ markup: r.example, title: 'Example, markup' }])) + (more ? part('examples', 'Examples', more.html) : '');
     const body = head(r.selector, r.summary) + shown + tablesHtml(sheet) + notesPart((r.notes ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim()));
     routes.push(page(`/patterns/${r.id}`, r.selector, 'pattern', r.id, body, tbs, asCode ? [] : [...live.markup, ...(more?.markup ?? [])], asCode ? all.map((e) => e.markup) : [r.example]));
-    entries.push({ name: r.selector, path: `/patterns/${r.id}`, summary: r.summary, kind: 'pattern', status: '', layer: 'patterns', preview: asCode ? null : r.example });
     removedAll.push(...seen.removed.map((x) => ({ route: `/patterns/${r.id}`, ...x })));
   });
   for (const [kind, list, folder] of [['block', blocks, 'blocks'], ['shell', shells, 'shells']]) {
@@ -464,7 +466,6 @@ export function sitePagesFrom({ catalog, components, patterns, blocks, shells, t
       const shown = live ? part('specimens', 'Specimens', live.html + codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }])) : part('example', 'Example', codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }]));
       const body = head(b.tag, b.summary) + shown + tablesHtml(sheet) + notesPart((b.notes ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim()));
       routes.push(page(`/${folder}/${b.id}`, b.tag, kind, b.id, body, tbs, live ? live.markup : [], [b.example]));
-      entries.push({ name: b.tag, path: `/${folder}/${b.id}`, summary: b.summary, kind, status: b.status ?? '', layer: folder, preview: kind === 'shell' ? b.example : null });
       removedAll.push(...seen.removed.map((x) => ({ route: `/${folder}/${b.id}`, ...x })));
     });
   }
@@ -475,7 +476,6 @@ export function sitePagesFrom({ catalog, components, patterns, blocks, shells, t
     const tbs = sheet.tables;
     const body = head(g.title, g.summary) + tablesHtml(sheet);
     routes.push(page(`/tokens/${g.id}`, g.title, 'tokens', g.id, body, tbs, []));
-    entries.push({ name: g.title, path: `/tokens/${g.id}`, summary: g.summary, kind: 'token group', status: '', layer: 'tokens', preview: null });
     removedAll.push(...seen.removed.map((x) => ({ route: `/tokens/${g.id}`, ...x })));
   });
 

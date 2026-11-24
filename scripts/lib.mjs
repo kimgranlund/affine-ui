@@ -478,11 +478,11 @@ export async function demoHtml() {
 }
 
 // ---- the site (site/CLAUDE.md): site/dist/site.html, one file with a template per page, generated from the registries and manifests by site/pages.mjs ----
-/** Everything the site's pages are made from, read from the registries; the catalog is built in memory, so a manifest change reaches the site on the same build. */
+/** Everything the site's pages are made from, read from the registries; the catalog is built in memory, so a manifest change reaches the site on the same build. `index` is the index (`index()`), from whose items the pages' indexes take their entries (L-020); site-check.mjs never derives from it. */
 export async function siteData() {
   const { news } = await import('../site/news.mjs');
   const { stories } = await import('../site/stories/registry.mjs');
-  return { catalog: await catalog(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories };
+  return { index: await index(), catalog: await catalog(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories };
 }
 /** The site's pages as data and HTML: `{ routes }` (site/pages.mjs). */
 export async function sitePages(data) {
