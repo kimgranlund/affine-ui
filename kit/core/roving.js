@@ -25,7 +25,7 @@
  *                                  never the stop: the first enabled item that can take it is; when none can (the whole composite undrawn, a
  *                                  closed popup), the first enabled item keeps it, and when root gains a box (the dialog, details or popup
  *                                  around it opens; root's ResizeObserver) the stop is chosen again. A stop made undrawn by a stylesheet
- *                                  while root keeps its size, or root under display: contents, is seen only at the next re-run (below).
+ *                                  while root keeps its size, a root with no box of its own to observe (display: contents, an inline element, a zero-size box), or an ancestor's visibility or inert changing, is seen only at the next re-run (below).
  *                                  A move does not test this: give items() only drawn items.
  *     disabled?: (item) => boolean an item to skip. No move ever lands on one. If every item is disabled, no item has tabindex 0.
  *     onMove?: (item, event) => void  after each move: in focus mode after item.focus() is called, in active mode after set.
@@ -79,7 +79,8 @@ const setTab = (el, n) => {
 /**
  * The tab-stop binding both behaviours share: one effect, re-run by the signals `stop` reads and by mutations of root.
  * With `drawn`, also by a resize of root when the stop it holds cannot take focus: root gains a box when a closed dialog, details or
- * popup around it opens, which changes nothing under root. The test is one item's and root's, so a plain resize or a close costs nothing.
+ * popup around it opens, which changes nothing under root. The test is one item's and root's while the stop can take focus. A drawn root in which no item can (inside [inert], every item
+ * visibility: hidden) re-walks its items at each resize: about 1 ms per 2,000 items, measured.
  * @param {HTMLElement} root @param {() => HTMLElement[]} all @param {() => HTMLElement | null} stop @param {(el: Element) => boolean} [parts] @param {boolean} [drawn] @returns {() => void}
  */
 function tabStops(root, all, stop, parts, drawn = false) {

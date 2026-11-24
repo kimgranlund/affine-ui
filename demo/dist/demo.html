@@ -1046,7 +1046,7 @@ body { line-height: var(--line-body, 1.5em); }
 /* <ui-join>: controls in a row that share one border at each joint: every drawn control but the last drops the border on the side of
    the next one, so the next one's border is the joint, as wide as one border, and paints its state (focus, pressed, primary); only the
    outer corners are round. The join's direction decides which sides those are: its :dir(), the dir attribute on it or an ancestor,
-   never a child's own dir or direction. So the sides are physical: --radius-start is a child's two left corners and --radius-end its
+   never a child's own dir or direction, and never a direction or a writing mode set by a style (a join is horizontal). So the sides are physical: --radius-start is a child's two left corners and --radius-end its
    two right ones, and the joint drops a right border left to right and a left border right to left. A child the patterns count as
    undrawn (a style, template, script, link, meta, datalist or dialog; the hidden, popover or data-kit-live attribute) is not in the
    row: it is never the first or the last, and none of this is set on it (an open ui-menu keeps its own corners and borders).

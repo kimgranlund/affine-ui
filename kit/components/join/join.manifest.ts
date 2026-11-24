@@ -44,7 +44,7 @@ export default defineComponent({
   ],
   behaviour: [
     "The first and last children are the first and last drawn: one the patterns count as undrawn before or after them does not count (a style, template, script, link, meta, datalist or dialog element, or one with the hidden, popover or data-kit-live attribute, such as a ui-menu or a ui-tooltip), so the control next to it keeps its outer corners and the last its outer border. A child hidden by a class or a style still counts, since CSS cannot tell it is not drawn.",
-    "Right to left comes from the dir attribute, on the join or an ancestor: a direction set by a style alone, with no dir, is not seen: the join then rounds and joins as left to right while the row is laid out right to left, so the round corners fall on the inner sides. Write dir.",
+    "The join's sides come from the dir attribute, on the join or an ancestor, and are physical: a direction or a writing mode set by a style is not seen, with or against a dir (direction: rtl with no dir, direction: ltr under dir=rtl, a vertical writing-mode). The round corners then fall on the inner sides and the joint doubles. Write dir; a join is horizontal.",
     "An input, a number and a select grow to fill the row; a button keeps its width.",
   ],
 });
