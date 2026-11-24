@@ -188,3 +188,14 @@ await test('ui-toggle-group: a button with no text and no value reads its aria-l
   eq([el.values, flags(el)], [['Italic'], ['false', 'true']], 'a press on Italic presses it alone, not Bold with it');
   eq([el.setValues(['bold']), el.values], [true, ['Bold']], 'setValues finds a button by its label, ignoring case');
 });
+
+// L-025: a button hidden by a style or inside [inert], which the group's `buttons` still lists, is not the tab stop.
+await test('ui-toggle-group: a first button hidden by display: none, visibility: hidden or an inert ancestor is not the tab stop', async () => {
+  for (const [how, wrap] of [['display: none', (b) => b.replace('<ui-button', '<ui-button style="display:none"')], ['visibility: hidden', (b) => b.replace('<ui-button', '<ui-button style="visibility:hidden"')], ['inert', (b) => `<span inert>${b}</span>`]]) {
+    const markup = group().replace(/<ui-button value="l">Left<\/ui-button>/, (b) => wrap(b));
+    const el = await mount(`<div>${markup}</div>`);
+    const g = el.querySelector('ui-toggle-group');
+    await settle(g);
+    eq(stops(g), ['c'], `${how}: the first drawn button is the stop`);
+  }
+});

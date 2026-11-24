@@ -374,12 +374,12 @@ Attributes:
 - `disabled` boolean, state. The property stays false when a fieldset above is disabled: read isDisabled, which is true in both cases.
 - `required` boolean, state. No effect on a button: it holds no value.
 - `variant` enum, config, default `default`: `default` (Any action that is not the main one, beside a primary or alone: the bench ground, an edge border and ink text.), `primary` (The one main action of a form, card or dialog; at most one per group: the accent ground and border.), `quiet` (A secondary action that should not draw the eye, or an icon-only tool: no ground and no border.)
-- `type` enum, config, default `button`: `button` (An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.), `submit` (The action that sends a form: activation submits the form it sits inside, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.), `reset` (Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names.). What activation does to the form.
+- `type` enum, config, default `button`: `button` (An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.), `submit` (The action that sends a form: activation submits its form, the one it sits inside or the one its form attribute names, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.), `reset` (Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names.). What activation does to the form.
 - `size` enum, config, default `md`: `md` (A button on its own, in a row of controls or a form: one control tall.), `sm` (Inside another control or a dense toolbar: a nested control, one slot tall.). sm is a nested control, one slot tall, for the inside of an input.
 
 Inside:
 - unmarked, by author: The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label.
-- `data-part="submit"`, by element: While type is submit: a hidden native submit button, so the form has a default button for Enter and a real submitter.
+- `data-part="submit"`, by element: While type is submit: a hidden native submit button, so the form has a default button for Enter and a real submitter. It carries the element's form attribute and follows it, so a button outside its form submits it.
 - Joinable: it may sit in `ui-join`.
 
 Events: `click` On activation by pointer, Enter or Space. A disabled button fires none.
@@ -563,6 +563,7 @@ Inside:
 - `data-part="value"`, by element: A span at the end holding the chosen option's text, or the placeholder. The chosen text is the combobox's value in the accessibility tree; the placeholder is not (aria-hidden), and nor is the span while the list is open (the list's selected option is read then). An author may write their own.
 - `data-part="chevron"`, by element: A span holding a caret-up-down svg (Phosphor), at the end, aria-hidden. An author may write their own instead.
 - On each option inside: Shows the chosen option's text in the box, and names the active option with aria-activedescendant while the list is open.
+- Joinable: it may sit in `ui-join`.
 
 Events: `beforechange` Before each new value from a pick or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (a click on an option, a release over one, Enter, Space, Alt+Up or Tab on the open list) or `imperative` (`setValue()`); `detail.value` is the value the property will read. Cancel it to refuse the pick: `value` stays, the list still closes as after any pick, and no input or change fires. An allowed pick closes the list before input and change, so their listeners may open it again. Never for a property write, a form reset, the choice settling when options arrive or leave, `setOpen()` or `close()`; `open` is not a change key. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` A pick changed the value (a click, Enter, Space, Alt+Up or Tab on the open list, or a mouse release over an option), or `setValue()` or an agent's action did. `change` A pick changed the value, or `setValue()` or an agent's action did.
 
@@ -652,6 +653,7 @@ Inside:
 - unmarked, by author: Before the number: one ui-icon, in place of a unit. Its box sits one margin from the edge.
 - `data-part="unit"`, by element: The unit, at the start.
 - `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role spinbutton, inputmode decimal, aria-valuenow, aria-valuemin, aria-valuemax, the name and every aria attribute. Created at the end.
+- Joinable: it may sit in `ui-join`.
 
 Events: `step` Before an arrow key or stepBy() changes the value. detail: { direction, value }. Cancel it to take the step over. It fires also when the step would change nothing (at min or max), so a host can still take that over. `input` On each user edit, each applied step, `setValue()` and `clear()` that changes the value, from the element, so event.target.value is the new value. `change` When the user commits (blur or Enter) after editing since the box took focus (or since the last commit or reset) and the value is not what it was then. Who wrote last does not matter: a page listener that reformats the value, or a script write after the user typed, still commits. A page write alone fires none and marks nothing; a form reset forgets the user's edits. A commit after an edit also marks an invalid field as user-invalid, changed or not. It also fires after each applied step, as a native number input does (a typed edit made before the step is committed with it, so blur then fires none). `beforechange` Before each new value from a gesture or an action, after `beforeinput` and `step`, before the `input` or `change` that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `input-change` (typing, paste, drop, composition), `step-key` (an arrow key) or `imperative` (`setValue()`, `clear()`, `increment()`, `decrement()`, `stepBy()` called by a script or an agent). Cancel it to refuse: the part's text goes back to the value and no input or change fires, and blur stays silent. A composition step cannot be cancelled. Never for a property write, a form reset, a re-announced `change` or an `input` with no new value. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `beforeinput` Before each edit, from the text part; it bubbles. Cancel it to refuse the edit.
 
@@ -1045,11 +1047,11 @@ Use: Controls that act as one: an input and the button that sends it.
 Load: `kit/components/join/join.css`, then `kit/components/join/join.define.js`.
 
 Inside:
-- unmarked, by author: ui-input and ui-button elements.
-- On each form-control inside: Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end.
+- unmarked, by author: ui-input, ui-number, ui-select and ui-button elements.
+- On each form-control inside: Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end, on logical corners, so under dir="rtl" the start ones are on the right.
 
 Accessibility: role none. None.
-Rule `join-needs-joinable`: Only controls whose stylesheet reads --radius-start can be joined: ui-input and ui-button; ui-number and ui-select keep their own corners.
+Rule `join-needs-joinable`: Only controls whose stylesheet reads --radius-start can be joined: ui-input, ui-number, ui-select and ui-button; ui-textarea keeps its own corners.
 
 Example:
 
@@ -1061,6 +1063,12 @@ An input joined to its button:
 
 ```html
 <ui-join><ui-input aria-label="Coupon"></ui-input><ui-button>Apply</ui-button></ui-join>
+```
+
+A quantity, its unit and the button that adds it:
+
+```html
+<ui-join><ui-number aria-label="Quantity" value="1"></ui-number><ui-select aria-label="Unit" value="kg"><div data-part="list"><ui-option value="kg">kg</ui-option><ui-option value="lb">lb</ui-option></div></ui-select><ui-button>Add</ui-button></ui-join>
 ```
 
 ### ui-tier

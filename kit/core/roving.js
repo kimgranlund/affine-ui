@@ -6,7 +6,7 @@
  *
  *   roving(root, options) → cleanup
  *     items: () => HTMLElement[]   every item a move may land on, in order, disabled ones included; leave out, or name in `disabled`,
- *                                  an item that cannot take focus (hidden, display: none): roving does not test for it. Read at each key.
+ *                                  an item that is not drawn. Read at each key. Roving itself tests only where it puts the tab stop (below).
  *     orientation = 'vertical'     'vertical': Up and Down; 'horizontal': Left and Right; 'both': all four, Down and Right
  *                                  forward. Left and Right are logical: Left is forward where the items' container (the parent of the item, or root in active mode) computes `direction: rtl`. An item's own `dir` does not count: its container draws it.
  *     wrap = false                 an arrow past the last enabled item goes to the first, and back.
@@ -20,7 +20,10 @@
  *                                  the current item. Required in active mode, with set. In focus mode, optional: get() names
  *                                  the tab stop (a radio group's checked radio) and set, if given, is called on a move; without
  *                                  it the tab stop is the item last focused (by a move, a click or a script), else the first.
- *                                  A tab stop that is disabled or gone gives way to the first enabled item.
+ *                                  A tab stop that is disabled or gone gives way to the first enabled item. In focus mode an item that cannot
+ *                                  take focus when the stop is assigned (hidden, display: none, visibility: hidden, or inside [inert]) is
+ *                                  never the stop: the first enabled item that can take it is; when none can (the whole composite undrawn, a
+ *                                  closed popup), the first enabled item keeps it. A move does not test this: give items() only drawn items.
  *     disabled?: (item) => boolean an item to skip. No move ever lands on one. If every item is disabled, no item has tabindex 0.
  *     onMove?: (item, event) => void  after each move: in focus mode after item.focus() is called, in active mode after set.
  *   A move happens on a keydown with no Alt, Ctrl or Meta that no one prevented, whose target is an item (focus mode) or
@@ -28,7 +31,7 @@
  *   none, forward goes to the next enabled item after it (the first, from none) and back to the one before it (the last).
  *   No move, and no onMove, when the next item is the current one.
  *   In focus mode the tab stop is a binding: an effect that reads get() and disabled() (signals they read re-run it) and a
- *   MutationObserver on root (children, and the `disabled`, `aria-disabled`, `hidden`, `style` and `class` attributes), so it follows items
+ *   MutationObserver on root (children, and the `disabled`, `aria-disabled`, `hidden`, `inert`, `style` and `class` attributes), so it follows items
  *   added, removed and hidden by a script. It writes a tabindex only when it differs, and exactly one item of items() is the
  *   stop after any such change: an item that leaves items() (still in root) is reset to -1. A hide by a stylesheet rule or a
  *   media query changes no attribute, so it is seen only at the next re-run (a key, a focus or any of the above). Its first
@@ -51,7 +54,10 @@
  */
 import { signal, effect } from './signals.js';
 
-const WATCH = { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'style', 'class'] };
+const WATCH = { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'hidden', 'inert', 'style', 'class'] };
+
+/** Whether an item can take focus now: drawn, not visibility: hidden, in no [inert] subtree. @param {HTMLElement} el */
+const focusable = (el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('[inert]');
 
 /** Whether the keys mirror where `el` is: its computed direction. Pass what lays the items out (their parent), never an item. @param {Element} el */
 const rtl = (el) => getComputedStyle(el).direction === 'rtl';
@@ -156,8 +162,9 @@ export function roving(root, options) {
   if (mode === 'focus') {
     root.addEventListener('focusin', (event) => { const t = /** @type {HTMLElement} */ (event.target); if (!active && items().includes(t)) last.value = t; }, abort);
     stops = tabStops(root, items, () => {
-      const s = current(), on = enabled();
-      return s && on.includes(s) ? s : on[0] ?? null;
+      const s = current(), on = enabled(), can = on.filter(focusable);
+      if (!can.length) return s && on.includes(s) ? s : on[0] ?? null;
+      return s && can.includes(s) ? s : can[0];
     });
   }
   return () => { abort.abort(); stops(); };

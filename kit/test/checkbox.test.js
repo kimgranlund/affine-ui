@@ -41,3 +41,26 @@ await test('ui-checkbox: the tick is Phosphor\'s bold check, as the select\'s ch
   const d = box.querySelector('[data-part="mark"] path').getAttribute('d');
   eq([d.startsWith('M232.49,80.49l-128,128a12,12'), d.includes('8,8,0')], [true, false], 'the bold drawing (12-unit corners), not the regular one (8-unit): ' + d);
 });
+
+// L-025: a click whose target is a link, a button or another control inside the label is that element's, not the toggle's.
+await test('ui-checkbox and ui-switch: a click on a link, a button or a kit control inside does not toggle and is not prevented; a click on the label text or the mark still toggles', async () => {
+  const f = await form('<ui-checkbox name="t" id="box">I agree to the <a href="#l025-terms" id="ln"><span id="deep">terms</span></a> <button type="button" id="bt">?</button> <ui-button id="ub">More</ui-button> <ui-input id="ui" aria-label="Note" value="x"></ui-input></ui-checkbox>'
+    + '<ui-switch name="s" id="sw">Sync <a href="#l025-sync" id="ln2">help</a></ui-switch>');
+  const $ = (id) => f.querySelector('#' + id), box = $('box'), sw = $('sw');
+  /** Each click as it reached the document: its target and whether anyone prevented it. The link's own navigation is prevented here, after. */
+  const heard = [];
+  const hear = (e) => { heard.push([e.target.id, e.defaultPrevented]); e.preventDefault(); };
+  document.addEventListener('click', hear);
+  let changes = 0; f.addEventListener('change', () => changes++);
+  try {
+    for (const id of ['ln', 'deep', 'bt', 'ub', 'ui', 'ln2']) $(id).click();
+    await settled();
+    eq([box.checked, sw.checked, changes, heard], [false, false, 0, [['ln', false], ['deep', false], ['bt', false], ['ub', false], ['ui', false], ['ln2', false]]], 'a link, the text in it, a native button, a ui-button, a ui-input\'s own box: each its own click, unprevented, and nothing toggles');
+    box.click(); sw.click();
+    await settled();
+    eq([box.checked, sw.checked, changes], [true, true, 2], 'a click on the element itself (its text) toggles');
+    box.querySelector(':scope > [data-part="mark"]').click(); sw.querySelector(':scope > [data-part="track"]').click();
+    await settled();
+    eq([box.checked, sw.checked, changes], [false, false, 4], 'a click on the mark or the track toggles');
+  } finally { document.removeEventListener('click', hear); }
+});

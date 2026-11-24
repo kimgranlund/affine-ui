@@ -115,3 +115,27 @@ await test('ui-button: a hug-width button whose label an ancestor\'s class place
   eq([b.getBoundingClientRect().width < bw, Math.abs(l.getBoundingClientRect().width - lw) < 0.02], [true, true], 'the button shrank and the label kept its width');
   eq(states(), [true, true], 'the label absolute by an ancestor\'s class: the icon is at both edges (marked a frame after the button\'s resize)');
 });
+
+// L-025: a submit button outside its form, joined to it by the form attribute.
+await test('ui-button: type="submit" with a form attribute, outside that form, submits it with its part as the submitter and its name and value in the data', async () => {
+  const el = await mount('<div><form id="l025-far"><ui-input name="q" value="x"></ui-input></form><form id="l025-other"></form><ui-button type="submit" form="l025-far" name="act" value="save" id="go">Save</ui-button></div>');
+  const [far, other] = el.querySelectorAll('form'), go = el.querySelector('#go'), part = go.querySelector(':scope > [data-part="submit"]');
+  const log = [];
+  for (const f of [far, other]) f.addEventListener('submit', (e) => { e.preventDefault(); log.push([f.id, e.submitter === part, Object.fromEntries(new FormData(f, e.submitter))]); });
+  const errors = [];
+  const caught = (e) => { errors.push(e.message); e.preventDefault(); };
+  window.addEventListener('error', caught);
+  try {
+    go.click(); key(go, 'Enter');
+    eq([errors, log], [[], [['l025-far', true, { q: 'x', act: 'save' }], ['l025-far', true, { q: 'x', act: 'save' }]]], 'a click and Enter submit it, the part the submitter, its name and value in the data');
+    eq([go.form === far, part.form === far], [true, true], 'the element and its part are owned by the form the attribute names');
+    go.setAttribute('form', 'l025-other');
+    await settled();
+    go.click();
+    eq([errors, part.form === other, log.at(-1)], [[], true, ['l025-other', true, { act: 'save' }]], 'the attribute changed: the part follows it');
+    go.removeAttribute('form');
+    await settled();
+    go.click();
+    eq([errors, go.form, part.form, part.hasAttribute('form'), log.length], [[], null, null, false, 3], 'the attribute removed: no form, nothing submitted');
+  } finally { window.removeEventListener('error', caught); }
+});

@@ -15,10 +15,10 @@ export default defineComponent({
   props: [
   ],
   children: [
-    { part: "", by: "author", what: "ui-input and ui-button elements.", accepts: ["form-control"], count: "many" },
+    { part: "", by: "author", what: "ui-input, ui-number, ui-select and ui-button elements.", accepts: ["form-control"], count: "many" },
   ],
   effects: [
-    { on: "form-control", does: "Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end" },
+    { on: "form-control", does: "Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end, on logical corners, so under dir=\"rtl\" the start ones are on the right" },
   ],
   events: [
   ],
@@ -34,14 +34,16 @@ export default defineComponent({
   example: "<ui-join><ui-input placeholder=\"Work email\" aria-label=\"Work email\"></ui-input><ui-button variant=\"primary\">Invite</ui-button></ui-join>",
   examples: [
     { title: "An input joined to its button", markup: "<ui-join><ui-input aria-label=\"Coupon\"></ui-input><ui-button>Apply</ui-button></ui-join>" },
+    { title: "A quantity, its unit and the button that adds it", markup: "<ui-join><ui-number aria-label=\"Quantity\" value=\"1\"></ui-number><ui-select aria-label=\"Unit\" value=\"kg\"><div data-part=\"list\"><ui-option value=\"kg\">kg</ui-option><ui-option value=\"lb\">lb</ui-option></div></ui-select><ui-button>Add</ui-button></ui-join>" },
   ],
   rules: [
-    { id: "join-needs-joinable", text: "Only controls whose stylesheet reads --radius-start can be joined: ui-input and ui-button; ui-number and ui-select keep their own corners." },
+    { id: "join-needs-joinable", text: "Only controls whose stylesheet reads --radius-start can be joined: ui-input, ui-number, ui-select and ui-button; ui-textarea keeps its own corners." },
   ],
   counterExamples: [
-    { title: "A number in a join", markup: "<ui-join><ui-number aria-label=\"Quantity\"></ui-number><ui-button>Add</ui-button></ui-join>", breaks: "join-needs-joinable", fix: "<ui-join><ui-input aria-label=\"Quantity\"></ui-input><ui-button>Add</ui-button></ui-join>" },
+    { title: "A textarea in a join", markup: "<ui-join><ui-textarea aria-label=\"Note\"></ui-textarea><ui-button>Send</ui-button></ui-join>", breaks: "join-needs-joinable", fix: "<ui-join><ui-input aria-label=\"Note\"></ui-input><ui-button>Send</ui-button></ui-join>" },
   ],
   behaviour: [
-    "The last child is the last drawn: one with the hidden attribute after it does not count, so the control before it keeps its end border and corners. A child hidden by a class or a style still counts, since CSS cannot tell it is not drawn.",
+    "The first and last children are the first and last drawn: one with the hidden attribute before or after them does not count, so the control next to it keeps its start or end corners and the last its end border. A child hidden by a class or a style still counts, since CSS cannot tell it is not drawn.",
+    "An input, a number and a select grow to fill the row; a button keeps its width.",
   ],
 });

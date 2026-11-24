@@ -59,7 +59,7 @@ export default defineComponent({
     { name: "--select-height", default: "var(--control-height, 2.375em)", note: "The box's height." },
     { name: "--select-border-width", default: "var(--border, 1px)", note: "The box's border, and the list's." },
     { name: "--select-border-color", default: "var(--color-edge, lightgray)", note: "The default state; user-invalid has --select-user-invalid-border-color." },
-    { name: "--select-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--select-radius", default: "var(--control-radius, 0.625em)", note: "In a ui-join every corner reads --radius-start or --radius-end instead, so this has no effect there." },
     { name: "--select-bg", default: "var(--color-paper, whitesmoke)" },
     { name: "--select-fg", default: "var(--color-ink, black)" },
     { name: "--select-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
@@ -133,6 +133,6 @@ export default defineComponent({
     "Typeahead matches the start of an option's text, ignoring case, searching from the first option, not from the active one; only the same character typed again steps on from the active option. Space belongs to the string for 500 ms after a letter, so it does not open or pick then. Keys with Control, Meta or Alt held are the browser's, except Alt+Up and Alt+Down; closed, Page Up, Page Down and Alt+Up are left to the browser. Focus leaving the select closes the list; Tab picks and is not cancelled, and the list is hidden before focus moves on, so it is never a tab stop.",
     "Hovering an option makes it active; a mouse whose coordinates have not changed since the list opened (it was parked there before, or the list scrolled under it) never changes the active option; a touch or pen event is a move when its coordinates changed. The list sets overscroll-behavior: contain; that a wheel at its end then does not scroll the page is the browser's behaviour, which a test cannot rely on (Firefox under Playwright scrolled it), so only the style is tested.",
     "Known limit: placement is wrong under an ancestor with CSS zoom (the gap grows with the zoom). Nothing in this repo uses zoom.",
-    "Not in ui-join yet: join.css does not let it grow, and its corners do not read --radius-start or --radius-end.",
+    "In a ui-join it grows to fill the row, and its corners follow --radius-start and --radius-end, so only the row's outer corners are round.",
   ],
 });

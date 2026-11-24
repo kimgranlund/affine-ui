@@ -1,5 +1,5 @@
 {
-  "next": 25,
+  "next": 27,
   "green": 8,
   "layers": [
     {
@@ -572,6 +572,44 @@
       "checked": "static",
       "commit": "2d359a1",
       "green": "green-8"
+    },
+    {
+      "id": "L-025",
+      "slug": "known-gaps-five-kit-faults-with-a-clear-",
+      "title": "Known gaps: five kit faults with a clear right answer",
+      "files": [
+        "kit",
+        "scripts/check.mjs",
+        "scripts/validate.mjs",
+        "demo"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T11:31:59Z",
+      "base": "726889c",
+      "started": "2026-11-24T11:31:59Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T12:15:30Z",
+      "checked": "static",
+      "commit": "8b55c2b"
+    },
+    {
+      "id": "L-026",
+      "slug": "the-fourth-review-s-notes-the-heading-s-",
+      "title": "The fourth review's notes: the heading's ring from the keyboard, a line a page in the walks",
+      "files": [
+        "site",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-025"
+      ],
+      "state": "queued",
+      "asked": "2026-11-24T11:54:56Z"
     }
   ]
 }

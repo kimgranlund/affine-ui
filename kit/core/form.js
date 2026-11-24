@@ -11,6 +11,7 @@
  *   problem()     why the value is not valid, or null. Default: required and empty.
  *   restore(v)    put back a value the browser kept across a navigation. Default: this.value = v.
  *
+ * A `change` marks the element as told only when the element itself fired it, not a control nested in it.
  * States for styling: :state(disabled), :state(invalid), :state(user-invalid) (invalid, and the user has been told).
  */
 import { signal } from './signals.js';
@@ -90,7 +91,8 @@ export class UIFormElement extends UIElement {
     const self = /** @type {any} */ (this);
     const resets = /** @type {typeof UIFormElement} */ (this.constructor).resets;
     this.#first ??= Object.fromEntries(resets.map((name) => [name, self[name]]));
-    this.listen(this, 'change', () => this.touch());
+    // Only its own change marks it: a nested control's (a switch inside an input) bubbles past.
+    this.listen(this, 'change', (/** @type {Event} */ event) => { if (event.target === this) this.touch(); });
     this.listen(this, 'invalid', () => this.touch());
     this.effect(() => {
       const disabled = this.isDisabled;

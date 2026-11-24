@@ -24,3 +24,40 @@ await test('ui-join: a hidden last child leaves the one before it as the last dr
   await settled();
   eq([px($('a'), 'borderRightWidth'), px($('a'), 'borderTopRightRadius'), px($('c'), 'borderTopRightRadius')], [0, 0, 8], 'shown again: the button is the last');
 });
+
+// L-025: ui-number and ui-select join; the first drawn child, not the first in the tree, keeps the start corners; corners are logical.
+const CORNERS = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
+const corners = (el) => CORNERS.map((p) => px(el, p));
+const unit = '<div data-part="list"><ui-option value="kg">kg</ui-option><ui-option value="lb">lb</ui-option></div>';
+
+await test('ui-join: a ui-number and a ui-select join as a ui-input does: only the outer corners round, one border at each joint, and the select grows', async () => {
+  const el = await mount(`<div class="scope" style="font-size:14px;width:400px"><ui-join><ui-number id="n" aria-label="Quantity" value="1"></ui-number><ui-select id="s" aria-label="Unit">${unit}</ui-select><ui-button id="b">Add</ui-button></ui-join>`
+    + `<ui-join><ui-button id="b2">Unit</ui-button><ui-select id="s2" aria-label="Unit">${unit}</ui-select></ui-join></div>`);
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const $ = (id) => el.querySelector('#' + id);
+  eq([corners($('n')), corners($('s')), corners($('b'))], [[8, 0, 0, 8], [0, 0, 0, 0], [0, 8, 8, 0]], 'number, select, button: the number holds the start corners, the button the end ones, the select none');
+  eq([px($('n'), 'borderRightWidth'), px($('s'), 'borderLeftWidth'), px($('s'), 'borderRightWidth'), px($('b'), 'borderLeftWidth')], [0, 1, 0, 1], 'one border at each joint, the later one\'s');
+  eq([corners($('b2')), corners($('s2'))], [[8, 0, 0, 8], [0, 8, 8, 0]], 'a select last holds the end corners');
+  const sum = (ids) => Math.round(ids.reduce((w, id) => w + $(id).getBoundingClientRect().width, 0) * 100) / 100;
+  eq([getComputedStyle($('s')).flexGrow, sum(['b2', 's2'])], ['1', 400], 'the select grows: the row fills the join');
+});
+
+await test('ui-join: a hidden first child leaves the next as the first drawn, with its start corners', async () => {
+  const el = await mount('<div class="scope" style="font-size:14px;width:400px"><ui-join><ui-button id="x" hidden>Back</ui-button><ui-input id="a" aria-label="Search"></ui-input><ui-button id="b">Go</ui-button></ui-join></div>');
+  await settled();
+  const $ = (id) => el.querySelector('#' + id);
+  eq([corners($('a')), corners($('b'))], [[8, 0, 0, 8], [0, 8, 8, 0]], 'hidden first: the input is the first drawn, round at its start');
+  $('x').hidden = false;
+  await settled();
+  eq([corners($('x')), corners($('a'))], [[8, 0, 0, 8], [0, 0, 0, 0]], 'shown again: the button is the first');
+});
+
+await test('ui-join: under dir="rtl" the outer corners are round, on the start side at the right: input, number, select and button', async () => {
+  const el = await mount(`<div class="scope" dir="rtl" style="font-size:14px;width:400px"><ui-join><ui-input id="a" aria-label="Search"></ui-input><ui-button id="b">Go</ui-button></ui-join>`
+    + `<ui-join><ui-number id="n" aria-label="Quantity"></ui-number><ui-select id="s" aria-label="Unit">${unit}</ui-select></ui-join></div>`);
+  await settled();
+  const $ = (id) => el.querySelector('#' + id);
+  // Physical order: top-left, top-right, bottom-right, bottom-left. The first child is on the right.
+  eq([corners($('a')), corners($('b')), corners($('n')), corners($('s'))], [[0, 8, 8, 0], [8, 0, 0, 8], [0, 8, 8, 0], [8, 0, 0, 8]], 'the start corners are on the right, the end corners on the left');
+  eq([$('a').getBoundingClientRect().left > $('b').getBoundingClientRect().left, px($('a'), 'borderLeftWidth'), px($('b'), 'borderRightWidth')], [true, 0, 1], 'the first is on the right; the joint is one border, the later one\'s');
+});

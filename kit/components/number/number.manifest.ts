@@ -60,7 +60,7 @@ export default defineComponent({
     { name: "--number-icon-padding-start", default: "var(--inset, 0.375em)" },
     { name: "--number-border-width", default: "var(--border, 1px)" },
     { name: "--number-border-color", default: "var(--color-edge, lightgray)" },
-    { name: "--number-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--number-radius", default: "var(--control-radius, 0.625em)", note: "In a ui-join every corner reads --radius-start or --radius-end instead, so this has no effect there." },
     { name: "--number-bg", default: "var(--color-paper, whitesmoke)" },
     { name: "--number-fg", default: "var(--color-ink, black)" },
     { name: "--number-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
@@ -86,6 +86,7 @@ export default defineComponent({
     { title: "A number with no name", markup: "<ui-number name=\"width\" unit=\"px\"></ui-number>", breaks: "needs-name", fix: "<ui-number name=\"width\" unit=\"px\" aria-label=\"Width (px)\"></ui-number>" },
   ],
   behaviour: [
+    "In a ui-join its corners follow --radius-start and --radius-end and it grows to fill the row, as ui-input does.",
     "The element is the form control and has no role of its own; the text part is the spinbutton. aria-label, aria-labelledby, aria-describedby, inputmode, enterkeyhint, autocapitalize, autocorrect and spellcheck written on the element are copied to the part.",
     "A value that is only white space is empty (required fails) and is submitted trimmed; what the user is typing is not rewritten. Something that is not a number is badInput (\"Please enter a number.\"); one outside min and max is rangeUnderflow or rangeOverflow. The form will not submit it.",
     "A step fires the cancelable step event, then input and change if it changed the value, as a native number input does (a step at a limit fires neither, and a typed edit before it commits at blur); a typed edit alone commits when the user leaves the box or presses Enter. A press anywhere in the box that is not on a control of its own moves the focus to the text.",

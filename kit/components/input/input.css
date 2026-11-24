@@ -36,7 +36,8 @@
   }
   ui-input { box-sizing: border-box; display: flex; align-items: center; gap: var(--_input-gap); min-width: 0; height: var(--_input-height); padding-inline: var(--_input-padding-inline);
     border: var(--_input-border-width) solid var(--_input-border-color); background: var(--_input-bg); color: var(--_input-fg); cursor: text;
-    border-radius: var(--radius-start, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-start, var(--_input-radius)); }
+    border-start-start-radius: var(--radius-start, var(--_input-radius)); border-end-start-radius: var(--radius-start, var(--_input-radius));
+    border-start-end-radius: var(--radius-end, var(--_input-radius)); border-end-end-radius: var(--radius-end, var(--_input-radius)); }
   ui-input[hidden] { display: none !important; }
   ui-input > [data-part="text"]:first-child { padding-inline-start: var(--_input-text-padding-inline); }
   ui-input > [data-part="text"]:last-child { padding-inline-end: var(--_input-text-padding-inline); }

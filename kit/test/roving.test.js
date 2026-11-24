@@ -446,3 +446,32 @@ await test('roving: a roving root inside an item of another settles, and each ke
   eq([count - first, [...root.children].map((e) => e.tabIndex), [...inner.children].map((e) => e.tabIndex)], [0, [0, -1, -1], [0, -1]], 'no tabindex written after the first settle; one stop in each');
   mo.disconnect();
 });
+
+// L-025: roving tests whether an item can take focus when it assigns the stop.
+await test('roving: an item hidden, display: none, visibility: hidden or inside [inert] is not the tab stop; with none drawn the first enabled keeps it', async () => {
+  for (const [how, attrs] of [['hidden', ' hidden'], ['display: none', ' style="display:none"'], ['visibility: hidden', ' style="visibility:hidden"'], ['inert', ' inert']]) {
+    const root = await mount(`<div>${list(3, '', (i) => (i === 0 ? attrs : ''))}</div>`);
+    const lb = root.firstElementChild, items = () => [...lb.querySelectorAll('[role=option]')];
+    const off = roving(lb, { items });
+    await settled();
+    eq(stops(items()), ['Item 1'], `${how} on the first item: the next one is the stop`);
+    off();
+  }
+  const root = await mount(`<div>${list(3)}<span inert id="l025-in">${list(2).replace(/Item/g, 'Inert')}</span></div>`);
+  const [lb, inner] = root.querySelectorAll('[role=listbox]');
+  const items = () => [...lb.querySelectorAll('[role=option]')];
+  const off = roving(lb, { items });
+  await settled();
+  eq(stops(items()), ['Item 0'], 'the first');
+  items()[0].setAttribute('inert', '');
+  await soon();
+  eq(stops(items()), ['Item 1'], 'inert set later, by an attribute: the stop moves on');
+  items()[0].removeAttribute('inert');
+  const off2 = roving(inner, { items: () => [...inner.querySelectorAll('[role=option]')] });
+  await soon();
+  eq([stops(items()), stops([...inner.querySelectorAll('[role=option]')])], [['Item 0'], ['Inert 0']], 'inert removed: the first again; inside an inert ancestor with every item there, the first keeps the stop');
+  lb.style.display = 'none';
+  await soon();
+  eq(stops(items()), ['Item 0'], 'none drawn (a closed popup): the first enabled keeps the stop, as before');
+  off(); off2();
+});

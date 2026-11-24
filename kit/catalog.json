@@ -1078,7 +1078,7 @@
           ],
           "valueNotes": {
             "button": "An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.",
-            "submit": "The action that sends a form: activation submits the form it sits inside, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.",
+            "submit": "The action that sends a form: activation submits its form, the one it sits inside or the one its form attribute names, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.",
             "reset": "Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names."
           },
           "default": "button",
@@ -1115,7 +1115,7 @@
         {
           "part": "submit",
           "by": "element",
-          "what": "While type is submit: a hidden native submit button, so the form has a default button for Enter and a real submitter."
+          "what": "While type is submit: a hidden native submit button, so the form has a default button for Enter and a real submitter. It carries the element's form attribute and follows it, so a button outside its form submits it."
         }
       ],
       "effects": [],
@@ -1862,7 +1862,7 @@
         }
       ],
       "needs": [],
-      "joinable": false,
+      "joinable": true,
       "reads": [
         "--border",
         "--slot",
@@ -2211,7 +2211,7 @@
         }
       ],
       "needs": [],
-      "joinable": false,
+      "joinable": true,
       "reads": [
         "--border",
         "--inset",
@@ -3491,7 +3491,7 @@
         {
           "part": "",
           "by": "author",
-          "what": "ui-input and ui-button elements.",
+          "what": "ui-input, ui-number, ui-select and ui-button elements.",
           "accepts": [
             "form-control"
           ],
@@ -3501,7 +3501,7 @@
       "effects": [
         {
           "on": "form-control",
-          "does": "Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end"
+          "does": "Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end, on logical corners, so under dir=\"rtl\" the start ones are on the right"
         }
       ],
       "events": [],
@@ -3514,7 +3514,7 @@
       "rules": [
         {
           "id": "join-needs-joinable",
-          "text": "Only controls whose stylesheet reads --radius-start can be joined: ui-input and ui-button; ui-number and ui-select keep their own corners."
+          "text": "Only controls whose stylesheet reads --radius-start can be joined: ui-input, ui-number, ui-select and ui-button; ui-textarea keeps its own corners."
         }
       ],
       "examples": [
@@ -3525,6 +3525,10 @@
         {
           "title": "An input joined to its button",
           "markup": "<ui-join><ui-input aria-label=\"Coupon\"></ui-input><ui-button>Apply</ui-button></ui-join>"
+        },
+        {
+          "title": "A quantity, its unit and the button that adds it",
+          "markup": "<ui-join><ui-number aria-label=\"Quantity\" value=\"1\"></ui-number><ui-select aria-label=\"Unit\" value=\"kg\"><div data-part=\"list\"><ui-option value=\"kg\">kg</ui-option><ui-option value=\"lb\">lb</ui-option></div></ui-select><ui-button>Add</ui-button></ui-join>"
         }
       ],
       "needs": [],
@@ -8760,9 +8764,9 @@
     "ui-join": {
       "join-needs-joinable": [
         {
-          "title": "A number in a join",
-          "markup": "<ui-join><ui-number aria-label=\"Quantity\"></ui-number><ui-button>Add</ui-button></ui-join>",
-          "fix": "<ui-join><ui-input aria-label=\"Quantity\"></ui-input><ui-button>Add</ui-button></ui-join>"
+          "title": "A textarea in a join",
+          "markup": "<ui-join><ui-textarea aria-label=\"Note\"></ui-textarea><ui-button>Send</ui-button></ui-join>",
+          "fix": "<ui-join><ui-input aria-label=\"Note\"></ui-input><ui-button>Send</ui-button></ui-join>"
         }
       ]
     },

@@ -35,7 +35,9 @@
   }
   ui-select {
     box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-width: 0; height: var(--_select-height);
-    border: var(--_select-border-width) solid var(--_select-border-color); border-radius: var(--_select-radius); background: var(--_select-bg); color: var(--_select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; }
+    border: var(--_select-border-width) solid var(--_select-border-color); background: var(--_select-bg);
+    border-start-start-radius: var(--radius-start, var(--_select-radius)); border-end-start-radius: var(--radius-start, var(--_select-radius));
+    border-start-end-radius: var(--radius-end, var(--_select-radius)); border-end-end-radius: var(--radius-end, var(--_select-radius)); color: var(--_select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; }
   ui-select[hidden], ui-select > [hidden] { display: none !important; }
   ui-select > [data-part="value"] { box-sizing: border-box; grid-column: 1 / -1; grid-row: 1; align-self: center; display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     padding-inline: var(--_select-value-padding-inline); }

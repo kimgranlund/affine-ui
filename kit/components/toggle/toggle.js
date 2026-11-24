@@ -10,10 +10,16 @@
  *   setChecked(checked), toggle()          the actions a script or an agent calls: reason `imperative`, no event.
  * Each action returns true if `checked` changed, false if it was disabled, unchanged or refused (beforechange
  * cancelled: `checked` and aria-checked stay). A property write, a form reset and a restore fire nothing.
+ * A click whose target is, or is inside, an interactive descendant (a link, a native button or form control, an element with a tabindex,
+ * a kit form control, or editable content) is that element's: it does not toggle and is not prevented, so a link still navigates.
+ * A click on the element's own text or its mark toggles.
  * A subclass declares `static agent` with its own `component`; key, state and actions are the same for both.
  */
 import { UIFormElement } from '../../core/form.js';
 import { press, tabStop } from '../shared.js';
+
+/** What inside the label takes its own click (L-025): a link, a native control, anything with a tabindex, editable content; and any other kit form control, whose host may have none. */
+const OWN_CLICK = 'a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])';
 
 export class UIToggleElement extends UIFormElement {
   static props = {
@@ -38,6 +44,14 @@ export class UIToggleElement extends UIFormElement {
   /** An action: proposes the other state, reason `imperative`. @returns {boolean} True if it changed. */
   toggle() { return this.setChecked(!(/** @type {any} */ (this)).checked); }
 
+  /** Whether a click on `target` belongs to an interactive element inside this one: OWN_CLICK, or another form control (a ui-input's padding). @param {Node} target */
+  #ownedInside(target) {
+    for (let el = target instanceof Element ? target : target.parentElement; el && el !== this; el = el.parentElement) {
+      if (el.matches(OWN_CLICK) || el instanceof UIFormElement) return true;
+    }
+    return false;
+  }
+
   connected() {
     const self = /** @type {any} */ (this);
     // Space toggles both; Enter toggles a switch only, as the ARIA patterns have it.
@@ -49,6 +63,7 @@ export class UIToggleElement extends UIFormElement {
     });
     // A press: press() turns Space (and Enter on a switch) into this click, so the click is the one place a user toggles it.
     this.listen(this, 'click', (event) => {
+      if (this.#ownedInside(/** @type {Node} */ (event.target))) return;
       if (!this.isDisabled) this.proposeChange('checked', !self.checked, { reason: 'press', event });
     });
   }

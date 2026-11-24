@@ -12,7 +12,8 @@
  * flow at its own size, in a button whose width is set, changes no size, so it is not seen until the next change.
  * size="sm" is a nested control: one slot tall, to sit inside an input.
  * type="submit" keeps a hidden native submit button as a part, so the form has a default button for Enter in a
- * text field and a real submitter.
+ * text field and a real submitter. The part carries the element's `form` attribute, so a button outside its form, joined to it by
+ * that attribute, submits it with the part as the submitter and its name and value in the data; it follows the attribute.
  */
 import { UIFormElement } from '../../core/form.js';
 import { press, tabStop } from '../shared.js';
@@ -35,6 +36,13 @@ export class UIButton extends UIFormElement {
   /** The native submit button inside, if there is one. @returns {HTMLButtonElement | null} */
   get #submit() { return this.querySelector(':scope > [data-part="submit"]'); }
 
+  /** Gives the part the element's `form` attribute, or takes it away, so the part's form is the element's. Writes only when it differs. */
+  #own() {
+    const part = this.#submit, to = this.getAttribute('form');
+    if (!part || part.getAttribute('form') === to) return;
+    if (to === null) part.removeAttribute('form'); else part.setAttribute('form', to);
+  }
+
   /** An action: activates the button as a click does (a submit button submits, a reset button resets). @returns {boolean} False if it is disabled. */
   press() {
     if (this.isDisabled) return false;
@@ -55,6 +63,13 @@ export class UIButton extends UIFormElement {
       part.name = self.name;
       part.value = self.value;
       part.disabled = this.isDisabled;
+      this.#own();
+    });
+    // The element's form attribute, written or changed later: the part follows it.
+    this.use(() => {
+      const observer = new MutationObserver(() => this.#own());
+      observer.observe(this, { attributes: true, attributeFilter: ['form'] });
+      return () => observer.disconnect();
     });
     // Which edge holds an icon: the first and last children in its row (text that is not white space, an element in flow; not the
     // submit part, a hidden element or one placed out of flow, such as a label a sidebar's rail hides). A style can take a child out
@@ -102,7 +117,12 @@ export class UIButton extends UIFormElement {
     this.listen(this, 'click', (/** @type {Event} */ event) => {
       // A click on the part is the platform submitting already: Enter in a text field clicks the default button.
       if (event.target === this.#submit || this.isDisabled || !this.form) return;
-      if (self.type === 'submit') HTMLFormElement.prototype.requestSubmit.call(this.form, this.#submit);
+      if (self.type === 'submit') {
+        this.#own();
+        const part = this.#submit;
+        // The part is the submitter when the form owns it; otherwise the form is submitted with no submitter rather than throwing.
+        HTMLFormElement.prototype.requestSubmit.call(this.form, part && part.form === this.form ? part : undefined);
+      }
       else if (self.type === 'reset') HTMLFormElement.prototype.reset.call(this.form);
     });
   }

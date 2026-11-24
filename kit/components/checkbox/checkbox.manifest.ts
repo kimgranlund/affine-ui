@@ -89,5 +89,7 @@ export default defineComponent({
   counterExamples: [
     { title: "A checkbox with no label", markup: "<ui-checkbox name=\"updates\"></ui-checkbox>", breaks: "needs-text", fix: "<ui-checkbox name=\"updates\">Email me updates</ui-checkbox>" },
   ],
-  behaviour: [],
+  behaviour: [
+    "A click on its text or its mark toggles it. A click whose target is, or is inside, an interactive element in it (a link, a native control, anything with a tabindex) is that element's: it does not toggle and is not prevented. Its label still accepts text and icons only: its children are presentational to assistive technology, so a link inside would not be announced; put the link beside it.",
+  ],
 });

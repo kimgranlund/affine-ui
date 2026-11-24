@@ -259,3 +259,15 @@ await test('ui-input: a nested ui-switch fits the input at 10, 14 and 22px: size
     }
   }
 });
+
+// L-025: only the element's own change marks it: a nested control's bubbles past.
+await test('ui-input: a nested control\'s change does not mark the box: a required empty input stays unmarked when its switch toggles, and its own commit marks it', async () => {
+  const f = await form('<ui-input name="q" required aria-label="Find"><span data-part="text"></span><ui-switch size="sm" aria-label="Match case"></ui-switch></ui-input>');
+  const q = f.querySelector('ui-input'), sw = q.querySelector('ui-switch');
+  sw.click();
+  await settled();
+  eq([sw.checked, q.matches(':state(invalid)'), q.matches(':state(user-invalid)'), q.internals.ariaInvalid], [true, true, false, null], 'the switch toggled; the input is invalid and not marked');
+  q.setValue('x'); q.clear();
+  await settled();
+  eq([q.matches(':state(user-invalid)'), q.internals.ariaInvalid], [true, 'true'], 'its own commit marks it');
+});

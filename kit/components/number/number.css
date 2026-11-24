@@ -27,7 +27,9 @@
     --_number-disabled-opacity: var(--number-disabled-opacity, 0.45);
   }
   ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--_number-gap); min-width: 0; height: var(--_number-height); padding-inline: var(--_number-padding-inline);
-    border: var(--_number-border-width) solid var(--_number-border-color); border-radius: var(--_number-radius); background: var(--_number-bg); color: var(--_number-fg); cursor: text; }
+    border: var(--_number-border-width) solid var(--_number-border-color); background: var(--_number-bg);
+    border-start-start-radius: var(--radius-start, var(--_number-radius)); border-end-start-radius: var(--radius-start, var(--_number-radius));
+    border-start-end-radius: var(--radius-end, var(--_number-radius)); border-end-end-radius: var(--radius-end, var(--_number-radius)); color: var(--_number-fg); cursor: text; }
   ui-number[hidden], ui-number > [hidden] { display: none !important; }
   ui-number:has(> ui-icon) { padding-inline-start: var(--_number-icon-padding-start); }
   ui-number > ui-icon { color: var(--_number-icon-fg); }

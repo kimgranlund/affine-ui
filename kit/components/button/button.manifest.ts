@@ -27,7 +27,7 @@ export default defineComponent({
     } },
     { name: "type", type: "enum", default: "button", values: ["button", "submit", "reset"], note: "What activation does to the form.", purpose: "config", valueNotes: {
       button: "An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.",
-      submit: "The action that sends a form: activation submits the form it sits inside, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.",
+      submit: "The action that sends a form: activation submits its form, the one it sits inside or the one its form attribute names, as a native submit button does: an invalid form is not submitted. event.submitter is the hidden native submit part, which carries this button's name and value. The first submit button in a form is the one Enter in a field clicks.",
       reset: "Putting a form back to its starting values: activation resets its form: the one it sits inside, or the one its form attribute names.",
     } },
     { name: "size", type: "enum", default: "md", values: ["md", "sm"], note: "sm is a nested control, one slot tall, for the inside of an input.", purpose: "config", valueNotes: {
@@ -37,7 +37,7 @@ export default defineComponent({
   ],
   children: [
     { part: "", by: "author", what: "The label text, and ui-icon elements before or after it. An icon and no text makes an icon button: give it aria-label.", accepts: ["text", "icon"], count: "many" },
-    { part: "submit", by: "element", what: "While type is submit: a hidden native submit button, so the form has a default button for Enter and a real submitter." },
+    { part: "submit", by: "element", what: "While type is submit: a hidden native submit button, so the form has a default button for Enter and a real submitter. It carries the element's form attribute and follows it, so a button outside its form submits it." },
   ],
   effects: [],
   events: [

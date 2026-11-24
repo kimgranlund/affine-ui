@@ -95,5 +95,7 @@ export default defineComponent({
   counterExamples: [
     { title: "A switch with no label", markup: "<ui-switch name=\"public\"></ui-switch>", breaks: "needs-text", fix: "<ui-switch name=\"public\">Public profile</ui-switch>" },
   ],
-  behaviour: [],
+  behaviour: [
+    "A click on its text or its track toggles it. A click whose target is, or is inside, an interactive element in it (a link, a native control, anything with a tabindex) is that element's: it does not toggle and is not prevented. Its label still accepts text and icons only: its children are presentational to assistive technology, so a link inside would not be announced; put the link beside it.",
+  ],
 });
