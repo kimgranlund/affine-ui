@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
-import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads } from './lib.mjs';
+import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom } from './lib.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
@@ -2059,6 +2059,48 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
     for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (text.includes(v)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
   }
   check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file or class of any manifest, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
+}
+{
+  // The index (L-018, scripts/lib.mjs indexFrom): every registry entry once, in cascade and registry order. Derived here a second time from the registries as check read them, never from the index.
+  /** The entries the registries name, as `{ key, layer, owner }`: token groups, components, patterns, then each block and shell after its private components (owner the owner's tag). */
+  const registryList = (data) => {
+    const out = [...data.tokens.map((g) => ({ key: `tokens-${g.id}`, layer: 'tokens', owner: null })), ...data.components.map((c) => ({ key: c.tag, layer: 'components', owner: null })), ...data.patterns.map((r) => ({ key: `pattern-${r.id}`, layer: 'patterns', owner: null }))];
+    for (const [layer, own] of [['blocks', data.blocks], ['shells', data.shells]]) for (const b of own) {
+      for (const c of data.private.find((x) => x.layer === layer && x.owner === b.id)?.list ?? []) out.push({ key: c.tag, layer: 'private', owner: b.tag });
+      out.push({ key: b.tag, layer, owner: null });
+    }
+    return out;
+  };
+  /** What is wrong with an index against the registries' list, as `{ rule, text }`: missing, extra, duplicate, order, layer (and owner), pattern-key. */
+  const indexProblems = (idx, want) => {
+    const out = [], got = idx.items.map((it) => it.key), exp = want.map((w) => w.key), n = (list, k) => list.filter((x) => x === k).length;
+    for (const k of new Set(exp)) if (n(got, k) < n(exp, k)) out.push({ rule: 'missing', text: `the index lacks ${k}` });
+    for (const k of new Set(got)) if (n(got, k) > n(exp, k)) out.push({ rule: 'extra', text: `the index lists ${k}, which no registry names${n(exp, k) ? ' that often' : ''}` });
+    for (const k of new Set(got)) if (n(got, k) > 1) out.push({ rule: 'duplicate', text: `the index lists the key ${k} ${n(got, k)} times: a block, shell or private tag clashes with another entry's` });
+    if (!out.length && got.join() !== exp.join()) out.push({ rule: 'order', text: `the index is out of registry order from ${got.find((k, i) => k !== exp[i])}` });
+    for (const it of idx.items) {
+      const w = want.find((x) => x.key === it.key);
+      if (w && (it.layer !== w.layer || (it.owner ?? null) !== w.owner)) out.push({ rule: 'layer', text: `${it.key} is listed as ${it.layer}${it.owner ? ` of ${it.owner}` : ''}, where its registry makes it ${w.layer}${w.owner ? ` of ${w.owner}` : ''}` });
+      if (it.layer === 'patterns' && it.key !== `pattern-${it.id}`) out.push({ rule: 'pattern-key', text: `the pattern ${it.id} is keyed ${it.key}, not pattern-${it.id}` });
+    }
+    return out;
+  };
+  const indexData = { ...layerData, tokens: groups };
+  const want = registryList(indexData), real = await index(), found = indexProblems(real, want);
+  check(!found.length, `the index lists every registry entry once, in registry order (${real.items.length} entries: ${['tokens', 'components', 'patterns', 'blocks', 'shells', 'private'].map((l) => `${real.items.filter((it) => it.layer === l).length} ${l}`).join(', ')})`, `${found.slice(0, 6).map((p) => p.text).join('; ')}: indexFrom in scripts/lib.mjs builds it from the registries`);
+  // the fixtures: each mutates the index alone with the derivation untouched, or the derivation alone with the index untouched
+  const miss = [], expect = (name, idx, list, rule) => { if (!indexProblems(idx, list).some((p) => p.rule === rule)) miss.push(`${name} was not caught by the ${rule} rule`); };
+  const lastPattern = real.items.findLastIndex((it) => it.layer === 'patterns');
+  expect('an entry dropped from the index', { items: real.items.filter((_, i) => i !== lastPattern) }, want, 'missing');
+  expect('an entry dropped from the registries, the index untouched', real, want.filter((w) => w.key !== want.findLast((x) => x.layer === 'blocks')?.key), 'extra');
+  expect('a private component listed as public', { items: real.items.map((it) => (it.layer === 'private' ? { ...it, layer: 'components', owner: null } : it)) }, want, 'layer');
+  const clash = { ...indexData, blocks: [...indexData.blocks, { ...indexData.blocks[0], id: 'clash', tag: indexData.components[0].tag }] };
+  expect('a block whose tag clashes with a component\'s', indexFrom(clash), want, 'duplicate');
+  expect('a clashing block in the registries, the index untouched', real, registryList(clash), 'missing');
+  expect('a pattern keyed by a tag', { items: real.items.map((it) => (it.layer === 'patterns' && it.key === 'pattern-dialog' ? { ...it, key: it.m.element } : it)) }, want, 'pattern-key');
+  const [a, b] = [real.items.findIndex((it) => it.layer === 'components'), real.items.findIndex((it) => it.layer === 'components') + 1];
+  expect('two components swapped', { items: real.items.map((it, i) => (i === a ? real.items[b] : i === b ? real.items[a] : it)) }, want, 'order');
+  check(!miss.length, 'the index fixtures: an entry dropped from the index, one dropped from the registries, a private component listed as public, a block whose tag clashes with a component\'s (in the index, and in the registries alone), a pattern keyed by a tag and two components swapped each fail (7 fixtures)', miss.join('; '));
 }
 {
   // Which element reads which token (L-013): kit/catalog.json's `reads` and `readBy` come from readsFrom in scripts/lib.mjs, a scanner. Derived here a second time from the stylesheets by this file's own var() reader, after comments and strings are cut.

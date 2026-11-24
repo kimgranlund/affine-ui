@@ -1,5 +1,5 @@
 {
-  "next": 18,
+  "next": 20,
   "green": 5,
   "layers": [
     {
@@ -407,6 +407,42 @@
       "checked": "static",
       "commit": "1166658",
       "green": "green-5"
+    },
+    {
+      "id": "L-018",
+      "slug": "one-index-the-catalog-projected-from-it-",
+      "title": "One index, the catalog projected from it (schema 5a)",
+      "files": [
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T05:32:07Z",
+      "base": "50bd152",
+      "started": "2026-11-24T05:32:07Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T06:10:52Z",
+      "checked": "static",
+      "commit": "bceca74"
+    },
+    {
+      "id": "L-019",
+      "slug": "the-route-trial-s-tasks-and-answer-key-s",
+      "title": "The route trial's tasks and answer key (schema 6a)",
+      "files": [
+        "docs/loops/route-trial",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-018"
+      ],
+      "state": "queued",
+      "asked": "2026-11-24T05:32:07Z"
     }
   ]
 }
