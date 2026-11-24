@@ -1,5 +1,5 @@
 {
-  "next": 33,
+  "next": 34,
   "green": 13,
   "layers": [
     {
@@ -755,13 +755,36 @@
         ".claude/skills/build-loop"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-24T19:43:49Z",
       "base": "3875cf4",
       "started": "2026-11-24T19:43:49Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-24T20:14:37Z",
+      "checked": "static",
+      "commit": "2bffb5c"
+    },
+    {
+      "id": "L-033",
+      "slug": "text-in-a-scope-takes-the-scope-s-line-h",
+      "title": "Text in a scope takes the scope's line height",
+      "files": [
+        "tokens/reset.css",
+        "tokens/CLAUDE.md",
+        "tokens/type",
+        "kit/test",
+        "demo",
+        "site",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs"
+      ],
+      "after": [
+        "L-032"
+      ],
+      "state": "queued",
+      "asked": "2026-11-24T19:49:05Z"
     }
   ]
 }

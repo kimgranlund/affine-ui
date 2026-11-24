@@ -8,7 +8,7 @@ agents/builder.md            builds one step or a mechanical lane, runs the buil
 agents/reviewer.md           read-only: reviews merged work against the plan
 skills/build-loop/SKILL.md   the loop: lanes that share no file, a merge queue, review by risk
 skills/build-loop/briefs.md  what the orchestrator sends each agent, and the user
-settings.json                commands allowed without a prompt; edits to jig/dist denied (its other denies name files that are gone)
+settings.json                commands allowed without a prompt; edits to every generated file denied
 launch.json                  the dev server for the preview pane (npm run serve)
 ```
 

@@ -16,6 +16,7 @@ import { contrastLines } from './contrast.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom } from './lib.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
+import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
 import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
 import { tokenSchemaProblems, colourPairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift } from './token-schema.mjs'; // the token schema and the vocabulary
 
@@ -91,8 +92,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
 }
 // Contrast (scripts/contrast.mjs): the colour manifest's pairs by APCA Lc in both schemes; the WCAG ratio is printed and never fails.
 {
-  const register = (await read('docs/STATE.md')).split(/^## Open decisions/m)[1]?.split(/^## /m)[0] ?? '';
-  for (const l of contrastLines(colorGroup, [...register.matchAll(/^- \*\*(Q\d+)\*\*/gm)].map((m) => m[1]))) check(l.ok, l.what, l.detail);
+  for (const l of contrastLines(colorGroup, registerIds(await read('docs/STATE.md')))) check(l.ok, l.what, l.detail);
 }
 
 // fonts.css changes nothing unless loaded: no token file declares --font-mono (a page's own stays), --font-display defaults to the body face, and only fonts.css reads --font-display or wires a role to a face.
@@ -128,8 +128,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
 {
   const schema = await import(at('tokens/manifest.ts'));
   const decisions = [...(await read('docs/decisions.md')).matchAll(/^\| (D\d+) \|/gm)].map((m) => m[1]);
-  const register = (await read('docs/STATE.md')).split(/^## Open decisions/m)[1]?.split(/^### /m)[0] ?? '';
-  const open = [...register.matchAll(/^- \*\*(Q\d+)\*\*/gm)].map((m) => m[1]);
+  const open = registerIds(await read('docs/STATE.md'));
   const typeGroup = groups.find((g) => g.id === 'type');
   const typeCss = { roles: await read('tokens/type/type-roles.css'), fonts: await read('tokens/fonts.css'), reset: await read('tokens/reset.css'), color: await read('tokens/color/color.css') };
   const body = colorGroup.constants.find((c) => c.name === '--font-body')?.default;
@@ -2294,7 +2293,7 @@ section('records');
 {
   const { createHash } = await import('node:crypto');
   const reg = (await import(at('docs/registry.ts'))).default;
-  const onDisk = [...(await readdir(at('docs'))).filter((f) => f.endsWith('.md') || f.endsWith('.json')), 'loops/README.md'];
+  const onDisk = [...(await readdir(at('docs'))).filter((f) => f.endsWith('.md') || f.endsWith('.json')), 'loops/README.md', 'loops/board.synced.json'];
   const statusLine = (d) => d.status === 'maintained' ? 'Status: maintained.' : d.status === 'record' ? `Status: record of ${d.date}, waits for ${d.waitsFor}.` : `Status: superseded by ${d.by}.`;
   const docBad = [];
   if (!same(reg.docs.map((d) => d.file), onDisk)) docBad.push(`docs/registry.ts and the files under docs/ differ (${diff(reg.docs.map((d) => d.file), onDisk)})`);
@@ -2341,6 +2340,62 @@ section('records');
     if (now !== p.published) console.log(`stale  ${p.title}: ${p.source} is not what was published (${p.published || 'never recorded'}); republish it, then set published: "${now}" in docs/registry.ts`);
   }
   check(!pageBad.length, 'docs/registry.ts: every published page has a url and a kind, a snapshot its date, a generated page its source', pageBad.join('; '));
+
+  // The run board, "Affine UI Runs" (live): its rows are derived from the records by scripts/board.mjs; only a session can write them, so a board behind is `stale`, not a FAIL.
+  {
+    const synced = boardSynced(boardFs(root));
+    const shapeOk = !!synced && synced.status === 'Status: maintained.' && synced.synced && typeof synced.synced === 'object' && Object.values(synced.synced).every((h) => /^[0-9a-f]{16}$/.test(h));
+    check(shapeOk, `${BOARD_SYNCED}: a status and a 16-digit hash per synced document`, 'write it only with node scripts/board.mjs synced');
+    const board = deriveBoard(boardFs(root));
+    const late = boardBehind(board, synced);
+    const n = late.changed.length + late.gone.length;
+    if (n) console.log(`stale  Affine UI Runs: ${n} rows behind the records; run node scripts/board.mjs diff, write them, then node scripts/board.mjs synced`);
+
+    // Fixtures: an in-memory tree with a finished lane, a lane mid-run, a dropped layer, a layer in a green batch, a layer done since, an active layer and a register.
+    const loopLog = (slug, rows) => `# ${slug}: the run's log\n\nWritten by \`scripts/loop.mjs\`; times are the clock's, UTC.\n\n| Time | Node | Result |\n|---|---|---|\n${rows.map((r) => `| ${r.join(' | ')} |`).join('\n')}\n`;
+    const layerLog = (rows) => `| When (UTC) | What |\n|---|---|\n${rows.map((r) => `| ${r.join(' | ')} |`).join('\n')}\n`;
+    const tree = () => ({
+      'docs/loops/alpha/log.md': loopLog('alpha', [['2026-01-01T00:00:00Z', 'start', 'from loop/next at a1'], ['2026-01-01T01:00:00Z', 'gate', 'green: 10 passes'], ['2026-01-01T01:00:05Z', 'finish', 'merged into loop/next']]),
+      'docs/loops/alpha/result.md': '# alpha: result\n',
+      'docs/loops/beta/log.md': loopLog('beta', [['2026-01-02T00:00:00Z', 'start', 'from loop/next at b1']]),
+      'docs/loops/handmade/log.md': '# handmade: the run\n\nWritten by hand.\n\n| Time | Node | Result |\n|---|---|---|\n| 2026-01-01T00:00:00Z | gate | green |\n',
+      'docs/loops/stack/queue.json': JSON.stringify({ next: 5, green: 1, layers: [
+        { id: 'L-001', slug: 'one', title: 'One', state: 'done', asked: '2026-01-03T00:00:00Z', finished: '2026-01-03T01:00:00Z', green: 'green-1' },
+        { id: 'L-002', slug: 'two', title: 'Two', state: 'dropped', asked: '2026-01-03T00:00:00Z', note: 'not wanted' },
+        { id: 'L-003', slug: 'three', title: 'Three', state: 'done', asked: '2026-01-03T00:00:00Z', finished: '2026-01-03T03:00:00Z' },
+        { id: 'L-004', slug: 'four', title: 'Four', state: 'active', asked: '2026-01-03T00:00:00Z', started: '2026-01-03T03:00:00Z' },
+      ] }),
+      'docs/loops/stack/L-001-one/log.md': layerLog([['2026-01-03T00:00:00Z', 'added'], ['2026-01-03T01:00:00Z', 'done: static'], ['2026-01-03T02:00:00Z', 'in green-1']]),
+      'docs/STATE.md': '# State\n\n## Open decisions (the register)\n\n- **Q2** (asked 2026-01-01; blocks nothing): x\n- **Q7** (asked 2026-01-01; blocks y): z\n\n### Settled\n\n- **Q9** is not open\n\n## Known gaps\n',
+    });
+    const memFs = (files) => ({ read: (p) => files[p] ?? null, list: (d) => [...new Set(Object.keys(files).filter((p) => p.startsWith(`${d}/`)).map((p) => p.slice(d.length + 1).split('/')[0]))] });
+    const byKey = (docs) => Object.fromEntries(docs.map((d) => [`${d.collection}/${d.doc_id}`, d]));
+    const unitBad = [];
+    const got = byKey(deriveBoard(memFs(tree())));
+    const expect = (key, want) => { const d = got[key]; if (!d) { unitBad.push(`${key} is not derived`); return; } if (!isDeepStrictEqual(d.data, want)) unitBad.push(`${key} is ${JSON.stringify(d.data)}, expected ${JSON.stringify(want)}`); };
+    expect('runs/alpha', { title: 'alpha: result', order: 9, state: 'done', node: 'finish', branch: 'loop/alpha', check: 'green: 10 passes', updated: '2026-01-01T01:00:05Z' });
+    expect('runs/beta', { title: 'beta', order: 10, state: 'running', node: 'start', branch: 'loop/beta', updated: '2026-01-02T00:00:00Z' });
+    expect('steps/stack.L-001', { run: 'stack', n: 'L-001', order: 1, title: 'One', state: 'passed', note: 'in green-1', updated: '2026-01-03T02:00:00Z' });
+    expect('steps/stack.L-002', { run: 'stack', n: 'L-002', order: 2, title: 'Two', state: 'gap', note: 'dropped: not wanted', updated: '2026-01-03T00:00:00Z' });
+    expect('steps/stack.L-003', { run: 'stack', n: 'L-003', order: 3, title: 'Three', state: 'merged', note: 'not yet in a green batch', updated: '2026-01-03T03:00:00Z' });
+    expect('steps/stack.L-004', { run: 'stack', n: 'L-004', order: 4, title: 'Four', state: 'building', note: '', updated: '2026-01-03T03:00:00Z' });
+    expect('runs/stack', { title: 'The layer stack', order: 11, state: 'running', step: 'L-004', steps_total: 4, steps_merged: 2, steps_passed: 1, node: 'batch', check: 'last green batch green-1', updated: '2026-01-03T03:00:00Z' });
+    expect('runs/register', { title: 'Open decisions (the register)', order: 12, state: 'waiting', waiting: '2 open: Q2, Q7' });
+    if (got['runs/handmade']) unitBad.push('a log scripts/loop.mjs did not write is derived as a lane');
+    if (got['runs/alpha'] && !isDeepStrictEqual(got['runs/alpha'].createOnly, ['title', 'order'])) unitBad.push("a lane's title and order are not create-only");
+    check(!unitBad.length, 'run board: the derivation of a finished lane, a lane mid-run, a dropped layer, a layer in a green batch, one done since, an active one and the register, on fixtures', unitBad.join('; '));
+
+    const staleBad = [];
+    const base = tree(), snap = boardSnapshot(deriveBoard(memFs(base)));
+    const count = (files) => { const b = boardBehind(deriveBoard(memFs(files)), snap); return b.changed.length + b.gone.length; };
+    if (count(tree()) !== 0) staleBad.push(`an identical board reads ${count(tree())} rows behind`);
+    const added = tree(); const q = JSON.parse(added['docs/loops/stack/queue.json']); q.layers.push({ id: 'L-005', slug: 'five', title: 'Five', state: 'queued', asked: '2026-01-04T00:00:00Z' }); added['docs/loops/stack/queue.json'] = JSON.stringify(q);
+    if (count(added) === 0) staleBad.push('a layer added to the queue is not behind');
+    const grown = tree(); grown['docs/loops/beta/log.md'] = loopLog('beta', [['2026-01-02T00:00:00Z', 'start', 'from loop/next at b1'], ['2026-01-02T01:00:00Z', 'gate', 'red: 1 FAIL']]);
+    if (count(grown) === 0) staleBad.push('a lane log that gained a row is not behind');
+    if (boardBehind(deriveBoard(memFs(tree())), { status: 'Status: maintained.', synced: {} }).changed.length !== Object.keys(snap.synced).length) staleBad.push('an empty snapshot does not count every document behind');
+    check(!staleBad.length, 'run board: a layer added and a lane log row added make it stale, an identical board does not, an empty snapshot counts every row, on fixtures', staleBad.join('; '));
+  }
 
   // The route trial (docs/loops/route-trial/tasks.json, schema 6a): its answer key names what exists, and each trial record beside it answers every task once.
   // A heading is a Markdown heading line outside a code fence, its text matched exactly (`kit/catalog.md#ui-button` is `### ui-button`).
