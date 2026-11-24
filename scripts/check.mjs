@@ -484,7 +484,8 @@ function scriptsOf(html) {
 /** The stylesheet links of a page, comments removed, each href from the root. */
 const linksOf = (page, html) => [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<link\b([^>]*)>/gi)].map((m) => Object.fromEntries([...m[1].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? ''])))
   .filter((a) => a.rel?.toLowerCase().split(/\s+/).includes('stylesheet') && a.href).map((a) => landsAt(page, a.href.startsWith('/') || /^\w+:/.test(a.href) ? a.href : './' + a.href.replace(/^\.\//, ''))).filter((p) => typeof p === 'string');
-/** Every entry file inside the budget: every CLAUDE.md at any depth (not under node_modules, .git, dist or .claude/worktrees, where other checkouts live), each agent and each skill's SKILL.md. */
+/** Every entry file inside the budget: every CLAUDE.md at any depth (not under node_modules, .git, dist or .claude/worktrees, where other checkouts live), each agent, each skill's
+ *  SKILL.md and the other .md files beside it (the build-loop's briefs.md), and docs/loops/README.md, which every lane reads. */
 async function entryFiles(fs) {
   const out = [];
   const skip = (p) => /(^|\/)(node_modules|\.git|dist)$/.test(p) || p === '.claude/worktrees';
@@ -494,7 +495,8 @@ async function entryFiles(fs) {
   };
   await walk('');
   out.push(...(await fs.files('.claude/agents')).map((f) => `.claude/agents/${f}`));
-  for (const s of await fs.dirs('.claude/skills')) if ((await fs.files(`.claude/skills/${s}`)).includes('SKILL.md')) out.push(`.claude/skills/${s}/SKILL.md`);
+  for (const s of await fs.dirs('.claude/skills')) { const here = await fs.files(`.claude/skills/${s}`); if (here.includes('SKILL.md')) out.push(...['SKILL.md', ...here.filter((f) => f.endsWith('.md') && f !== 'SKILL.md')].map((f) => `.claude/skills/${s}/${f}`)); }
+  if ((await fs.files('docs/loops')).includes('README.md')) out.push('docs/loops/README.md');
   return out;
 }
 /** Each entry file against the budget: `{ file, ok, what, detail }`. */
@@ -1233,6 +1235,9 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     ['a 4px in a private class', edit('kit/shells/y/components/bar/bar.js', '{}', "{ connected() { this.style.width = '4px'; } }"), null, 'a 4px literal in bar.js'],
     ['a shadow root in a block', edit('kit/blocks/x/x.js', 'connected() {', 'connected() { this.attachShadow({ mode: "open" });'), null, 'uses a shadow root or a slot'],
     ['a nested CLAUDE.md of 61 lines', add('kit/blocks/x/CLAUDE.md', lines(61)), null, 'kit/blocks/x/CLAUDE.md: 61 of 60 lines'],
+    ['a skill\'s briefs.md of 61 lines', (m) => { m['.claude/skills/z/SKILL.md'] = 'x\n'; m['.claude/skills/z/briefs.md'] = lines(61); }, null, '.claude/skills/z/briefs.md: 61 of 60 lines'],
+    ['a briefs.md line of 71 words', (m) => { m['.claude/skills/z/SKILL.md'] = 'x\n'; m['.claude/skills/z/briefs.md'] = 'w '.repeat(71) + '\n'; }, null, '.claude/skills/z/briefs.md: 1 of 60 lines: 1 line(s) over 70 words'],
+    ['a docs/loops/README.md of 61 lines', add('docs/loops/README.md', lines(61)), null, 'docs/loops/README.md: 61 of 60 lines'],
     ['a page using shell-y without linking its private CSS', edit(html, '<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n', ''), null, 'demo/y.html uses shell-y and does not link kit/shells/y/components/bar/bar.css'],
     ['a page using block-x without linking a component it uses', edit(html, '<link rel="stylesheet" href="../kit/components/button/button.css">\n', ''), null, 'demo/y.html uses block-x and does not link kit/components/button/button.css'],
     ['a page linking a shell before its private CSS', edit(html, '<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">\n<link rel="stylesheet" href="../kit/shells/y/y.css">', '<link rel="stylesheet" href="../kit/shells/y/y.css">\n<link rel="stylesheet" href="../kit/shells/y/components/bar/bar.css">'), null, 'demo/y.html links kit/shells/y/components/bar/bar.css after kit/shells/y/y.css'],
@@ -2254,14 +2259,33 @@ section('agents');
     check(!problems.length, `.claude/agents/${role}.md: front matter, tools and a report block`, problems.join('; '));
   }
   check(models.reviewer !== 'inherit' && models.reviewer !== models.builder, '.claude/agents: the reviewer is pinned to a model other than the builder\'s', `builder is ${models.builder}, reviewer is ${models.reviewer}`);
-  for (const [file, text] of Object.entries(texts)) {
+  // The build-loop's briefs and the loops README are read by every lane as the agents' files are (L-030).
+  for (const f of ['.claude/skills/build-loop/briefs.md', 'docs/loops/README.md']) texts[f] = await read(f).catch(() => '');
+  /** What a text names in backticks that does not exist: an `npm run` script package.json lacks, or a path (from the root, or from .claude/) with a file's extension or a closing slash. */
+  const namedMissing = async (text, has, scriptList) => {
     const missing = [];
     for (const [, ref] of text.matchAll(/`([^`\n]+)`/g)) {
       const script = /^npm run ([\w:-]+)/.exec(ref)?.[1];
-      if (script) { if (!scripts.includes(script)) missing.push(ref); continue; }
-      if (/^[\w.\/-]+(\/|\.(md|ts|mjs|js|css|html|json))$/.test(ref) && !(await exists(ref)) && !(await exists('.claude/' + ref))) missing.push(ref);
+      if (script) { if (!scriptList.includes(script)) missing.push(ref); continue; }
+      if (/^[\w.\/-]+(\/|\.(md|ts|mjs|js|css|html|json))$/.test(ref) && !(await has(ref)) && !(await has('.claude/' + ref))) missing.push(ref);
     }
+    return missing;
+  };
+  for (const [file, text] of Object.entries(texts)) {
+    const missing = await namedMissing(text, exists, scripts);
     check(!missing.length, `${file}: every file and script it names exists`, 'missing: ' + missing.join(', '));
+  }
+  {
+    // Fixtures: each file this line reads, with one name added that does not exist, must be refused for that name alone.
+    const bad = [];
+    for (const [file, text] of Object.entries(texts)) {
+      const base = await namedMissing(text, exists, scripts);
+      for (const [what, extra] of [['a missing path', ' `docs/loops/no-such-lane/result.md`'], ['a missing script', ' `npm run no-such-script`'], ['a missing folder', ' `kit/no-such-folder/`'], ['a missing path from .claude/', ' `skills/no-such-skill/SKILL.md`']]) {
+        const got = await namedMissing(text + extra, exists, scripts);
+        if (JSON.stringify(got) !== JSON.stringify([...base, extra.trim().slice(1, -1)])) bad.push(`${file} with ${what}: got ${JSON.stringify(got)}`);
+      }
+    }
+    check(!bad.length, `agents: the named-file rule refuses a missing path, a missing script, a missing folder and a missing path under .claude/ in each of the ${Object.keys(texts).length} files it reads, on fixtures`, bad.join('; '));
   }
 }
 

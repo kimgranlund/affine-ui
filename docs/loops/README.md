@@ -33,4 +33,4 @@ steps/<slug>.S<nn>   run (<slug>), n ("S6"), order (6), title, state, rounds, no
 - Read a document before you change it and pass its `version`: the tool refuses an unpinned write to an existing row.
 - The board is private to its owner. A session under another account cannot write to it; say so in the report and carry on.
 
-`docs/loops/stack/` holds the layer stack: `queue.json` and a folder per layer (brief, log, result), written by `scripts/stack.mjs`, whose header describes them.
+`docs/loops/stack/` holds the layer stack: `docs/loops/stack/queue.json` and a folder per layer (brief, log, result), written by `scripts/stack.mjs`, whose header describes them.

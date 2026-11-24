@@ -1,5 +1,5 @@
 {
-  "next": 30,
+  "next": 31,
   "green": 12,
   "layers": [
     {
@@ -690,6 +690,32 @@
       "checked": "static",
       "commit": "df20bef",
       "green": "green-12"
+    },
+    {
+      "id": "L-030",
+      "slug": "upkeep-the-site-s-recent-builds-card-pag",
+      "title": "Upkeep: the site's Recent builds card, page-structure retired, briefs and the loops README under the budget and path check, records checks",
+      "files": [
+        "demo",
+        "docs",
+        "CLAUDE.md",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md",
+        "scripts/lib.mjs",
+        ".claude/skills/build-loop/briefs.md",
+        ".claude/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T18:50:37Z",
+      "base": "54067cb",
+      "started": "2026-11-24T18:50:40Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T19:31:38Z",
+      "checked": "static",
+      "commit": "0cac088"
     }
   ]
 }

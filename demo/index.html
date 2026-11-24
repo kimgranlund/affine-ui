@@ -97,6 +97,7 @@
     <span class="ty t-label t-kicker">Affine UI</span>
     <h1 class="ty t-heading">Web components for the affine geometry system</h1>
     <p>Every component on this page is a light-DOM custom element grown from the kit's base classes: the element is the control, none wraps a native input, select or textarea, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency. Icons are Phosphor: <code>&lt;ui-icon name&gt;</code> loads each one by name from a CDN.</p>
+    <div class="bar"><span id="scheme-label">Scheme</span><ui-select id="scheme" aria-label="Scheme" value="system"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select></div>
     <block-nav-menu aria-label="This page">
       <ul>
         <li><a href="#form">Form</a></li>
@@ -111,6 +112,13 @@
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="The site">
+        <p data-part="description">Affine's own pages, generated from the registries into one file with a page per entry: every component, pattern, block, shell and token group, read from its manifest, its specimens live at 10, 14 and 22px text. <code>npm run serve</code> serves it at the root, live from the source; Settings sets the theme, the text size and the width. Its index is the index pattern on a native table.</p>
+        <span class="ty t-label how">23 Nov 2026 · 0.32.0</span>
+        <table class="index"><caption>On the site</caption><thead><tr><th scope="col">Layer</th><th scope="col">On this page</th></tr></thead>
+          <tbody><tr><td><a href="#form">Components</a></td><td>The form, and a section per family</td></tr><tr><td><a href="#overlays">Patterns</a></td><td>The dialog, the drawer, the toast</td></tr><tr><td><a href="#command">Blocks</a></td><td>The command palette, the menu above</td></tr></tbody></table>
+        <span class="ty t-label"><a href="https://claude.ai/artifact/MzEMetgscCcBxdAF5pH3kY">The published site</a> · <a href="#structures">The index pattern in Structures</a></span>
+      </ui-card>
       <ui-card heading="Mark sizes">
         <p data-part="description">A checkbox, a radio and a switch take <code>size</code> as an icon does. With none written the mark is large, <code>--icon-lg</code>: the slot, the box of the icon in the button beside it. <code>md</code> and <code>sm</code> are <code>--icon-md</code> and <code>--icon-sm</code>, lighter marks for dense places, in a row that stays one slot tall. <code>ui-radio-group size</code> sizes its radios; a radio's own wins. A range follows rule N: a handle half the mark of its size, as wide as the inset, on a track of (mark − 8px) / 3, in the accent.</p>
         <span class="ty t-label how">22 Nov 2026 · 0.32.0</span>
@@ -151,16 +159,6 @@
             <ui-button type="submit" variant="primary" value="ok">Delete</ui-button>
           </form>
         </dialog>
-      </ui-card>
-      <ui-card heading="Radix colours">
-        <p data-part="description">The colours are the Radix scales regenerated in HCT: slate and sky in light, sand and blue in dark, as <code>--neutral-1</code> to <code>12</code> and <code>--accent-1</code> to <code>12</code>. The eleven roles point at steps, and a page remaps an alias on <code>:root</code> with <code>light-dark()</code>. The scheme follows the system, or this select forces one.</p>
-        <span class="ty t-label how">22 Nov 2026 · 0.30.0</span>
-        <ui-select id="scheme" aria-label="Scheme" value="system"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select>
-        <div class="bar">
-          <ui-button>Default</ui-button>
-          <ui-button variant="primary">Primary</ui-button>
-        </div>
-        <span class="ty t-label"><a href="#form">In the form</a> · <a href="#layouts">In the form layouts</a></span>
       </ui-card>
     </div>
   </section>
