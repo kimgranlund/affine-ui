@@ -22,7 +22,7 @@ export default definePattern({
   properties: [
     { name: "--pattern-dialog-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))", note: "Inside the border: the content sits --dialog-padding from the outer edge." },
     { name: "--pattern-dialog-radius", default: "var(--dialog-radius, 1.5em)" },
-    { name: "--pattern-dialog-gap", default: "var(--surface-padding, 1.5em)", note: "The space between the children; a description right under the heading takes none." },
+    { name: "--pattern-dialog-gap", default: "var(--surface-padding, 1.5em)", note: "The space between the children. A description takes none when its nearest drawn sibling before it is a drawn heading, skipping undrawn elements (style, template, script, link, meta, datalist, hidden, the live region, a popover, a dialog). The limit: with two or more drawn descriptions, at most two undrawn elements are skipped, so a description three or more undrawn elements after its heading takes the gap." },
     { name: "--pattern-dialog-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-dialog-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-dialog-bg", default: "var(--color-bench, white)" },

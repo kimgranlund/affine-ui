@@ -1929,6 +1929,12 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
   const leaks = [];
   const keys = (o, path) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note'].includes(k) && !(k === 'note' && /^components\.\d+\.props\.\d+\.$/.test(path))) leaks.push(`kit/catalog.json has ${path}${k}`); keys(v, `${path}${k}.`); } };
   keys(JSON.parse(json), '');
+  // a component entry holds only these keys, so a manifest field cannot leak under a name of its own (`tokenList: m.tokens`, L-017)
+  const ENTRY = ['tag', 'kinds', 'base', 'status', 'summary', 'use', 'avoid', 'load', 'props', 'children', 'within', 'effects', 'events', 'states', 'a11y', 'rules', 'examples', 'needs', 'joinable', 'reads'];
+  const strayKeys = (cat) => cat.components.flatMap((c) => Object.keys(c).filter((k) => !ENTRY.includes(k)).map((k) => `${c.tag}.${k}`));
+  for (const k of strayKeys(JSON.parse(json))) leaks.push(`kit/catalog.json has components ${k}, a key outside the entry's allow-list`);
+  const strayFixture = JSON.parse(json); strayFixture.components[0].tokenList = list.find((m) => m.tag === strayFixture.components[0].tag)?.tokens ?? ['--slot'];
+  check(!strayKeys(JSON.parse(json)).length && strayKeys(strayFixture).join() === `${strayFixture.components[0].tag}.tokenList`, `kit/catalog.json: each component entry holds only the ${ENTRY.length} keys catalogFrom emits, and a fixture with the \`tokens\` field under another key (tokenList) is caught`, `${strayKeys(JSON.parse(json)).join(', ') || 'the fixture with tokenList was not caught'}: catalogFrom in scripts/lib.mjs emits from an allow-list; add a new key to ENTRY here only if it is generated`);
   for (const m of list) {
     // not a prop's note: a valueNote may say the same; not the hand-written `tokens` field's names, which the generated `reads` and `readBy` print (L-013), while the `tokens` key itself stays banned above
     const values = [...(m.behaviour ?? []), ...m.properties.map((x) => x.name), m.file, m.class];
@@ -1984,11 +1990,21 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
   const victim = Object.keys(dropped.readBy).find((t) => dropped.readBy[t].components.length);
   if (victim) { const tag = dropped.readBy[victim].components.shift(); dropped.components.find((c) => c.tag === tag).reads = dropped.components.find((c) => c.tag === tag).reads.filter((x) => x !== victim); }
   if (!victim || !readsProblems(dropped, want).some((p) => p.includes(`lacks ${victim}`))) miss.push('a read dropped from readBy and from its component\'s reads was not found');
+  // readBy only, with every component's reads untouched: a pattern listed under a token it does not read, and a block dropped from one it reads (L-017)
+  const wrong = structuredClone(kitCatalog), pats = Object.keys(want.reads.patterns);
+  const wt = Object.keys(wrong.readBy).find((t) => pats.some((p) => !want.readBy[t].patterns.has(p))), wp = wt && pats.find((p) => !want.readBy[wt].patterns.has(p));
+  if (wt) wrong.readBy[wt].patterns.push(wp);
+  if (!wt || !readsProblems(wrong, want).some((p) => p.startsWith(`readBy ${wt} patterns:`) && p.includes(`has ${wp}`))) miss.push(`a pattern listed in readBy under a token it does not read was not found (${wt} ${wp})`);
+  const noBlock = structuredClone(kitCatalog), bt = Object.keys(noBlock.readBy).find((t) => noBlock.readBy[t].blocks?.length);
+  const bb = bt && noBlock.readBy[bt].blocks.shift();
+  if (!bt || !readsProblems(noBlock, want).some((p) => p.startsWith(`readBy ${bt} blocks:`) && p.includes(`lacks ${bb}`))) miss.push(`a block dropped from readBy only was not found (${bt} ${bb})`);
+  // an escape outside a string: the escaped quote opens no string, so the read after it counts (cssReads only: the second reader's string cut takes that quote for one)
+  if (!cssReads('a\\"b { inline-size: var(--slot); content: "x"; }').includes('--slot')) miss.push('cssReads took an escaped quote outside a string for the start of one and missed the read after it');
   const commented = await derive((f) => (f === 'kit/components/button/button.css' ? `${texts.get(f)}\n/* var(--shell-measure) */ a { content: "var(--shell-measure)"; }` : texts.get(f)));
   if (readsProblems(kitCatalog, commented).length) miss.push('the second derivation counted a read in a comment or a string');
   const extra = await derive((f) => (f === 'kit/components/button/button.css' ? `${texts.get(f)}\nui-button { inline-size: var(--shell-measure); }` : texts.get(f)));
   if (!readsProblems(kitCatalog, extra).some((p) => p.includes('ui-button reads: lacks --shell-measure'))) miss.push('a new read in a stylesheet was not found missing from the catalog');
-  check(!miss.length, `kit/catalog.json reads: both readers take each form and skip a comment, a string and a declaration, and the comparison catches a dropped read and a new one (${forms.length * 2 + 3} fixtures)`, miss.join('; '));
+  check(!miss.length, `kit/catalog.json reads: both readers take each form and skip a comment, a string and a declaration, an escape outside a string, and the comparison catches a dropped read, a new one, a wrong pattern and a dropped block in readBy only (${forms.length * 2 + 6} fixtures)`, miss.join('; '));
   // Not relied on: the query table of the type-roles lane is a record of one day, not a source. No generator or check names it.
   const needle = ['docs', 'loops', 'type-roles'].join('/');
   const names = (text) => text.includes(needle);

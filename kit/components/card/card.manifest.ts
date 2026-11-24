@@ -34,7 +34,7 @@ export default defineComponent({
   tokens: ["--border", "--dialog-padding", "--dialog-radius", "--line-title", "--row-gap", "--surface-padding", "--surface-radius", "--text-title"],
   colors: ["--color-bench", "--color-edge", "--color-line", "--color-muted"],
   properties: [
-    { name: "--card-gap", default: "var(--surface-padding, 1.5em)", note: "The space between the children." },
+    { name: "--card-gap", default: "var(--surface-padding, 1.5em)", note: "The space between the children. A description takes none when its nearest drawn sibling before it is a drawn heading, skipping undrawn elements (style, template, script, link, meta, datalist, hidden, the live region, a popover, a dialog). The limit: with two or more drawn descriptions, at most two undrawn elements are skipped, so a description three or more undrawn elements after its heading takes the gap." },
     { name: "--card-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "Inside the border, at level card." },
     { name: "--card-border-width", default: "var(--border, 1px)" },
     { name: "--card-border-color", default: "var(--color-line, gainsboro)", note: "At level card." },

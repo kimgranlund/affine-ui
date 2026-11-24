@@ -295,30 +295,46 @@ await test('the card, dialog, drawer and empty patterns: an element not drawn in
   eq(read(), plain, 'each drawn child at the same offset, each surface as tall, with undrawn elements at the start, around the heading and the description, and at the end');
 });
 
-// L-014: the description takes no gap when the nearest drawn sibling before it is a drawn heading, not when any heading comes earlier:
-// an earlier heading, drawn or hidden, with a body or a second heading after it, does not count. A description after a drawn body does take the gap.
+// L-014, L-017: a description takes no gap exactly when its nearest drawn sibling before it, skipping undrawn elements, is a drawn heading: an earlier
+// heading, drawn or hidden, or another description does not count. A description after a drawn body, or after another description, takes the gap.
 await test('the card, dialog, drawer and empty patterns: a description right under its heading takes no gap, also after an earlier heading; one after a body takes it', async () => {
-  const H = (a = '') => `<h2 data-part="heading"${a}>Head</h2>`, D = '<p data-part="description" class="d">Desc</p>', P = '<p class="b">Body</p>';
-  const cases = [
-    ['H P H D', `${H()}${P}${H()}${D}`, 0],
-    ['[H hidden] H D', `${H(' hidden')}${H()}${D}`, 0],
-    ['[H hidden] P H D', `${H(' hidden')}${P}${H()}${D}`, 0],
-    ['H D', `${H()}${D}`, 0],
-    ['H P D', `${H()}${P}${D}`, 'gap'],
-    ['H P [H hidden] D', `${H()}${P}${H(' hidden')}${D}`, 'gap'],
+  const H = (a = '') => `<h2 data-part="heading"${a}>Head</h2>`, D = (c = 'd', a = '') => `<p data-part="description" class="${c}"${a}>Desc</p>`, P = '<p class="b">Body</p>';
+  const cases = [ // name, children, [[class of a description, 0 or 'gap']]
+    ['H P H D', `${H()}${P}${H()}${D()}`, [['d', 0]]],
+    ['[H hidden] H D', `${H(' hidden')}${H()}${D()}`, [['d', 0]]],
+    ['[H hidden] P H D', `${H(' hidden')}${P}${H()}${D()}`, [['d', 0]]],
+    ['H D', `${H()}${D()}`, [['d', 0]]],
+    ['H P D', `${H()}${P}${D()}`, [['d', 'gap']]],
+    ['H P [H hidden] D', `${H()}${P}${H(' hidden')}${D()}`, [['d', 'gap']]],
+    ['D alone', D(), [['d', 0]]],
+    ['P D', `${P}${D()}`, [['d', 'gap']]],
+    ['H template D', `${H()}<template><p>t</p></template>${D()}`, [['d', 0]]],
+    ['H template [popover] D', `${H()}<template><p>t</p></template><div popover>pop</div>${D()}`, [['d', 0]]],
+    ['[H hidden] D', `${H(' hidden')}${D()}`, [['d', 0]]],
+    ['P [H hidden] D', `${P}${H(' hidden')}${D()}`, [['d', 'gap']]],
+    ['H D D2', `${H()}${D()}${D('d2')}`, [['d', 0], ['d2', 'gap']]],
+    ['H P D H D2', `${H()}${P}${D()}${H()}${D('d2')}`, [['d', 'gap'], ['d2', 0]]],
+    ['H P D H [D2 hidden]', `${H()}${P}${D()}${H()}${D('d2', ' hidden')}`, [['d', 'gap']]],
+    ['H datalist D', `${H()}<datalist><option value="x"></option></datalist>${D()}`, [['d', 0]]],
+    ['H [popover] D', `${H()}<div popover>pop</div>${D()}`, [['d', 0]]],
+    ['H template [popover] datalist D, one description: any run', `${H()}<template><p>t</p></template><div popover>pop</div><datalist></datalist>${D()}`, [['d', 0]]],
+    ['H template [popover] datalist D [D2 hidden], one drawn description: any run', `${H()}<template><p>t</p></template><div popover>pop</div><datalist></datalist>${D()}${D('d2', ' hidden')}`, [['d', 0]]],
+    ['H template [popover] datalist D P D2, the stated limit', `${H()}<template><p>t</p></template><div popover>pop</div><datalist></datalist>${D()}${P}${D('d2')}`, [['d', 'gap'], ['d2', 'gap']]],
   ];
   const hosts = (k) => `<ui-card>${k}</ui-card><div class="empty">${k}</div><dialog class="dialog" open>${k}</dialog><dialog class="drawer" open>${k}</dialog>`;
   const got = [], want = [];
-  for (const [name, kids, expect] of cases) {
+  for (const [name, kids, targets] of cases) {
     await mount(`<div class="scope" style="font-size:14px">${hosts(kids)}${hosts(`${H()}${P}`)}</div>`);
-    const all = [...stage.querySelectorAll('ui-card, div.empty, dialog.dialog, dialog.drawer')];
+    const all = [...stage.querySelectorAll(':scope > .scope > :is(ui-card, div.empty, dialog.dialog, dialog.drawer)')];
     all.slice(0, 4).forEach((h, i) => {
       const gap = getComputedStyle(all[i + 4].querySelector('.b')).marginTop; // a body right after a heading: the surface's gap
-      got.push(`${h.localName}.${h.className} ${name}: ${getComputedStyle(h.querySelector('.d')).marginTop}`);
-      want.push(`${h.localName}.${h.className} ${name}: ${expect === 0 ? '0px' : gap}`);
+      for (const [c, expect] of targets) {
+        got.push(`${h.localName}.${h.className} ${name}, ${c}: ${getComputedStyle(h.querySelector(`:scope > .${c}`)).marginTop}`);
+        want.push(`${h.localName}.${h.className} ${name}, ${c}: ${expect === 0 ? '0px' : gap}`);
+      }
     });
   }
-  eq(got, want, 'the description\'s margin: none right under the nearest drawn heading, the gap after a drawn body');
+  eq(got, want, 'the description\'s margin: none right under the nearest drawn heading, the gap after a drawn body or another description');
   eq(want.some((l) => !/: 0px$/.test(l)), true, 'the gap cases expect a gap that is not 0');
 });
 

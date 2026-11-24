@@ -19,7 +19,7 @@ export default definePattern({
   colors: ["--color-line","--color-bench","--color-ink","--color-muted"],
   properties: [
     { name: "--pattern-empty-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))" },
-    { name: "--pattern-empty-gap", default: "var(--surface-padding, 1.5em)" },
+    { name: "--pattern-empty-gap", default: "var(--surface-padding, 1.5em)", note: "The space between the children. A description takes none when its nearest drawn sibling before it is a drawn heading, skipping undrawn elements (style, template, script, link, meta, datalist, hidden, the live region, a popover, a dialog). The limit: with two or more drawn descriptions, at most two undrawn elements are skipped, so a description three or more undrawn elements after its heading takes the gap." },
     { name: "--pattern-empty-heading-gap", default: "var(--surface-padding, calc(24em / 18))", note: "Above the heading when a part (the media) comes before it: the gap, as a property of its own since the heading sets its own text size (its fallback is written over that size). A page that sets --pattern-empty-gap sets this too." },
     { name: "--pattern-empty-radius", default: "var(--surface-radius, 1.0625em)" },
     { name: "--pattern-empty-border-width", default: "var(--border, 1px)" },
