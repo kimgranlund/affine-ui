@@ -27,7 +27,7 @@ The programme strand is the one whose method is D27's. Gerstner's *Designing Pro
 | The grid | Müller-Brockmann, Gerstner's mobile grid | Twelve columns that share the page's width, the gutter a token each placed element pads itself with | Built (`tokens/grid/`, D36): the column's width is the one length on a page that is not a line in F |
 | The measure | Müller-Brockmann, Vignelli | A text column's width as a multiple of F | Built: `--shell-measure`, 44F (D33) |
 | Colour by role | Aicher, the 1977 EPA manual | Thirteen colour roles and the focus ring pointing at steps of a neutral and an accent scale | Built as a choice, not a derivation: the steps are picked from the user's HCT export (D34) |
-| Contrast as a quantity | — | Each role pair's APCA Lc, against the thresholds the user set | Built: `check` measures the colour manifest's pairs (`scripts/contrast.mjs`); the pairs under are Q3 |
+| Contrast as a quantity | — | Each role pair's APCA Lc, against the thresholds the user set | Built: `check` measures the colour manifest's pairs (`scripts/contrast.mjs`); the pairs under are an earlier open question (closed by D62) |
 | Time | — | `--motion-duration` and `--motion-easing` | Literals, not derived |
 
 ## What D27 asks next, in this strand
