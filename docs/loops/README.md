@@ -28,7 +28,7 @@ steps/<slug>.S<nn>   run (<slug>), n ("S6"), order (6), title, state, rounds, no
 steps/stack.L-<nnn>  run (stack), n (the layer id), order (its number), title, state, note, updated
 ```
 
-- **Sync** after `node scripts/stack.mjs done` or `batch` and after a lane's `finish`: `node scripts/board.mjs diff --out <scratch dir>`, write each file it lists as an `update` (a merge), read first and pinned to the version read, then `node scripts/board.mjs synced`. A failed write never stops the loop; leave `synced` unrun, and the next check says so.
+- **Sync** after `node scripts/stack.mjs done` or `batch` and after a lane's `finish`: `node scripts/board.mjs diff --out <scratch dir>`, write the `data` of each file it lists, as a `set` where the row is new and an `update` (a merge) where it exists, read first and pinned to the version read, then `node scripts/board.mjs synced`. A failed write never stops the loop; leave `synced` unrun, and the next check says so.
 - A field the records cannot prove is left out, so a merge keeps what a person wrote (a lane's `note`, its steps). Fields listed `createOnly` (a lane's `title` and `order`, the stack's and the register's `order`) are written only when the row is new.
 - Runs: one per lane (done once its log has a `finish` row, else running; `check` its last `gate` row); `stack`, the layer stack; `register`, waiting, listing the open question ids.
 - A layer's state: queued, building (active), merged (done, in no green batch yet), passed (in a green batch, named in its note), gap (dropped, the reason in its note).
