@@ -6,9 +6,9 @@ export default {
   parts: [
     { id: 'how', label: 'How', blocks: [
       { lede: 'A row adds one attribute to the first example: the one a state\'s entry in the manifest names.' },
-      { p: 'A state the element sets from its value, or one a person reaches by a pointer or the keyboard, has no attribute, so it is listed under Not shown with how its manifest says it happens. Hover, press and focus need a pointer or the keyboard, and none of these manifests has an example held in one, so no row draws them.' },
+      { p: 'A state the element sets from its value, or one a person reaches by a pointer or the keyboard, has no attribute, so it is listed under No row of its own with how its manifest says it happens. The example may already be in one: the button\'s has its icon at the start, the input\'s is empty. Hover, press and focus need a pointer or the keyboard, and none of these manifests has an example held in one, so no row draws them.' },
     ] },
     { matrix: true, blocks: [] },
-    { id: 'unshown', label: 'Not shown', blocks: [{ unshown: true }] },
+    { id: 'unshown', label: 'No row of its own', blocks: [{ unshown: true }] },
   ],
 };

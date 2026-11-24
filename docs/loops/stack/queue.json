@@ -608,8 +608,16 @@
       "after": [
         "L-025"
       ],
-      "state": "queued",
-      "asked": "2026-11-24T11:54:56Z"
+      "state": "done",
+      "asked": "2026-11-24T11:54:56Z",
+      "base": "f1c4c9c",
+      "started": "2026-11-24T12:15:31Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T13:16:56Z",
+      "checked": "static",
+      "commit": "34eb3f6"
     }
   ]
 }

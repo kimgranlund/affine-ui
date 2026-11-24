@@ -69,6 +69,13 @@ for (const part of bar.children) watch.observe(part);
 document.fonts?.ready.then(() => { fold(); });
 fold();
 
+// The h1 a navigation focuses shows the focus ring after a key and none after a pointer (L-026): each engine guesses :focus-visible for a script's focus() its own way
+// (Firefox not after Enter, WebKit after a click on a bar tab), so the last input decides, given as focus()'s focusVisible.
+let keyed = false;
+addEventListener('keydown', () => { keyed = true; }, true);
+addEventListener('pointerdown', () => { keyed = false; }, true);
+const focusHead = () => /** @type {HTMLElement | null} */ (main.querySelector('h1'))?.focus(/** @type {FocusOptions} */ ({ focusVisible: keyed }));
+
 function route(focus = true, first = false) {
   const hash = location.hash;
   if (!first && hash && hash !== '#' && !hash.startsWith('#/')) return;
@@ -83,7 +90,7 @@ function route(focus = true, first = false) {
   current(tpl.dataset.route ?? '/');
   document.title = tpl.dataset.title ?? document.title;
   window.scrollTo(0, 0);
-  if (focus) /** @type {HTMLElement | null} */ (main.querySelector('h1'))?.focus();
+  if (focus) focusHead();
 }
 
 // A code sample's Copy button: the text as it is printed, to the clipboard, announced "Copied" (kit/core/live.js). A browser that refuses the clipboard (no permission, an insecure page, a frame) is announced "Copy failed" and nothing throws. Nothing asks for the clipboard before a press.
@@ -188,7 +195,7 @@ everything?.addEventListener('click', (e) => {
   e.preventDefault();
   const hash = /** @type {string} */ (a.getAttribute('href'));
   // The page already shown has no hashchange: its h1 is focused here, as after any other pick.
-  everything.addEventListener('close', () => { setTimeout(() => { if (location.hash === hash) /** @type {HTMLElement | null} */ (main.querySelector('h1'))?.focus(); else location.hash = hash; }); }, { once: true });
+  everything.addEventListener('close', () => { setTimeout(() => { if (location.hash === hash) focusHead(); else location.hash = hash; }); }, { once: true });
   everything.close('go');
 });
 

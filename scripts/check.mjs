@@ -3344,7 +3344,9 @@ if (!process.argv.includes('--static')) {
     }
     if (cdp) await cdp.detach();
     })();
+    const pagesStart = Date.now();
     const pagesEnd = await bounded(pagesPart, PAGES_BOUND_MS);
+    if (!partial || only.has('pages')) console.log(`time  ${name}: the demo and the jig pages ${pagesEnd === TIMED_OUT || pagesEnd?.error ? 'ended after' : 'took'} ${((Date.now() - pagesStart) / 1000).toFixed(1)}s`);
     if (pagesEnd?.error) { abandoned = true; report(false, `${name}: the demo and the jig failed: ${first(pagesEnd.error)}`, `a call on /demo/ or /jig/dist/jig.html threw before both pages finished (a page that does not load, or closed under the check). The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
     else if (pagesEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo and the jig timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/ or /jig/dist/jig.html did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
     reach: if (!abandoned) {
@@ -3540,22 +3542,24 @@ if (!process.argv.includes('--static')) {
     }
     // site: every page of site/dist/site.html and the heavy fixture (scripts/site-check.mjs), bounded on its own
     if (!abandoned && (!partial || only.has('site'))) {
-      // Like the kit part's, the site's bounds catch a hang, not a slow part: it grows with every page. It is stalled when no line is reported for SITE_STALL_MS
-      // (its longest phase, the specimens' fit in Firefox, takes about 40s), and has SITE_CAP_MS in all, for a page that keeps reporting and never ends.
+      // Like the kit part's, the site's bounds catch a hang, not a slow part: it grows with every page. It is stalled when no line and no beat is reported for SITE_STALL_MS
+      // (the walks beat once a page; its longest phase without a beat, the row hovers in Firefox, takes about 20s), and has SITE_CAP_MS in all, for a page that keeps reporting and never ends.
       const SITE_STALL_MS = 120000, SITE_CAP_MS = 600000;
-      let siteBeat = Date.now(), siteLast = 'nothing yet'; const siteStart = Date.now();
-      const siteCheck = (ok, what, ...rest) => { siteBeat = Date.now(); siteLast = what; return check(ok, what, ...rest); };
+      let siteBeat = Date.now(), siteLast = 'nothing yet', siteWhere = ''; const siteStart = Date.now();
+      const siteCheck = (ok, what, ...rest) => { siteBeat = Date.now(); siteLast = what; siteWhere = ''; return check(ok, what, ...rest); };
+      // a walk over every page prints one line for all of them, so it beats once a page: a beat counts as a line for the stall and prints nothing (L-026)
+      const siteBeatNow = (where) => { siteBeat = Date.now(); siteWhere = where; };
       let siteWhy = '', siteWatch;
       const siteStalled = new Promise((resolve) => { siteWatch = setInterval(() => {
         const now = Date.now();
-        if (now - siteBeat > SITE_STALL_MS) { siteWhy = `no line reported for ${SITE_STALL_MS / 1000}s after "${siteLast}"`; resolve(TIMED_OUT); }
+        if (now - siteBeat > SITE_STALL_MS) { siteWhy = `no line reported for ${SITE_STALL_MS / 1000}s after "${siteLast}"${siteWhere ? `, the last progress ${siteWhere}` : ''}`; resolve(TIMED_OUT); }
         else if (now - siteStart > SITE_CAP_MS) { siteWhy = `more than ${SITE_CAP_MS / 1000}s in all, the last line "${siteLast}"`; resolve(TIMED_OUT); }
       }, 1000); });
-      const siteEnd = await Promise.race([siteBrowser({ context, base, name, check: siteCheck }).then((v) => v, (error) => ({ error })), siteStalled]);
+      const siteEnd = await Promise.race([siteBrowser({ context, base, name, check: siteCheck, beat: siteBeatNow }).then((v) => v, (error) => ({ error })), siteStalled]);
       clearInterval(siteWatch);
-      console.log(`time  ${name}: the site's lines finished in ${((Date.now() - siteStart) / 1000).toFixed(1)}s`);
+      console.log(`time  ${name}: the site's lines ${siteEnd === TIMED_OUT || siteEnd?.error ? 'ended after' : 'finished in'} ${((Date.now() - siteStart) / 1000).toFixed(1)}s`);
       if (siteEnd?.error) { abandoned = true; report(false, `${name}: the site failed: ${first(siteEnd.error)}`, `a call on /site/dist/site.html or the heavy fixture threw (scripts/site-check.mjs). The ${name} browser was closed and the other engines ran.`); }
-      else if (siteEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the site timed out: ${siteWhy}`, `/site/dist/site.html or the heavy fixture stopped: a page hangs, or a settled never resolves (a slow part is not a hang: the bound is ${SITE_STALL_MS / 1000}s with no line, ${SITE_CAP_MS / 1000}s in all). Open the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
+      else if (siteEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the site timed out: ${siteWhy}`, `/site/dist/site.html or the heavy fixture stopped: a page hangs, or a settled never resolves (a slow part is not a hang: the bound is ${SITE_STALL_MS / 1000}s with no line or walk beat, ${SITE_CAP_MS / 1000}s in all). Open the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
     }
     await closeBrowser(browser);
   }

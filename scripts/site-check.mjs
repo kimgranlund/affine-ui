@@ -197,7 +197,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
       if (b.tiers) tbs.tiers = b.tiers.tokens.map((t) => [t, ...tierIds.map(() => null)]);
       if (b.unshown) tbs.unshown = matrix.flatMap((c) => c.unshown.map(([state, reach]) => [c.tag, state, reach]));
     }
-    const specimens = inOrder.flatMap((b) => [...(b.matrix ? b.matrix.rows.flatMap(([, markup]) => atSizes(markup)) : []), ...(b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup })), ...(b.tiers ? tierIds.map((id) => ({ size: b.tiers.size, markup: b.tiers.markup.split('{tier}').join(id) })) : [])]);
+    const specimens = inOrder.flatMap((b) => [...(b.matrix ? b.matrix.rows.flatMap(([state, markup]) => atSizes(markup).map((x) => ({ ...x, caption: state ? `${state}, ${x.size}px` : `${x.size}px` }))) : []), ...(b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup })), ...(b.tiers ? tierIds.map((id) => ({ size: b.tiers.size, markup: b.tiers.markup.split('{tier}').join(id) })) : [])]);
     out[`/stories/${st.slug}`] = { page: info(st.title, st.title, st.summary, { specimens, codes: blocks.flatMap((b) => (b.code ? [b.code.text] : b.pair ? [b.pair.dont.text, b.pair.do.text] : [])) }), tables: keep(tbs) };
   });
   out['/stories'] = { page: info('Stories', 'Stories', LAYERS.stories), tables: { stories: stories.map((st) => [st.title, sentence(st.summary)]) } };
@@ -337,9 +337,11 @@ function pageProblems(r, w, out, routePaths, version) {
     if (!got) say('no Rules part');
     else if (JSON.stringify(got) !== JSON.stringify(w.rules.map((x) => squash(strip(x))))) say(`rules ${JSON.stringify(got).slice(0, 140)}, expected ${JSON.stringify(w.rules.map((x) => squash(strip(x)))).slice(0, 140)}`);
   } else if (rulesPart) say('a Rules part no manifest calls for (a rule a counter-example shows is not listed again)');
-  const figures = [...r.html.matchAll(/<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ size: Number(m[1]), markup: m[2].replace(SUFFIX, '') }));
+  const figures = [...r.html.matchAll(/(?:<figcaption>([^<]*)<\/figcaption>)?<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ caption: m[1], size: Number(m[2]), markup: m[3].replace(SUFFIX, '') }));
   if (figures.length !== w.specimens.length) say(`${figures.length} specimens, expected ${w.specimens.length}`);
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && (g.size !== s.size || g.markup !== s.markup)) say(`specimen ${i + 1} shows ${g.markup.slice(0, 70)} at ${g.size}px, expected ${s.markup.slice(0, 70)} at ${s.size}px`); });
+  // a matrix specimen's caption names its row's state and its size (L-026); the other pages' captions are held by "is current" only
+  w.specimens.forEach((s, i) => { const g = figures[i]; if (g && s.caption !== undefined && g.caption !== s.caption) say(`specimen ${i + 1} captioned "${g.caption ?? ''}", expected "${s.caption}"`); });
   // the code shown on the page is the markup the manifest or the story holds, character for character
   const bareNodes = parse(r.html.replace(/<div class="scope" style="font-size: [\d.]+px" data-specimen>[\s\S]*?<!--\/specimen--><\/div>/g, '')).nodes;
   const shown = elementsIn(bareNodes).filter((n) => n.tag === 'pre' && attr(n, 'data-part') === 'code').map((n) => textOf(n));
@@ -583,6 +585,9 @@ export async function siteStatic({ check }) {
     ['a Read by link to another page', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?<span data-token>)<a href="#\/components\/[^"]*">/, '$1<a href="#/components/card">')), data, 'parts', '/tokens/color: Read by links'],
     // the matrix (L-023): a state's row of three dropped, and a control's part written in by hand, each fail against the second derivation
     ['a state row dropped from the matrix', swapIn('/stories/matrix', (h) => h.replace(/(?:<figure data-part="specimen"><figcaption>disabled, (?:10|14|22)px<\/figcaption>[\s\S]*?<!--\/specimen--><\/div><\/figure>){3}/, '')), data, 'parts', `/stories/matrix: ${matrixCount - 3} specimens, expected ${matrixCount}`],
+    // a matrix specimen's caption is its row's state and its size (L-026): one naming another state, one naming another size
+    ['a matrix caption naming another state', swapIn('/stories/matrix', (h) => h.replace('<figcaption>disabled, 14px</figcaption>', '<figcaption>checked, 14px</figcaption>')), data, 'parts', 'captioned "checked, 14px", expected "disabled, 14px"'],
+    ['a matrix caption naming another size', swapIn('/stories/matrix', (h) => h.replace('<figcaption>disabled, 10px</figcaption>', '<figcaption>disabled, 22px</figcaption>')), data, 'parts', 'captioned "disabled, 22px", expected "disabled, 10px"'],
     ['a control added to the matrix by hand', swapIn('/stories/matrix', (h) => h.replace('<section data-part="part" aria-labelledby="site-unshown">', '<section data-part="part" aria-labelledby="site-matrix-icon"><h2 data-part="label" class="ty t-label t-kicker" id="site-matrix-icon">ui-icon</h2><div data-part="body"><div class="specimens"><figure data-part="specimen"><figcaption>14px</figcaption><div class="scope" style="font-size: 14px" data-specimen><ui-icon name="user"></ui-icon><!--/specimen--></div></figure></div></div></section><section data-part="part" aria-labelledby="site-unshown">')), data, 'parts', `/stories/matrix: ${matrixCount + 1} specimens, expected ${matrixCount}`],
     ['every title X', built.replace(/data-title="[^"]*"/g, 'data-title="X"').replace(/(<h1[^>]*>)[^<]*/g, '$1X'), data, 'parts', '/components/button: title "X"'],
   ];
@@ -1105,7 +1110,7 @@ export const hierarchyWalk = async ({ paths, extent }) => {
   return out;
 };
 
-export async function siteBrowser({ context, base, name, check }) {
+export async function siteBrowser({ context, base, name, check, beat = () => {} }) {
   const { routes } = await sitePages();
   const paths = routes.map((r) => r.path);
   // a page may ask for its own document and the answered icon and font hosts, nothing else: a link into site/ is a request the single file must not make
@@ -1167,7 +1172,11 @@ export async function siteBrowser({ context, base, name, check }) {
   for (const p of GRID_PAGES) if (!paths.includes(p)) gridBad.push(`${p}: a page the grid walk visits is no route`);
   for (const width of GRID_WIDTHS) {
     await site.page.setViewportSize({ width, height: 900 });
-    for (const r of await site.page.evaluate(gridWalk, { paths: width === 1280 || width === 2000 ? paths : subset, twin: SPAN_TWIN, heads: HEADS })) { tally.n += r.n; tally.parts += r.parts; tally.pages++; for (const m of r.bad) gridBad.push(`${r.path} at ${width}px: ${m}`); }
+    // one page a call, and a beat after each (L-026): the walk prints one line for all its pages, and the site's stall bound (scripts/check.mjs) counts a beat as a line
+    for (const p of width === 1280 || width === 2000 ? paths : subset) {
+      for (const r of await site.page.evaluate(gridWalk, { paths: [p], twin: SPAN_TWIN, heads: HEADS })) { tally.n += r.n; tally.parts += r.parts; tally.pages++; for (const m of r.bad) gridBad.push(`${r.path} at ${width}px: ${m}`); }
+      beat(`the grid walk, ${p} at ${width}px`);
+    }
   }
   check(!gridBad.length, `${name}: at ${GRID_WIDTHS.join(', ')}px every label, paragraph, list item, code block, table cell and specimen of a part sits on the column line its layout gives it (a label on line 1, a body block on line 3 beside or line 1 folded, a table's columns by their spans in that layout, a figure by its columns), a table or figure box is on two lines, none passes column 12, a table that cannot hold its columns scrolls in its body, and the bar and every part share the sheet's edges (${tally.n} elements in ${tally.parts} parts, ${tally.pages} page views)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 6).join(' | ')}. The grid is tokens/grid and the sheet pattern's columns; a table's columns are data-span and data-span-folded on its headings (kit/patterns/index, SPANS in site/pages.mjs)`);
   // 3b2. the bar and the head (L-010) at 320, 380, 850 and 1340px, on Home, the components page and a component's sheet: one line where the parts fit, all five tabs drawn, one left text edge, the underline on the rule
@@ -1181,7 +1190,10 @@ export async function siteBrowser({ context, base, name, check }) {
   const fitBad = [], fitTight = [];
   for (const width of [380, 768, 1280, 2000]) {
     await site.page.setViewportSize({ width, height: 900 });
-    for (const r of await site.page.evaluate(fitWalk, { paths })) { for (const m of r.bad) fitBad.push(`${r.path} at ${width}px: ${m}`); for (const m of r.tight) fitTight.push(`${r.path} at ${width}px: ${m}`); }
+    for (const p of paths) {
+      for (const r of await site.page.evaluate(fitWalk, { paths: [p] })) { for (const m of r.bad) fitBad.push(`${r.path} at ${width}px: ${m}`); for (const m of r.tight) fitTight.push(`${r.path} at ${width}px: ${m}`); }
+      beat(`the specimens' fit, ${p} at ${width}px`);
+    }
   }
   check(!fitBad.length, `${name}: at 380, 768, 1280 and 2000px no specimen is clipped or scrolls its box, a specimen wider than its span is alone on a row of the whole line, and a row of specimens draws one rule from its first figure to its last (${paths.length} pages)`, `${fitBad.length} wrong, first: ${fitBad.slice(0, 4).join(' | ')}. The script is kit/core/specimens.js, called by site/site.js`);
   const tightWide = fitTight.filter((m) => !/ at (380|768)px: /.test(m));
@@ -1543,19 +1555,22 @@ async function siteWiring({ open, base, name, check }) {
   });
 
   // l. a code sample's Copy button copies the text as printed and says "Copied"; a clipboard the browser refuses is "Copy failed", with no error and no unhandled rejection; nothing asks for the clipboard on load
-  // the h1 a navigation focuses is a target for a screen reader, not a control: no ring, after a click or a key (L-024), as the carousel's slides part, the kit's other script-focused tabindex -1 target
+  // the h1 a navigation focuses is where a screen reader starts: after a key it draws the kit's focus ring, as any focus a keyboard user must see (L-026); after a click none (L-024), so a pointer user sees no ring on a heading
   await line('the focused h1', async () => {
     const o = await fresh('#/components'); const bad = [];
-    const read = () => o.page.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { h1: a === document.querySelector('#page h1'), outline: cs.outlineStyle, hash: location.hash }; });
-    for (const [how, tab] of [['a click', 'Patterns'], ['Enter', 'Blocks'], ['a click', 'Tokens'], ['Enter', 'Stories']]) {
-      const link = o.page.locator('header').getByRole('link', { name: tab, exact: true }).first();
+    const ring = await o.page.evaluate(() => { const p = document.createElement('i'); p.style.outline = 'var(--focus-ring)'; document.getElementById('page').append(p); const cs = getComputedStyle(p), r = `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`; p.remove(); return r; });
+    if (/^none /.test(ring)) bad.push(`the probe for --focus-ring reads ${ring}: the token is not on the page`);
+    const read = () => o.page.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { h1: a === document.querySelector('#page h1'), outline: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`, hash: location.hash }; });
+    for (const [how, what] of [['a click', 'Patterns'], ['Enter', 'Blocks'], ['a click', 'Tokens'], ['Enter', 'Stories'], ['Enter', 'a row'], ['a click', 'a row']]) {
+      if (what === 'a row') { await o.page.evaluate(() => { location.hash = '#/components'; }); await settle(o.page); }
+      const link = what === 'a row' ? o.page.locator('#page table a[href^="#/"]').first() : o.page.locator('header').getByRole('link', { name: what, exact: true }).first();
       if (how === 'Enter') { await link.focus(); await o.page.keyboard.press('Enter'); } else await link.click({ timeout: 5000 });
       await settle(o.page); await o.page.waitForTimeout(100);
-      const r = await read();
-      if (!r.h1 || r.outline !== 'none') bad.push(`${how} on ${tab} (${r.hash}): focus ${r.h1 ? 'on' : 'not on'} the h1, its outline-style ${r.outline}; expected on, none`);
+      const r = await read(), want = how === 'Enter' ? ring : 'none';
+      if (!r.h1 || !r.outline.startsWith(want)) bad.push(`${how} on ${what} (${r.hash}): focus ${r.h1 ? 'on' : 'not on'} the h1, its outline ${r.outline}; expected on, ${how === 'Enter' ? `the kit's ring, ${ring}` : 'none'}`);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: after a navigation by a click or by Enter the page's h1 has focus and draws no focus ring`, `${bad.join(' | ')}. The rule is main#page h1[tabindex="-1"] in site/site.css; the focus is route() in site/site.js`);
+    check(!bad.length, `${name}: site: after a navigation by Enter (a bar tab, an index row) the page's h1 has focus and draws the kit's focus ring (--focus-ring), and after a click none`, `${bad.join(' | ')}. The rule is main#page h1[tabindex="-1"] in site/site.css; the focus, with focusVisible from the last key or pointer, is route() in site/site.js`);
   });
 
   await line('the Copy button', async () => {
