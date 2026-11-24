@@ -267,3 +267,30 @@ await test('pattern dialog: opened modal from inside a ui-card, after another ch
   eq(place('in'), place('out'), 'the same place and margin inside a card as outside one');
   eq(getComputedStyle($('hc')).marginTop, getComputedStyle($('hc2')).marginTop, 'a popover inside a card takes no gap: its margin is its own');
 });
+
+// L-012: the four surfaces space their children by a margin on a drawn child after a drawn one. What is not drawn in the column (style, template,
+// script, link, meta, a hidden element, the kit's live region) and what places itself (a popover, a dialog) neither takes nor gives that margin,
+// at the start, between the heading and the description, or before the actions: each drawn child sits where it sits without them.
+await test('the card, dialog, drawer and empty patterns: an element not drawn in the column (style, template, script, link, meta, hidden, the live region, a popover, a dialog) neither takes nor gives the gap', async () => {
+  for (const id of ['drawer', 'empty']) {
+    if (document.querySelector(`link[href$="/patterns/${id}/${id}.css"]`)) continue;
+    await new Promise((resolve, reject) => {
+      const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`../patterns/${id}/${id}.css`, import.meta.url).href });
+      link.addEventListener('load', resolve, { once: true });
+      link.addEventListener('error', () => reject(new Error(`${id}.css did not load`)), { once: true });
+      document.head.append(link);
+    });
+  }
+  const undrawn = '<style>.l012-none { color: inherit }</style><template><p>t</p></template><script type="application/json">{}</script><link rel="x-none" href="#"><meta itemprop="x" content="y"><div hidden>h</div><div data-kit-live="polite">live</div><div popover>pop</div><dialog>d</dialog>';
+  const kids = (u) => `${u}<h2 data-part="heading">Head</h2>${u}<p data-part="description">Desc</p>${u}<p>Body</p>${u}<div data-part="actions"><ui-button>OK</ui-button></div>${u}`;
+  const hosts = (u) => `<ui-card>${kids(u)}</ui-card><div class="empty">${kids(u)}</div><dialog class="dialog" open>${kids(u)}</dialog><dialog class="drawer" open>${kids(u)}</dialog>`;
+  const read = () => [...stage.querySelectorAll('ui-card, div.empty, dialog.dialog, dialog.drawer')].map((h) => {
+    const top = h.getBoundingClientRect().top;
+    const drawn = [...h.children].filter((c) => c.matches('[data-part], p'));
+    return [h.localName + '.' + h.className, Math.round(h.getBoundingClientRect().height * 64) / 64, ...drawn.map((c) => Math.round((c.getBoundingClientRect().top - top) * 64) / 64)];
+  });
+  await mount(`<div class="scope" style="font-size:14px">${hosts('')}</div>`);
+  const plain = read();
+  await mount(`<div class="scope" style="font-size:14px">${hosts(undrawn)}</div>`);
+  eq(read(), plain, 'each drawn child at the same offset, each surface as tall, with undrawn elements at the start, around the heading and the description, and at the end');
+});

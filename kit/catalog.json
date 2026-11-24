@@ -1127,7 +1127,7 @@
         },
         {
           "name": "icon-start",
-          "means": "The first child in its row (text that is not white space, or an element neither hidden nor placed out of flow) is a ui-icon: that side pads one margin less.",
+          "means": "The first child in its row (text that is not white space, a non-breaking space counting as text, or an element neither hidden nor placed out of flow) is a ui-icon: that side pads one margin less.",
           "reach": "a ui-icon written before the label, or alone"
         },
         {
@@ -3290,7 +3290,7 @@
       "effects": [
         {
           "on": "form-control",
-          "does": "Joined in a row: each but the last drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end"
+          "does": "Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end"
         }
       ],
       "events": [],
@@ -3768,7 +3768,7 @@
           ],
           "valueNotes": {
             "below": "Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.",
-            "end": "At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit. A submenu."
+            "end": "At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit; with too little room below its trigger it slides up to end at the viewport's bottom. A submenu."
           },
           "default": "below",
           "purpose": "config",

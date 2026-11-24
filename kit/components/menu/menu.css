@@ -25,12 +25,14 @@
     padding: var(--_menu-padding); border: var(--_menu-border-width) solid var(--_menu-border-color); border-radius: var(--_menu-radius);
     background: var(--_menu-bg); color: var(--_menu-fg); cursor: default; -webkit-user-select: none; user-select: none; }
   /* A submenu sits to the right of its item, one padding and border off it, and its first item level with it: its top is one padding
-     and border above the item's. An offset from the anchor's edges, not a margin: anchor() insets: only a menu that is not a submenu has a position-area. flip-inline
-     mirrors them (to the left of the item) when it does not fit on the right. */
+     and border above the item's. An offset from the anchor's edges by anchor() insets, not a margin: only a menu that is not a submenu has a position-area. flip-inline
+     mirrors them (to the left of the item) when it does not fit on the right; with too little room below its item it slides up to end at the viewport's
+     bottom (--ui-menu-slide), on the right or, flipped, on the left. */
   ui-menu:not(:state(end)) { position-area: bottom span-right; }
   ui-menu:state(end) {
-    position-try-fallbacks: flip-inline; inset: auto; margin: 0;
+    position-try-fallbacks: flip-inline, --ui-menu-slide, --ui-menu-slide flip-inline; inset: auto; margin: 0;
     left: calc(anchor(right) + var(--_menu-padding) + var(--_menu-border-width)); top: calc(anchor(top) - var(--_menu-padding) - var(--_menu-border-width)); }
+  @position-try --ui-menu-slide { top: auto; bottom: 0; }
   ui-menu:state(point) { inset: auto; left: var(--popup-x); top: var(--popup-y); margin: 0; }
   ui-menu > hr { box-sizing: border-box; display: block; height: var(--_menu-border-width); margin: var(--_menu-padding) 0; border: 0; background: var(--_menu-separator-color); color: inherit; }
   ui-menu > [role="group"] { display: block; }

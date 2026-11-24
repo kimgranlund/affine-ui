@@ -22,7 +22,7 @@ export default definePattern({
   properties: [
     { name: "--pattern-dialog-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))", note: "Inside the border: the content sits --dialog-padding from the outer edge." },
     { name: "--pattern-dialog-radius", default: "var(--dialog-radius, 1.5em)" },
-    { name: "--pattern-dialog-gap", default: "var(--surface-padding, 1.5em)", note: "The space between the children; the description is pulled up to the heading." },
+    { name: "--pattern-dialog-gap", default: "var(--surface-padding, 1.5em)", note: "The space between the children; a description right under the heading takes none." },
     { name: "--pattern-dialog-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-dialog-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-dialog-bg", default: "var(--color-bench, white)" },

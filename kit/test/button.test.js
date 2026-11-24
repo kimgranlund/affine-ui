@@ -37,32 +37,63 @@ await test('ui-button: a public button name set on an ancestor, on the tag or in
 
 // D42: an icon's side pads one margin less, as the icon's pull did. The class marks the edges by the children in the row: text, an element in flow; not the
 // submit part, a hidden element or one placed out of flow (a label a sidebar's rail hides), which a style can change with no change to the tree.
-// Its width is set, as a stretched button's is in a sidebar, so a change of padding resizes its content box.
+// Its width is set, as a stretched button's is in a sidebar, so taking a label out does not resize the button. Each style change comes two frames
+// after mount and 400 ms on, when the element's first ResizeObserver delivery is long past: that delivery re-marks by itself (L-012).
 const frames = (n) => new Promise((r) => { const step = (k) => (k ? requestAnimationFrame(() => step(k - 1)) : r()); step(n); });
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 await test('ui-button: icon-start and icon-end follow the children in its row, the submit part aside, also when a style takes a label out of flow', async () => {
-  const el = await mount('<div class="scope" id="w" style="font-size:14px"><style>#w.out #l { position: absolute }</style><form><ui-button id="b" type="submit" style="width:12em"><ui-icon name="plus"></ui-icon><span id="l">Label</span></ui-button></form></div>');
+  const el = await mount('<div class="scope" id="w" style="font-size:14px"><style>#w.out #l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } #w.gone #l, #b[aria-busy="true"] > #l, #w.lone #m { display: none }</style>'
+    + '<form><ui-button id="b" type="submit" style="width:12em"><ui-icon name="plus"></ui-icon><span id="l">Label</span></ui-button></form></div>');
   const b = el.querySelector('#b'), l = el.querySelector('#l'), w = el.querySelector('#w') ?? el;
   const states = () => [b.matches(':state(icon-start)'), b.matches(':state(icon-end)')];
   const pad = () => [parseFloat(getComputedStyle(b).paddingLeft), parseFloat(getComputedStyle(b).paddingRight)];
   await settled();
+  await frames(2);
+  await pause(400);
   eq(states(), [true, false], 'an icon then a label, with the submit part last: the start holds an icon, the end does not');
   const [iconSide, textSide] = pad();
   eq(iconSide < textSide, true, 'the icon side pads less than the text side');
   const loops = [], onError = (event) => { if (/ResizeObserver/.test(event.message)) loops.push(event.message); };
   window.addEventListener('error', onError);
-  w.classList.add('out'); // a rule outside the button takes the label out of flow: no change inside it, as a container query in a sidebar's rail does
+  const width = b.getBoundingClientRect().width;
+  w.classList.add('out'); // a rule outside the button takes the label out of flow: no change inside it, as a sidebar's rail does
   await frames(3);
-  eq(states(), [true, true], 'the label placed out of flow: the icon is at both edges (marked a frame after the resize)');
-  eq(pad(), [iconSide, iconSide], 'both sides pad as an icon side');
+  eq(states(), [true, true], 'the label placed out of flow by an ancestor\'s class: the icon is at both edges (marked a frame after the resize)');
+  eq([pad(), b.getBoundingClientRect().width], [[iconSide, iconSide], width], 'both sides pad as an icon side, and the button kept its width');
   w.classList.remove('out');
   await frames(3);
   eq(states(), [true, false], 'back in flow: the end holds text again');
+  await pause(400);
+  w.classList.add('gone');
+  await frames(3);
+  eq(states(), [true, true], 'the label not displayed by an ancestor\'s class: the icon is at both edges');
+  w.classList.remove('gone');
+  await frames(3);
+  eq(states(), [true, false], 'displayed again: the end holds text');
+  await pause(400);
+  b.setAttribute('aria-busy', 'true');
+  await frames(3);
+  eq(states(), [true, true], 'aria-busy hides the label by a rule on the button: the icon is at both edges');
+  b.removeAttribute('aria-busy');
+  await frames(3);
+  eq(states(), [true, false], 'not busy: the end holds text');
   window.removeEventListener('error', onError);
   eq(loops, [], 'no ResizeObserver loop error: the mark is written a frame after the resize, not inside it');
   b.prepend('Before ');
   await settled();
   eq(states(), [false, false], 'text written before the icon: neither edge holds an icon');
+  b.firstChild.data = '\u00a0';
+  await settled();
+  eq(states(), [false, false], 'a non-breaking space before the icon is content, not white space: the start holds text');
+  b.firstChild.remove();
   l.hidden = true;
   await settled();
-  eq(states(), [false, true], 'the label hidden: the icon is the last child in the row');
+  eq(states(), [true, true], 'the label hidden: the icon is the only child in the row');
+  b.append(Object.assign(document.createElement('span'), { id: 'm', textContent: 'More' }));
+  await settled();
+  eq(states(), [true, false], 'a label appended after mount: the end holds text');
+  await pause(400);
+  w.classList.add('lone');
+  await frames(3);
+  eq(states(), [true, true], 'the appended label not displayed by an ancestor\'s class: watched since it was added, the icon is at both edges');
 });

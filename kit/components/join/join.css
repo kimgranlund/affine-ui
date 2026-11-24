@@ -1,4 +1,4 @@
-/* <ui-join>: controls in a row that share one border at each joint: every control but the last drops its end border, so the
+/* <ui-join>: controls in a row that share one border at each joint: every control but the last drawn drops its end border, so the
    next one's start border is the joint, as wide as one border, and paints its state (focus, pressed, primary); only the outer corners are round.
    Source of this component's look. Contract: join.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
@@ -11,7 +11,8 @@
   ui-join[hidden] { display: none !important; }
   ui-join > * { --radius-start: 0px; --radius-end: 0px; }
   ui-join > :first-child { --radius-start: var(--_join-radius); }
-  ui-join > :last-child { --radius-end: var(--_join-radius); }
-  ui-join > :not(:last-child) { border-inline-end-width: 0; }
+  /* The last drawn child, not the last in the tree: one with [hidden] after it is the last. A child hidden by a class cannot be told by CSS. */
+  ui-join > :not([hidden]):not(:has(~ :not([hidden]))) { --radius-end: var(--_join-radius); }
+  ui-join > :has(~ :not([hidden])) { border-inline-end-width: 0; }
   ui-join > :is(ui-input, ui-number) { flex: 1 1 auto; }
 }

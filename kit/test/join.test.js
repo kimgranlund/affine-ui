@@ -11,3 +11,16 @@ await test('ui-join, nested controls and a toggle button', async () => {
   eq([getComputedStyle(b).backgroundColor === color('var(--color-tint)'), getComputedStyle(el.querySelector('#plain')).backgroundColor === color('var(--color-bench)')], [true, true], 'aria-pressed on the element paints it');
   eq([t.value, t.getBoundingClientRect().height, px(t, 'borderTopLeftRadius')], ['hi', 60, 8], 'a textarea is two controls tall, with a control\'s corner');
 });
+
+// L-012: the last drawn child, not the last in the tree, keeps its end border and its end corners: a hidden child after it is not drawn.
+await test('ui-join: a hidden last child leaves the one before it as the last drawn: its end border and its end corners', async () => {
+  const el = await mount('<div class="scope" style="font-size:14px;width:400px"><ui-join><ui-input id="a" aria-label="Search"></ui-input><ui-button id="c" hidden>Clear</ui-button></ui-join>'
+    + '<ui-join><ui-input id="p" aria-label="Name"></ui-input><ui-button id="q">Add</ui-button><ui-button id="r" hidden>Clear</ui-button></ui-join></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const $ = (id) => el.querySelector('#' + id);
+  eq([px($('a'), 'borderRightWidth'), px($('a'), 'borderTopRightRadius'), px($('a'), 'borderTopLeftRadius')], [1, 8, 8], 'an input with a hidden button after it: its end border and both corners round');
+  eq([px($('p'), 'borderRightWidth'), px($('q'), 'borderLeftWidth'), px($('q'), 'borderRightWidth'), px($('q'), 'borderTopRightRadius')], [0, 1, 1, 8], 'a hidden third: the second is the last drawn, with its end border and corner, the joint before it one border');
+  $('c').hidden = false;
+  await settled();
+  eq([px($('a'), 'borderRightWidth'), px($('a'), 'borderTopRightRadius'), px($('c'), 'borderTopRightRadius')], [0, 0, 8], 'shown again: the button is the last');
+});

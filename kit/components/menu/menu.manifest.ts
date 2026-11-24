@@ -37,7 +37,7 @@ export default defineComponent({
   props: [
     { name: "for", type: "string", default: "", note: "The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt().", purpose: "id" },
     { name: "side", type: "enum", default: "below", values: ["below", "end"], note: "Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end.", purpose: "config",
-      valueNotes: { below: "Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.", end: "At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit. A submenu." } },
+      valueNotes: { below: "Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.", end: "At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit; with too little room below its trigger it slides up to end at the viewport's bottom. A submenu." } },
   ],
   children: [
     { part: "", by: "author", what: "ui-menu-item rows, hr separators and div role=group holding rows. A group's radio items are one set.", accepts: ["option", "hr", "div"], count: "many" },

@@ -184,6 +184,36 @@ await test('ui-menu: inside an open modal dialog it opens, Escape closes the men
   await done;
 });
 
+// L-012: a submenu with less room below its item than its height slides up to end at the viewport's bottom, every row on screen,
+// as it did on position-area before L-006; at the right edge it moves to the start side as well. Mid-page it stays level with its item.
+await test('ui-menu: a submenu near the viewport\'s bottom slides up to end at its bottom, also flipped to the start side at the right edge; mid-page its first row is level with its item', async () => {
+  const six = '<ui-menu id="s"><ui-menu-item id="mail">Mail</ui-menu-item><ui-menu-item>Post</ui-menu-item><ui-menu-item>Fax</ui-menu-item><ui-menu-item>Pigeon</ui-menu-item><ui-menu-item>Courier</ui-menu-item><ui-menu-item id="last">Telegram</ui-menu-item></ui-menu>';
+  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  const at = async (left, top) => {
+    const w = await mount(`<div class="scope" id="w" style="font-size:14px"><ui-button id="t" style="position:fixed;left:${left}px;top:${top}px">Open</ui-button><ui-menu id="m" for="t"><ui-menu-item id="cut">Cut</ui-menu-item><ui-menu-item id="send">Send to${six}</ui-menu-item></ui-menu></div>`);
+    $('m').open = true;
+    await settle(w);
+    await frames();
+    $('send').click();
+    await settle(w);
+    await frames();
+    const s = $('s'), m = $('m');
+    const out = { open: shown(s), side: r(s).left >= r(m).right - 0.02 ? 'end' : r(s).right <= r(m).left + 0.02 ? 'start' : 'over', bottom: r(s).bottom, level: r($('mail')).top - r($('send')).top, lastShown: r($('last')).bottom <= vh + 0.02 && r(s).right <= vw + 0.02 };
+    m.open = false;
+    await settle(w);
+    return out;
+  };
+  const mid = await at(100, 100);
+  eq([mid.open, mid.side, mid.lastShown], [true, 'end', true], 'mid-page: open on the end side, every row on screen');
+  near(mid.level, 0, 'mid-page: its first row level with its item');
+  const low = await at(100, vh - 180);
+  eq([low.open, low.side, low.lastShown], [true, 'end', true], 'near the bottom: open on the end side, every row on screen');
+  near(low.bottom, vh, 'near the bottom: it ends at the viewport\'s bottom');
+  const corner = await at(vw - 100, vh - 180);
+  eq([corner.open, corner.side, corner.lastShown], [true, 'start', true], 'at the bottom right corner: moved to the start side, every row on screen');
+  near(corner.bottom, vh, 'at the bottom right corner: it ends at the viewport\'s bottom');
+});
+
 await test('ui-menu: openAt places it at the point, slid inside the viewport, with no anchor; Escape gives focus back to what had it', async () => {
   const w = await mount(menu());
   const m = $('m');

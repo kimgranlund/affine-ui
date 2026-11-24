@@ -45,7 +45,7 @@ export default defineComponent({
   ],
   states: [
     { name: "disabled", means: "Takes no activation and fires no click; it is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },
-    { name: "icon-start", means: "The first child in its row (text that is not white space, or an element neither hidden nor placed out of flow) is a ui-icon: that side pads one margin less.", reach: "a ui-icon written before the label, or alone" },
+    { name: "icon-start", means: "The first child in its row (text that is not white space, a non-breaking space counting as text, or an element neither hidden nor placed out of flow) is a ui-icon: that side pads one margin less.", reach: "a ui-icon written before the label, or alone" },
     { name: "icon-end", means: "The last child in its row, the submit part aside, is a ui-icon: that side pads one margin less.", reach: "a ui-icon written after the label, or alone" },
   ],
   provides: [],
@@ -100,6 +100,6 @@ export default defineComponent({
   ],
   behaviour: [
     "A toggle button: set aria-pressed on the element.",
-    "The padding assumes its icons are ui-icon elements written directly inside it: the element marks a side whose first or last child in its row is one, when its children change and a frame after it is resized, so nothing tells the edges apart before its script runs.",
+    "The padding assumes its icons are ui-icon elements written directly inside it: the element marks a side whose first or last child in its row is one, when its children change and a frame after it or one of its element children is resized (a style that hides a child, or makes it a visually hidden box, resizes that child; one that places a child out of flow at its own size, in a button whose width is set, resizes nothing and is not seen until the next change), so nothing tells the edges apart before its script runs.",
   ],
 });

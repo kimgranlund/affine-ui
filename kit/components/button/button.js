@@ -7,7 +7,9 @@
  * Geometry: H tall. An icon box sits one margin from the outer edge, label text two margins.
  * CSS cannot see a text node, so the element marks which edge an icon holds: :state(icon-start) when the first child in its
  * row (text that is not white space, or an element in flow) is a ui-icon, :state(icon-end) when the last is (the submit part
- * aside). That edge pads one margin less. It marks again when its children change and when it is resized.
+ * aside). That edge pads one margin less. It marks again when its children change, and a frame after it or a child element
+ * changes size: a style that hides a child does, and one that takes it out of flow as a visually hidden box. A child placed out of
+ * flow at its own size, in a button whose width is set, changes no size, so it is not seen until the next change.
  * size="sm" is a nested control: one slot tall, to sit inside an input.
  * type="submit" keeps a hidden native submit button as a part, so the form has a default button for Enter in a
  * text field and a real submitter.
@@ -56,10 +58,14 @@ export class UIButton extends UIFormElement {
     });
     // Which edge holds an icon: the first and last children in its row (text that is not white space, an element in flow; not the
     // submit part, a hidden element or one placed out of flow, such as a label a sidebar's rail hides). A style can take a child out
-    // of the row with no change to the tree (a container query), and that changes the button's size, so a resize marks again.
+    // of the row with no change to the tree (a container query, an ancestor's class, a rule on aria-busy). That need not change the
+    // button's size (a stretched button keeps its width), but it changes the child's: a display: none box is 0 by 0, a visually hidden
+    // one 1px. So the resize observer watches the button and each of its element children, and a mark follows a resize of any of them.
+    // A child made absolute at its own size in a button of set width resizes nothing and is not seen until the next change.
     this.use(() => {
       const inRow = (/** @type {ChildNode} */ n) => {
-        if (n.nodeType === Node.TEXT_NODE) return /\S/.test(n.nodeValue ?? '');
+        // White space here is what HTML collapses (space, tab, line feeds, form feed); a non-breaking space is drawn, so it is content.
+        if (n.nodeType === Node.TEXT_NODE) return /[^ \t\n\r\f]/.test(n.nodeValue ?? '');
         if (n.nodeType !== Node.ELEMENT_NODE || n === this.#submit) return false;
         const s = getComputedStyle(/** @type {Element} */ (n));
         return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed';
@@ -70,13 +76,24 @@ export class UIButton extends UIFormElement {
         this.state('icon-start', icon(nodes[0]));
         this.state('icon-end', icon(nodes[nodes.length - 1]));
       };
-      mark();
-      const observer = new MutationObserver(mark);
-      observer.observe(this, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
       // Marked in the next frame, not in the observer's callback: the mark changes the padding, which would resize the box inside the callback (a ResizeObserver loop error).
       const resize = new ResizeObserver(() => requestAnimationFrame(() => { if (this.isConnected) mark(); }));
+      /** The element children it watches, so a removed one is let go and none is watched twice. @type {Set<Element>} */
+      const watched = new Set();
+      const watch = () => {
+        const now = new Set([...this.children].filter((c) => c !== this.#submit));
+        for (const c of watched) if (!now.has(c)) { resize.unobserve(c); watched.delete(c); }
+        for (const c of now) if (!watched.has(c)) { resize.observe(c); watched.add(c); }
+      };
       resize.observe(this);
-      return () => { observer.disconnect(); resize.disconnect(); };
+      watch();
+      mark();
+      const observer = new MutationObserver((records) => {
+        if (records.some((r) => r.type === 'childList' && r.target === this)) watch();
+        mark();
+      });
+      observer.observe(this, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
+      return () => { observer.disconnect(); resize.disconnect(); watched.clear(); };
     });
     // A disabled button is silent: nobody else hears its click.
     this.listen(this, 'click', (/** @type {Event} */ event) => {

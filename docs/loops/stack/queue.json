@@ -1,5 +1,5 @@
 {
-  "next": 12,
+  "next": 13,
   "green": 2,
   "layers": [
     {
@@ -272,6 +272,29 @@
       "checked": "static",
       "commit": "772642a",
       "green": "green-2"
+    },
+    {
+      "id": "L-012",
+      "slug": "the-review-s-four-regressions-in-l-006",
+      "title": "The review's four regressions in L-006",
+      "files": [
+        "kit",
+        "scripts/check.mjs",
+        "demo",
+        "site",
+        "jig"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T00:43:43Z",
+      "base": "35110ea",
+      "started": "2026-11-24T00:43:49Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T01:18:37Z",
+      "checked": "static",
+      "commit": "f074de8"
     }
   ]
 }

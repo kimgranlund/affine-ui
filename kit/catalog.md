@@ -290,7 +290,7 @@ Inside:
 
 Events: `click` On activation by pointer, Enter or Space. A disabled button fires none.
 
-States: `disabled` Takes no activation and fires no click; it is dimmed. (the disabled attribute, or a disabled fieldset above); `icon-start` The first child in its row (text that is not white space, or an element neither hidden nor placed out of flow) is a ui-icon: that side pads one margin less. (a ui-icon written before the label, or alone); `icon-end` The last child in its row, the submit part aside, is a ui-icon: that side pads one margin less. (a ui-icon written after the label, or alone).
+States: `disabled` Takes no activation and fires no click; it is dimmed. (the disabled attribute, or a disabled fieldset above); `icon-start` The first child in its row (text that is not white space, a non-breaking space counting as text, or an element neither hidden nor placed out of flow) is a ui-icon: that side pads one margin less. (a ui-icon written before the label, or alone); `icon-end` The last child in its row, the submit part aside, is a ui-icon: that side pads one margin less. (a ui-icon written after the label, or alone).
 
 Accessibility: role button (on the element). Its text, or aria-label on the element. aria-pressed, aria-expanded and aria-haspopup go on the element too. Keys: Enter and Space activate.
 Rule `icon-only-needs-name`: An icon and no text makes an icon button: give it aria-label.
@@ -952,7 +952,7 @@ Load: `kit/components/join/join.css`, then `kit/components/join/join.define.js`.
 
 Inside:
 - unmarked, by author: ui-input and ui-button elements.
-- On each form-control inside: Joined in a row: each but the last drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end.
+- On each form-control inside: Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end.
 
 Accessibility: role none. None.
 Rule `join-needs-joinable`: Only controls whose stylesheet reads --radius-start can be joined: ui-input and ui-button; ui-number and ui-select keep their own corners.
@@ -1113,7 +1113,7 @@ Load: `kit/components/menu/menu.css`, then `kit/components/menu/menu.define.js`.
 
 Attributes:
 - `for` string, id. The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt().
-- `side` enum, config, default `below`: `below` (Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.), `end` (At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit. A submenu.). Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end.
+- `side` enum, config, default `below`: `below` (Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.), `end` (At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit; with too little room below its trigger it slides up to end at the viewport's bottom. A submenu.). Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end.
 
 Inside:
 - unmarked, by author: ui-menu-item rows, hr separators and div role=group holding rows. A group's radio items are one set.

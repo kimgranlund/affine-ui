@@ -18,7 +18,7 @@ export default defineComponent({
     { part: "", by: "author", what: "ui-input and ui-button elements.", accepts: ["form-control"], count: "many" },
   ],
   effects: [
-    { on: "form-control", does: "Joined in a row: each but the last drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end" },
+    { on: "form-control", does: "Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end" },
   ],
   events: [
   ],
@@ -41,5 +41,7 @@ export default defineComponent({
   counterExamples: [
     { title: "A number in a join", markup: "<ui-join><ui-number aria-label=\"Quantity\"></ui-number><ui-button>Add</ui-button></ui-join>", breaks: "join-needs-joinable", fix: "<ui-join><ui-input aria-label=\"Quantity\"></ui-input><ui-button>Add</ui-button></ui-join>" },
   ],
-  behaviour: [],
+  behaviour: [
+    "The last child is the last drawn: one with the hidden attribute after it does not count, so the control before it keeps its end border and corners. A child hidden by a class or a style still counts, since CSS cannot tell it is not drawn.",
+  ],
 });
