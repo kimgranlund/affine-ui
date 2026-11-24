@@ -1,5 +1,5 @@
 {
-  "next": 13,
+  "next": 14,
   "green": 3,
   "layers": [
     {
@@ -296,6 +296,28 @@
       "checked": "static",
       "commit": "f074de8",
       "green": "green-3"
+    },
+    {
+      "id": "L-013",
+      "slug": "generated-reads-and-the-reverse-index-sc",
+      "title": "Generated reads and the reverse index (schema stage 3)",
+      "files": [
+        "kit",
+        "scripts",
+        "site",
+        "tokens"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T01:33:32Z",
+      "base": "946b4ee",
+      "started": "2026-11-24T01:33:32Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T02:01:25Z",
+      "checked": "static",
+      "commit": "df8c436"
     }
   ]
 }

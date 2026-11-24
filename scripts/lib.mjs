@@ -204,14 +204,78 @@ export async function testKit() {
   return result.outputFiles[0].text.trim();
 }
 
+// ---- which element reads which token (schema stage 3, L-013): generated from the stylesheets, never written by hand ----
+/**
+ * The custom-property names a stylesheet reads by `var()`, in the order first read. A scanner, not a pattern: a comment and a quoted string are skipped whole (an escape inside a string too),
+ * `var(` is taken in any case, after white space, line breaks or a comment, and nested in another's fallback; the name keeps its case (custom properties are case-sensitive), and a declaration (`--x: …`) is no read.
+ * It does not see: a name written with a CSS escape (`var(--\62 order)`, left out), a read in a script (a block's class reading a value), a class in markup (`.ty t-label` reads the type tokens through `type-roles.css`), an `@import`, or a token a page reads.
+ */
+export function cssReads(css) {
+  const out = new Set(), n = css.length;
+  const comment = (k) => { const e = css.indexOf('*/', k + 2); return e < 0 ? n : e + 2; };
+  let k = 0;
+  while (k < n) {
+    const ch = css[k];
+    if (ch === '/' && css[k + 1] === '*') { k = comment(k); continue; }
+    if (ch === '"' || ch === "'") { k++; while (k < n && css[k] !== ch && css[k] !== '\n') k += css[k] === '\\' ? 2 : 1; k++; continue; }
+    if (ch === '\\') { k += 2; continue; }
+    if ((ch === 'v' || ch === 'V') && css.slice(k, k + 4).toLowerCase() === 'var(' && !/[\w-]/.test(css[k - 1] ?? '')) {
+      let j = k + 4;
+      while (j < n) { if (/\s/.test(css[j])) j++; else if (css[j] === '/' && css[j + 1] === '*') j = comment(j); else break; }
+      const name = /^--[\w-]+/.exec(css.slice(j, j + 200))?.[0];
+      if (name && css[j + name.length] !== '\\') out.add(name);
+      k = j;
+      continue;
+    }
+    k++;
+  }
+  return [...out];
+}
+/** The system's token names, in manifest order: each group's constants and derived, then `--font-mono`, which `tokens/fonts.css` declares and no group does. */
+export const systemTokens = (groups) => [...new Set([...groups.flatMap((g) => [...g.constants.map((c) => c.name), ...g.derived.map((d) => d.name)]), '--font-mono'])];
+/** The tokens a group's guidance covers, in its entries' order. */
+export const guidedTokens = (groups) => groups.flatMap((g) => (g.guidance ?? []).flatMap((e) => e.tokens));
+export const READ_LAYERS = ['components', 'patterns', 'blocks', 'shells'];
+/**
+ * `reads` and `readBy` from items already read: `items` is `[{ layer, name, css: [text] }]`, layer one of READ_LAYERS, name a tag (a pattern's id), in registry order.
+ * `reads[layer][name]` lists the system tokens its stylesheets read, in system order; `readBy[token]` lists, per layer, who reads it, for every token read and every token with guidance, in system order.
+ */
+export function readsFrom(items, groups) {
+  const names = systemTokens(groups), known = new Set(names), guided = new Set(guidedTokens(groups));
+  const reads = Object.fromEntries(READ_LAYERS.map((l) => [l, {}]));
+  for (const it of items) {
+    const got = new Set(it.css.flatMap(cssReads).filter((x) => known.has(x)));
+    const list = reads[it.layer][it.name] ??= [];
+    for (const x of got) if (!list.includes(x)) list.push(x);
+  }
+  for (const l of READ_LAYERS) for (const k of Object.keys(reads[l])) reads[l][k].sort((a, b) => names.indexOf(a) - names.indexOf(b));
+  const readBy = {};
+  for (const t of names) {
+    const by = Object.fromEntries(READ_LAYERS.map((l) => [l, Object.keys(reads[l]).filter((k) => reads[l][k].includes(t))]));
+    if (guided.has(t) || READ_LAYERS.some((l) => by[l].length)) readBy[t] = by;
+  }
+  return { reads, readBy };
+}
+/** The items the reads are taken from, with their stylesheets' text: every component (its base's file first), every pattern, and every block and shell, each with its private components' stylesheets, which have no page of their own. */
+export async function readItems() {
+  const els = await elements(), out = [];
+  for (const e of els) {
+    const css = await Promise.all(e.css.map((f) => read(f).catch(() => '')));
+    if (e.layer === 'private') { const [layer, id] = e.owner.split('/'); out.push({ layer, name: els.find((o) => o.layer === layer && o.id === id).tag, css }); }
+    else out.push({ layer: e.layer, name: e.tag, css });
+  }
+  for (const r of await patternItems()) out.push({ layer: 'patterns', name: r.id, css: await Promise.all(r.css.map((f) => read(f).catch(() => ''))) });
+  return out;
+}
+
 // ---- the manifest schema (kit/manifest.ts) and the catalog a model reads (kit/catalog.json, kit/catalog.md) ----
 /** Whether a stylesheet's text (any case, any space after `var(`, comments ignored) reads --radius-start, which ui-join sets: then the component is joinable. */
 export const readsRadiusStart = (css) => /(?<![\w-])var\(\s*--radius-start(?![\w-])/i.test(css.replace(/\/\*[\s\S]*?\*\//g, ''));
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
 
 /**
- * The catalog from manifests already read: `{ components, choices, kinds, version, css }`, css a function from a manifest to its stylesheets' text. Emitted from an allow-list, so
- * `behaviour`, `notes`, `tokens`, `colors`, `properties`, `file` and `class` never reach it. check.mjs builds fixture catalogs through this too.
+ * The catalog from manifests already read: `{ components, choices, kinds, version, css, tokens, reads }`, css a function from a manifest to its stylesheets' text, reads `readsFrom()`'s result (optional). Emitted from an allow-list, so
+ * `behaviour`, `notes`, `tokens`, `colors`, `properties`, `file` and `class` never reach it; the token names a component reads reach it as the generated `reads` and `readBy`, never from the hand-written `tokens` field. check.mjs builds fixture catalogs through this too.
  */
 /**
  * The type and colour parts of the catalog, from the token manifests: roles, modifiers and faces; the colour layers, roles and aliases. Keyed away from the leak list
@@ -235,7 +299,7 @@ export function tokenCatalog(groups) {
   };
 }
 
-export function catalogFrom({ components: comps, choices, kinds, version, css, tokens }) {
+export function catalogFrom({ components: comps, choices, kinds, version, css, tokens, reads }) {
   const corrections = {};
   const out = comps.map((m) => {
     for (const x of m.counterExamples ?? []) ((corrections[m.tag] ??= {})[x.breaks] ??= []).push(pick(x, ['title', 'markup', 'fix']));
@@ -255,9 +319,10 @@ export function catalogFrom({ components: comps, choices, kinds, version, css, t
       examples: [{ title: 'Example', markup: m.example }, ...(m.examples ?? []).map((e) => pick(e, ['title', 'markup']))],
       needs: m.consumes.map((context) => ({ context, from: comps.filter((o) => o.provides.includes(context)).map((o) => o.tag) })),
       joinable: readsRadiusStart(css(m)),
+      ...(reads ? { reads: reads.reads.components[m.tag] ?? [] } : {}),
     };
   });
-  return { schema: 1, version, kinds: [...kinds], choices, ...(tokens ? tokenCatalog(tokens) : {}), components: out, corrections };
+  return { schema: 1, version, kinds: [...kinds], choices, ...(tokens ? tokenCatalog(tokens) : {}), components: out, ...(reads ? { readBy: reads.readBy } : {}), corrections };
 }
 /** The catalog of the kit as it is on disk. */
 export async function catalog() {
@@ -267,13 +332,15 @@ export async function catalog() {
   const version = JSON.parse(await read('package.json')).version;
   const texts = new Map();
   for (const m of comps) { let t = ''; for (const f of cssFiles(m)) t += await read('kit/components', f).catch(() => ''); texts.set(m.id, t); }
-  return catalogFrom({ components: comps, choices, kinds: KINDS, version, css: (m) => texts.get(m.id), tokens: await tokenGroups() });
+  const groups = await tokenGroups();
+  return catalogFrom({ components: comps, choices, kinds: KINDS, version, css: (m) => texts.get(m.id), tokens: groups, reads: readsFrom(await readItems(), groups) });
 }
 /** kit/catalog.json. */
 export const catalogJson = async (cat) => JSON.stringify(cat ?? await catalog(), null, 2) + '\n';
 /** kit/catalog.md: what a model reads to write markup. The choices first, then what goes inside what, then type and colour (from the token manifests), then one block per tag. No corrections: wrong markup would prime a model to copy it. */
-export async function catalogText(cat) {
+export async function catalogText(cat, groups) {
   const c = cat ?? await catalog();
+  const guided = guidedTokens(groups ?? await tokenGroups());
   const L = [];
   const code = (s) => '`' + String(s).replaceAll('`', "'") + '`';
   const cell = (s) => String(s).replaceAll('|', '\\|').replaceAll('\n', ' ');
@@ -305,6 +372,12 @@ export async function catalogText(cat) {
     for (const r of c.color.roles) L.push(`| ${code(r.name)} | ${code(r.value)} | ${cell(r.use)}${(r.avoid ?? []).map((a) => ` Not for ${cell(a.when)}: ${code(a.instead)}.`).join('')} |`);
     L.push('');
     for (const a of c.color.aliases) L.push(`- ${code(a.names[0])} to ${code(a.names.at(-1))}: ${cell(a.what)} ${cell(a.use)}`);
+    L.push('');
+  }
+  if (c.readBy) {
+    const who = (by) => READ_LAYERS.filter((l) => by[l].length).map((l) => `${l === 'components' ? '' : `${l} `}${by[l].join(', ')}`).join('; ');
+    L.push('## Read by', '', 'For each token with guidance, the kit stylesheets that read it: components by tag, then patterns by id, blocks and shells by tag. GENERATED from the stylesheets (`readBy` in kit/catalog.json, which lists every token read).', '');
+    for (const t of guided.filter((x) => c.readBy[x])) L.push(`- ${code(t)}: ${who(c.readBy[t]) || 'nothing in the kit'}`);
     L.push('');
   }
   L.push('## Components', '');

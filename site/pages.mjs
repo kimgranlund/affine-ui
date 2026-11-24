@@ -35,6 +35,7 @@ export const COLUMNS = {
   news: ['Version', 'What'],
   readout: ['Token', 'Line', 'Pixels'],
   layers: ['Layer', 'What it is', 'Count'],
+  readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'],
 };
 /** The columns printed as figures: `th[data-figure]` and `td[data-figure]`, which the index pattern end-aligns, sets mono and never wraps. */
 export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'] };
@@ -44,15 +45,15 @@ export const SPANS = {
   keys: { beside: [3, 7], folded: [4, 8] }, properties: { beside: [3, 3, 4], folded: [4, 3, 5] }, exports: { beside: [2, 4, 4], folded: [3, 4, 5] },
   regions: { beside: [2, 1, 7], folded: [3, 2, 7] }, uses: { beside: [5, 5], folded: [6, 6] }, constants: { beside: [3, 2, 5], folded: [4, 2, 6] }, derived: { beside: [2, 2, 1, 1, 1, 3], folded: [2, 2, 2, 2, 2, 2] },
   index: { beside: [3, 6, 1], folded: [3, 7, 2] }, 'index-lite': { beside: [3, 7], folded: [3, 9] }, stories: { beside: [3, 7], folded: [3, 9] }, news: { beside: [1, 9], folded: [2, 10] },
-  readout: { beside: [4, 4, 2], folded: [4, 4, 4] }, layers: { beside: [2, 6, 2], folded: [2, 8, 2] },
+  readout: { beside: [4, 4, 2], folded: [4, 4, 4] }, layers: { beside: [2, 6, 2], folded: [2, 8, 2] }, readers: { beside: [2, 4, 2, 2], folded: [3, 3, 3, 3] },
 };
 /** The tables that drop a column no row fills. */
-export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'constants'];
+export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'constants', 'readers'];
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
 export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], news: ['What'] };
 /** The text columns that keep to one measure: their cells hold the words in a span[data-part=text]. */
 const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'] };
-const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', news: 'New', readout: 'Read-out' };
+const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by' };
 
 /** Text as printed in a cell or a paragraph: escaped first, then each `backtick pair` becomes <code>. The cell's text content is the text without the backticks. */
 export const rich = (text) => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -161,7 +162,7 @@ export function table(id, rows) {
 }
 
 /** What a manifest's page holds below its specimens, in the order it is printed: `tables` (each a table() with its own cells), `a11y` (the role and name lines, and the key sentences as a list where no key row exists: `list`), `rules` (the rules no counter-example shows). `seen` is the sheet's `once()`, which the caller has already given the parts above. */
-export function tables(kind, x, { manifest, values, seen = once() } = {}) {
+export function tables(kind, x, { manifest, values, seen = once(), readers = null } = {}) {
   const t = (id, rows) => table(id, rows);
   const ev = (list) => Object.assign(t('events', list.map((e) => eventRow(e, seen)).map((r) => r.slice(0, 2))), { details: list.map((e) => e.detail ?? '') });
   const settings = (props) => { const rows = props.map((p) => settingRow(p, seen)), tb = t('settings', rows); if (tb.columns.at(-1) === 'Note') tb.cells = rows.map((r) => tb.columns.map((c, j) => (j === tb.columns.length - 1 ? noteCell(r.note, r.lines) : undefined))); return tb; };
@@ -175,9 +176,24 @@ export function tables(kind, x, { manifest, values, seen = once() } = {}) {
   if (kind === 'block' || kind === 'shell') { const s = settings(x.props), e = ev(x.events), k = a11y(x.a11y); return { tables: [s, e, ...(k.table ? [k.table] : []), t('regions', x.regions.map((r) => [r.part || 'Its children', r.required ? 'yes' : 'no', seen.take('regions', r.what)])), t('uses', [[x.uses.components.join(', '), x.uses.patterns.join(', ')]]), t('states', x.states.map((c) => stateRow(c, seen))), t('properties', x.properties.map((p) => propertyRow(p, seen)))], a11y: k, rules: ruleItems(x.rules, covered, seen) }; }
   if (kind === 'tokens') {
     const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(values(n, F)); } catch { return ''; } };
-    return { tables: [t('derived', x.derived.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula])), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')]))], a11y: null, rules: ruleItems(x.rules, covered, seen) };
+    return { tables: [t('derived', x.derived.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula])), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')])), ...(readers ? [readersTable(x, readers)] : [])], a11y: null, rules: ruleItems(x.rules, covered, seen) };
   }
   return { tables: [], a11y: null, rules: [] };
+}
+
+/**
+ * A token group's "Read by" table (L-013): for each of its tokens, derived then constants as the sheet prints them, that some stylesheet of the kit reads, who reads it, from the catalog's generated `readBy`.
+ * A cell lists its readers as links to their pages, each name as its page names it (a tag, a pattern's selector); a private component counts to its owner. `readers` is `{ readBy, pages: { layer: { name: { label, path } } } }`. No sentence: names only, so nothing is printed twice.
+ */
+function readersTable(g, { readBy, pages }) {
+  const who = (by, layers) => layers.flatMap((l) => (by[l] ?? []).map((n) => pages[l]?.[n] ?? { label: n, path: null }));
+  const rows = [...g.derived, ...g.constants].map((d) => d.name).filter((n) => readBy[n] && ['components', 'patterns', 'blocks', 'shells'].some((l) => readBy[n][l]?.length))
+    .map((n) => ({ name: n, cols: [who(readBy[n], ['components']), who(readBy[n], ['patterns']), who(readBy[n], ['blocks', 'shells'])] }));
+  const tb = table('readers', rows.map((r) => [r.name, ...r.cols.map((list) => list.map((x) => x.label).join(', '))]));
+  // as a default cell is: each name a box that never breaks inside (`td[data-tokens]`, the index pattern), its comma with it, so a line breaks only after a comma
+  const link = (x, k, all) => `<span data-token>${x.path ? `<a href="#${x.path}">${esc(x.label)}</a>` : esc(x.label)}${k < all.length - 1 ? ',' : ''}</span>`;
+  tb.cells = rows.map((r) => tb.columns.map((c) => { const i = COLUMNS.readers.indexOf(c); return i === 0 ? undefined : r.cols[i - 1].length ? `<td data-tokens><code>${r.cols[i - 1].map(link).join(' ')}</code></td>` : '<td></td>'; }));
+  return tb;
 }
 
 // ---- markup ----
@@ -191,7 +207,7 @@ export function suffixIds(markup, suffix) {
 
 const cell = (text, isFigure, isText) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isFigure ? `<td data-figure>${rich(text)}</td>` : isText ? `<td><span data-part="text">${rich(text)}</span></td>` : `<td>${rich(text)}</td>`);
 /** A name, a value or a formula is code: the first column of every table but the prose ones, and these columns by name. */
-const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'] };
+const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'] };
 /** A default is words and tokens: each run between spaces is one box that does not break inside (a name, a call), so a line breaks only after a space, and a token wider than its cell scrolls in the cell. The text is the same. */
 const tokenSpans = (text) => esc(text).split(' ').map((w) => `<span data-token>${w}</span>`).join(' ');
 const codeCell = (text, isFigure, isDefault) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isDefault ? `<td data-tokens><code>${tokenSpans(text)}</code></td>` : `<td${isFigure ? ' data-figure' : ''}><code>${esc(text)}</code></td>`);
@@ -303,6 +319,8 @@ function storyBody(story, ctx) {
 export function sitePagesFrom({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [] }) {
   const values = tokenValues(tokens);
   const byTag = new Map(catalog.components.map((c) => [c.tag, c]));
+  // who has a page, by the name the catalog's readBy gives it: a tag, or a pattern's id
+  const readerPages = { components: Object.fromEntries(components.map((m) => [m.tag, { label: m.tag, path: `/components/${m.id}` }])), patterns: Object.fromEntries(patterns.map((r) => [r.id, { label: r.selector, path: `/patterns/${r.id}` }])), blocks: Object.fromEntries(blocks.map((b) => [b.tag, { label: b.tag, path: `/blocks/${b.id}` }])), shells: Object.fromEntries(shells.map((b) => [b.tag, { label: b.tag, path: `/shells/${b.id}` }])) };
   const routes = [];
   const entries = []; // every page but the layers' own: one row each, in layer then registry order
 
@@ -358,7 +376,7 @@ export function sitePagesFrom({ catalog, components, patterns, blocks, shells, t
   tokens.forEach((g, n) => {
     const seen = once();
     seen.take('head', g.summary);
-    const sheet = tables('tokens', g, { values, seen });
+    const sheet = tables('tokens', g, { values, seen, readers: catalog.readBy ? { readBy: catalog.readBy, pages: readerPages } : null });
     const tbs = sheet.tables;
     const body = head(g.title, g.summary) + tablesHtml(sheet);
     routes.push(page(`/tokens/${g.id}`, g.title, 'tokens', g.id, body, tbs, []));

@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
-import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart } from './lib.mjs';
+import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads } from './lib.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
@@ -1930,10 +1930,72 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
   const keys = (o, path) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note'].includes(k) && !(k === 'note' && /^components\.\d+\.props\.\d+\.$/.test(path))) leaks.push(`kit/catalog.json has ${path}${k}`); keys(v, `${path}${k}.`); } };
   keys(JSON.parse(json), '');
   for (const m of list) {
-    const values = [...(m.behaviour ?? []), ...m.tokens, ...m.properties.map((x) => x.name), m.file, m.class]; // not a prop's note: a valueNote may say the same
+    // not a prop's note: a valueNote may say the same; not the hand-written `tokens` field's names, which the generated `reads` and `readBy` print (L-013), while the `tokens` key itself stays banned above
+    const values = [...(m.behaviour ?? []), ...m.properties.map((x) => x.name), m.file, m.class];
     for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (text.includes(v)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
   }
-  check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, tokens, properties, file or class of any manifest, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
+  check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file or class of any manifest, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
+}
+{
+  // Which element reads which token (L-013): kit/catalog.json's `reads` and `readBy` come from readsFrom in scripts/lib.mjs, a scanner. Derived here a second time from the stylesheets by this file's own var() reader, after comments and strings are cut.
+  const stripStrings = (css) => css.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""');
+  const reader = (css) => [...new Set(varCalls(stripStrings(stripComments(css))).map((v) => v.name).filter((n) => /^--[\w-]+$/.test(n)))];
+  const system = new Set([...allTokens, '--font-mono']);
+  const guided = new Set(groups.flatMap((g) => (g.guidance ?? []).flatMap((e) => e.tokens)));
+  const layerOf = { components: 'components', blocks: 'blocks', shells: 'shells' };
+  /** The second derivation: `{ reads: { layer: { name: Set } }, readBy: { token: { layer: Set } } }` from the files, a private component's reads counted to its owner. */
+  const derive = async (texts) => {
+    const els = elementsFrom(layerData), reads = { components: {}, patterns: {}, blocks: {}, shells: {} };
+    const add = (layer, name, files) => { const s = (reads[layer][name] ??= new Set()); for (const f of files) for (const n of reader(texts(f))) if (system.has(n)) s.add(n); };
+    for (const e of els) {
+      if (e.layer === 'private') { const [layer, id] = e.owner.split('/'); add(layer, els.find((o) => o.layer === layer && o.id === id).tag, e.css); }
+      else add(layerOf[e.layer], e.tag, e.css);
+    }
+    for (const r of patternItemsFrom(layerData.patterns)) add('patterns', r.id, r.css);
+    const readBy = {};
+    for (const t of system) {
+      const by = Object.fromEntries(Object.keys(reads).map((l) => [l, new Set(Object.keys(reads[l]).filter((k) => reads[l][k].has(t)))]));
+      if (guided.has(t) || Object.values(by).some((s) => s.size)) readBy[t] = by;
+    }
+    return { reads, readBy };
+  };
+  /** What differs between a catalog's generated lists and the derivation, as sets (the order is the generator's). */
+  const readsProblems = (cat, want) => {
+    const out = [], diff = (where, got, exp) => { const g = new Set(got ?? []); const miss = [...exp].filter((x) => !g.has(x)), extra = [...g].filter((x) => !exp.has(x)); if (miss.length || extra.length) out.push(`${where}:${miss.length ? ` lacks ${miss.join(', ')}` : ''}${extra.length ? ` has ${extra.join(', ')}, which its stylesheets do not read` : ''}`); };
+    for (const c of cat.components) diff(`${c.tag} reads`, c.reads, want.reads.components[c.tag] ?? new Set());
+    for (const t of new Set([...Object.keys(cat.readBy ?? {}), ...Object.keys(want.readBy)])) {
+      if (!want.readBy[t]) { out.push(`readBy lists ${t}, which nothing reads and no guidance names`); continue; }
+      if (!cat.readBy?.[t]) { out.push(`readBy lacks ${t}`); continue; }
+      for (const l of Object.keys(want.reads)) diff(`readBy ${t} ${l}`, cat.readBy[t][l], want.readBy[t][l]);
+    }
+    return out;
+  };
+  const texts = new Map();
+  for (const e of [...elementsFrom(layerData), ...patternItemsFrom(layerData.patterns)]) for (const f of e.css) if (!texts.has(f)) texts.set(f, await read(f).catch(() => ''));
+  const want = await derive((f) => texts.get(f));
+  const found = readsProblems(kitCatalog, want);
+  const count = Object.keys(kitCatalog.readBy ?? {}).length, pairs = Object.values(kitCatalog.readBy ?? {}).reduce((n, by) => n + Object.values(by).flat().length, 0);
+  check(!found.length, `kit/catalog.json: every component's \`reads\` and the reverse index \`readBy\` equal a second derivation from the stylesheets (${count} tokens, ${pairs} reads by components, patterns, blocks and shells)`, `${found.slice(0, 6).join('; ')}${found.length > 6 ? `; and ${found.length - 6} more` : ''}. readsFrom and cssReads in scripts/lib.mjs make them; run \`npm run build\``);
+  // the fixtures: each form of a read, both readers; a read in a comment or a string, and a declaration, are no read; a read dropped from the index fails
+  const forms = [['VAR(--slot)', true], ['var(\n  --slot )', true], ['var( /* c */ --slot)', true], ['var(--x, var(--slot, 1em))', true], ['/* var(--slot) */', false], ['content: "var(--slot)"', false], ["content: 'a\\' var(--slot)'", false], ['--slot: 1px', false], ['--x: var(--slotted)', false]];
+  const miss = [];
+  for (const [css, reads] of forms) for (const [who, fn] of [['cssReads', cssReads], ['the second reader', reader]]) if (fn(`a { ${css}; }`).includes('--slot') !== reads) miss.push(`${who} ${reads ? 'misses' : 'counts'} ${JSON.stringify(css)}`);
+  const dropped = structuredClone(kitCatalog);
+  const victim = Object.keys(dropped.readBy).find((t) => dropped.readBy[t].components.length);
+  if (victim) { const tag = dropped.readBy[victim].components.shift(); dropped.components.find((c) => c.tag === tag).reads = dropped.components.find((c) => c.tag === tag).reads.filter((x) => x !== victim); }
+  if (!victim || !readsProblems(dropped, want).some((p) => p.includes(`lacks ${victim}`))) miss.push('a read dropped from readBy and from its component\'s reads was not found');
+  const commented = await derive((f) => (f === 'kit/components/button/button.css' ? `${texts.get(f)}\n/* var(--shell-measure) */ a { content: "var(--shell-measure)"; }` : texts.get(f)));
+  if (readsProblems(kitCatalog, commented).length) miss.push('the second derivation counted a read in a comment or a string');
+  const extra = await derive((f) => (f === 'kit/components/button/button.css' ? `${texts.get(f)}\nui-button { inline-size: var(--shell-measure); }` : texts.get(f)));
+  if (!readsProblems(kitCatalog, extra).some((p) => p.includes('ui-button reads: lacks --shell-measure'))) miss.push('a new read in a stylesheet was not found missing from the catalog');
+  check(!miss.length, `kit/catalog.json reads: both readers take each form and skip a comment, a string and a declaration, and the comparison catches a dropped read and a new one (${forms.length * 2 + 3} fixtures)`, miss.join('; '));
+  // Not relied on: the query table of the type-roles lane is a record of one day, not a source. No generator or check names it.
+  const needle = ['docs', 'loops', 'type-roles'].join('/');
+  const names = (text) => text.includes(needle);
+  const sources = ['scripts/lib.mjs', 'scripts/build.mjs', 'scripts/check.mjs', 'scripts/site-check.mjs', 'site/pages.mjs', 'site/copy.mjs', 'site/site.js'];
+  const reliers = [];
+  for (const f of sources) if (names(await read(f).catch(() => ''))) reliers.push(f);
+  check(!reliers.length && names(`const t = await read('${needle}/result.md');`), `kit/catalog.json reads: no generator or check names ${needle}, whose query table the index replaces (${sources.length} files)`, reliers.length ? `${reliers.join(', ')} names it: derive the reads from the stylesheets (readsFrom in scripts/lib.mjs)` : 'the rule no longer sees a read of that file in a fixture');
 }
 {
   try {

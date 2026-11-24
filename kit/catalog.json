@@ -991,7 +991,13 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--slot",
+        "--icon-sm",
+        "--icon-md",
+        "--icon-lg"
+      ]
     },
     {
       "tag": "ui-button",
@@ -1164,7 +1170,25 @@
         }
       ],
       "needs": [],
-      "joinable": true
+      "joinable": true,
+      "reads": [
+        "--border",
+        "--margin",
+        "--gutter",
+        "--control-height",
+        "--text-edge",
+        "--control-radius",
+        "--nested-radius",
+        "--text-label",
+        "--nested-height",
+        "--color-bench",
+        "--color-ink",
+        "--color-edge",
+        "--color-accent",
+        "--color-on-accent",
+        "--color-tint",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-field",
@@ -1299,7 +1323,16 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--control-height",
+        "--text-edge",
+        "--text-label",
+        "--line-label",
+        "--field-gap",
+        "--color-muted",
+        "--color-bad"
+      ]
     },
     {
       "tag": "ui-field-group",
@@ -1389,7 +1422,16 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--text-label",
+        "--line-label",
+        "--field-gap",
+        "--group-gap",
+        "--color-ink",
+        "--color-muted"
+      ]
     },
     {
       "tag": "ui-input",
@@ -1613,7 +1655,28 @@
         }
       ],
       "needs": [],
-      "joinable": true
+      "joinable": true,
+      "reads": [
+        "--border",
+        "--slot",
+        "--margin",
+        "--inset",
+        "--gutter",
+        "--control-height",
+        "--control-radius",
+        "--nested-radius",
+        "--text-label",
+        "--mark-sm",
+        "--nested-height",
+        "--color-paper",
+        "--color-bench",
+        "--color-ink",
+        "--color-muted",
+        "--color-line",
+        "--color-edge",
+        "--color-bad",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-select",
@@ -1799,7 +1862,24 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--slot",
+        "--margin",
+        "--inset",
+        "--gutter",
+        "--control-height",
+        "--icon-md",
+        "--text-edge",
+        "--control-radius",
+        "--color-paper",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge",
+        "--color-bad",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-option",
@@ -1902,7 +1982,16 @@
           ]
         }
       ],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--margin",
+        "--gutter",
+        "--control-height",
+        "--nested-radius",
+        "--color-ink",
+        "--color-muted",
+        "--color-tint"
+      ]
     },
     {
       "tag": "ui-number",
@@ -2122,7 +2211,23 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--inset",
+        "--gutter",
+        "--control-height",
+        "--text-edge",
+        "--control-radius",
+        "--text-label",
+        "--color-paper",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge",
+        "--color-bad",
+        "--focus-ring",
+        "--font-mono"
+      ]
     },
     {
       "tag": "ui-textarea",
@@ -2299,7 +2404,23 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--inset",
+        "--control-height",
+        "--text-edge",
+        "--control-radius",
+        "--text-label",
+        "--line-body",
+        "--color-paper",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge",
+        "--color-bad",
+        "--focus-ring",
+        "--font-mono"
+      ]
     },
     {
       "tag": "ui-slider",
@@ -2471,7 +2592,21 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--control-height",
+        "--control-radius",
+        "--range-thumb-sm",
+        "--range-thumb-md",
+        "--range-thumb",
+        "--range-track-sm",
+        "--range-track-md",
+        "--range-track",
+        "--range-thumb-width",
+        "--color-accent",
+        "--color-track",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-checkbox",
@@ -2638,7 +2773,24 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--slot",
+        "--gutter",
+        "--nested-radius",
+        "--mark-sm",
+        "--mark-md",
+        "--mark",
+        "--mark-radius-sm",
+        "--mark-radius-md",
+        "--mark-radius",
+        "--color-paper",
+        "--color-ink",
+        "--color-accent",
+        "--color-on-accent",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-switch",
@@ -2806,7 +2958,27 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--slot",
+        "--gutter",
+        "--nested-radius",
+        "--mark-sm",
+        "--mark-md",
+        "--mark",
+        "--switch-width-sm",
+        "--switch-width-md",
+        "--switch-width",
+        "--switch-thumb-sm",
+        "--switch-thumb-md",
+        "--switch-thumb",
+        "--color-accent",
+        "--color-track",
+        "--focus-ring",
+        "--motion-duration",
+        "--motion-easing"
+      ]
     },
     {
       "tag": "ui-radio-group",
@@ -2957,7 +3129,10 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--field-gap"
+      ]
     },
     {
       "tag": "ui-radio",
@@ -3080,7 +3255,21 @@
           ]
         }
       ],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--slot",
+        "--gutter",
+        "--nested-radius",
+        "--mark-sm",
+        "--mark-md",
+        "--mark",
+        "--color-paper",
+        "--color-ink",
+        "--color-accent",
+        "--color-on-accent",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-stack",
@@ -3160,7 +3349,15 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--row-gap",
+        "--field-gap",
+        "--group-gap",
+        "--surface-padding",
+        "--section-gap",
+        "--page-margin"
+      ]
     },
     {
       "tag": "ui-card",
@@ -3258,7 +3455,21 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--row-gap",
+        "--surface-radius",
+        "--dialog-radius",
+        "--text-title",
+        "--line-title",
+        "--surface-padding",
+        "--dialog-padding",
+        "--color-bench",
+        "--color-muted",
+        "--color-line",
+        "--color-edge"
+      ]
     },
     {
       "tag": "ui-join",
@@ -3317,7 +3528,10 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--control-radius"
+      ]
     },
     {
       "tag": "ui-tier",
@@ -3385,7 +3599,8 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": []
     },
     {
       "tag": "ui-popover",
@@ -3500,7 +3715,17 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--margin",
+        "--surface-radius",
+        "--surface-padding",
+        "--page-margin",
+        "--color-paper",
+        "--color-ink",
+        "--color-edge"
+      ]
     },
     {
       "tag": "ui-tooltip",
@@ -3619,7 +3844,17 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--margin",
+        "--text-edge",
+        "--control-radius",
+        "--page-margin",
+        "--color-paper",
+        "--color-ink",
+        "--color-edge"
+      ]
     },
     {
       "tag": "ui-hover-card",
@@ -3727,7 +3962,17 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--margin",
+        "--surface-radius",
+        "--surface-padding",
+        "--page-margin",
+        "--color-paper",
+        "--color-ink",
+        "--color-edge"
+      ]
     },
     {
       "tag": "ui-menu",
@@ -3853,7 +4098,18 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--margin",
+        "--inset",
+        "--control-radius",
+        "--page-margin",
+        "--color-paper",
+        "--color-ink",
+        "--color-line",
+        "--color-edge"
+      ]
     },
     {
       "tag": "ui-menu-item",
@@ -4016,7 +4272,18 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--slot",
+        "--margin",
+        "--gutter",
+        "--control-height",
+        "--icon-md",
+        "--nested-radius",
+        "--color-ink",
+        "--color-muted",
+        "--color-tint"
+      ]
     },
     {
       "tag": "ui-context-menu",
@@ -4090,7 +4357,10 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-menubar",
@@ -4156,7 +4426,8 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": []
     },
     {
       "tag": "ui-disclosure",
@@ -4287,7 +4558,23 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--slot",
+        "--margin",
+        "--gutter",
+        "--control-height",
+        "--icon-md",
+        "--text-edge",
+        "--control-radius",
+        "--text-body",
+        "--line-body",
+        "--color-ink",
+        "--color-muted",
+        "--focus-ring",
+        "--motion-duration",
+        "--motion-easing"
+      ]
     },
     {
       "tag": "ui-accordion",
@@ -4356,7 +4643,8 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": []
     },
     {
       "tag": "ui-tabs",
@@ -4487,7 +4775,13 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--margin",
+        "--gutter",
+        "--color-line"
+      ]
     },
     {
       "tag": "ui-tab",
@@ -4582,7 +4876,18 @@
           ]
         }
       ],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--control-height",
+        "--text-edge",
+        "--control-radius",
+        "--text-body",
+        "--line-body",
+        "--color-ink",
+        "--color-muted",
+        "--color-tint",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-tab-panel",
@@ -4653,7 +4958,11 @@
           ]
         }
       ],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--control-radius",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-carousel",
@@ -4774,7 +5083,20 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--slot",
+        "--margin",
+        "--control-height",
+        "--icon-md",
+        "--control-radius",
+        "--color-ink",
+        "--color-edge",
+        "--color-accent",
+        "--color-track",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-listbox",
@@ -4934,7 +5256,20 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--margin",
+        "--inset",
+        "--control-height",
+        "--control-radius",
+        "--color-paper",
+        "--color-ink",
+        "--color-edge",
+        "--color-tint",
+        "--color-bad",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-combobox",
@@ -5128,7 +5463,20 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--margin",
+        "--inset",
+        "--control-height",
+        "--control-radius",
+        "--color-paper",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge",
+        "--color-bad",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-toggle-group",
@@ -5248,7 +5596,10 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--row-gap"
+      ]
     },
     {
       "tag": "ui-calendar",
@@ -5408,7 +5759,20 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--control-height",
+        "--icon-md",
+        "--control-radius",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge",
+        "--color-accent",
+        "--color-on-accent",
+        "--color-tint",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-otp",
@@ -5592,7 +5956,22 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--margin",
+        "--control-height",
+        "--control-radius",
+        "--text-body",
+        "--color-paper",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge",
+        "--color-accent",
+        "--color-bad",
+        "--focus-ring",
+        "--font-mono"
+      ]
     },
     {
       "tag": "ui-date-picker",
@@ -5796,7 +6175,20 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--margin",
+        "--inset",
+        "--control-height",
+        "--control-radius",
+        "--color-paper",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge",
+        "--color-bad",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-tree",
@@ -5908,7 +6300,10 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-tree-item",
@@ -6051,7 +6446,18 @@
           ]
         }
       ],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--slot",
+        "--margin",
+        "--gutter",
+        "--control-height",
+        "--icon-sm",
+        "--control-radius",
+        "--color-ink",
+        "--color-muted",
+        "--color-tint"
+      ]
     },
     {
       "tag": "ui-grid",
@@ -6126,7 +6532,10 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-treegrid",
@@ -6223,7 +6632,14 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--slot",
+        "--gutter",
+        "--icon-sm",
+        "--color-muted",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-avatar",
@@ -6307,7 +6723,15 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--control-height",
+        "--text-label",
+        "--text-body",
+        "--nested-height",
+        "--color-ink",
+        "--color-track"
+      ]
     },
     {
       "tag": "ui-progress",
@@ -6382,7 +6806,13 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--range-track",
+        "--range-thumb-width",
+        "--color-accent",
+        "--color-track"
+      ]
     },
     {
       "tag": "ui-splitter",
@@ -6518,7 +6948,13 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--gutter",
+        "--color-line",
+        "--focus-ring"
+      ]
     },
     {
       "tag": "ui-spinner",
@@ -6588,9 +7024,1561 @@
         }
       ],
       "needs": [],
-      "joinable": false
+      "joinable": false,
+      "reads": [
+        "--slot",
+        "--mark-sm",
+        "--mark-md",
+        "--mark",
+        "--range-track-sm",
+        "--range-track-md",
+        "--range-track",
+        "--color-accent",
+        "--color-track"
+      ]
     }
   ],
+  "readBy": {
+    "--border": {
+      "components": [
+        "ui-button",
+        "ui-field-group",
+        "ui-input",
+        "ui-select",
+        "ui-number",
+        "ui-textarea",
+        "ui-checkbox",
+        "ui-switch",
+        "ui-radio",
+        "ui-card",
+        "ui-popover",
+        "ui-tooltip",
+        "ui-hover-card",
+        "ui-menu",
+        "ui-tabs",
+        "ui-carousel",
+        "ui-listbox",
+        "ui-combobox",
+        "ui-calendar",
+        "ui-otp",
+        "ui-date-picker",
+        "ui-splitter"
+      ],
+      "patterns": [
+        "dialog",
+        "table",
+        "badge",
+        "kbd",
+        "separator",
+        "alert",
+        "pagination",
+        "item",
+        "empty",
+        "drawer",
+        "toast",
+        "sheet",
+        "index",
+        "tag",
+        "count",
+        "grid",
+        "story",
+        "specimens",
+        "preview"
+      ],
+      "blocks": [
+        "block-trigger",
+        "block-command",
+        "block-nav-menu"
+      ],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--F": {
+      "components": [],
+      "patterns": [
+        "sheet"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--slot": {
+      "components": [
+        "ui-icon",
+        "ui-input",
+        "ui-select",
+        "ui-checkbox",
+        "ui-switch",
+        "ui-radio",
+        "ui-menu-item",
+        "ui-disclosure",
+        "ui-carousel",
+        "ui-tree-item",
+        "ui-treegrid",
+        "ui-spinner"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--margin": {
+      "components": [
+        "ui-button",
+        "ui-input",
+        "ui-select",
+        "ui-option",
+        "ui-popover",
+        "ui-tooltip",
+        "ui-hover-card",
+        "ui-menu",
+        "ui-menu-item",
+        "ui-disclosure",
+        "ui-tabs",
+        "ui-carousel",
+        "ui-listbox",
+        "ui-combobox",
+        "ui-otp",
+        "ui-date-picker",
+        "ui-tree-item"
+      ],
+      "patterns": [
+        "table",
+        "badge",
+        "kbd",
+        "item",
+        "toast",
+        "index",
+        "tag",
+        "count",
+        "preview"
+      ],
+      "blocks": [
+        "block-trigger",
+        "block-index",
+        "block-command",
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--inset": {
+      "components": [
+        "ui-input",
+        "ui-select",
+        "ui-number",
+        "ui-textarea",
+        "ui-menu",
+        "ui-listbox",
+        "ui-combobox",
+        "ui-date-picker"
+      ],
+      "patterns": [],
+      "blocks": [
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--gutter": {
+      "components": [
+        "ui-button",
+        "ui-input",
+        "ui-select",
+        "ui-option",
+        "ui-number",
+        "ui-checkbox",
+        "ui-switch",
+        "ui-radio",
+        "ui-menu-item",
+        "ui-disclosure",
+        "ui-tabs",
+        "ui-tree-item",
+        "ui-treegrid",
+        "ui-splitter"
+      ],
+      "patterns": [
+        "table",
+        "alert",
+        "breadcrumb",
+        "pagination",
+        "item",
+        "toast",
+        "index"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--row-gap": {
+      "components": [
+        "ui-stack",
+        "ui-card",
+        "ui-toggle-group"
+      ],
+      "patterns": [
+        "dialog",
+        "table",
+        "item",
+        "empty",
+        "form",
+        "drawer",
+        "sheet",
+        "index"
+      ],
+      "blocks": [
+        "block-index"
+      ],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--control-height": {
+      "components": [
+        "ui-button",
+        "ui-field",
+        "ui-input",
+        "ui-select",
+        "ui-option",
+        "ui-number",
+        "ui-textarea",
+        "ui-slider",
+        "ui-menu-item",
+        "ui-disclosure",
+        "ui-tab",
+        "ui-carousel",
+        "ui-listbox",
+        "ui-combobox",
+        "ui-calendar",
+        "ui-otp",
+        "ui-date-picker",
+        "ui-tree-item",
+        "ui-avatar"
+      ],
+      "patterns": [
+        "skeleton",
+        "pagination",
+        "toast",
+        "story",
+        "preview"
+      ],
+      "blocks": [
+        "block-trigger",
+        "block-command",
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--icon-sm": {
+      "components": [
+        "ui-icon",
+        "ui-tree-item",
+        "ui-treegrid"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--icon-md": {
+      "components": [
+        "ui-icon",
+        "ui-select",
+        "ui-menu-item",
+        "ui-disclosure",
+        "ui-carousel",
+        "ui-calendar"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--icon-lg": {
+      "components": [
+        "ui-icon"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-edge": {
+      "components": [
+        "ui-button",
+        "ui-field",
+        "ui-select",
+        "ui-number",
+        "ui-textarea",
+        "ui-tooltip",
+        "ui-disclosure",
+        "ui-tab"
+      ],
+      "patterns": [
+        "table",
+        "pagination",
+        "item",
+        "toast",
+        "index"
+      ],
+      "blocks": [
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--control-radius": {
+      "components": [
+        "ui-button",
+        "ui-input",
+        "ui-select",
+        "ui-number",
+        "ui-textarea",
+        "ui-slider",
+        "ui-join",
+        "ui-tooltip",
+        "ui-menu",
+        "ui-disclosure",
+        "ui-tab",
+        "ui-tab-panel",
+        "ui-carousel",
+        "ui-listbox",
+        "ui-combobox",
+        "ui-calendar",
+        "ui-otp",
+        "ui-date-picker",
+        "ui-tree-item"
+      ],
+      "patterns": [
+        "skeleton",
+        "pagination",
+        "item",
+        "toast"
+      ],
+      "blocks": [
+        "block-trigger",
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--nested-radius": {
+      "components": [
+        "ui-button",
+        "ui-input",
+        "ui-option",
+        "ui-checkbox",
+        "ui-switch",
+        "ui-radio",
+        "ui-menu-item"
+      ],
+      "patterns": [
+        "badge",
+        "kbd",
+        "tag"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--surface-radius": {
+      "components": [
+        "ui-card",
+        "ui-popover",
+        "ui-hover-card"
+      ],
+      "patterns": [
+        "alert",
+        "empty",
+        "toast",
+        "story",
+        "preview"
+      ],
+      "blocks": [
+        "block-trigger"
+      ],
+      "shells": []
+    },
+    "--dialog-radius": {
+      "components": [
+        "ui-card"
+      ],
+      "patterns": [
+        "dialog"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--title-step": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--label-step": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--subheading-offset": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--heading-offset": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--display-offset": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--type-step": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--role-gap": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-floor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--leading": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--f-sm": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--s-sm": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-label-sm": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-body-sm": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-title-sm": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-subheading-sm": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-heading-sm": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-display-sm": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--f-md": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--s-md": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-label": {
+      "components": [
+        "ui-button",
+        "ui-field",
+        "ui-field-group",
+        "ui-input",
+        "ui-number",
+        "ui-textarea",
+        "ui-avatar"
+      ],
+      "patterns": [
+        "badge",
+        "kbd",
+        "item",
+        "index",
+        "tag",
+        "count",
+        "story",
+        "specimens"
+      ],
+      "blocks": [
+        "block-command"
+      ],
+      "shells": []
+    },
+    "--text-body": {
+      "components": [
+        "ui-disclosure",
+        "ui-tab",
+        "ui-otp",
+        "ui-avatar"
+      ],
+      "patterns": [
+        "sheet"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-title": {
+      "components": [
+        "ui-card"
+      ],
+      "patterns": [
+        "dialog",
+        "alert",
+        "empty",
+        "drawer",
+        "story"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-subheading": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-heading": {
+      "components": [],
+      "patterns": [
+        "story"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-display": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--f-lg": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--s-lg": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-label-lg": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-body-lg": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-title-lg": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-subheading-lg": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-heading-lg": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--text-display-lg": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--line-label": {
+      "components": [
+        "ui-field",
+        "ui-field-group"
+      ],
+      "patterns": [
+        "item"
+      ],
+      "blocks": [
+        "block-command"
+      ],
+      "shells": []
+    },
+    "--line-body": {
+      "components": [
+        "ui-textarea",
+        "ui-disclosure",
+        "ui-tab"
+      ],
+      "patterns": [
+        "table",
+        "badge",
+        "kbd",
+        "skeleton",
+        "item",
+        "sheet",
+        "index",
+        "tag",
+        "count"
+      ],
+      "blocks": [
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--line-title": {
+      "components": [
+        "ui-card"
+      ],
+      "patterns": [
+        "dialog",
+        "alert",
+        "empty",
+        "drawer"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--mark-sm": {
+      "components": [
+        "ui-input",
+        "ui-checkbox",
+        "ui-switch",
+        "ui-radio",
+        "ui-spinner"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--mark-md": {
+      "components": [
+        "ui-checkbox",
+        "ui-switch",
+        "ui-radio",
+        "ui-spinner"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--mark": {
+      "components": [
+        "ui-checkbox",
+        "ui-switch",
+        "ui-radio",
+        "ui-spinner"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--mark-radius-sm": {
+      "components": [
+        "ui-checkbox"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--mark-radius-md": {
+      "components": [
+        "ui-checkbox"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--mark-radius": {
+      "components": [
+        "ui-checkbox"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--switch-width-sm": {
+      "components": [
+        "ui-switch"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--switch-width-md": {
+      "components": [
+        "ui-switch"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--switch-width": {
+      "components": [
+        "ui-switch"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--switch-thumb-sm": {
+      "components": [
+        "ui-switch"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--switch-thumb-md": {
+      "components": [
+        "ui-switch"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--switch-thumb": {
+      "components": [
+        "ui-switch"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--range-thumb-sm": {
+      "components": [
+        "ui-slider"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--range-thumb-md": {
+      "components": [
+        "ui-slider"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--range-thumb": {
+      "components": [
+        "ui-slider"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--range-track-sm": {
+      "components": [
+        "ui-slider",
+        "ui-spinner"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--range-track-md": {
+      "components": [
+        "ui-slider",
+        "ui-spinner"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--range-track": {
+      "components": [
+        "ui-slider",
+        "ui-progress",
+        "ui-spinner"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--range-thumb-width": {
+      "components": [
+        "ui-slider",
+        "ui-progress"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--nested-height": {
+      "components": [
+        "ui-button",
+        "ui-input",
+        "ui-avatar"
+      ],
+      "patterns": [
+        "badge",
+        "kbd",
+        "tag",
+        "count"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--field-gap": {
+      "components": [
+        "ui-field",
+        "ui-field-group",
+        "ui-radio-group",
+        "ui-stack"
+      ],
+      "patterns": [
+        "grid",
+        "specimens"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--group-gap": {
+      "components": [
+        "ui-field-group",
+        "ui-stack"
+      ],
+      "patterns": [
+        "form"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--surface-padding": {
+      "components": [
+        "ui-stack",
+        "ui-card",
+        "ui-popover",
+        "ui-hover-card"
+      ],
+      "patterns": [
+        "dialog",
+        "alert",
+        "empty",
+        "drawer",
+        "sheet",
+        "grid",
+        "story",
+        "specimens"
+      ],
+      "blocks": [
+        "block-trigger",
+        "block-command"
+      ],
+      "shells": []
+    },
+    "--section-gap": {
+      "components": [
+        "ui-stack"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--dialog-padding": {
+      "components": [
+        "ui-card"
+      ],
+      "patterns": [
+        "dialog",
+        "empty",
+        "drawer"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--region-padding": {
+      "components": [],
+      "patterns": [],
+      "blocks": [
+        "block-trigger"
+      ],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--page-margin": {
+      "components": [
+        "ui-stack",
+        "ui-popover",
+        "ui-tooltip",
+        "ui-hover-card",
+        "ui-menu"
+      ],
+      "patterns": [
+        "dialog",
+        "drawer",
+        "toast"
+      ],
+      "blocks": [
+        "block-command"
+      ],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--shell-sidebar-width": {
+      "components": [],
+      "patterns": [
+        "index",
+        "grid",
+        "story",
+        "specimens"
+      ],
+      "blocks": [],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--shell-rail-width": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--shell-header-height": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--shell-measure": {
+      "components": [],
+      "patterns": [
+        "sheet",
+        "index",
+        "story"
+      ],
+      "blocks": [
+        "block-command"
+      ],
+      "shells": []
+    },
+    "--shell-dock-width": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--grid-columns": {
+      "components": [],
+      "patterns": [
+        "sheet"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--grid-inset": {
+      "components": [],
+      "patterns": [
+        "sheet",
+        "index",
+        "story",
+        "specimens",
+        "preview"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--color-paper": {
+      "components": [
+        "ui-input",
+        "ui-select",
+        "ui-number",
+        "ui-textarea",
+        "ui-checkbox",
+        "ui-radio",
+        "ui-popover",
+        "ui-tooltip",
+        "ui-hover-card",
+        "ui-menu",
+        "ui-listbox",
+        "ui-combobox",
+        "ui-otp",
+        "ui-date-picker"
+      ],
+      "patterns": [
+        "toast",
+        "grid"
+      ],
+      "blocks": [],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--color-bench": {
+      "components": [
+        "ui-button",
+        "ui-input",
+        "ui-card"
+      ],
+      "patterns": [
+        "dialog",
+        "badge",
+        "kbd",
+        "alert",
+        "item",
+        "empty",
+        "drawer",
+        "story",
+        "preview"
+      ],
+      "blocks": [
+        "block-trigger",
+        "block-nav-menu"
+      ],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--color-ink": {
+      "components": [
+        "ui-button",
+        "ui-field-group",
+        "ui-input",
+        "ui-select",
+        "ui-option",
+        "ui-number",
+        "ui-textarea",
+        "ui-checkbox",
+        "ui-radio",
+        "ui-popover",
+        "ui-tooltip",
+        "ui-hover-card",
+        "ui-menu",
+        "ui-menu-item",
+        "ui-disclosure",
+        "ui-tab",
+        "ui-carousel",
+        "ui-listbox",
+        "ui-combobox",
+        "ui-calendar",
+        "ui-otp",
+        "ui-date-picker",
+        "ui-tree-item",
+        "ui-avatar"
+      ],
+      "patterns": [
+        "dialog",
+        "table",
+        "badge",
+        "alert",
+        "breadcrumb",
+        "pagination",
+        "item",
+        "empty",
+        "drawer",
+        "toast",
+        "sheet",
+        "index",
+        "tag",
+        "status",
+        "preview"
+      ],
+      "blocks": [
+        "block-trigger",
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--color-muted": {
+      "components": [
+        "ui-field",
+        "ui-field-group",
+        "ui-input",
+        "ui-select",
+        "ui-option",
+        "ui-number",
+        "ui-textarea",
+        "ui-card",
+        "ui-menu-item",
+        "ui-disclosure",
+        "ui-tab",
+        "ui-combobox",
+        "ui-calendar",
+        "ui-otp",
+        "ui-date-picker",
+        "ui-tree-item",
+        "ui-treegrid"
+      ],
+      "patterns": [
+        "dialog",
+        "kbd",
+        "alert",
+        "breadcrumb",
+        "pagination",
+        "item",
+        "empty",
+        "drawer",
+        "sheet",
+        "index",
+        "status",
+        "count",
+        "story"
+      ],
+      "blocks": [
+        "block-command"
+      ],
+      "shells": []
+    },
+    "--color-quiet": {
+      "components": [],
+      "patterns": [
+        "table",
+        "sheet",
+        "index",
+        "story",
+        "specimens"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--color-faint": {
+      "components": [],
+      "patterns": [
+        "sheet",
+        "index"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--color-line": {
+      "components": [
+        "ui-input",
+        "ui-card",
+        "ui-menu",
+        "ui-tabs",
+        "ui-splitter"
+      ],
+      "patterns": [
+        "table",
+        "badge",
+        "kbd",
+        "separator",
+        "alert",
+        "item",
+        "empty",
+        "index",
+        "grid",
+        "story",
+        "specimens"
+      ],
+      "blocks": [],
+      "shells": [
+        "shell-app"
+      ]
+    },
+    "--color-edge": {
+      "components": [
+        "ui-button",
+        "ui-input",
+        "ui-select",
+        "ui-number",
+        "ui-textarea",
+        "ui-card",
+        "ui-popover",
+        "ui-tooltip",
+        "ui-hover-card",
+        "ui-menu",
+        "ui-carousel",
+        "ui-listbox",
+        "ui-combobox",
+        "ui-calendar",
+        "ui-otp",
+        "ui-date-picker"
+      ],
+      "patterns": [
+        "dialog",
+        "breadcrumb",
+        "pagination",
+        "drawer",
+        "toast",
+        "sheet",
+        "index",
+        "tag",
+        "count",
+        "story",
+        "preview"
+      ],
+      "blocks": [
+        "block-trigger",
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--color-accent": {
+      "components": [
+        "ui-button",
+        "ui-slider",
+        "ui-checkbox",
+        "ui-switch",
+        "ui-radio",
+        "ui-carousel",
+        "ui-calendar",
+        "ui-otp",
+        "ui-progress",
+        "ui-spinner"
+      ],
+      "patterns": [
+        "table",
+        "badge",
+        "status",
+        "story"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--color-on-accent": {
+      "components": [
+        "ui-button",
+        "ui-checkbox",
+        "ui-radio",
+        "ui-calendar"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--color-tint": {
+      "components": [
+        "ui-button",
+        "ui-option",
+        "ui-menu-item",
+        "ui-tab",
+        "ui-listbox",
+        "ui-calendar",
+        "ui-tree-item"
+      ],
+      "patterns": [
+        "badge",
+        "index"
+      ],
+      "blocks": [
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--color-bad": {
+      "components": [
+        "ui-field",
+        "ui-input",
+        "ui-select",
+        "ui-number",
+        "ui-textarea",
+        "ui-listbox",
+        "ui-combobox",
+        "ui-otp",
+        "ui-date-picker"
+      ],
+      "patterns": [
+        "badge",
+        "alert",
+        "form",
+        "toast"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--color-track": {
+      "components": [
+        "ui-slider",
+        "ui-switch",
+        "ui-carousel",
+        "ui-avatar",
+        "ui-progress",
+        "ui-spinner"
+      ],
+      "patterns": [
+        "badge",
+        "skeleton",
+        "pagination",
+        "toast"
+      ],
+      "blocks": [
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--font-body": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--font-display": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--focus-ring": {
+      "components": [
+        "ui-button",
+        "ui-input",
+        "ui-select",
+        "ui-number",
+        "ui-textarea",
+        "ui-slider",
+        "ui-checkbox",
+        "ui-switch",
+        "ui-radio",
+        "ui-context-menu",
+        "ui-disclosure",
+        "ui-tab",
+        "ui-tab-panel",
+        "ui-carousel",
+        "ui-listbox",
+        "ui-combobox",
+        "ui-calendar",
+        "ui-otp",
+        "ui-date-picker",
+        "ui-tree",
+        "ui-grid",
+        "ui-treegrid",
+        "ui-splitter"
+      ],
+      "patterns": [
+        "breadcrumb",
+        "pagination",
+        "toast"
+      ],
+      "blocks": [
+        "block-trigger",
+        "block-index",
+        "block-nav-menu"
+      ],
+      "shells": []
+    },
+    "--motion-duration": {
+      "components": [
+        "ui-switch",
+        "ui-disclosure"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--motion-easing": {
+      "components": [
+        "ui-switch",
+        "ui-disclosure"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--font-mono": {
+      "components": [
+        "ui-number",
+        "ui-textarea",
+        "ui-otp"
+      ],
+      "patterns": [
+        "table",
+        "index",
+        "tag",
+        "count",
+        "story",
+        "specimens"
+      ],
+      "blocks": [],
+      "shells": []
+    }
+  },
   "corrections": {
     "ui-icon": {
       "enum-value": [

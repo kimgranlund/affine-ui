@@ -17,7 +17,7 @@ export const HEADS = {
   settings: ['Attribute', 'Type', 'Default', 'Note'], parts: ['Part', 'Who writes it', 'Accepts', 'Count', 'Order', 'What'], events: ['Name', 'When'], states: ['Name', 'Means', 'How it happens'],
   keys: ['Key', 'Does'], properties: ['Name', 'Default', 'Note'], exports: ['Name', 'Signature', 'What'], regions: ['Part', 'Required', 'What'], uses: ['Components', 'Patterns'],
   constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
-  stories: ['Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'],
+  stories: ['Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'],
 };
 
 /** A line such as `4F - 26` or `F - 9` at a text size F, read by a pattern of its own (the page's evaluator reads the formulas). */
@@ -26,7 +26,7 @@ export const lineAt = (line, F) => { const m = /^\s*(\d*)\s*F\s*(?:([-+])\s*(\d+
 const sentence = (text) => String(text ?? '').split(/(?<=[.!?])\s/)[0];
 const strip = (text) => String(text ?? '').replace(/`/g, '');
 /** The tables that leave out a column no row fills (written here a second time, from HEADS, not from site/pages.mjs). */
-const DROP = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'constants'];
+const DROP = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'constants', 'readers'];
 /** A sentence is printed once on a sheet, in the part that comes first (L-011), compared trimmed and lower-cased; one of fewer than four words may repeat, and a part never loses a sentence to itself. Written here a second time from site/pages.mjs's `once`: `say(part, text)` is the text as the sheet prints it. */
 export const printOnce = () => {
   const home = new Map();
@@ -111,10 +111,17 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     out[`/${folder}/${b.id}`] = { page, tables: keep({ settings: settingsRows, events: eventRows, ...keyed(k), regions: regionRows, uses: [[b.uses.components.join(', '), b.uses.patterns.join(', ')]], states: stateRows, properties: propRows }) };
     index.push({ name: b.tag, summary: b.summary, kind, status: b.status || '', path: `/${folder}/${b.id}`, layer: folder, preview: kind === 'shell' ? b.example : null });
   });
+  // Read by (L-013): each token of the group some kit stylesheet reads, from the catalog's generated readBy (held to the stylesheets by check.mjs), each reader by its page's name and link
+  const pageOf = { components: (n) => { const m = components.find((x) => x.tag === n); return m && [m.tag, `/components/${m.id}`]; }, patterns: (n) => { const r = patterns.find((x) => x.id === n); return r && [r.selector, `/patterns/${r.id}`]; }, blocks: (n) => { const b = blocks.find((x) => x.tag === n); return b && [b.tag, `/blocks/${b.id}`]; }, shells: (n) => { const b = shells.find((x) => x.tag === n); return b && [b.tag, `/shells/${b.id}`]; } };
+  const readerCols = [['components'], ['patterns'], ['blocks', 'shells']];
   tokens.forEach((g, n) => {
     once = printOnce(); once('head', g.summary);
     const derivedRows = g.derived.map((d) => [d.name, minus(d.line), null, null, null, d.formula]), constantRows = g.constants.map((c) => [c.name, c.default, once('constants', c.note || '')]);
-    out[`/tokens/${g.id}`] = { page: info(g.title, g.title, g.summary, { rules: rules(g.rules, []) }), tables: keep({ derived: derivedRows, constants: constantRows }) };
+    const by = catalog.readBy ?? {}, read = [...g.derived, ...g.constants].map((d) => d.name).filter((t) => by[t] && Object.values(by[t]).some((l) => l.length));
+    const cols = (t) => readerCols.map((ls) => ls.flatMap((l) => by[t][l].map((x) => pageOf[l](x) ?? [x, null])));
+    const readerRows = read.map((t) => [t, ...cols(t).map((list) => list.map(([name]) => name).join(', '))]);
+    const readLinks = read.flatMap((t) => cols(t).flat());
+    out[`/tokens/${g.id}`] = { page: info(g.title, g.title, g.summary, { rules: rules(g.rules, []), readLinks }), tables: keep({ derived: derivedRows, constants: constantRows, readers: readerRows }) };
     index.push({ name: g.title, summary: g.summary, kind: 'token group', status: '', path: `/tokens/${g.id}`, layer: 'tokens', preview: null });
   });
   const storyEntries = stories.map((st, n) => ({ name: st.title, summary: st.summary, kind: 'story', status: '', path: `/stories/${st.slug}`, layer: 'stories', preview: null }));
@@ -330,6 +337,12 @@ function pageProblems(r, w, out, routePaths, version) {
       if (g.href !== href || bare !== markup || (markup !== null && (g.size !== 14 || !g.button))) say(`index row ${i + 1} (${g.href}): preview ${g.markup === null ? 'none' : `${(bare ?? '').slice(0, 60)} at ${g.size}px${g.button ? '' : ' with no Preview button'}`}, expected ${markup === null ? 'none' : `${markup.slice(0, 60)} at 14px with its button`}`);
     });
   }
+  if (w.readLinks) {
+    // each reader in the Read by table links to its own page: the name and the href, in order
+    const got = els.filter((n) => n.tag === 'table' && attr(n, 'data-table') === 'readers').flatMap((t) => elementsIn(t.children).filter((n) => n.tag === 'a')).map((a) => [text(a), attr(a, 'href')]);
+    const want = w.readLinks.map(([name, p]) => [name, p ? `#${p}` : undefined]);
+    if (JSON.stringify(got) !== JSON.stringify(want)) say(`Read by links ${JSON.stringify(got).slice(0, 140)}, expected ${JSON.stringify(want).slice(0, 140)}`);
+  }
   for (const m of r.html.matchAll(/href="(#\/[^"]*)"/g)) if (!routePaths.includes(m[1].slice(1))) say(`a link to ${m[1]}, which no page answers`);
 }
 
@@ -496,6 +509,8 @@ export async function siteStatic({ check }) {
     ['one sentence printed in two parts', swapIn('/components/button', (h) => h.replace('<div class="specimens">', '<p>An action on this page: submit, reset, open, toggle, delete.</p><div class="specimens">')), data, 'parts', 'is printed in site-use and again in site-specimens'],
     ['a sample letter in the Key column', swapIn('/components/select', (h) => h.replace('a letter</code>', 'c</code>')), data, 'parts', 'the Key column holds the single character "c"'],
     ['a Rules part for a rule a counter-example shows', swapIn('/components/button', (h) => h.replace('<section data-part="part" aria-labelledby="site-counter">', '<section data-part="part" aria-labelledby="site-rules"><h2 data-part="label" id="site-rules">Rules</h2><div data-part="body"><ul><li>An icon and no text makes an icon button: give it aria-label. icon-only-needs-name</li></ul></div></section><section data-part="part" aria-labelledby="site-counter">')), data, 'parts', 'a Rules part no manifest calls for'],
+    ['a reader dropped from a Read by cell', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?)<span data-token><a href="[^"]*">[^<]*<\/a>,<\/span> /, '$1')), data, 'tables', '/tokens/color readers row 1'],
+    ['a Read by link to another page', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?<span data-token>)<a href="#\/components\/[^"]*">/, '$1<a href="#/components/card">')), data, 'parts', '/tokens/color: Read by links'],
     ['every title X', built.replace(/data-title="[^"]*"/g, 'data-title="X"').replace(/(<h1[^>]*>)[^<]*/g, '$1X'), data, 'parts', '/components/button: title "X"'],
   ];
   const brokenAsset = (edit) => assetProblems(edit(built), items);
@@ -512,7 +527,7 @@ export async function siteStatic({ check }) {
     const got = siteProblems(html, d)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a row preview showing another example, a row preview without its button, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -527,7 +542,7 @@ export async function heavySite() {
   heavy.properties = Array.from({ length: 26 }, (_, i) => ({ name: `--select-fixture-property-${i + 1}`, default: `var(--control-height, 2.375em)`, note: 'A fixture property.' }));
   const comps = [...data.components, ...clones];
   const { KINDS } = await import('../kit/manifest.ts');
-  const catalog = catalogFrom({ components: comps, choices: data.catalog.choices, kinds: KINDS, version: data.version, css: () => '' });
+  const catalog = { ...catalogFrom({ components: comps, choices: data.catalog.choices, kinds: KINDS, version: data.version, css: () => '' }), readBy: data.catalog.readBy }; // the token sheets keep their Read by tables
   const { sitePagesFrom } = await import('../site/pages.mjs');
   const pages = sitePagesFrom({ ...data, components: comps, catalog });
   return { html: await siteHtml({ pages, assets: await siteAssets() }), pages, heavy: `/components/${heavy.id}`, counts: { components: comps.length, settings: heavy.props.length, words: heavy.summary.split(' ').length, properties: heavy.properties.length } };
@@ -583,6 +598,7 @@ export const SPAN_TWIN = {
   settings: [[2, 1, 1, 6], [3, 2, 2, 5]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], keys: [[3, 7], [4, 8]],
   properties: [[3, 3, 4], [4, 3, 5]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
   derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 6, 1], [3, 7, 2]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
+  readers: [[2, 4, 2, 2], [3, 3, 3, 3]],
 };
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
 export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start'];

@@ -227,6 +227,100 @@ A component reads only roles, through its own properties; a page changes its neu
 - `--neutral-1` to `--neutral-12`: The neutral scale's twelve steps, each `light-dark(light, dark)`: slate in light and sand in dark. Remap one on `:root`, in a rule after `tokens.color.css`, to change the page's neutral in both modes; the roles that point at it follow. A page's own stylesheet may read a step; a component never does.
 - `--accent-1` to `--accent-12`: The accent scale's twelve steps, each `light-dark(light, dark)`: sky in light and blue in dark. A page has one accent. Remap one on `:root`, after `tokens.color.css`, to change the accent in both modes (`--accent-9: var(--violet-9)` with `tokens.palettes.css`); the accent, tint and focus ring follow. A component never reads a step.
 
+## Read by
+
+For each token with guidance, the kit stylesheets that read it: components by tag, then patterns by id, blocks and shells by tag. GENERATED from the stylesheets (`readBy` in kit/catalog.json, which lists every token read).
+
+- `--control-height`: ui-button, ui-field, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-slider, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns skeleton, pagination, toast, story, preview; blocks block-trigger, block-command, block-nav-menu
+- `--slot`: ui-icon, ui-input, ui-select, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-carousel, ui-tree-item, ui-treegrid, ui-spinner
+- `--margin`: ui-button, ui-input, ui-select, ui-option, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tabs, ui-carousel, ui-listbox, ui-combobox, ui-otp, ui-date-picker, ui-tree-item; patterns table, badge, kbd, item, toast, index, tag, count, preview; blocks block-trigger, block-index, block-command, block-nav-menu
+- `--gutter`: ui-button, ui-input, ui-select, ui-option, ui-number, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-tabs, ui-tree-item, ui-treegrid, ui-splitter; patterns table, alert, breadcrumb, pagination, item, toast, index
+- `--border`: ui-button, ui-field-group, ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-switch, ui-radio, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-tabs, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-splitter; patterns dialog, table, badge, kbd, separator, alert, pagination, item, empty, drawer, toast, sheet, index, tag, count, grid, story, specimens, preview; blocks block-trigger, block-command, block-nav-menu; shells shell-app
+- `--row-gap`: ui-stack, ui-card, ui-toggle-group; patterns dialog, table, item, empty, form, drawer, sheet, index; blocks block-index; shells shell-app
+- `--control-radius`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-slider, ui-join, ui-tooltip, ui-menu, ui-disclosure, ui-tab, ui-tab-panel, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item; patterns skeleton, pagination, item, toast; blocks block-trigger, block-nav-menu
+- `--nested-radius`: ui-button, ui-input, ui-option, ui-checkbox, ui-switch, ui-radio, ui-menu-item; patterns badge, kbd, tag
+- `--surface-radius`: ui-card, ui-popover, ui-hover-card; patterns alert, empty, toast, story, preview; blocks block-trigger
+- `--dialog-radius`: ui-card; patterns dialog
+- `--title-step`: nothing in the kit
+- `--label-step`: nothing in the kit
+- `--subheading-offset`: nothing in the kit
+- `--heading-offset`: nothing in the kit
+- `--display-offset`: nothing in the kit
+- `--type-step`: nothing in the kit
+- `--role-gap`: nothing in the kit
+- `--text-floor`: nothing in the kit
+- `--f-sm`: nothing in the kit
+- `--s-sm`: nothing in the kit
+- `--f-md`: nothing in the kit
+- `--s-md`: nothing in the kit
+- `--f-lg`: nothing in the kit
+- `--s-lg`: nothing in the kit
+- `--leading`: nothing in the kit
+- `--text-display`: nothing in the kit
+- `--text-heading`: patterns story
+- `--text-subheading`: nothing in the kit
+- `--text-title`: ui-card; patterns dialog, alert, empty, drawer, story
+- `--text-body`: ui-disclosure, ui-tab, ui-otp, ui-avatar; patterns sheet
+- `--text-label`: ui-button, ui-field, ui-field-group, ui-input, ui-number, ui-textarea, ui-avatar; patterns badge, kbd, item, index, tag, count, story, specimens; blocks block-command
+- `--text-label-sm`: nothing in the kit
+- `--text-body-sm`: nothing in the kit
+- `--text-title-sm`: nothing in the kit
+- `--text-subheading-sm`: nothing in the kit
+- `--text-heading-sm`: nothing in the kit
+- `--text-display-sm`: nothing in the kit
+- `--text-label-lg`: nothing in the kit
+- `--text-body-lg`: nothing in the kit
+- `--text-title-lg`: nothing in the kit
+- `--text-subheading-lg`: nothing in the kit
+- `--text-heading-lg`: nothing in the kit
+- `--text-display-lg`: nothing in the kit
+- `--line-label`: ui-field, ui-field-group; patterns item; blocks block-command
+- `--line-body`: ui-textarea, ui-disclosure, ui-tab; patterns table, badge, kbd, skeleton, item, sheet, index, tag, count; blocks block-nav-menu
+- `--line-title`: ui-card; patterns dialog, alert, empty, drawer
+- `--page-margin`: ui-stack, ui-popover, ui-tooltip, ui-hover-card, ui-menu; patterns dialog, drawer, toast; blocks block-command; shells shell-app
+- `--neutral-1`: nothing in the kit
+- `--neutral-2`: nothing in the kit
+- `--neutral-3`: nothing in the kit
+- `--neutral-4`: nothing in the kit
+- `--neutral-5`: nothing in the kit
+- `--neutral-6`: nothing in the kit
+- `--neutral-7`: nothing in the kit
+- `--neutral-8`: nothing in the kit
+- `--neutral-9`: nothing in the kit
+- `--neutral-10`: nothing in the kit
+- `--neutral-11`: nothing in the kit
+- `--neutral-12`: nothing in the kit
+- `--accent-1`: nothing in the kit
+- `--accent-2`: nothing in the kit
+- `--accent-3`: nothing in the kit
+- `--accent-4`: nothing in the kit
+- `--accent-5`: nothing in the kit
+- `--accent-6`: nothing in the kit
+- `--accent-7`: nothing in the kit
+- `--accent-8`: nothing in the kit
+- `--accent-9`: nothing in the kit
+- `--accent-10`: nothing in the kit
+- `--accent-11`: nothing in the kit
+- `--accent-12`: nothing in the kit
+- `--color-paper`: ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-listbox, ui-combobox, ui-otp, ui-date-picker; patterns toast, grid; shells shell-app
+- `--color-bench`: ui-button, ui-input, ui-card; patterns dialog, badge, kbd, alert, item, empty, drawer, story, preview; blocks block-trigger, block-nav-menu; shells shell-app
+- `--color-ink`: ui-button, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns dialog, table, badge, alert, breadcrumb, pagination, item, empty, drawer, toast, sheet, index, tag, status, preview; blocks block-trigger, block-nav-menu
+- `--color-muted`: ui-field, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-card, ui-menu-item, ui-disclosure, ui-tab, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-treegrid; patterns dialog, kbd, alert, breadcrumb, pagination, item, empty, drawer, sheet, index, status, count, story; blocks block-command
+- `--color-quiet`: patterns table, sheet, index, story, specimens
+- `--color-faint`: patterns sheet, index
+- `--color-line`: ui-input, ui-card, ui-menu, ui-tabs, ui-splitter; patterns table, badge, kbd, separator, alert, item, empty, index, grid, story, specimens; shells shell-app
+- `--color-edge`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker; patterns dialog, breadcrumb, pagination, drawer, toast, sheet, index, tag, count, story, preview; blocks block-trigger, block-nav-menu
+- `--color-accent`: ui-button, ui-slider, ui-checkbox, ui-switch, ui-radio, ui-carousel, ui-calendar, ui-otp, ui-progress, ui-spinner; patterns table, badge, status, story
+- `--color-on-accent`: ui-button, ui-checkbox, ui-radio, ui-calendar
+- `--color-tint`: ui-button, ui-option, ui-menu-item, ui-tab, ui-listbox, ui-calendar, ui-tree-item; patterns badge, index; blocks block-nav-menu
+- `--color-bad`: ui-field, ui-input, ui-select, ui-number, ui-textarea, ui-listbox, ui-combobox, ui-otp, ui-date-picker; patterns badge, alert, form, toast
+- `--color-track`: ui-slider, ui-switch, ui-carousel, ui-avatar, ui-progress, ui-spinner; patterns badge, skeleton, pagination, toast; blocks block-nav-menu
+- `--focus-ring`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-slider, ui-checkbox, ui-switch, ui-radio, ui-context-menu, ui-disclosure, ui-tab, ui-tab-panel, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree, ui-grid, ui-treegrid, ui-splitter; patterns breadcrumb, pagination, toast; blocks block-trigger, block-index, block-nav-menu
+- `--font-body`: nothing in the kit
+- `--font-display`: nothing in the kit
+- `--motion-duration`: ui-switch, ui-disclosure
+- `--motion-easing`: ui-switch, ui-disclosure
+
 ## Components
 
 ### ui-icon
