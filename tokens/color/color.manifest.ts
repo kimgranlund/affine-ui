@@ -153,7 +153,7 @@ export default defineTokens({
       avoid: [{ when: "a selected or pressed ground under ink", instead: "--color-tint" }, { when: "text", instead: "--color-ink", why: "the list pairs the accent as a fill, a mark or a border, never as text" }],
       on: ["--color-track", "--color-paper", "--color-bench"],
       pairs: ["--color-accent on --color-track", "--color-accent on --color-paper", "--color-accent on --color-bench", "--color-on-accent on --color-accent"] },
-    { tokens: ["--color-on-accent"], layer: "semantic", kind: "role", scales: "none", question: "Q9",
+    { tokens: ["--color-on-accent"], layer: "semantic", kind: "role", scales: "none",
       what: "Text and marks on the accent: white in both modes; it does not follow a remap of the accent.",
       use: "A primary button's label, a check box's tick, a radio's dot, a calendar's chosen day. The switch's knob is a literal white of its own (D35), not this role.",
       avoid: [{ when: "text on paper or bench", instead: "--color-ink" }],
