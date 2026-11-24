@@ -15,7 +15,7 @@ export default {
       { live: 'geometry' },
     ] },
     { id: 'whole', label: 'Whole pixels', blocks: [
-      { p: 'The slopes and offsets are integers, so every length is a whole number of pixels at every whole F. Nothing is rounded: a fractional pixel means a constant is wrong, not that a `round()` is missing.' },
+      { p: 'The slopes and offsets are integers, so a line gives a whole number of pixels at every whole F. A length that multiplies a line (a tier, the middle icon size, a fluid column) can land between pixels and stays there. Nothing is rounded: a fractional pixel means a constant is wrong, not that a `round()` is missing.' },
       { code: { kind: 'css', title: 'The height of a control, in tokens/control', from: 'tokens/control/control.css', text: '--control-height: calc(var(--slot) + 2 * var(--margin));' } },
     ] },
   ],
