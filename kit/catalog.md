@@ -121,7 +121,8 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-radio` | option, control | `mark` | element |  |  | under ui-radio-group |
 |  |  | (unmarked) | author | text, icon | many |  |
 | `ui-stack` | group | (unmarked) | author | anything | many |  |
-| `ui-card` | surface | `heading` | element | text | many |  |
+| `ui-card` | surface | `head` | element |  |  |  |
+|  |  | `heading` | element | text | many |  |
 |  |  | `description` | author | text, a | many |  |
 |  |  | (unmarked) | author | anything |  |  |
 |  |  | `actions` | author | action, a | many |  |
@@ -1013,17 +1014,19 @@ Attributes:
 - `level` enum, config, default `card`: `card` (A surface in the page: the surface padding and radius, a line border.), `dialog` (A dialog-sized surface drawn in the page: the larger dialog padding and radius, an edge border. It is a box only: no focus trap, no backdrop. For a dialog that opens, use the dialog pattern (dialog class="dialog"), which has this look itself.)
 
 Inside:
-- `data-part="heading"`, by element: The heading, first.
-- `data-part="description"`, by author: A p marked data-part="description", right under the heading.
+- `data-part="head"`, by element: A div marked data-part="head", first: the title and its sentence, with no gap between them. Write it to hold a description; the element creates it, holding only the heading, when a heading is set and there is none. A head that holds no drawn element is not drawn.
+- `data-part="heading"`, by element: Inside the head, first: the element creates it from the heading attribute.
+- `data-part="description"`, by author: A p marked data-part="description", inside the head, right under the heading.
 - unmarked, by author: The body.
 - `data-part="actions"`, by author: A div marked data-part="actions" that holds the ui-button elements, in a row.
 
 Accessibility: role none. None. Wrap it in a section or dialog when the page needs the landmark.
+Rule `head-holds-title`: A heading or a description sits inside the head part, not directly in the card: the card spaces its children with one gap, so outside the head they stand one gap apart.
 
 Example:
 
 ```html
-<ui-card heading="Invite by link"><p data-part="description">Share one link.</p><div data-part="actions"><ui-button variant="primary">Create link</ui-button></div></ui-card>
+<ui-card heading="Invite by link"><div data-part="head"><p data-part="description">Share one link.</p></div><div data-part="actions"><ui-button variant="primary">Create link</ui-button></div></ui-card>
 ```
 
 A dialog's box:

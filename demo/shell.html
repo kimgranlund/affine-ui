@@ -38,8 +38,8 @@
   <main>
     <h1>Overview</h1>
     <p>The sidebar touches the header and main. Wider than the dock width (the sidebar, a measure and two page margins) it is docked, 16F + 16; at that width and narrower it is the rail, a control and a slot each side, and the labels marked data-rail="hide" are hidden visually. The header is at least H + S tall. Main is one page margin from its edge, and its children are one page margin apart.</p>
-    <ui-card heading="Builds"><p data-part="description">Three this week.</p></ui-card>
-    <ui-card heading="Reviews"><p data-part="description">Two waiting.</p></ui-card>
+    <ui-card heading="Builds"><div data-part="head"><p data-part="description">Three this week.</p></div></ui-card>
+    <ui-card heading="Reviews"><div data-part="head"><p data-part="description">Two waiting.</p></div></ui-card>
   </main>
 </shell-app>
 <script type="module" src="./shell.js"></script>

@@ -1,5 +1,5 @@
 /* <dialog class="dialog">: the dialog pattern. A dialog box with ui-card[level="dialog"]'s values: padded --dialog-padding,
-   its children --surface-padding apart, the description right under the heading, the actions in a row.
+   a column of children one gap (--surface-padding) apart, the heading and its description together in the head part, the actions in a row.
    Source of this pattern's look. Contract: dialog.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
@@ -23,16 +23,13 @@
     max-width: calc(100% - 2 * var(--_pattern-dialog-inset)); max-height: calc(100% - 2 * var(--_pattern-dialog-inset));
     padding: var(--_pattern-dialog-padding); border: var(--_pattern-dialog-border-width) solid var(--_pattern-dialog-border-color);
     border-radius: var(--_pattern-dialog-radius); background: var(--_pattern-dialog-bg); color: var(--_pattern-dialog-fg); }
-  dialog.dialog[open] { display: flex; flex-direction: column; }
-  dialog.dialog[hidden], dialog.dialog > [hidden] { display: none !important; }
-  dialog.dialog > * { margin-block: 0; } /* the margin rule at the end spaces the children; a p's own margins would add to it */
-  dialog.dialog > [data-part="heading"] { display: block; margin: 0; font-size: var(--_pattern-dialog-heading-font-size); line-height: var(--_pattern-dialog-heading-line-height); font-weight: var(--_pattern-dialog-heading-font-weight); }
-  dialog.dialog > [data-part="description"] { margin: 0; color: var(--_pattern-dialog-description-fg); }
-  dialog.dialog > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; margin: 0; gap: var(--_pattern-dialog-actions-gap); }
-  /* The children are one gap apart by a margin on each drawn child after a drawn one, not a flex gap, so the description takes none: it sits right under the heading. Important, as a gap was immune: a margin a part or a page's unlayered rule sets (`.ty { margin: 0 }`, `p { margin: 0 }`) does not undo it; restyle it by the gap property. What is not drawn in the column (style, template, script, link, meta, datalist, [hidden], the live region [data-kit-live]), and a popover or a dialog, which is placed by itself, takes no margin and counts as no child, also between the heading and the description. The description takes none exactly when its nearest drawn sibling before it is a drawn heading (the rule at the end). CSS cannot skip an unbounded run of siblings backward, so its first three selectors read that sibling across at most two undrawn elements, whatever other descriptions there are, and its fourth across any run while the surface draws one description: with two or more drawn descriptions and three or more undrawn elements between a heading and the description, it takes the gap. A child a class hides cannot be told by CSS and still counts; bare text and a display: contents wrapper are as they are (Q21). */
-  dialog.dialog > :not(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) ~ :not(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) { margin-top: var(--_pattern-dialog-gap) !important; }
-  dialog.dialog > [data-part="heading"]:not([hidden]) + [data-part="description"],
-  dialog.dialog > [data-part="heading"]:not([hidden]) + :is(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) + [data-part="description"],
-  dialog.dialog > [data-part="heading"]:not([hidden]) + :is(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) + :is(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) + [data-part="description"],
-  dialog.dialog:not(:has(> [data-part="description"]:not([hidden]) ~ [data-part="description"]:not([hidden]))) > [data-part="heading"]:not([hidden]) ~ [data-part="description"]:not(dialog.dialog > :not(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog, [data-part="heading"]):not(:has(~ [data-part="heading"]:not([hidden]) ~ [data-part="description"]:not([hidden]))) ~ *) { margin-top: 0 !important; }
+  dialog.dialog[open] { display: flex; flex-direction: column; gap: var(--_pattern-dialog-gap); }
+  dialog.dialog[hidden], dialog.dialog > [hidden], dialog.dialog > [data-part="head"] > [hidden],
+  dialog.dialog > [data-part="head"]:has(> [hidden]):not(:has(> :not([hidden]))) { display: none !important; }
+  /* The gap spaces the children: a p's or a heading's own margins would add to it. A popover or a dialog keeps its own, which places it. */
+  dialog.dialog > :not([popover], dialog), dialog.dialog > [data-part="head"] > * { margin-block: 0; }
+  dialog.dialog > [data-part="head"] { display: block; min-width: 0; }
+  dialog.dialog > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_pattern-dialog-heading-font-size); line-height: var(--_pattern-dialog-heading-line-height); font-weight: var(--_pattern-dialog-heading-font-weight); }
+  dialog.dialog > [data-part="head"] > [data-part="description"] { color: var(--_pattern-dialog-description-fg); }
+  dialog.dialog > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_pattern-dialog-actions-gap); }
 }

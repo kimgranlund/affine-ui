@@ -20,8 +20,9 @@ export default defineComponent({
     } },
   ],
   children: [
-    { part: "heading", by: "element", what: "The heading, first.", accepts: ["text"] },
-    { part: "description", by: "author", what: "A p marked data-part=\"description\", right under the heading.", accepts: ["text", "a"] },
+    { part: "head", by: "element", what: "A div marked data-part=\"head\", first: the title and its sentence, with no gap between them. Write it to hold a description; the element creates it, holding only the heading, when a heading is set and there is none. A head that holds no drawn element is not drawn." },
+    { part: "heading", by: "element", what: "Inside the head, first: the element creates it from the heading attribute.", accepts: ["text"] },
+    { part: "description", by: "author", what: "A p marked data-part=\"description\", inside the head, right under the heading.", accepts: ["text", "a"] },
     { part: "", by: "author", what: "The body." },
     { part: "actions", by: "author", what: "A div marked data-part=\"actions\" that holds the ui-button elements, in a row.", accepts: ["action", "a"], count: "many" },
   ],
@@ -34,7 +35,7 @@ export default defineComponent({
   tokens: ["--border", "--dialog-padding", "--dialog-radius", "--line-title", "--row-gap", "--surface-padding", "--surface-radius", "--text-title"],
   colors: ["--color-bench", "--color-edge", "--color-line", "--color-muted"],
   properties: [
-    { name: "--card-gap", default: "var(--surface-padding, 1.5em)", note: "The space between the children. A description takes none when its nearest drawn sibling before it is a drawn heading, skipping undrawn elements (style, template, script, link, meta, datalist, hidden, the live region, a popover, a dialog). The limit: with two or more drawn descriptions, at most two undrawn elements are skipped, so a description three or more undrawn elements after its heading takes the gap." },
+    { name: "--card-gap", default: "var(--surface-padding, 1.5em)", note: "The one gap between the drawn children, bare text and a display: contents wrapper's children included. The heading and its description sit together in the head, with none between them." },
     { name: "--card-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "Inside the border, at level card." },
     { name: "--card-border-width", default: "var(--border, 1px)" },
     { name: "--card-border-color", default: "var(--color-line, gainsboro)", note: "At level card." },
@@ -50,16 +51,21 @@ export default defineComponent({
     { name: "--card-heading-font-weight", default: "600" },
   ],
   a11y: { role: null, name: "None. Wrap it in a section or dialog when the page needs the landmark.", keys: [] },
-  example: "<ui-card heading=\"Invite by link\"><p data-part=\"description\">Share one link.</p><div data-part=\"actions\"><ui-button variant=\"primary\">Create link</ui-button></div></ui-card>",
+  example: "<ui-card heading=\"Invite by link\"><div data-part=\"head\"><p data-part=\"description\">Share one link.</p></div><div data-part=\"actions\"><ui-button variant=\"primary\">Create link</ui-button></div></ui-card>",
   examples: [
     { title: "A dialog's box", markup: "<ui-card level=\"dialog\" heading=\"Delete project\"><p>This cannot be undone.</p><div data-part=\"actions\"><ui-button variant=\"quiet\">Cancel</ui-button><ui-button variant=\"primary\">Delete</ui-button></div></ui-card>" },
     { title: "A link in the actions", markup: "<ui-card heading=\"Plan\"><div data-part=\"actions\"><a href=\"/plans\">Compare plans</a></div></ui-card>" },
   ],
-  rules: [],
+  rules: [
+    { id: "head-holds-title", text: "A heading or a description sits inside the head part, not directly in the card: the card spaces its children with one gap, so outside the head they stand one gap apart." },
+  ],
   counterExamples: [
+    { title: "A description directly in the card", markup: "<ui-card heading=\"Invite by link\"><p data-part=\"description\">Share one link.</p></ui-card>", breaks: "head-holds-title", fix: "<ui-card heading=\"Invite by link\"><div data-part=\"head\"><p data-part=\"description\">Share one link.</p></div></ui-card>" },
     { title: "A text field in the actions", markup: "<ui-card heading=\"Invite\"><div data-part=\"actions\"><ui-input aria-label=\"Email\"></ui-input></div></ui-card>", breaks: "accepts", fix: "<ui-card heading=\"Invite\"><ui-input aria-label=\"Email\"></ui-input><div data-part=\"actions\"><ui-button variant=\"primary\">Send</ui-button></div></ui-card>" },
   ],
   behaviour: [
     "It is the dialog's box only: no focus trap, no backdrop.",
+    "A column with one gap (D51): every drawn child is one gap from the next, and what is not drawn (hidden, a popover, a dialog) takes none. Its direct children's own block margins are zero; a display: contents wrapper's children keep theirs (a p's from the browser adds to the gap).",
+    "It never moves a child the author wrote: a description written directly in the card stays there, one gap under the heading; the validator refuses it (head-holds-title).",
   ],
 });

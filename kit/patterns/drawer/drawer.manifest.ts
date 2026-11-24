@@ -12,9 +12,10 @@ export default definePattern({
     { name: "openDialog", signature: "openDialog(dialog, { modal = true } = {}) → Promise<string>", what: "The dialog pattern's helper (kit/core/dialog.js), unchanged: it opens a closed dialog with showModal(), resolves to returnValue at the next close and gives focus back." },
   ],
   children: [
-    { part: "heading", by: "author", what: "An h2 marked data-part=\"heading\", first, with an id the dialog's aria-labelledby names." },
-    { part: "description", by: "author", what: "A p marked data-part=\"description\", right under the heading. Optional." },
-    { part: "", by: "author", what: "The body: anything, --pattern-drawer-gap apart." },
+    { part: "head", by: "author", what: "A div marked data-part=\"head\", first: the title and its sentence, with no gap between them. It holds the heading and, optionally, the description. A head that holds no drawn element is not drawn." },
+    { part: "heading", by: "author", what: "Inside the head, first: an h2 marked data-part=\"heading\", with an id the dialog's aria-labelledby names." },
+    { part: "description", by: "author", what: "Inside the head, right under the heading: a p marked data-part=\"description\". Optional." },
+    { part: "", by: "author", what: "The body: anything, each drawn child --pattern-drawer-gap from the next." },
     { part: "actions", by: "author", what: "A form method=\"dialog\" marked data-part=\"actions\", last, holding ui-button type=\"submit\" elements in a row; each one's value becomes the returnValue." },
   ],
   tokens: ["--dialog-padding","--border","--surface-padding","--text-title","--line-title","--row-gap","--page-margin"],
@@ -22,7 +23,7 @@ export default definePattern({
   properties: [
     { name: "--pattern-drawer-padding", default: "var(--dialog-padding, 2.375em)" },
     { name: "--pattern-drawer-padding-start", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))" },
-    { name: "--pattern-drawer-gap", default: "var(--surface-padding, 1.5em)", note: "The space between the children. A description takes none when its nearest drawn sibling before it is a drawn heading, skipping undrawn elements (style, template, script, link, meta, datalist, hidden, the live region, a popover, a dialog). The limit: with two or more drawn descriptions, at most two undrawn elements are skipped, so a description three or more undrawn elements after its heading takes the gap." },
+    { name: "--pattern-drawer-gap", default: "var(--surface-padding, 1.5em)", note: "The one gap between the drawn children, bare text and a display: contents wrapper's children included. The heading and its description sit together in the head part, with none between them." },
     { name: "--pattern-drawer-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-drawer-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-drawer-bg", default: "var(--color-bench, white)" },
@@ -35,10 +36,11 @@ export default definePattern({
     { name: "--pattern-drawer-inset", default: "var(--page-margin, 2.375em)" },
   ],
   a11y: { role: "dialog", name: "From aria-labelledby, which names the heading's id.", keys: ["Escape (the browser's: closes a modal dialog, returnValue '')","Tab (the browser's: a modal dialog keeps focus inside)"] },
-  example: "<dialog class=\"drawer\" open aria-labelledby=\"drawer-h\"><h2 data-part=\"heading\" id=\"drawer-h\">Filters</h2><p data-part=\"description\">Narrow the list.</p><p>Status, owner and date.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Apply</ui-button></form></dialog>",
+  example: "<dialog class=\"drawer\" open aria-labelledby=\"drawer-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"drawer-h\">Filters</h2><p data-part=\"description\">Narrow the list.</p></div><p>Status, owner and date.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Apply</ui-button></form></dialog>",
   notes: [
     "Its width is not chosen: max-content, stopping --pattern-drawer-inset short of the other edge. A width is the user's to choose (docs/loops/parity/plan.md, For the register).",
     "It sits on the inline-end edge only, square cornered, with a border on its inline-start edge; picked, not confirmed.",
-    "The pattern sets no animation: how a drawer enters is motion, the user's to choose."
+    "The pattern sets no animation: how a drawer enters is motion, the user's to choose.",
+    "A column with one gap (D51), as the dialog pattern: a heading or a description written directly in the drawer, outside the head, stands one gap from its neighbours and takes no title look. The validator does not look inside a pattern, so nothing refuses that markup."
   ],
 });

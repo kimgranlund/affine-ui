@@ -1,4 +1,4 @@
-/* <div class="empty">: the empty pattern. A dashed box, centred: an optional media part, a heading, a description right under it, and actions in a row. Shown where a list or a page has nothing yet.
+/* <div class="empty">: the empty pattern. A dashed box, centred: an optional media part, the head part (a heading and a description right under it) and actions in a row, one gap apart. Shown where a list or a page has nothing yet.
    Source of this pattern's look. Contract: empty.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
@@ -6,7 +6,6 @@
   div.empty {
     --_pattern-empty-padding: var(--pattern-empty-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
     --_pattern-empty-gap: var(--pattern-empty-gap, var(--surface-padding, 1.5em));
-    --_pattern-empty-heading-gap: var(--pattern-empty-heading-gap, var(--surface-padding, calc(24em / 18)));
     --_pattern-empty-radius: var(--pattern-empty-radius, var(--surface-radius, 1.0625em));
     --_pattern-empty-border-width: var(--pattern-empty-border-width, var(--border, 1px));
     --_pattern-empty-border-color: var(--pattern-empty-border-color, var(--color-line, gainsboro));
@@ -18,20 +17,15 @@
     --_pattern-empty-description-fg: var(--pattern-empty-description-fg, var(--color-muted, dimgray));
     --_pattern-empty-actions-gap: var(--pattern-empty-actions-gap, var(--row-gap, 0.875em));
   }
-  div.empty { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center;
+  div.empty { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: var(--_pattern-empty-gap); min-width: 0; text-align: center;
     padding: var(--_pattern-empty-padding); border: var(--_pattern-empty-border-width) dashed var(--_pattern-empty-border-color);
     border-radius: var(--_pattern-empty-radius); background: var(--_pattern-empty-bg); color: var(--_pattern-empty-fg); }
-  div.empty[hidden], div.empty > [hidden] { display: none !important; }
-  div.empty > * { margin-block: 0; }
-  div.empty > [data-part="heading"] { display: block; margin: 0; font-size: var(--_pattern-empty-heading-font-size); line-height: var(--_pattern-empty-heading-line-height); font-weight: var(--_pattern-empty-heading-font-weight); }
-  div.empty > [data-part="description"] { margin: 0; color: var(--_pattern-empty-description-fg); }
-  div.empty > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; margin: 0; gap: var(--_pattern-empty-actions-gap); }
-  /* The children are one gap apart by a margin on each drawn child after a drawn one, not a flex gap, so the description takes none: it sits right under the heading. Important, as a gap was immune: a margin a part or a page's unlayered rule sets (`.ty { margin: 0 }`, `p { margin: 0 }`) does not undo it; restyle it by the gap property. What is not drawn in the column (style, template, script, link, meta, datalist, [hidden], the live region [data-kit-live]), and a popover or a dialog, which is placed by itself, takes no margin and counts as no child, also between the heading and the description. The description takes none exactly when its nearest drawn sibling before it is a drawn heading (the rule at the end). CSS cannot skip an unbounded run of siblings backward, so its first three selectors read that sibling across at most two undrawn elements, whatever other descriptions there are, and its fourth across any run while the surface draws one description: with two or more drawn descriptions and three or more undrawn elements between a heading and the description, it takes the gap. A child a class hides cannot be told by CSS and still counts; bare text and a display: contents wrapper are as they are (Q21). */
-  div.empty > :not(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) ~ :not(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) { margin-top: var(--_pattern-empty-gap) !important; }
-  /* The heading sets its own text size, so its gap is a property of its own whose fallback is written over that size: the media's gap above the heading is the same length. */
-  div.empty > :not(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) ~ [data-part="heading"] { margin-top: var(--_pattern-empty-heading-gap) !important; }
-  div.empty > [data-part="heading"]:not([hidden]) + [data-part="description"],
-  div.empty > [data-part="heading"]:not([hidden]) + :is(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) + [data-part="description"],
-  div.empty > [data-part="heading"]:not([hidden]) + :is(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) + :is(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) + [data-part="description"],
-  div.empty:not(:has(> [data-part="description"]:not([hidden]) ~ [data-part="description"]:not([hidden]))) > [data-part="heading"]:not([hidden]) ~ [data-part="description"]:not(div.empty > :not(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog, [data-part="heading"]):not(:has(~ [data-part="heading"]:not([hidden]) ~ [data-part="description"]:not([hidden]))) ~ *) { margin-top: 0 !important; }
+  div.empty[hidden], div.empty > [hidden], div.empty > [data-part="head"] > [hidden],
+  div.empty > [data-part="head"]:has(> [hidden]):not(:has(> :not([hidden]))) { display: none !important; }
+  /* The gap spaces the children: a p's or a heading's own margins would add to it. A popover or a dialog keeps its own, which places it. */
+  div.empty > :not([popover], dialog), div.empty > [data-part="head"] > * { margin-block: 0; }
+  div.empty > [data-part="head"] { display: block; min-width: 0; }
+  div.empty > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_pattern-empty-heading-font-size); line-height: var(--_pattern-empty-heading-line-height); font-weight: var(--_pattern-empty-heading-font-weight); }
+  div.empty > [data-part="head"] > [data-part="description"] { color: var(--_pattern-empty-description-fg); }
+  div.empty > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--_pattern-empty-actions-gap); }
 }

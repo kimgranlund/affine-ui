@@ -1,5 +1,5 @@
 {
-  "next": 35,
+  "next": 36,
   "green": 14,
   "layers": [
     {
@@ -824,6 +824,38 @@
       "finished": "2026-11-24T21:54:52Z",
       "checked": "static",
       "commit": "4742a3f"
+    },
+    {
+      "id": "L-035",
+      "slug": "a-title-and-its-sentence-in-one-wrapper-",
+      "title": "A title and its sentence in one wrapper part, in the card, the dialog, the drawer and the empty",
+      "files": [
+        "kit/patterns/dialog",
+        "kit/patterns/drawer",
+        "kit/patterns/empty",
+        "kit/components/card",
+        "kit/core",
+        "kit/test",
+        "kit/CLAUDE.md",
+        "kit/patterns/CLAUDE.md",
+        "demo",
+        "site",
+        "jig",
+        "scripts/check.mjs",
+        "scripts/validate.mjs",
+        "scripts/lib.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T21:54:59Z",
+      "base": "330b205",
+      "started": "2026-11-24T21:54:59Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T22:58:45Z",
+      "checked": "static",
+      "commit": "985cbec"
     }
   ]
 }

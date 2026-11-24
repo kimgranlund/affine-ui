@@ -3424,9 +3424,14 @@
       ],
       "children": [
         {
+          "part": "head",
+          "by": "element",
+          "what": "A div marked data-part=\"head\", first: the title and its sentence, with no gap between them. Write it to hold a description; the element creates it, holding only the heading, when a heading is set and there is none. A head that holds no drawn element is not drawn."
+        },
+        {
           "part": "heading",
           "by": "element",
-          "what": "The heading, first.",
+          "what": "Inside the head, first: the element creates it from the heading attribute.",
           "accepts": [
             "text"
           ]
@@ -3434,7 +3439,7 @@
         {
           "part": "description",
           "by": "author",
-          "what": "A p marked data-part=\"description\", right under the heading.",
+          "what": "A p marked data-part=\"description\", inside the head, right under the heading.",
           "accepts": [
             "text",
             "a"
@@ -3464,11 +3469,16 @@
         "name": "None. Wrap it in a section or dialog when the page needs the landmark.",
         "keys": []
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "head-holds-title",
+          "text": "A heading or a description sits inside the head part, not directly in the card: the card spaces its children with one gap, so outside the head they stand one gap apart."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
-          "markup": "<ui-card heading=\"Invite by link\"><p data-part=\"description\">Share one link.</p><div data-part=\"actions\"><ui-button variant=\"primary\">Create link</ui-button></div></ui-card>"
+          "markup": "<ui-card heading=\"Invite by link\"><div data-part=\"head\"><p data-part=\"description\">Share one link.</p></div><div data-part=\"actions\"><ui-button variant=\"primary\">Create link</ui-button></div></ui-card>"
         },
         {
           "title": "A dialog's box",
@@ -8820,6 +8830,13 @@
       ]
     },
     "ui-card": {
+      "head-holds-title": [
+        {
+          "title": "A description directly in the card",
+          "markup": "<ui-card heading=\"Invite by link\"><p data-part=\"description\">Share one link.</p></ui-card>",
+          "fix": "<ui-card heading=\"Invite by link\"><div data-part=\"head\"><p data-part=\"description\">Share one link.</p></div></ui-card>"
+        }
+      ],
       "accepts": [
         {
           "title": "A text field in the actions",

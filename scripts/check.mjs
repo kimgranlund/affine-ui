@@ -1708,6 +1708,31 @@ const PARSER_FORMS = [
     if (!said('<ui-input></ui-input>').includes('put it in a ui-field')) faults.push(`needs-name no longer offers a field to a form control: ${said('<ui-input></ui-input>')}`);
   }
   {
+    // head-holds-title (D51): a heading or a description directly in the surface is an error; inside its head part it is none, and a part inside a part the
+    // kit element declares is no stray-part. A part inside a plain element, or inside a part of no kit element, still is.
+    const panel = fx('panel', ['surface'], { props: [str('heading')], children: [part('head', 'element'), part('heading', 'element', ['text']), part('description', 'author', ['text']), part('', 'author')], rules: ['head-holds-title'] });
+    const pcat = fixtureCatalog([...fixtureComponents, panel]);
+    for (const [what, markup, mode, want, advice] of [
+      ['a description directly in it', '<ui-panel heading="x"><p data-part="description">d</p></ui-panel>', {}, ['head-holds-title'], []],
+      ['an author\'s heading directly in it', '<ui-panel><h2 data-part="heading">x</h2><p>b</p></ui-panel>', {}, ['head-holds-title'], []],
+      ['a heading and a description in the head', '<ui-panel><div data-part="head"><h2 data-part="heading">x</h2><p data-part="description">d</p></div><p>b</p></ui-panel>', {}, [], []],
+      ['upgraded: the created head and heading, the description in the head', '<ui-panel heading="x"><div data-part="head" data-created=""><strong data-part="heading" data-created="">x</strong></div><p>b</p></ui-panel>', { upgraded: true, fragment: true }, [], []],
+      ['a description in a plain div of it is a stray part', '<ui-panel><div><p data-part="description">d</p></div></ui-panel>', {}, [], ['stray-part']],
+      ['a head of no kit element holds a stray part', '<div data-part="head"><p data-part="description">d</p></div>', {}, [], ['stray-part', 'stray-part']],
+      ['a part in the head is a part: what it does not accept', '<ui-panel><div data-part="head"><p data-part="description">d <ui-button>Go</ui-button></p></div></ui-panel>', {}, ['accepts'], []],
+      ['a part in the head is a part: two of it', '<ui-panel><div data-part="head"><p data-part="description">a</p><p data-part="description">b</p></div></ui-panel>', {}, ['part-twice'], []],
+      // title-outside-head: the dialog, drawer and empty patterns (D51), the one place the validator reads a pattern's selector; advice, as a stray part is.
+      ['the dialog pattern, its heading and description directly in it', '<dialog class="dialog" open aria-label="x"><h2 data-part="heading">x</h2><p data-part="description">d</p></dialog>', {}, [], ['title-outside-head', 'title-outside-head', 'stray-part', 'stray-part']],
+      ['the drawer pattern, its heading directly in it', '<dialog class="drawer" open><h2 data-part="heading">x</h2></dialog>', {}, [], ['title-outside-head', 'stray-part']],
+      ['the empty pattern among other classes, its description directly in it', '<div class="wide empty"><p data-part="description">d</p></div>', {}, [], ['title-outside-head', 'stray-part']],
+      ['the dialog pattern, its heading in the head', '<dialog class="dialog" open><div data-part="head"><h2 data-part="heading">x</h2></div></dialog>', {}, [], ['stray-part', 'stray-part']],
+      ['a div whose class only starts with empty', '<div class="emptyish"><h2 data-part="heading">x</h2></div>', {}, [], ['stray-part']],
+    ]) {
+      const r = validate(markup, pcat, mode), ids = [...new Set(r.errors.map((e) => e.id))].sort(), adv = r.advice.map((x) => x.id);
+      if (JSON.stringify(ids) !== JSON.stringify(want) || JSON.stringify(adv) !== JSON.stringify(advice)) faults.push(`head-holds-title, ${what}: expected errors [${want}] and advice [${advice}], got [${ids}] and [${adv}]`);
+    }
+  }
+  {
     // The CLI's report names the fix of the manifest that owns the fault, though it is reported on the child.
     const lines = markupReport(validate('<ui-card heading="x"><div data-part="actions"><ui-input aria-label="E"></ui-input></div></ui-card>', cat), cat);
     if (!lines.some((l) => l.startsWith('  fix: An input among the actions: '))) faults.push(`report: no fix: line for the card's accepts error, got ${lines.join(' | ')}`);
@@ -2891,7 +2916,8 @@ if (!process.argv.includes('--static')) {
             const undefinedTags = els.filter((e) => !customElements.get(e.localName)).map((e) => e.localName);
             const late = await Promise.race([Promise.all(els.map((e) => e.settled)).then(() => false), new Promise((r) => setTimeout(() => r(true), 5000))]);
             for (let n = 0; n < 2; n++) await new Promise((r) => setTimeout(r, 0));
-            const created = [...form.querySelectorAll('[data-created]')].map((e) => ({ tag: e.localName, part: e.getAttribute('data-part'), host: e.parentElement?.localName }));
+            // host: the kit element it belongs to, its parent or, for a part created inside a part (the card's heading in its head), its parent's parent
+            const created = [...form.querySelectorAll('[data-created]')].map((e) => ({ tag: e.localName, part: e.getAttribute('data-part'), host: (e.parentElement?.localName.includes('-') ? e.parentElement : e.parentElement?.hasAttribute('data-part') ? e.parentElement.parentElement : e.parentElement)?.localName }));
             return { tree, failed, undefinedTags, late, created, upgraded: form.innerHTML };
           } finally { form.remove(); }
         }, { markup, defines: defineOf }).catch((e) => ({ error: first(e) }));

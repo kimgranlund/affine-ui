@@ -1,4 +1,4 @@
-/* <ui-card>: a surface padded S, its children S apart; the description sits right under the heading.
+/* <ui-card>: a surface padded S, its children one gap (S) apart; the description sits right under the heading, both in the head part.
    Source of this component's look. Contract: card.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
@@ -19,18 +19,19 @@
     --_card-dialog-border-color: var(--card-dialog-border-color, var(--color-edge, lightgray));
     --_card-heading-font-weight: var(--card-heading-font-weight, 600);
   }
-  /* The children are S apart by a margin on each drawn child after a drawn one, not a flex gap, so the description takes none: it sits right under the heading (rules at the end). Important, as a gap was immune: a margin a part or a page's unlayered rule sets (`.ty { margin: 0 }`, `p { margin: 0 }`) does not undo it; restyle it by the gap property. What is not drawn in the column (style, template, script, link, meta, datalist, [hidden], the live region [data-kit-live]), and a popover or a dialog, which is placed by itself, takes no margin and counts as no child, also between the heading and the description. The description takes none exactly when its nearest drawn sibling before it is a drawn heading (the rule at the end). CSS cannot skip an unbounded run of siblings backward, so its first three selectors read that sibling across at most two undrawn elements, whatever other descriptions there are, and its fourth across any run while the surface draws one description: with two or more drawn descriptions and three or more undrawn elements between a heading and the description, it takes the gap. A child a class hides cannot be told by CSS and still counts; bare text and a display: contents wrapper are as they are (Q21). */
-  ui-card { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0;
+  /* A column with one gap (D51): every drawn child is one gap from the next, bare text and a display: contents wrapper's children included, and
+     what is not drawn (display: none, a popover or a dialog placed by itself, the absolute live region) takes none. The heading and its description
+     sit in the head part, with nothing between them. A head that holds no drawn element (its heading hidden, or cleared) is not drawn either. */
+  ui-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--_card-gap); min-width: 0;
     padding: var(--_card-padding); border: var(--_card-border-width) solid var(--_card-border-color);
     border-radius: var(--_card-radius); background: var(--_card-bg); }
-  ui-card[hidden], ui-card > [hidden] { display: none !important; }
+  ui-card[hidden], ui-card > [hidden], ui-card > [data-part="head"] > [hidden],
+  ui-card > [data-part="head"]:has(> [hidden]):not(:has(> :not([hidden]))) { display: none !important; }
   ui-card[level="dialog"] { padding: var(--_card-dialog-padding); border-radius: var(--_card-dialog-radius); border-color: var(--_card-dialog-border-color); }
-  ui-card > [data-part="heading"] { display: block; font-size: var(--_card-heading-font-size); line-height: var(--_card-heading-line-height); font-weight: var(--_card-heading-font-weight); }
-  ui-card > [data-part="description"] { margin: 0; color: var(--_card-description-fg); }
+  /* The gap spaces the children: a p's or a heading's own margins would add to it. A popover or a dialog keeps its own, which places it. */
+  ui-card > :not([popover], dialog), ui-card > [data-part="head"] > * { margin-block: 0; }
+  ui-card > [data-part="head"] { display: block; min-width: 0; }
+  ui-card > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_card-heading-font-size); line-height: var(--_card-heading-line-height); font-weight: var(--_card-heading-font-weight); }
+  ui-card > [data-part="head"] > [data-part="description"] { color: var(--_card-description-fg); }
   ui-card > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_card-actions-gap); }
-  ui-card > :not(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) ~ :not(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) { margin-top: var(--_card-gap) !important; }
-  ui-card > [data-part="heading"]:not([hidden]) + [data-part="description"],
-  ui-card > [data-part="heading"]:not([hidden]) + :is(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) + [data-part="description"],
-  ui-card > [data-part="heading"]:not([hidden]) + :is(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) + :is(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog) + [data-part="description"],
-  ui-card:not(:has(> [data-part="description"]:not([hidden]) ~ [data-part="description"]:not([hidden]))) > [data-part="heading"]:not([hidden]) ~ [data-part="description"]:not(ui-card > :not(style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog, [data-part="heading"]):not(:has(~ [data-part="heading"]:not([hidden]) ~ [data-part="description"]:not([hidden]))) ~ *) { margin-top: 0 !important; }
 }

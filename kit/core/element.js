@@ -16,8 +16,9 @@
  *   define('ui-counter', Counter);
  *
  * Parts: a child marked data-part="name". The author may write it; ensurePart(name) returns theirs, or creates
- * the one declared in `static parts` at the start or the end of the element, marked data-created. A component never moves, wraps or
- * removes a child the author wrote.
+ * the one declared in `static parts` at the start or the end of the element, marked data-created. A part declared `in` another
+ * part (`{ in: 'head' }`) is looked for and created among that part's children, the container ensured first. A component never
+ * moves, wraps or removes a child the author wrote.
  * render() is optional, for an element whose content is all its own: it writes after any children already there.
  *
  * Lifecycle, in order:
@@ -109,8 +110,8 @@ const coerce = (p, value) => {
 };
 
 /**
- * @typedef {{ tag?: string, at?: 'start' | 'end', attrs?: Record<string, string> }} PartDefinition
- *   A child the element creates when the author wrote none: a plain element, never another component.
+ * @typedef {{ tag?: string, at?: 'start' | 'end', attrs?: Record<string, string>, in?: string }} PartDefinition
+ *   A child the element creates when the author wrote none: a plain element, never another component. `in`: the part it sits in.
  * @typedef {(root: HTMLElement, options?: any) => () => void} Behaviour A plain function that returns its cleanup.
  */
 
@@ -219,8 +220,10 @@ export class UIElement extends HTMLElement {
    * @param {string} name @returns {HTMLElement | null}
    */
   ensurePart(name) {
-    for (const child of this.children) if (child.getAttribute('data-part') === name) return /** @type {HTMLElement} */ (child);
     const definition = /** @type {typeof UIElement} */ (this.constructor).parts[name];
+    const holder = definition?.in ? this.ensurePart(definition.in) : this;
+    if (!holder) return null;
+    for (const child of holder.children) if (child.getAttribute('data-part') === name) return /** @type {HTMLElement} */ (child);
     if (!definition) return null;
     const tag = definition.tag ?? 'span';
     if (tag.includes('-')) throw new Error(`${this.localName}: the part "${name}" must be a plain element, not <${tag}>`);
@@ -228,7 +231,7 @@ export class UIElement extends HTMLElement {
     created.setAttribute('data-part', name);
     created.setAttribute('data-created', '');
     for (const [attribute, value] of Object.entries(definition.attrs ?? {})) created.setAttribute(attribute, value);
-    if (definition.at === 'start') this.prepend(created); else this.append(created);
+    if (definition.at === 'start') holder.prepend(created); else holder.append(created);
     return created;
   }
 

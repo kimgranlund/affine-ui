@@ -23,14 +23,15 @@
 //   unknown-part, part-twice, accepts (interactive content a part does not accept: a direct child, or, in an interactive kit element, one held at any depth by elements that are
 //   neither kit elements nor interactive), count, within, context (not reported where `within` already is), native-control (a native input, select, textarea or button inside a kit
 //   element that is not layout-only; not where `accepts` or `nested-interactive` already is), nested-interactive (interactive content in a native <a> or <button>, at any depth through
-//   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), and the seven named rules
-//   in RULES, applied to the tags whose manifest lists them. Of those, nests-small-controls and icon-only-needs-name look through the same wrappers; needs-text takes aria-label as
+//   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), and the eight named rules
+//   in RULES, applied to the tags whose manifest lists them (head-holds-title: a heading or description part directly in the surface, not in its head part). Of those, nests-small-controls and icon-only-needs-name look through the same wrappers; needs-text takes aria-label as
 //   the name of any tag but one of kind option (ui-option, ui-radio: their text alone); field-needs-label applies to a field that holds a control.
 //   Advice (does not fail): parse (above), content that is not interactive and not accepted (`accepts`), a broken `order`, a data-part under an element that is not a kit element
-//   (`stray-part`), a block or shell tag (`layer-tag`: the validator does not look inside it), an experimental component (`experimental`).
+//   (`stray-part`; not for a part inside a part of a kit element that declares both, as the card's head holds its description), a heading or description part directly in
+//   a dialog.dialog, dialog.drawer or div.empty, outside its head (`title-outside-head`, the one place the validator reads a pattern's selector), a block or shell tag (`layer-tag`: the validator does not look inside it), an experimental component (`experimental`).
 //   Interactive: a kit element of kind action, form-control, control or option, or a native a button details embed iframe input label select textarea.
 //   accepts: kinds, `text` (text and PHRASING) or native tags; a kind wins over a native tag of the same name (`option`). It applies to the direct children: the unmarked ones for
-//   part "", the part element's for a named part. A schema manifest with no part "" accepts nothing unmarked.
+//   part "", the part element's for a named part. A part inside a part that the element also declares by the author (the card's description in its head) counts as its part, for accepts and part-twice. A schema manifest with no part "" accepts nothing unmarked.
 //   Modes: a fragment (fragment: true, for `example` and `examples`) may be placed anywhere, so an upward check (within, context, a name) that reaches its root passes. A document
 //   (the default: counter-examples, fixes, generated markup) is all there is. upgraded: the markup is a live element's innerHTML after upgrade, created parts included.
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
@@ -72,10 +73,10 @@ const FORM_GLOBAL = new Set(['form']);
 // Native interactive elements that may not hold interactive content (a label may hold its control; details holds anything).
 const NATIVE_HOLDERS = new Set(['a', 'button']);
 /** The rules a manifest may list by id. */
-export const RULES = ['icon-only-needs-name', 'needs-name', 'needs-text', 'field-needs-label', 'field-one-control', 'nests-small-controls', 'join-needs-joinable'];
+export const RULES = ['icon-only-needs-name', 'needs-name', 'needs-text', 'field-needs-label', 'field-one-control', 'nests-small-controls', 'join-needs-joinable', 'head-holds-title'];
 /** The errors every markup is checked for; a manifest's rule may not take one of these ids, a counter-example may break one. */
 export const BUILT_IN = ['parse', 'unknown-tag', 'unknown-attribute', 'enum-value', 'boolean-value', 'number-value', 'missing-prop', 'unknown-part', 'part-twice', 'accepts', 'count', 'within', 'context', 'native-control', 'nested-interactive', 'created-part'];
-export const ADVICE = ['parse', 'accepts', 'order', 'stray-part', 'layer-tag', 'experimental'];
+export const ADVICE = ['parse', 'accepts', 'order', 'stray-part', 'layer-tag', 'experimental', 'title-outside-head'];
 /** A kit element may sit around a page's own native control when its kinds are these. */
 export const layoutOnly = (kinds) => kinds.some((k) => ['field', 'group', 'surface', 'page'].includes(k)) && !kinds.some((k) => ['control', 'form-control', 'part', 'option'].includes(k));
 
@@ -337,6 +338,11 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     return out;
   };
   const named = (n) => !!(attr(n, 'aria-label')?.trim() || attr(n, 'aria-labelledby')?.trim());
+  // A kit element's parts: its children marked data-part, and inside each, the children marked with a part it also declares by the author (the card's description in its head;
+  // a part the element makes inside another, as the calendar's rows in its grid, is its own business and not read here).
+  const partsOf = (n, c) => elementsOf(n).filter((x) => has(x, 'data-part')).flatMap((x) => [x, ...elementsOf(x).filter((y) => c.children.some((ch) => ch.part !== '' && ch.by === 'author' && ch.part === attr(y, 'data-part')))]);
+  // The three patterns whose title and sentence sit in a head part (D51). The validator knows no pattern otherwise (Q25): this is the one place it reads a selector.
+  const titledPattern = (n) => { const cls = (attr(n, 'class') ?? '').split(/\s+/); return (n.tag === 'dialog' && (cls.includes('dialog') || cls.includes('drawer'))) || (n.tag === 'div' && cls.includes('empty')); };
   // A field's control: the first native input (not hidden), select or textarea, or the first form-associated element that is not an action, outside any field nested in it.
   const controlsIn = (field) => {
     const out = [];
@@ -387,6 +393,8 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       }
     },
     'join-needs-joinable': (n) => { for (const x of elementsOf(n)) if (kit(x) && !kit(x).joinable) mark('join-needs-joinable', x, `${x.tag} cannot be joined: its stylesheet does not read --radius-start, so its corners stay round in ${n.tag}`, n.tag); },
+    // The title and its sentence sit together in the head part (D51): a heading or a description written directly in the surface stands one gap from the next.
+    'head-holds-title': (n) => { for (const x of elementsOf(n)) if (['heading', 'description'].includes(attr(x, 'data-part'))) mark('head-holds-title', x, `data-part="${attr(x, 'data-part')}" sits directly in ${n.tag}: put it inside its <div data-part="head">, where the heading and its description sit with no gap between them`, n.tag); },
   };
 
   const experimental = new Set();
@@ -403,7 +411,10 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
   for (const n of elements) {
     const c = kit(n);
     if (n.tag.startsWith('ui-') && !c) { err('unknown-tag', n, `${n.tag} is not a kit component`); continue; }
-    if (has(n, 'data-part') && !kit(n.parent)) {
+    if (!c && titledPattern(n)) for (const x of elementsOf(n)) if (['heading', 'description'].includes(attr(x, 'data-part'))) adv('title-outside-head', x, `data-part="${attr(x, 'data-part')}" sits directly in <${n.tag} class="${attr(n, 'class')}">: put it inside its <div data-part="head">, where the heading and its description sit with no gap between them`);
+    // A part inside a part (the card's description in its head) is no stray when the kit element that holds that part declares it too.
+    const inPart = n.parent?.type === 'element' && has(n.parent, 'data-part') && kit(n.parent.parent)?.children.some((ch) => ch.part === attr(n, 'data-part'));
+    if (has(n, 'data-part') && !kit(n.parent) && !inPart) {
       if (!upgraded || ![...ancestors(n)].some((a) => kit(a)?.children.some((ch) => ch.part === attr(n, 'data-part')))) adv('stray-part', n, `data-part="${attr(n, 'data-part')}" sits in <${n.parent.tag ?? 'the root'}>, which is not a kit element: a part is a direct child of its component`);
     }
     if (!c) continue;
@@ -423,8 +434,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     // parts
     const kids = n.children.filter((x) => !blank(x));
     const seen = new Map();
-    for (const x of elementsOf(n)) {
-      if (!has(x, 'data-part')) continue;
+    for (const x of partsOf(n, c)) {
       const part = attr(x, 'data-part'), decl = c.children.find((ch) => ch.part === part && part !== '');
       if (!decl) err('unknown-part', x, `data-part="${part}" is not a part of ${n.tag}${c.children.some((ch) => ch.part) ? ` (its parts: ${c.children.filter((ch) => ch.part).map((ch) => ch.part).join(', ')})` : ''}`);
       else if (seen.has(part)) err('part-twice', x, `${n.tag} has two data-part="${part}"`);
@@ -437,7 +447,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     if (!entries.some((ch) => ch.part === '')) entries.push({ part: '', accepts: [] });
     for (const ch of entries) {
       if (!ch.accepts) continue;
-      const holders = ch.part === '' ? [n] : elementsOf(n).filter((x) => attr(x, 'data-part') === ch.part);
+      const holders = ch.part === '' ? [n] : partsOf(n, c).filter((x) => attr(x, 'data-part') === ch.part);
       for (const h of holders) {
         const pool = h === n ? kids.filter((x) => !(x.type === 'element' && has(x, 'data-part'))) : h.children.filter((x) => !blank(x));
         const sig = h === n ? kids : pool;

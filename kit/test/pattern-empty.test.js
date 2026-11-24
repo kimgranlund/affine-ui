@@ -1,6 +1,6 @@
 // Tests of the empty pattern (kit/patterns/empty). Lane L9, recipes-rest, of docs/loops/parity/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only.
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, stage } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/empty/empty.css', import.meta.url).href });
@@ -9,8 +9,8 @@ await new Promise((resolve, reject) => {
   document.head.append(link);
 });
 
-const markup = (f, scheme = 'light', wrap = '') => `<div class="scope" style="font-size:${f}px;color-scheme:${scheme};${wrap}"><div id="a" class="empty"><h3 id="h" data-part="heading">No builds yet</h3>`
-  + '<p id="d" data-part="description">Builds you start appear here.</p><div id="x" data-part="actions"><ui-button id="b1" variant="primary">Start a build</ui-button><ui-button id="b2">Import</ui-button></div></div></div>';
+const markup = (f, scheme = 'light', wrap = '') => `<div class="scope" style="font-size:${f}px;color-scheme:${scheme};${wrap}"><div id="a" class="empty"><div data-part="head"><h3 id="h" data-part="heading">No builds yet</h3>`
+  + '<p id="d" data-part="description">Builds you start appear here.</p></div><div id="x" data-part="actions"><ui-button id="b1" variant="primary">Start a build</ui-button><ui-button id="b2">Import</ui-button></div></div></div>';
 const $ = (id) => document.getElementById(id);
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const colorIn = (at, value) => { const i = document.createElement('i'); i.style.color = value; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
@@ -33,6 +33,10 @@ for (const f of [10, 14, 22]) {
     near(parseFloat(hs.fontSize), token(scope, '--text-title'), 'heading size');
     near(parseFloat(hs.lineHeight), token(scope, '--line-title'), 'heading line height');
     eq(hs.fontWeight, '600', 'heading weight');
+    // The media: one gap above the head, the gap of the box (D51), not one resolved on the heading's own text size.
+    $('a').insertAdjacentHTML('afterbegin', '<ui-icon id="m" data-part="media" name="tray"></ui-icon>');
+    await mount(stage.innerHTML);
+    near($('h').getBoundingClientRect().top - $('m').getBoundingClientRect().bottom, token($('a').parentElement, '--surface-padding'), 'media to head');
   });
 }
 

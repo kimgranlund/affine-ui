@@ -13,7 +13,7 @@ await new Promise((resolve, reject) => {
 });
 
 const markup = (f, body = '<p id="b">The file and its history go.</p>') => `<div class="scope" style="font-size:${f}px"><button id="opener">Open</button>`
-  + `<dialog class="dialog" id="d" aria-labelledby="h"><h2 data-part="heading" id="h">Delete the file?</h2><p data-part="description" id="s">It cannot be undone.</p>${body}`
+  + `<dialog class="dialog" id="d" aria-labelledby="h"><div data-part="head"><h2 data-part="heading" id="h">Delete the file?</h2><p data-part="description" id="s">It cannot be undone.</p></div>${body}`
   + '<form method="dialog" data-part="actions"><ui-button type="submit" value="cancel" id="no">Cancel</ui-button><ui-button type="submit" variant="primary" value="ok" id="ok">Delete</ui-button></form></dialog></div>';
 const $ = (id) => document.getElementById(id);
 /** A token's length in px where `at` is: a probe of it as a width. */
@@ -97,7 +97,7 @@ await test('openDialog: focus is inside the dialog while it is open, and back on
 
 await test('pattern dialog, the alert dialog: autofocus on the safe action puts focus there on open, even when the destructive one comes first; Escape resolves ""', async () => {
   // The destructive action is first, so without autofocus showModal would focus it: the test fails if the pattern's autofocus does not take.
-  await mount('<div class="scope" style="font-size:14px"><button id="opener">Open</button><dialog class="dialog" role="alertdialog" id="d" aria-labelledby="h" aria-describedby="s"><h2 data-part="heading" id="h">Delete the file?</h2><p data-part="description" id="s">It cannot be undone.</p>'
+  await mount('<div class="scope" style="font-size:14px"><button id="opener">Open</button><dialog class="dialog" role="alertdialog" id="d" aria-labelledby="h" aria-describedby="s"><div data-part="head"><h2 data-part="heading" id="h">Delete the file?</h2><p data-part="description" id="s">It cannot be undone.</p></div>'
     + '<form method="dialog" data-part="actions"><ui-button type="submit" variant="primary" value="ok" id="ok">Delete</ui-button><ui-button type="submit" value="cancel" id="no" autofocus>Cancel</ui-button></form></dialog></div>');
   const d = $('d');
   $('opener').focus();
@@ -259,111 +259,101 @@ await test('openDialog: a dialog removed while open fires no close, and resolves
 
 stage.replaceChildren();
 
-// D42: a card spaces its children by a margin (important, as a gap was immune), so a dialog or a popover written inside one must take none: it is placed by itself.
+// The drawer's and the empty's stylesheets, for the tests of the four surfaces below (the card's is linked by kit/test/index.html).
+for (const id of ['drawer', 'empty']) {
+  if (document.querySelector(`link[href$="/patterns/${id}/${id}.css"]`)) continue;
+  await new Promise((resolve, reject) => {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`../patterns/${id}/${id}.css`, import.meta.url).href });
+    link.addEventListener('load', resolve, { once: true });
+    link.addEventListener('error', () => reject(new Error(`${id}.css did not load`)), { once: true });
+    document.head.append(link);
+  });
+}
+/** The four surfaces, each holding `k`; the card's attributes in `card`. */
+const SURFACES = (k, card = '') => `<ui-card${card}>${k}</ui-card><div class="empty">${k}</div><dialog class="dialog" open>${k}</dialog><dialog class="drawer" open>${k}</dialog>`;
+const hostsIn = () => [...stage.querySelectorAll(':scope > .scope > :is(ui-card, div.empty, dialog.dialog, dialog.drawer)')];
+const nameOf = (h) => `${h.localName}.${h.className}`;
+const q64 = (v) => Math.round(v * 64) / 64;
+
+// D42: a dialog or a popover written inside a card takes no gap: it is placed by itself.
 await test('pattern dialog: opened modal from inside a ui-card, after another child, it sits where one opened outside sits', async () => {
-  const inner = '<h2 data-part="heading">Delete?</h2><p data-part="description">It cannot be undone.</p><form method="dialog" data-part="actions"><ui-button type="submit" value="ok">OK</ui-button></form>';
-  await mount(`<div class="scope" style="font-size:14px"><ui-card heading="Card"><p data-part="description">Text.</p><ui-button>Open</ui-button><dialog class="dialog" id="in" aria-label="In">${inner}</dialog><ui-hover-card id="hc">Card</ui-hover-card></ui-card><dialog class="dialog" id="out" aria-label="Out">${inner}</dialog><ui-hover-card id="hc2">Card</ui-hover-card></div>`);
-  const place = (id) => { $(id).showModal(); const r = $(id).getBoundingClientRect(), m = getComputedStyle($(id)).marginTop; $(id).close(); return [Math.round(r.top * 64) / 64, Math.round(r.left * 64) / 64, m]; };
+  const inner = '<div data-part="head"><h2 data-part="heading">Delete?</h2><p data-part="description">It cannot be undone.</p></div><form method="dialog" data-part="actions"><ui-button type="submit" value="ok">OK</ui-button></form>';
+  await mount(`<div class="scope" style="font-size:14px"><ui-card heading="Card"><div data-part="head"><p data-part="description">Text.</p></div><ui-button>Open</ui-button><dialog class="dialog" id="in" aria-label="In">${inner}</dialog><ui-hover-card id="hc">Card</ui-hover-card></ui-card><dialog class="dialog" id="out" aria-label="Out">${inner}</dialog><ui-hover-card id="hc2">Card</ui-hover-card></div>`);
+  const place = (id) => { $(id).showModal(); const r = $(id).getBoundingClientRect(), m = getComputedStyle($(id)).marginTop; $(id).close(); return [q64(r.top), q64(r.left), m]; };
   eq(place('in'), place('out'), 'the same place and margin inside a card as outside one');
   eq(getComputedStyle($('hc')).marginTop, getComputedStyle($('hc2')).marginTop, 'a popover inside a card takes no gap: its margin is its own');
 });
 
-// L-012: the four surfaces space their children by a margin on a drawn child after a drawn one. What is not drawn in the column (style, template,
-// script, link, meta, a hidden element, the kit's live region) and what places itself (a popover, a dialog) neither takes nor gives that margin,
-// at the start, between the heading and the description, or before the actions: each drawn child sits where it sits without them.
-await test('the card, dialog, drawer and empty patterns: an element not drawn in the column (style, template, script, link, meta, hidden, the live region, a popover, a dialog) neither takes nor gives the gap', async () => {
-  for (const id of ['drawer', 'empty']) {
-    if (document.querySelector(`link[href$="/patterns/${id}/${id}.css"]`)) continue;
-    await new Promise((resolve, reject) => {
-      const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`../patterns/${id}/${id}.css`, import.meta.url).href });
-      link.addEventListener('load', resolve, { once: true });
-      link.addEventListener('error', () => reject(new Error(`${id}.css did not load`)), { once: true });
-      document.head.append(link);
+// D51 (L-035): each of the four surfaces is a column with one gap. The heading and its description sit in the head part, with none between them.
+// Every pair of drawn children is one gap apart, also bare text and the children of a display: contents wrapper, which a sibling margin could not reach;
+// a hidden child leaves no doubled gap. Bare text and the wrapper's children are read against the same surface with each written as an element. The surface
+// zeroes its direct children's block margins only: CSS cannot see the wrapper, so its children here have none of their own (a p there keeps the browser's).
+for (const f of [10, 14, 22]) {
+  await test(`the card, dialog, drawer and empty patterns at ${f}px: every drawn child one gap from the next, bare text and a display: contents wrapper's children included; none between the heading and its description in the head`, async () => {
+    const head = (h = '<h2 data-part="heading" class="h">Head</h2>') => `<div data-part="head" class="hd">${h}<p data-part="description" class="d">Desc</p></div>`;
+    const tail = '<p hidden>gone</p><div data-part="actions" class="a"><ui-button>OK</ui-button></div>';
+    const written = `${head()}<p class="b">Body</p><div class="t">Bare text</div><div class="c1">One</div><span class="c2">Two</span>${tail}`;
+    const loose = `${head()}<p class="b">Body</p>Bare text<div style="display:contents"><div class="c1">One</div><span class="c2">Two</span></div>${tail}`;
+    const created = `${head('')}<p class="b">Body</p>Bare text<div style="display:contents"><div class="c1">One</div><span class="c2">Two</span></div>${tail}`;
+    const parts = ['.hd', '.b', '.c1', '.c2', '.a'];
+    const read = (h) => { const top = h.getBoundingClientRect().top; return [nameOf(h), q64(h.getBoundingClientRect().height), ...parts.map((s) => q64(h.querySelector(s).getBoundingClientRect().top - top))]; };
+    await mount(`<div class="scope" style="font-size:${f}px">${SURFACES(written)}</div>`);
+    const gap = token(stage.firstElementChild, '--surface-padding'), got = [], want = [];
+    const ref = hostsIn().map((h) => {
+      const r = (s) => h.querySelector(s).getBoundingClientRect(), order = ['.hd', '.b', '.t', '.c1', '.c2', '.a'];
+      order.slice(1).forEach((s, i) => { got.push(`${nameOf(h)} ${order[i]} to ${s}: ${q64(r(s).top - r(order[i]).bottom)}`); want.push(`${nameOf(h)} ${order[i]} to ${s}: ${q64(gap)}`); });
+      got.push(`${nameOf(h)} heading to description: ${q64(r('.d').top - r('.h').bottom)}`); want.push(`${nameOf(h)} heading to description: 0`);
+      return read(h);
     });
-  }
-  const undrawn = '<style>.l012-none { color: inherit }</style><template><p>t</p></template><script type="application/json">{}</script><link rel="x-none" href="#"><meta itemprop="x" content="y"><datalist><option value="x"></option></datalist><div hidden>h</div><div data-kit-live="polite">live</div><div popover>pop</div><dialog>d</dialog>';
-  const kids = (u) => `${u}<h2 data-part="heading">Head</h2>${u}<p data-part="description">Desc</p>${u}<p>Body</p>${u}<div data-part="actions"><ui-button>OK</ui-button></div>${u}`;
-  const hosts = (u) => `<ui-card>${kids(u)}</ui-card><div class="empty">${kids(u)}</div><dialog class="dialog" open>${kids(u)}</dialog><dialog class="drawer" open>${kids(u)}</dialog>`;
-  const read = () => [...stage.querySelectorAll('ui-card, div.empty, dialog.dialog, dialog.drawer')].map((h) => {
-    const top = h.getBoundingClientRect().top;
-    const drawn = [...h.children].filter((c) => c.matches('[data-part], p'));
-    return [h.localName + '.' + h.className, Math.round(h.getBoundingClientRect().height * 64) / 64, ...drawn.map((c) => Math.round((c.getBoundingClientRect().top - top) * 64) / 64)];
+    eq(got, want, `every drawn child one gap (${gap}px) from the next, written as elements; the description right under the heading`);
+    await mount(`<div class="scope" style="font-size:${f}px">${SURFACES(loose)}</div>`);
+    eq(hostsIn().map(read), ref, 'bare text and a display: contents wrapper\'s children sit where the same written as elements sit');
+    await mount(`<div class="scope" style="font-size:${f}px"><ui-card heading="Head">${created}</ui-card></div>`);
+    const card = hostsIn()[0], h = card.querySelector('[data-part="head"] > [data-part="heading"]');
+    eq([h?.localName, h?.hasAttribute('data-created'), card.firstElementChild === card.querySelector('.hd'), h === card.querySelector('.hd').firstElementChild], ['strong', true, true, true], 'the card creates its heading first in the author\'s head');
+    near(card.querySelector('.d').getBoundingClientRect().top, h.getBoundingClientRect().bottom, 'the created heading: the description right under it');
+    near(card.querySelector('.b').getBoundingClientRect().top - card.querySelector('.hd').getBoundingClientRect().bottom, gap, 'the created heading: head to body one gap');
   });
-  await mount(`<div class="scope" style="font-size:14px">${hosts('')}</div>`);
+}
+
+// A head that draws nothing (its heading hidden and no description, or a card whose heading is cleared) takes no gap: the next child sits where it sits with no head.
+await test('the card, dialog, drawer and empty patterns: a head that draws nothing leaves no doubled gap; a card with a heading creates its head and hides it when the heading is cleared', async () => {
+  const rest = '<p class="b">Body</p><div data-part="actions" class="a"><ui-button>OK</ui-button></div>';
+  const read = () => hostsIn().map((h) => { const top = h.getBoundingClientRect().top; return [nameOf(h), q64(h.getBoundingClientRect().height), q64(h.querySelector('.b').getBoundingClientRect().top - top), q64(h.querySelector('.a').getBoundingClientRect().top - top)]; });
+  await mount(`<div class="scope" style="font-size:14px">${SURFACES(rest)}</div>`);
   const plain = read();
-  await mount(`<div class="scope" style="font-size:14px">${hosts(undrawn)}</div>`);
-  eq(read(), plain, 'each drawn child at the same offset, each surface as tall, with undrawn elements at the start, around the heading and the description, and at the end');
+  await mount(`<div class="scope" style="font-size:14px">${SURFACES(`<div data-part="head"><h2 data-part="heading" hidden>Head</h2></div>${rest}`)}</div>`);
+  eq(read(), plain, 'a head whose only child is a hidden heading: no gap of its own');
+  await mount(`<div class="scope" style="font-size:14px"><ui-card heading="Head">${rest}</ui-card></div>`);
+  const card = hostsIn()[0], made = card.firstElementChild;
+  eq([made.getAttribute('data-part'), made.hasAttribute('data-created'), made.firstElementChild?.getAttribute('data-part'), made.firstElementChild?.textContent], ['head', true, 'heading', 'Head'], 'the card creates a head, first, holding its heading');
+  card.heading = '';
+  await card.settled;
+  eq([made.isConnected, getComputedStyle(made).display, getComputedStyle(made.firstElementChild).display], [true, 'none', 'none'], 'a cleared heading hides the created head and its heading');
+  const top = card.getBoundingClientRect().top;
+  eq([q64(card.getBoundingClientRect().height), q64(card.querySelector('.b').getBoundingClientRect().top - top), q64(card.querySelector('.a').getBoundingClientRect().top - top)], plain[0].slice(1), 'and the card is laid out as one with no head');
 });
 
-// L-014, L-017: a description takes no gap exactly when its nearest drawn sibling before it, skipping undrawn elements, is a drawn heading: an earlier
-// heading, drawn or hidden, or another description does not count. A description after a drawn body, or after another description, takes the gap.
-await test('the card, dialog, drawer and empty patterns: a description right under its heading takes no gap, also after an earlier heading; one after a body takes it', async () => {
-  const H = (a = '') => `<h2 data-part="heading"${a}>Head</h2>`, D = (c = 'd', a = '') => `<p data-part="description" class="${c}"${a}>Desc</p>`, P = '<p class="b">Body</p>';
-  const cases = [ // name, children, [[class of a description, 0 or 'gap']]
-    ['H P H D', `${H()}${P}${H()}${D()}`, [['d', 0]]],
-    ['[H hidden] H D', `${H(' hidden')}${H()}${D()}`, [['d', 0]]],
-    ['[H hidden] P H D', `${H(' hidden')}${P}${H()}${D()}`, [['d', 0]]],
-    ['H D', `${H()}${D()}`, [['d', 0]]],
-    ['H P D', `${H()}${P}${D()}`, [['d', 'gap']]],
-    ['H P [H hidden] D', `${H()}${P}${H(' hidden')}${D()}`, [['d', 'gap']]],
-    ['D alone', D(), [['d', 0]]],
-    ['P D', `${P}${D()}`, [['d', 'gap']]],
-    ['H template D', `${H()}<template><p>t</p></template>${D()}`, [['d', 0]]],
-    ['H template [popover] D', `${H()}<template><p>t</p></template><div popover>pop</div>${D()}`, [['d', 0]]],
-    ['[H hidden] D', `${H(' hidden')}${D()}`, [['d', 0]]],
-    ['P [H hidden] D', `${P}${H(' hidden')}${D()}`, [['d', 'gap']]],
-    ['H D D2', `${H()}${D()}${D('d2')}`, [['d', 0], ['d2', 'gap']]],
-    ['H P D H D2', `${H()}${P}${D()}${H()}${D('d2')}`, [['d', 'gap'], ['d2', 0]]],
-    ['H P D H [D2 hidden]', `${H()}${P}${D()}${H()}${D('d2', ' hidden')}`, [['d', 'gap']]],
-    ['H datalist D', `${H()}<datalist><option value="x"></option></datalist>${D()}`, [['d', 0]]],
-    ['H [popover] D', `${H()}<div popover>pop</div>${D()}`, [['d', 0]]],
-    ['H template [popover] datalist D, one description: any run', `${H()}<template><p>t</p></template><div popover>pop</div><datalist></datalist>${D()}`, [['d', 0]]],
-    ['H template [popover] datalist D [D2 hidden], one drawn description: any run', `${H()}<template><p>t</p></template><div popover>pop</div><datalist></datalist>${D()}${D('d2', ' hidden')}`, [['d', 0]]],
-    ['H template [popover] datalist D P D2, the stated limit', `${H()}<template><p>t</p></template><div popover>pop</div><datalist></datalist>${D()}${P}${D('d2')}`, [['d', 'gap'], ['d2', 'gap']]],
-  ];
-  const hosts = (k) => `<ui-card>${k}</ui-card><div class="empty">${k}</div><dialog class="dialog" open>${k}</dialog><dialog class="drawer" open>${k}</dialog>`;
-  const got = [], want = [];
-  for (const [name, kids, targets] of cases) {
-    await mount(`<div class="scope" style="font-size:14px">${hosts(kids)}${hosts(`${H()}${P}`)}</div>`);
-    const all = [...stage.querySelectorAll(':scope > .scope > :is(ui-card, div.empty, dialog.dialog, dialog.drawer)')];
-    all.slice(0, 4).forEach((h, i) => {
-      const gap = getComputedStyle(all[i + 4].querySelector('.b')).marginTop; // a body right after a heading: the surface's gap
-      for (const [c, expect] of targets) {
-        got.push(`${h.localName}.${h.className} ${name}, ${c}: ${getComputedStyle(h.querySelector(`:scope > .${c}`)).marginTop}`);
-        want.push(`${h.localName}.${h.className} ${name}, ${c}: ${expect === 0 ? '0px' : gap}`);
-      }
-    });
-  }
-  eq(got, want, 'the description\'s margin: none right under the nearest drawn heading, the gap after a drawn body or another description');
-  eq(want.some((l) => !/: 0px$/.test(l)), true, 'the gap cases expect a gap that is not 0');
+// L-012, on the wrapper: what is not drawn in the column (style, template, script, link, meta, datalist, hidden, the live region) and what places itself
+// (a popover, a dialog) neither takes nor gives the gap, at the start, inside the head, between the head and the body, and at the end.
+await test('the card, dialog, drawer and empty patterns: an element not drawn in the column (style, template, script, link, meta, hidden, the live region, a popover, a dialog) neither takes nor gives the gap', async () => {
+  const undrawn = '<style>.l012-none { color: inherit }</style><template><p>t</p></template><script type="application/json">{}</script><link rel="x-none" href="#"><meta itemprop="x" content="y"><datalist><option value="x"></option></datalist><div hidden>h</div><div data-kit-live="polite">live</div><div popover>pop</div><dialog>d</dialog>';
+  const kids = (u) => `${u}<div data-part="head">${u}<h2 data-part="heading">Head</h2>${u}<p data-part="description">Desc</p>${u}</div>${u}<p>Body</p>${u}<div data-part="actions"><ui-button>OK</ui-button></div>${u}`;
+  const read = () => hostsIn().map((h) => {
+    const top = h.getBoundingClientRect().top;
+    const drawn = [...h.querySelectorAll(':scope > :is([data-part], p), :scope > [data-part="head"] > [data-part]')];
+    return [nameOf(h), q64(h.getBoundingClientRect().height), ...drawn.map((c) => q64(c.getBoundingClientRect().top - top))];
+  });
+  await mount(`<div class="scope" style="font-size:14px">${SURFACES(kids(''))}</div>`);
+  const plain = read();
+  await mount(`<div class="scope" style="font-size:14px">${SURFACES(kids(undrawn))}</div>`);
+  eq(read(), plain, 'each drawn child at the same offset, each surface as tall, with undrawn elements at the start, in the head, around the body and at the end');
 });
 
-// L-022: with two drawn descriptions the any-run selector does not apply, so these hold the selectors that skip one and two undrawn elements. The dialog,
-// drawer and empty patterns only: ui-card's contract refuses a second description (the validator's part-twice), and with one the any-run selector covers it.
-await test('the dialog, drawer and empty patterns: with two descriptions, one right under its heading across one or two undrawn elements takes no gap', async () => {
-  const H = '<h2 data-part="heading">Head</h2>', D = (c) => `<p data-part="description" class="${c}">Desc</p>`, P = '<p class="b">Body</p>', T = '<template><p>t</p></template>', O = '<div popover>pop</div>';
-  const cases = [ // name, children, [[class of a description, its margin]]
-    ['H template D P D2', `${H}${T}${D('d')}${P}${D('d2')}`, [['d', '0px'], ['d2', '20px']]],
-    ['H template [popover] D P D2', `${H}${T}${O}${D('d')}${P}${D('d2')}`, [['d', '0px'], ['d2', '20px']]],
-    ['H P D H template D2', `${H}${P}${D('d')}${H}${T}${D('d2')}`, [['d', '20px'], ['d2', '0px']]],
-  ];
-  const got = [], want = [];
-  for (const [name, kids, targets] of cases) {
-    await mount(`<div class="scope" style="font-size:14px"><div class="empty">${kids}</div><dialog class="dialog" open>${kids}</dialog><dialog class="drawer" open>${kids}</dialog></div>`);
-    for (const h of stage.querySelectorAll(':scope > .scope > :is(div.empty, dialog.dialog, dialog.drawer)')) {
-      for (const [c, margin] of targets) {
-        got.push(`${h.localName}.${h.className} ${name}, ${c}: ${getComputedStyle(h.querySelector(`:scope > .${c}`)).marginTop}`);
-        want.push(`${h.localName}.${h.className} ${name}, ${c}: ${margin}`);
-      }
-    }
-  }
-  eq(got, want, 'at 14px: no gap right under the nearest drawn heading across one or two undrawn elements, the 20px gap after a body');
-});
-
-// L-014: a hidden heading or actions row is not drawn in any of the four surfaces, though each sets its display.
-await test('the card, dialog, drawer and empty patterns: a hidden heading or actions row is not displayed', async () => {
-  const k = '<h2 data-part="heading" hidden>Head</h2><p>Body</p><div data-part="actions" hidden><ui-button>OK</ui-button></div>';
-  await mount(`<div class="scope" style="font-size:14px"><ui-card>${k}</ui-card><div class="empty">${k}</div><dialog class="dialog" open>${k}</dialog><dialog class="drawer" open>${k}</dialog></div>`);
-  eq([...stage.querySelectorAll('[data-part="heading"], [data-part="actions"]')].map((e) => `${e.parentElement.localName}.${e.parentElement.className} ${e.dataset.part}: ${getComputedStyle(e).display}`),
-    ['ui-card', 'div.empty', 'dialog.dialog', 'dialog.drawer'].flatMap((s) => [`${s.replace(/^ui-card$/, 'ui-card.')} heading: none`, `${s.replace(/^ui-card$/, 'ui-card.')} actions: none`]), 'each hidden part is display: none');
+// L-014, on the wrapper: a hidden head, heading or actions row is not drawn in any of the four surfaces, though each sets its display.
+await test('the card, dialog, drawer and empty patterns: a hidden head, heading or actions row is not displayed', async () => {
+  const k = '<div data-part="head" hidden><h2 data-part="heading">Head</h2></div><div data-part="head"><h2 data-part="heading" hidden>Head</h2><p data-part="description">D</p></div><p>Body</p><div data-part="actions" hidden><ui-button>OK</ui-button></div>';
+  await mount(`<div class="scope" style="font-size:14px">${SURFACES(k)}</div>`);
+  eq(hostsIn().flatMap((h) => [...h.querySelectorAll('[hidden]')].map((e) => `${nameOf(h)} ${e.dataset.part}: ${getComputedStyle(e).display}`)),
+    hostsIn().flatMap((h) => [`${nameOf(h)} head: none`, `${nameOf(h)} heading: none`, `${nameOf(h)} actions: none`]), 'each hidden part is display: none');
 });

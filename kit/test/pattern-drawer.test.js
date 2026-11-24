@@ -12,7 +12,7 @@ await new Promise((resolve, reject) => {
 });
 
 const markup = (f, { scheme = 'light', wrap = '', body = '<div id="b" style="width:900px;height:20px"></div>' } = {}) => `<div class="scope" style="font-size:${f}px;color-scheme:${scheme};${wrap}"><button id="opener">Open</button>`
-  + `<dialog class="drawer" id="d" aria-labelledby="h"><h2 data-part="heading" id="h">Filters</h2><p data-part="description" id="s">Narrow the list.</p>${body}`
+  + `<dialog class="drawer" id="d" aria-labelledby="h"><div data-part="head"><h2 data-part="heading" id="h">Filters</h2><p data-part="description" id="s">Narrow the list.</p></div>${body}`
   + '<form method="dialog" data-part="actions"><ui-button type="submit" value="cancel" id="no">Cancel</ui-button><ui-button type="submit" variant="primary" value="ok" id="ok">Apply</ui-button></form></dialog></div>';
 const $ = (id) => document.getElementById(id);
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };

@@ -11,16 +11,16 @@ export default definePattern({
   exports: [],
   children: [
     { part: "media", by: "author", what: "An icon marked data-part=\"media\", first. Optional." },
-    { part: "heading", by: "author", what: "An h2 or h3 marked data-part=\"heading\"." },
-    { part: "description", by: "author", what: "A p marked data-part=\"description\", right under the heading. Optional." },
+    { part: "head", by: "author", what: "A div marked data-part=\"head\": the title and its sentence, with no gap between them. It holds the heading and, optionally, the description. A head that holds no drawn element is not drawn." },
+    { part: "heading", by: "author", what: "Inside the head, first: an h2 or h3 marked data-part=\"heading\"." },
+    { part: "description", by: "author", what: "Inside the head, right under the heading: a p marked data-part=\"description\". Optional." },
     { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional." },
   ],
   tokens: ["--dialog-padding","--border","--surface-padding","--surface-radius","--text-title","--line-title","--row-gap"],
   colors: ["--color-line","--color-bench","--color-ink","--color-muted"],
   properties: [
     { name: "--pattern-empty-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))" },
-    { name: "--pattern-empty-gap", default: "var(--surface-padding, 1.5em)", note: "The space between the children. A description takes none when its nearest drawn sibling before it is a drawn heading, skipping undrawn elements (style, template, script, link, meta, datalist, hidden, the live region, a popover, a dialog). The limit: with two or more drawn descriptions, at most two undrawn elements are skipped, so a description three or more undrawn elements after its heading takes the gap." },
-    { name: "--pattern-empty-heading-gap", default: "var(--surface-padding, calc(24em / 18))", note: "Above the heading when a part (the media) comes before it: the gap, as a property of its own since the heading sets its own text size (its fallback is written over that size). A page that sets --pattern-empty-gap sets this too." },
+    { name: "--pattern-empty-gap", default: "var(--surface-padding, 1.5em)", note: "The one gap between the drawn children, bare text and a display: contents wrapper's children included. The heading and its description sit together in the head part, with none between them." },
     { name: "--pattern-empty-radius", default: "var(--surface-radius, 1.0625em)" },
     { name: "--pattern-empty-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-empty-border-color", default: "var(--color-line, gainsboro)" },
@@ -33,6 +33,8 @@ export default definePattern({
     { name: "--pattern-empty-actions-gap", default: "var(--row-gap, 0.875em)" },
   ],
   a11y: { role: null, name: "None. Its heading names it for a reader.", keys: [] },
-  example: "<div class=\"empty\"><ui-icon data-part=\"media\" name=\"tray\"></ui-icon><h3 data-part=\"heading\">No builds yet</h3><p data-part=\"description\">Builds you start appear here.</p><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>",
-  notes: [],
+  example: "<div class=\"empty\"><ui-icon data-part=\"media\" name=\"tray\"></ui-icon><div data-part=\"head\"><h3 data-part=\"heading\">No builds yet</h3><p data-part=\"description\">Builds you start appear here.</p></div><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>",
+  notes: [
+    "A column with one gap (D51), as the dialog pattern: the media, the head and the actions are one gap apart. A heading or a description written directly in the box, outside the head, stands one gap from its neighbours and takes no title look. The validator does not look inside a pattern, so nothing refuses that markup.",
+  ],
 });
