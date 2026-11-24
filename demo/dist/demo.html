@@ -1690,7 +1690,8 @@ body { line-height: var(--line-body, 1.5em); }
   ui-date-picker[hidden] { display: none !important; }
   ui-date-picker > [data-part="text"] { padding-inline: var(--_date-picker-text-padding-inline); }
   ui-date-picker:state(empty) > [data-part="text"]::before { color: var(--_date-picker-placeholder-fg); }
-  ui-date-picker:focus-within { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
+  /* The ring is the text's (the manifest: drawn while the text has focus), not :focus-within: Firefox matches that while a day in the top-layer calendar has focus, Chromium and WebKit do not. */
+  ui-date-picker:has(> [data-part="text"]:focus) { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
   ui-date-picker:state(user-invalid) { border-color: var(--_date-picker-user-invalid-border-color); }
   ui-date-picker:state(disabled) { opacity: var(--_date-picker-disabled-opacity); cursor: default; }
 
@@ -2256,7 +2257,10 @@ body { line-height: var(--line-body, 1.5em); }
   .col { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
   .how { color: var(--color-muted); }
   .builds { align-items: stretch; }
-  .builds a, #hc-ada { color: var(--accent-11); font-weight: 500; }
+  /* Every link in the page's sections, the Structures grid's in its table cells too: a rule scoped to "Recent builds" left those the browser's link colour. The header's are block-nav-menu's. */
+  main > section a[href] { color: var(--accent-11); font-weight: 500; }
+  /* block-command is display: contents, so its trigger is a flex item of the section's column, which stretches it across: it hugs its content as a button does in a row. */
+  #command > block-command > [data-part="trigger"] { align-self: flex-start; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
   .frame { border: var(--border) dashed var(--color-line); border-radius: var(--surface-radius); padding: var(--page-margin); display: flex; flex-direction: column; gap: var(--page-margin); }
   ui-tier.frame { display: flex; }

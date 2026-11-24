@@ -31,7 +31,8 @@
   ui-date-picker[hidden] { display: none !important; }
   ui-date-picker > [data-part="text"] { padding-inline: var(--_date-picker-text-padding-inline); }
   ui-date-picker:state(empty) > [data-part="text"]::before { color: var(--_date-picker-placeholder-fg); }
-  ui-date-picker:focus-within { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
+  /* The ring is the text's (the manifest: drawn while the text has focus), not :focus-within: Firefox matches that while a day in the top-layer calendar has focus, Chromium and WebKit do not. */
+  ui-date-picker:has(> [data-part="text"]:focus) { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
   ui-date-picker:state(user-invalid) { border-color: var(--_date-picker-user-invalid-border-color); }
   ui-date-picker:state(disabled) { opacity: var(--_date-picker-disabled-opacity); cursor: default; }
 

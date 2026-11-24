@@ -2968,6 +2968,9 @@ if (!process.argv.includes('--static')) {
       return { paper: [root.backgroundColor, of('var(--color-paper)', 'backgroundColor')], line: [body.lineHeight, of('var(--line-body)', 'lineHeight')], family: [root.fontFamily, of('var(--font-body)', 'fontFamily')] };
     });
     const baseProblems = Object.entries(pageBase).filter(([, [got, want]]) => !got || got !== want).map(([what, [got, want]]) => `${what}: ${got}, expected ${want}`);
+    // The command palette's trigger hugs its content (L-024: block-command is display: contents, and the section's column stretched it across the page).
+    const hug = await page.evaluate(() => { const b = document.querySelector('#command [data-part="trigger"]'); const w = b.getBoundingClientRect().width; b.style.width = 'max-content'; const own = b.getBoundingClientRect().width; b.style.width = ''; return [w, own]; });
+    check(Math.abs(hug[0] - hug[1]) <= 0.5, `${name}: the demo's command palette trigger is as wide as its content`, `it is ${hug[0]}px wide, its content ${hug[1]}px: the trigger's rule in demo/index.html`);
     check(!baseProblems.length, `${name}: the demo has the page base: the root background is the paper, its font the body face, the body line height the body line`, baseProblems.join(' | ') + '. The page must link tokens/reset.css after the token files');
     check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, --font-display must default to the body face, and --font-mono must be declared nowhere but tokens/fonts.css');
     const demoInputs = await inputsOf(page, cdp);
@@ -2989,9 +2992,14 @@ if (!process.argv.includes('--static')) {
           await page.evaluate((t) => (t ? document.documentElement.setAttribute('data-theme', t) : document.documentElement.removeAttribute('data-theme')), theme);
           const now = await read();
           if (now.join() !== want.join()) got.push(`${label}: ${now.join(' / ')}, expected ${want.join(' / ')}`);
+          // Every link in the demo's sections (the header's are block-nav-menu's) reads accent 11 of the scheme's accent scale (L-024: the Structures grid's links had the browser's link colour).
+          const link = want === slateSky ? rgbOf('light', 'sky', 11) : rgbOf('dark', 'blue', 11);
+          const off = await page.evaluate(() => [...document.querySelectorAll('main > section a[href]')].map((a) => [a.textContent.trim(), getComputedStyle(a).color]));
+          if (!off.length) got.push(`${label}: no section holds a link`);
+          for (const [text, color] of off) if (color !== link) got.push(`${label}: the link "${text}" is ${color}, expected accent 11 ${link}`);
         }
       } finally { await page.emulateMedia({ colorScheme: null }); await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
-      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme`, got.join(' | ') + ' (paper and accent of slate and sky in light, sand and blue in dark, from tokens/color/source/radix-hct.dtcg.json: tokens/color/color.css)');
+      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme, and every link in the demo's sections reads accent 11`, got.join(' | ') + ' (the links: the demo\'s link rule in demo/index.html; paper and accent of slate and sky in light, sand and blue in dark, from tokens/color/source/radix-hct.dtcg.json: tokens/color/color.css)');
     }
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {

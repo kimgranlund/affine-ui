@@ -1625,7 +1625,8 @@ body { line-height: var(--line-body, 1.5em); }
   ui-date-picker[hidden] { display: none !important; }
   ui-date-picker > [data-part="text"] { padding-inline: var(--_date-picker-text-padding-inline); }
   ui-date-picker:state(empty) > [data-part="text"]::before { color: var(--_date-picker-placeholder-fg); }
-  ui-date-picker:focus-within { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
+  /* The ring is the text's (the manifest: drawn while the text has focus), not :focus-within: Firefox matches that while a day in the top-layer calendar has focus, Chromium and WebKit do not. */
+  ui-date-picker:has(> [data-part="text"]:focus) { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
   ui-date-picker:state(user-invalid) { border-color: var(--_date-picker-user-invalid-border-color); }
   ui-date-picker:state(disabled) { opacity: var(--_date-picker-disabled-opacity); cursor: default; }
 
@@ -2986,10 +2987,10 @@ body { line-height: var(--line-body, 1.5em); }
   main#page [data-specimen] { overflow-wrap: normal; }
   /* A name in running text, a grid cell or the index (`<code>`) is in the kit's mono face, not the browser's generic monospace, which draws a serifed face at a smaller size. */
   :is(main#page, dialog.site-everything) code:not([data-specimen] *) { font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
-  /* The h1 takes focus after a navigation (site.js) so a screen reader starts at the page: it is a target, not a control. Its box is the sheet's width, so a ring would run across the page:
-     no ring from a click or a script, and from the keyboard one around the words only. */
+  /* The h1 takes focus after a navigation (site.js) so a screen reader starts at the page: it is a target, not a control, and draws no ring after a click or a key,
+     as the kit's other script-focused tabindex -1 target, the carousel's slides part. Without this each engine drew its own default ring, by its own :focus-visible guess. */
   main#page h1[tabindex="-1"] { inline-size: fit-content; max-inline-size: 100%; }
-  main#page h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+  main#page h1[tabindex="-1"]:focus { outline: none; }
   /* The head holds no body, so the sheet pattern's measure for prose does not reach its sentence: it keeps to the shell's measure here. */
   main#page .site-head > p { max-inline-size: var(--shell-measure); }
   /* The Settings popover (kit/components/popover): as wide as the slider and the select want, never past the viewport (its own max-width), under the end of the bar with its right edge on Settings' (the popover's default opens rightward from its trigger, which would slide it to the window's edge and not to the bar's). */

@@ -14,10 +14,10 @@
   main#page [data-specimen] { overflow-wrap: normal; }
   /* A name in running text, a grid cell or the index (`<code>`) is in the kit's mono face, not the browser's generic monospace, which draws a serifed face at a smaller size. */
   :is(main#page, dialog.site-everything) code:not([data-specimen] *) { font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
-  /* The h1 takes focus after a navigation (site.js) so a screen reader starts at the page: it is a target, not a control. Its box is the sheet's width, so a ring would run across the page:
-     no ring from a click or a script, and from the keyboard one around the words only. */
+  /* The h1 takes focus after a navigation (site.js) so a screen reader starts at the page: it is a target, not a control, and draws no ring after a click or a key,
+     as the kit's other script-focused tabindex -1 target, the carousel's slides part. Without this each engine drew its own default ring, by its own :focus-visible guess. */
   main#page h1[tabindex="-1"] { inline-size: fit-content; max-inline-size: 100%; }
-  main#page h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+  main#page h1[tabindex="-1"]:focus { outline: none; }
   /* The head holds no body, so the sheet pattern's measure for prose does not reach its sentence: it keeps to the shell's measure here. */
   main#page .site-head > p { max-inline-size: var(--shell-measure); }
   /* The Settings popover (kit/components/popover): as wide as the slider and the select want, never past the viewport (its own max-width), under the end of the bar with its right edge on Settings' (the popover's default opens rightward from its trigger, which would slide it to the window's edge and not to the bar's). */

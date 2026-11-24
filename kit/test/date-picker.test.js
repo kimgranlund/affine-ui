@@ -102,6 +102,19 @@ await test('ui-date-picker: Down and Alt+Down open the calendar on the text\'s d
   eq(here(), '2099-01-01', 'with min after today: on the first allowed day');
 });
 
+await test('ui-date-picker: the box draws the focus ring while the text has focus, and none while focus is in the calendar, in every engine', async () => {
+  const el = await mount(`<div lang="en">${picker()}</div>`).then((r) => r.firstElementChild);
+  const ring = () => getComputedStyle(el).outlineStyle;
+  eq(ring(), 'none', 'no focus: no ring');
+  el.focus();
+  await settled();
+  eq([here(), ring()], ['text', 'solid'], 'the text has focus: the box rings');
+  await keys('ArrowDown');
+  eq([here(), ring()], ['2026-11-18', 'none'], 'Down: focus on a day, the box draws no ring (the day draws its own)');
+  await keys('Escape');
+  eq([here(), ring()], ['text', 'solid'], 'Escape: back on the text, the box rings again');
+});
+
 await test('ui-date-picker: Enter and Space on a day choose it: closed, focus on the text, one beforechange, input and change from the picker and none from the calendar', async () => {
   const f = await form(`<div lang="en">${picker()}</div>`);
   const el = f.querySelector('ui-date-picker'), log = heard(el), seen = [];

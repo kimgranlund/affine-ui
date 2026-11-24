@@ -1543,6 +1543,21 @@ async function siteWiring({ open, base, name, check }) {
   });
 
   // l. a code sample's Copy button copies the text as printed and says "Copied"; a clipboard the browser refuses is "Copy failed", with no error and no unhandled rejection; nothing asks for the clipboard on load
+  // the h1 a navigation focuses is a target for a screen reader, not a control: no ring, after a click or a key (L-024), as the carousel's slides part, the kit's other script-focused tabindex -1 target
+  await line('the focused h1', async () => {
+    const o = await fresh('#/components'); const bad = [];
+    const read = () => o.page.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { h1: a === document.querySelector('#page h1'), outline: cs.outlineStyle, hash: location.hash }; });
+    for (const [how, tab] of [['a click', 'Patterns'], ['Enter', 'Blocks'], ['a click', 'Tokens'], ['Enter', 'Stories']]) {
+      const link = o.page.locator('header').getByRole('link', { name: tab, exact: true }).first();
+      if (how === 'Enter') { await link.focus(); await o.page.keyboard.press('Enter'); } else await link.click({ timeout: 5000 });
+      await settle(o.page); await o.page.waitForTimeout(100);
+      const r = await read();
+      if (!r.h1 || r.outline !== 'none') bad.push(`${how} on ${tab} (${r.hash}): focus ${r.h1 ? 'on' : 'not on'} the h1, its outline-style ${r.outline}; expected on, none`);
+    }
+    await done(o, bad);
+    check(!bad.length, `${name}: site: after a navigation by a click or by Enter the page's h1 has focus and draws no focus ring`, `${bad.join(' | ')}. The rule is main#page h1[tabindex="-1"] in site/site.css; the focus is route() in site/site.js`);
+  });
+
   await line('the Copy button', async () => {
     const o = await fresh('#/components/tabs'); const bad = [];
     const asked = await o.page.evaluate(() => (window.__asked ?? 0));
