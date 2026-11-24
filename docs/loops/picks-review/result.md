@@ -16,7 +16,7 @@ Counts: 93 keep (4 of them with a note that asks for something), 54 change, 1 un
 | `fallback-colours` | Components without the token files: Without the token files, each component falls back to the named colour closest to its role: light grey edges, gainsboro tracks, sky-blue accent, black on the accent, pale turquoise tint, crimson for errors, and a deep-sky-blue focus ring. | "use named options in Medium Chroma from https://claude.ai/artifact/QDAaAdvqfwyWWo6qDDtxFc#artboard-ca61d806177f" |
 | `srgb-only` | Colour gamut: Colours are plain sRGB, with no wider-gamut (display-p3) versions, although the source has them. | "use wider-gamut as default, provide a companion file with srgb variants" |
 | `shell-no-roles` | App shell: The shell and its sidebar add no landmark roles of their own. | "bring this up to standards" |
-| `join-undrawn` | Joined row: A hidden child is skipped when deciding which children get the rounded end corners, using the same list as the surfaces. | "this should be solved with native CSS only" |
+| `join-undrawn` | Joined row: A hidden child is skipped when deciding which children get the rounded end corners, using the same list as the surfaces. | "this should be solved with native CSS only". It already is: selectors only, no script (D71). Stays as built. |
 | `combobox-filter` | Combo box: The list shows options whose text or value starts with what was typed, ignoring case, so after a choice it shows only matching ones. | "Match anywhere in the text" |
 | `combobox-open-typing` | Combo box: Typing opens the list only when an option matches, nothing becomes active by itself, and a hover moves nothing. | "Make the first match active" |
 | `combobox-enter-submits` | Combo box: Enter with no active option closes the list and submits the form. | "Enter only closes the list" |
@@ -47,9 +47,9 @@ Counts: 93 keep (4 of them with a note that asks for something), 54 change, 1 un
 | `progress-indeterminate` | Progress bar: A progress bar with no value is indeterminate and shows no motion; the percentage is read aloud as a whole number. | "An animated indeterminate bar" |
 | `spinner-reduced-motion` | Spinner: With reduced motion on, the spinner holds still. | "A slower turn" |
 | `site-width-frame` | Site: narrowed page: Around a narrowed page the window shows the bench colour, and the page has a hairline edge. | "The area around the page stays the page's own colour, with no edge" |
-| `site-zoom-removed` | Site: Zoom control: The site's Zoom control was removed because it broke sizes in Firefox and select lists everywhere, and nothing replaces it. | "Keep a zoom setting that works another way, such as the text size" |
+| `site-zoom-removed` | Site: Zoom control: The site's Zoom control was removed because it broke sizes in Firefox and select lists everywhere, and nothing replaces it. | "Keep a zoom setting that works another way, such as the text size"; then, asked: "Text size is the zoom". Met as built (D71). |
 | `site-links-ink` | Site links: Links on the site are the text colour and underlined, not blue. | "Links in the accent colour" |
-| `unregistered-icon-blank` | Site icons: With the online icon source switched off, an icon the site has not registered shows blank. | "Load missing icons from the online source" |
+| `unregistered-icon-blank` | Site icons: With the online icon source switched off, an icon the site has not registered shows blank. | "Load missing icons from the online source"; then: "Load where allowed, check built pages" (D71). |
 | `settings-no-gear` | Site top bar: Settings is the word 'Settings', with no gear icon. | "A gear icon" |
 | `row-preview-hover-beside` | Index row preview: Hovering a row opens its preview only where the preview fits beside the row; where it folds under the row, only focus or the Preview button opens it. | "Hover opens it in both layouts" |
 | `row-preview-in-flow` | Index row preview, narrow: On a narrow page the preview opens in the page flow under its row, pushing rows down, rather than floating over them. | "Float over the rows" |
