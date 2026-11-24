@@ -323,14 +323,15 @@ await test('block-index: beside its row, the pointer travels into the preview ov
 });
 
 await test('block-index: where the preview would fold, hover opens nothing and the rows below stay clickable; focus opens it, off the row', async () => {
-  const f = await fixture();
+  // A 60 ms delay (L-028: the suite's time): every wait below is more than twice it.
+  const f = await fixture({ delay: 60 });
   f.w.querySelector('#bi').parentElement.style.width = '100%';
   await drive([{ move: away() }, { move: mid(f.link('select')) }]);
-  await wait(300);
+  await wait(150);
   eq(open(f), CLOSED, 'hover on a row with no room beside it opens nothing');
   history.replaceState(null, '', location.pathname + location.search);
   await drive([{ move: mid(f.link('switch')) }]);
-  await wait(250);
+  await wait(150);
   await drive([{ click: mid(f.link('switch')) }]);
   await until(() => location.hash === '#bi-switch', 1000);
   eq([location.hash, open(f)], ['#bi-switch', CLOSED], 'the link of the row below followed, and nothing opened');
@@ -446,17 +447,18 @@ await test('block-index: a press outside the row and the preview closes it', asy
 });
 
 await test('block-index: after Escape, the pointer resting on the same row does not reopen it until it leaves and comes back', async () => {
-  const f = await fixture();
+  // A 60 ms delay (L-028: the suite's time): every wait below is more than twice it.
+  const f = await fixture({ delay: 60 });
   await drive([{ move: away() }, { move: mid(f.link('switch')) }]);
   await until(() => f.bi.previewRow === f.tr('switch'), 1000);
   await press('Escape');
   const [x, y] = mid(f.link('switch'));
   // Within the row, across its elements (the link, then its figure cell), so pointerover fires again.
   await drive([{ move: mid(f.tr('switch').cells[1]) }, { move: [x + 3, y] }]);
-  await wait(300);
+  await wait(150);
   eq(open(f), CLOSED, 'moving within the row after Escape opens nothing');
   await drive([{ move: away() }, { move: [x, y] }]);
-  await wait(300);
+  await wait(150);
   eq(open(f), shown(f, 'switch'), 'left and came back: open again');
 });
 

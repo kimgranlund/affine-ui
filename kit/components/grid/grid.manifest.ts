@@ -18,6 +18,9 @@ export default defineComponent({
   kinds: ["control"],
   summary: "The APG data grid on the author's own table: one tab stop, and the arrow keys move between its cells. It adds no look but the focused cell's ring.",
   use: "A table a person moves around cell by cell from the keyboard, or whose cells hold controls: a results sheet, a list of builds with actions.",
+  avoid: [
+    { when: "The person only reads the rows and columns, and no cell holds a control", instead: "a native <table class=\"table\">", why: "A grid makes the table one Tab stop that the arrow keys move cell by cell: a table that is only read needs neither." },
+  ],
   status: "experimental",
   props: [],
   children: [

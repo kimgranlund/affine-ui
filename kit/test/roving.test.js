@@ -496,3 +496,34 @@ await test('roving: a composite in a closed dialog or details whose first item i
     off();
   }
 });
+
+// L-028: the root's ResizeObserver is free unless the stop it holds cannot take focus and root is drawn. Counting the calls of items()
+// (the effect reads it once a run) shows each guard: a plain resize of a drawn composite whose stop can take focus re-walks nothing,
+// nor does root losing its box; root gaining one while the stop it holds cannot take focus does.
+await test('roving: a resize of a drawn root whose stop can take focus, or root losing its box, re-walks no item; root gaining one with an undrawn stop does', async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  const still = async () => { await settled(); await frame(); await frame(); await settled(); };
+  const w = await mount(`<div style="width:300px"><div>${list(3, '', (i) => (i === 0 ? ' style="display:none"' : ''))}</div></div>`);
+  const box = w.firstElementChild, lb = w.querySelector('[role=listbox]');
+  let walks = 0;
+  const items = () => { walks++; return [...lb.querySelectorAll('[role=option]')]; };
+  const off = roving(lb, { items });
+  await still();
+  eq(stops(items()), ['Item 1'], 'drawn: the first item is display: none, so the next holds the stop');
+  walks = 0;
+  w.style.width = '200px';
+  await still();
+  eq([lb.getBoundingClientRect().width, walks], [200, 0], 'root resized, its stop can take focus: no item walked');
+  box.hidden = true;
+  await still();
+  eq([lb.checkVisibility(), walks], [false, 0], 'root lost its box: no item walked');
+  // A mutation under root re-runs the effect while nothing is drawn: the first enabled item, undrawn, takes the stop.
+  lb.setAttribute('class', 'x');
+  await still();
+  eq(stops([...lb.querySelectorAll('[role=option]')]), ['Item 0'], 'undrawn, a re-run gives the stop to the first enabled item');
+  walks = 0;
+  box.hidden = false;
+  await still();
+  eq([walks > 0, stops([...lb.querySelectorAll('[role=option]')])], [true, ['Item 1']], 'root gained its box with a stop that cannot take focus: walked, and the stop moved to the first drawn item');
+  off();
+});

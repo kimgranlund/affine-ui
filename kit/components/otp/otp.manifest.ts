@@ -22,6 +22,9 @@ export default defineComponent({
   kinds: ["form-control", "control"],
   summary: "A one-time code: a row of slots, one per character, over one real text box. The value is the code typed.",
   use: "A short code the person copies from a message: a verification code, a PIN. It has no SMS autofill (a loss D22 accepts).",
+  avoid: [
+    { when: "An identifier made of digits: a phone number, a card number, an account number", instead: "ui-input", why: "It shows a fixed number of slots, one a character, and typing stops at the last: an identifier's length varies, and a longer one is cut off." },
+  ],
   status: "experimental",
   props: [
     { name: "name", type: "string", default: "", note: "The key the code is submitted under.", purpose: "id" },

@@ -26,6 +26,9 @@ export default defineComponent({
   kinds: ["control"],
   summary: "One month of days as a grid, with previous and next month controls: the APG date grid. The value is an ISO date, yyyy-mm-dd.",
   use: "Choosing a day from a month on the page itself, or inside a date picker's popup.",
+  avoid: [
+    { when: "The date is one value of a form", instead: "ui-date-picker", why: "A calendar holds no form value, so nothing is submitted, and the person cannot type the date." },
+  ],
   status: "experimental",
   props: [
     { name: "value", type: "string", default: "", note: "The chosen day, an ISO date yyyy-mm-dd, or empty. A property and the attribute; a write fires no event. A text that is not a real date is no selection.", purpose: "state" },

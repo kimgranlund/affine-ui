@@ -1175,6 +1175,7 @@ Above its trigger:
 surface; experimental. A hover card: more about its trigger (a person, a link, a row), shown beside it in the top layer while the pointer is over the trigger or the card, or the trigger has focus.
 
 Use: A preview a person gets by pointing: who a name is, where a link goes, the details of a row. Never the only way to reach what it holds: put that on the page the trigger leads to, since a touch screen has no hover.
+Avoid when The person must press something in it, or it is the only way to what it holds: use `ui-popover`. A hover card opens while its trigger is pointed at or has focus, and closes when both are left; a touch screen has no hover.
 
 Load: `kit/components/hover-card/hover-card.css`, then `kit/components/hover-card/hover-card.define.js`.
 
@@ -1351,6 +1352,7 @@ A disabled bar item, a submenu and a checkbox item:
 group; experimental. A summary that shows and hides a panel: the WAI-ARIA disclosure pattern. The summary is the button; the panel is hidden while closed.
 
 Use: One section of content the person may open or skip: details under a summary line, an optional part of a form, a long note.
+Avoid when Several sections of one page, opened one at a time: questions and answers, settings grouped by topic: use `ui-accordion`. Each disclosure opens and closes on its own and closes no other; an accordion holds several and keeps one open at a time.
 
 Load: `kit/components/disclosure/disclosure.css`, then `kit/components/disclosure/disclosure.define.js`.
 
@@ -1531,6 +1533,7 @@ Example:
 group; experimental. A row of slides that scroll and snap, with previous and next controls and a picker of tabs under them: the WAI-ARIA tabbed carousel, with no automatic rotation.
 
 Use: A few slides of one subject (photos, steps, cards) shown one at a time, where a person moves along them. Not for content they must all see: use a list or a grid.
+Avoid when Views of one subject, each named, that the person switches between often: use `ui-tabs`. Its picker is a row of dots that show no names, so the person cannot see which view a dot opens.
 
 Load: `kit/components/carousel/carousel.css`, then `kit/components/carousel/carousel.define.js`.
 
@@ -1698,6 +1701,7 @@ Many pressed, with icon buttons and a disabled one:
 control; experimental. One month of days as a grid, with previous and next month controls: the APG date grid. The value is an ISO date, yyyy-mm-dd.
 
 Use: Choosing a day from a month on the page itself, or inside a date picker's popup.
+Avoid when The date is one value of a form: use `ui-date-picker`. A calendar holds no form value, so nothing is submitted, and the person cannot type the date.
 
 Load: `kit/components/calendar/calendar.css`, then `kit/components/calendar/calendar.define.js`.
 
@@ -1747,6 +1751,7 @@ In another language:
 form-control, control; experimental. A one-time code: a row of slots, one per character, over one real text box. The value is the code typed.
 
 Use: A short code the person copies from a message: a verification code, a PIN. It has no SMS autofill (a loss D22 accepts).
+Avoid when An identifier made of digits: a phone number, a card number, an account number: use `ui-input`. It shows a fixed number of slots, one a character, and typing stops at the last: an identifier's length varies, and a longer one is cut off.
 
 Load: `kit/components/text/text.css`, `kit/components/otp/otp.css`, then `kit/components/otp/otp.define.js`.
 
@@ -1908,6 +1913,7 @@ An open parent, with a disabled child:
 control; experimental. The APG data grid on the author's own table: one tab stop, and the arrow keys move between its cells. It adds no look but the focused cell's ring.
 
 Use: A table a person moves around cell by cell from the keyboard, or whose cells hold controls: a results sheet, a list of builds with actions.
+Avoid when The person only reads the rows and columns, and no cell holds a control: use `a native <table class="table">`. A grid makes the table one Tab stop that the arrow keys move cell by cell: a table that is only read needs neither.
 
 Load: `kit/components/grid/grid.css`, then `kit/components/grid/grid.define.js`.
 

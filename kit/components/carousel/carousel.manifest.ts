@@ -23,6 +23,9 @@ export default defineComponent({
   kinds: ["group"],
   summary: "A row of slides that scroll and snap, with previous and next controls and a picker of tabs under them: the WAI-ARIA tabbed carousel, with no automatic rotation.",
   use: "A few slides of one subject (photos, steps, cards) shown one at a time, where a person moves along them. Not for content they must all see: use a list or a grid.",
+  avoid: [
+    { when: "Views of one subject, each named, that the person switches between often", instead: "ui-tabs", why: "Its picker is a row of dots that show no names, so the person cannot see which view a dot opens." },
+  ],
   status: "experimental",
   props: [
     { name: "value", type: "string", default: "", note: "The value of the selected slide: its value attribute, else its 1-based place among the slides. When no drawn slide has the value written, the first drawn slide is selected and the written value is kept for a slide that later matches.", purpose: "state" },

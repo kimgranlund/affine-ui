@@ -132,5 +132,23 @@ await test('ui-join: a popover or a hidden child in the middle: the joint is the
   await settled();
   eq([corners($('menu')), px($('menu'), 'borderLeftWidth'), px($('menu'), 'borderRightWidth'), corners($('inner'))], [corners($('free')), px($('free'), 'borderLeftWidth'), px($('free'), 'borderRightWidth'), [8, 8, 8, 8]], 'the open menu: its corners and borders those of a menu outside a join; a button in it keeps its own corners');
   $('menu').hidePopover();
+  // The neighbours' ends are the same whether or not the hidden one counts (each has a drawn sibling on its other side), so what shows
+  // [hidden] in the set is that nothing of the join is set on the hidden child: no channel and no dropped joint border (L-028).
   eq([sides($('a')), sides($('b'))], [LEFT, RIGHT], 'a hidden button between: the input and the visible button share one joint');
+  eq([getComputedStyle($('h')).getPropertyValue('--radius-start').trim(), getComputedStyle($('h')).getPropertyValue('--radius-end').trim(), px($('h'), 'borderRightWidth')], ['', '', 1], 'the hidden button between takes no channel and keeps its right border: the join does not count it');
+});
+
+// L-028: each entry of the undrawn set, first and last in a join of its own. A child between two drawn ones changes neither end, so
+// only an end shows an entry: dropped from join.css's lists alone, its join's input is no longer the first nor its button the last.
+const UNDRAWN = [
+  ['style', '<style></style>'], ['template', '<template></template>'], ['script', '<script type="text/plain"></script>'],
+  ['link', '<link rel="help" href="#none">'], ['meta', '<meta name="x" content="y">'], ['datalist', '<datalist></datalist>'],
+  ['[hidden]', '<span hidden></span>'], ['[data-kit-live]', '<div data-kit-live="polite"></div>'], ['[popover]', '<div popover></div>'], ['dialog', '<dialog></dialog>'],
+];
+await test('ui-join: each kind of undrawn child, first and last, is never an end: style, template, script, link, meta, datalist, [hidden], [data-kit-live], [popover], dialog', async () => {
+  const el = await mount(`<div class="scope" style="font-size:14px;width:400px">${UNDRAWN.map(([, x], i) => `<ui-join>${x}<ui-input id="u${i}" aria-label="u"></ui-input><ui-button id="v${i}">Go</ui-button>${x}</ui-join>`).join('')}</div>`);
+  await settled();
+  const $ = (id) => el.querySelector('#' + id);
+  eq([UNDRAWN.length, el.querySelectorAll('ui-join').length, [...el.querySelectorAll('ui-join')].every((j) => j.childElementCount === 4)], [10, 10, true], 'ten joins, each with its undrawn child first and last');
+  eq(UNDRAWN.map(([what], i) => [what, sides($('u' + i)), sides($('v' + i))]), UNDRAWN.map(([what]) => [what, LEFT, RIGHT]), 'each: the input is the first drawn and the button the last');
 });

@@ -1506,6 +1506,29 @@ for (const m of list) {
   }
   check(!p.length, 'kit/choices.ts: each choice has a question and options that name a kit tag or a native element (each avoid is checked against it in its manifest\'s schema line)', p.join('; '));
 }
+// Every choice is named by some manifest's avoid: an avoid names a choice when its instead is the use of one of the choice's options and
+// the choice has an option for the manifest's own tag (the schema line's rule), so a consumer who reaches for the wrong option is told.
+// UNNAMED_CHOICES: a choice left with no avoid on purpose, by id, each with its reason in a comment. None since L-028.
+const UNNAMED_CHOICES = [];
+/** The ids of the choices no avoid of `manifests` names, but those in `except`. */
+const unnamedChoices = (choices, manifests, except = []) => choices.filter((ch) => !except.includes(ch.id) && !manifests.some((m) => (m.avoid ?? []).some((a) => a.instead !== m.tag
+  && ch.options.some((o) => o.use === a.instead) && ch.options.some((o) => o.use === m.tag || o.use.startsWith(m.tag + ' '))))).map((ch) => ch.id);
+{
+  const left = unnamedChoices(kitChoices, list, UNNAMED_CHOICES);
+  check(!left.length, 'kit/choices.ts: every choice is named by the avoid of a manifest that has an option in it', `no avoid names ${left.join(', ')}: add one to the manifest of the option a consumer would wrongly reach for, its instead the right option's use word for word, or list the choice in UNNAMED_CHOICES in scripts/check.mjs with the reason`);
+  const faults = [];
+  const fixture = { id: 'fixture', question: 'Which?', options: [{ when: 'a', use: 'ui-avatar' }, { when: 'b', use: 'ui-spinner' }] };
+  const avatar = (instead) => ({ tag: 'ui-avatar', avoid: [{ when: 'x', instead, why: 'y' }] });
+  for (const [what, choices, manifests, except, want] of [
+    ['a choice no avoid of the kit names', [fixture], list, [], ['fixture']],
+    ['an avoid whose instead is in the choice, on a tag with no option in it', [fixture], [{ tag: 'ui-button', avoid: [{ when: 'x', instead: 'ui-spinner', why: 'y' }] }], [], ['fixture']],
+    ['an avoid whose instead is its own tag', [fixture], [avatar('ui-avatar')], [], ['fixture']],
+    ['an avoid whose instead is in another choice only', [fixture], [avatar('ui-select')], [], ['fixture']],
+    ['an avoid that names it', [fixture], [avatar('ui-spinner')], [], []],
+    ['a choice listed as an exception', [fixture], [], ['fixture'], []],
+  ]) { const got = unnamedChoices(choices, manifests, except); if (JSON.stringify(got) !== JSON.stringify(want)) faults.push(`${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); }
+  check(!faults.length, 'kit/choices.ts: the every-choice-named line catches each fault in its fixtures (6 fixtures)', faults.join('; '));
+}
 // The validator proved on a fixture catalog, made in memory by catalogFrom from fixture manifests on the schema (THE TABLE's rows, trimmed), so it does not move as the real manifests change.
 const fx = (id, kinds, o = {}) => ({ id, tag: `ui-${id}`, class: 'X', base: o.base ?? 'UIElement', file: `${id}.js`, css: `${id}.css`, kinds, status: o.status ?? 'stable', summary: id, use: id, props: o.props ?? [], children: o.children ?? [],
   ...(o.within ? { within: o.within } : {}), effects: [], events: [], states: [], provides: o.provides ?? [], consumes: o.consumes ?? [], tokens: [], colors: [], properties: [], a11y: { role: null, name: '', keys: [] },

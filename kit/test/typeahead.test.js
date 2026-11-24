@@ -77,14 +77,15 @@ await test('typeahead: the 500 ms default', async () => {
 });
 
 await test('typeahead: focus leaving root clears the string, focus moving inside it does not', async () => {
-  const { items } = await setup();
+  // A 250 ms string (L-028: the suite's time), still far longer than a key's round trip, so only the blur can clear it between b and l.
+  const { items } = await setup({ timeout: 250 });
   await keys('b');
   eq(on(), 'Banana', 'b');
   document.activeElement.blur();
   items()[0].focus();
   await keys('l');
   eq(on(), 'Apple', 'blurred and refocused: "l" alone matches nothing, where "bl" would be Blueberry');
-  await wait(600);
+  await wait(350);
   await keys('b');
   items()[5].focus();
   await keys('l');
@@ -135,12 +136,12 @@ await test('typeahead: a key from a nested list, or from a button or a link insi
   const root = await mount(`<div id="menu" role="menu"><div role="menuitem" tabindex="-1" class="top">Apple</div><div role="menuitem" tabindex="-1" class="top">More<div id="sub" role="menu"><div role="menuitem" tabindex="-1" class="in">Avocado</div><div role="menuitem" tabindex="-1" class="in">Banana</div><div role="menuitem" tabindex="-1" class="in">Cherry</div></div></div><div role="menuitem" tabindex="-1" class="top">Cedar</div><button type="button">Clear</button></div>`);
   const sub = root.querySelector('#sub'), hits = [];
   const top = () => [...root.querySelectorAll('.top')];
-  typeahead(root, { items: top, label: (el) => el.firstChild.textContent, onMatch: (el) => { hits.push('outer:' + el.firstChild.textContent); el.focus(); } });
-  typeahead(sub, { items: () => [...sub.querySelectorAll('.in')], onMatch: (el) => { hits.push('inner:' + el.textContent); el.focus(); } });
+  typeahead(root, { items: top, label: (el) => el.firstChild.textContent, onMatch: (el) => { hits.push('outer:' + el.firstChild.textContent); el.focus(); }, timeout: 250 });
+  typeahead(sub, { items: () => [...sub.querySelectorAll('.in')], onMatch: (el) => { hits.push('inner:' + el.textContent); el.focus(); }, timeout: 250 });
   sub.querySelector('.in').focus();
   await keys('c');
   eq([hits, document.activeElement.textContent], [['inner:Cherry'], 'Cherry'], 'in the submenu "c" reaches the inner list only');
-  await wait(600);
+  await wait(350);
   hits.length = 0;
   const button = root.querySelector('button');
   let clicks = 0;
@@ -151,7 +152,7 @@ await test('typeahead: a key from a nested list, or from a button or a link insi
   await keys('a', 'Space');
   eq([hits, clicks], [[], 1], 'a then Space on the button still clicks it');
   top()[0].focus();
-  await wait(600);
+  await wait(350);
   await keys('c');
   eq(hits, ['outer:Cedar'], 'the outer list still takes a key from one of its own items');
 });

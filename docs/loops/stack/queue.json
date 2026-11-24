@@ -1,5 +1,5 @@
 {
-  "next": 28,
+  "next": 29,
   "green": 10,
   "layers": [
     {
@@ -643,6 +643,29 @@
       "checked": "static",
       "commit": "56d6aec",
       "green": "green-10"
+    },
+    {
+      "id": "L-028",
+      "slug": "tests-that-could-not-fail-in-the-join-an",
+      "title": "Tests that could not fail in the join and roving, the avoids parity left, and the suite's real timers",
+      "files": [
+        "kit/components",
+        "kit/core",
+        "kit/test",
+        "kit/choices.ts",
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T15:41:19Z",
+      "base": "229139d",
+      "started": "2026-11-24T15:41:19Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T16:38:17Z",
+      "checked": "static",
+      "commit": "b3cee68"
     }
   ]
 }
