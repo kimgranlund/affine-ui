@@ -317,8 +317,8 @@
           "h1",
           "h2"
         ],
-        "what": "A section's heading on a prose page.",
-        "use": "Headings of a page to read (a guide, an article), under its Display: `<h2 class=\"ty t-heading\">`.",
+        "what": "A page's own heading where it has no Display, or a section's heading on a prose page.",
+        "use": "The name of a page that has no Display, under its kicker (the demo's `<h1 class=\"ty t-heading\">`), or a section of a page to read (a guide, an article) under its Display: `<h2 class=\"ty t-heading\">`.",
         "avoid": [
           {
             "when": "the heading of a card or a dialog",
@@ -355,8 +355,8 @@
           "h2",
           "h3"
         ],
-        "what": "A heading one step under Heading, on a prose page.",
-        "use": "The second level of headings on a page to read.",
+        "what": "A heading one step under Heading.",
+        "use": "A section under a page's Heading or Display, on a page to read or a page of examples (the demo's sections are `<h2 class=\"ty t-subheading\">`).",
         "avoid": [
           {
             "when": "the heading of a card or a dialog",
@@ -488,15 +488,20 @@
         },
         "elements": [
           "span",
-          "p"
+          "p",
+          "h2"
         ],
         "what": "A short line in muted, widely spaced capitals, in IBM Plex Mono with `fonts.css`.",
-        "use": "On a label, above a name or beside a part: a sheet number, a part label, the kind of thing a heading names (`class=\"ty t-label t-kicker\"`).",
+        "use": "On a label, above a name: a sheet number, the kind of thing a heading names (`class=\"ty t-label t-kicker\"`). On a reference sheet it is also each part's heading (`<h2 class=\"ty t-label t-kicker\">`), the part's label.",
         "avoid": [
           {
-            "when": "the only heading of a section",
-            "instead": "title",
-            "why": "a kicker sits beside a name; it is never a heading by itself"
+            "when": "the heading of a card or a dialog",
+            "instead": "title"
+          },
+          {
+            "when": "a section's heading on a page to read",
+            "instead": "subheading",
+            "why": "a kicker heads a part only on a reference sheet, where the label names the part"
           }
         ]
       },
@@ -517,7 +522,14 @@
           "p"
         ],
         "what": "Muted text beside a name: the role's own size in the muted colour.",
-        "use": "One line under a heading or a title that says what the thing above it is (`class=\"ty t-body t-subtitle\"`)."
+        "use": "One line under a heading or a title that says what the thing above it is (`class=\"ty t-body t-subtitle\"`).",
+        "avoid": [
+          {
+            "when": "a paragraph or running text",
+            "instead": "body",
+            "why": "a subtitle is one muted line beside a name"
+          }
+        ]
       }
     ],
     "faces": [
@@ -659,10 +671,10 @@
         "kind": "role",
         "value": "var(--neutral-12)",
         "what": "Text and icons: neutral 12.",
-        "use": "Every text that must be read, on paper, bench or tint; it meets the threshold for body text (Lc 75) on paper and bench.",
+        "use": "Every text that must be read, on paper, bench or tint, and an avatar's initials on track.",
         "avoid": [
           {
-            "when": "secondary text (help, a subtitle, a kicker)",
+            "when": "secondary text (help, a subtitle)",
             "instead": "--color-muted"
           }
         ],
@@ -678,12 +690,12 @@
         "kind": "role",
         "value": "var(--neutral-11)",
         "what": "Secondary text: neutral 11.",
-        "use": "Help text, a subtitle, a kicker, a table's secondary column. It meets the threshold for other text (Lc 60), not for body text (Lc 75).",
+        "use": "Help text, a subtitle, a table's secondary column, a placeholder, a menu item's chevron.",
         "avoid": [
           {
             "when": "running text or a paragraph",
             "instead": "--color-ink",
-            "why": "muted is under Lc 75"
+            "why": "running text is read longest, so it takes the strongest role"
           }
         ],
         "on": [
@@ -697,12 +709,12 @@
         "kind": "role",
         "value": "var(--neutral-10)",
         "what": "Text that gives a page its structure: neutral 10.",
-        "use": "A table's heads, a part's label, a caption, a kicker: text that must still be read. It meets the threshold for other text (Lc 60) on paper and bench in both schemes. A pick of docs/loops/site-faults, not the user's name or step.",
+        "use": "A table's heads, a part's label, a caption, a kicker: text that must still be read. A pick of docs/loops/site-faults, not the user's name or step.",
         "avoid": [
           {
             "when": "prose that is read, or a value",
             "instead": "--color-muted",
-            "why": "quiet is under the body threshold"
+            "why": "quiet is a step lighter than muted"
           }
         ],
         "on": [
@@ -715,12 +727,12 @@
         "kind": "role",
         "value": "var(--neutral-9)",
         "what": "Text that only orders a page: neutral 9.",
-        "use": "The dash of an empty cell, a count beside a label, a version, a sheet number in a row. It meets only the large-text threshold (Lc 45). A pick of docs/loops/site-faults, not the user's name or step.",
+        "use": "The dash of an empty cell, a count beside a label, a version, a sheet number in a row. A pick of docs/loops/site-faults, not the user's name or step.",
         "avoid": [
           {
             "when": "text that carries meaning by itself",
             "instead": "--color-quiet",
-            "why": "faint is under the threshold for text"
+            "why": "faint is the lightest text role, kept for what only orders a page"
           }
         ],
         "on": [
@@ -776,7 +788,7 @@
           {
             "when": "text",
             "instead": "--color-ink",
-            "why": "the accent is measured as a border, not as text"
+            "why": "the list pairs the accent as a fill, a mark or a border, never as text"
           }
         ],
         "on": [
@@ -798,8 +810,7 @@
           }
         ],
         "on": [
-          "--color-accent",
-          "--color-track"
+          "--color-accent"
         ]
       },
       {
@@ -821,6 +832,13 @@
         "value": "light-dark(#7b0011, #ffbebb)",
         "what": "An error: red 11 of each mode, a literal that does not follow a remap.",
         "use": "An error's text, an invalid control's border, an alert or toast of `data-tone=\"bad\"`.",
+        "avoid": [
+          {
+            "when": "text that only needs weight or emphasis, with nothing wrong",
+            "instead": "--color-ink",
+            "why": "bad tells a person something failed or must be fixed"
+          }
+        ],
         "on": [
           "--color-paper",
           "--color-bench"
@@ -849,6 +867,13 @@
         "value": "2px solid var(--accent-8)",
         "what": "The focus outline: `2px solid` accent 8, a whole `outline` value.",
         "use": "`outline: var(--focus-ring)` on `:focus-visible`, read through a component's own `--<id>-focus-ring`.",
+        "avoid": [
+          {
+            "when": "marking a selected or pressed item",
+            "instead": "--color-tint",
+            "why": "the ring says where focus is, not what is chosen"
+          }
+        ],
         "on": [
           "--color-paper",
           "--color-bench"
@@ -3479,7 +3504,7 @@
       "base": "UIElement",
       "status": "stable",
       "summary": "Joins controls in a row: they share one border at each joint and keep only the outer corners.",
-      "use": "Controls that act as one: an input and the button that sends it.",
+      "use": "Controls that act as one: an input and the button that sends it. The row's sides follow the direction written in the markup, a dir attribute on the join or an ancestor; a direction set only by a style, or a vertical writing mode, is not supported.",
       "load": {
         "css": [
           "kit/components/join/join.css"

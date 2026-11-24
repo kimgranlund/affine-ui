@@ -1,11 +1,11 @@
 # Briefs
 
-What the orchestrator sends an agent. A brief is the only context the agent has beside the repo, so every field is filled. It names files and does not paste rules.
+What the orchestrator sends an agent. A brief is the only context the agent has beside the repo, so every field is filled. It names files and does not paste rules. A brief to a builder or a reviewer also gives SHOTS: the record's shots folder in the main checkout (`docs/loops/<slug>/shots/`, a layer's under `docs/loops/stack/`), which git ignores and which outlives a worktree. Screenshots go there and nowhere else.
 
 ## A step, to the builder
 
 ```
-DIRECTORY   the worktree, the only place you may write
+DIRECTORY   the worktree, the only place you may write but SHOTS
 STEP        the step, copied in full from the plan (docs/loops/<slug>/plan.md)
 DO NOT      touch docs/STATE.md; run git
 ```
@@ -34,7 +34,7 @@ REPORT      150 words: what you wrote, where you left the plan and why, what the
 ## A fix, to the builder
 
 ```
-DIRECTORY   the worktree, the only place you may write
+DIRECTORY   the worktree, the only place you may write but SHOTS
 FINDING     each blocking finding, in the reviewer's words: file:line, what is wrong, the evidence
 PROBES      where the reviewer's probe scripts are, read-only
 DONE        the behaviour wanted, as what a page or a test observes. Not how to get it

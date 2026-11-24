@@ -85,7 +85,7 @@ export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { 
 
 /**
  * Colour: every `pairs` entry is a pair of `contrast` that names the token as fg or ground, and every pair is listed by its fg and its ground; both are roles (or the ring);
- * every role and the ring take part in a pair; the ground of each pair a token is the fg of is in its `on`.
+ * every role and the ring take part in a pair; the ground of each pair a token is the fg of is in its `on`, and each ground its `on` lists is the ground of such a pair, so `on` and the list say the same.
  * With `css` (color.css): the roles are the ones the stylesheet declares, both ways, and each custom property has the kind its name says
  * (`--color-*` a role, `--focus-ring` the ring, `--neutral-n` and `--accent-n` an alias, `--font-*` a face); a name of another shape is held to having guidance only.
  */
@@ -111,6 +111,7 @@ export function colourPairProblems(group, css) {
       else if (p.fg !== t && p.ground !== t) out.push(`${t}: pairs lists "${k}", which does not name it`);
       else if (p.fg === t && !(g.on ?? []).includes(p.ground)) out.push(`${t}: sits on ${p.ground} in "${k}", which its on does not list`);
     }
+    for (const o of g.on ?? []) if (!pairs.has(`${t} on ${o}`)) out.push(`${t}: its on lists ${o}, and contrast has no pair "${t} on ${o}"`);
     if (['role', 'ring'].includes(g.kind) && !(g.pairs ?? []).length) out.push(`${t}: a ${g.kind} with no pair of contrast`);
   }
   for (const [k, p] of pairs) for (const side of ['fg', 'ground']) {
@@ -214,6 +215,62 @@ export function aliasReads(files, steps) {
     for (const m of css.matchAll(/(?:^|[;{}\s])(--[\w-]+)\s*:/g)) { const n = m[1].toLowerCase(); if (isAlias(n)) out.push([f, n, 'sets']); }
   }
   return out;
+}
+
+/** The properties that draw a text or a mark in a colour, and the ones that draw a ground, for the role-pairing rule. A border, an outline and a shadow are neither: see `rolePairProblems`. */
+export const MARK_PROPS = ['color', 'fill', 'stroke', 'caret-color', 'text-decoration-color', '-webkit-text-fill-color'];
+export const GROUND_PROPS = ['background', 'background-color'];
+/** The var() calls at the top of a value, each { name, fallback }: a var() inside another's fallback is that fallback's, read only when the outer name is not set. Any case, white space after `var(`. */
+function topVars(value) {
+  const out = [];
+  const re = /(?<![\w-])var\(/gi;
+  let m;
+  while ((m = re.exec(value))) {
+    let depth = 1, j = m.index + 4, comma = -1;
+    for (; j < value.length && depth; j++) { const ch = value[j]; if (ch === '(') depth++; else if (ch === ')') depth--; else if (ch === ',' && depth === 1 && comma < 0) comma = j; }
+    const end = depth ? j : j - 1;
+    out.push({ name: value.slice(m.index + 4, comma < 0 ? end : comma).trim(), fallback: comma < 0 ? null : value.slice(comma + 1, end) });
+    re.lastIndex = j;
+  }
+  return out;
+}
+
+/**
+ * Role pairing (D62): no contrast is measured, since a page may swap the colours under the roles; what holds is that the kit draws a role only on a ground the colour manifest pairs it with.
+ * `items` is [{ name, css: [text] }] (`readItems()`: every component, pattern, block and shell, a private component's sheets with its owner's), `group` the colour manifest, `rules` a parser
+ * of a comment-free stylesheet into [{ selector, decls: [[property, value]] }] (check.mjs's `cssRules`). A name is resolved through every declaration of it in the item's stylesheets (all of
+ * them: a private name a state redeclares gives each value), else through its fallback; a role or the ring ends the chain. One declaration block is judged when it sets both a ground
+ * (MARK_PROPS, GROUND_PROPS) from a role and a text or mark colour from a role: each such colour on each such ground must be a pair of `contrast`.
+ * It cannot see a ground set by another block or an ancestor (most text sits on an inherited ground), a border, outline or shadow, a role drawn as a `background` that is itself a mark (a radio's dot),
+ * a state that combines two blocks (a pressed primary button), a read in a script or an inline style, or a page's own stylesheet. Returns { judged, items, problems }.
+ */
+export function rolePairProblems(items, group, rules) {
+  const roles = new Set((group.guidance ?? []).filter((g) => ['role', 'ring'].includes(g.kind)).flatMap((g) => g.tokens));
+  const allowed = new Set((group.contrast ?? []).map((p) => `${p.fg} on ${p.ground}`));
+  const problems = [];
+  let judged = 0, seenItems = 0;
+  for (const it of items) {
+    const rs = it.css.flatMap((t) => rules(unescape(stripComments(t)))).filter((r) => r.selector && !r.selector.startsWith('@'));
+    const defs = new Map();
+    for (const r of rs) for (const [p, v] of r.decls) if (p.startsWith('--')) defs.set(p, [...(defs.get(p) ?? []), v]);
+    const resolve = (value, seen) => topVars(value).flatMap((c) => roles.has(c.name) ? [c.name]
+      : defs.has(c.name) && !seen.includes(c.name) ? defs.get(c.name).flatMap((v) => resolve(v, [...seen, c.name]))
+      : c.fallback !== null ? resolve(c.fallback, seen) : []);
+    let mine = 0;
+    for (const r of rs) {
+      const grounds = new Set(), marks = [];
+      for (const [p, v] of r.decls) {
+        const prop = p.startsWith('--') ? p : p.toLowerCase();
+        if (GROUND_PROPS.includes(prop)) for (const x of resolve(v, [])) grounds.add(x);
+        else if (MARK_PROPS.includes(prop)) for (const x of resolve(v, [])) marks.push([x, prop]);
+      }
+      if (!grounds.size || !marks.length) continue;
+      mine++;
+      for (const [fg, prop] of marks) for (const ground of grounds) if (!allowed.has(`${fg} on ${ground}`)) problems.push(`${it.name} { ${r.selector} }: ${fg} (${prop}) on ${ground}, which the colour manifest's contrast list does not pair: draw a role the list pairs with that ground, or add the pair with the user`);
+    }
+    judged += mine; if (mine) seenItems++;
+  }
+  return { judged, items: seenItems, problems: [...new Set(problems)] };
 }
 
 const KEYS = ['id', 'prefLabel', 'altLabel', 'hiddenLabel', 'definition', 'scopeNote', 'excludes', 'broader', 'narrower', 'related', 'scheme', 'evidence', 'deprecated', 'replacedBy', 'schema', 'rename'];

@@ -8,7 +8,6 @@
 
 import { formatMarkup, isMarkup } from './format.mjs';
 import { LEDE, LAYERS, TABS, NOT_LIVE } from './copy.mjs';
-import { lc, resolve, threshold } from '../scripts/contrast.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -38,13 +37,13 @@ export const COLUMNS = {
   layers: ['Layer', 'What it is', 'Count'],
   readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'],
   roles: ['Role', 'Light', 'Dark', 'Use'],
-  contrast: ['Pair', 'Needs', 'Light', 'Dark', 'Under'],
+  pairs: ['Pair', 'Drawn as'],
   'rule-levels': ['Level', 'Property', 'Role', 'Where'],
   tiers: ['Token', 'Product', 'Content', 'Brand'],
   unshown: ['Component', 'State', 'How it happens'],
 };
 /** The columns printed as figures: `th[data-figure]` and `td[data-figure]`, which the index pattern end-aligns, sets mono and never wraps. */
-export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], contrast: ['Light', 'Dark'], 'rule-levels': ['Level'], tiers: ['Product', 'Content', 'Brand'] };
+export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], 'rule-levels': ['Level'], tiers: ['Product', 'Content', 'Brand'] };
 /** The whole grid columns each column takes, in both layouts of a sheet's body, the same on every sheet for the same role (twin: SPAN_TWIN in scripts/site-check.mjs). Beside a label the body is ten columns (`beside`: the name two, a type, a default and a role one each, the note the rest); folded under it the body is all twelve (`folded`: no column under two, so a word of seven mono characters fits the narrowest grid, `--pattern-index-min-width`, at any text size). A table whose column is empty on every row does not draw it, and the last column takes what it had, in both sets. */
 export const SPANS = {
   settings: { beside: [2, 1, 1, 6], folded: [3, 2, 2, 5] }, parts: { beside: [2, 1, 1, 1, 1, 4], folded: [2, 2, 2, 2, 2, 2] }, events: { beside: [2, 8], folded: [3, 9] }, states: { beside: [2, 4, 4], folded: [3, 4, 5] },
@@ -52,7 +51,7 @@ export const SPANS = {
   regions: { beside: [2, 1, 7], folded: [3, 2, 7] }, uses: { beside: [5, 5], folded: [6, 6] }, constants: { beside: [3, 2, 5], folded: [4, 2, 6] }, derived: { beside: [2, 2, 1, 1, 1, 3], folded: [2, 2, 2, 2, 2, 2] },
   index: { beside: [3, 6, 1], folded: [3, 7, 2] }, 'index-lite': { beside: [3, 7], folded: [3, 9] }, stories: { beside: [3, 7], folded: [3, 9] }, news: { beside: [1, 9], folded: [2, 10] },
   readout: { beside: [4, 4, 2], folded: [4, 4, 4] }, layers: { beside: [2, 6, 2], folded: [2, 8, 2] }, readers: { beside: [2, 4, 2, 2], folded: [3, 3, 3, 3] },
-  roles: { beside: [3, 1, 1, 5], folded: [4, 2, 2, 4] }, contrast: { beside: [3, 2, 1, 1, 3], folded: [4, 2, 2, 2, 2] }, 'rule-levels': { beside: [1, 4, 2, 3], folded: [2, 4, 4, 2] }, tiers: { beside: [4, 2, 2, 2], folded: [6, 2, 2, 2] },
+  roles: { beside: [3, 1, 1, 5], folded: [4, 2, 2, 4] }, pairs: { beside: [4, 6], folded: [6, 6] }, 'rule-levels': { beside: [1, 4, 2, 3], folded: [2, 4, 4, 2] }, tiers: { beside: [4, 2, 2, 2], folded: [6, 2, 2, 2] },
   unshown: { beside: [2, 2, 6], folded: [3, 3, 6] },
 };
 /** The tables that drop a column no row fills. */
@@ -60,7 +59,7 @@ export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'e
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
 export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], news: ['What'], roles: ['Use'], unshown: ['How it happens'] };
 /** The text columns that keep to one measure: their cells hold the words in a span[data-part=text]. */
-const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], roles: ['Use'], contrast: ['Under'], 'rule-levels': ['Where'], unshown: ['How it happens'] };
+const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], roles: ['Use'], pairs: ['Drawn as'], 'rule-levels': ['Where'], unshown: ['How it happens'] };
 const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by' };
 
 /** Text as printed in a cell or a paragraph: escaped first, then each `backtick pair` becomes <code>. The cell's text content is the text without the backticks. */
@@ -170,7 +169,7 @@ export function stepOf(group, name, mode) {
   if (source && /^#/.test(v)) return mode === 'light' ? source[1] : source[2];
   return v;
 }
-/** The inline style of a `span.badge` that draws a colour by its own token, through the badge's public properties only. With `ground`, the contrast pair of that foreground on that ground: text on the ground, or a border on it. Without, the role as the colour manifest's pairs use it: a ground under the first text measured on it (ink where none is), else the foreground of its first pair. A whole outline value (the focus ring), which no badge property draws, draws its ground alone. A swatch that is not a border's is edged in the line role, so it is a box on any ground. */
+/** The inline style of a `span.badge` that draws a colour by its own token, through the badge's public properties only. With `ground`, the contrast pair of that foreground on that ground: text on the ground, or a border on it. Without, the role as the colour manifest's pairs use it: a ground under the first text paired with it (ink where none is), else the foreground of its first pair. A whole outline value (the focus ring), which no badge property draws, draws its ground alone. A swatch that is not a border's is edged in the line role, so it is a box on any ground. */
 export function swatchStyle(group, name, ground = null) {
   const list = group.contrast ?? [];
   const TEXT_KINDS = ['body', 'text', 'large'];
@@ -184,17 +183,11 @@ export function swatchStyle(group, name, ground = null) {
 }
 /** A colour token's name without its stem: `--color-paper` is "paper", `--focus-ring` "focus-ring". */
 export const shortName = (n) => n.replace(/^--(color-)?/, '');
-/** An APCA Lc as printed: its magnitude to two places, so a measure just under its threshold (74.97 under 75) never prints as the threshold. */
-export const lcFigure = (v) => Math.abs(v).toFixed(2);
-/** Each pair of the colour manifest's `contrast` list as a row: the pair, its kind and the Lc it needs, the Lc in light and in dark, and where it is under, with what holds it there. */
-export function contrastRows(group) {
-  return (group.contrast ?? []).map((p) => {
-    const need = threshold[p.kind];
-    const m = ['light', 'dark'].map((mode) => Math.abs(lc(resolve(group.constants, p.fg, mode), resolve(group.constants, p.ground, mode))));
-    const under = ['light', 'dark'].filter((_, i) => m[i] < need);
-    const why = !under.length ? '' : under.every((x) => p.known?.modes.includes(x)) ? (p.known.decision ? `accepted under ${p.known.decision}` : `open under ${p.known.question}`) : 'not listed as known';
-    return { pair: p, cells: [`${shortName(p.fg)} on ${shortName(p.ground)}`, `${p.kind}, ${need}`, lcFigure(m[0]), lcFigure(m[1]), under.length ? `${under.join(' and ')}, ${why}` : ''] };
-  });
+/** What a pair's foreground is drawn as, in words, by its kind (D62: a kind sets no threshold, since nothing is measured). */
+export const DRAWN_AS = { body: 'Body text', text: 'Other text', large: 'Minor text', border: 'A line, a rail or a fill', focus: 'The focus ring' };
+/** Each pair of the colour manifest's `contrast` list as a row: the pair and what its foreground is drawn as. No figure: the list is what the kit allows, not a measure. */
+export function pairRows(group) {
+  return (group.contrast ?? []).map((p) => ({ pair: p, cells: [`${shortName(p.fg)} on ${shortName(p.ground)}`, DRAWN_AS[p.kind] ?? p.kind] }));
 }
 /** The rule levels the patterns' manifests name: each property whose note starts "Rule level N, <where>:", its level, the role its default reads and the words for where it is drawn. */
 export function ruleLevels(patterns) {
@@ -401,10 +394,10 @@ function storyBody(story, ctx) {
         tbs.push(tb);
         return tableHtml(tb, `site-${p.id}`, roles.map((r) => [`<td>${swatch(g, r.t, null, shortName(r.t))}</td>`]));
       }
-      if (b.contrast) {
-        // each measured pair, drawn as the swatch of its foreground on its ground (the focus ring, a whole outline value, as its ground alone)
-        const g = ctx.color, rows = contrastRows(g);
-        const tb = table('contrast', rows.map((r) => r.cells));
+      if (b.pairs) {
+        // each allowed pair, drawn as the swatch of its foreground on its ground (the focus ring, a whole outline value, as its ground alone)
+        const g = ctx.color, rows = pairRows(g);
+        const tb = table('pairs', rows.map((r) => r.cells));
         tbs.push(tb);
         return tableHtml(tb, `site-${p.id}`, rows.map((r) => [`<td>${swatch(g, r.pair.fg, r.pair.ground, shortName(r.pair.fg))} on <code>${esc(shortName(r.pair.ground))}</code></td>`]));
       }

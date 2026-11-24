@@ -9,6 +9,7 @@ One folder per lane of the build-loop (`.claude/CLAUDE.md`), on the lane's branc
 <slug>/log.md      written by scripts/loop.mjs: one row per command, the clock's time (UTC) and its result (a gate's passes per engine)
 <slug>/result.md   the lane's report: what it built, its picks, what it found, sentences for the guides
 <slug>/probes/     the reviewers' probe scripts, unedited, in a folder per review
+<slug>/shots/      builders' and reviewers' screenshots (D63); git ignores it, so they stay on the machine that took them
 ```
 
 - **The result** is folded by the orchestrator into `docs/STATE.md`, the registries and the guides at the merge; a pick not confirmed goes in the register. What stays in the file is history.
@@ -35,4 +36,4 @@ steps/stack.L-<nnn>  run (stack), n (the layer id), order (its number), title, s
 - A step's `state` is one of queued, building, built, merged, in review, passed, failed, gap. A lane's own steps and a `waiting` on a lane are still written by hand, read first.
 - The board is private to its owner. A session under another account cannot write to it; say so in the report and carry on.
 
-`docs/loops/stack/` holds the layer stack: `docs/loops/stack/queue.json` and a folder per layer (brief, log, result), written by `scripts/stack.mjs`, whose header describes them.
+`docs/loops/stack/` holds the layer stack: `docs/loops/stack/queue.json` and a folder per layer (brief, log, result), written by `scripts/stack.mjs`, whose header describes them; builders add an ignored shots folder to a layer's folder.

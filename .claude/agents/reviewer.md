@@ -37,6 +37,7 @@ A false sentence in a manifest or an entry file is a note marked "sentence", wit
 **Budget.** The loop does not wait for you, and your findings are a fix queue. Spend your time where a fault would cost a page most: behaviour first, then whether the new checks bite, then sentences. Stop probing an area once its proofs hold and three attempts to break it have failed. Aim to report within 20 minutes; say what you left unprobed under UNPROVEN.
 
 Write your probe scripts in the scratch directory if you are given one, not in the worktree: the orchestrator keeps them for the next round and for tests. Given none, say in the report where you put them.
+Screenshots go in the brief's SHOTS, the shots folder beside the lane's record in the main checkout (`docs/loops/<slug>/shots/`), which git ignores; write nothing else there, and name each file by page, width and engine.
 
 ## Report
 

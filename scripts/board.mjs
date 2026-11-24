@@ -14,7 +14,7 @@ export const SYNCED = 'docs/loops/board.synced.json';
 /** The runs on the board before it was derived hold orders 1 to 8; derived runs come after them. */
 export const FIRST_ORDER = 9;
 
-/** The open question ids of docs/STATE.md's register ("## Open decisions", up to its first "###"): the parse check uses for the contrast and token-schema lines. */
+/** The open question ids of docs/STATE.md's register ("## Open decisions", up to its first "###"): the parse check uses for the token-schema lines. */
 export const registerIds = (state) => {
   const register = String(state ?? '').split(/^## Open decisions/m)[1]?.split(/^### /m)[0] ?? '';
   return [...register.matchAll(/^- \*\*(Q\d+)\*\*/gm)].map((m) => m[1]);

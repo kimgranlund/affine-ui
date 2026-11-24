@@ -7,7 +7,6 @@ import { parse, validate } from './validate.mjs';
 import { LEDE, LAYERS, TABS, NOT_LIVE, WIDTHS } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { tree } from './validate.mjs';
-import { lc, resolve, threshold } from './contrast.mjs';
 
 const kebab = (name) => name.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase());
 const minus = (s) => String(s ?? '').replace(/ - /g, ' − ');
@@ -19,7 +18,7 @@ export const HEADS = {
   keys: ['Key', 'Does'], properties: ['Name', 'Default', 'Note'], exports: ['Name', 'Signature', 'What'], regions: ['Part', 'Required', 'What'], uses: ['Components', 'Patterns'],
   constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
   stories: ['Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'],
-  roles: ['Role', 'Light', 'Dark', 'Use'], contrast: ['Pair', 'Needs', 'Light', 'Dark', 'Under'], 'rule-levels': ['Level', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
+  roles: ['Role', 'Light', 'Dark', 'Use'], pairs: ['Pair', 'Drawn as'], 'rule-levels': ['Level', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
   unshown: ['Component', 'State', 'How it happens'],
 };
 
@@ -185,12 +184,11 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
       if (b.table) { const m = components.find((c) => c.id === b.table.component), c = catalog.components.find((x) => x.tag === m.tag); once = printOnce(); tbs[b.table.id] = settings(c.props); }
       if (b.live) tbs.readout = st.live.tokens.map((t) => { const d = tokens.flatMap((g) => g.derived).find((x) => x.name === t); return [t, minus(d.line), String(lineAt(d.line, 14))]; });
       if (b.roles) tbs.roles = color.guidance.filter((x) => x.kind === 'role').flatMap((x) => x.tokens.map((t) => [t.replace('--color-', ''), stepIn(color, t, 'light'), stepIn(color, t, 'dark'), x.use]));
-      if (b.contrast) tbs.contrast = color.contrast.map((pr) => {
-        const need = threshold[pr.kind], at = ['light', 'dark'].map((mode) => Math.abs(lc(resolve(color.constants, pr.fg, mode), resolve(color.constants, pr.ground, mode))));
-        const under = ['light', 'dark'].filter((_, i) => at[i] < need), held = under.length && under.every((x) => pr.known?.modes.includes(x));
-        const why = !under.length ? '' : `${under.join(' and ')}, ${held ? (pr.known.decision ? `accepted under ${pr.known.decision}` : `open under ${pr.known.question}`) : 'not listed as known'}`;
+      // the allowed pairs, with no figure (D62): what each foreground is drawn as, in the words written out here a second time
+      if (b.pairs) tbs.pairs = color.contrast.map((pr) => {
         const bare = (x) => x.replace('--color-', '').replace(/^--/, '');
-        return [`${bare(pr.fg)} on ${bare(pr.ground)}`, `${pr.kind}, ${need}`, ...at.map((v) => v.toFixed(2)), why];
+        const drawn = { body: 'Body text', text: 'Other text', large: 'Minor text', border: 'A line, a rail or a fill', focus: 'The focus ring' }[pr.kind];
+        return [`${bare(pr.fg)} on ${bare(pr.ground)}`, drawn ?? `kind ${pr.kind}, which has no words`];
       });
       if (b.ruleLevels) tbs['rule-levels'] = patterns.flatMap((r) => r.properties ?? []).map((x) => [x, String(x.note ?? '').match(/^Rule level (\d+), (.+?):/)]).filter(([, m]) => m).sort((a, z) => Number(a[1][1]) - Number(z[1][1])).map(([x, m]) => [m[1], x.name, (x.default.match(/--color-([a-z-]+)/) ?? [])[1] ?? '', m[2]]);
       // a tier's figures are probed in the browser against the token inside a ui-tier (null cells); the static line holds that none is blank
@@ -728,7 +726,7 @@ export const SPAN_TWIN = {
   settings: [[2, 1, 1, 6], [3, 2, 2, 5]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], keys: [[3, 7], [4, 8]],
   properties: [[3, 3, 4], [4, 3, 5]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
   derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 6, 1], [3, 7, 2]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
-  readers: [[2, 4, 2, 2], [3, 3, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], contrast: [[3, 2, 1, 1, 3], [4, 2, 2, 2, 2]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]], unshown: [[2, 2, 6], [3, 3, 6]],
+  readers: [[2, 4, 2, 2], [3, 3, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], pairs: [[4, 6], [6, 6]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]], unshown: [[2, 2, 6], [3, 3, 6]],
 };
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
 export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix'];

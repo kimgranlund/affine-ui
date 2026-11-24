@@ -10,7 +10,7 @@ export default defineComponent({
   css: "join.css",
   kinds: ["group"],
   summary: "Joins controls in a row: they share one border at each joint and keep only the outer corners.",
-  use: "Controls that act as one: an input and the button that sends it.",
+  use: "Controls that act as one: an input and the button that sends it. The row's sides follow the direction written in the markup, a dir attribute on the join or an ancestor; a direction set only by a style, or a vertical writing mode, is not supported.",
   status: "stable",
   props: [
   ],

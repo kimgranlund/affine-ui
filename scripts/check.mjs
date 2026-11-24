@@ -12,13 +12,12 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve } from './serve.mjs';
-import { contrastLines } from './contrast.mjs';
-import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom } from './lib.mjs';
+import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
 import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
-import { tokenSchemaProblems, colourPairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift } from './token-schema.mjs'; // the token schema and the vocabulary
+import { tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift } from './token-schema.mjs'; // the token schema and the vocabulary
 
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, pattern-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -90,11 +89,6 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     check(scales.length === 31 && same(names, want), `tokens/tokens.palettes.css holds the ${scales.length} scales of the source: 1 to 12, a1 to a12 and 050 to 950 each (${names.length} names)`, diff(names, want).slice(0, 300));
   }
 }
-// Contrast (scripts/contrast.mjs): the colour manifest's pairs by APCA Lc in both schemes; the WCAG ratio is printed and never fails.
-{
-  for (const l of contrastLines(colorGroup, registerIds(await read('docs/STATE.md')))) check(l.ok, l.what, l.detail);
-}
-
 // fonts.css changes nothing unless loaded: no token file declares --font-mono (a page's own stays), --font-display defaults to the body face, and only fonts.css reads --font-display or wires a role to a face.
 {
   const colorCss = await read('tokens/color/color.css');
@@ -142,7 +136,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   };
   const schemaLines = tokenSchemaProblems(groups, schema, { decisions, open }), pairLines = colourPairProblems(colorGroup, typeCss.color), typeLines = typeRoleProblems(typeGroup, typeCss, body), aliasLines = aliasReads(compCss, steps);
   check(!schemaLines.length, 'tokens: every group declares its layers (every one its tokens need) and a system; guidance names its tokens once, in a layer the group declares, each on a token of the group; type and colour tokens all have guidance, semantic ones what and use, and so do the thirteen of GUIDED_BY_NAME; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
-  check(!pairLines.length, 'tokens/color: the roles and the ring are the ones color.css declares, each of the kind its name says; every role\'s pairs are entries of contrast, and every contrast pair is listed by its fg and its ground, both roles (or the ring), each ground in its fg\'s on', pairLines.slice(0, 6).join('; '));
+  check(!pairLines.length, 'tokens/color: the roles and the ring are the ones color.css declares, each of the kind its name says; every role\'s pairs are entries of contrast, and every contrast pair is listed by its fg and its ground, both roles (or the ring), each ground in its fg\'s on and each ground of its on in a pair', pairLines.slice(0, 6).join('; '));
   check(!typeLines.length, 'tokens/type: the roles and modifiers are the classes of type-roles.css, both ways; sizes (and the token each class reads), lines, line heights, weights, tracking and faces equal type-roles.css, fonts.css, reset.css and the model; each face\'s stack, file, weights and users agree', typeLines.slice(0, 6).join('; '));
   const dirsSeen = ['kit/components/', 'kit/patterns/', 'kit/blocks/', 'kit/shells/'].filter((d) => !compCss.some(([f]) => f.startsWith(d)));
   check(!aliasLines.length && !dirsSeen.length, `kit stylesheets (${compCss.length}: components, patterns, blocks, shells): none reads or sets a colour alias or a scale step, even with a CSS escape in its name (they read roles); demo/ and site/ are pages and may read an alias`, [...aliasLines.map(([f, n, v]) => `${f} ${v} ${n}`), ...dirsSeen.map((d) => `no stylesheet found under ${d}`)].slice(0, 6).join('; '));
@@ -187,6 +181,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     ['a contrast pair its fg does not list', edit((gs) => { const x = guideFor(gs, 'color', '--color-muted'); x.pairs = x.pairs.slice(1); }), 'the pairs of --color-muted do not list it'],
     ['a contrast fg that is not a role', edit((gs) => { g('color', gs).contrast.push({ fg: '--neutral-9', ground: '--color-paper', kind: 'text' }); }), 'its fg --neutral-9 is not a role or the ring'],
     ['a ground missing from on', edit((gs) => { guideFor(gs, 'color', '--color-edge').on = ['--color-paper']; }), 'which its on does not list'],
+    ['an on ground with no pair', edit((gs) => { guideFor(gs, 'color', '--color-edge').on.push('--color-tint'); }), '--color-edge: its on lists --color-tint, and contrast has no pair'],
     ['a role with no pair', edit((gs) => { guideFor(gs, 'color', '--color-tint').pairs = []; }), '--color-tint: a role with no pair'],
     ['a pair that does not name its token', edit((gs) => { guideFor(gs, 'color', '--color-bad').pairs.push('--color-ink on --color-paper'); }), 'which does not name it'],
     ['a role given another kind', edit((gs) => { guideFor(gs, 'color', '--color-tint').kind = 'alias'; }), '--color-tint: color.css declares it as role (by its name), the manifest says kind alias'],
@@ -766,6 +761,31 @@ async function linkPages(fs) {
     pages.push([page, [page, ...local]]);
   }
   return pages;
+}
+
+// Role pairing (D62, scripts/token-schema.mjs rolePairProblems): no contrast is measured, since a page may swap the colours under the roles; every kit stylesheet draws a role
+// only on a ground the colour manifest's `contrast` list pairs it with, where one declaration block sets both. Fixtures edit the real stylesheets and the real list.
+{
+  const items = await readItems();
+  const color = groups.find((x) => x.id === 'color');
+  const real = rolePairProblems(items, color, cssRules);
+  check(real.judged > 0 && !real.problems.length, `kit stylesheets: in the ${real.judged} declaration blocks (of ${real.items} components, patterns, blocks and shells) that set both a ground and a text or mark colour from a role, each colour on that ground is a pair of the colour manifest's contrast list`, real.judged ? real.problems.slice(0, 6).join('; ') : 'no block was judged: the parser or the role list reads nothing');
+  const button = items.find((x) => x.name === 'ui-button');
+  const withButton = (fn) => items.map((x) => (x === button ? { ...x, css: x.css.map(fn) } : x));
+  const onAccent = 'var(--button-primary-fg, var(--color-on-accent, black))';
+  const primary = 'ui-button[variant="primary"] {';
+  const cases = [
+    ['the primary button\'s label in ink, through its private name', rolePairProblems(withButton((t) => t.replace(onAccent, 'var(--button-primary-fg, var(--color-ink, black))')), color, cssRules), '--color-ink (color) on --color-accent'],
+    ['the same in upper case and spaced', rolePairProblems(withButton((t) => t.replace(onAccent, 'VAR( --button-primary-fg , Var(  --color-ink , black ) )')), color, cssRules), '--color-ink (color) on --color-accent'],
+    ['the same through a CSS escape', rolePairProblems(withButton((t) => t.replace(onAccent, 'var(--button-primary-fg, var(--\\63 olor-ink, black))')), color, cssRules), '--color-ink (color) on --color-accent'],
+    ['a block that sets muted text on the accent directly, its property in capitals', rolePairProblems(withButton((t) => t.replace(primary, `ui-button[data-x] { BACKGROUND: var(--color-accent, skyblue); COLOR: var(--color-muted, dimgray); }\n  ${primary}`)), color, cssRules), 'ui-button { ui-button[data-x] }: --color-muted (color) on --color-accent'],
+    ['a state that redeclares a private ground', rolePairProblems(withButton((t) => t.replace(primary, `ui-button[data-y] { --_button-bg: var(--color-accent, skyblue); }\n  ${primary}`)), color, cssRules), 'ui-button { ui-button }: --color-ink (color) on --color-accent'],
+    ['a pair the list drops', rolePairProblems(items, { ...color, contrast: color.contrast.filter((x) => !(x.fg === '--color-on-accent' && x.ground === '--color-accent')) }, cssRules), '--color-on-accent (color) on --color-accent'],
+    ['the wrong colour only in a comment', rolePairProblems(withButton((t) => t.replace(primary, `${primary} /* color: var(--color-ink); */`)), color, cssRules), null],
+    ['no stylesheet', rolePairProblems([], color, cssRules), 'judged none'],
+  ];
+  const missed = cases.filter(([, r, want]) => (want === 'judged none' ? r.judged !== 0 : want === null ? r.problems.length !== real.problems.length : !r.problems.some((p) => p.includes(want)))).map(([what, r]) => `${what}: ${r.problems.slice(0, 2).join('; ') || `nothing (${r.judged} judged)`}`);
+  check(!missed.length, `kit stylesheets: the role-pairing rule bites (${cases.length} fixtures)`, missed.join(' | '));
 }
 
 // ---- kit: each manifest matches its source, the registry is complete ----

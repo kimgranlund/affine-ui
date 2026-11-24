@@ -188,14 +188,14 @@ Set a role on text with `class="ty t-<role>"`, and `sm` or `lg` beside it for th
 | Role | Markup | md size | At 14px: sm, md, lg | Weight, with fonts.css | Use |
 |---|---|---|---|---|---|
 | Display | `class="ty t-display"` | tier × (4F - 26) | 22, 30, 38 | 600, 800 | The name of a page or a brand statement, once per page. With `fonts.css` it is Inter Tight 800 in every tier. Not for the heading of a card or a dialog: Title. Not for a second large line on the same page: Heading. |
-| Heading | `class="ty t-heading"` | 2F - 8 | 18, 20, 24 | 600 | Headings of a page to read (a guide, an article), under its Display: `<h2 class="ty t-heading">`. Not for the heading of a card or a dialog: Title. Not for a reference sheet: Label. |
-| Sub-heading | `class="ty t-subheading"` | 2F - 10 | 16, 18, 22 | 600 | The second level of headings on a page to read. Not for the heading of a card or a dialog: Title. Not for a reference sheet: Label. |
+| Heading | `class="ty t-heading"` | 2F - 8 | 18, 20, 24 | 600 | The name of a page that has no Display, under its kicker (the demo's `<h1 class="ty t-heading">`), or a section of a page to read (a guide, an article) under its Display: `<h2 class="ty t-heading">`. Not for the heading of a card or a dialog: Title. Not for a reference sheet: Label. |
+| Sub-heading | `class="ty t-subheading"` | 2F - 10 | 16, 18, 22 | 600 | A section under a page's Heading or Display, on a page to read or a page of examples (the demo's sections are `<h2 class="ty t-subheading">`). Not for the heading of a card or a dialog: Title. Not for a reference sheet: Label. |
 | Title | `class="ty t-title"` | F + 2 | 14, 16, 18 | 600 | A heading outside a kit part is `class="ty t-title"` at a card's or dialog's size; `ui-card` and the dialog, drawer and alert patterns already set their heading part to it. It also names a block of controls (a form layout). Not for a heading between sections of a prose page: Sub-heading. |
 | Body | `class="ty t-body"` | F | 12, 14, 16 | 400 | Paragraphs and the text of a row. Not for a label, help text or text inside a control: Label. |
 | Label | `class="ty t-label"` | F - 2 | 10, 12, 14 | 400 | Labels, help text and text in nested controls, and the labels of a reference sheet. The kicker sits on it. Not for running text: Body. |
 
-- `t-kicker` (Kicker), beside Label: A short line in muted, widely spaced capitals, in IBM Plex Mono with `fonts.css`. On a label, above a name or beside a part: a sheet number, a part label, the kind of thing a heading names (`class="ty t-label t-kicker"`). Not for the only heading of a section: Title.
-- `t-subtitle` (Subtitle), beside Body, Title, Label: Muted text beside a name: the role's own size in the muted colour. One line under a heading or a title that says what the thing above it is (`class="ty t-body t-subtitle"`).
+- `t-kicker` (Kicker), beside Label: A short line in muted, widely spaced capitals, in IBM Plex Mono with `fonts.css`. On a label, above a name: a sheet number, the kind of thing a heading names (`class="ty t-label t-kicker"`). On a reference sheet it is also each part's heading (`<h2 class="ty t-label t-kicker">`), the part's label. Not for the heading of a card or a dialog: Title. Not for a section's heading on a page to read: Sub-heading.
+- `t-subtitle` (Subtitle), beside Body, Title, Label: Muted text beside a name: the role's own size in the muted colour. One line under a heading or a title that says what the thing above it is (`class="ty t-body t-subtitle"`). Not for a paragraph or running text: Body.
 
 Faces: Inter (`--font-body`; Title, Body, Label with fonts.css); Inter Tight (`--font-display`; Display, Heading, Sub-heading with fonts.css); IBM Plex Mono (`--font-mono`; Kicker with fonts.css); System UI (no token). Without `tokens/fonts.css` every role is in the body stack; with it, link it after the token files.
 
@@ -211,18 +211,18 @@ A component reads only roles, through its own properties; a page changes its neu
 |---|---|---|
 | `--color-paper` | `light-dark(var(--neutral-2), var(--neutral-1))` | The ground of a page (`reset.css`) and of the App Shell, and the face of a text control, a list, a menu, a popover and a tooltip. Not for a raised surface (a card, a dialog) or a button's face: `--color-bench`. |
 | `--color-bench` | `light-dark(var(--neutral-1), var(--neutral-2))` | A card, a dialog, a drawer, an alert, a button's face and a kbd. Not for the page's own ground: `--color-paper`. |
-| `--color-ink` | `var(--neutral-12)` | Every text that must be read, on paper, bench or tint; it meets the threshold for body text (Lc 75) on paper and bench. Not for secondary text (help, a subtitle, a kicker): `--color-muted`. |
-| `--color-muted` | `var(--neutral-11)` | Help text, a subtitle, a kicker, a table's secondary column. It meets the threshold for other text (Lc 60), not for body text (Lc 75). Not for running text or a paragraph: `--color-ink`. |
-| `--color-quiet` | `var(--neutral-10)` | A table's heads, a part's label, a caption, a kicker: text that must still be read. It meets the threshold for other text (Lc 60) on paper and bench in both schemes. A pick of docs/loops/site-faults, not the user's name or step. Not for prose that is read, or a value: `--color-muted`. |
-| `--color-faint` | `var(--neutral-9)` | The dash of an empty cell, a count beside a label, a version, a sheet number in a row. It meets only the large-text threshold (Lc 45). A pick of docs/loops/site-faults, not the user's name or step. Not for text that carries meaning by itself: `--color-quiet`. |
+| `--color-ink` | `var(--neutral-12)` | Every text that must be read, on paper, bench or tint, and an avatar's initials on track. Not for secondary text (help, a subtitle): `--color-muted`. |
+| `--color-muted` | `var(--neutral-11)` | Help text, a subtitle, a table's secondary column, a placeholder, a menu item's chevron. Not for running text or a paragraph: `--color-ink`. |
+| `--color-quiet` | `var(--neutral-10)` | A table's heads, a part's label, a caption, a kicker: text that must still be read. A pick of docs/loops/site-faults, not the user's name or step. Not for prose that is read, or a value: `--color-muted`. |
+| `--color-faint` | `var(--neutral-9)` | The dash of an empty cell, a count beside a label, a version, a sheet number in a row. A pick of docs/loops/site-faults, not the user's name or step. Not for text that carries meaning by itself: `--color-quiet`. |
 | `--color-line` | `var(--neutral-6)` | A separator, a table's rules, a card's border, a tab list's rule, a menu's separator. Not for the border of a control or a popup: `--color-edge`. |
 | `--color-edge` | `var(--neutral-7)` | The border of a button, an input, a select, a popup and a dialog. Not for a line between rows or parts: `--color-line`. |
 | `--color-accent` | `var(--accent-9)` | A solid: a primary button, a checked mark, a switch's checked track, a slider's fill and handle, a progress bar, a calendar's chosen day, a carousel's selected dot. Not for a selected or pressed ground under ink: `--color-tint`. Not for text: `--color-ink`. |
 | `--color-on-accent` | `light-dark(white, white)` | A primary button's label, a check box's tick, a radio's dot, a calendar's chosen day. The switch's knob is a literal white of its own (D35), not this role. Not for text on paper or bench: `--color-ink`. |
 | `--color-tint` | `var(--accent-5)` | The ground of a selected option, tab or tree item, a pressed button and the active row of a list; ink sits on it. Not for a solid fill: `--color-accent`. |
-| `--color-bad` | `light-dark(#7b0011, #ffbebb)` | An error's text, an invalid control's border, an alert or toast of `data-tone="bad"`. |
+| `--color-bad` | `light-dark(#7b0011, #ffbebb)` | An error's text, an invalid control's border, an alert or toast of `data-tone="bad"`. Not for text that only needs weight or emphasis, with nothing wrong: `--color-ink`. |
 | `--color-track` | `var(--neutral-4)` | A switch's and a slider's track, a progress bar's rail, an avatar's and a skeleton's ground. Not for a border: `--color-edge`. |
-| `--focus-ring` | `2px solid var(--accent-8)` | `outline: var(--focus-ring)` on `:focus-visible`, read through a component's own `--<id>-focus-ring`. |
+| `--focus-ring` | `2px solid var(--accent-8)` | `outline: var(--focus-ring)` on `:focus-visible`, read through a component's own `--<id>-focus-ring`. Not for marking a selected or pressed item: `--color-tint`. |
 
 - `--neutral-1` to `--neutral-12`: The neutral scale's twelve steps, each `light-dark(light, dark)`: slate in light and sand in dark. Remap one on `:root`, in a rule after `tokens.color.css`, to change the page's neutral in both modes; the roles that point at it follow. A page's own stylesheet may read a step; a component never does.
 - `--accent-1` to `--accent-12`: The accent scale's twelve steps, each `light-dark(light, dark)`: sky in light and blue in dark. A page has one accent. Remap one on `:root`, after `tokens.color.css`, to change the accent in both modes (`--accent-9: var(--violet-9)` with `tokens.palettes.css`); the accent, tint and focus ring follow. A component never reads a step.
@@ -1042,7 +1042,7 @@ A link in the actions:
 
 group; stable. Joins controls in a row: they share one border at each joint and keep only the outer corners.
 
-Use: Controls that act as one: an input and the button that sends it.
+Use: Controls that act as one: an input and the button that sends it. The row's sides follow the direction written in the markup, a dir attribute on the join or an ancestor; a direction set only by a style, or a vertical writing mode, is not supported.
 
 Load: `kit/components/join/join.css`, then `kit/components/join/join.define.js`.
 
