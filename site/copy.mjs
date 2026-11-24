@@ -22,6 +22,10 @@ export const TABS = [
   { label: 'Stories', path: '/stories', under: ['stories'] },
 ];
 
+/** The page widths Settings offers besides Full (L-029), in px, widest first: a phone, a tablet and a laptop, each one of the widths check's grid walk visits (GRID_WIDTHS in scripts/site-check.mjs), so every width a visitor can pick is one the check holds the page to.
+ *  A width is the one length on a page that is not a line in F (D36), so these are inputs, not tokens. site/index.html writes one option for each, and check holds the two equal. */
+export const WIDTHS = [1280, 768, 380];
+
 /** The blocks whose sheet shows the example as code, not live, each with its reason: a live copy would take over the page that holds it (D27: a named input). */
 export const NOT_LIVE = {
   jig: 'block-jig looks its parts up by id in the whole document, and the page holds the one jig the site opens in Tune.',

@@ -58,6 +58,8 @@ function fold() {
   const need = mark.getBoundingClientRect().width + nav.getBoundingClientRect().width + end.getBoundingClientRect().width + 2 * gap;
   const now = need > room + 0.01;
   if (now) bar.setAttribute('data-fold', ''); else bar.removeAttribute('data-fold');
+  // The bar's height as laid out, which the Settings popover's cap gives up while the bar is folded (site.css). Measured, as the fold is: anchor-size() would say it, and in WebKit a press in the popover then resets its scroll (L-029).
+  document.documentElement.style.setProperty('--site-bar-block-size', `${bar.getBoundingClientRect().height}px`);
   return was !== now;
 }
 // An observer's callback must not change what it observes in the same frame (the browser reports a loop), so the measure waits for the next one.
@@ -70,13 +72,19 @@ document.fonts?.ready.then(() => { fold(); });
 fold();
 
 // The h1 a navigation focuses shows the focus ring after a key and none after a pointer (L-026): each engine guesses :focus-visible for a script's focus() its own way
-// (Firefox not after Enter, WebKit after a click on a bar tab), so the last input decides, given as focus()'s focusVisible.
+// (Firefox not after Enter, WebKit after a click on a bar tab), so the input decides, given as focus()'s focusVisible.
+// Only input since the last navigation counts (L-029): each hashchange reads it and clears it, whether or not it shows a page. The browser's Back and Forward buttons put no input in the page,
+// so after them the h1 draws no ring, every time, as after a pointer; a key shortcut for Back reaches the page as a keydown first, and rings it.
 let keyed = false;
 addEventListener('keydown', () => { keyed = true; }, true);
 addEventListener('pointerdown', () => { keyed = false; }, true);
-const focusHead = () => /** @type {HTMLElement | null} */ (main.querySelector('h1'))?.focus(/** @type {FocusOptions} */ ({ focusVisible: keyed }));
+/** The navigation's cause, read once: a key since the last navigation, and the slate is clean for the next. */
+const cause = () => { const k = keyed; keyed = false; return k; };
+/** @param {boolean} ring */
+const focusHead = (ring) => /** @type {HTMLElement | null} */ (main.querySelector('h1'))?.focus(/** @type {FocusOptions} */ ({ focusVisible: ring }));
 
-function route(focus = true, first = false) {
+/** @param {boolean | null} ring the h1's focus ring after the navigation; null does not focus it */
+function route(ring = null, first = false) {
   const hash = location.hash;
   if (!first && hash && hash !== '#' && !hash.startsWith('#/')) return;
   const path = hash.startsWith('#/') ? hash.slice(1) : '/';
@@ -90,7 +98,7 @@ function route(focus = true, first = false) {
   current(tpl.dataset.route ?? '/');
   document.title = tpl.dataset.title ?? document.title;
   window.scrollTo(0, 0);
-  if (focus) focusHead();
+  if (ring !== null) focusHead(ring);
 }
 
 // A code sample's Copy button: the text as it is printed, to the clipboard, announced "Copied" (kit/core/live.js). A browser that refuses the clipboard (no permission, an insecure page, a frame) is announced "Copy failed" and nothing throws. Nothing asks for the clipboard before a press.
@@ -101,8 +109,8 @@ main.addEventListener('click', async (e) => {
   try { await navigator.clipboard.writeText(pre.textContent ?? ''); await announce('Copied'); } catch { await announce('Copy failed: the browser did not allow the clipboard'); }
 });
 
-addEventListener('hashchange', () => route(true));
-route(false, true);
+addEventListener('hashchange', () => route(cause()));
+route(null, true);
 
 // ---- the live geometry story (site/stories/every-length.mjs): the slider sets the text size of its scope and each read-out is the token as the browser resolves it there ----
 /** @param {Element} scope @param {string} name the token's value in px, read as the browser computes it: a margin of var(name), or of the name times 1px for a unitless one */
@@ -130,10 +138,10 @@ main.addEventListener('input', (e) => {
   for (const td of main.querySelectorAll('[data-readout]')) td.textContent = String(read(scope, /** @type {string} */ (td.getAttribute('data-readout'))));
 });
 
-// ---- the Settings popover (site/index.html): theme, text size and the grid, stored; "Show everything" and "Tune" open the dialogs outside it ----
+// ---- the Settings popover (site/index.html): theme, text size, width and the grid, stored; "Show everything" and "Tune" open the dialogs outside it ----
 const KEY = 'affine-ui-site';
 const root = document.documentElement;
-/** @returns {{ theme?: string, size?: number }} */
+/** @returns {{ theme?: string, size?: number, grid?: boolean, width?: number }} */
 const stored = () => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 /** @param {object} change */
 const store = (change) => { try { localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...change })); } catch { /* storage refused: the setting lasts for this page */ } };
@@ -166,6 +174,19 @@ grid(stored().grid === true);
 if (el('grid')) { el('grid').checked = stored().grid === true; el('grid').addEventListener('change', () => store({ grid: grid(!!el('grid').checked) })); }
 if (el('size')) { el('size').value = start.size; el('size').addEventListener('input', () => store({ size: size(within(el('size').value, 10, 22, BASE)) })); }
 
+// Width (L-029): the root as wide as a named width, centred in the window, so the page's container queries (site.css: html is the container site-page) and the bar's fold see that width; Full, the default, takes it off and stores nothing.
+// The widths are the select's options (site/index.html, held to WIDTHS in site/copy.mjs); a stored value that is no option is Full. A width wider than the window is as wide as the window (site.css).
+/** @param {unknown} v @returns {number | undefined} */
+const width = (v) => {
+  const options = [...(el('width')?.querySelectorAll('ui-option') ?? [])].map((o) => o.getAttribute('value'));
+  const n = v != null && v !== 'full' && options.includes(String(v)) ? Number(v) : undefined;
+  if (n === undefined) { root.removeAttribute('data-width'); root.style.removeProperty('--site-width'); } else { root.setAttribute('data-width', String(n)); root.style.setProperty('--site-width', `${n}px`); }
+  fold();
+  return n;
+};
+const startWidth = width(stored().width);
+if (el('width')) { el('width').value = startWidth === undefined ? 'full' : String(startWidth); el('width').addEventListener('change', () => store({ width: width(el('width').value) })); }
+
 // "Show everything": the Home index inside a modal dialog, cloned from Home's template on the first open so one source holds the rows.
 const everything = /** @type {HTMLDialogElement | null} */ (el('everything-dialog'));
 el('everything')?.addEventListener('click', () => {
@@ -195,7 +216,7 @@ everything?.addEventListener('click', (e) => {
   e.preventDefault();
   const hash = /** @type {string} */ (a.getAttribute('href'));
   // The page already shown has no hashchange: its h1 is focused here, as after any other pick.
-  everything.addEventListener('close', () => { setTimeout(() => { if (location.hash === hash) focusHead(); else location.hash = hash; }); }, { once: true });
+  everything.addEventListener('close', () => { setTimeout(() => { if (location.hash === hash) focusHead(cause()); else location.hash = hash; }); }, { once: true });
   everything.close('go');
 });
 

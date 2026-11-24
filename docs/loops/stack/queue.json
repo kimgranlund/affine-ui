@@ -1,5 +1,5 @@
 {
-  "next": 29,
+  "next": 30,
   "green": 11,
   "layers": [
     {
@@ -667,6 +667,28 @@
       "checked": "static",
       "commit": "b3cee68",
       "green": "green-11"
+    },
+    {
+      "id": "L-029",
+      "slug": "the-site-a-visitor-changes-the-page-s-wi",
+      "title": "The site: a visitor changes the page's width and tier, and three small faults",
+      "files": [
+        "site",
+        "scripts/site-check.mjs",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T16:55:59Z",
+      "base": "7645baa",
+      "started": "2026-11-24T16:56:00Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T18:34:43Z",
+      "checked": "static",
+      "commit": "df20bef"
     }
   ]
 }

@@ -4,7 +4,7 @@
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
 import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
-import { LEDE, LAYERS, TABS, NOT_LIVE } from '../site/copy.mjs';
+import { LEDE, LAYERS, TABS, NOT_LIVE, WIDTHS } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { tree } from './validate.mjs';
 import { lc, resolve, threshold } from './contrast.mjs';
@@ -496,6 +496,17 @@ export async function siteStatic({ check }) {
   const bar = (html) => ({ tabs: [...(/<block-nav-menu aria-label="Site">([\s\S]*?)<\/block-nav-menu>/.exec(html)?.[1] ?? '').matchAll(/<li><a href="(#[^"]*)">([^<]*)<\/a><\/li>/g)].map((m) => [m[2], m[1]]), version: />([\d.]+)<\/span>\s*<\/div>\s*<\/div>\s*<\/header>/.exec(html)?.[1] });
   const barProblems = (html) => { const b = bar(html), out = [], want = TABS.map((t) => [t.label, `#${t.path}`]); if (JSON.stringify(b.tabs) !== JSON.stringify(want)) out.push(`tabs ${JSON.stringify(b.tabs)}, expected ${JSON.stringify(want)}`); if (b.version !== data.version) out.push(`the bar's version is ${b.version}, package.json says ${data.version}`); return out; };
   check(!barProblems(chromeHtml).length, 'site: the bar is a navigation menu of the five tabs and the version', `${barProblems(chromeHtml).join('; ')}. The tabs are TABS in site/copy.mjs, written into site/index.html's <!--TABS--> by siteHtml`);
+  // Settings' Width (L-029): Full, then one option per width of WIDTHS, each a width the grid walk visits
+  const widthProblems = (html, widths = WIDTHS) => {
+    const sel = /<ui-select\b[^>]*data-site="width"[^>]*>([\s\S]*?)<\/ui-select>/.exec(html)?.[1];
+    if (sel == null) return ['no ui-select[data-site="width"] in the Settings popover'];
+    const got = [...sel.matchAll(/<ui-option value="([^"]*)">([^<]*)<\/ui-option>/g)].map((m) => [m[1], m[2]]), want = [['full', 'Full'], ...widths.map((w) => [String(w), `${w}px`])], out = [];
+    if (JSON.stringify(got) !== JSON.stringify(want)) out.push(`its options are ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+    for (const w of widths) if (!GRID_WIDTHS.includes(w)) out.push(`${w}px is no width of GRID_WIDTHS, so the grid walk never holds the page to it`);
+    return out;
+  };
+  check(!widthProblems(chromeHtml).length, `site: Settings' Width offers Full and ${WIDTHS.join(', ')}px (WIDTHS in site/copy.mjs), each a width the grid walk visits`, `${widthProblems(chromeHtml).join('; ')}. The options are written in site/index.html; the widths are WIDTHS in site/copy.mjs`);
+  check(widthProblems(chromeHtml, [...WIDTHS, 1000]).length > 0 && widthProblems(chromeHtml.replace('data-site="width"', 'data-site="x"')).length > 0, 'site: the Width line catches a width with no option, a width the grid walk does not visit and a missing select', 'widthProblems in scripts/site-check.mjs no longer sees one');
   check(barProblems(chromeHtml.replace('>Stories</a>', '>Story</a>')).length > 0 && barProblems(chromeHtml.replace(/>[\d.]+<\/span>(\s*<\/div>\s*<\/div>\s*<\/header>)/, '>9.9.9</span>$1')).length > 0, 'site: the bar rule names a tab that is renamed and a version that is not the package\'s', 'barProblems in scripts/site-check.mjs no longer sees a change of a tab or of the version');
 
   // The words: a news entry for the version in package.json first, the versions falling, each with a sentence; every constant of every token group says why it is what it is (D27).
@@ -750,8 +761,10 @@ export const gridWalk = async ({ paths, twin, heads }) => {
     const barEl = document.querySelector('.site-bar'), bar = barEl?.getBoundingClientRect();
     if (!bar || Math.abs(bar.left - box.left) > TOL || Math.abs(bar.right - box.right) > TOL) say(`the bar runs ${bar?.left}..${bar?.right}, the sheet ${box.left}..${box.right}`);
     else { const bcs = getComputedStyle(barEl); if (Math.abs(bar.left + parseFloat(bcs.paddingLeft) - (lines[0] + inset)) > TOL || Math.abs(bar.right - parseFloat(bcs.paddingRight) - (lines[cols] - inset)) > TOL) say(`the bar's items run ${bar.left + parseFloat(bcs.paddingLeft)}..${bar.right - parseFloat(bcs.paddingRight)}, not the first column line + ${inset} (${lines[0] + inset}) to the last column's end - ${inset} (${lines[cols] - inset})`); }
-    const vw = document.documentElement.clientWidth, left = px('var(--site-left)'), right = px('var(--site-right)');
-    if (Math.abs(lines[0] + inset - left) > TOL || Math.abs(lines[cols] - inset - (vw - right)) > TOL) say(`the sheet's text edges run ${lines[0] + inset}..${lines[cols] - inset}, the page padding gives ${left}..${vw - right}`);
+    // the page is the root's box: the window's width, or the width Settings sets on it (L-029), which the root's container queries read; x0 and x1 are its edges in the window
+    const pageBox = document.documentElement.getBoundingClientRect(), x0 = pageBox.left, x1 = pageBox.right, vw = pageBox.width, win = document.documentElement.clientWidth;
+    const left = px('var(--site-left)'), right = px('var(--site-right)');
+    if (Math.abs(lines[0] + inset - (x0 + left)) > TOL || Math.abs(lines[cols] - inset - (x1 - right)) > TOL) say(`the sheet's text edges run ${lines[0] + inset}..${lines[cols] - inset}, the page padding gives ${x0 + left}..${x1 - right}`);
     { // the page's padding is the grid's two steps (tokens/grid): the slot from 72 text sizes up, the gutter (floored at half a slot) below it, equal on every side of main and read live, and no tier multiplies it
       const mcs = getComputedStyle(document.querySelector('shell-app > main')), rootF = parseFloat(getComputedStyle(document.documentElement).fontSize);
       const slot = px('var(--slot)'), compactWant = Math.max(px('var(--grid-gutter)'), slot / 2), want = vw < 72 * rootF ? compactWant : slot, step = vw < 72 * rootF ? 'compact' : 'regular';
@@ -761,12 +774,12 @@ export const gridWalk = async ({ paths, twin, heads }) => {
       if (hcs.paddingInlineStart !== mcs.paddingInlineStart || hcs.paddingInlineEnd !== mcs.paddingInlineEnd || Math.abs(parseFloat(mcs.paddingInlineStart) + ins0 - want) > TOL) say(`the header's inline padding is ${hcs.paddingInlineStart} / ${hcs.paddingInlineEnd}, the main's ${mcs.paddingInlineStart} / ${mcs.paddingInlineEnd}, the ${step} step less the inset is ${want - ins0}px`);
       if (Math.abs(left - want) > TOL || Math.abs(right - want) > TOL) say(`--site-left and --site-right are ${left} and ${right}px, the ${step} step is ${want}px`);
       const bi = document.querySelector('.site-bar > a'), bv = document.querySelector('.site-bar > .site-version'), bn = document.querySelector('.site-bar > block-nav-menu');
-      if (bi && Math.abs(bi.getBoundingClientRect().left - want) > TOL) say(`the bar's first item starts at ${bi.getBoundingClientRect().left}, the page padding is ${want}px: it does not share the sheet's text edge`);
+      if (bi && Math.abs(bi.getBoundingClientRect().left - (x0 + want)) > TOL) say(`the bar's first item starts at ${bi.getBoundingClientRect().left}, the page padding is ${want}px from the page's edge at ${x0}: it does not share the sheet's text edge`);
       if (step === 'compact' && bi && bv && bn) { // the wordmark and the version share a line, the tabs are one line below, scrolled inside themselves, and the page scrolls sideways at no width
         const A = bi.getBoundingClientRect(), V = bv.getBoundingClientRect(), N = bn.getBoundingClientRect();
-        if (Math.abs(A.top - V.top) > A.height / 2 || V.right > vw - want + TOL) say(`the wordmark (${A.top}) and the version (${V.top}..${V.right}) are not on one line at the page's edge`);
+        if (Math.abs(A.top - V.top) > A.height / 2 || V.right > x1 - want + TOL) say(`the wordmark (${A.top}) and the version (${V.top}..${V.right}) are not on one line at the page's edge`);
         if (N.top < A.bottom - 1 || N.height > 2 * px('var(--control-height)')) say(`the tabs are not one line under the wordmark (top ${N.top}, height ${N.height})`);
-        if (barEl.scrollWidth > barEl.clientWidth + 1 || document.documentElement.scrollWidth > vw) say(`something other than the tab row scrolls sideways: the bar ${barEl.scrollWidth}/${barEl.clientWidth}, the page ${document.documentElement.scrollWidth}/${vw}`);
+        if (barEl.scrollWidth > barEl.clientWidth + 1 || document.documentElement.scrollWidth > win) say(`something other than the tab row scrolls sideways: the bar ${barEl.scrollWidth}/${barEl.clientWidth}, the page ${document.documentElement.scrollWidth}/${win}`);
         const cur = bn.querySelector('a[aria-current="page"]');
         if (cur) { const c = cur.getBoundingClientRect(); if (c.left < N.left - 1 || c.right > N.right + 1) say(`the current tab (${c.left}..${c.right}) is out of the tab row (${N.left}..${N.right})`); }
       }
@@ -992,15 +1005,15 @@ export const barWalk = async ({ paths }) => {
     location.hash = `#${path}`;
     await frame(); await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled)); await frame(); await frame();
     const bad = [], say = (m) => bad.push(m);
-    const vw = document.documentElement.clientWidth;
+    const pageBox = document.documentElement.getBoundingClientRect(), x0 = pageBox.left, vw = pageBox.right, win = document.documentElement.clientWidth; // the page's edges: the window's, or the width Settings sets (L-029)
     const bar = document.querySelector('.site-bar'), mark = bar?.querySelector(':scope > a'), nav = bar?.querySelector('block-nav-menu'), end = bar?.querySelector('.site-end'), ver = bar?.querySelector('.site-version'), tabs = [...(nav?.querySelectorAll('a[href]') ?? [])];
     if (!bar || !mark || !nav || !ver) { out.push({ path, bad: ['the bar, its wordmark, tabs or version is missing'] }); continue; }
     const H = parseFloat(getComputedStyle(document.documentElement).fontSize), one = (a, b) => Math.abs(a - b) <= TOL;
     const box = (e) => e.getBoundingClientRect();
     // tabs: all five, each inside the viewport, none cut off; the bar scrolls nowhere
     if (tabs.length !== 5) say(`the bar holds ${tabs.length} tabs, not five`);
-    for (const t of tabs) { const r = box(t); if (!(r.width > 0) || r.left < -TOL || r.right > vw + TOL) say(`the tab "${t.textContent.trim()}" is at ${r.left}..${r.right} in a viewport of ${vw}px`); }
-    if (bar.scrollWidth > bar.clientWidth + 1 || nav.scrollWidth > nav.clientWidth + 1 || document.documentElement.scrollWidth > vw) say(`something scrolls sideways: the bar ${bar.scrollWidth}/${bar.clientWidth}, the tabs ${nav.scrollWidth}/${nav.clientWidth}, the page ${document.documentElement.scrollWidth}/${vw}`);
+    for (const t of tabs) { const r = box(t); if (!(r.width > 0) || r.left < x0 - TOL || r.right > vw + TOL) say(`the tab "${t.textContent.trim()}" is at ${r.left}..${r.right} in a page of ${x0}..${vw}px`); }
+    if (bar.scrollWidth > bar.clientWidth + 1 || nav.scrollWidth > nav.clientWidth + 1 || document.documentElement.scrollWidth > win) say(`something scrolls sideways: the bar ${bar.scrollWidth}/${bar.clientWidth}, the tabs ${nav.scrollWidth}/${nav.clientWidth}, the page ${document.documentElement.scrollWidth}/${win}`);
     if (['auto', 'scroll'].includes(getComputedStyle(nav).overflowX)) say('the tab list is a scroller');
     // one line where it fits: the natural widths of the parts and the gaps between them against the bar's content width
     const cs = getComputedStyle(bar), avail = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 0;
@@ -1211,6 +1224,22 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
   await site.page.emulateMedia({ colorScheme: null });
   for (const need of ['a table head', 'a row name', 'prose in a cell', 'a part label', 'a specimen caption', 'a paragraph of a body']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
   check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker quiet; names ink; prose muted), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index patterns' (kit/patterns/sheet/sheet.manifest.ts states the rule)`);
+  // 3e. Settings' Width (L-029): in a 2000px window, each width of WIDTHS, restored from storage on load, holds the pages of GRID_PAGES to the same grid walk and the bar to the same bar walk as a window of that width
+  const widthBad = [], wtally = { n: 0, pages: 0 };
+  await site.page.setViewportSize({ width: 2000, height: 900 });
+  for (const w of WIDTHS) {
+    await site.page.evaluate((v) => { localStorage.setItem('affine-ui-site', JSON.stringify({ width: v })); }, w);
+    await site.page.reload(); await site.page.waitForFunction(() => customElements.get('shell-app'), null, { timeout: 15000 }).catch(() => {});
+    const got = await site.page.evaluate(() => document.documentElement.getBoundingClientRect().width);
+    if (Math.abs(got - w) > 0.01) { widthBad.push(`${w}px: the root is ${got}px wide after a load with the width stored`); continue; }
+    for (const p of subset) {
+      for (const r of await site.page.evaluate(gridWalk, { paths: [p], twin: SPAN_TWIN, heads: HEADS })) { wtally.n += r.n; wtally.pages++; for (const m of r.bad) widthBad.push(`${r.path} at Width ${w}px: ${m}`); }
+      beat(`the grid walk, ${p} at Width ${w}px`);
+    }
+    for (const r of await site.page.evaluate(barWalk, { paths: ['/', '/components', '/components/button', '/shells/app'].filter((p) => paths.includes(p)) })) for (const m of r.bad) widthBad.push(`${r.path} at Width ${w}px: the bar: ${m}`);
+  }
+  await site.page.evaluate(() => localStorage.removeItem('affine-ui-site'));
+  check(!widthBad.length, `${name}: with Settings' Width at ${WIDTHS.join(', ')}px in a 2000px window, the root is that wide and every page of GRID_PAGES passes the grid walk and the bar walk as a window of that width does (${wtally.n} elements, ${wtally.pages} page views)`, `${widthBad.length} wrong, first: ${widthBad.slice(0, 6).join(' | ')}. The width is html[data-width] in site/site.css, set by site/site.js; the walks are gridWalk and barWalk`);
   await site.page.close();
 
   // 4. the heavy fixture, served from memory
@@ -1283,19 +1312,22 @@ async function siteWiring({ open, base, name, check }) {
   // b. the popover under Settings, inside the viewport at 320, 380 and 1340px, its right edge on Settings' (at 1340), no shadow
   await line('the Settings popover placement', async () => {
     const o = await fresh(); const bad = [];
-    for (const width of [320, 380, 1340]) {
+    for (const width of [320, 380, 400, 1340]) {
       await o.page.setViewportSize({ width, height: 900 }); await settle(o.page);
       if (!(await openPanel(o.page))) { bad.push(`${width}px: Enter on Settings opened no popover`); continue; }
-      const g = await o.page.evaluate(() => { const box = (e) => e.getBoundingClientRect().toJSON(); const p = document.querySelector('ui-popover.site-settings'); return { b: box(document.querySelector('#site-bar-settings')), p: box(p), bar: box(document.querySelector('.site-bar')), w: document.documentElement.clientWidth, hh: innerHeight, shadow: getComputedStyle(p).boxShadow, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+      const g = await o.page.evaluate(() => { const box = (e) => e.getBoundingClientRect().toJSON(); const p = document.querySelector('ui-popover.site-settings'); return { b: box(document.querySelector('#site-bar-settings')), p: box(p), bar: box(document.querySelector('.site-bar')), nav: box(document.querySelector('.site-bar block-nav-menu')), fold: document.querySelector('.site-bar').hasAttribute('data-fold'), w: document.documentElement.clientWidth, hh: innerHeight, shadow: getComputedStyle(p).boxShadow, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
       if (g.p.left < -0.5 || g.p.right > g.w + 0.5 || g.p.top < -0.5 || g.p.bottom > g.hh + 0.5) bad.push(`${width}px: the popover runs ${Math.round(g.p.left)}..${Math.round(g.p.right)} and ${Math.round(g.p.top)}..${Math.round(g.p.bottom)} in ${g.w} by ${g.hh}`);
       if (g.p.top < g.b.bottom - 0.5) bad.push(`${width}px: the popover starts at ${g.p.top}, above Settings' bottom ${g.b.bottom}`);
+      // folded, the tabs are a row under Settings: the popover opens under the bar's last line, never over a tab (L-029)
+      if (width < 1340 && !g.fold) bad.push(`${width}px: the bar is not folded, so the line below reads nothing`);
+      if (g.fold && g.p.top < g.nav.bottom - 0.5) bad.push(`${width}px: the popover starts at ${g.p.top} and covers the tab row (${g.nav.top}..${g.nav.bottom})`);
       if (width === 1340 && Math.abs(g.p.right - g.b.right) > 1) bad.push(`${width}px: the popover's right edge is ${g.p.right}, Settings' is ${g.b.right}`);
       if (g.shadow !== 'none') bad.push(`${width}px: a box-shadow on the popover: ${g.shadow}`);
       if (g.wide > 0) bad.push(`${width}px: the page scrolls sideways by ${g.wide}px with the popover open`);
       await o.page.keyboard.press('Escape'); await settle(o.page);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: Settings' popover opens under it, inside the viewport at 320, 380 and 1340px, with its right edge on Settings' at 1340px, and has no box-shadow`, `${bad.join(' | ')}. The popover's width and place are in site/site.css`);
+    check(!bad.length, `${name}: site: Settings' popover opens under it, inside the viewport at 320, 380, 400 and 1340px, with its right edge on Settings' at 1340px, under the folded bar's tab row at 320 to 400px, and has no box-shadow`,`${bad.join(' | ')}. The popover's width and place are in site/site.css`);
   });
 
   // c. Theme: the panel's select writes data-theme and changes the paper, under the published frame's host style too, and a reload keeps it; Text size writes the root font size, kept by a reload
@@ -1324,6 +1356,48 @@ async function siteWiring({ open, base, name, check }) {
     check(!bad.length, `${name}: site: the panel's Theme select writes data-theme and changes the paper (alone and under the published frame's host style); Text size at its end is a 22px root; a reload keeps both`, `${bad.join(' | ')}. The settings are wired in site/site.js`);
   });
 
+  // c2. Width (L-029): each width of WIDTHS, picked in a window wider than all of them, makes the root that wide (the box the page's container queries read), folds the bar as a window of that width does, keeps the grid overlay on the page, and survives a reload; Full takes the constraint off and stores none
+  await line('the Width setting', async () => {
+    const o = await fresh('#/components/button'); const bad = [];
+    const widest = Math.max(...WIDTHS) + 400;
+    const foldAt = {};
+    for (const w of WIDTHS) { await o.page.setViewportSize({ width: w, height: 900 }); await settle(o.page); await settle(o.page); foldAt[w] = await o.page.evaluate(() => document.querySelector('.site-bar').hasAttribute('data-fold')); }
+    await o.page.setViewportSize({ width: widest, height: 900 }); await settle(o.page);
+    const read = () => o.page.evaluate(async () => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const d = document.documentElement, r = d.getBoundingClientRect(), g = document.querySelector('.site-grid');
+      d.setAttribute('data-grid', ''); const gr = g.getBoundingClientRect(); d.removeAttribute('data-grid');
+      let stored = null; try { stored = JSON.parse(localStorage.getItem('affine-ui-site') ?? '{}').width ?? null; } catch {}
+      return { left: r.left, width: r.width, win: d.clientWidth, grid: [gr.left, gr.right], fold: document.querySelector('.site-bar').hasAttribute('data-fold'), value: document.querySelector('ui-select[data-site="width"]')?.value, stored, wide: d.scrollWidth - d.clientWidth };
+    });
+    const full = await read();
+    if (full.width !== full.win || full.value !== 'full' || full.stored !== null) bad.push(`from empty storage: the root is ${full.width}px in a ${full.win}px window, the select reads ${full.value}, storage holds ${full.stored}; expected the window's width, full and nothing`);
+    const pick = async (value, byKey) => {
+      if (!(await openPanel(o.page))) { bad.push(`${value}: no popover`); return; }
+      if (byKey) { await o.page.focus('ui-select[data-site="width"]'); await o.page.keyboard.press(byKey); await settle(o.page); await o.page.keyboard.press('Enter'); }
+      else { await o.page.click('ui-select[data-site="width"]', { timeout: 5000 }); await settle(o.page); await o.page.click(`ui-select[data-site="width"] ui-option[value="${value}"]`, { timeout: 5000 }); }
+      await settle(o.page); await o.page.keyboard.press('Escape'); await settle(o.page);
+    };
+    for (const w of WIDTHS) {
+      await pick(String(w), w === WIDTHS.at(-1) ? 'End' : null); // the last by the keyboard: End opens the list on its last option, Enter picks it
+      for (const when of ['picked', 'after a reload']) {
+        if (when !== 'picked') { await o.page.reload(); await o.page.waitForFunction(() => customElements.get('ui-select'), null, { timeout: 15000 }).catch(() => {}); await settle(o.page); }
+        const r = await read();
+        if (Math.abs(r.width - w) > 0.01) bad.push(`${w}px ${when}: the root is ${r.width}px wide`);
+        if (Math.abs(r.left - (r.win - w) / 2) > 0.5) bad.push(`${w}px ${when}: the root starts at ${r.left}, not centred in the ${r.win}px window`);
+        if (Math.abs(r.grid[0] - r.left) > 0.5 || Math.abs(r.grid[1] - (r.left + r.width)) > 0.5) bad.push(`${w}px ${when}: the grid overlay runs ${r.grid.join('..')}, the page ${r.left}..${r.left + r.width}`);
+        if (r.fold !== foldAt[w]) bad.push(`${w}px ${when}: the bar is ${r.fold ? '' : 'not '}folded, a ${w}px window ${foldAt[w] ? 'folds' : 'does not fold'} it`);
+        if (r.value !== String(w) || r.stored !== w) bad.push(`${w}px ${when}: the select reads ${r.value}, storage holds ${r.stored}`);
+        if (r.wide > 0) bad.push(`${w}px ${when}: the window scrolls sideways by ${r.wide}px`);
+      }
+    }
+    await pick('full', 'Home');
+    const back = await read();
+    if (back.width !== back.win || back.value !== 'full' || back.stored !== null) bad.push(`Full by the keyboard: the root is ${back.width}px in a ${back.win}px window, the select reads ${back.value}, storage holds ${back.stored}; expected the window's width, full and nothing`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: Settings' Width at ${WIDTHS.join(', ')}px (the last and Full by the keyboard) makes the root that wide and centred in a ${widest}px window, folds the bar as a window of that width does, keeps the grid overlay on the page, and a reload keeps it; Full takes it off and stores nothing`, `${bad.join(' | ')}. The setting is wired in site/site.js and drawn by html[data-width] in site/site.css`);
+  });
+
   // d. at 380px and 22px text set from the panel, Home, the components page and the open modal index do not scroll sideways
   await line('the narrow page', async () => {
     const o = await fresh(); const bad = [];
@@ -1333,6 +1407,7 @@ async function siteWiring({ open, base, name, check }) {
     const wide = (where) => o.page.evaluate((w) => { const d = document.documentElement; return d.scrollWidth > d.clientWidth ? `${w}: ${d.scrollWidth}px wide in ${d.clientWidth}` : ''; }, where);
     for (const hash of ['#/', '#/components']) { await o.page.evaluate((h) => { location.hash = h; }, hash); await settle(o.page); const w = await wide(hash); if (w) bad.push(w); }
     await openPanel(o.page);
+    // a press: at 22px text the popover scrolls inside itself, and with an anchor-size() cap WebKit reset that scroll on the press, which then landed elsewhere (L-029)
     await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page);
     const dlg = await o.page.evaluate(() => { const d = document.querySelector('dialog.site-everything'); const r = d.getBoundingClientRect(); return { open: d.open, left: r.left, right: r.right, w: innerWidth, size: getComputedStyle(document.documentElement).fontSize }; });
     if (!dlg.open) bad.push('the modal index did not open');
@@ -1358,13 +1433,18 @@ async function siteWiring({ open, base, name, check }) {
         const p = document.querySelector('ui-popover.site-settings'), pr = p.getBoundingClientRect(), cs = getComputedStyle(p);
         const inner = pr.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
         const out = [...p.querySelectorAll('ui-slider, ui-select, ui-button, ui-field')].filter((c) => c.getBoundingClientRect().right > inner + 0.5).map((c) => `${c.localName}[${c.dataset.site ?? ''}] ${Math.round(c.getBoundingClientRect().width)}px`);
-        return { side: p.scrollWidth - p.clientWidth, out, doc: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+        // and in the block axis (L-029): under the folded bar's tab row, inside the window, its last control (Tune) reached by scrolling inside it
+        const nav = document.querySelector('.site-bar block-nav-menu').getBoundingClientRect(), fold = document.querySelector('.site-bar').hasAttribute('data-fold');
+        p.scrollTop = p.scrollHeight; const tune = p.querySelector('[data-site="tune"]').getBoundingClientRect(), r2 = p.getBoundingClientRect(); p.scrollTop = 0;
+        const block = [fold && r2.top < nav.bottom - 0.5 && `it starts at ${r2.top}, over the tab row (${nav.top}..${nav.bottom})`, r2.bottom > innerHeight + 0.5 && `it ends at ${r2.bottom}, past the window's ${innerHeight}`, (tune.bottom > r2.bottom + 0.5 || tune.bottom > innerHeight + 0.5) && `Tune ends at ${tune.bottom}, out of reach`].filter(Boolean);
+        return { side: p.scrollWidth - p.clientWidth, out, doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, block };
       });
       if (g.side > 0 || g.out.length || g.doc > 0) bad.push(`${width}px, ${size}px: the popover scrolls sideways by ${g.side}px, the page by ${g.doc}px; past its content: ${g.out.join(', ') || 'none'}`);
+      if (g.block.length) bad.push(`${width}px, ${size}px: ${g.block.join('; ')}`);
       await o.page.keyboard.press('Escape'); await settle(o.page);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: at 320 and 380px with 14 and 22px text every control in Settings' popover fits its content width, and neither it nor the page scrolls sideways`, `${bad.join(' | ')}. The slider's width is site.css's --slider-width`);
+    check(!bad.length, `${name}: site: at 320 and 380px with 14 and 22px text every control in Settings' popover fits its content width, neither it nor the page scrolls sideways, and it opens under the folded tab row, inside the window, with Tune reached by scrolling inside it`,`${bad.join(' | ')}. The slider's width is site.css's --slider-width`);
   });
 
   // e. the modal index: "sel" filters; Down reaches the rows, which arrows move over, and Enter on ui-select's row goes to its page and closes the dialog; Escape closes a row's preview, then the dialog, and focus is on Settings; no shadow on the dialog or the preview
@@ -1570,7 +1650,23 @@ async function siteWiring({ open, base, name, check }) {
       if (!r.h1 || !r.outline.startsWith(want)) bad.push(`${how} on ${what} (${r.hash}): focus ${r.h1 ? 'on' : 'not on'} the h1, its outline ${r.outline}; expected on, ${how === 'Enter' ? `the kit's ring, ${ring}` : 'none'}`);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: after a navigation by Enter (a bar tab, an index row) the page's h1 has focus and draws the kit's focus ring (--focus-ring), and after a click none`, `${bad.join(' | ')}. The rule is main#page h1[tabindex="-1"] in site/site.css; the focus, with focusVisible from the last key or pointer, is route() in site/site.js`);
+    check(!bad.length, `${name}: site: after a navigation by Enter (a bar tab, an index row) the page's h1 has focus and draws the kit's focus ring (--focus-ring), and after a click none`, `${bad.join(' | ')}. The rule is main#page h1[tabindex="-1"] in site/site.css; the focus, with focusVisible from a key since the last navigation, is route() in site/site.js`);
+  });
+
+  // the browser's Back and Forward put no input in the page: the ring is decided by the input since the last navigation, so a key before an earlier navigation does not ring the h1 after Back (L-029)
+  await line('the h1 after Back and Forward', async () => {
+    const o = await fresh('#/components'); const bad = [];
+    const read = () => o.page.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { h1: a === document.querySelector('#page h1'), outline: cs.outlineStyle, hash: location.hash }; });
+    const tab = (what) => o.page.locator('header').getByRole('link', { name: what, exact: true }).first();
+    const after = async (label, want) => { await settle(o.page); await o.page.waitForTimeout(100); const r = await read(); if (!r.h1 || (r.outline !== 'none') !== want) bad.push(`${label} (${r.hash}): focus ${r.h1 ? 'on' : 'not on'} the h1, outline ${r.outline}; expected on, ${want ? 'the ring' : 'none'}`); };
+    await tab('Patterns').focus(); await o.page.keyboard.press('Enter'); await after('Enter on Patterns', true);
+    await o.page.goBack(); await after('then Back, with no input since', false);
+    await o.page.goForward(); await after('then Forward', false);
+    await tab('Blocks').click({ timeout: 5000 }); await after('a click on Blocks', false);
+    await o.page.goBack(); await after('then Back', false);
+    await o.page.keyboard.press('Shift'); await o.page.goForward(); await after('a key in the page, then Forward', true);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: after the browser's Back or Forward the h1 has focus and draws the ring only when a key was pressed in the page since the last navigation (after Enter then Back, none; after a key then Forward, the ring)`, `${bad.join(' | ')}. The cause of a navigation is read and cleared on each hashchange in site/site.js`);
   });
 
   await line('the Copy button', async () => {
