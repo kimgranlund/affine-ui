@@ -338,6 +338,28 @@ await test('the card, dialog, drawer and empty patterns: a description right und
   eq(want.some((l) => !/: 0px$/.test(l)), true, 'the gap cases expect a gap that is not 0');
 });
 
+// L-022: with two drawn descriptions the any-run selector does not apply, so these hold the selectors that skip one and two undrawn elements. The dialog,
+// drawer and empty patterns only: ui-card's contract refuses a second description (the validator's part-twice), and with one the any-run selector covers it.
+await test('the dialog, drawer and empty patterns: with two descriptions, one right under its heading across one or two undrawn elements takes no gap', async () => {
+  const H = '<h2 data-part="heading">Head</h2>', D = (c) => `<p data-part="description" class="${c}">Desc</p>`, P = '<p class="b">Body</p>', T = '<template><p>t</p></template>', O = '<div popover>pop</div>';
+  const cases = [ // name, children, [[class of a description, its margin]]
+    ['H template D P D2', `${H}${T}${D('d')}${P}${D('d2')}`, [['d', '0px'], ['d2', '20px']]],
+    ['H template [popover] D P D2', `${H}${T}${O}${D('d')}${P}${D('d2')}`, [['d', '0px'], ['d2', '20px']]],
+    ['H P D H template D2', `${H}${P}${D('d')}${H}${T}${D('d2')}`, [['d', '20px'], ['d2', '0px']]],
+  ];
+  const got = [], want = [];
+  for (const [name, kids, targets] of cases) {
+    await mount(`<div class="scope" style="font-size:14px"><div class="empty">${kids}</div><dialog class="dialog" open>${kids}</dialog><dialog class="drawer" open>${kids}</dialog></div>`);
+    for (const h of stage.querySelectorAll(':scope > .scope > :is(div.empty, dialog.dialog, dialog.drawer)')) {
+      for (const [c, margin] of targets) {
+        got.push(`${h.localName}.${h.className} ${name}, ${c}: ${getComputedStyle(h.querySelector(`:scope > .${c}`)).marginTop}`);
+        want.push(`${h.localName}.${h.className} ${name}, ${c}: ${margin}`);
+      }
+    }
+  }
+  eq(got, want, 'at 14px: no gap right under the nearest drawn heading across one or two undrawn elements, the 20px gap after a body');
+});
+
 // L-014: a hidden heading or actions row is not drawn in any of the four surfaces, though each sets its display.
 await test('the card, dialog, drawer and empty patterns: a hidden heading or actions row is not displayed', async () => {
   const k = '<h2 data-part="heading" hidden>Head</h2><p>Body</p><div data-part="actions" hidden><ui-button>OK</ui-button></div>';

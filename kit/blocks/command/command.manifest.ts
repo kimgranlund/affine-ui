@@ -62,6 +62,7 @@ export default defineBlock({
       { says: "Enter runs the active command: the palette closes, focus goes back to the trigger and `command` fires; with no command active it does nothing and submits nothing; held, it runs one", start: "ui-button[data-part=\"trigger\"]", before: ["Enter", "ArrowDown"], keys: ["Enter"], expect: { focus: "ui-button[data-part=\"trigger\"]", states: { open: false } } },
       { says: "Escape closes the list; the next Escape closes the palette, and focus goes back to the trigger", markup: PALETTE(' open'), start: "ui-combobox [data-part=\"text\"]", before: ["ArrowDown"], keys: ["Escape"], expect: { focus: "ui-combobox [data-part=\"text\"]", states: { open: true, "ui-combobox:state(open)": false } } },
       { says: "Escape closes the list; the next Escape closes the palette, and focus goes back to the trigger", start: "ui-button[data-part=\"trigger\"]", before: ["Enter", "ArrowDown", "Escape"], keys: ["Escape"], expect: { focus: "ui-button[data-part=\"trigger\"]", states: { open: false } } },
+      { says: "Escape closes the list; the next Escape closes the palette, and focus goes back to the trigger", markup: PALETTE(' open'), start: "ui-combobox [data-part=\"text\"]", before: ["ArrowDown", "Escape"], keys: ["Escape"], expect: { states: { open: false } } },
     ],
   },
   example: PALETTE(),

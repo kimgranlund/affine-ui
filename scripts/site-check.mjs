@@ -58,7 +58,7 @@ const stepIn = (group, name, mode) => {
   return src && pick.startsWith('#') ? (mode === 'light' ? src[1] : src[2]) : pick;
 };
 /** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens.
- *  It never reads `data.index` (L-020): every index row's name, summary, status, layer and path, and each head's summary, come from the manifests and registries, so a wrong index item cannot agree with a wrong page. */
+ *  It never reads `data.index` (L-020): every index row's name, summary, status, layer and path, and each head's summary, come from the manifests and registries. It does read `data.catalog`, which is built from the index's `m`; `check` holds each item's `m` to the registry's own (L-022). */
 export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [] }) {
   const out = {};
   const keep = (o) => Object.fromEntries(Object.entries(o).filter(([, rows]) => rows.length).map(([id, rows]) => {

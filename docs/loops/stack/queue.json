@@ -1,5 +1,5 @@
 {
-  "next": 22,
+  "next": 23,
   "green": 6,
   "layers": [
     {
@@ -500,6 +500,28 @@
       "checked": "static, block-index",
       "commit": "329e73d",
       "green": "green-6"
+    },
+    {
+      "id": "L-022",
+      "slug": "the-third-review-s-notes-unguarded-lines",
+      "title": "The third review's notes: unguarded lines and two wrong trial answers",
+      "files": [
+        "scripts",
+        "kit",
+        "docs/loops/route-trial",
+        "site/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T08:39:38Z",
+      "base": "dc0f8cf",
+      "started": "2026-11-24T08:39:38Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T09:11:48Z",
+      "checked": "static",
+      "commit": "70b1099"
     }
   ]
 }

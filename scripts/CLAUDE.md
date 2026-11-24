@@ -60,6 +60,7 @@ What `check` covers, in the order it prints:
 
 - A new generated file gets a function in `lib.mjs`, a write in `build.mjs` and an "is current" check in `check.mjs`. All three, or the check cannot catch a stale file.
 - A check prints `pass` or `FAIL` and one line that says what to do; it never fixes anything. When you add one, break what it guards once, run it, see it fail, then restore: a check that cannot fail hides the bug it was written for.
+- When an expectation reads a generated projection (the catalog), mutate that projection's input upstream, rebuild and see a line fail, because `is current` compares the mutated code with itself and an expectation that read the same projection agrees with a wrong page.
 - When a test asserts a state after an action (focus, validity, a class), first put the element in the opposite state and assert that: an earlier step in the same test may already have produced it.
 - `lib.mjs` parses the token stylesheets by their shape (see `tokens/CLAUDE.md`). If you change that shape, change `sections()` with it.
 - When a check finds something in source text (an import, a `var()`, a link), parse it or strip comments first, and prove a commented-out, a spaced and an upper-case form each go red, because the browser reads forms a pattern misses and the pattern counts code that never runs.

@@ -9,6 +9,7 @@ import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { contrastLines } from './contrast.mjs';
@@ -2062,16 +2063,16 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
 }
 {
   // The index (L-018, scripts/lib.mjs indexFrom): every registry entry once, in cascade and registry order. Derived here a second time from the registries as check read them, never from the index.
-  /** The entries the registries name, as `{ key, layer, owner }`: token groups, components, patterns, then each block and shell after its private components (owner the owner's tag). */
+  /** The entries the registries name, as `{ key, layer, owner, id, name, m }`: token groups, components, patterns, then each block and shell after its private components (owner the owner's tag; name a tag, a pattern's selector or a group's title; m the registry's own manifest). */
   const registryList = (data) => {
-    const out = [...data.tokens.map((g) => ({ key: `tokens-${g.id}`, layer: 'tokens', owner: null })), ...data.components.map((c) => ({ key: c.tag, layer: 'components', owner: null })), ...data.patterns.map((r) => ({ key: `pattern-${r.id}`, layer: 'patterns', owner: null }))];
+    const out = [...data.tokens.map((g) => ({ key: `tokens-${g.id}`, layer: 'tokens', owner: null, id: g.id, name: g.title, m: g })), ...data.components.map((c) => ({ key: c.tag, layer: 'components', owner: null, id: c.id, name: c.tag, m: c })), ...data.patterns.map((r) => ({ key: `pattern-${r.id}`, layer: 'patterns', owner: null, id: r.id, name: r.selector, m: r }))];
     for (const [layer, own] of [['blocks', data.blocks], ['shells', data.shells]]) for (const b of own) {
-      for (const c of data.private.find((x) => x.layer === layer && x.owner === b.id)?.list ?? []) out.push({ key: c.tag, layer: 'private', owner: b.tag });
-      out.push({ key: b.tag, layer, owner: null });
+      for (const c of data.private.find((x) => x.layer === layer && x.owner === b.id)?.list ?? []) out.push({ key: c.tag, layer: 'private', owner: b.tag, id: c.id, name: c.tag, m: c });
+      out.push({ key: b.tag, layer, owner: null, id: b.id, name: b.tag, m: b });
     }
     return out;
   };
-  /** What is wrong with an index against the registries' list, as `{ rule, text }`: missing, extra, duplicate, order, layer (and owner), pattern-key. */
+  /** What is wrong with an index against the registries' list, as `{ rule, text }`: missing, extra, duplicate, order, layer (and owner), pattern-key, and (L-022) an item's manifest, id or name not the registry's own: the catalog and the site are built from `m`. */
   const indexProblems = (idx, want) => {
     const out = [], got = idx.items.map((it) => it.key), exp = want.map((w) => w.key), n = (list, k) => list.filter((x) => x === k).length;
     for (const k of new Set(exp)) if (n(got, k) < n(exp, k)) out.push({ rule: 'missing', text: `the index lacks ${k}` });
@@ -2082,12 +2083,15 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
       const w = want.find((x) => x.key === it.key);
       if (w && (it.layer !== w.layer || (it.owner ?? null) !== w.owner)) out.push({ rule: 'layer', text: `${it.key} is listed as ${it.layer}${it.owner ? ` of ${it.owner}` : ''}, where its registry makes it ${w.layer}${w.owner ? ` of ${w.owner}` : ''}` });
       if (it.layer === 'patterns' && it.key !== `pattern-${it.id}`) out.push({ rule: 'pattern-key', text: `the pattern ${it.id} is keyed ${it.key}, not pattern-${it.id}` });
+      if (w && it.m !== w.m && !isDeepStrictEqual(it.m, w.m)) out.push({ rule: 'manifest', text: `${it.key} carries a manifest that is not its registry's own` });
+      if (w && it.id !== w.id) out.push({ rule: 'id', text: `${it.key} has the id ${it.id}, where its registry's is ${w.id}` });
+      if (w && it.name !== w.name) out.push({ rule: 'name', text: `${it.key} is named ${it.name}, where its registry makes it ${w.name}` });
     }
     return out;
   };
   const indexData = { ...layerData, tokens: groups };
   const want = registryList(indexData), real = await index(), found = indexProblems(real, want);
-  check(!found.length, `the index lists every registry entry once, in registry order (${real.items.length} entries: ${['tokens', 'components', 'patterns', 'blocks', 'shells', 'private'].map((l) => `${real.items.filter((it) => it.layer === l).length} ${l}`).join(', ')})`, `${found.slice(0, 6).map((p) => p.text).join('; ')}: indexFrom in scripts/lib.mjs builds it from the registries`);
+  check(!found.length, `the index lists every registry entry once, in registry order, each with its registry's own manifest, id and name (${real.items.length} entries: ${['tokens', 'components', 'patterns', 'blocks', 'shells', 'private'].map((l) => `${real.items.filter((it) => it.layer === l).length} ${l}`).join(', ')})`, `${found.slice(0, 6).map((p) => p.text).join('; ')}: indexFrom in scripts/lib.mjs builds it from the registries`);
   // the fixtures: each mutates the index alone with the derivation untouched, or the derivation alone with the index untouched
   const miss = [], expect = (name, idx, list, rule) => { if (!indexProblems(idx, list).some((p) => p.rule === rule)) miss.push(`${name} was not caught by the ${rule} rule`); };
   const lastPattern = real.items.findLastIndex((it) => it.layer === 'patterns');
@@ -2100,7 +2104,12 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
   expect('a pattern keyed by a tag', { items: real.items.map((it) => (it.layer === 'patterns' && it.key === 'pattern-dialog' ? { ...it, key: it.m.element } : it)) }, want, 'pattern-key');
   const [a, b] = [real.items.findIndex((it) => it.layer === 'components'), real.items.findIndex((it) => it.layer === 'components') + 1];
   expect('two components swapped', { items: real.items.map((it, i) => (i === a ? real.items[b] : i === b ? real.items[a] : it)) }, want, 'order');
-  check(!miss.length, 'the index fixtures: an entry dropped from the index, one dropped from the registries, a private component listed as public, a block whose tag clashes with a component\'s (in the index, and in the registries alone), a pattern keyed by a tag and two components swapped each fail (7 fixtures)', miss.join('; '));
+  // L-022: the index mutated alone, on a component (a pattern's wrong id would also trip pattern-key): another manifest (one prop default changed), a wrong id, a wrong name
+  const onFirst = (f) => ({ items: real.items.map((it, i) => (i === a ? f(it) : it)) });
+  expect('a component carrying another manifest (one default changed)', onFirst((it) => ({ ...it, m: { ...it.m, props: it.m.props.map((p, j) => (j === 0 ? { ...p, default: `${p.default ?? ''}-other` } : p)) } })), want, 'manifest');
+  expect('a component with a wrong id', onFirst((it) => ({ ...it, id: real.items[b].id })), want, 'id');
+  expect('a component with a wrong name', onFirst((it) => ({ ...it, name: real.items[b].name })), want, 'name');
+  check(!miss.length, 'the index fixtures: an entry dropped from the index, one dropped from the registries, a private component listed as public, a block whose tag clashes with a component\'s (in the index, and in the registries alone), a pattern keyed by a tag, two components swapped, a component carrying another manifest, one with a wrong id and one with a wrong name each fail (10 fixtures)', miss.join('; '));
 }
 {
   // Which element reads which token (L-013): kit/catalog.json's `reads` and `readBy` come from readsFrom in scripts/lib.mjs, a scanner. Derived here a second time from the stylesheets by this file's own var() reader, after comments and strings are cut.

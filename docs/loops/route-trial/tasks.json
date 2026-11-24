@@ -2,6 +2,7 @@
   "status": "Status: maintained.",
   "about": "The route trial's task list and answer key (schema 6a, docs/loops/schema-stages/plan.md). One consumer task per option of kit/choices.ts, its answer that option's use; one author task per Author section of the folder guides. Each task's wording is a pick, not confirmed; the task count and any pass bar are the user's (Q26).",
   "expect": "Each entry of expect is a repo path, or a path to a .md file then # and the exact text of one of its headings (kit/catalog.md#ui-button). A trial's answer matches when it names every entry. npm run check holds that each names an existing file or heading.",
+  "mustName": "A task with mustName or mustNotName: a matching answer also writes, in the markup it gives, each string of mustName and none of mustNotName. It tells apart options whose files are the same (the two of label are both ui-field). npm run check does not read these two fields.",
   "record": "A trial record is docs/loops/route-trial/<name>.json: { \"status\": \"Status: record.\", \"rows\": [{ \"id\": \"<task id>\", \"opened\": [\"<path>\", \"…\"], \"answer\": \"<the agent's answer>\", \"match\": true | false }] }, one row per task id, in any order, opened in the order the files were opened. npm run check holds one row per task.",
   "tasks": [
     {
@@ -91,6 +92,9 @@
       "expect": [
         "kit/catalog.md#ui-field",
         "kit/components/field/field.manifest.ts"
+      ],
+      "mustName": [
+        "layout=\"hidden\""
       ]
     },
     {
@@ -100,6 +104,9 @@
       "expect": [
         "kit/catalog.md#ui-field",
         "kit/components/field/field.manifest.ts"
+      ],
+      "mustNotName": [
+        "layout=\"hidden\""
       ]
     },
     {
@@ -352,6 +359,7 @@
         "kit/CLAUDE.md#Author a component",
         "kit/manifest.ts",
         "kit/components/registry.ts",
+        "kit/test/index.html",
         "kit/test/suite.js"
       ]
     },
@@ -362,7 +370,8 @@
       "expect": [
         "kit/patterns/CLAUDE.md#Author a pattern",
         "kit/manifest.ts",
-        "kit/patterns/registry.ts"
+        "kit/patterns/registry.ts",
+        "kit/test/suite.js"
       ]
     },
     {
@@ -372,7 +381,8 @@
       "expect": [
         "kit/blocks/CLAUDE.md#Author a block",
         "kit/manifest.ts",
-        "kit/blocks/registry.ts"
+        "kit/blocks/registry.ts",
+        "kit/test/suite.js"
       ]
     },
     {
@@ -382,7 +392,8 @@
       "expect": [
         "kit/shells/CLAUDE.md#Author a shell",
         "kit/blocks/CLAUDE.md#Author a block",
-        "kit/shells/registry.ts"
+        "kit/shells/registry.ts",
+        "kit/test/suite.js"
       ]
     },
     {
@@ -401,7 +412,7 @@
       "expect": [
         "demo/CLAUDE.md#Author",
         "demo/index.html",
-        "kit/components/registry.ts"
+        "demo/demo.js"
       ]
     },
     {
