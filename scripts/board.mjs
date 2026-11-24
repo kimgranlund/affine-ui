@@ -84,7 +84,7 @@ export const derive = (fs) => {
   }
   // The register: one run waiting on the user.
   const ids = registerIds(fs.read('docs/STATE.md'));
-  docs.push({ collection: 'runs', doc_id: 'register', data: { title: 'Open decisions (the register)', order: FIRST_ORDER + lanes.length + 1, state: 'waiting', waiting: `${ids.length} open: ${ids.join(', ')}` }, createOnly: ['order'] });
+  docs.push({ collection: 'runs', doc_id: 'register', data: { title: 'Open decisions (the register)', order: FIRST_ORDER + lanes.length + 1, ...(ids.length ? { state: 'waiting', waiting: `${ids.length} open: ${ids.join(', ')}` } : { state: 'done', waiting: '', note: 'No question is open.' }) }, createOnly: ['order'] });
   return docs;
 };
 
