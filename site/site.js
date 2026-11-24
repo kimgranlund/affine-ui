@@ -58,8 +58,6 @@ function fold() {
   const need = mark.getBoundingClientRect().width + nav.getBoundingClientRect().width + end.getBoundingClientRect().width + 2 * gap;
   const now = need > room + 0.01;
   if (now) bar.setAttribute('data-fold', ''); else bar.removeAttribute('data-fold');
-  // Settings' fields are inline (label beside control) while the bar is one line: a popover ten control heights wide then has its full width. Folded, the window may be narrower than the label column and a control, so they stack.
-  for (const field of document.querySelectorAll('ui-popover.site-settings ui-field[label]')) field.setAttribute('layout', now ? 'stacked' : 'inline');
   // The bar's height as laid out, which the Settings popover's cap gives up while the bar is folded (site.css). Measured, as the fold is: anchor-size() would say it, and in WebKit a press in the popover then resets its scroll (L-029).
   document.documentElement.style.setProperty('--site-bar-block-size', `${bar.getBoundingClientRect().height}px`);
   return was !== now;
@@ -150,6 +148,16 @@ const store = (change) => { try { localStorage.setItem(KEY, JSON.stringify({ ...
 /** @param {string} name */
 const el = (name) => /** @type {any} */ (document.querySelector(`[data-site="${name}"]`));
 const panel = /** @type {any} */ (document.querySelector('ui-popover.site-settings'));
+// Settings' fields are inline (D67), in a label column of two control heights (site.css). Where the popover is too narrow for that column and a control
+// (22px text on the narrowest phones) they stack. Measured when it opens and when the window changes, as the bar's fold is: inline first, stacked only if that scrolls sideways.
+const fields = panel ? [...panel.querySelectorAll('ui-field[label]')] : [];
+function fit() {
+  if (!panel || !panel.matches(':popover-open')) return;
+  for (const f of fields) f.setAttribute('layout', 'inline');
+  if (panel.scrollWidth > panel.clientWidth + 0.5) for (const f of fields) f.setAttribute('layout', 'stacked');
+}
+panel?.addEventListener('toggle', fit);
+addEventListener('resize', fit);
 /** A dialog opened from the popover: the popover closes first and focus is put on Settings, so the dialog's close hands it back there. */
 const fromPanel = () => { if (panel?.open) panel.open = false; el('settings')?.focus(); };
 const THEMES = ['system', 'light', 'dark'];

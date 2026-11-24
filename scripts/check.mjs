@@ -2794,8 +2794,10 @@ if (!process.argv.includes('--static')) {
         const tagsIn = [...new Set([c.tag, ...[...c.example.matchAll(/<((?:ui|block|shell)-[a-z-]+)/g)].map((m) => m[1])])].filter((t) => c.defines[t]);
         const sheet = (files) => files.map((f) => `<link rel="stylesheet" href="${url(f)}">`).join('');
         const base = '<style>body { margin: 0; width: 600px; }</style>', face = 'font-family:system-ui,sans-serif;'; // the face is inline on the host: no stylesheet linked in one frame only can outrank it
+        // reset.css also gives a scope's children the scope's body line (L-033), the page base's and not the component's: the first frame takes it back in the same layer, so a scope inside an example (specimens) inherits in both frames as before
+        const unscoped = '<style>@layer base { :is(.scope, ui-tier) > * { line-height: inherit; } }</style>';
         const frames = {
-          with: `<!doctype html>${sheet(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css'])}${sheet(c.css)}${base}<body><div class="scope" style="font-size:16px"><div id="host" style="${face}line-height:var(--line-body)"></div></div>`,
+          with: `<!doctype html>${sheet(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css'])}${sheet(c.css)}${base}${unscoped}<body><div class="scope" style="font-size:16px"><div id="host" style="${face}line-height:var(--line-body)"></div></div>`,
           without: `<!doctype html>${sheet(c.css)}${base}<body><div style="font-size:16px"><div id="host" style="${face}line-height:1.5em"></div></div>`,
         };
         const variants = [{}, ...c.props.filter((p) => p.type === 'boolean').map((p) => ({ [p.attribute || p.name.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())]: '' })), ...c.props.filter((p) => p.type === 'enum').flatMap((p) => (p.values || []).map((v) => ({ [p.attribute || p.name.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())]: v })))];

@@ -10,7 +10,7 @@ manifest.ts                the shape of a group manifest
 tokens.geometry.css        GENERATED: every group but color and motion. Never edit.
 tokens.color.css           GENERATED: the color group. Never edit.
 tokens.motion.css          GENERATED: the motion group. Never edit.
-reset.css                  SOURCE: the page base (font, background, colour, body line height); loads alone
+reset.css                  SOURCE: the page base (font, background, colour, the body's line height and a scope's); loads alone
 fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono from Google Fonts and wires type roles to them
 tokens.palettes.css        GENERATED, optional: every scale of color/source/radix-hct.dtcg.json. Never edit.
 ```
@@ -60,6 +60,6 @@ A group stylesheet has exactly this shape, and `scripts/lib.mjs` parses it, so k
 Rules for a new value:
 - A token is a line `a·F + b`. It is whole at every whole font size exactly when `a` and `b` are integers. Check the two numbers; do not sample sizes.
 - A rule comparing two lines holds across the range when it holds at both ends (10px and 22px). A floor or cap adds the size where it starts.
-- **No token-driven `line-height` on an element that declares `--F`** (the root, `.scope`, `ui-tier`). Firefox reads `line-height: var(--line-body)` there as a cycle through the registered `--F` and voids the tokens that line height reads, and everything built on them. Put it on `body` or on the children. A literal or an `em` value is fine.
+- **No token-driven `line-height` on an element that declares `--F`** (the root, `.scope`, `ui-tier`). Firefox reads `line-height: var(--line-body)` there as a cycle through the registered `--F` and voids the tokens that line height reads, and everything built on them. Put it on `body` or on the children: `reset.css` gives a scope's direct children its `--line-body` in `@layer base`, below the kit. A literal or an `em` value is fine.
 - A constant the jig should tune also needs a dial: see `jig/CLAUDE.md`.
 - `color` and `motion` are not geometry. Both are left out of the jig build; contrast is checked in `check` (APCA, `contrast` in the colour manifest). Reduced motion stays in each component's stylesheet.

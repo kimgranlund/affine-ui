@@ -1,5 +1,5 @@
 import { html } from '../core/html.js';
-import { stage, eq, test, data, color } from './harness.js';
+import { stage, eq, test, data, color, mount } from './harness.js';
 
 // The colour source (tokens/color/source/radix-hct.dtcg.json): the expected values are read from it, never copied.
 const src = await (await fetch(new URL('../../tokens/color/source/radix-hct.dtcg.json', import.meta.url))).json();
@@ -131,4 +131,42 @@ await test('tokens: the page base paints the body over a host reset that set its
     eq([cs(d.body).backgroundColor, cs(d.body).color, cs(d.getElementById('h')).color], [cs(probe).backgroundColor, cs(probe).color, cs(probe).color], `${theme}: the body's ground is the paper, and its text and a heading's are the ink`);
     f.remove();
   }
+});
+
+// L-033: a scope's children take the scope's body line (reset.css, @layer base). A length line height inherits as px, so before it a 22px paragraph in a 22px scope sat on the body's 20px lines.
+// The body line is the type group's --text-body + --leading: 12px at F = 10, 20px at 14, 36px at 22 (docs/model.md, Body).
+const LINE = { 10: '12px', 14: '20px', 22: '36px' };
+await test('tokens: text in a scope sits on the scope\'s body line, at 10, 14 and 22px, in a ui-tier and in a nested scope', async () => {
+  const lh = (id) => getComputedStyle(stage.querySelector('#' + id)).lineHeight;
+  for (const f of [10, 14, 22]) {
+    await mount(`<div class="scope" style="font-size:${f}px"><p id="p">Use it for a list of more than five.</p><article><section><div><p id="deep">A paragraph three levels down.</p></div></section></article><span id="s">an inline span</span></div>`);
+    eq([lh('p'), lh('deep'), lh('s')], [LINE[f], LINE[f], LINE[f]], `F = ${f}: a paragraph, a paragraph three levels down and an inline span directly in the scope`);
+  }
+  for (const f of [10, 22]) {
+    await mount(`<ui-tier tier="content" style="font-size:${f}px"><p id="p">In a tier.</p></ui-tier>`);
+    eq(lh('p'), LINE[f], `F = ${f}: a paragraph in a ui-tier`);
+  }
+  await mount(`<div class="scope" style="font-size:10px"><div class="scope" style="font-size:22px"><p id="a">Inner 22.</p></div><p id="b">Outer 10.</p></div><div class="scope" style="font-size:22px"><div class="scope" style="font-size:10px"><p id="c">Inner 10.</p></div></div>`);
+  eq([lh('a'), lh('b'), lh('c')], [LINE[22], LINE[10], LINE[10]], 'a nested scope\'s child takes the nested scope\'s line, either way round');
+});
+
+await test('tokens: a component and a type role directly in a scope keep their own line height, and the scope\'s tokens still resolve (Firefox voids them under a token line height on a scope)', async () => {
+  await mount(`<div class="scope" style="font-size:22px"><ui-button id="b">Save</ui-button><h2 id="h" class="ty t-heading">Heading</h2><div><h2 id="h2" class="ty t-heading">Heading</h2></div><i id="i" style="display:block;height:var(--control-height)"></i><p><i id="pi" style="display:block;height:var(--control-height)"></i></p></div>`);
+  const cs = (id) => getComputedStyle(stage.querySelector('#' + id));
+  eq(cs('b').lineHeight, cs('b').fontSize, 'ui-button\'s own line height (1, in @layer kit) beats the scope\'s line');
+  eq(cs('h').lineHeight, cs('h2').lineHeight, 'a .ty heading directly in the scope has the line height it has one level down');
+  eq([cs('i').height, cs('pi').height, cs('b').height], ['62px', '62px', '62px'], 'the control height in the scope and in its paragraph is 4F - 26 at F = 22, and so is the button');
+  await mount(`<div class="scope" style="font-size:10px"><ui-tier style="font-size:22px"><i id="t" style="display:block;height:var(--control-height)"></i></ui-tier><div class="scope" style="font-size:22px"><i id="n" style="display:block;height:var(--control-height)"></i></div></div>`);
+  eq([cs('t').height, cs('n').height], ['62px', '62px'], 'a scope or a ui-tier directly in a scope is skipped: the control height in each is 4F - 26 at its own F = 22');
+});
+
+await test('tokens: the scope\'s line loses to a later @layer and to an unlayered rule, with the page files in their order', async () => {
+  const abs = (path) => new URL(path, import.meta.url).href;
+  const links = ['geometry', 'color', 'motion'].map((n) => `../../tokens/tokens.${n}.css`).concat('../../tokens/reset.css').map((h) => `<link rel="stylesheet" href="${abs(h)}">`).join('');
+  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html><html>${links}<style>@layer site { #a { line-height: 7px } } #b { line-height: 9px }</style><body><div class="scope" style="font-size:22px"><p id="a">a</p><p id="b">b</p><p id="c">c</p></div>` });
+  f.style.cssText = 'width:300px;height:200px;border:0;display:block';
+  await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
+  const lh = (id) => f.contentWindow.getComputedStyle(f.contentDocument.getElementById(id)).lineHeight;
+  eq([lh('a'), lh('b'), lh('c')], ['7px', '9px', LINE[22]], 'a rule in a later layer and an unlayered one win; an untouched paragraph takes the scope\'s line');
+  f.remove();
 });
