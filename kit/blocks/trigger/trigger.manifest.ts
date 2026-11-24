@@ -1,5 +1,7 @@
 import { defineBlock } from '../../manifest.ts';
 
+const PANEL = "<block-trigger storage-key=\"\"><block-trigger-handle data-part=\"handle\" aria-label=\"Open the menu\">+</block-trigger-handle><div data-part=\"panel\" popover aria-label=\"Settings\"><ui-button>Theme</ui-button></div></block-trigger>";
+
 const PLACES = ["top-left", "top", "top-right", "right", "bottom-right", "bottom", "bottom-left", "left"];
 
 /** <block-trigger>, the floating trigger. Consuming and authoring rules: ../CLAUDE.md */
@@ -46,7 +48,12 @@ export default defineBlock({
     { name: "--block-trigger-panel-bg", default: "var(--color-bench, white)", note: "The ground: no shadow separates the panel, only the edge and the gap." },
     { name: "--block-trigger-panel-fg", default: "var(--color-ink, black)" },
   ],
-  a11y: { role: null, name: "None: the handle is the button, named by its aria-label.", keys: ["Enter, or Space tapped, activates the handle: it opens the panel and focus goes to the first focusable element inside, or closes it", "Escape closes the panel and focus goes back to the handle; a control inside that takes Escape (an open ui-select) keeps the first one", "Space held and an arrow moves one place, over the centre", "Escape while Space is held puts the place back"] },
+  a11y: { role: null, name: "None: the handle is the button, named by its aria-label.", keys: ["Enter, or Space tapped, activates the handle: it opens the panel and focus goes to the first focusable element inside, or closes it", "Escape closes the panel and focus goes back to the handle; a control inside that takes Escape (an open ui-select) keeps the first one", "Space held and an arrow moves one place, over the centre", "Escape while Space is held puts the place back"], keymap: [
+    { says: "Enter, or Space tapped, activates the handle: it opens the panel and focus goes to the first focusable element inside, or closes it", markup: PANEL, start: "block-trigger-handle", keys: ["Enter"], expect: { focus: "div[data-part=\"panel\"] ui-button", states: { open: true } } },
+    { says: "Enter, or Space tapped, activates the handle: it opens the panel and focus goes to the first focusable element inside, or closes it", markup: PANEL, start: "block-trigger-handle", keys: ["Space"], expect: { focus: "div[data-part=\"panel\"] ui-button", states: { open: true } } },
+    { says: "Escape closes the panel and focus goes back to the handle; a control inside that takes Escape (an open ui-select) keeps the first one", markup: PANEL, start: "block-trigger-handle", before: ["Enter"], keys: ["Escape"], expect: { focus: "block-trigger-handle", states: { open: false } } },
+    { says: "Space held and an arrow moves one place, over the centre", start: "block-trigger-handle", keys: ["Space+ArrowLeft"], expect: { focus: "block-trigger-handle", attrs: { "block-trigger": { place: "bottom" } }, states: { bottom: true } } },
+  ] },
   example: "<block-trigger storage-key=\"\"><block-trigger-handle data-part=\"handle\" aria-label=\"Open the menu\">+</block-trigger-handle></block-trigger>",
   examples: [
     { title: "handle focused", markup: "<block-trigger storage-key=\"\"><block-trigger-handle data-part=\"handle\" aria-label=\"Open the menu\">+</block-trigger-handle></block-trigger>", state: "focus-visible" },

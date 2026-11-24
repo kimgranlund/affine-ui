@@ -1,5 +1,7 @@
 import { definePrivateComponent } from '../../../../manifest.ts';
 
+const PANEL = "<block-trigger storage-key=\"\"><block-trigger-handle data-part=\"handle\" aria-label=\"Open the menu\">+</block-trigger-handle><div data-part=\"panel\" popover aria-label=\"Settings\"><ui-button>Theme</ui-button></div></block-trigger>";
+
 /** <block-trigger-handle>. Private to <block-trigger>; authoring and consuming rules: ../../../CLAUDE.md */
 export default definePrivateComponent({
   id: "handle",
@@ -31,7 +33,11 @@ export default definePrivateComponent({
     { name: "--block-trigger-handle-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
     { name: "--block-trigger-handle-focus-offset", default: "2px" },
   ],
-  a11y: { role: "button", name: "The author's aria-label.", keys: ["Enter activates", "Space tapped activates at key up", "Space held with another key does not activate"] },
+  a11y: { role: "button", name: "The author's aria-label.", keys: ["Enter activates", "Space tapped activates at key up", "Space held with another key does not activate"], keymap: [
+    { says: "Enter activates", markup: PANEL, start: "block-trigger-handle", keys: ["Enter"], expect: { states: { "block-trigger:state(open)": true } } },
+    { says: "Space tapped activates at key up", markup: PANEL, start: "block-trigger-handle", keys: ["Space"], expect: { states: { "block-trigger:state(open)": true } } },
+    { says: "Space held with another key does not activate", markup: PANEL, start: "block-trigger-handle", keys: ["Space+ArrowLeft"], expect: { attrs: { "block-trigger": { place: "bottom" } }, states: { "block-trigger:state(open)": false } } },
+  ] },
   example: "<block-trigger-handle aria-label=\"Open the menu\">+</block-trigger-handle>",
   examples: [
     { title: "focused", markup: "<block-trigger-handle aria-label=\"Open the menu\">+</block-trigger-handle>", state: "focus-visible" },

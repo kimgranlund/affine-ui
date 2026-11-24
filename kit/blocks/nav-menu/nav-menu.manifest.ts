@@ -56,6 +56,11 @@ export default defineBlock({
       "Escape closes the open panel and puts focus on its summary",
       "Focus moving out of the open item, or a press outside it, closes its panel; so does following a link in it",
     ],
+    keymap: [
+      { says: "Enter or Space on a summary opens its panel and closes any other of its list; held, Enter presses once", start: "li:nth-child(2) > ui-disclosure > [data-part=\"summary\"]", keys: ["Enter"], expect: { focus: "li:nth-child(2) > ui-disclosure > [data-part=\"summary\"]", attrs: { "li:nth-child(2) > ui-disclosure > [data-part=\"summary\"]": { "aria-expanded": "true" } }, states: { open: true } } },
+      { says: "Enter or Space on a summary opens its panel and closes any other of its list; held, Enter presses once", start: "li:nth-child(2) > ui-disclosure > [data-part=\"summary\"]", keys: ["Space"], expect: { focus: "li:nth-child(2) > ui-disclosure > [data-part=\"summary\"]", attrs: { "li:nth-child(2) > ui-disclosure > [data-part=\"summary\"]": { "aria-expanded": "true" } }, states: { open: true } } },
+      { says: "Escape closes the open panel and puts focus on its summary", start: "li:nth-child(2) > ui-disclosure > [data-part=\"summary\"]", before: ["Enter"], keys: ["Escape"], expect: { focus: "li:nth-child(2) > ui-disclosure > [data-part=\"summary\"]", attrs: { "li:nth-child(2) > ui-disclosure > [data-part=\"summary\"]": { "aria-expanded": "false" } }, states: { open: false } } },
+    ],
   },
   example: `<block-nav-menu aria-label="Main">${ITEMS}</block-nav-menu>`,
   examples: [

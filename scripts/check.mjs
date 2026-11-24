@@ -1859,7 +1859,7 @@ const PRIVATE_KEYS = LAYER_KEYS.filter((k) => !['regions', 'uses', 'private'].in
 const { ENVELOPE } = await import(at('kit/manifest.ts'));
 /**
  * What is wrong with a layer manifest's keys and envelope shapes. `layer`: pattern, block, shell or private. Shapes only where a field is present: it requires nothing that is optional today,
- * and runs no rule of the component schema (no apgPattern, tabStops or keymap required, no validator rule ids): those wait on 4b and 4c.
+ * and runs no rule of the component schema (no apgPattern, tabStops or keymap required, no validator rule ids): those wait on 4b. The browser part runs a layer's keymap where it has one (4c, L-021), and requires none.
  */
 function layerSchemaProblems(m, layer) {
   const p = [];
@@ -3440,10 +3440,21 @@ if (!process.argv.includes('--static')) {
       await rp.close();
     }
     conformance: if (!abandoned) {
-      // The conformance gate (kit/test/conformance.js; docs/loops/parity/plan.md, L2), for every component whose manifest has a11y.keymap: its own page, the suite page with its tests
+      // The conformance gate (kit/test/conformance.js; docs/loops/parity/plan.md, L2), for every component, block, shell and private component whose manifest has a11y.keymap: its own page, the suite page with its tests
       // replaced by the kit's define files, as the reach lines have. Each row runs on a fresh mount with trusted keys, then again with `disabled` on the root where it has that prop.
       // After each row the roles are read (in Chromium also from the browser's tree, through CDP) and focus must be drawn. Each component is bounded at REACH_BOUND_MS.
-      const items = list.filter((m) => m.a11y?.keymap?.length && named({ layer: 'components', id: m.id }));
+      // Then every block, shell and private component with a keymap (L-021; patterns have none): after the components, so a layer's CSS and what its rows leave cannot reach their lines.
+      // A layer item links the CSS of what it uses, its private components' and its own (a private component's, its owner's), and imports the define file of its tag and of every tag its example and rows write.
+      const cssOf = (x) => [...new Set([...(x.m.uses?.components ?? []).flatMap((id) => layerEls.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(x.m.uses?.patterns ?? []).flatMap((id) => layerPatterns.find((r) => r.id === id)?.css ?? []), ...layerEls.filter((p) => p.owner === `${x.layer}/${x.id}`).flatMap((p) => p.css), ...x.css])];
+      const items = [
+        ...list.filter((m) => m.a11y?.keymap?.length && named({ layer: 'components', id: m.id })).map((m) => ({ m, layer: 'components', path: `kit/components/${m.id}/${m.id}.manifest.ts`, css: [], defines: [] })),
+        ...layerEls.filter((x) => x.layer !== 'components' && x.m.a11y?.keymap?.length && named(x)).map((x) => {
+          const owner = x.layer === 'private' ? layerEls.find((o) => `${o.layer}/${o.id}` === x.owner) : null;
+          const markup = [x.m.example ?? '', ...x.m.a11y.keymap.map((r) => r.markup ?? '')].join(' ');
+          const tags = [...new Set([x.tag, ...[...markup.matchAll(/<((?:block|shell)-[a-z-]+)/g)].map((t) => t[1])])].filter((t) => defineOf[t]);
+          return { m: x.m, layer: x.layer, path: `${x.dir}/${x.m.id}.manifest.ts`, css: owner ? [...new Set([...cssOf(owner), ...x.css])] : cssOf(x), defines: tags.map((t) => defineOf[t]) };
+        }),
+      ];
       if (!items.length) break conformance;
       const cerrors = [];
       const cp = await context.newPage();
@@ -3467,11 +3478,16 @@ if (!process.argv.includes('--static')) {
         if (tabs) { host.innerHTML = pm.example; await Promise.all([...host.querySelectorAll('*')].map((e) => e.settled)); return conf.tabStops(host, window.drive); }
         return conf.runRow(pm, row, { host, drive: window.drive, disabled, mark });
       };
-      for (const m of items) {
+      for (const { m, layer, path, css, defines } of items) {
         const res = { keys: [], roles: new Set(), focus: [], tabs: null };
         const pm = { id: m.id, tag: m.tag, example: m.example, states: m.states };
+        const counted = layer === 'components' || m.a11y.tabStops !== undefined; // a layer item's tab stops are counted only where it states them
         const end = await bounded((async () => {
-          res.tabs = await cp.evaluate(inPage, { pm, tabs: true });
+          if (css.length || defines.length) await cp.evaluate(async ({ css, defines }) => {
+            for (const f of css) if (![...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => l.href === new URL(`/${f}`, location.href).href)) { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `/${f}` }); l.dataset.conf = f; document.head.append(l); await new Promise((r) => { l.onload = r; l.onerror = r; }); }
+            for (const d of defines) await import(`/${d}`);
+          }, { css, defines });
+          if (counted) res.tabs = await cp.evaluate(inPage, { pm, tabs: true });
           const withDisabled = (m.props ?? []).some((p) => p.name === 'disabled');
           for (const [i, row] of m.a11y.keymap.entries()) {
             const at = `row ${i + 1} (${row.before?.length ? `${row.before.join(' ')} then ` : ''}${row.keys.join(' ')}; says "${row.says.length > 48 ? row.says.slice(0, 48) + '…' : row.says}")`;
@@ -3496,12 +3512,12 @@ if (!process.argv.includes('--static')) {
           break conformance;
         }
         const some = (xs) => `${[...xs].slice(0, 6).join('; ')}${xs.length > 6 || xs.size > 6 ? `; and ${(xs.length ?? xs.size) - 6} more` : ''}`;
-        check(!res.keys.length, `${name}: ${m.tag} keys follow its keymap`, `${some(res.keys)}. Each row is in ${m.id}.manifest.ts, a11y.keymap (kit/manifest.ts, KeyRow); fix the component or the row`);
+        check(!res.keys.length, `${name}: ${m.tag} keys follow its keymap`, `${some(res.keys)}. Each row is in ${path}, a11y.keymap (kit/manifest.ts, KeyRow); fix the component or the row`);
         check(!res.roles.size, `${name}: ${m.tag} roles are named and owned`, `${some(res.roles)} (kit/test/conformance.js, roles: a name from aria-labelledby, aria-label, a label or content, never title; the ARIA required owner pairs; every id an aria- attribute names)`);
-        check(res.tabs === m.a11y.tabStops, `${name}: ${m.tag} has its tab stops`, `Tab passes ${res.tabs} stops inside its example; a11y.tabStops says ${m.a11y.tabStops ?? 'nothing'}`);
+        if (counted) check(res.tabs === m.a11y.tabStops, `${name}: ${m.tag} has its tab stops`, `Tab passes ${res.tabs} stops inside its example; a11y.tabStops says ${m.a11y.tabStops ?? 'nothing'}`);
         check(!res.focus.length, `${name}: ${m.tag} shows where focus is after each row`, `${some(res.focus)}: the focused element, or an ancestor inside the mount, draws an outline, or an element is :state(active)`);
       }
-      console.log(`time  ${name}: the conformance lines ran ${items.reduce((n, m) => n + m.a11y.keymap.length, 0)} rows of ${items.length} components in ${((Date.now() - confStart) / 1000).toFixed(1)}s`);
+      console.log(`time  ${name}: the conformance lines ran ${items.reduce((n, { m }) => n + m.a11y.keymap.length, 0)} rows of ${items.length} components, blocks, shells and private components in ${((Date.now() - confStart) / 1000).toFixed(1)}s`);
       if (ccdp) await ccdp.detach();
       await cp.close();
     }

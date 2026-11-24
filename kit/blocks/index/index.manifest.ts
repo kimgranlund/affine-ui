@@ -2,6 +2,7 @@ import { defineBlock } from '../../manifest.ts';
 
 const ROW = (n: string, extra = '') => `<tr><td><a href="#/components/${n}">${n}</a><template data-part="preview"><p>The ${n}, live.</p></template><ui-button data-part="preview-button" tabindex="-1" size="sm">Preview</ui-button>${extra}</td><td data-figure>${n.length}</td></tr>`;
 const TABLE = `<table class="index" data-part="table" aria-label="Everything"><thead><tr><th scope="col" aria-sort="ascending">Name</th><th scope="col" data-figure>Props</th></tr></thead><tbody>${ROW('button')}${ROW('select')}${ROW('switch')}</tbody></table>`;
+const TRY = `<table class="index" data-part="table" aria-label="Everything"><tbody><tr><td><a href="#/components/button">button</a><template data-part="preview"><ui-button>Try it</ui-button></template><ui-button data-part="preview-button" tabindex="-1" size="sm">Preview</ui-button></td></tr>${ROW('select')}</tbody></table>`;
 const EXAMPLE = `<block-index><ui-input data-part="search" type="search" aria-label="Filter"></ui-input>${TABLE}<div class="preview" data-part="preview" popover="manual"></div></block-index>`;
 
 /** <block-index>, the index with a row preview. Consuming and authoring rules: ../CLAUDE.md */
@@ -55,6 +56,12 @@ export default defineBlock({
     keymap: [
       { says: "Down and Up move to the next and previous row shown; Home and End to the first and last; Page Down and Page Up ten rows", start: "a[href=\"#/components/button\"]", keys: ["ArrowDown"], expect: { focus: "a[href=\"#/components/select\"]" } },
       { says: "Down in the search moves to the first row shown; Up on the first row moves back to the search", start: "a[href=\"#/components/select\"]", keys: ["ArrowUp", "ArrowUp"], expect: { focus: "ui-input [data-part=\"text\"]" } },
+      { says: "Tab enters the rows at one stop, the row last focused or the first", start: "ui-input [data-part=\"text\"]", keys: ["Tab"], expect: { focus: "a[href=\"#/components/button\"]" } },
+      { says: "Tab enters the rows at one stop, the row last focused or the first", start: "ui-input [data-part=\"text\"]", before: ["ArrowDown", "ArrowDown", "Shift+Tab"], keys: ["Tab"], expect: { focus: "a[href=\"#/components/select\"]" } },
+      { says: "Down in the search moves to the first row shown; Up on the first row moves back to the search", start: "ui-input [data-part=\"text\"]", keys: ["ArrowDown"], expect: { focus: "a[href=\"#/components/button\"]" } },
+      { says: "Escape closes the innermost layer open inside the preview, else the preview and nothing else, inside a modal dialog too", start: "a[href=\"#/components/button\"]", keys: ["Escape"], expect: { focus: "a[href=\"#/components/button\"]", states: { previewing: false } } },
+      { says: "Tab from a row with its preview open moves into the preview; Tab past its last control leaves it, and it closes", markup: `<block-index>${TRY}<div class="preview" data-part="preview" popover="manual"></div></block-index>`, start: "a[href=\"#/components/button\"]", keys: ["Tab"], expect: { focus: "div.preview ui-button", states: { previewing: true } } },
+      { says: "Tab from a row with its preview open moves into the preview; Tab past its last control leaves it, and it closes", markup: `<block-index>${TRY}<div class="preview" data-part="preview" popover="manual"></div></block-index>`, start: "a[href=\"#/components/button\"]", keys: ["Tab", "Tab"], expect: { focus: "next", states: { previewing: false } } },
     ],
   },
   example: EXAMPLE,

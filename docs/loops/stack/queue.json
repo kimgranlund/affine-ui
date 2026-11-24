@@ -486,8 +486,16 @@
       "after": [
         "L-020"
       ],
-      "state": "queued",
-      "asked": "2026-11-24T06:50:44Z"
+      "state": "done",
+      "asked": "2026-11-24T06:50:44Z",
+      "base": "0a96f66",
+      "started": "2026-11-24T07:22:52Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T08:15:20Z",
+      "checked": "static, block-index",
+      "commit": "329e73d"
     }
   ]
 }

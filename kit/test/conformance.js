@@ -1,4 +1,4 @@
-// The conformance gate, as a page module (it imports nothing, like cases.js): what scripts/check.mjs runs, per engine, for every component whose
+// The conformance gate, as a page module (it imports nothing, like cases.js): what scripts/check.mjs runs, per engine, for every component, block and private component whose
 // manifest has `a11y.keymap` (kit/manifest.ts, KeyRow), and what kit/test/conformance.test.js proves on fixtures.
 //
 //   frame(host)                              a stop before and a stop after the host (spans with tabindex 0, data-conf), made once.
