@@ -8,10 +8,12 @@
       "Bash(node scripts/check.mjs:*)"
     ],
     "deny": [
-      "Read(./kit/dist/**)",
-      "Edit(./kit/dist/**)",
       "Edit(./jig/dist/**)",
-      "Edit(./tokens/tokens.css)"
+      "Edit(./tokens/tokens.*.css)",
+      "Edit(./kit/catalog.json)",
+      "Edit(./kit/catalog.md)",
+      "Edit(./demo/dist/**)",
+      "Edit(./site/dist/**)"
     ]
   }
 }
