@@ -23,7 +23,10 @@
  *                                  A tab stop that is disabled or gone gives way to the first enabled item. In focus mode an item that cannot
  *                                  take focus when the stop is assigned (hidden, display: none, visibility: hidden, or inside [inert]) is
  *                                  never the stop: the first enabled item that can take it is; when none can (the whole composite undrawn, a
- *                                  closed popup), the first enabled item keeps it. A move does not test this: give items() only drawn items.
+ *                                  closed popup), the first enabled item keeps it, and when root gains a box (the dialog, details or popup
+ *                                  around it opens; root's ResizeObserver) the stop is chosen again. A stop made undrawn by a stylesheet
+ *                                  while root keeps its size, or root under display: contents, is seen only at the next re-run (below).
+ *                                  A move does not test this: give items() only drawn items.
  *     disabled?: (item) => boolean an item to skip. No move ever lands on one. If every item is disabled, no item has tabindex 0.
  *     onMove?: (item, event) => void  after each move: in focus mode after item.focus() is called, in active mode after set.
  *   A move happens on a keydown with no Alt, Ctrl or Meta that no one prevented, whose target is an item (focus mode) or
@@ -75,9 +78,11 @@ const setTab = (el, n) => {
 
 /**
  * The tab-stop binding both behaviours share: one effect, re-run by the signals `stop` reads and by mutations of root.
- * @param {HTMLElement} root @param {() => HTMLElement[]} all @param {() => HTMLElement | null} stop @param {(el: Element) => boolean} [parts] @returns {() => void}
+ * With `drawn`, also by a resize of root when the stop it holds cannot take focus: root gains a box when a closed dialog, details or
+ * popup around it opens, which changes nothing under root. The test is one item's and root's, so a plain resize or a close costs nothing.
+ * @param {HTMLElement} root @param {() => HTMLElement[]} all @param {() => HTMLElement | null} stop @param {(el: Element) => boolean} [parts] @param {boolean} [drawn] @returns {() => void}
  */
-function tabStops(root, all, stop, parts) {
+function tabStops(root, all, stop, parts, drawn = false) {
   const tick = signal(0);
   const observer = new MutationObserver((records) => {
     if (records.some((r) => !parts || r.type !== 'attributes' || (r.attributeName !== 'style' && r.attributeName !== 'class') || parts(/** @type {Element} */ (r.target)))) tick.value++;
@@ -85,14 +90,19 @@ function tabStops(root, all, stop, parts) {
   observer.observe(root, WATCH);
   /** The items written last time: one that has left `all()` and is still in root gets -1, so it is never a second stop when it returns. */
   let written = new Set();
+  /** The item that holds the stop. @type {HTMLElement | null} */
+  let held = null;
   const dispose = effect(() => {
     tick.value;
     const els = all(), s = stop(), now = new Set(els);
     for (const el of written) if (!now.has(el) && root.contains(el)) setTab(el, -1);
     for (const el of els) setTab(el, el === s ? 0 : -1);
     written = now;
+    held = s;
   });
-  return () => { observer.disconnect(); dispose(); };
+  const resize = drawn ? new ResizeObserver(() => { if (held && !focusable(held) && root.checkVisibility()) tick.value++; }) : null;
+  resize?.observe(root);
+  return () => { observer.disconnect(); resize?.disconnect(); dispose(); };
 }
 
 /**
@@ -165,7 +175,7 @@ export function roving(root, options) {
       const s = current(), on = enabled(), can = on.filter(focusable);
       if (!can.length) return s && on.includes(s) ? s : on[0] ?? null;
       return s && can.includes(s) ? s : can[0];
-    });
+    }, undefined, true);
   }
   return () => { abort.abort(); stops(); };
 }

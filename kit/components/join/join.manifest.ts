@@ -18,7 +18,7 @@ export default defineComponent({
     { part: "", by: "author", what: "ui-input, ui-number, ui-select and ui-button elements.", accepts: ["form-control"], count: "many" },
   ],
   effects: [
-    { on: "form-control", does: "Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end, on logical corners, so under dir=\"rtl\" the start ones are on the right" },
+    { on: "form-control", does: "Joined in a row: each drawn control but the last drops its border on the side of the next one, so neighbours share one border, the later one's, and only the row's two outer ends stay round. The join's direction decides which sides those are (its :dir(), from a dir attribute on it or an ancestor), never a child's own dir or direction: --radius-start sets a child's two left corners and --radius-end its two right ones" },
   ],
   events: [
   ],
@@ -43,7 +43,8 @@ export default defineComponent({
     { title: "A textarea in a join", markup: "<ui-join><ui-textarea aria-label=\"Note\"></ui-textarea><ui-button>Send</ui-button></ui-join>", breaks: "join-needs-joinable", fix: "<ui-join><ui-input aria-label=\"Note\"></ui-input><ui-button>Send</ui-button></ui-join>" },
   ],
   behaviour: [
-    "The first and last children are the first and last drawn: one with the hidden attribute before or after them does not count, so the control next to it keeps its start or end corners and the last its end border. A child hidden by a class or a style still counts, since CSS cannot tell it is not drawn.",
+    "The first and last children are the first and last drawn: one the patterns count as undrawn before or after them does not count (a style, template, script, link, meta, datalist or dialog element, or one with the hidden, popover or data-kit-live attribute, such as a ui-menu or a ui-tooltip), so the control next to it keeps its outer corners and the last its outer border. A child hidden by a class or a style still counts, since CSS cannot tell it is not drawn.",
+    "Right to left comes from the dir attribute, on the join or an ancestor: a direction set by a style alone, with no dir, is not seen: the join then rounds and joins as left to right while the row is laid out right to left, so the round corners fall on the inner sides. Write dir.",
     "An input, a number and a select grow to fill the row; a button keeps its width.",
   ],
 });

@@ -1,4 +1,7 @@
 import { settled } from '../core/signals.js';
+import '../components/menu/menu.define.js';
+import '../components/menu-item/menu-item.define.js';
+import '../components/tooltip/tooltip.define.js';
 import { eq, test, mount, px, data, color } from './harness.js';
 
 await test('ui-join, nested controls and a toggle button', async () => {
@@ -25,7 +28,7 @@ await test('ui-join: a hidden last child leaves the one before it as the last dr
   eq([px($('a'), 'borderRightWidth'), px($('a'), 'borderTopRightRadius'), px($('c'), 'borderTopRightRadius')], [0, 0, 8], 'shown again: the button is the last');
 });
 
-// L-025: ui-number and ui-select join; the first drawn child, not the first in the tree, keeps the start corners; corners are logical.
+// L-025: ui-number and ui-select join; the first drawn child, not the first in the tree, keeps the start corners; corners follow the join's direction (L-027).
 const CORNERS = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
 const corners = (el) => CORNERS.map((p) => px(el, p));
 const unit = '<div data-part="list"><ui-option value="kg">kg</ui-option><ui-option value="lb">lb</ui-option></div>';
@@ -60,4 +63,74 @@ await test('ui-join: under dir="rtl" the outer corners are round, on the start s
   // Physical order: top-left, top-right, bottom-right, bottom-left. The first child is on the right.
   eq([corners($('a')), corners($('b')), corners($('n')), corners($('s'))], [[0, 8, 8, 0], [8, 0, 0, 8], [0, 8, 8, 0], [8, 0, 0, 8]], 'the start corners are on the right, the end corners on the left');
   eq([$('a').getBoundingClientRect().left > $('b').getBoundingClientRect().left, px($('a'), 'borderLeftWidth'), px($('b'), 'borderRightWidth')], [true, 0, 1], 'the first is on the right; the joint is one border, the later one\'s');
+});
+
+// L-027: the join's direction decides which side of a child is round and which border is the joint, never the child's own direction.
+const sides = (el) => [...corners(el), px(el, 'borderLeftWidth'), px(el, 'borderRightWidth')];
+// [top-left, top-right, bottom-right, bottom-left, left border, right border] for a child on the left, in the middle, on the right, alone.
+const LEFT = [8, 0, 0, 8, 1, 0], MIDDLE = [0, 0, 0, 0, 1, 0], RIGHT = [0, 8, 8, 0, 1, 1], ALONE = [8, 8, 8, 8, 1, 1];
+const MIDDLE_RTL = [0, 0, 0, 0, 0, 1], RIGHT_RTL = [0, 8, 8, 0, 0, 1];
+
+await test('ui-join: a child with its own dir="rtl" in a left-to-right join keeps the join\'s corners and joint: input, number, select and button, first and last', async () => {
+  const sel = (id) => `<ui-select id="${id}" dir="rtl" aria-label="Unit">${unit}</ui-select>`;
+  const el = await mount('<div class="scope" style="font-size:14px;width:400px">'
+    + '<ui-join><ui-input id="i1" dir="rtl" aria-label="a"></ui-input><ui-button id="b1" dir="rtl">Go</ui-button></ui-join>'
+    + '<ui-join><ui-button id="b2" dir="rtl">Go</ui-button><ui-input id="i2" dir="rtl" aria-label="a"></ui-input></ui-join>'
+    + `<ui-join><ui-number id="n1" dir="rtl" aria-label="n"></ui-number>${sel('s1')}</ui-join>`
+    + `<ui-join>${sel('s2')}<ui-button id="m" dir="rtl">Mid</ui-button><ui-number id="n2" dir="rtl" aria-label="n"></ui-number></ui-join>`
+    + '<ui-join><ui-input id="c1" style="direction:rtl" aria-label="c"></ui-input><ui-button id="c2" style="direction:rtl">Go</ui-button></ui-join></div>');
+  await settled();
+  const $ = (id) => el.querySelector('#' + id);
+  eq(['i1', 'b1', 'b2', 'i2', 'n1', 's1', 's2', 'm', 'n2'].map((id) => sides($(id))), [LEFT, RIGHT, LEFT, RIGHT, LEFT, RIGHT, LEFT, MIDDLE, RIGHT], 'round on the join\'s outer sides, the joint the later one\'s left border, whatever the child\'s dir');
+  eq([sides($('c1')), sides($('c2'))], [LEFT, RIGHT], 'a child whose direction is set by a style alone: the same');
+});
+
+await test('ui-join: under dir="rtl", the join\'s own or an ancestor\'s, a child with dir="ltr" keeps the join\'s corners and joint; a single child is round all round', async () => {
+  const el = await mount('<div class="scope" style="font-size:14px;width:400px">'
+    + '<ui-join dir="rtl"><ui-input id="a" dir="ltr" aria-label="a"></ui-input><ui-button id="m" dir="ltr">Mid</ui-button><ui-button id="b" dir="ltr">Go</ui-button></ui-join>'
+    + '<div dir="rtl"><ui-join><ui-number id="n" dir="ltr" aria-label="n"></ui-number><ui-button id="c">Go</ui-button></ui-join>'
+    + '<ui-join><ui-button id="one" dir="ltr">One</ui-button></ui-join></div>'
+    + '<ui-join><ui-input id="lone" dir="rtl" aria-label="l"></ui-input></ui-join></div>');
+  await settled();
+  const $ = (id) => el.querySelector('#' + id);
+  eq([sides($('a')), sides($('m')), sides($('b'))], [RIGHT_RTL, MIDDLE_RTL, LEFT.slice(0, 4).concat([1, 1])], 'the join\'s own rtl: the first on the right, round there, its left border the joint\'s dropped side');
+  eq([sides($('n')), sides($('c'))], [RIGHT_RTL, LEFT.slice(0, 4).concat([1, 1])], 'an ancestor\'s rtl: the same');
+  eq([sides($('one')), sides($('lone'))], [ALONE, ALONE], 'a single child, in an rtl or an ltr join, whatever its own dir');
+});
+
+await test('ui-join: dir="auto" on a joined input: its text may be right to left, its corners and joint stay the join\'s', async () => {
+  const el = await mount('<div class="scope" style="font-size:14px;width:400px"><ui-join><ui-input id="a" dir="auto" aria-label="a"></ui-input><ui-button id="b">Go</ui-button></ui-join></div>');
+  await settled();
+  const $ = (id) => el.querySelector('#' + id);
+  eq([$('a').matches(':dir(ltr)'), sides($('a')), sides($('b'))], [true, LEFT, RIGHT], 'empty: left to right');
+  $('a').setValue('שלום');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  eq([$('a').matches(':dir(rtl)'), getComputedStyle($('a')).direction, sides($('a')), sides($('b'))], [true, 'rtl', LEFT, RIGHT], 'Hebrew typed: the input is rtl, its corners and joint as before');
+});
+
+await test('ui-join: a style, a script, a template or a popover (ui-menu, ui-tooltip) is never the first or last drawn child', async () => {
+  const el = await mount('<div class="scope" style="font-size:14px;width:400px">'
+    + '<ui-join><style></style><ui-input id="a" aria-label="a"></ui-input><template></template><ui-button id="b">Go</ui-button><style></style><datalist></datalist></ui-join>'
+    + '<ui-join><script type="text/plain"></script><ui-input id="c" aria-label="c"></ui-input><ui-button id="d">Edit</ui-button><ui-menu for="d"><ui-menu-item value="x">X</ui-menu-item></ui-menu></ui-join>'
+    + '<ui-join dir="rtl"><ui-input id="e" aria-label="e"></ui-input><ui-button id="f">Save</ui-button><ui-tooltip for="f">Saves</ui-tooltip></ui-join></div>');
+  await settled();
+  const $ = (id) => el.querySelector('#' + id);
+  eq([sides($('a')), sides($('b'))], [LEFT, RIGHT], 'a style first, a style and a datalist last, a template between: the input and the button are the ends');
+  eq([sides($('c')), sides($('d'))], [LEFT, RIGHT], 'a script first, a ui-menu last: the same');
+  eq([sides($('e')), sides($('f'))], [RIGHT_RTL, LEFT.slice(0, 4).concat([1, 1])], 'a ui-tooltip last in an rtl join: the button is the last drawn, round on the left with both borders');
+});
+
+await test('ui-join: a popover or a hidden child in the middle: the joint is the drawn neighbours\' and the popover keeps its own borders and corners', async () => {
+  const el = await mount('<div class="scope" style="font-size:14px;width:400px">'
+    + '<ui-join><ui-button id="m">Edit</ui-button><ui-menu id="menu" for="m"><ui-menu-item value="x">X</ui-menu-item><ui-button id="inner">In</ui-button></ui-menu><ui-button id="z">Save</ui-button></ui-join>'
+    + '<ui-join><ui-input id="a" aria-label="a"></ui-input><ui-button id="h" hidden>Clear</ui-button><ui-button id="b">Go</ui-button></ui-join></div>'
+    + '<ui-menu id="free" for="m"><ui-menu-item value="y">Y</ui-menu-item></ui-menu>');
+  await settled();
+  const $ = (id) => el.querySelector('#' + id) ?? document.getElementById(id);
+  eq([sides($('m')), sides($('z'))], [LEFT, RIGHT], 'a menu between two buttons: the first drops its right border, the second is the last');
+  $('menu').showPopover();
+  await settled();
+  eq([corners($('menu')), px($('menu'), 'borderLeftWidth'), px($('menu'), 'borderRightWidth'), corners($('inner'))], [corners($('free')), px($('free'), 'borderLeftWidth'), px($('free'), 'borderRightWidth'), [8, 8, 8, 8]], 'the open menu: its corners and borders those of a menu outside a join; a button in it keeps its own corners');
+  $('menu').hidePopover();
+  eq([sides($('a')), sides($('b'))], [LEFT, RIGHT], 'a hidden button between: the input and the visible button share one joint');
 });

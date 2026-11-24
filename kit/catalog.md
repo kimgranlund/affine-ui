@@ -1048,7 +1048,7 @@ Load: `kit/components/join/join.css`, then `kit/components/join/join.define.js`.
 
 Inside:
 - unmarked, by author: ui-input, ui-number, ui-select and ui-button elements.
-- On each form-control inside: Joined in a row: each but the last drawn drops its end border, so neighbours share one border, the later one's, and only the row's two outer ends stay round, through --radius-start and --radius-end, on logical corners, so under dir="rtl" the start ones are on the right.
+- On each form-control inside: Joined in a row: each drawn control but the last drops its border on the side of the next one, so neighbours share one border, the later one's, and only the row's two outer ends stay round. The join's direction decides which sides those are (its :dir(), from a dir attribute on it or an ancestor), never a child's own dir or direction: --radius-start sets a child's two left corners and --radius-end its two right ones.
 
 Accessibility: role none. None.
 Rule `join-needs-joinable`: Only controls whose stylesheet reads --radius-start can be joined: ui-input, ui-number, ui-select and ui-button; ui-textarea keeps its own corners.

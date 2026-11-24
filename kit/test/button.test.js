@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { stage, eq, test, mount, form, data, key, color } from './harness.js';
+import { stage, eq, test, mount, form, data, key, color, drive } from './harness.js';
 
 await test('ui-button: the element is the button; it submits and resets its form, and a disabled one is silent', async () => {
   const f = await form('<ui-input name="q" value="x"></ui-input><ui-button type="submit" variant="primary">Go</ui-button><ui-button type="reset">Clear</ui-button>');
@@ -138,4 +138,26 @@ await test('ui-button: type="submit" with a form attribute, outside that form, s
     go.click();
     eq([errors, go.form, part.form, part.hasAttribute('form'), log.length], [[], null, null, false, 3], 'the attribute removed: no form, nothing submitted');
   } finally { window.removeEventListener('error', caught); }
+});
+
+// L-027: Enter in a field of the far form makes the outside button its default button, as a native <button form> is: the part must be
+// owned from the start (the type effect's sync), since no click on the element comes first to sync it.
+await test('ui-button: Enter in a field of the far form submits it with the outside ui-button type="submit" form="x" as the submitter, as a native button form="x" does', async () => {
+  const el = await mount('<div><form id="l027-kit"><input name="q" value="x" id="kq"><input name="r" value="y"></form><ui-button type="submit" form="l027-kit" name="act" value="save" id="go">Save</ui-button>'
+    + '<form id="l027-nat"><input name="q" value="x" id="nq"><input name="r" value="y"></form><button type="submit" form="l027-nat" name="act" value="save" id="nb">Save</button>'
+    + '<form id="l027-ui"><ui-input name="q" value="x" id="uq" aria-label="q"></ui-input><ui-input name="r" value="y" aria-label="r"></ui-input></form><ui-button type="submit" form="l027-ui" name="act" value="save" id="go2">Save</ui-button></div>');
+  await settled();
+  const $ = (id) => el.querySelector('#' + id);
+  const part = (b) => b.querySelector(':scope > [data-part="submit"]');
+  const log = {};
+  for (const f of el.querySelectorAll('form')) f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const outside = { 'l027-nat': $('nb'), 'l027-kit': part($('go')), 'l027-ui': part($('go2')) }[f.id];
+    const who = e.submitter === null ? null : e.submitter === outside ? 'outside' : 'another';
+    log[f.id] = [who, Object.fromEntries(new FormData(f, e.submitter))];
+  });
+  for (const id of ['nq', 'kq', 'uq']) { ($(id).querySelector(':scope > [data-part="text"]') ?? $(id)).focus(); await drive([{ press: 'Enter' }]); await settled(); }
+  const want = ['outside', { q: 'x', r: 'y', act: 'save' }];
+  eq(log['l027-nat'], want, 'native: the outside button is the default button, the submitter, its name and value in the data');
+  eq([log['l027-kit'], log['l027-ui']], [want, want], 'kit: the outside ui-button\'s part is the submitter, by Enter in a native field and in a ui-input, as the native one');
 });

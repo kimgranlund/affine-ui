@@ -1,5 +1,5 @@
 {
-  "next": 27,
+  "next": 28,
   "green": 9,
   "layers": [
     {
@@ -620,6 +620,28 @@
       "checked": "static",
       "commit": "34eb3f6",
       "green": "green-9"
+    },
+    {
+      "id": "L-027",
+      "slug": "the-fifth-review-a-join-s-corners-by-the",
+      "title": "The fifth review: a join's corners by the join's direction, and three tests that could not fail",
+      "files": [
+        "kit/components",
+        "kit/core/roving.js",
+        "kit/test",
+        "kit/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-24T13:52:59Z",
+      "base": "42a3b4a",
+      "started": "2026-11-24T13:53:01Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-24T14:57:47Z",
+      "checked": "static",
+      "commit": "56d6aec"
     }
   ]
 }

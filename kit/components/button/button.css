@@ -44,8 +44,7 @@
   ui-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
     gap: var(--_button-gap); height: var(--_button-height); padding-inline: var(--_button-padding-inline);
     border: var(--_button-border-width) solid var(--_button-border-color);
-    border-start-start-radius: var(--radius-start, var(--_button-radius)); border-end-start-radius: var(--radius-start, var(--_button-radius));
-    border-start-end-radius: var(--radius-end, var(--_button-radius)); border-end-end-radius: var(--radius-end, var(--_button-radius));
+    border-radius: var(--radius-start, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-start, var(--_button-radius));
     background: var(--_button-bg); color: var(--_button-fg); font-weight: var(--_button-font-weight); line-height: var(--_button-line-height); white-space: nowrap; cursor: pointer;
     -webkit-user-select: none; user-select: none; flex-shrink: 0; }
   ui-button[hidden], ui-button > [data-part="submit"] { display: none !important; }

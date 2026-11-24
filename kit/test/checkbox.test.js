@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { eq, test, form, data, key, mount, px, iconSizes, r2 } from './harness.js';
+import { eq, test, form, data, key, mount, px, iconSizes, r2, drive, mid } from './harness.js';
 
 await test('ui-checkbox and ui-switch: one base, click and keyboard, value only when on', async () => {
   const f = await form('<ui-checkbox name="updates" required>Email me</ui-checkbox><ui-switch name="public" value="yes" checked>Public</ui-switch>');
@@ -62,5 +62,34 @@ await test('ui-checkbox and ui-switch: a click on a link, a button or a kit cont
     box.querySelector(':scope > [data-part="mark"]').click(); sw.querySelector(':scope > [data-part="track"]').click();
     await settled();
     eq([box.checked, sw.checked, changes], [false, false, 4], 'a click on the mark or the track toggles');
+  } finally { document.removeEventListener('click', hear); }
+});
+
+// L-027: each entry of the click filter, held alone by a trusted click on an element only it matches (none is a kit form control or
+// inside another match); a plain span and contenteditable="false" are the label's own text and toggle.
+await test('ui-checkbox: a trusted click on each kind of interactive element inside does not toggle; on a plain span or contenteditable="false" it does', async () => {
+  const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  const inner = {
+    'a[href]': '<a href="#l027-a" id="x">link</a>',
+    'area[href]': `<img src="${gif}" width="24" height="24" alt="" usemap="#l027-map"><map name="l027-map"><area id="x" shape="rect" coords="0,0,24,24" href="#l027-area" alt="area"></map>`,
+    button: '<button type="button" id="x">b</button>',
+    input: '<input id="x" aria-label="i" size="4">',
+    select: '<select id="x" size="2" aria-label="s"><option>1</option><option>2</option></select>',
+    textarea: '<textarea id="x" aria-label="t" rows="1" cols="4"></textarea>',
+    summary: '<details><summary id="x">more</summary></details>',
+    '[tabindex]': '<span tabindex="-1" id="x">tab</span>',
+    '[contenteditable]': '<span contenteditable="true" id="x">edit</span>',
+    plain: '<span id="x">plain</span>',
+    'contenteditable="false"': '<span contenteditable="false" id="x">fixed</span>',
+  };
+  const names = Object.keys(inner);
+  const f = await form(names.map((n, i) => `<div><ui-checkbox name="c${i}">Agree ${inner[n].replace(/id="x"/, `id="x${i}"`).replace(/l027-map/g, `l027-map${i}`)}</ui-checkbox></div>`).join(''));
+  const hear = (e) => e.preventDefault();
+  document.addEventListener('click', hear);
+  try {
+    const target = (i) => (names[i] === 'area[href]' ? f.querySelector(`[usemap="#l027-map${i}"]`) : f.querySelector(`#x${i}`));
+    for (let i = 0; i < names.length; i++) { await drive([{ click: mid(target(i)) }]); await settled(); }
+    const boxes = [...f.querySelectorAll('ui-checkbox')];
+    eq(Object.fromEntries(names.map((n, i) => [n, boxes[i].checked])), Object.fromEntries(names.map((n) => [n, n === 'plain' || n === 'contenteditable="false"'])), 'each interactive kind keeps its click, the label text toggles');
   } finally { document.removeEventListener('click', hear); }
 });

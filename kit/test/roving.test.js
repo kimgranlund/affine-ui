@@ -475,3 +475,24 @@ await test('roving: an item hidden, display: none, visibility: hidden or inside 
   eq(stops(items()), ['Item 0'], 'none drawn (a closed popup): the first enabled keeps the stop, as before');
   off(); off2();
 });
+
+// L-027: a composite inside a closed dialog or details, its first item display: none. Closed, nothing can take focus, so the first
+// enabled item holds the stop; opening changes nothing under root, so only the root's own resize (it gains a box) re-chooses the stop.
+await test('roving: a composite in a closed dialog or details whose first item is display: none gives the stop to the first drawn item once opened, and Tab reaches it', async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  for (const how of ['dialog', 'details']) {
+    const body = `<button id="pre">pre</button>${list(3, '', (i) => (i === 0 ? ' style="display:none"' : ''))}<button id="post">post</button>`;
+    const root = await mount(how === 'dialog' ? `<div><dialog>${body}</dialog></div>` : `<div><details><summary>more</summary>${body}</details></div>`);
+    const box = root.firstElementChild, lb = root.querySelector('[role=listbox]'), items = () => [...lb.querySelectorAll('[role=option]')];
+    const off = roving(lb, { items });
+    await settled(); await frame(); await frame();
+    eq(stops(items()), ['Item 0'], `${how} closed: nothing drawn, the first enabled keeps the stop`);
+    if (how === 'dialog') box.show(); else box.open = true;
+    await frame(); await frame(); await settled();
+    eq(stops(items()), ['Item 1'], `${how} opened: the first drawn item is the stop`);
+    root.querySelector('#pre').focus();
+    await drive([{ press: 'Tab' }]);
+    eq(document.activeElement?.textContent, 'Item 1', `${how} opened: Tab from the button before lands on the group's stop`);
+    off();
+  }
+});
