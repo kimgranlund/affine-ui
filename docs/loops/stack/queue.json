@@ -1,6 +1,6 @@
 {
-  "next": 52,
-  "green": 26,
+  "next": 53,
+  "green": 27,
   "layers": [
     {
       "id": "L-001",
@@ -1318,7 +1318,8 @@
       ],
       "finished": "2026-11-25T21:31:35Z",
       "checked": "static",
-      "commit": "f245b66"
+      "commit": "f245b66",
+      "green": "green-27"
     },
     {
       "id": "L-049",
@@ -1397,6 +1398,31 @@
       ],
       "state": "queued",
       "asked": "2026-11-25T19:29:09Z"
+    },
+    {
+      "id": "L-052",
+      "slug": "token-guidance-prints-in-kit-catalog-md-",
+      "title": "Token guidance prints: in kit/catalog.md and on every token sheet, with a completeness line for geometry and motion",
+      "files": [
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs",
+        "scripts/token-schema.mjs",
+        "scripts/CLAUDE.md",
+        "site",
+        "tokens",
+        "docs/vocabulary.json"
+      ],
+      "after": [
+        "L-048"
+      ],
+      "state": "active",
+      "asked": "2026-11-25T21:31:38Z",
+      "base": "c154e14",
+      "started": "2026-11-25T21:31:53Z",
+      "before": [
+        ".env.example"
+      ]
     }
   ]
 }
