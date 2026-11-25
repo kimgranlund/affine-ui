@@ -2280,27 +2280,34 @@ section('agents');
 {
   const exists = (path) => readFile(at(path)).then(() => true, () => readdir(at(path)).then(() => true, () => false));
   const scripts = Object.keys(JSON.parse(await read('package.json')).scripts);
-  const roles = { planner: false, builder: true, reviewer: false };   // may it edit?
+  // A subagent may edit or not; the main session's agent (declared by "agent" in .claude/settings.json) inherits every tool and reports to the user, not the skill.
+  const roles = { planner: 'read', builder: 'edit', reviewer: 'read', orchestrator: 'main' };
+  const subagents = Object.keys(roles).filter((r) => roles[r] !== 'main');
   const found = (await readdir(at('.claude/agents')).catch(() => [])).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
-  check(same(found, Object.keys(roles)), '.claude/agents holds planner, builder and reviewer', diff(found, Object.keys(roles)));
+  check(same(found, Object.keys(roles)), '.claude/agents holds planner, builder, reviewer and orchestrator', diff(found, Object.keys(roles)));
   const skill = await read('.claude/skills/build-loop/SKILL.md').catch(() => '');
-  check(Object.keys(roles).every((r) => skill.includes('`' + r + '`')) && /^name: build-loop$/m.test(skill), '.claude/skills/build-loop names its three agents');
+  check(subagents.every((r) => skill.includes('`' + r + '`')) && /^name: build-loop$/m.test(skill), '.claude/skills/build-loop names its three agents');
+  const settings = JSON.parse(await read('.claude/settings.json').catch(() => '{}'));
+  const mains = Object.keys(roles).filter((r) => roles[r] === 'main');
+  check(mains.includes(settings.agent), '.claude/settings.json: "agent" names the main session\'s agent in .claude/agents', `it is ${JSON.stringify(settings.agent)}, the main agent is ${mains.join(', ')}`);
   const models = {};
   const texts = { '.claude/skills/build-loop/SKILL.md': skill, '.claude/CLAUDE.md': await read('.claude/CLAUDE.md').catch(() => '') };
-  for (const [role, edits] of Object.entries(roles)) {
+  for (const [role, kind] of Object.entries(roles)) {
     const text = texts[`.claude/agents/${role}.md`] = await read('.claude/agents', role + '.md').catch(() => '');
     const head = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
-    const tools = (/^tools: (.+)$/m.exec(head)?.[1] ?? '').split(/,\s*/);
+    const toolsLine = /^tools: (.+)$/m.exec(head)?.[1];
+    const tools = (toolsLine ?? '').split(/,\s*/);
     const problems = [];
     if (!new RegExp(`^name: ${role}$`, 'm').test(head)) problems.push('name is not ' + role);
     if (!/^description: .{40,}$/m.test(head)) problems.push('no description');
-    if (edits !== tools.some((t) => t === 'Edit' || t === 'Write')) problems.push(edits ? 'cannot edit' : 'is read-only but lists Edit or Write');
+    if (kind === 'main') { if (toolsLine !== undefined) problems.push('the main agent lists tools, so it may lose Agent'); }
+    else if ((kind === 'edit') !== tools.some((t) => t === 'Edit' || t === 'Write')) problems.push(kind === 'edit' ? 'cannot edit' : 'is read-only but lists Edit or Write');
     models[role] = /^model: (\w+)$/m.exec(head)?.[1] ?? 'inherit';
     if (!['inherit', 'haiku', 'sonnet', 'opus', 'fable'].includes(models[role])) problems.push(`model ${models[role]} is not an alias`);
     const effort = /^effort: (.*)$/m.exec(head)?.[1];
     if (effort !== undefined && !['low', 'medium', 'high', 'xhigh', 'max'].includes(effort)) problems.push(`effort ${effort} is not a level`);
-    if (!/^```\n[A-Z]+ /m.test(text)) problems.push('no report block');
-    check(!problems.length, `.claude/agents/${role}.md: front matter, tools and a report block`, problems.join('; '));
+    if (kind !== 'main' && !/^```\n[A-Z]+ /m.test(text)) problems.push('no report block');
+    check(!problems.length, `.claude/agents/${role}.md: front matter, tools${kind === 'main' ? '' : ' and a report block'}`, problems.join('; '));
   }
   check(models.reviewer !== 'inherit' && models.reviewer !== models.builder, '.claude/agents: the reviewer is pinned to a model other than the builder\'s', `builder is ${models.builder}, reviewer is ${models.reviewer}`);
   // The build-loop's briefs and the loops README are read by every lane as the agents' files are (L-030).
@@ -2365,7 +2372,7 @@ section('records');
   if (new Set(ids).size !== ids.length) qBad.push(`an id is used twice: ${ids.join(', ')}`);
   for (const m of open.matchAll(/^[-*] \*\*(?!Q\d+\*\* \(.*?\): )[^\n]{0,40}/gm)) qBad.push(`an entry without an id and a head: "${m[0]}"`);
   const elsewhere = [['docs/STATE.md', state.replace(open, open.replace(/^- \*\*Q\d+\*\* /gm, '- '))]]; // the whole file but the entries' own ids: the settled part and an entry's text are scanned too
-  for (const f of [...new Set(['CLAUDE.md', '.claude/CLAUDE.md', 'kit/CLAUDE.md', 'tokens/CLAUDE.md', 'scripts/CLAUDE.md', 'jig/CLAUDE.md', 'demo/CLAUDE.md', ...(await entryFiles(diskFs)).filter((f) => f.endsWith('CLAUDE.md'))]), 'docs/registry.ts', '.claude/skills/build-loop/SKILL.md', '.claude/skills/build-loop/briefs.md', '.claude/agents/planner.md', '.claude/agents/builder.md', '.claude/agents/reviewer.md', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
+  for (const f of [...new Set(['CLAUDE.md', '.claude/CLAUDE.md', 'kit/CLAUDE.md', 'tokens/CLAUDE.md', 'scripts/CLAUDE.md', 'jig/CLAUDE.md', 'demo/CLAUDE.md', ...(await entryFiles(diskFs)).filter((f) => f.endsWith('CLAUDE.md'))]), 'docs/registry.ts', '.claude/skills/build-loop/SKILL.md', '.claude/skills/build-loop/briefs.md', '.claude/agents/planner.md', '.claude/agents/builder.md', '.claude/agents/reviewer.md', '.claude/agents/orchestrator.md', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
   for (const [f, text] of elsewhere) for (const m of text.matchAll(/(?<![\w-])Q(\d+)(?![\w-])/g)) if (!ids.includes(`Q${m[1]}`)) qBad.push(`${f} refers to Q${m[1]}, which the register does not hold (answered, or never asked)`);
   check(!qBad.length, 'docs/STATE.md: every open question has an id, the date asked and what it blocks, and no file refers to one that is not open', [...new Set(qBad)].join('; '));
 

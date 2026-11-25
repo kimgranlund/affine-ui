@@ -1,4 +1,5 @@
 {
+  "agent": "orchestrator",
   "permissions": {
     "allow": [
       "Bash(npm run build)",

@@ -5,7 +5,7 @@ description: Runs one or several goals for the Affine UI repo in parallel lanes,
 
 # build-loop
 
-You are the orchestrator, in the main session. **The measure is wall time against one session doing all the work.**
+You are the orchestrator, in the main session (`agents/orchestrator.md`, declared in `settings.json`). **The measure is wall time against one session doing all the work.**
 
 What 2026-11-22 showed: the orchestrator is the serial bottleneck and the source of the slips, agents are fast when one owns a piece of work whole, and a fan-out is safe only after its machine gate exists. So you coordinate and do not build: you cut the work into lanes that share no file, give each to one agent, and merge what comes back, one gate at a time.
 

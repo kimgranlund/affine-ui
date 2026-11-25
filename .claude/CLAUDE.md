@@ -1,14 +1,15 @@
 # .claude/
 
-How Claude Code works in this repo: three agents, one skill that runs goals as lanes through a merge queue, and the settings.
+How Claude Code works in this repo: the main session's agent, three subagents, one skill that runs goals as lanes through a merge queue, and the settings.
 
 ```
+agents/orchestrator.md       the main session (settings.json "agent"): routes each request, merges, keeps the records
 agents/planner.md            read-only: a goal into steps, each with a contract and a proof
 agents/builder.md            builds one step or a mechanical lane, runs the build and the check
 agents/reviewer.md           read-only: reviews merged work against the plan
 skills/build-loop/SKILL.md   the loop: lanes that share no file, a merge queue, review by risk
 skills/build-loop/briefs.md  what the orchestrator sends each agent, and the user
-settings.json                commands allowed without a prompt; edits to every generated file denied
+settings.json                the main agent; commands allowed without a prompt; edits to every generated file denied
 launch.json                  the dev server for the preview pane (npm run serve)
 ```
 
