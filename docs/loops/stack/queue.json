@@ -1,6 +1,6 @@
 {
-  "next": 40,
-  "green": 17,
+  "next": 41,
+  "green": 18,
   "layers": [
     {
       "id": "L-001",
@@ -993,7 +993,38 @@
       ],
       "finished": "2026-11-25T05:20:27Z",
       "checked": "static",
-      "commit": "a307996"
+      "commit": "a307996",
+      "green": "green-18"
+    },
+    {
+      "id": "L-040",
+      "slug": "combo-box-one-time-code-and-command-pale",
+      "title": "Combo box, one-time code and command palette: the picks the user changed",
+      "files": [
+        "kit/components/combobox",
+        "kit/components/otp",
+        "kit/components/date-picker",
+        "kit/components/option",
+        "kit/components/select",
+        "kit/components/icon",
+        "kit/blocks/command",
+        "kit/test",
+        "kit/core",
+        "kit/choices.ts",
+        "kit/blocks/CLAUDE.md",
+        "demo",
+        "site",
+        "scripts/validate.mjs",
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-25T05:20:43Z",
+      "base": "1df1ceb",
+      "started": "2026-11-25T05:20:43Z",
+      "before": [
+        ".env.example"
+      ]
     }
   ]
 }
