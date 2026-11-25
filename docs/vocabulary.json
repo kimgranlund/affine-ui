@@ -213,7 +213,7 @@
       "hiddenLabel": [
         "role"
       ],
-      "definition": "One of the colours named for their job (today paper, bench, ink, muted, line, edge, accent, on-accent, tint, bad, track), each pointing at a step of an alias, except on-accent and bad, which are literals; components read roles and nothing else of the colour group, besides the focus ring.",
+      "definition": "One of the colours named for their job (today paper, bench, ink, muted, quiet, faint, line, edge, accent, on-accent, tint, critical, warning, success, information, track), each pointing at a step of an alias, except on-accent and the four status roles, which are literals; components read roles and nothing else of the colour group, besides the focus ring.",
       "broader": [
         "semantic-layer"
       ],
