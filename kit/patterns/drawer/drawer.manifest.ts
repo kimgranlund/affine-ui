@@ -9,7 +9,7 @@ export default definePattern({
   css: "drawer.css",
   script: "kit/core/dialog.js",
   exports: [
-    { name: "openDialog", signature: "openDialog(dialog, { modal = true } = {}) → Promise<string>", what: "The dialog pattern's helper (kit/core/dialog.js), unchanged: it opens a closed dialog with showModal(), resolves to returnValue at the next close and gives focus back." },
+    { name: "openDialog", signature: "openDialog(dialog, { modal = true } = {}) → Promise<string>", what: "The dialog pattern's helper (kit/core/dialog.js), unchanged: it opens a closed dialog with showModal(), closes it on a backdrop click as on Escape (the press and its release both outside the drawer), shows no ring on the first control after a pointer press opened it, resolves to returnValue at the next close and gives focus back." },
   ],
   children: [
     { part: "head", by: "author", what: "A div marked data-part=\"head\", first: the title and its sentence, with no gap between them. It holds the heading and, optionally, the description. A head that holds no drawn element is not drawn." },
@@ -35,7 +35,7 @@ export default definePattern({
     { name: "--pattern-drawer-actions-gap", default: "var(--row-gap, 0.875em)" },
     { name: "--pattern-drawer-inset", default: "var(--page-margin, 2.375em)" },
   ],
-  a11y: { role: "dialog", name: "From aria-labelledby, which names the heading's id.", keys: ["Escape (the browser's: closes a modal dialog, returnValue '')","Tab (the browser's: a modal dialog keeps focus inside)"] },
+  a11y: { role: "dialog", name: "From aria-labelledby, which names the heading's id.", keys: ["Escape (the browser's: closes a modal dialog, returnValue ''); a click on the backdrop, beside the drawer, does the same","Tab (the browser's: a modal dialog keeps focus inside)"] },
   example: "<dialog class=\"drawer\" open aria-labelledby=\"drawer-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"drawer-h\">Filters</h2><p data-part=\"description\">Narrow the list.</p></div><p>Status, owner and date.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Apply</ui-button></form></dialog>",
   notes: [
     "Its width is not chosen: max-content, stopping --pattern-drawer-inset short of the other edge. A width is the user's to choose (docs/loops/parity/plan.md, For the register).",

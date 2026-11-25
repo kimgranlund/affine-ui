@@ -241,7 +241,7 @@ A component reads only roles, through its own properties; a page changes its neu
 For each token with guidance, the kit stylesheets that read it: components by tag, then patterns by id, blocks and shells by tag. GENERATED from the stylesheets (`readBy` in kit/catalog.json, which lists every token read).
 
 - `--control-height`: ui-button, ui-field, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-slider, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns skeleton, pagination, toast, story, preview; blocks block-trigger, block-index, block-command, block-nav-menu
-- `--slot`: ui-icon, ui-input, ui-select, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-carousel, ui-combobox, ui-tree-item, ui-treegrid, ui-avatar, ui-spinner
+- `--slot`: ui-icon, ui-input, ui-select, ui-option, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-carousel, ui-combobox, ui-tree-item, ui-treegrid, ui-avatar, ui-spinner
 - `--margin`: ui-button, ui-input, ui-select, ui-option, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tabs, ui-carousel, ui-combobox, ui-otp, ui-date-picker, ui-tree-item; patterns table, badge, kbd, item, toast, index, tag, count, preview; blocks block-trigger, block-index, block-command, block-nav-menu
 - `--gutter`: ui-button, ui-input, ui-select, ui-option, ui-number, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-tabs, ui-tree-item, ui-treegrid, ui-splitter; patterns table, alert, breadcrumb, pagination, item, toast, index
 - `--border`: ui-button, ui-field-group, ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-switch, ui-radio, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-tabs, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-splitter; patterns dialog, table, badge, kbd, separator, alert, pagination, item, empty, drawer, toast, sheet, index, tag, count, grid, story, specimens, preview; blocks block-trigger, block-command, block-nav-menu; shells shell-app
@@ -270,7 +270,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--text-subheading`: nothing in the kit
 - `--text-title`: ui-card; patterns dialog, alert, empty, drawer, story
 - `--text-body`: ui-disclosure, ui-tab, ui-otp, ui-avatar; patterns sheet
-- `--text-label`: ui-button, ui-field, ui-field-group, ui-input, ui-number, ui-textarea, ui-avatar; patterns badge, kbd, item, index, tag, count, story, specimens, preview; blocks block-command
+- `--text-label`: ui-button, ui-field, ui-field-group, ui-input, ui-number, ui-textarea, ui-tooltip, ui-avatar; patterns badge, kbd, item, index, tag, count, story, specimens, preview; blocks block-command
 - `--text-label-sm`: nothing in the kit
 - `--text-body-sm`: nothing in the kit
 - `--text-title-sm`: nothing in the kit
@@ -283,7 +283,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--text-subheading-lg`: nothing in the kit
 - `--text-heading-lg`: nothing in the kit
 - `--text-display-lg`: nothing in the kit
-- `--line-label`: ui-field, ui-field-group; patterns item, preview; blocks block-command
+- `--line-label`: ui-field, ui-field-group, ui-tooltip; patterns item, preview; blocks block-command
 - `--line-body`: ui-textarea, ui-disclosure, ui-tab; patterns table, badge, kbd, skeleton, item, sheet, index, tag, count; blocks block-nav-menu
 - `--line-title`: ui-card; patterns dialog, alert, empty, drawer
 - `--page-margin`: ui-stack, ui-popover, ui-tooltip, ui-hover-card, ui-menu; patterns dialog, drawer, toast; blocks block-command; shells shell-app
@@ -1292,7 +1292,8 @@ Load: `kit/components/tooltip/tooltip.css`, then `kit/components/tooltip/tooltip
 
 Attributes:
 - `for` string, id, required. The id of its trigger, in the same document. The tooltip is anchored to it and describes it.
-- `side` enum, config, default `below`: `below` (Under the trigger, its start edge at the trigger's: the usual place.), `above` (Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.), `start` (Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.), `end` (Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left.). Where it opens beside the trigger; it flips to the other side when it does not fit.
+- `delay` number, config, default `300`. Milliseconds a resting pointer waits on the trigger before it opens, so a pointer passing over a toolbar opens nothing (D59: a duration on the component, with its reason; an input, not confirmed). Focus from a key opens at once.
+- `side` enum, config, default `above`: `below` (Under the trigger, its start edge at the trigger's: for a trigger near the top of the page, such as a toolbar under the window's edge.), `above` (Over the trigger, its start edge at the trigger's: the usual place, clear of the pointer and of what the trigger opens.), `start` (Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.), `end` (Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left.). Where it opens beside the trigger; it flips to the other side when it does not fit.
 
 Inside:
 - unmarked, by author: Its text: a few words, phrasing only. Nothing a person can press or focus: it takes no focus, so a link or a button inside could never be reached.
@@ -1300,7 +1301,7 @@ Inside:
 
 Events: `beforetoggle` The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false. `toggle` The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same.
 
-States: `open` It is showing beside its trigger. (the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both, focus leaving the trigger, Escape, the open property or close()).
+States: `open` It is showing beside its trigger. (the pointer resting on the trigger for `delay` ms, focus on the trigger, or the open property; closed by the pointer leaving both, focus leaving the trigger, Escape, the open property or close()).
 
 Accessibility: role tooltip (on the element); the trigger's aria-describedby gets its id, after any ids the author wrote. None needed: it describes its trigger, whose own name stays. Keys: Tab onto the trigger opens it; focus stays on the trigger; Escape closes it; focus stays on the trigger. APG pattern: [Tooltip](https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/).
 
@@ -1310,10 +1311,10 @@ Example:
 <ui-button id="tip-save">Save</ui-button><ui-tooltip for="tip-save">Saves the draft</ui-tooltip>
 ```
 
-Above its trigger:
+Below its trigger:
 
 ```html
-<ui-button id="tip-undo">Undo</ui-button><ui-tooltip for="tip-undo" side="above">Undo the last change</ui-tooltip>
+<ui-button id="tip-undo">Undo</ui-button><ui-tooltip for="tip-undo" side="below">Undo the last change</ui-tooltip>
 ```
 
 ### ui-hover-card
@@ -1327,6 +1328,7 @@ Load: `kit/components/hover-card/hover-card.css`, then `kit/components/hover-car
 
 Attributes:
 - `for` string, id, required. The id of its trigger, in the same document. The card is anchored to it, and the trigger's aria-details names it.
+- `delay` number, config, default `500`. Milliseconds a resting pointer waits on the trigger before it opens: longer than a tooltip's 300, since a card is larger and covers more of the page, so a pointer on its way past a name or a link opens nothing (D59: a duration on the component, with its reason; an input, not confirmed). Focus from a key opens at once.
 - `side` enum, config, default `below`: `below` (Under the trigger, its start edge at the trigger's: the usual place, for a name or a link in running text.), `above` (Over the trigger: for a trigger near the bottom of the page.), `start` (Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.), `end` (Right of the trigger, its top at the trigger's top: for a trigger in a sidebar or a list. Not mirrored in right to left.). Where it opens beside the trigger; it flips to the other side when it does not fit.
 
 Inside:
@@ -1335,7 +1337,7 @@ Inside:
 
 Events: `beforetoggle` The platform's: before it opens or closes, from any cause. Cancel the opening one to keep it closed; `open` then stays false. `toggle` The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same.
 
-States: `open` It is showing beside its trigger. (the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both while neither holds focus, Escape, a press outside, focus moving outside, the open property or close()).
+States: `open` It is showing beside its trigger. (the pointer resting on the trigger for `delay` ms, focus on the trigger, or the open property; closed by the pointer leaving both while neither holds focus, Escape, a press outside, focus moving outside, the open property or close()).
 
 Accessibility: role none of its own; the trigger's aria-details names it, unless the author wrote one. None needed: it holds more about its trigger, whose own name stays. Keys: Tab onto the trigger opens it; focus stays on the trigger; Tab from the trigger moves into it when it follows the trigger; Escape closes it and focus returns to the trigger; Tab out of it closes it.
 

@@ -12,12 +12,19 @@
     --_option-active-bg: var(--option-active-bg, var(--color-tint, paleturquoise));
     --_option-disabled-fg: var(--option-disabled-fg, var(--color-muted, dimgray));
     --_option-selected-font-weight: var(--option-selected-font-weight, 500);
+    --_option-icon-size: var(--option-icon-size, var(--slot, 1.5em));
   }
+  /* A block, not a flex row, so that text longer than the list is cut with an ellipsis (a flex row's bare text is an anonymous item that
+     text-overflow never reaches). Its one line is the row's height, which centres the text as a flex row did; the leading icon is placed
+     at the start edge, centred, and the text pads clear of it by a slot and the gap. */
   ui-option {
-    box-sizing: border-box; display: flex; align-items: center; gap: var(--_option-gap); height: var(--_option-height); padding-inline: var(--_option-padding-inline);
-    border-radius: var(--_option-radius); color: var(--_option-fg); white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
+    box-sizing: border-box; display: block; height: var(--_option-height); line-height: var(--_option-height); padding-inline: var(--_option-padding-inline);
+    overflow: clip; text-overflow: ellipsis; white-space: nowrap;
+    border-radius: var(--_option-radius); color: var(--_option-fg); cursor: pointer; -webkit-user-select: none; user-select: none; }
   ui-option[hidden] { display: none !important; }
-  ui-option > ui-icon { flex: none; }
+  /* Positioned only when it holds an icon: a positioned row in a list scrolled by script is hit-tested wrongly in WebKit (a press lands on the list). */
+  ui-option:has(> ui-icon) { position: relative; padding-inline-start: calc(var(--_option-padding-inline) + var(--_option-icon-size) + var(--_option-gap)); }
+  ui-option > ui-icon { position: absolute; inset-block: 0; inset-inline-start: var(--_option-padding-inline); margin-block: auto; }
   ui-option:state(active) { background: var(--_option-active-bg); }
   ui-option:state(selected) { font-weight: var(--_option-selected-font-weight); }
   ui-option:state(disabled) { color: var(--_option-disabled-fg); cursor: default; }

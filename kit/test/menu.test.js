@@ -480,3 +480,33 @@ await test('ui-menu-item: press() on a plain item clicks it as a person does (th
   await settle(w);
   eq(shown(m), false, 'the menu closed after it, as after a click');
 });
+
+for (const f of [10, 14, 22]) {
+  await test(`ui-menu: width in whole steps of the control height at ${f}px: its widest row rounded up to the next step, at least its trigger's width, at most the widest step, where a longer item is cut with an ellipsis and keeps its full text as its name; at a point it has no trigger to match`, async () => {
+    const long = 'Export the whole document as a PDF with every comment and tracked change shown in the margin';
+    const w = await mount(`<div class="scope" id="w" style="font-size:${f}px;padding:40px"><ui-button id="t">Edit</ui-button><ui-menu id="m" for="t"><ui-menu-item>Cut</ui-menu-item><ui-menu-item>Paste and match the style</ui-menu-item></ui-menu>`
+      + `<ui-button id="wide" style="width:30em">A trigger wider than its menu</ui-button><ui-menu id="n" for="wide"><ui-menu-item>Cut</ui-menu-item></ui-menu>`
+      + `<ui-button id="lt">Long</ui-button><ui-menu id="l" for="lt"><ui-menu-item id="long" value="pdf">${long}</ui-menu-item></ui-menu></div>`);
+    const step = token(w, '--popup-step'), cap = Math.min(token(w, '--popup-cap'), document.documentElement.clientWidth - 2 * token(w, '--page-margin'));
+    const content = (m) => parseFloat(m.style.getPropertyValue('--popup-content'));
+    const m = $('m'), n = $('n'), l = $('l');
+    near(step, token(w, '--control-height'), 'a step is the control height');
+    m.open = true; await settle(w);
+    const k = r(m).width / step;
+    eq([content(m) > r($('t')).width, Math.abs(k - Math.round(k)) < 0.001], [true, true], `wider than its trigger, a whole number of steps (${k})`);
+    near(r(m).width, Math.ceil(content(m) / step - 0.001) * step, 'the widest row rounded up to the next step');
+    m.open = false; await settle(w);
+    n.open = true; await settle(w);
+    eq(content(n) < r($('wide')).width, true, 'its rows are narrower than its trigger');
+    near(r(n).width, r($('wide')).width, 'as wide as its trigger, exactly');
+    n.open = false; await settle(w);
+    l.open = true; await settle(w);
+    const item = $('long'), s = getComputedStyle(item);
+    near(r(l).width, Math.min(cap, Math.max(r($('lt')).width, Math.ceil(content(l) / step - 0.001) * step)), 'the widest step, or the viewport less two page margins where that is less');
+    eq([item.scrollWidth > item.clientWidth, s.textOverflow, s.whiteSpace, item.label], [true, 'ellipsis', 'nowrap', long], 'the long item is cut with an ellipsis on one line, and its label (its name) is its whole text');
+    l.open = false; await settle(w);
+    m.openAt(200, 150); await settle(w);
+    near(r(m).width, Math.ceil(content(m) / step - 0.001) * step, 'at a point: its widest row rounded up to the next step');
+    m.open = false; await settle(w);
+  });
+}

@@ -27,6 +27,8 @@
     --_combobox-list-radius: var(--combobox-list-radius, var(--control-radius, 0.625em));
     --_combobox-list-bg: var(--combobox-list-bg, var(--color-paper, whitesmoke));
     --_combobox-list-fg: var(--combobox-list-fg, var(--color-ink, black));
+    --_combobox-list-step: var(--combobox-list-step, var(--popup-step, 2.375em));
+    --_combobox-list-cap: var(--combobox-list-cap, var(--popup-cap, 28.5em));
     --_combobox-chevron-size: var(--combobox-chevron-size, var(--slot, 1.5em));
     --_combobox-chevron-fg: var(--combobox-chevron-fg, var(--color-muted, dimgray));
     --_combobox-chevron-glyph-size: var(--combobox-chevron-glyph-size, var(--icon-md, 1.25em));
@@ -47,7 +49,7 @@
   /* The list: closed, and before the element has made it a popover, it is not drawn. No inset or margin is auto (popup.js). */
   ui-combobox > [data-part="list"]:not(:popover-open) { display: none; }
   ui-combobox > [data-part="list"] { box-sizing: border-box; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-block;
-    inset: 0; margin: 0; margin-top: var(--_combobox-list-offset); width: max-content; height: max-content; min-width: anchor-size(width); max-width: 100vw;
+    inset: 0; margin: 0; margin-top: var(--_combobox-list-offset); width: min(round(up, var(--popup-content, 0px), var(--_combobox-list-step)), var(--_combobox-list-cap)); height: max-content; min-width: anchor-size(width); max-width: 100vw;
     max-height: var(--_combobox-list-max-height); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_combobox-list-padding);
     padding: var(--_combobox-list-padding); border: var(--_combobox-border-width) solid var(--_combobox-list-border-color); border-radius: var(--_combobox-list-radius);
     background: var(--_combobox-list-bg); color: var(--_combobox-list-fg); cursor: default; -webkit-user-select: none; user-select: none; }

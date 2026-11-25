@@ -22,6 +22,8 @@ const isOpen = (p) => p.matches(':popover-open');
 const shape = (p) => [p.open, isOpen(p), p.matches(':state(open)')];
 const OPEN = [true, true, true], SHUT = [false, false, false];
 const calm = async (p) => { await p.settled; await frames(); await p.settled; };
+/** A resting pointer opens it after its own `delay`, read from the element. */
+const rest = async (p) => { await wait(p.delay); await calm(p); };
 const move = async (x, y) => { await drive([{ move: [Math.round(x), Math.round(y)] }]); };
 const away = async () => { await move(document.documentElement.clientWidth - 5, document.documentElement.clientHeight - 5); };
 
@@ -68,7 +70,7 @@ await test('ui-hover-card: the pointer on the trigger opens it and focus does no
   eq(shape(p), SHUT, 'closed first');
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq([...shape(p), document.activeElement === document.body], [...OPEN, true], 'hover: open, focus not moved');
   const pb = r(p);
   await move(tb.left + 10, tb.bottom - 2);
@@ -90,7 +92,7 @@ await test('ui-hover-card: flipped above near the bottom edge, the pointer cross
   await away();
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   const pb = r(p);
   near(pb.bottom, tb.top - token($('w'), 'var(--margin)'), 'flipped above');
   await move(tb.left + 10, tb.top + 2);
@@ -163,7 +165,7 @@ await test('ui-hover-card: opening it leaves an open ui-popover open; a press ou
   await calm(pop);
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   await calm(pop);
   eq([isOpen(pop), ...shape(p)], [true, ...OPEN], 'the popover open and the card open');
   pop.open = false;
@@ -190,7 +192,7 @@ await test('ui-hover-card: after the browser closes it with no toggle event, the
   eq([p.open, isOpen(p)], [true, false], 'stale');
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq(shape(p), OPEN, 'the hover opened it again');
 });
 
@@ -239,7 +241,7 @@ await test('ui-hover-card: open under the pointer, a modal dialog opened elsewhe
   await away();
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq(shape(p), OPEN, 'hover: open');
   d.showModal();
   await calm(p);
@@ -256,7 +258,7 @@ await test('ui-hover-card: a card that fits neither below nor above slides into 
   await away();
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   await wait(50);
   await calm(p);
   const pb = r(p);
@@ -298,7 +300,7 @@ await test('ui-hover-card: a trusted press reaches a link and a ui-button inside
   await away();
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq([shape(p), hits], [OPEN, []], 'open, nothing pressed yet');
   const lb = r($('link'));
   await move(tb.left + 10, r(p).top + 2);
@@ -316,7 +318,7 @@ await test('ui-hover-card: side="end" at 15px, the pointer walks from the trigge
   await away();
   const tb = r(t);
   await move(tb.left + tb.width / 2, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   const pb = r(p), radius = parseFloat(getComputedStyle(t).borderTopRightRadius);
   const path = Array.from({ length: Math.ceil(pb.left + 4 - (tb.right - radius)) }, (_, i) => [tb.right - radius + i, tb.top + 1.5]);
   const closedAt = [];
@@ -330,7 +332,7 @@ await test('ui-hover-card: a press on the trigger while it is open leaves it ope
   await away();
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq(shape(p), OPEN, 'open on hover');
   await drive([{ down: [Math.round(tb.left + 10), Math.round(tb.top + tb.height / 2)] }, { up: [Math.round(tb.left + 10), Math.round(tb.top + tb.height / 2)] }]);
   await calm(p);
@@ -343,7 +345,7 @@ await test('ui-hover-card: a card whose trigger leaves the document while it is 
   await away();
   const tb = r($('t'));
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq(shape(p), OPEN, 'open on hover');
   $('t').remove();
   await away();
@@ -359,4 +361,72 @@ await test('ui-hover-card: a card whose trigger leaves the document while it is 
   document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
   await calm(p);
   eq([p.open, isOpen(p)], [false, false], 'trigger gone, a press elsewhere: closed');
+});
+
+await test('ui-hover-card: content taller than the viewport is capped at the viewport less two page margins and scrolls inside the card', async () => {
+  const tall = Array.from({ length: 80 }, (_, i) => `<p style="margin:0">Line ${i + 1} of the card.</p>`).join('');
+  await mount(`<div class="scope" id="w" style="font-size:14px"><ui-button id="t" style="position:fixed;top:20px;left:40px">Ada</ui-button><ui-hover-card id="p" for="t">${tall}</ui-hover-card></div>`);
+  const p = $('p'), w = $('w');
+  p.open = true;
+  await calm(p);
+  const cap = token(w, 'calc(100vh - 2 * var(--page-margin))');
+  near(r(p).height, cap, 'its height is the cap');
+  eq(p.scrollHeight > p.clientHeight, true, `its content is taller than the card (${p.scrollHeight} > ${p.clientHeight})`);
+  p.scrollTop = 40;
+  eq(p.scrollTop > 0, true, 'it scrolls inside');
+  p.open = false;
+  await calm(p);
+});
+
+await test('ui-hover-card: a resting pointer opens it after its delay, not before; a pointer that leaves first opens nothing; focus from a key opens at once', async () => {
+  await mount(ada(14));
+  const p = $('p'), t = $('t');
+  eq(p.delay > 0, true, `a delay (${p.delay} ms)`);
+  await away();
+  document.activeElement?.blur();
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  eq(shape(p), SHUT, 'on the trigger, before the delay: closed');
+  await wait(p.delay);
+  await calm(p);
+  eq(shape(p), OPEN, 'after the delay: open');
+  await away();
+  await calm(p);
+  eq(shape(p), SHUT, 'away: closed');
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await wait(p.delay / 3);
+  await away();
+  await wait(p.delay);
+  await calm(p);
+  eq(shape(p), SHUT, 'left before the delay: never opened');
+  $('b').focus();
+  await press('Tab');
+  await calm(p);
+  eq([document.activeElement === t, ...shape(p)], [true, ...OPEN], 'focus on the trigger: open at once, with no wait');
+});
+
+await test('ui-hover-card: the focus a pointer press on the trigger gives waits for the delay, as the pointer does; a modal dialog opened during the wait keeps it closed', async () => {
+  await mount(`${ada(14)}<dialog id="d"><ui-button id="in">Inside</ui-button></dialog>`);
+  const p = $('p'), t = $('t');
+  await away();
+  document.activeElement?.blur();
+  const at = [Math.round(r(t).left + 10), Math.round(r(t).top + r(t).height / 2)];
+  await drive([{ down: at }]);
+  await calm(p);
+  eq(shape(p), SHUT, 'pressed: still closed before the delay');
+  await drive([{ up: at }]);
+  await wait(p.delay);
+  await calm(p);
+  eq(shape(p), OPEN, 'resting there: open after the delay');
+  p.open = false;
+  await away();
+  await calm(p);
+  await move(...at);
+  $('d').showModal();
+  await wait(p.delay);
+  await calm(p);
+  eq(shape(p), SHUT, 'a modal dialog opened during the wait: not opened under it');
+  $('d').close();
+  await away();
 });

@@ -357,3 +357,92 @@ await test('the card, dialog, drawer and empty patterns: a hidden head, heading 
   eq(hostsIn().flatMap((h) => [...h.querySelectorAll('[hidden]')].map((e) => `${nameOf(h)} ${e.dataset.part}: ${getComputedStyle(e).display}`)),
     hostsIn().flatMap((h) => [`${nameOf(h)} head: none`, `${nameOf(h)} heading: none`, `${nameOf(h)} actions: none`]), 'each hidden part is display: none');
 });
+
+await test('openDialog: a click on the backdrop closes a modal dialog as Escape does (a cancel first, the promise resolves to \'\', focus back on the opener); a drag that starts or ends inside, a click on its padding, a cancelled cancel and a non-modal dialog do not close', async () => {
+  await mount(markup(14));
+  const d = $('d'), opener = $('opener');
+  const outside = () => { const b = d.getBoundingClientRect(); return [Math.round(b.left / 2), Math.round(b.top / 2)]; };
+  const inside = () => { const b = $('s').getBoundingClientRect(); return [Math.round(b.left + 4), Math.round(b.top + b.height / 2)]; };
+  const padding = () => { const b = d.getBoundingClientRect(); return [Math.round(b.left + 3), Math.round(b.top + 3)]; };
+  const open = async () => { opener.focus(); const p = openDialog(d); await settled(); eq(d.matches(':modal'), true, 'open, modal'); return { p }; };
+  let cancels = 0;
+  d.addEventListener('cancel', () => { cancels++; });
+  let { p } = await open();
+  await drive([{ down: inside() }, { move: outside() }, { up: outside() }]);
+  await task();
+  eq(d.open, true, 'pressed inside, released on the backdrop: open');
+  await drive([{ down: outside() }, { move: inside() }, { up: inside() }]);
+  await task();
+  eq(d.open, true, 'pressed on the backdrop, released inside: open');
+  await drive([{ down: padding() }, { up: padding() }]);
+  await task();
+  eq(d.open, true, 'a click on its own padding, inside the box: open');
+  const keep = (e) => e.preventDefault();
+  d.addEventListener('cancel', keep);
+  await drive([{ down: outside() }, { up: outside() }]);
+  await task();
+  eq([d.open, cancels], [true, 1], 'a cancel listener that prevents it: a cancel, and still open');
+  d.removeEventListener('cancel', keep);
+  await drive([{ down: outside() }, { up: outside() }]);
+  eq([await within(p), d.open, cancels, document.activeElement === opener], ['', false, 2, true], 'a click on the backdrop: a cancel, closed, \'\' as on Escape, focus on the opener');
+  p = openDialog(d, { modal: false });
+  await settled();
+  await drive([{ down: [2, 2] }, { up: [2, 2] }]);
+  await task();
+  eq([d.open, d.matches(':modal')], [true, false], 'not modal: a click outside it leaves it open');
+  d.close();
+  await within(p);
+});
+
+await test('openDialog: after a mouse click opens it, the first control shows no focus ring in any engine; after Enter or Space on the opener, it does', async () => {
+  await mount(markup(14));
+  const d = $('d'), opener = $('opener'), first = $('no');
+  let p = null;
+  opener.addEventListener('click', () => { p = openDialog(d); });
+  for (const how of ['click', 'Enter', 'Space']) {
+    if (how === 'click') await drive([{ click: mid(opener) }]);
+    else { opener.focus(); await press(how); }
+    await settled();
+    await task();
+    const ring = getComputedStyle(first).outlineStyle !== 'none' && first.matches(':focus-visible');
+    eq([d.open, document.activeElement === first, ring], [true, true, how !== 'click'], `${how}: open, focus on the first control, ${how === 'click' ? 'no ring' : 'its ring'}`);
+    d.close();
+    await within(p);
+  }
+});
+
+await test('openDialog: with a ui-select list open inside, the first click on the backdrop closes the list only, as the first Escape does; the next closes the dialog', async () => {
+  await mount(markup(14, `${selectKit('sel', 'Size', [['s', 'Small'], ['l', 'Large']])}`));
+  const d = $('d'), sel = $('sel');
+  $('opener').focus();
+  const p = openDialog(d);
+  await settled();
+  sel.open = true;
+  await settled();
+  eq([d.open, listOf(sel).matches(':popover-open')], [true, true], 'the dialog and the list open');
+  const b = d.getBoundingClientRect(), out = [Math.round(b.left / 2), Math.round(b.top / 2)];
+  await drive([{ down: out }, { up: out }]);
+  await task();
+  await settled();
+  eq([d.open, listOf(sel).matches(':popover-open')], [true, false], 'the first click: the list closed, the dialog open');
+  await drive([{ down: out }, { up: out }]);
+  eq([await within(p), d.open], ['', false], 'the next click: the dialog closed');
+});
+
+await test('openDialog: a click that opens a dialog whose first control is a required, empty ui-input leaves the text focused and untouched: no blur, no user-invalid, no change', async () => {
+  await mount(markup(14, '<ui-input id="name" name="name" aria-label="Name" required></ui-input>'));
+  const d = $('d'), opener = $('opener'), input = $('name');
+  d.querySelector('[data-part="head"]').setAttribute('hidden', '');
+  input.setAttribute('autofocus', '');
+  const log = [];
+  for (const type of ['blur', 'focusout', 'change']) input.addEventListener(type, () => log.push(type), true);
+  let p = null;
+  opener.addEventListener('click', () => { p = openDialog(d); });
+  await drive([{ click: mid(opener) }]);
+  await settled();
+  await task();
+  const text = input.querySelector('[data-part="text"]');
+  eq([d.open, document.activeElement === text, log, input.matches(':state(user-invalid)')], [true, true, [], false], 'open, the text focused, no blur, no change, not user-invalid');
+  d.close();
+  await within(p);
+});

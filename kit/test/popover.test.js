@@ -49,13 +49,14 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-await test('ui-popover: a long line is capped at the viewport less two page margins and wraps', async () => {
+await test('ui-popover: a long line is capped at the widest step (--popup-cap), or the viewport less two page margins, and wraps', async () => {
   await mount(share(14));
   const p = $('p'), w = $('w');
   $('txt').textContent = 'word '.repeat(600);
   p.open = true;
   await calm(p);
-  near(r(p).width, token(w, 'calc(100vw - 2 * var(--page-margin))'), 'width at the cap');
+  near(r(p).width, Math.min(token(w, 'calc(100vw - 2 * var(--page-margin))'), token(w, 'var(--popup-cap)')), 'width at the cap: the widest step, or the viewport less two page margins where that is less');
+  eq(r(p).height > 2 * token(w, 'var(--control-height)'), true, 'the line wraps');
 });
 
 await test('ui-popover: near the bottom of the viewport it flips above, the gap mirrored; side="above" opens above; side="end" opens right and flips left at the right edge', async () => {
@@ -325,3 +326,24 @@ await test('ui-popover: removing an open popover closes it (open reads false) an
   await calm(p);
   eq([p.open, isOpen(p)], [false, false], 'put back: still closed');
 });
+
+for (const f of [10, 14, 22]) {
+  await test(`ui-popover: width at ${f}px: its content, measured at the open, rounded up to whole steps of the control height, at least its trigger's width below it`, async () => {
+    await mount(share(f) + `<ui-button id="wide" style="position:fixed;top:200px;left:40px;width:40em">A trigger wider than the popover</ui-button><ui-popover id="q" for="wide" aria-label="Wide"><p style="margin:0">Short.</p></ui-popover>`);
+    const p = $('p'), q = $('q'), w = $('w'), step = token(w, 'var(--popup-step)');
+    const content = (el) => parseFloat(el.style.getPropertyValue('--popup-content'));
+    p.open = true;
+    await calm(p);
+    const k = r(p).width / step;
+    eq([content(p) > r($('t')).width, Math.abs(k - Math.round(k)) < 0.001], [true, true], `wider than its trigger, whole steps (${k})`);
+    near(r(p).width, Math.min(token(w, 'var(--popup-cap)'), Math.ceil(content(p) / step - 0.001) * step), 'its content rounded up to the next step, at most the widest step');
+    p.open = false;
+    await calm(p);
+    q.open = true;
+    await calm(q);
+    eq(content(q) < r($('wide')).width, true, 'its content is narrower than its trigger');
+    near(r(q).width, r($('wide')).width, 'as wide as its trigger, exactly');
+    q.open = false;
+    await calm(q);
+  });
+}

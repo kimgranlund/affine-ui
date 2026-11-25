@@ -23,24 +23,29 @@ const isOpen = (p) => p.matches(':popover-open');
 const shape = (p) => [p.open, isOpen(p), p.matches(':state(open)')];
 const OPEN = [true, true, true], SHUT = [false, false, false];
 const calm = async (p) => { await p.settled; await frames(); await p.settled; };
+/** A resting pointer opens it after its own `delay`, read from the element. */
+const rest = async (p) => { await wait(p.delay); await calm(p); };
 const move = async (x, y) => { await drive([{ move: [Math.round(x), Math.round(y)] }]); };
 /** The pointer away from everything the fixtures put on the page. */
 const away = async () => { await move(document.documentElement.clientWidth - 5, document.documentElement.clientHeight - 5); };
 
-const save = (f, extra = '', side = '') => `<div class="scope" id="w" style="font-size:${f}px"><ui-button id="t" style="position:fixed;top:60px;left:40px;${extra}">Save</ui-button>`
-  + `<ui-tooltip id="p" for="t"${side ? ` side="${side}"` : ''}>Saves the draft</ui-tooltip>`
+const save = (f, extra = '', side = 'below') => `<div class="scope" id="w" style="font-size:${f}px"><ui-button id="t" style="position:fixed;top:60px;left:40px;${extra}">Save</ui-button>`
+  + `<ui-tooltip id="p" for="t"${side !== 'default' ? ` side="${side}"` : ''}>Saves the draft</ui-tooltip>`
   + `<ui-button id="out" style="position:fixed;top:300px;left:400px">Elsewhere</ui-button></div>`;
 
 for (const f of [10, 14, 22]) {
-  await test(`ui-tooltip: geometry at 10, 14 and 22px (${f}px): one --margin under its trigger at its start edge; --margin and --text-edge less the border inside, the control radius, a --border edge, capped at the viewport less two page margins`, async () => {
-    await mount(save(f));
+  await test(`ui-tooltip: geometry at 10, 14 and 22px (${f}px): by default one --margin over its trigger at its start edge, in the label role's size and line; --margin and --text-edge less the border inside, the control radius, a --border edge, capped at the viewport less two page margins`, async () => {
+    await mount(save(f, 'top:200px', 'default'));
     const p = $('p'), t = $('t'), w = $('w');
     eq([...shape(p), r(p).height], [...SHUT, 0], 'closed first: not open, nothing drawn');
     p.open = true;
     await calm(p);
     eq(shape(p), OPEN, 'open after open = true');
     const s = getComputedStyle(p), border = token(w, 'var(--border)');
-    near(r(p).top, r(t).bottom + token(w, 'var(--margin)'), 'top: one --margin under the trigger');
+    near(r(p).bottom, r(t).top - token(w, 'var(--margin)'), 'bottom: one --margin over the trigger');
+    near(parseFloat(s.fontSize), token(w, 'var(--text-label)'), 'font size: the label role');
+    near(parseFloat(s.lineHeight), token(w, 'var(--line-label)'), 'line height: the label role\'s');
+    eq(parseFloat(s.fontSize) < parseFloat(getComputedStyle(t).fontSize), true, 'smaller than the text around it');
     near(r(p).left, r(t).left, 'left: the trigger\'s start edge');
     near(parseFloat(s.paddingTop), token(w, 'var(--margin)') - border, 'padding block');
     near(parseFloat(s.paddingLeft), token(w, 'var(--text-edge)') - border, 'padding inline');
@@ -74,7 +79,7 @@ await test('ui-tooltip: the pointer on the trigger opens it and focus does not m
   eq(shape(p), SHUT, 'closed first');
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq([...shape(p), document.activeElement === document.body], [...OPEN, true], 'hover: open, focus not moved');
   await move(tb.left + 10, tb.bottom - 2);
   const pb = r(p);
@@ -98,7 +103,7 @@ await test('ui-tooltip: flipped above near the bottom edge, the pointer still cr
   await away();
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq(shape(p), OPEN, 'hover: open');
   const pb = r(p);
   near(pb.bottom, tb.top - token($('w'), 'var(--margin)'), 'flipped above, the gap mirrored');
@@ -189,7 +194,7 @@ await test('ui-tooltip: after the browser closes it with no toggle event, the ne
   eq([p.open, isOpen(p)], [true, false], 'stale: open reads true, nothing is shown');
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq(shape(p), OPEN, 'the hover opened it again');
 });
 
@@ -200,7 +205,7 @@ await test('ui-tooltip: two on one page: the pointer on one trigger opens its ow
   await away();
   const bb = r($('b'));
   await move(bb.left + 5, bb.top + bb.height / 2);
-  await calm(pb);
+  await rest(pb);
   eq([shape(pa), shape(pb)], [SHUT, OPEN], 'B open, A closed');
   near(r(pb).left, bb.left, 'B at its own trigger');
   await away();
@@ -239,13 +244,13 @@ await test('ui-tooltip: open at a 16px scope, without the tokens its offset, cap
   const p = $('p'), t = $('t'), w = $('w');
   p.open = true;
   await calm(p);
-  const read = () => { const s = getComputedStyle(p); return [r(p).top - r(t).bottom, parseFloat(s.maxWidth), parseFloat(s.paddingTop), parseFloat(s.paddingLeft), parseFloat(s.borderTopLeftRadius)]; };
+  const read = () => { const s = getComputedStyle(p); return [r(p).top - r(t).bottom, parseFloat(s.maxWidth), parseFloat(s.paddingTop), parseFloat(s.paddingLeft), parseFloat(s.borderTopLeftRadius), parseFloat(s.fontSize), parseFloat(s.lineHeight)]; };
   const withTokens = read();
   near(withTokens[0], token(w, 'var(--margin)'), 'the offset is --margin first');
-  for (const n of ['--margin', '--page-margin', '--border', '--text-edge', '--control-radius']) p.style.setProperty(n, 'initial'); // not cssText: it would drop position-anchor
+  for (const n of ['--margin', '--page-margin', '--border', '--text-edge', '--control-radius', '--text-label', '--line-label']) p.style.setProperty(n, 'initial'); // not cssText: it would drop position-anchor
   await frames();
   const without = read();
-  withTokens.forEach((x, i) => near(without[i], x, `without the tokens, measure ${i} (offset, max width, padding block, padding inline, radius)`));
+  withTokens.forEach((x, i) => near(without[i], x, `without the tokens, measure ${i} (offset, max width, padding block, padding inline, radius, font size, line height)`));
 });
 
 await test('ui-tooltip: open under the pointer, a modal dialog opened elsewhere closes it, and the first Escape closes the dialog', async () => {
@@ -254,7 +259,7 @@ await test('ui-tooltip: open under the pointer, a modal dialog opened elsewhere 
   await away();
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq(shape(p), OPEN, 'hover: open, the pointer stays on the trigger');
   d.showModal();
   await calm(p);
@@ -303,7 +308,7 @@ await test('ui-tooltip: its text is what the pointer hits: a trusted drag across
   getSelection()?.removeAllRanges();
   const tb = r(t);
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   const pb = r(p), s = getComputedStyle(p), y = Math.round(pb.top + pb.height / 2);
   const x0 = pb.left + parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth) + 1, x1 = pb.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth) - 1;
   eq(getSelection()?.toString() ?? '', '', 'nothing selected first');
@@ -321,7 +326,7 @@ for (const side of ['end', 'below']) {
     await away();
     const tb = r(t);
     await move(tb.left + tb.width / 2, tb.top + tb.height / 2);
-    await calm(p);
+    await rest(p);
     eq(shape(p), OPEN, 'open on the trigger');
     const pb = r(p), radius = parseFloat(getComputedStyle(t).borderTopRightRadius);
     eq(radius > 2, true, `the trigger's corner is rounded (${radius}px)`);
@@ -341,7 +346,7 @@ await test('ui-tooltip: a tooltip whose trigger leaves the document while it is 
   await away();
   const tb = r($('t'));
   await move(tb.left + 10, tb.top + tb.height / 2);
-  await calm(p);
+  await rest(p);
   eq(shape(p), OPEN, 'open on hover');
   $('t').remove();
   await away();
@@ -356,4 +361,71 @@ await test('ui-tooltip: a tooltip whose trigger leaves the document while it is 
   document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
   await calm(p);
   eq([p.open, isOpen(p)], [false, false], 'trigger gone, a press elsewhere: closed');
+});
+
+await test('ui-tooltip: a resting pointer opens it after its delay, not before; a pointer that leaves first opens nothing; focus from a key opens at once; the focus a press gives waits', async () => {
+  await mount(`<ui-button id="b0" style="position:fixed;top:300px;left:40px">Before</ui-button>${save(14, 'top:200px')}`);
+  const p = $('p'), t = $('t');
+  eq(p.delay > 0, true, `a delay (${p.delay} ms)`);
+  await away();
+  document.activeElement?.blur();
+  const tb = r(t);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await calm(p);
+  eq(shape(p), SHUT, 'on the trigger, before the delay: closed');
+  await wait(p.delay);
+  await calm(p);
+  eq(shape(p), OPEN, 'after the delay: open');
+  await away();
+  await calm(p);
+  eq(shape(p), SHUT, 'away: closed');
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await wait(p.delay / 3);
+  await away();
+  await wait(p.delay);
+  await calm(p);
+  eq(shape(p), SHUT, 'left before the delay: never opened');
+  $('b0').focus();
+  await press('Tab');
+  await calm(p);
+  eq([document.activeElement === t, ...shape(p)], [true, ...OPEN], 'Tab onto the trigger: open at once, with no wait');
+  await press('Tab');
+  await calm(p);
+  eq(shape(p), SHUT, 'Tab away: closed');
+  // A press on the trigger: in Chromium and Firefox it focuses the trigger, which must not open it at once; WebKit gives a button no focus on a click.
+  await drive([{ down: [Math.round(tb.left + 10), Math.round(tb.top + tb.height / 2)] }]);
+  await calm(p);
+  eq(shape(p), SHUT, 'pressed: still closed before the delay');
+  await drive([{ up: [Math.round(tb.left + 10), Math.round(tb.top + tb.height / 2)] }]);
+  await wait(p.delay);
+  await calm(p);
+  eq(shape(p), OPEN, 'resting there: open after the delay');
+  p.delay = 0;
+  await away();
+  await calm(p);
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  await wait(0);
+  await calm(p);
+  eq(shape(p), OPEN, 'delay 0: open on the next task');
+});
+
+await test('ui-tooltip: a pending open is dropped when the tooltip is removed or a modal dialog opens', async () => {
+  await mount(`${save(14, 'top:200px')}<dialog id="d"><ui-button id="in">Inside</ui-button></dialog>`);
+  let p = $('p');
+  const tb = r($('t'));
+  await away();
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  $('d').showModal();
+  await wait(p.delay);
+  await calm(p);
+  eq(shape(p), SHUT, 'a modal dialog opened during the wait: not opened under it');
+  $('d').close();
+  await away();
+  await mount(save(14, 'top:200px'));
+  p = $('p');
+  await move(tb.left + 10, tb.top + tb.height / 2);
+  p.remove();
+  await wait(p.delay);
+  eq([p.open, isOpen(p)], [false, false], 'removed during the wait: not opened');
+  await away();
 });

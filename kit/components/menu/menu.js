@@ -28,7 +28,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal, untracked } from '../../core/signals.js';
-import { anchorPopup, showPopup, onToggle } from '../../core/popup.js';
+import { anchorPopup, showPopup, onToggle, stepWidth } from '../../core/popup.js';
 import { roving } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
 import { disclosure } from '../../core/disclosure.js';
@@ -190,6 +190,7 @@ export class UIMenu extends UIElement {
         else if (anchor?.isConnected) release = anchorPopup(this, anchor);
         showPopup(this).catch(() => {});
         if (!this.matches(':popover-open')) { release(); this.#endPoint(); this.#open.value = false; return; }
+        stepWidth(this);
         if (point) {
           const r = this.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
           const x = Math.max(0, Math.min(point.x, w - r.width)), y = Math.max(0, Math.min(point.y, h - r.height));

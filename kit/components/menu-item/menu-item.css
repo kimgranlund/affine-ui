@@ -20,19 +20,31 @@
     --_menu-item-dot-size: var(--menu-item-dot-size, calc(var(--icon-md, 1.25em) / 2));
     --_menu-item-dot-radius: var(--menu-item-dot-radius, 50%);
   }
+  /* A block, not a flex row, so that text longer than the menu is cut with an ellipsis (a flex row's bare text is an anonymous item that
+     text-overflow never reaches). Its one line is the row's height, which centres the text as a flex row did. The mark, a leading icon and
+     the chevron are placed at their edges, centred, and the text pads clear of each by a slot and the gap. */
   ui-menu-item {
-    box-sizing: border-box; display: flex; align-items: center; gap: var(--_menu-item-gap); height: var(--_menu-item-height); padding-inline: var(--_menu-item-padding-inline);
-    border-radius: var(--_menu-item-radius); color: var(--_menu-item-fg); white-space: nowrap; cursor: pointer; outline: none; -webkit-user-select: none; user-select: none; }
+    box-sizing: border-box; display: block; height: var(--_menu-item-height); line-height: var(--_menu-item-height); padding-inline: var(--_menu-item-padding-inline);
+    overflow: clip; text-overflow: ellipsis; white-space: nowrap;
+    border-radius: var(--_menu-item-radius); color: var(--_menu-item-fg); cursor: pointer; outline: none; -webkit-user-select: none; user-select: none; }
   ui-menu-item[hidden], ui-menu-item > [hidden] { display: none !important; }
-  ui-menu-item > ui-icon { flex: none; }
-  ui-menu-item > [data-part="mark"], ui-menu-item > [data-part="chevron"] { display: grid; place-items: center; flex: none; width: var(--_menu-item-mark-size); height: var(--_menu-item-mark-size); }
+  /* Positioned only when it holds a placed part: a positioned row in a list scrolled by script is hit-tested wrongly in WebKit (a press lands on the list). */
+  ui-menu-item:is([type="checkbox"], [type="radio"]), ui-menu-item:has(> ui-icon), ui-menu-item:has(> [data-part="chevron"]) { position: relative; }
+  ui-menu-item:is([type="checkbox"], [type="radio"]), ui-menu-item:has(> ui-icon) { padding-inline-start: calc(var(--_menu-item-padding-inline) + var(--_menu-item-mark-size) + var(--_menu-item-gap)); }
+  ui-menu-item:is([type="checkbox"], [type="radio"]):has(> ui-icon) { padding-inline-start: calc(var(--_menu-item-padding-inline) + 2 * (var(--_menu-item-mark-size) + var(--_menu-item-gap))); }
+  ui-menu-item:has(> [data-part="chevron"]) { padding-inline-end: calc(var(--_menu-item-padding-inline) + var(--_menu-item-mark-size) + var(--_menu-item-gap)); }
+  ui-menu-item > ui-icon, ui-menu-item > [data-part="mark"], ui-menu-item > [data-part="chevron"] { position: absolute; inset-block: 0; margin-block: auto; }
+  ui-menu-item > ui-icon, ui-menu-item > [data-part="mark"] { inset-inline-start: var(--_menu-item-padding-inline); }
+  ui-menu-item:is([type="checkbox"], [type="radio"]) > ui-icon { inset-inline-start: calc(var(--_menu-item-padding-inline) + var(--_menu-item-mark-size) + var(--_menu-item-gap)); }
+  ui-menu-item > [data-part="chevron"] { inset-inline-end: var(--_menu-item-padding-inline); }
+  ui-menu-item > [data-part="mark"], ui-menu-item > [data-part="chevron"] { display: grid; place-items: center; width: var(--_menu-item-mark-size); height: var(--_menu-item-mark-size); }
   ui-menu-item > [data-part="mark"] > svg, ui-menu-item > [data-part="chevron"] > svg { width: var(--_menu-item-glyph-size); height: var(--_menu-item-glyph-size); fill: currentColor; }
   ui-menu-item:not([type="checkbox"], [type="radio"]) > [data-part="mark"] { display: none; }
   ui-menu-item:not(:state(checked)) > [data-part="mark"] > svg { visibility: hidden; }
   ui-menu-item[type="radio"] > [data-part="mark"] > svg { display: none; }
   ui-menu-item[type="radio"] > [data-part="mark"]::before { content: ""; width: var(--_menu-item-dot-size); height: var(--_menu-item-dot-size); border-radius: var(--_menu-item-dot-radius); background: currentColor; visibility: hidden; }
   ui-menu-item[type="radio"]:state(checked) > [data-part="mark"]::before { visibility: visible; }
-  ui-menu-item > [data-part="chevron"] { margin-inline-start: auto; color: var(--_menu-item-chevron-fg); }
+  ui-menu-item > [data-part="chevron"] { color: var(--_menu-item-chevron-fg); }
   ui-menu-item:state(active), ui-menu-item:state(expanded) { background: var(--_menu-item-active-bg); }
   ui-menu-item:state(disabled) { color: var(--_menu-item-disabled-fg); cursor: default; }
 }

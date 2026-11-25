@@ -1,30 +1,35 @@
 /* <ui-tooltip>: a short text that describes its trigger, in the top layer, anchored to the trigger by CSS (kit/core/popup.js states what this file must carry).
    Source of this component's look. Contract: tooltip.manifest.ts. A page links this file; see kit/CLAUDE.md.
    A sibling of ui-popover (its token block, closed rule and placement rules). Its hover bridge is in tooltip.js, from the pointer's place:
-   no box covers its text, which the pointer hits and selects. */
+   no box covers its text, which the pointer hits and selects.
+   Its text is the label role, one step under the body text around it. The tooltip sets that size on itself, so an em fallback here resolves
+   over the label's 14px at 16px text: each is written as its 16px value over 14 (the tokens themselves are the scope's, unchanged). */
 
 @layer kit {
   /* tokens */
   ui-tooltip {
-    --_tooltip-padding-block: var(--tooltip-padding-block, calc(var(--margin, 0.4375em) - var(--border, 1px)));
-    --_tooltip-padding-inline: var(--tooltip-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
+    --_tooltip-font-size: var(--tooltip-font-size, var(--text-label, 0.875em));
+    --_tooltip-line-height: var(--tooltip-line-height, var(--line-label, calc(22em / 14)));
+    --_tooltip-padding-block: var(--tooltip-padding-block, calc(var(--margin, calc(7em / 14)) - var(--border, 1px)));
+    --_tooltip-padding-inline: var(--tooltip-padding-inline, calc(var(--text-edge, 1em) - var(--border, 1px)));
     --_tooltip-border-width: var(--tooltip-border-width, var(--border, 1px));
     --_tooltip-border-color: var(--tooltip-border-color, var(--color-edge, lightgray));
-    --_tooltip-radius: var(--tooltip-radius, var(--control-radius, 0.625em));
+    --_tooltip-radius: var(--tooltip-radius, var(--control-radius, calc(10em / 14)));
     --_tooltip-bg: var(--tooltip-bg, var(--color-paper, whitesmoke));
     --_tooltip-fg: var(--tooltip-fg, var(--color-ink, black));
-    --_tooltip-offset: var(--tooltip-offset, var(--margin, 0.4375em));
-    --_tooltip-max-width: var(--tooltip-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
+    --_tooltip-offset: var(--tooltip-offset, var(--margin, calc(7em / 14)));
+    --_tooltip-max-width: var(--tooltip-max-width, calc(100vw - 2 * var(--page-margin, calc(38em / 14))));
   }
   /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
   ui-tooltip:not(:popover-open), ui-tooltip[hidden] { display: none !important; }
-  /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). */
-  ui-tooltip { box-sizing: border-box; display: block; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-block;
-    inset: 0; margin: 0; margin-top: var(--_tooltip-offset); width: max-content; height: max-content; max-width: var(--_tooltip-max-width);
+  /* Above, at the trigger's start edge, flipped below when it does not fit. No inset or margin is auto (popup.js). */
+  ui-tooltip { box-sizing: border-box; display: block; position: fixed; position-area: top span-right; position-try-fallbacks: flip-block;
+    inset: 0; margin: 0; margin-bottom: var(--_tooltip-offset); width: max-content; height: max-content; max-width: var(--_tooltip-max-width);
+    font-size: var(--_tooltip-font-size); line-height: var(--_tooltip-line-height);
     padding: var(--_tooltip-padding-block) var(--_tooltip-padding-inline); border: var(--_tooltip-border-width) solid var(--_tooltip-border-color);
     border-radius: var(--_tooltip-radius); background: var(--_tooltip-bg); color: var(--_tooltip-fg); }
-  ui-tooltip[side="above"] { position-area: top span-right; margin-top: 0; margin-bottom: var(--_tooltip-offset); }
+  ui-tooltip[side="below"] { position-area: bottom span-right; margin-bottom: 0; margin-top: var(--_tooltip-offset); }
   /* start and end are left and right: position-area takes physical keywords only at the floor, so right to left is not mirrored. */
-  ui-tooltip[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-right: var(--_tooltip-offset); }
-  ui-tooltip[side="end"] { position-area: right span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-left: var(--_tooltip-offset); }
+  ui-tooltip[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-bottom: 0; margin-right: var(--_tooltip-offset); }
+  ui-tooltip[side="end"] { position-area: right span-bottom; position-try-fallbacks: flip-inline; margin-bottom: 0; margin-left: var(--_tooltip-offset); }
 }

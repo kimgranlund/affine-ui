@@ -71,6 +71,9 @@ const EXTRA = {
   slider: [{ name: 'extra · sm at 16px', root: 'ui-slider', html: '<div class="scope" style="font-size:16px"><ui-slider name="zoom" size="sm" aria-label="Zoom"></ui-slider></div>' }],
   // As the slider's: at the 17px host the small ring's width is (17 - 8) / 3 = 3px, the sentinel itself.
   spinner: [{ name: 'extra · sm at 16px', root: 'ui-spinner', html: '<div class="scope" style="font-size:16px"><ui-spinner size="sm" aria-label="Checking"></ui-spinner></div>' }],
+  // A list wider than its narrow box: its width is its content's in steps, not the box's (--select-list-step, --select-list-cap; D59).
+  select: [{ name: 'extra · a list wider than its box', state: 'open', html: '<ui-select aria-label="Region" style="width:4em"><div data-part="list"><ui-option value="emea">Europe, the Middle East and Africa</ui-option></div></ui-select>' }],
+  combobox: [{ name: 'extra · a list wider than its box', state: 'open', html: '<ui-combobox aria-label="Region" style="width:4em"><div data-part="list"><ui-option>Europe, Middle East and Africa</ui-option></div></ui-combobox>' }],
   // A size crossed with checked, which the cases do not cross: each size's on thumb has its own travel.
   switch: [{ name: 'extra · sm, checked', html: '<ui-switch name="public" size="sm" checked>Public profile</ui-switch>' }, { name: 'extra · lg, checked', html: '<ui-switch name="public" size="lg" checked>Public profile</ui-switch>' }],
 };

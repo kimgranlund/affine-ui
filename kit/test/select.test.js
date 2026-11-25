@@ -1088,7 +1088,7 @@ await test('ui-select: the combobox has the chosen text as its value, is require
   eq(name('mine'), ['Mine', null], 'a name the author wrote on the list is kept');
 });
 
-await test('ui-select: the open list sets overscroll-behavior contain, is as wide as the viewport at most, is capped by the room, follows its options, and drops an active option that goes', async () => {
+await test('ui-select: the open list sets overscroll-behavior contain, is as wide as the widest step or the viewport at most, is capped by the room, follows its options, and drops an active option that goes', async () => {
   const many = Array.from({ length: 20 }, (_, i) => [`v${i}`, `Option ${i}`]);
   const wideText = 'W'.repeat(400);
   const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><div style="height:1500px">${selectKit('s', 'S', many)}${selectKit('w', 'W', [['w1', wideText], ['w2', 'Short']])}${selectKit('d', 'D', [['a', 'Alpha'], ['b', 'Bravo'], ['c', 'Charlie', 1], ['e', 'Echo']], 'value="c"')}${selectKit('g', 'G', [['a', 'A'], ['b', 'B'], ['c', 'C']])}${selectKit('fresh', 'Fresh', many)}</div></div>`);
@@ -1103,7 +1103,9 @@ await test('ui-select: the open list sets overscroll-behavior contain, is as wid
   const w = q('w');
   w.open = true; await soon();
   const wl = listOf(w).getBoundingClientRect();
-  eq([r2(wl.width), r2(wl.left), optionsOf(w)[0].scrollWidth > window.innerWidth], [window.innerWidth, 0, true], 'an option wider than the viewport: the list is exactly the viewport wide, from its edge');
+  const capOf = (at) => { const i = document.createElement('i'); i.style.cssText = 'position:absolute;display:block;height:0;width:var(--popup-cap)'; at.append(i); const x = i.getBoundingClientRect().width; i.remove(); return x; };
+  const cap = Math.min(window.innerWidth, capOf(w.parentElement));
+  eq([r2(wl.width), r2(wl.left), optionsOf(w)[0].scrollWidth > wl.width], [r2(cap), r2(Math.min(w.getBoundingClientRect().left, window.innerWidth - cap)), true], 'an option wider than the cap: the list is the widest step (--popup-cap) or the viewport, whichever is less, at the box\'s start edge, and the option is cut');
   w.open = false; await soon();
   // A disabled chosen option is not made active on open.
   const d = q('d');
@@ -1302,3 +1304,40 @@ await test('ui-select: markup parsed after the kit is defined: settled resolves 
     eq([state === 'loading', state === null, value], [false, false, undefined], 'p1.settled, read by a script at the end of the body, resolved after parsing and to undefined (the readyState then is ' + state + ')');
   } finally { frame.remove(); }
 });
+
+for (const f of [10, 14, 22]) {
+  await test(`ui-select: the list's width at ${f}px: at least the box's, else its widest option rounded up to a whole number of control heights, at most the widest step, where an option is cut with an ellipsis; an option's icon sits one margin in and its text a slot and a gap further, as before`, async () => {
+    const long = 'Europe, the Middle East, Africa and every territory overseas that reports to the regional office';
+    const row = await mount(`<div class="scope" id="w" style="font-size:${f}px;margin:40px">${selectKit('narrow', 'Narrow', [['a', 'Alpha'], ['b', 'Bravo and Charlie together']], 'style="width:4em"')}`
+      + `${selectKit('wide', 'Wide', [['a', 'A'], ['b', 'B']], 'style="width:30em"')}${selectKit('long', 'Long', [['l', long], ['s', 'Short']], 'style="width:4em"')}`
+      + `<ui-select id="ic" aria-label="Icon" style="width:4em"><div data-part="list"><ui-option value="g"><ui-icon name="globe"></ui-icon>Globe</ui-option><ui-option value="p">Plain</ui-option></div></ui-select></div>`);
+    const len = (v) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;height:0;width:${v}`; row.append(i); const x = i.getBoundingClientRect().width; i.remove(); return x; };
+    const step = len('var(--popup-step)'), cap = Math.min(len('var(--popup-cap)'), window.innerWidth);
+    const content = (s) => parseFloat(listOf(s).style.getPropertyValue('--popup-content'));
+    const q = (id) => row.querySelector('#' + id);
+    for (const [id, want] of [
+      ['narrow', (s) => Math.ceil(content(s) / step - 0.001) * step],
+      ['wide', (s) => s.getBoundingClientRect().width],
+      ['long', () => cap],
+    ]) {
+      const s = q(id);
+      s.open = true; await soon();
+      const w = listOf(s).getBoundingClientRect().width;
+      if (id === 'narrow') eq([content(s) > s.getBoundingClientRect().width, Math.abs(w / step - Math.round(w / step)) < 0.001], [true, true], `narrow: wider than its box, in whole steps (${w / step})`);
+      if (id === 'wide') eq(content(s) < s.getBoundingClientRect().width, true, 'wide: its options are narrower than its box');
+      if (Math.abs(w - want(s)) > 0.02) throw new Error(`${id}: the list is ${w} wide, expected ${want(s)}`);
+      if (id === 'long') {
+        const o = optionsOf(s)[0], st = getComputedStyle(o);
+        eq([o.scrollWidth > o.clientWidth, st.textOverflow, st.whiteSpace, o.value, o.textContent], [true, 'ellipsis', 'nowrap', 'l', long], 'long: the option is cut with an ellipsis on one line, its text whole');
+      }
+      s.open = false; await soon();
+    }
+    const ic = q('ic');
+    ic.open = true; await soon();
+    const [g, p] = optionsOf(ic), icon = g.querySelector('ui-icon'), m = len('var(--margin)'), slot = len('var(--slot)'), gap = len('var(--gutter)');
+    const gr = g.getBoundingClientRect(), ir = icon.getBoundingClientRect();
+    if (Math.abs(ir.left - gr.left - m) > 0.02 || Math.abs(ir.top - gr.top - (gr.height - slot) / 2) > 0.02) throw new Error(`the icon sits one margin in, centred: at ${ir.left - gr.left}, ${ir.top - gr.top}`);
+    if (Math.abs(textLeft(g) - gr.left - (m + slot + gap)) > 0.6 || Math.abs(textLeft(p) - p.getBoundingClientRect().left - m) > 0.6) throw new Error(`text: ${textLeft(g) - gr.left} after an icon, ${textLeft(p) - p.getBoundingClientRect().left} without`);
+    ic.open = false; await soon();
+  });
+}

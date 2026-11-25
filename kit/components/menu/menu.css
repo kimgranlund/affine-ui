@@ -3,7 +3,7 @@
 
 /* The select list's box: one inset of padding inside a border, the control's corner, paper and ink, no shadow. Below its trigger one margin away,
    above it when it does not fit (core/popup.js, the floor's syntax only). A submenu sits against the outside of its parent menu's border with its
-   first row level with its item; it moves to the start side when it does not fit. Wider and taller than the viewport less two page margins it scrolls. */
+   first row level with its item; it moves to the start side when it does not fit. Its width is whole steps of the control height (stepWidth, core/popup.js): its widest row rounded up, at least its trigger's, at most --popup-cap; taller than the viewport less two page margins it scrolls. */
 @layer kit {
   /* tokens */
   ui-menu {
@@ -17,11 +17,13 @@
     --_menu-max-width: var(--menu-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
     --_menu-max-height: var(--menu-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
     --_menu-separator-color: var(--menu-separator-color, var(--color-line, gainsboro));
+    --_menu-step: var(--menu-step, var(--popup-step, 2.375em));
+    --_menu-cap: var(--menu-cap, var(--popup-cap, 28.5em));
   }
   ui-menu:not(:popover-open), ui-menu[hidden], ui-menu > [hidden] { display: none !important; }
   ui-menu {
     position: fixed; position-try-fallbacks: flip-block; inset: 0; margin: 0; margin-top: var(--_menu-offset);
-    box-sizing: border-box; display: block; width: max-content; max-width: var(--_menu-max-width); max-height: var(--_menu-max-height); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    box-sizing: border-box; display: block; width: min(round(up, var(--popup-content, 0px), var(--_menu-step)), var(--_menu-cap)); max-width: var(--_menu-max-width); max-height: var(--_menu-max-height); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--_menu-padding); border: var(--_menu-border-width) solid var(--_menu-border-color); border-radius: var(--_menu-radius);
     background: var(--_menu-bg); color: var(--_menu-fg); cursor: default; -webkit-user-select: none; user-select: none; }
   /* A submenu sits to the right of its item, one padding and border off it, and its first item level with it: its top is one padding
@@ -29,6 +31,8 @@
      mirrors them (to the left of the item) when it does not fit on the right; with too little room below its item it slides up to end at the viewport's
      bottom (--ui-menu-slide), on the right or, flipped, on the left. */
   ui-menu:not(:state(end)) { position-area: bottom span-right; }
+  /* At least as wide as its trigger (a button, a bar item); a submenu and a menu at a point have no opener to match. */
+  ui-menu:not(:state(end), :state(point)) { min-width: anchor-size(width); }
   ui-menu:state(end) {
     position-try-fallbacks: flip-inline, --ui-menu-slide, --ui-menu-slide flip-inline; inset: auto; margin: 0;
     left: calc(anchor(right) + var(--_menu-padding) + var(--_menu-border-width)); top: calc(anchor(top) - var(--_menu-padding) - var(--_menu-border-width)); }

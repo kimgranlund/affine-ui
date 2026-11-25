@@ -46,6 +46,7 @@
 import { UIFormElement } from '../../core/form.js';
 import { signal, untracked } from '../../core/signals.js';
 import { tabStop, place, anchored } from '../shared.js';
+import { stepWidth } from '../../core/popup.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
 import { SelectContext } from '../option/context.js';
 
@@ -440,6 +441,7 @@ export class UISelect extends UIFormElement {
         if (!chosen) { const picked = this.selected; chosen = picked && !this.#off(picked) ? picked : null; this.#active.value = chosen; }
         list.showPopover();
         this.#shown = list;
+        stepWidth(list);
         place(list, this);
         if (chosen) this.#reveal(chosen);
         const stop = anchored(list, { anchor: this, close: () => { this.#open.value = false; } });

@@ -29,6 +29,8 @@
     --_select-list-radius: var(--select-list-radius, var(--control-radius, 0.625em));
     --_select-list-bg: var(--select-list-bg, var(--color-paper, whitesmoke));
     --_select-list-fg: var(--select-list-fg, var(--color-ink, black));
+    --_select-list-step: var(--select-list-step, var(--popup-step, 2.375em));
+    --_select-list-cap: var(--select-list-cap, var(--popup-cap, 28.5em));
     --_select-user-invalid-border-color: var(--select-user-invalid-border-color, var(--color-critical, crimson));
     --_select-focus-offset: var(--select-focus-offset, 0px);
     --_select-disabled-opacity: var(--select-disabled-opacity, 0.45);
@@ -55,7 +57,7 @@
      The list is a child, so it reads the box's --select-border-width, which the box declares as --_select-border-width. */
   ui-select > [data-part="list"]:not(:popover-open) { display: none; }
   ui-select > [data-part="list"] { position: fixed; inset: auto; inset-inline-start: var(--popup-x); top: var(--popup-y); box-sizing: border-box; margin: 0; margin-block-start: var(--_select-list-offset);
-    padding: var(--_select-list-padding); width: max-content; min-width: var(--popup-width); max-width: 100vw; max-height: min(var(--_select-list-max-height), var(--popup-space));
+    padding: var(--_select-list-padding); width: min(round(up, var(--popup-content, 0px), var(--_select-list-step)), var(--_select-list-cap)); min-width: var(--popup-width); max-width: 100vw; max-height: min(var(--_select-list-max-height), var(--popup-space));
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_select-list-padding); border: var(--_select-border-width) solid var(--_select-list-border-color); border-radius: var(--_select-list-radius);
     background: var(--_select-list-bg); color: var(--_select-list-fg); cursor: default; }
 }

@@ -39,7 +39,7 @@
  */
 import { UITextElement } from '../text/text.js';
 import { signal, untracked } from '../../core/signals.js';
-import { anchorPopup, showPopup } from '../../core/popup.js';
+import { anchorPopup, showPopup, stepWidth } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { SelectContext } from '../option/context.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
@@ -252,6 +252,7 @@ export class UICombobox extends UITextElement {
         const release = anchorPopup(list, this);
         this.hold(showPopup(list).catch(() => {}));
         if (!list.matches(':popover-open')) { release(); this.#open.value = false; return; }
+        stepWidth(list);
         const active = this.#active.peek();
         if (active) this.#reveal(active);
         const undismiss = dismissable(list, { anchor: this, onDismiss: () => { this.#open.value = false; } });

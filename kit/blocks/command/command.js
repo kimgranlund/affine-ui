@@ -26,7 +26,8 @@
  *               text runs too). The block hears the press and the Enter itself, in capture, and the combobox makes no choice: it is
  *               not made, so the text stays what was typed and nothing is submitted under its name; the dialog is emptied at the next open().
  *               detail.option is the element pressed or active, so two commands with one value are told apart.
- * A press on the dialog itself (its backdrop or padding) keeps the focus in the text. Enter with no command active does nothing and never submits a form around the block. A held Enter runs one command and, until its keyup,
+ * A press on the dialog's padding keeps the focus in the text. A click on its backdrop closes the palette (core/dialog.js), or, with the
+ * list open, closes the list first. Enter with no command active does nothing and never submits a form around the block. A held Enter runs one command and, until its keyup,
  * every Enter keydown in the document is cancelled, so the trigger it returns focus to is not pressed again.
  * Escape, the palette's own rule: with text typed it clears the text and lists every command again, none active (a held Escape clears once: its
  * repeats do nothing until it is released); with the text empty it closes the palette, the list open or not. The combobox's list takes the key
@@ -151,7 +152,7 @@ export class BlockCommand extends UIElement {
       this.#run(option, false);
     }, { capture: true });
 
-    // A press on the dialog itself (its backdrop, its padding) keeps the focus where it is: the text, so typing is not lost.
+    // A press on the dialog itself (its padding, or its backdrop before the click closes it) keeps the focus where it is: the text, so typing is not lost.
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       const dialog = this.#dialog;
       if (dialog?.open && event.target instanceof Node && dialog.contains(event.target) && !this.#combobox?.contains(event.target)) event.preventDefault();

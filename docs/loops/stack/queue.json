@@ -1,5 +1,5 @@
 {
-  "next": 42,
+  "next": 43,
   "green": 20,
   "layers": [
     {
@@ -1064,6 +1064,51 @@
       "checked": "static",
       "commit": "5670bf5",
       "green": "green-20"
+    },
+    {
+      "id": "L-042",
+      "slug": "overlays-backdrop-click-closes-no-webkit",
+      "title": "Overlays: backdrop click closes, no WebKit ring, tooltip above and smaller after a delay, hover card capped, popup width steps with an ellipsis",
+      "files": [
+        "kit/patterns/dialog",
+        "kit/patterns/drawer",
+        "kit/core/dialog.js",
+        "kit/core/popup.js",
+        "kit/core/dismiss.js",
+        "kit/components/tooltip",
+        "kit/components/hover-card",
+        "kit/components/popover",
+        "kit/components/menu",
+        "kit/components/menu-item",
+        "kit/components/select",
+        "kit/components/option",
+        "kit/components/combobox",
+        "kit/components/listbox",
+        "kit/components/context-menu",
+        "kit/components/menubar",
+        "kit/components/date-picker",
+        "kit/test",
+        "tokens/shell",
+        "tokens/small",
+        "demo",
+        "site",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs",
+        "kit/blocks/command"
+      ],
+      "after": [
+        "L-041"
+      ],
+      "state": "done",
+      "asked": "2026-11-25T08:56:53Z",
+      "base": "d78e96b",
+      "started": "2026-11-25T08:56:53Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-25T11:12:20Z",
+      "checked": "static",
+      "commit": "a45c0c3"
     }
   ]
 }

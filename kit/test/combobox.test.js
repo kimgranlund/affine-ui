@@ -620,3 +620,29 @@ await test('ui-combobox: a click on a ui-field\'s label focuses the box and open
   await settle(el);
   eq([document.activeElement === textOf(el), isOpen(el)], [true, true], 'the box has the focus and the list is open');
 });
+
+for (const f of [10, 14, 22]) {
+  await test(`ui-combobox: the list's width at ${f}px: at least the box's, else its widest option at the open rounded up to a whole number of control heights, at most the widest step, where an option is cut with an ellipsis`, async () => {
+    const long = 'Amsterdam, Rotterdam, The Hague and every town of the Randstad between them, in one long row';
+    const root = await mount(`<div class="scope" id="w" style="font-size:${f}px;margin:40px">${box(' id="n" style="width:4em"', ['Amsterdam', 'Berlin and Brandenburg'])}${box(' id="wd" style="width:30em"', ['A', 'B'])}${box(' id="l" style="width:4em"', [long, 'Bern'])}</div>`);
+    const len = (v) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;height:0;width:${v}`; root.append(i); const x = i.getBoundingClientRect().width; i.remove(); return x; };
+    const step = len('var(--popup-step)'), cap = Math.min(len('var(--popup-cap)'), window.innerWidth);
+    const content = (el) => parseFloat(listOf(el).style.getPropertyValue('--popup-content'));
+    for (const id of ['n', 'wd', 'l']) {
+      const el = document.getElementById(id);
+      eq(isOpen(el), false, `${id}: closed first`);
+      textOf(el).focus();
+      await drive([{ press: 'ArrowDown' }]);
+      await el.settled;
+      eq(isOpen(el), true, `${id}: open`);
+      const w = listOf(el).getBoundingClientRect().width, bw = el.getBoundingClientRect().width;
+      const want = id === 'wd' ? bw : id === 'l' ? cap : Math.ceil(content(el) / step - 0.001) * step;
+      if (id === 'n') eq([content(el) > bw, Math.abs(w / step - Math.round(w / step)) < 0.001], [true, true], `wider than its box, in whole steps (${w / step})`);
+      if (id === 'wd') eq(content(el) < bw, true, 'its options are narrower than its box');
+      if (Math.abs(w - want) > 0.02) throw new Error(`${id}: the list is ${w} wide, expected ${want}`);
+      if (id === 'l') { const o = el.querySelector('ui-option'), st = getComputedStyle(o); eq([o.scrollWidth > o.clientWidth, st.textOverflow, o.textContent], [true, 'ellipsis', long], 'the long option is cut with an ellipsis, its text whole'); }
+      await drive([{ press: 'Escape' }]);
+      await el.settled;
+    }
+  });
+}

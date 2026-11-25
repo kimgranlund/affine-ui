@@ -17,10 +17,61 @@
  *     <form method="dialog"> inside it, the string given to close(), or '' on Escape.
  *   - After that close, when focus is inside the dialog or nowhere (on body), it puts focus back on the element
  *     that had it when openDialog was called, if that element is still in the document and not inside the dialog.
- *   - It adds no close on a backdrop click and sets no `closedby`. A dialog removed while open fires no `close`
- *     and stays `open` (Chromium, Firefox and WebKit alike), so the promise waits until it is put back (now not
- *     modal) and closed.
+ *   - A backdrop click closes a modal dialog as Escape does: a press and its release both on the dialog element and
+ *     outside its border box (the backdrop), so a drag that starts in a field and ends outside does not close it. It
+ *     fires a cancelable `cancel` first, as Escape does: a listener that cancels it keeps the dialog open. A press made
+ *     while a popup inside the dialog is open (`:popover-open`) closes that popup only, as the first Escape does. The
+ *     returnValue is left as it is ('' unless something set it), so the promise resolves as on Escape. A click whose `detail` is 2 or more
+ *     (the second click of a double click, whose first opened the dialog over its opener) does not close it. While open
+ *     non-modal (show()), nothing listens. It sets no `closedby`.
+ *   - The focus ring: when the last input before the open was a pointer press (a pointerdown since the last keydown,
+ *     in this window), the control the dialog focuses is focused again with `focusVisible: false` if it matches
+ *     `:focus-visible`, so no ring shows after a click in any engine (WebKit rings it otherwise). After a key, and
+ *     with no input yet, the browser's own focus stays as it is. A text-entry control (contenteditable, input, textarea, select) rings on any focus, by design, and is not touched.
+ *   - A dialog removed while open fires no `close` and stays `open` (Chromium, Firefox and WebKit alike), so the
+ *     promise waits until it is put back (now not modal) and closed.
  */
+
+/** The last input in this window: 'pointer' after a pointerdown, 'key' after a keydown, '' before either. */
+let modality = '';
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', () => { modality = 'pointer'; }, { capture: true, passive: true });
+  window.addEventListener('keydown', () => { modality = 'key'; }, { capture: true, passive: true });
+}
+
+/** @param {HTMLDialogElement} dialog @param {MouseEvent} event whether the event is on the backdrop: on the dialog itself, outside its border box */
+const onBackdrop = (dialog, event) => {
+  if (event.target !== dialog) return false;
+  const b = dialog.getBoundingClientRect();
+  return event.clientX < b.left || event.clientX > b.right || event.clientY < b.top || event.clientY > b.bottom;
+};
+
+/** While a modal session is open: a backdrop click closes it as Escape does. @param {HTMLDialogElement} dialog @returns {() => void} */
+function backdrop(dialog) {
+  const off = new AbortController(), on = { signal: off.signal };
+  let down = false;
+  // In the window's capture phase, before any layer (core/dismiss.js listens on the document) closes a popup on this press: a popup open
+  // inside at the press means the press is that popup's dismissal, not the dialog's.
+  (dialog.ownerDocument.defaultView ?? window).addEventListener('pointerdown', (event) => { down = onBackdrop(dialog, event) && !dialog.querySelector(':popover-open'); }, { ...on, capture: true });
+  dialog.addEventListener('click', (event) => {
+    const was = down;
+    down = false;
+    // The second click of a double click (detail 2 or more) is the end of the gesture that opened it, when the opener sat under the backdrop.
+    if (!was || event.detail > 1 || !onBackdrop(dialog, event) || !dialog.open || !dialog.matches(':modal')) return;
+    if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+  }, on);
+  return () => off.abort();
+}
+
+/** After a pointer press opened it, the focused control shows no ring. @param {HTMLDialogElement} dialog */
+function unring(dialog) {
+  if (modality !== 'pointer') return;
+  const now = /** @type {HTMLElement | null} */ (dialog.ownerDocument.activeElement);
+  // A text-entry control rings on any focus, in every engine, by design: it is left alone (a blur would also mark a required one user-invalid).
+  if (!now || now === dialog || !dialog.contains(now) || now.isContentEditable || now.matches('input, textarea, select') || !now.matches(':focus-visible')) return;
+  now.blur();
+  now.focus(/** @type {FocusOptions} */ ({ preventScroll: true, focusVisible: false }));
+}
 
 /** @param {unknown} el @returns {el is HTMLDialogElement} */
 const isDialog = (el) => Object.prototype.toString.call(el) === '[object HTMLDialogElement]';
@@ -44,6 +95,7 @@ export async function openDialog(dialog, { modal = true } = {}) {
   const waiters = waitersOf(dialog);
   /** @type {() => void} */
   let stop = () => {};
+  let unlisten = () => {};
   const closed = new Promise((resolve) => {
     const done = () => {
       if (waiter.value === undefined && dialog.open) return; // the close event of an earlier session, reopened since
@@ -51,13 +103,14 @@ export async function openDialog(dialog, { modal = true } = {}) {
       resolve(waiter.value ?? dialog.returnValue);
     };
     dialog.addEventListener('close', done);
-    stop = () => { dialog.removeEventListener('close', done); waiters.delete(waiter); };
+    stop = () => { dialog.removeEventListener('close', done); waiters.delete(waiter); unlisten(); };
   });
   waiters.add(waiter);
   if (!dialog.open) {
     for (const w of waiters) if (w !== waiter) w.value ??= dialog.returnValue; // their close event may still be queued
     dialog.returnValue = '';
     try { modal ? dialog.showModal() : dialog.show(); } catch (error) { stop(); throw error; }
+    if (dialog.matches(':modal')) { unlisten = backdrop(dialog); unring(dialog); }
   }
   const value = await closed;
   const now = doc.activeElement;

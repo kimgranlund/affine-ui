@@ -34,11 +34,11 @@ export default defineComponent({
     { name: "toggle", when: "The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same." },
   ],
   states: [
-    { name: "open", means: "It is showing beside its trigger.", reach: "a click on the trigger (Enter or Space on it), or the open property; closed by a click on the trigger, Escape, a press outside, focus leaving it, another auto popover opening, the open property or close()" },
+    { name: "open", means: "It is showing beside its trigger.", reach: "a click on the trigger (Enter or Space on it), or the open property; closed by a click on the trigger, Escape, a press outside, focus leaving it, another auto popover opening, the open property or close()", drive: { keys: ["Enter"] } },
   ],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--margin", "--page-margin", "--surface-padding", "--surface-radius"],
+  tokens: ["--border", "--margin", "--page-margin", "--popup-cap", "--popup-step", "--surface-padding", "--surface-radius"],
   colors: ["--color-edge", "--color-ink", "--color-paper"],
   properties: [
     { name: "--popover-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "The border is inside the padding, as on a card." },
@@ -50,6 +50,8 @@ export default defineComponent({
     { name: "--popover-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the popover, on the side it opens." },
     { name: "--popover-max-width", default: "calc(100vw - 2 * var(--page-margin, 2.375em))" },
     { name: "--popover-max-height", default: "calc(100vh - 2 * var(--page-margin, 2.375em))", note: "Past it the content scrolls." },
+    { name: "--popover-step", default: "var(--popup-step, 2.375em)", note: "It is a whole number of these wide (its content's width rounded up to the next step), at least its trigger's width when below or above it (D59)." },
+    { name: "--popover-cap", default: "var(--popup-cap, 28.5em)", note: "The widest step; past it the content wraps." },
   ],
   a11y: {
     role: "dialog (on the element, not modal); the trigger gets aria-expanded, aria-controls and aria-haspopup=\"dialog\"",
@@ -90,7 +92,7 @@ export default defineComponent({
     "A click on the trigger toggles it; a native button or a ui-button clicks on Enter and Space. A press on the trigger while it is open closes it and does not open it again. A trigger that is disabled (its disabled property, or aria-disabled=\"true\") opens nothing.",
     "On open, focus goes to the first focusable element inside; with none it stays where it was. Escape, a press outside, focus leaving it, its trigger and the layers opened from inside it (kit/core/dismiss.js), another auto popover opening, `open = false` and close() close it. When it closes with focus inside it, focus returns to the trigger, unless focus has already moved to an element outside (a Tab out, a press on another field).",
     "Escape closes the topmost layer only: with a ui-select's list open inside the popover, the first Escape closes the list and the next the popover; inside an open modal dialog, Escape closes the popover and the dialog stays open, and the next Escape closes the dialog.",
-    "It opens one --margin below the trigger, its start edge at the trigger's. It flips above when it does not fit below and does fit above; when it fits neither it slides into the viewport and covers its trigger. Start and end flip to the other side; near the right edge it slides left to stay in the viewport. It is as wide as its content, at most the viewport less two page margins, and as tall, with the same cap, scrolling past it. It has the paper ground, an edge border, the surface radius and padding, and no shadow.",
+    "It opens one --margin below the trigger, its start edge at the trigger's. It flips above when it does not fit below and does fit above; when it fits neither it slides into the viewport and covers its trigger. Start and end flip to the other side; near the right edge it slides left to stay in the viewport. Below or above, it is at least as wide as its trigger; otherwise its width is its content's, measured at the open, rounded up to whole steps of the control height, at most --popup-cap (12 steps) and the viewport less two page margins, wrapping past it (D59). It is as tall as its content, at most the viewport less two page margins, scrolling past it. It has the paper ground, an edge border, the surface radius and padding, and no shadow.",
     "The trigger is found by id when `for` changes, at connection, and once more when the document finishes parsing. A trigger whose id changes later is not followed, and a trigger added or replaced by script after the popover connected is not found; set `for` again.",
     "Known limits: start and end are left and right in right to left too; touch and pen presses were not driven.",
   ],

@@ -18,6 +18,7 @@ export default defineComponent({
   props: [
     { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The card is anchored to it, and the trigger's aria-details names it.", purpose: "id" },
     { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange.", purpose: "state" },
+    { name: "delay", type: "number", default: 500, purpose: "config", note: "Milliseconds a resting pointer waits on the trigger before it opens: longer than a tooltip's 300, since a card is larger and covers more of the page, so a pointer on its way past a name or a link opens nothing (D59: a duration on the component, with its reason; an input, not confirmed). Focus from a key opens at once." },
     { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", purpose: "config",
       valueNotes: {
         below: "Under the trigger, its start edge at the trigger's: the usual place, for a name or a link in running text.",
@@ -37,7 +38,7 @@ export default defineComponent({
     { name: "toggle", when: "The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same." },
   ],
   states: [
-    { name: "open", means: "It is showing beside its trigger.", reach: "the pointer entering the trigger, focus on the trigger, or the open property; closed by the pointer leaving both while neither holds focus, Escape, a press outside, focus moving outside, the open property or close()" },
+    { name: "open", means: "It is showing beside its trigger.", reach: "the pointer resting on the trigger for `delay` ms, focus on the trigger, or the open property; closed by the pointer leaving both while neither holds focus, Escape, a press outside, focus moving outside, the open property or close()" },
   ],
   provides: [],
   consumes: [],
@@ -52,7 +53,7 @@ export default defineComponent({
     { name: "--hover-card-fg", default: "var(--color-ink, black)" },
     { name: "--hover-card-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the card, on the side it opens; the hover bridge is as wide." },
     { name: "--hover-card-max-width", default: "calc(100vw - 2 * var(--page-margin, 2.375em))", note: "An interim cap: the width of a popup is the user's to choose." },
-    { name: "--hover-card-max-height", default: "calc(100vh - 2 * var(--page-margin, 2.375em))", note: "Past it the content scrolls." },
+    { name: "--hover-card-max-height", default: "calc(100vh - 2 * var(--page-margin, 2.375em))", note: "Past it the content scrolls inside the card, as a popover's does." },
   ],
   a11y: {
     role: "none of its own; the trigger's aria-details names it, unless the author wrote one",
@@ -87,7 +88,7 @@ export default defineComponent({
   ],
   behaviour: [
     "The element is the popup: it sets popover=\"manual\" on itself, so opening it closes no open ui-popover, and is anchored to its trigger by CSS anchor positioning (kit/core/popup.js); no script places or follows it. Under an open modal dialog it must sit inside the dialog, or it is inert.",
-    "It opens with no delay when the pointer enters the trigger or the trigger takes focus. It closes when the pointer has left both the trigger and the card and neither holds focus, on Escape, on a press outside both, and when focus moves to an element outside both. Writing `open`, and close(), open and close it too. Opening moves no focus.",
+    "It opens `delay` ms (500) after the pointer enters the trigger and rests there, if it is still over it, and at once when the trigger takes focus from a key or a script; focus a pointer press gives waits for the delay as the pointer does. Leaving before the delay opens nothing. It closes when the pointer has left both the trigger and the card and neither holds focus, on Escape, on a press outside both, and when focus moves to an element outside both. Writing `open`, and close(), open and close it too. Opening moves no focus.",
     "It is hoverable: it stays open while the pointer is over the trigger's box, its rounded corners included, or within one --hover-card-offset of the card on any side, so the pointer crosses from the trigger into it on whichever side it opened. It also stays open while the pointer is that close to it elsewhere. Nothing covers what is inside: links and buttons in it take the pointer. A press on the trigger leaves it open.",
     "A card whose trigger leaves the document while it is open closes at the next pointer move or press.",
     "When it closes with focus inside it, focus returns to the trigger (and does not open it again), unless focus has already moved to an element outside. Escape is cancelled, so an open modal dialog around it stays open.",

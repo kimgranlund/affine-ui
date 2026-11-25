@@ -215,7 +215,7 @@
           </ui-field-group>
           <ui-field-group heading="Target" layout="inline">
             <ui-field label="Environment"><ui-select name="environment" value="production"><div data-part="list"><ui-option value="production">Production</ui-option><ui-option value="staging">Staging</ui-option><ui-option value="development">Development</ui-option></div></ui-select></ui-field>
-            <ui-field label="Region"><ui-select name="region" value="eu-north-1"><div data-part="list"><ui-option value="eu-north-1">eu-north-1</ui-option><ui-option value="eu-west-1">eu-west-1</ui-option><ui-option value="us-east-1">us-east-1</ui-option><ui-option value="ap-southeast-1">ap-southeast-1</ui-option></div></ui-select></ui-field>
+            <ui-field label="Region"><ui-select name="region" value="eu-north-1"><div data-part="list"><ui-option value="eu-north-1">eu-north-1</ui-option><ui-option value="eu-west-1">eu-west-1</ui-option><ui-option value="us-east-1">us-east-1</ui-option><ui-option value="ap-southeast-1">ap-southeast-1, Asia Pacific (Singapore), the region every new workspace in the area defaults to</ui-option></div></ui-select></ui-field>
             <ui-field label="Replicas"><ui-number min="1" max="12" name="replicas" value="3"></ui-number></ui-field>
           </ui-field-group>
           <ui-field-group heading="Notify" layout="inline">
@@ -334,7 +334,7 @@
           <div data-part="target" class="frame" role="group" aria-label="Board">Board: three cards, one selected</div>
           <ui-menu aria-label="Board actions">
             <ui-menu-item value="add-card">Add a card</ui-menu-item>
-            <ui-menu-item value="duplicate">Duplicate</ui-menu-item>
+            <ui-menu-item value="duplicate">Duplicate the card with its comments, checklist, attachments and history</ui-menu-item>
             <hr>
             <ui-menu-item type="checkbox" value="locked">Lock the board</ui-menu-item>
             <ui-menu-item>Move to<ui-menu><ui-menu-item value="front">Front</ui-menu-item><ui-menu-item value="back">Back</ui-menu-item></ui-menu></ui-menu-item>
@@ -376,7 +376,7 @@
           <ui-button id="bookmark-btn" aria-label="Bookmark"><ui-icon name="bookmark-simple"></ui-icon></ui-button>
           <ui-tooltip for="bookmark-btn">Bookmark this board</ui-tooltip>
           <ui-button id="star-btn" aria-label="Star"><ui-icon name="star"></ui-icon></ui-button>
-          <ui-tooltip for="star-btn" side="above">Star it for the team</ui-tooltip>
+          <ui-tooltip for="star-btn" side="below">Star it for the team</ui-tooltip>
         </div>
         <p>Last edited by <a id="hc-ada" href="#overlays">Ada Lovelace</a> this morning.</p>
         <ui-hover-card for="hc-ada">

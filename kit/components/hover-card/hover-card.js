@@ -10,7 +10,8 @@
  * when the card follows the trigger in the document.
  *
  * `open` is state, a property only, not a change key: writing it shows or hides the card and fires no beforechange. close() is the agent's action.
- * Opening, with no delay: the pointer entering the trigger, or focus on the trigger. Closing: the pointer leaving both the trigger and the
+ * Opening: the pointer resting on the trigger for `delay` ms (500; leaving first opens nothing), or focus on the trigger from a key or a script,
+ * at once (the focus a pointer press gives waits for the delay, as the pointer does). Closing: the pointer leaving both the trigger and the
  * card while neither holds focus, and dismissable (core/dismiss.js) while open: Escape (a manual popover has none of its own, so it keeps
  * dismissable's), a press outside the trigger and the card, focus moving outside them; `open = false` or close(). When it closes with
  * focus inside it, focus goes back to the trigger (which does not open it again) unless it has already moved to an element outside.
@@ -27,6 +28,9 @@ import { anchorPopup, showPopup, hidePopup, onToggle } from '../../core/popup.js
 import { dismissable } from '../../core/dismiss.js';
 
 let made = 0;
+/** Milliseconds a resting pointer waits before it opens: longer than a tooltip's, since a card is larger and covers more of the page, so a
+ * pointer on its way past a name or a link opens nothing (an input, picked in L-042, not confirmed). */
+const DELAY = 500;
 
 /**
  * The hover bridge: whether the point is over the trigger's box (its corners too, rounded or not), or over the popup's box grown on every
@@ -46,6 +50,7 @@ export class UIHoverCard extends UIElement {
   static props = {
     for: String,
     open: { type: Boolean, attribute: false },
+    delay: { type: Number, default: DELAY },
     side: { type: String, default: 'below', values: /** @type {const} */ (['below', 'above', 'start', 'end']) },
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). `open` is state, not a change key. */
@@ -57,6 +62,10 @@ export class UIHoverCard extends UIElement {
   #trigger = null;
   /** Whether the pointer is over the trigger or the card. */
   #over = false;
+  /** The pending open of a resting pointer. @type {ReturnType<typeof setTimeout> | undefined} */
+  #timer = undefined;
+  /** True for the task of a pointer press on the trigger: the focus it gives waits for the hover's delay, as the pointer does. */
+  #pressed = false;
   /** Whether focus was inside it during this opening. */
   #held = false;
   /** True while it puts focus back on the trigger, so that focus does not open it again. */
@@ -89,17 +98,20 @@ export class UIHoverCard extends UIElement {
       const leave = (e) => {
         if (inZone(this, t, e.clientX, e.clientY)) return;
         this.#over = false;
+        this.#cancel();
         const a = this.ownerDocument.activeElement;
         if (!(a && (t.contains(a) || this.contains(a)))) this.open = false;
       };
-      t.addEventListener('pointerenter', () => { this.#over = true; this.#show(); }, on);
+      t.addEventListener('pointerenter', () => { this.#over = true; this.#later(t); }, on);
+      t.addEventListener('pointerdown', () => { this.#pressed = true; setTimeout(() => { this.#pressed = false; }); }, on);
       t.addEventListener('pointerleave', leave, on);
       this.addEventListener('pointerenter', () => { this.#over = true; }, on);
       this.addEventListener('pointerleave', leave, on);
-      t.addEventListener('focusin', () => { if (!this.#quiet) this.#show(); }, on);
+      t.addEventListener('focusin', () => { if (this.#quiet || this.#pressed) return; this.#cancel(); this.#show(); }, on);
       return () => {
         off.abort();
         release();
+        this.#cancel();
         if (wrote && t.getAttribute('aria-details') === id) t.removeAttribute('aria-details');
         if (this.#trigger === t) this.#trigger = null;
       };
@@ -152,7 +164,23 @@ export class UIHoverCard extends UIElement {
     });
   }
 
-  disconnectedCallback() { this.open = false; this.#over = false; super.disconnectedCallback(); }
+  disconnectedCallback() { this.#cancel(); this.open = false; this.#over = false; super.disconnectedCallback(); }
+
+  /** The pointer rests on the trigger: it opens after `delay` ms, if the pointer is still over it and nothing modal covers it. @param {HTMLElement} t */
+  #later(t) {
+    this.#cancel();
+    if (this.open && this.matches(':popover-open')) return;
+    this.#timer = setTimeout(() => {
+      this.#timer = undefined;
+      if (!this.isConnected || !this.#over || this.#trigger !== t || !t.isConnected) return;
+      const modal = this.ownerDocument.querySelector('dialog:modal');
+      if (modal && !modal.contains(this)) return;
+      this.#show();
+    }, Math.max(0, Number(this.delay) || 0));
+  }
+
+  /** Drops a pending open. */
+  #cancel() { if (this.#timer !== undefined) { clearTimeout(this.#timer); this.#timer = undefined; } }
 
   /** Opens it, after reading the live state: a popover the browser closed with no toggle left `open` true. */
   #show() {

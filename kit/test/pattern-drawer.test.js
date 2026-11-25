@@ -101,3 +101,18 @@ await test('pattern drawer: openDialog opens it modal, a trusted click on its va
   eq(await within(again), '', 'Escape resolves ""');
   eq(d.open, false, 'closed');
 });
+
+await test('pattern drawer: a click on the backdrop beside it closes it as Escape does (\'\', focus back on the opener); a press inside released outside does not', async () => {
+  await mount(markup(14, { body: '<p id="b">Narrow it.</p>' }));
+  const d = $('d'), opener = document.querySelector('button');
+  opener.focus();
+  const p = openDialog(d);
+  await settled();
+  eq(d.matches(':modal'), true, 'open, modal');
+  const b = d.getBoundingClientRect(), out = [Math.round(b.left / 2), Math.round(b.top + b.height / 2)], inn = [Math.round(b.left + b.width / 2), Math.round($('b').getBoundingClientRect().top + 2)];
+  await drive([{ down: inn }, { move: out }, { up: out }]);
+  await task();
+  eq(d.open, true, 'pressed inside, released beside it: open');
+  await drive([{ down: out }, { up: out }]);
+  eq([await within(p), d.open, document.activeElement === opener], ['', false, true], 'a click beside it: closed, \'\', focus on the opener');
+});

@@ -29,7 +29,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: ["SelectContext"],
-  tokens: ["--control-height", "--gutter", "--margin", "--nested-radius"],
+  tokens: ["--control-height", "--gutter", "--margin", "--nested-radius", "--slot"],
   colors: ["--color-ink", "--color-muted", "--color-tint"],
   properties: [
     { name: "--option-height", default: "var(--control-height, 2.375em)" },
@@ -40,6 +40,7 @@ export default defineComponent({
     { name: "--option-active-bg", default: "var(--color-tint, paleturquoise)" },
     { name: "--option-disabled-fg", default: "var(--color-muted, dimgray)" },
     { name: "--option-selected-font-weight", default: "500" },
+    { name: "--option-icon-size", default: "var(--slot, 1.5em)", note: "The room the leading ui-icon takes before the text: its box. Set it with the icon's own --icon-box-size." },
   ],
   a11y: { role: "option (on the element, with aria-selected and aria-disabled)", name: "Its text.", keys: ["None of its own: the select handles the keys"] },
   example: "<ui-option value=\"eu\">Europe</ui-option>",
@@ -55,7 +56,7 @@ export default defineComponent({
   ],
   behaviour: [
     "Write it inside the select's list part or inside a ui-listbox, at any depth. It has an id if you gave none: the list's aria-activedescendant names it.",
-    "The row is one control tall with its text one margin in, so the list's text lines up with the box's text. The corner is the nested radius. The active row is tinted and the selected row is weight 500.",
+    "The row is one control tall with its text one margin in, so the list's text lines up with the box's text. The corner is the nested radius. The active row is tinted and the selected row is weight 500. Text longer than the list is cut with an ellipsis on its one line; its value, name and the text a select shows stay whole.",
     "With a leading ui-icon the row's text sits after the icon and a gutter (35 at 14px), where a box with an icon has its text at 30: the two do not line up.",
     "A mouse makes a row active only when it moves: a list that scrolls under a still mouse does not. A touch or pen event makes it active when its coordinates changed. In a select one option at most is selected, the one its value names, and of two options with the same value the first; in a listbox every option whose value is selected reads selected, two with the same value both. In a listbox a mouse moving over a row changes nothing.",
   ],

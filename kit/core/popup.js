@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * popup.js: the base of every popup the kit floats (popover, tooltip, menu, a row preview, a floating panel). The Popover
- * API puts it in the top layer, CSS anchor positioning places it, and no script places or follows it: no listener on
+ * API puts it in the top layer, CSS anchor positioning places it, and no script places or follows it (stepWidth measures it once, at the open): no listener on
  * scroll or resize, no frame, no observer. It imports nothing.
  *
  *   const release = anchorPopup(panel, button);      // panel: an element with a popover attribute
@@ -25,6 +25,13 @@
  *     removed in the same task), they resolve then to undefined with no toggle awaited: Firefox fires none.
  *   - showPopup rejects with the browser's error: a NotSupportedError when the element has no popover attribute, an
  *     InvalidStateError when it is not in a document. hidePopup resolves at once on both, since neither is open.
+ * stepWidth(popup) → number
+ *   - The one measurement a popup that lists items takes (D59): call it in the task that showed it, right after showPopup (or
+ *     showPopover) and before anything that reads its size. It reads the popup's border box at `width: max-content` with no
+ *     `min-width` (two inline declarations, removed again, so the CSS caps still apply) and writes that width, in px, on the
+ *     channel `--popup-content`, only when it differs. Its CSS turns that into whole steps of the control height, at least its
+ *     opener's width and at most the cap (below). It is not placing: nothing follows it after the open, so content that changes
+ *     while it is open keeps the width it opened with. Returns the width it wrote. A closed popup measures 0.
  * onToggle(popup, (open, event) => void) → off
  *   - Calls back at every `toggle` of the popup, with open = event.newState === 'open': the kit's own show and hide, and
  *     the browser's light dismiss of a popover="auto" (a press outside, Escape). off() stops it.
@@ -48,6 +55,10 @@
  *                                             the engines differ.
  *   min-width: anchor-size(width);            allowed (to match the anchor's width); anchor-size() in an inset or a
  *                                             margin is not (Chrome 132).
+ *   width: min(round(up, var(--popup-content, 0px), <step>), <cap>);   a popup that lists items, after stepWidth: whole steps
+ *                                             of --popup-step up to --popup-cap (tokens/shell), with min-width its opener's and
+ *                                             max-width the viewport's cap. The round() is the step the user asked for (D59),
+ *                                             not a fix for a fraction: every step is a whole length at a whole F.
  * Not to be used, as later than the floor: anchor-scope, showPopover({ source }), popover="hint", position-visibility,
  * position-try-order, flip-x and flip-y, position-anchor: none or normal. Names are unique, so no anchor-scope is needed.
  * Right to left is not settled: under dir="rtl" the engines place the popup differently (one run), so a family that
@@ -128,6 +139,19 @@ export const showPopup = (popup) => toggleTo(popup, true);
 
 /** @param {HTMLElement} popup @returns {Promise<void>} */
 export const hidePopup = (popup) => toggleTo(popup, false);
+
+/** @param {HTMLElement} popup @returns {number} */
+export function stepWidth(popup) {
+  const style = popup.style;
+  const keep = ['width', 'min-width'].map((p) => [p, style.getPropertyValue(p), style.getPropertyPriority(p)]);
+  style.setProperty('width', 'max-content', 'important');
+  style.setProperty('min-width', '0px', 'important');
+  const width = popup.getBoundingClientRect().width;
+  for (const [p, value, priority] of keep) restore(style, p, value, priority);
+  const text = `${width}px`;
+  if (style.getPropertyValue('--popup-content') !== text) style.setProperty('--popup-content', text);
+  return width;
+}
 
 /**
  * @param {HTMLElement} popup @param {(open: boolean, event: ToggleEvent) => void} fn

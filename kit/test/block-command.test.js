@@ -528,13 +528,18 @@ await test('block-command: focus goes back to the opener when the browser leaves
   eq(where(), 'trg', 'focus is on the trigger it was pressed on');
 });
 
-await test('block-command: a second click on the trigger, and a click on the backdrop, keep focus in the text: typing is not lost and the list opens again', async () => {
+await test('block-command: a click on the backdrop with the list open closes the list only and keeps focus in the text: typing is not lost and the list opens again; a click on the backdrop with the list closed closes the palette (L-042); the second click of a double click does not', async () => {
   const f = await fixture();
   f.trg.focus();
   const at = mid(f.trg);
-  await drive([{ down: at }, { up: at }, { down: at }, { up: at }]);
+  await drive([{ down: at }, { up: at }]);
   await settle(f);
-  eq([f.dlg.open, where()], [true, 'text'], 'a double click: open, focus in the text');
+  eq([f.dlg.open, where()], [true, 'text'], 'a click: open, focus in the text');
+  // The second click of a double click on the trigger lands on the backdrop, with detail 2 (drive cannot set a click count, so it is dispatched).
+  f.dlg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 2, clientY: 2 }));
+  f.dlg.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2, clientX: 2, clientY: 2 }));
+  await settle(f);
+  eq([f.dlg.open, where()], [true, 'text'], 'the second click of a double click: open, focus in the text');
   await type(f, 'zo');
   eq([f.cb.value, f.dlg.open, f.list.matches(':popover-open')], ['zo', true, true], 'typing lands in the text and the list shows');
   await drive([{ down: [2, 2] }, { up: [2, 2] }]);
@@ -542,7 +547,12 @@ await test('block-command: a second click on the trigger, and a click on the bac
   eq([f.dlg.open, where()], [true, 'text'], 'a click on the backdrop: open, focus in the text');
   await type(f, 'o');
   eq([f.cb.value, f.list.matches(':popover-open'), shown(f)], ['zoo', true, ['Zoom in', 'Zoom out']], 'typing after it filters and shows the list again');
-  f.bc.close();
+  await drive([{ down: [2, 2] }, { up: [2, 2] }]);
+  await settle(f);
+  eq([f.dlg.open, f.list.matches(':popover-open')], [true, false], 'a click on the backdrop with the list open: the list closed, the palette open');
+  await drive([{ down: [2, 2] }, { up: [2, 2] }]);
+  await settle(f);
+  eq(f.dlg.open, false, 'a click on the backdrop with the list closed: the palette closed');
 });
 
 await test('block-command: the dialog hangs one page margin from the top and the list fits under the box at 14, 16, 18 and 22px, in 1280x600 and 380x600: nothing covers the text', async () => {

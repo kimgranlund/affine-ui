@@ -22,7 +22,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
-import { anchorPopup, showPopup, hidePopup, onToggle } from '../../core/popup.js';
+import { anchorPopup, showPopup, hidePopup, onToggle, stepWidth } from '../../core/popup.js';
 import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
 
@@ -86,7 +86,7 @@ export class UIPopover extends UIElement {
         this.#held = false;
         this.hold(showPopup(this).catch(() => { this.open = false; }));
         // Shown at once, or not at all: a cancelled beforetoggle fires no toggle, so `open` is put back here.
-        if (this.matches(':popover-open')) this.#focusIn(); else this.open = false;
+        if (this.matches(':popover-open')) { stepWidth(this); this.#focusIn(); } else this.open = false;
       } else {
         this.#held ||= this.contains(this.ownerDocument.activeElement);
         this.hold(hidePopup(this).catch(() => {}));
