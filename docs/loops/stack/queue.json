@@ -1,6 +1,6 @@
 {
   "next": 52,
-  "green": 25,
+  "green": 26,
   "layers": [
     {
       "id": "L-001",
@@ -1309,8 +1309,13 @@
       "after": [
         "L-047"
       ],
-      "state": "queued",
-      "asked": "2026-11-25T18:27:34Z"
+      "state": "active",
+      "asked": "2026-11-25T18:27:34Z",
+      "base": "35c8d94",
+      "started": "2026-11-25T20:51:28Z",
+      "before": [
+        ".env.example"
+      ]
     },
     {
       "id": "L-049",
@@ -1343,7 +1348,8 @@
       ],
       "finished": "2026-11-25T20:51:28Z",
       "checked": "static",
-      "commit": "5f48f30"
+      "commit": "5f48f30",
+      "green": "green-26"
     },
     {
       "id": "L-050",
