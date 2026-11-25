@@ -13,8 +13,8 @@
 //   an unclosed tag (closed at the end), an end tag that closes nothing (dropped) or closes an open ancestor (everything inside it closed), an end tag the browser ignores because a
 //   <div> or another special element is open in its element, a self-closed element that is not void (left open), custom or not, outside svg and math, an HTML tag that ends an svg,
 //   a nested <a>, <button> or <form>, a heading in a heading, a duplicate attribute. `notes` are advice `parse`: an end tag ignored while a <p> or <li> is open in its element when
-//   nothing lands inside after it (if something does, it is an error), and what it does not model (text or an element moved out of a table, a cell outside one, template, noscript,
-//   html, head and body).
+//   nothing lands inside after it (if something does, it is an error), and what it does not model (text or an element moved out of a table, a cell outside one, noscript,
+//   html, head and body). It reads a <template>'s content as the template's children, as its tree does; validate() takes it apart.
 //   The check compares its tree with each engine's <template> parse (`tree`), so a form in the parser forms or in a manifest's examples that it reads differently is red there; other
 //   forms are not compared.
 // validate(markup, catalog, { fragment, upgraded }) → { errors, advice }, each { id, tag, at, message }.
@@ -38,6 +38,7 @@
 //   part "", the part element's for a named part. A part inside a part that the element also declares by the author (the card's description in its head) counts as its part, for accepts and part-twice. A schema manifest with no part "" accepts nothing unmarked.
 //   Modes: a fragment (fragment: true, for `example` and `examples`) may be placed anywhere, so an upward check (within, context, a name) that reaches its root passes. A document
 //   (the default: counter-examples, fixes, generated markup) is all there is. upgraded: the markup is a live element's innerHTML after upgrade, created parts included.
+//   A <template>'s content, at any depth and in either mode, is validated as a fragment of its own and never upgraded: it is inert and inserted elsewhere (L-047).
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 const RAW = new Set(['script', 'style', 'xmp', 'iframe', 'noembed', 'noframes']);
 const RCDATA = new Set(['textarea', 'title']);
@@ -277,7 +278,7 @@ export function parse(input) {
     if (tag === 'optgroup' && html(top(), new Set(['optgroup']))) stack.pop();
     if (tag === 'form' && last('form') >= 0) { fail(start, '<form> inside <form>: the browser drops the inner one', tag); continue; }
     if (tag === 'html' || tag === 'head' || tag === 'body') note(start, `<${tag}>: the validator reads a fragment, where the browser drops this tag; it does not model this`, tag);
-    if (tag === 'template' || tag === 'noscript') note(start, `<${tag}>: the validator reads its content as children; the browser ${tag === 'template' ? 'keeps it apart' : 'may read it as text'}, so the validator does not model this`, tag);
+    if (tag === 'noscript') note(start, '<noscript>: the validator reads its content as children; the browser may read it as text, so the validator does not model this', tag);
     const el = insert(tag, attrs, start);
     if (VOID.has(tag)) continue;
     if (selfClosed) fail(start, `<${tag}/>: a ${tag.includes('-') ? 'custom ' : ''}element cannot close itself; write <${tag}></${tag}>`, tag);
@@ -372,7 +373,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     go(field);
     return out;
   };
-  const labelled = new Set([...walk(root)].filter((n) => n.tag === 'label' && attr(n, 'for')).map((n) => attr(n, 'for')));
+  let labelled = new Set();
 
   // Each rule is (n, c, o): the element, its manifest's catalog entry, and the name that owns the fault, its tag or, on a pattern, its selector (`nav.breadcrumb`).
   const rules = {
@@ -418,121 +419,141 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
   };
 
   const experimental = new Set();
-  const elements = [];
-  const collect = (node) => { for (const n of elementsOf(node)) { elements.push(n); collect(n); } };
-  collect(root);
-  // A layer's parts (D55): its children marked data-part with a part its manifest declares, and inside each, at any depth through declared parts, the same; a part that is itself a
-  // kit element, a pattern or a block holds its own parts. A direct child marked with a part the layer does not declare is unknown-part; a deeper one is left to stray-part.
-  const layerParts = new Map();
-  const claim = (L, node, top) => {
-    for (const x of elementsOf(node)) {
-      if (!has(x, 'data-part')) continue;
-      const part = attr(x, 'data-part');
-      if (part && (L.entry.children ?? []).some((ch) => ch.part === part)) { layerParts.set(x, L); if (!kit(x) && !layerOf(x)) claim(L, x, false); }
-      else if (top) { layerParts.set(x, L); err('unknown-part', x, `data-part="${part}" is not a part of ${L.owner}${(L.entry.children ?? []).some((ch) => ch.part) ? ` (its parts: ${L.entry.children.filter((ch) => ch.part).map((ch) => ch.part).join(', ')})` : ''}`); }
+  // A <template>'s content is inert and apart, a fragment inserted elsewhere (L-047): each is cut from the tree here, at any depth, and validated after the document as a fragment of
+  // its own, never upgraded, its root the template's content. So nothing above a template reaches into it (a field's control, a label's for, a holder of a native control), and
+  // nothing in it looks up past it (needs-name, within, context pass at its root, as in any fragment).
+  const contents = [];
+  const cut = (node) => {
+    for (const n of elementsOf(node)) {
+      if (n.ns === 'html' && n.tag === 'template') {
+        const content = { type: 'root', tag: null, ns: 'html', attrs: [], children: n.children, parent: null };
+        for (const c of content.children) c.parent = content;
+        n.children = [];
+        contents.push(content);
+        cut(content);
+      } else cut(n);
     }
   };
-  for (const n of elements) { const L = layerOf(n); if (L) claim(L, n, true); }
-  /** The attributes of n against the props of c (a component's or a block's or shell's catalog entry). */
-  const attributes = (n, c) => {
-    for (const a of n.attrs) {
-      const p = c.props.find((p) => p.attribute !== false && (p.attribute || kebab(p.name)) === a.name);
-      if (!p) {
-        if (!(GLOBAL.has(a.name) || (FORM_GLOBAL.has(a.name) && kindsOf(n).includes('form-control')) || a.name.startsWith('aria-') || a.name.startsWith('data-'))) err('unknown-attribute', n, a.name.startsWith('on') ? `${a.name}: an event handler attribute; add a listener in script` : `${a.name} is not a prop of ${n.tag} and not a global attribute`);
-        continue;
+  cut(root);
+  for (const [scope, i] of [[root, -1], ...contents.map((c, i) => [c, i])]) {
+    if (i >= 0) { fragment = true; upgraded = false; }
+    labelled = new Set([...walk(scope)].filter((n) => n.tag === 'label' && attr(n, 'for')).map((n) => attr(n, 'for')));
+    const elements = [];
+    const collect = (node) => { for (const n of elementsOf(node)) { elements.push(n); collect(n); } };
+    collect(scope);
+    // A layer's parts (D55): its children marked data-part with a part its manifest declares, and inside each, at any depth through declared parts, the same; a part that is itself a
+    // kit element, a pattern or a block holds its own parts. A direct child marked with a part the layer does not declare is unknown-part; a deeper one is left to stray-part.
+    const layerParts = new Map();
+    const claim = (L, node, top) => {
+      for (const x of elementsOf(node)) {
+        if (!has(x, 'data-part')) continue;
+        const part = attr(x, 'data-part');
+        if (part && (L.entry.children ?? []).some((ch) => ch.part === part)) { layerParts.set(x, L); if (!kit(x) && !layerOf(x)) claim(L, x, false); }
+        else if (top) { layerParts.set(x, L); err('unknown-part', x, `data-part="${part}" is not a part of ${L.owner}${(L.entry.children ?? []).some((ch) => ch.part) ? ` (its parts: ${L.entry.children.filter((ch) => ch.part).map((ch) => ch.part).join(', ')})` : ''}`); }
       }
-      if (p.type === 'enum' && !p.values.includes(a.value)) err('enum-value', n, `${a.name}="${a.value}" is not one of ${p.values.join(', ')}`);
-      if (p.type === 'boolean' && a.value !== '' && a.value.toLowerCase() !== a.name) err('boolean-value', n, `${a.name}="${a.value}": a boolean is on when present; write ${a.name}, or leave it out for off`);
-      if (p.type === 'number' && !(a.value.trim() !== '' && Number.isFinite(Number(a.value)))) err('number-value', n, `${a.name}="${a.value}" is not a number`);
-    }
-    for (const p of c.props) if (p.required && p.attribute !== false && !has(n, p.attribute || kebab(p.name))) err('missing-prop', n, `${n.tag} needs ${p.attribute || kebab(p.name)}`);
-  };
+    };
+    for (const n of elements) { const L = layerOf(n); if (L) claim(L, n, true); }
+    /** The attributes of n against the props of c (a component's or a block's or shell's catalog entry). */
+    const attributes = (n, c) => {
+      for (const a of n.attrs) {
+        const p = c.props.find((p) => p.attribute !== false && (p.attribute || kebab(p.name)) === a.name);
+        if (!p) {
+          if (!(GLOBAL.has(a.name) || (FORM_GLOBAL.has(a.name) && kindsOf(n).includes('form-control')) || a.name.startsWith('aria-') || a.name.startsWith('data-'))) err('unknown-attribute', n, a.name.startsWith('on') ? `${a.name}: an event handler attribute; add a listener in script` : `${a.name} is not a prop of ${n.tag} and not a global attribute`);
+          continue;
+        }
+        if (p.type === 'enum' && !p.values.includes(a.value)) err('enum-value', n, `${a.name}="${a.value}" is not one of ${p.values.join(', ')}`);
+        if (p.type === 'boolean' && a.value !== '' && a.value.toLowerCase() !== a.name) err('boolean-value', n, `${a.name}="${a.value}": a boolean is on when present; write ${a.name}, or leave it out for off`);
+        if (p.type === 'number' && !(a.value.trim() !== '' && Number.isFinite(Number(a.value)))) err('number-value', n, `${a.name}="${a.value}" is not a number`);
+      }
+      for (const p of c.props) if (p.required && p.attribute !== false && !has(n, p.attribute || kebab(p.name))) err('missing-prop', n, `${n.tag} needs ${p.attribute || kebab(p.name)}`);
+    };
 
-  for (const n of elements) {
-    const c = kit(n), L = layerOf(n);
-    if (n.tag.startsWith('ui-') && !c) { err('unknown-tag', n, `${n.tag} is not a kit component`); continue; }
-    if (/^(block|shell)-/.test(n.tag) && !L) { err('unknown-tag', n, `${n.tag} is not a kit block, shell or private component`); continue; }
-    // A part inside a part (the card's description in its head) is no stray when the kit element that holds that part declares it too; nor is a layer's part.
-    const inPart = n.parent?.type === 'element' && has(n.parent, 'data-part') && kit(n.parent.parent)?.children.some((ch) => ch.part === attr(n, 'data-part'));
-    if (has(n, 'data-part') && !kit(n.parent) && !inPart && !layerParts.has(n)) {
-      if (!upgraded || ![...ancestors(n)].some((a) => kit(a)?.children.some((ch) => ch.part === attr(n, 'data-part')))) adv('stray-part', n, `data-part="${attr(n, 'data-part')}" sits in <${n.parent.tag ?? 'the root'}>, which is not a kit element: a part is a direct child of its component`);
-    }
-    if (L) {
-      // a block's or shell's attributes, as a component's (a private component's props are not in the catalog); then the layer's own rules
-      if (L.entry.props) attributes(n, L.entry);
-      for (const r of L.entry.rules ?? []) rules[r.id]?.(n, L.entry, L.owner);
-    }
-    if (!c) continue;
-    if (c.status === 'experimental' && !experimental.has(n.tag)) { experimental.add(n.tag); adv('experimental', n, `${n.tag} is experimental: its markup may change`); }
-    attributes(n, c);
-    // parts
-    const kids = n.children.filter((x) => !blank(x));
-    const seen = new Map();
-    for (const x of partsOf(n, c)) {
-      const part = attr(x, 'data-part'), decl = c.children.find((ch) => ch.part === part && part !== '');
-      if (!decl) err('unknown-part', x, `data-part="${part}" is not a part of ${n.tag}${c.children.some((ch) => ch.part) ? ` (its parts: ${c.children.filter((ch) => ch.part).map((ch) => ch.part).join(', ')})` : ''}`);
-      else if (seen.has(part)) err('part-twice', x, `${n.tag} has two data-part="${part}"`);
-      seen.set(part, x);
-      if (created(x) && decl?.by !== 'element') err('created-part', x, `${n.tag} created data-part="${part}", which its manifest does not declare by "element"`);
-    }
-    if (upgraded) for (const x of elementsOf(n)) if (has(x, 'data-created') && !has(x, 'data-part')) err('created-part', x, `${n.tag} created a <${x.tag}> that is no part`);
-    // accepts, count, order
-    const entries = [...c.children];
-    if (!entries.some((ch) => ch.part === '')) entries.push({ part: '', accepts: [] });
-    for (const ch of entries) {
-      if (!ch.accepts) continue;
-      const holders = ch.part === '' ? [n] : partsOf(n, c).filter((x) => attr(x, 'data-part') === ch.part);
-      for (const h of holders) {
-        const pool = h === n ? kids.filter((x) => !(x.type === 'element' && has(x, 'data-part'))) : h.children.filter((x) => !blank(x));
-        const sig = h === n ? kids : pool;
-        const hit = [];
-        for (const x of pool) {
-          if (x.type === 'element' && x.tag.startsWith('ui-') && !kit(x)) continue;
-          if (x.type === 'element' && created(x)) continue;
-          const where = ch.part === '' ? n.tag : `${n.tag}'s ${ch.part}`;
-          // In an interactive kit element, a wrapper that is neither a kit element nor interactive (a <span>) hides nothing: what it holds is judged as the part's own content.
-          if (x.type === 'element' && !kit(x) && !interactive(x) && interactive(n)) {
-            for (const d of reached(x, true)) {
-              if (!interactive(d) || NATIVE_CONTROLS.has(d.tag) || ch.accepts.some((t) => matches(d, t))) continue;
-              mark('accepts', d, `<${d.tag}> inside <${x.tag}> in ${where}, which accepts ${ch.accepts.length ? ch.accepts.join(', ') : 'nothing'}: a wrapper does not change what nests`, n.tag);
+    for (const n of elements) {
+      const c = kit(n), L = layerOf(n);
+      if (n.tag.startsWith('ui-') && !c) { err('unknown-tag', n, `${n.tag} is not a kit component`); continue; }
+      if (/^(block|shell)-/.test(n.tag) && !L) { err('unknown-tag', n, `${n.tag} is not a kit block, shell or private component`); continue; }
+      // A part inside a part (the card's description in its head) is no stray when the kit element that holds that part declares it too; nor is a layer's part.
+      const inPart = n.parent?.type === 'element' && has(n.parent, 'data-part') && kit(n.parent.parent)?.children.some((ch) => ch.part === attr(n, 'data-part'));
+      if (has(n, 'data-part') && !kit(n.parent) && !inPart && !layerParts.has(n)) {
+        if (!upgraded || ![...ancestors(n)].some((a) => kit(a)?.children.some((ch) => ch.part === attr(n, 'data-part')))) adv('stray-part', n, `data-part="${attr(n, 'data-part')}" sits in <${n.parent.tag ?? 'the root'}>, which is not a kit element: a part is a direct child of its component`);
+      }
+      if (L) {
+        // a block's or shell's attributes, as a component's (a private component's props are not in the catalog); then the layer's own rules
+        if (L.entry.props) attributes(n, L.entry);
+        for (const r of L.entry.rules ?? []) rules[r.id]?.(n, L.entry, L.owner);
+      }
+      if (!c) continue;
+      if (c.status === 'experimental' && !experimental.has(n.tag)) { experimental.add(n.tag); adv('experimental', n, `${n.tag} is experimental: its markup may change`); }
+      attributes(n, c);
+      // parts
+      const kids = n.children.filter((x) => !blank(x));
+      const seen = new Map();
+      for (const x of partsOf(n, c)) {
+        const part = attr(x, 'data-part'), decl = c.children.find((ch) => ch.part === part && part !== '');
+        if (!decl) err('unknown-part', x, `data-part="${part}" is not a part of ${n.tag}${c.children.some((ch) => ch.part) ? ` (its parts: ${c.children.filter((ch) => ch.part).map((ch) => ch.part).join(', ')})` : ''}`);
+        else if (seen.has(part)) err('part-twice', x, `${n.tag} has two data-part="${part}"`);
+        seen.set(part, x);
+        if (created(x) && decl?.by !== 'element') err('created-part', x, `${n.tag} created data-part="${part}", which its manifest does not declare by "element"`);
+      }
+      if (upgraded) for (const x of elementsOf(n)) if (has(x, 'data-created') && !has(x, 'data-part')) err('created-part', x, `${n.tag} created a <${x.tag}> that is no part`);
+      // accepts, count, order
+      const entries = [...c.children];
+      if (!entries.some((ch) => ch.part === '')) entries.push({ part: '', accepts: [] });
+      for (const ch of entries) {
+        if (!ch.accepts) continue;
+        const holders = ch.part === '' ? [n] : partsOf(n, c).filter((x) => attr(x, 'data-part') === ch.part);
+        for (const h of holders) {
+          const pool = h === n ? kids.filter((x) => !(x.type === 'element' && has(x, 'data-part'))) : h.children.filter((x) => !blank(x));
+          const sig = h === n ? kids : pool;
+          const hit = [];
+          for (const x of pool) {
+            if (x.type === 'element' && x.tag.startsWith('ui-') && !kit(x)) continue;
+            if (x.type === 'element' && created(x)) continue;
+            const where = ch.part === '' ? n.tag : `${n.tag}'s ${ch.part}`;
+            // In an interactive kit element, a wrapper that is neither a kit element nor interactive (a <span>) hides nothing: what it holds is judged as the part's own content.
+            if (x.type === 'element' && !kit(x) && !interactive(x) && interactive(n)) {
+              for (const d of reached(x, true)) {
+                if (!interactive(d) || NATIVE_CONTROLS.has(d.tag) || ch.accepts.some((t) => matches(d, t))) continue;
+                mark('accepts', d, `<${d.tag}> inside <${x.tag}> in ${where}, which accepts ${ch.accepts.length ? ch.accepts.join(', ') : 'nothing'}: a wrapper does not change what nests`, n.tag);
+              }
             }
+            if (ch.accepts.some((t) => matches(x, t))) { hit.push(x); continue; }
+            const what = x.type === 'text' ? `the text "${x.text.trim().slice(0, 20)}"` : `<${x.tag}>`;
+            const said = `${what} in ${where}, which accepts ${ch.accepts.length ? ch.accepts.join(', ') : 'nothing'}`;
+            if (interactive(x)) mark('accepts', x, said, n.tag); else advice.push({ id: 'accepts', tag: n.tag, at: x.type === 'text' ? `line ${x.line}` : at(x), message: said });
           }
-          if (ch.accepts.some((t) => matches(x, t))) { hit.push(x); continue; }
-          const what = x.type === 'text' ? `the text "${x.text.trim().slice(0, 20)}"` : `<${x.tag}>`;
-          const said = `${what} in ${where}, which accepts ${ch.accepts.length ? ch.accepts.join(', ') : 'nothing'}`;
-          if (interactive(x)) mark('accepts', x, said, n.tag); else advice.push({ id: 'accepts', tag: n.tag, at: x.type === 'text' ? `line ${x.line}` : at(x), message: said });
-        }
-        const count = ch.count ?? 'many';
-        if ((count === 'one' && hit.length !== 1) || (count === 'optional' && hit.length > 1)) err('count', n, `${ch.part === '' ? n.tag : `${n.tag}'s ${ch.part}`} holds ${hit.length} of ${ch.accepts.join(', ')}; it takes ${count === 'one' ? 'exactly one' : 'at most one'}`);
-        if (hit.length && (ch.order === 'first' || ch.order === 'last')) {
-          const idx = hit.map((x) => sig.indexOf(x)), others = sig.map((x, i) => (hit.includes(x) || (x.type === 'element' && created(x)) ? -1 : i)).filter((i) => i >= 0);
-          if (others.length && (ch.order === 'first' ? Math.max(...idx) > Math.min(...others) : Math.min(...idx) < Math.max(...others))) adv('order', n, `in ${n.tag}, ${ch.accepts.join(', ')} goes ${ch.order}`);
+          const count = ch.count ?? 'many';
+          if ((count === 'one' && hit.length !== 1) || (count === 'optional' && hit.length > 1)) err('count', n, `${ch.part === '' ? n.tag : `${n.tag}'s ${ch.part}`} holds ${hit.length} of ${ch.accepts.join(', ')}; it takes ${count === 'one' ? 'exactly one' : 'at most one'}`);
+          if (hit.length && (ch.order === 'first' || ch.order === 'last')) {
+            const idx = hit.map((x) => sig.indexOf(x)), others = sig.map((x, i) => (hit.includes(x) || (x.type === 'element' && created(x)) ? -1 : i)).filter((i) => i >= 0);
+            if (others.length && (ch.order === 'first' ? Math.max(...idx) > Math.min(...others) : Math.min(...idx) < Math.max(...others))) adv('order', n, `in ${n.tag}, ${ch.accepts.join(', ')} goes ${ch.order}`);
+          }
         }
       }
+      // within, context
+      if (c.within?.length) {
+        const ok = [...ancestors(n)].some((a) => c.within.some((w) => { const m = /^([a-z][a-z0-9-]*)(?:\s*>\s*\[data-part=["']?([\w-]+)["']?\])?$/.exec(w); return m && (m[2] ? attr(a, 'data-part') === m[2] && a.parent?.tag === m[1] : a.tag === m[1]); }));
+        if (!ok && !fragment) mark('within', n, `${n.tag} works only inside ${c.within.join(' or ')}`);
+      }
+      for (const need of c.needs ?? []) {
+        if (flaggedWith(n, 'within')) break;
+        if (![...ancestors(n)].some((a) => need.from.includes(a.tag)) && !fragment) err('context', n, `${n.tag} needs ${need.context} from ${need.from.join(' or ')} above it`);
+      }
+      for (const r of c.rules ?? []) rules[r.id]?.(n, c);
     }
-    // within, context
-    if (c.within?.length) {
-      const ok = [...ancestors(n)].some((a) => c.within.some((w) => { const m = /^([a-z][a-z0-9-]*)(?:\s*>\s*\[data-part=["']?([\w-]+)["']?\])?$/.exec(w); return m && (m[2] ? attr(a, 'data-part') === m[2] && a.parent?.tag === m[1] : a.tag === m[1]); }));
-      if (!ok && !fragment) mark('within', n, `${n.tag} works only inside ${c.within.join(' or ')}`);
+    // interactive content in a native <a> or <button>, at any depth through elements that are not kit elements
+    for (const n of elements) {
+      if (kit(n) || !NATIVE_HOLDERS.has(n.tag) || created(n)) continue;
+      for (const d of reached(n, true)) if (interactive(d)) mark('nested-interactive', d, `<${d.tag}> inside a native <${n.tag}>: interactive content does not nest; ${n.tag === 'a' ? 'put the link beside it' : 'make it one control'}`);
     }
-    for (const need of c.needs ?? []) {
-      if (flaggedWith(n, 'within')) break;
-      if (![...ancestors(n)].some((a) => need.from.includes(a.tag)) && !fragment) err('context', n, `${n.tag} needs ${need.context} from ${need.from.join(' or ')} above it`);
+    // native controls: a page's own sits only in layout-only kit elements
+    for (const n of elements) {
+      if (!NATIVE_CONTROLS.has(n.tag) || flaggedWith(n, 'accepts') || flaggedWith(n, 'nested-interactive')) continue;
+      const parent = kit(n.parent);
+      if (created(n) && parent?.children.some((ch) => ch.part === attr(n, 'data-part') && ch.by === 'element')) continue;
+      const holder = [...ancestors(n)].find((a) => kit(a) && !layoutOnly(kindsOf(a)));
+      if (holder) err('native-control', n, `a native <${n.tag}> inside ${holder.tag}: no kit control holds a native control (decision D22); a page's own sits only in layout-only elements`);
     }
-    for (const r of c.rules ?? []) rules[r.id]?.(n, c);
-  }
-  // interactive content in a native <a> or <button>, at any depth through elements that are not kit elements
-  for (const n of elements) {
-    if (kit(n) || !NATIVE_HOLDERS.has(n.tag) || created(n)) continue;
-    for (const d of reached(n, true)) if (interactive(d)) mark('nested-interactive', d, `<${d.tag}> inside a native <${n.tag}>: interactive content does not nest; ${n.tag === 'a' ? 'put the link beside it' : 'make it one control'}`);
-  }
-  // native controls: a page's own sits only in layout-only kit elements
-  for (const n of elements) {
-    if (!NATIVE_CONTROLS.has(n.tag) || flaggedWith(n, 'accepts') || flaggedWith(n, 'nested-interactive')) continue;
-    const parent = kit(n.parent);
-    if (created(n) && parent?.children.some((ch) => ch.part === attr(n, 'data-part') && ch.by === 'element')) continue;
-    const holder = [...ancestors(n)].find((a) => kit(a) && !layoutOnly(kindsOf(a)));
-    if (holder) err('native-control', n, `a native <${n.tag}> inside ${holder.tag}: no kit control holds a native control (decision D22); a page's own sits only in layout-only elements`);
   }
   return { errors, advice };
 }
@@ -575,5 +596,5 @@ if (isMain) {
   const result = validate(markup, catalog, { fragment });
   for (const line of report(result, catalog)) console.log(line);
   console.log(`(${fragment ? 'as a fragment' : 'as a document'}, ${fresh ? 'the manifests' : 'kit/catalog.json'})`);
-  process.exit(result.errors.length ? 1 : 0);
+  process.exitCode = result.errors.length ? 1 : 0; // not process.exit(): a piped stdout is flushed before the process ends
 }

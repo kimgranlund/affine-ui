@@ -1,5 +1,5 @@
 {
-  "next": 47,
+  "next": 49,
   "green": 24,
   "layers": [
     {
@@ -1261,6 +1261,54 @@
       "finished": "2026-11-25T17:34:14Z",
       "checked": "static",
       "commit": "9bcec12"
+    },
+    {
+      "id": "L-047",
+      "slug": "the-validator-reads-a-template-s-content",
+      "title": "The validator reads a template's content as a fragment; the built site and demo pages validate whole",
+      "files": [
+        "scripts/validate.mjs",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs",
+        "scripts/lib.mjs",
+        "scripts/CLAUDE.md",
+        "site",
+        "demo",
+        "kit/blocks/index"
+      ],
+      "after": [
+        "L-046"
+      ],
+      "state": "done",
+      "asked": "2026-11-25T17:34:21Z",
+      "base": "e2bffd3",
+      "started": "2026-11-25T17:34:32Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-25T19:02:17Z",
+      "checked": "static",
+      "commit": "cfa2f23"
+    },
+    {
+      "id": "L-048",
+      "slug": "guidance-on-the-small-tiers-shell-and-gr",
+      "title": "Guidance on the small, tiers, shell and grid tokens",
+      "files": [
+        "tokens/small",
+        "tokens/tiers",
+        "tokens/shell",
+        "tokens/grid",
+        "tokens/CLAUDE.md",
+        "scripts/token-schema.mjs",
+        "scripts/check.mjs",
+        "site"
+      ],
+      "after": [
+        "L-047"
+      ],
+      "state": "queued",
+      "asked": "2026-11-25T18:27:34Z"
     }
   ]
 }

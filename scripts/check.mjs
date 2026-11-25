@@ -1762,8 +1762,21 @@ const PARSER_FORMS = [
     ['accepts: kind option is interactive', '<ui-button><ui-option value="a">A</ui-option></ui-button>', F, ['accepts']],
     ['number-value: empty', '<ui-input maxlength="" aria-label="N"></ui-input>', D, ['number-value']],
     ['accepts: no part "" on the schema accepts nothing unmarked', '<ui-beta><ui-button>x</ui-button></ui-beta>', D, ['accepts']],
+    // A <template>'s content is a fragment of its own (L-047): still read, in either mode and at any depth, but nothing in it looks up past it and nothing above reaches into it.
+    ['template: a wrong element inside is still read', '<div><template><ui-button variant="big">Save</ui-button></template></div>', D, ['enum-value']],
+    ['template: a nested one is read too', '<template><div><template><ui-button variant="big">Save</ui-button></template></div></template>', D, ['enum-value']],
+    ['template: its content is a fragment (an unnamed input, a bare option, a lone radio)', '<template><ui-input></ui-input><div><ui-option value="eu">Europe</ui-option></div><ui-radio value="a">A</ui-radio></template>', D, []],
+    ['template: a correct example inside passes', '<template><ui-select aria-label="R"><div data-part="list"><ui-option value="eu">Europe</ui-option></div></ui-select></template>', D, []],
+    ['template: the document around it is still a document', '<ui-input></ui-input><template><ui-input></ui-input></template>', D, ['needs-name']],
+    ['template: a kit control above does not hold its native control', '<ui-button><template><input></template>x</ui-button>', D, []],
+    ['template: a native a above does not hold its button', '<a href="#x"><template><button>x</button></template>x</a>', D, []],
+    ['template: upgraded mode stops at it (a data-created element inside is no created part)', '<ui-button><template><ui-button><span data-created="">x</span></ui-button></template>x</ui-button>', U, []],
   ];
   const faults = [];
+  {
+    const n = validate('<ui-input></ui-input><template><ui-input></ui-input></template>', cat).errors.filter((e) => e.id === 'needs-name').length;
+    if (n !== 1) faults.push(`template: the unnamed input outside a template is one needs-name and the one inside none; got ${n}`);
+  }
   for (const [what, markup, mode, want, wantAdvice = []] of cases) {
     let r;
     try { r = validate(markup, cat, mode); } catch (e) { faults.push(`${what}: threw ${line1(e)}`); continue; }
@@ -1901,6 +1914,47 @@ const PARSER_FORMS = [
   for (const page of ['demo/index.html', 'demo/shell.html', 'jig/jig.src.html', 'manifests', 'kit/test/cases.js']) if (!seen.get(page)) faults.push(`${page}: no kit element was inspected`);
   check(!faults.length, `schema: the kit's own pages (demo, shell, jig), every manifest example and kit/test/cases.js pass the validator on the real catalog`,
     `${faults.slice(0, 8).join('; ')}${faults.length > 8 ? `; and ${faults.length - 8} more` : ''}: a rule that refuses the kit's own markup is wrong, or the markup is; npm run validate -- --fresh <file> shows one page`);
+}
+{
+  // The built pages whole (L-047): each file as one document, its head, scripts and every <template> included, each template's content a fragment of its own. The site's pages are
+  // route templates, so the rules that look up (needs-name, within, context) hold its chrome only. Errors fail, advice is counted. A page with no kit element read, or a site with no
+  // template content read, fails, so the line cannot pass by reading nothing; two mutations of the real site, one in a route and one in the chrome, must fail it.
+  const pageFaults = (file, html) => {
+    const r = validate(html, kitCatalog);
+    const nodes = parseMarkup(html).nodes;
+    let kitEls = 0, inTemplates = 0;
+    const walk = (ns, deep) => { for (const n of ns) if (n.type === 'element') { if (n.tag.startsWith('ui-')) { kitEls++; if (deep) inTemplates++; } walk(n.children, deep || n.tag === 'template'); } };
+    walk(nodes, false);
+    const faults = r.errors.map((e) => `${file}: ${e.id} ${e.at}: ${e.message}`);
+    if (!kitEls) faults.push(`${file}: no kit element was read`);
+    if (file.startsWith('site/') && !inTemplates) faults.push(`${file}: no kit element inside a template was read`);
+    return { faults, advice: r.advice };
+  };
+  const faults = [], counts = {};
+  const pages = ['site/dist/site.html', 'demo/dist/demo.html', 'demo/shell.html', 'jig/dist/jig.html'];
+  let siteHtml = '';
+  for (const file of pages) {
+    const html = await read(file).catch(() => null);
+    if (html === null) { faults.push(`${file}: cannot be read (npm run build)`); continue; }
+    if (file === 'site/dist/site.html') siteHtml = html;
+    const r = pageFaults(file, html);
+    faults.push(...r.faults);
+    for (const a of r.advice) counts[a.id] = (counts[a.id] ?? 0) + 1;
+  }
+  const said = Object.entries(counts).sort().map(([id, n]) => `${n} ${id}`).join(', ') || 'none';
+  check(!faults.length, `schema: the built pages (site, demo, shell, jig) pass the validator whole, each <template>'s content as a fragment (advice: ${said})`,
+    `${faults.slice(0, 8).join('; ')}${faults.length > 8 ? `; and ${faults.length - 8} more` : ''}: fix the page's source and rebuild, or the rule; npm run validate <file> shows one page`);
+  // The mutations: a wrong enum on the first ui-button inside a route template (a fault in either mode), and an unnamed ui-input in the chrome, before the first route.
+  const bad = [];
+  const route = siteHtml.indexOf('<template data-route=');
+  const inRoute = route < 0 ? '' : siteHtml.slice(0, route) + siteHtml.slice(route).replace('<ui-button ', '<ui-button variant="big" ');
+  const inChrome = route < 0 ? '' : siteHtml.slice(0, route) + '<ui-input></ui-input>' + siteHtml.slice(route);
+  for (const [what, html, id] of [['a wrong variant in a route', inRoute, 'enum-value'], ['an unnamed input in the chrome', inChrome, 'needs-name']]) {
+    if (!html) { bad.push(`${what}: the site has no route template`); continue; }
+    const got = pageFaults('site/dist/site.html', html).faults;
+    if (!got.some((f) => f.includes(` ${id} `))) bad.push(`${what}: expected ${id}, got [${got.join(' | ')}]`);
+  }
+  check(!bad.length, 'schema: the built-pages line fails on a wrong variant inside a site route and on an unnamed input in its chrome (2 mutations of the real site)', bad.join('; '));
 }
 {
   // The demo shows every component: demo/index.html holds at least one element of each registered component. A component that only sits inside another (its manifest's `within`, such as ui-tab-panel
