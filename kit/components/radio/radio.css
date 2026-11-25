@@ -1,4 +1,4 @@
-/* <ui-radio>: a round mark, an icon size (sm F, md between F and S, lg S, the default), centred in a slot-sized box, before the label.
+/* <ui-radio>: a round mark, an icon size (sm F, md between F and S, the default, lg S), centred in a slot-sized box, before the label.
    Its size is its own attribute, else its group's: a radio with no size of its own (neither attribute nor property) inside ui-radio-group[size] takes the group's, by the rules below.
    Source of this component's look. Contract: radio.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
@@ -9,7 +9,7 @@
     --_radio-min-height: var(--radio-min-height, max(var(--slot, 1.5em), var(--_radio-mark-size)));
     --_radio-radius: var(--radio-radius, var(--nested-radius, 0.1875em));
     --_radio-focus-ring: var(--radio-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_radio-mark-size: var(--radio-mark-size, var(--mark, 1.5em));
+    --_radio-mark-size: var(--radio-mark-size, var(--mark-md, 1.25em));
     --_radio-mark-margin: var(--radio-mark-margin, calc((var(--_radio-min-height) - var(--_radio-mark-size)) / 2));
     --_radio-mark-border-width: var(--radio-mark-border-width, var(--border, 1px));
     --_radio-mark-border-color: var(--radio-mark-border-color, var(--color-ink, black));
@@ -22,10 +22,10 @@
     --_radio-sm-mark-size: var(--radio-sm-mark-size, var(--mark-sm, 1em));
     --_radio-sm-mark-margin: var(--radio-sm-mark-margin, calc((var(--_radio-sm-min-height) - var(--_radio-sm-mark-size)) / 2));
     --_radio-sm-dot-size: var(--radio-sm-dot-size, calc(var(--_radio-sm-mark-size) / 2 - var(--_radio-mark-border-width)));
-    --_radio-md-min-height: var(--radio-md-min-height, max(var(--slot, 1.5em), var(--_radio-md-mark-size)));
-    --_radio-md-mark-size: var(--radio-md-mark-size, var(--mark-md, 1.25em));
-    --_radio-md-mark-margin: var(--radio-md-mark-margin, calc((var(--_radio-md-min-height) - var(--_radio-md-mark-size)) / 2));
-    --_radio-md-dot-size: var(--radio-md-dot-size, calc(var(--_radio-md-mark-size) / 2 - var(--_radio-mark-border-width)));
+    --_radio-lg-min-height: var(--radio-lg-min-height, max(var(--slot, 1.5em), var(--_radio-lg-mark-size)));
+    --_radio-lg-mark-size: var(--radio-lg-mark-size, var(--mark-lg, 1.5em));
+    --_radio-lg-mark-margin: var(--radio-lg-mark-margin, calc((var(--_radio-lg-min-height) - var(--_radio-lg-mark-size)) / 2));
+    --_radio-lg-dot-size: var(--radio-lg-dot-size, calc(var(--_radio-lg-mark-size) / 2 - var(--_radio-mark-border-width)));
     --_radio-checked-mark-bg: var(--radio-checked-mark-bg, var(--color-accent, skyblue));
     --_radio-checked-mark-border-color: var(--radio-checked-mark-border-color, var(--color-accent, skyblue));
     --_radio-checked-dot-bg: var(--radio-checked-dot-bg, var(--color-on-accent, black));
@@ -42,9 +42,9 @@
   ui-radio:is([size="sm"], ui-radio-group[size="sm"] ui-radio:not(:state(sized))) { min-height: var(--_radio-sm-min-height); }
   ui-radio:is([size="sm"], ui-radio-group[size="sm"] ui-radio:not(:state(sized))) > [data-part="mark"] { width: var(--_radio-sm-mark-size); height: var(--_radio-sm-mark-size); margin: var(--_radio-sm-mark-margin); }
   ui-radio:is([size="sm"], ui-radio-group[size="sm"] ui-radio:not(:state(sized))) > [data-part="mark"]::before { width: var(--_radio-sm-dot-size); height: var(--_radio-sm-dot-size); }
-  ui-radio:is([size="md"], ui-radio-group[size="md"] ui-radio:not(:state(sized))) { min-height: var(--_radio-md-min-height); }
-  ui-radio:is([size="md"], ui-radio-group[size="md"] ui-radio:not(:state(sized))) > [data-part="mark"] { width: var(--_radio-md-mark-size); height: var(--_radio-md-mark-size); margin: var(--_radio-md-mark-margin); }
-  ui-radio:is([size="md"], ui-radio-group[size="md"] ui-radio:not(:state(sized))) > [data-part="mark"]::before { width: var(--_radio-md-dot-size); height: var(--_radio-md-dot-size); }
+  ui-radio:is([size="lg"], ui-radio-group[size="lg"] ui-radio:not(:state(sized))) { min-height: var(--_radio-lg-min-height); }
+  ui-radio:is([size="lg"], ui-radio-group[size="lg"] ui-radio:not(:state(sized))) > [data-part="mark"] { width: var(--_radio-lg-mark-size); height: var(--_radio-lg-mark-size); margin: var(--_radio-lg-mark-margin); }
+  ui-radio:is([size="lg"], ui-radio-group[size="lg"] ui-radio:not(:state(sized))) > [data-part="mark"]::before { width: var(--_radio-lg-dot-size); height: var(--_radio-lg-dot-size); }
   ui-radio:state(checked) > [data-part="mark"] { background: var(--_radio-checked-mark-bg); border-color: var(--_radio-checked-mark-border-color); }
   ui-radio:state(checked) > [data-part="mark"]::before { background: var(--_radio-checked-dot-bg); }
   ui-radio:focus-visible { outline: var(--_radio-focus-ring); outline-offset: var(--_radio-focus-offset); }

@@ -5,7 +5,7 @@ await test('ui-switch: the track and its thumb change state over the motion toke
   const track = sw.querySelector('[data-part="track"]');
   const read = (style) => [style.transitionDuration, style.transitionTimingFunction];
   eq([read(getComputedStyle(track)), read(getComputedStyle(track, '::before'))], [['0.12s', 'ease'], ['0.12s', 'ease']], 'the track and its thumb');
-  // Derived from its own properties, at F = 14 (slot 20, mark 20, track 36, thumb 16, padding 2): one size set moves the rest.
+  // Derived from its own properties, at F = 14 (slot 20; the default mark md, 17; track 2 × 17 − 4 = 30, thumb 13, padding 2): one size set moves the rest.
   const box = async (tag, style, on) => {
     const root = await mount(`<div class="scope" style="font-size:14px"><${tag} ${on ? 'checked' : ''} style="${style}">x</${tag.split(' ')[0]}></div>`);
     const el = root.firstElementChild, part = el.firstElementChild, r = (e) => e.getBoundingClientRect();
@@ -23,17 +23,17 @@ await test('ui-switch: the track and its thumb change state over the motion toke
   b = await box('ui-switch', '--switch-track-height:24px', true);
   eq([b.margin, b.mark.height, b.row, b.inside, (await box('ui-switch', '', true)).row], [0, 24, 24, true, 20], 'a switch track of 24px: the row grows to it; with nothing set the row is the slot');
   b = await box('ui-switch', '--switch-track-width:60px', true);
-  eq([b.mark.width, b.inner('::before').translate], [60, '40px'], 'a track of 60px: the on thumb travels 60 - 16 - 2 x 2, so it ends one padding from the far end (58 of 60)');
+  eq([b.mark.width, b.inner('::before').translate], [60, '43px'], 'a track of 60px: the on thumb travels 60 - 13 - 2 x 2, so it ends one padding from the far end (58 of 60)');
   // At sm and lg the row keeps the same rule through each size's own properties.
-  for (const [tag, z, prop] of [['ui-checkbox', 'sm', '--checkbox-sm-mark-size'], ['ui-checkbox', 'md', '--checkbox-md-mark-size'], ['ui-radio', 'sm', '--radio-sm-mark-size'], ['ui-radio', 'md', '--radio-md-mark-size'], ['ui-switch', 'sm', '--switch-sm-track-height'], ['ui-switch', 'md', '--switch-md-track-height']]) {
+  for (const [tag, z, prop] of [['ui-checkbox', 'sm', '--checkbox-sm-mark-size'], ['ui-checkbox', 'lg', '--checkbox-lg-mark-size'], ['ui-radio', 'sm', '--radio-sm-mark-size'], ['ui-radio', 'lg', '--radio-lg-mark-size'], ['ui-switch', 'sm', '--switch-sm-track-height'], ['ui-switch', 'lg', '--switch-lg-track-height']]) {
     b = await box(`${tag} size="${z}"`, `${prop}:30px`, true);
     eq([b.margin, b.mark.height, b.row, b.inside], [0, 30, 30, true], `${tag} size=${z}, ${prop} of 30px: the row grows to it, no margin`);
   }
   b = await box('ui-switch', '--switch-thumb-size:8px', true);
-  eq([b.inner('::before').translate, b.inner('').paddingLeft], ['24px', '2px'], 'a thumb of 8px alone (36 - 8 - 2 x 2): the travel follows, the padding stays');
+  eq([b.inner('::before').translate, b.inner('').paddingLeft], ['18px', '2px'], 'a thumb of 8px alone (30 - 8 - 2 x 2): the travel follows, the padding stays');
 });
 
-await test('ui-switch: size sm, md and lg: the track is one icon size tall, 2 marks − 4 borders wide, the thumb a mark − 4 borders, at 10, 14 and 22px; lg, the slot, is what no attribute gives', async () => {
+await test('ui-switch: size sm, md and lg: the track is one icon size tall, 2 marks − 4 borders wide, the thumb a mark − 4 borders, at 10, 14 and 22px; md, the button\'s md icon, is what no attribute gives', async () => {
   for (const F of [10, 14, 22]) {
     const icon = await iconSizes(F);
     const row = await mount(`<div class="scope" style="font-size:${F}px"><ui-switch size="sm" checked aria-label="x"></ui-switch><ui-switch checked aria-label="x"></ui-switch><ui-switch size="md" checked aria-label="x"></ui-switch><ui-switch size="lg" checked aria-label="x"></ui-switch></div>`);
@@ -42,7 +42,7 @@ await test('ui-switch: size sm, md and lg: the track is one icon size tall, 2 ma
       return [r2(r.width), r2(r.height), r2(parseFloat(thumb.width)), r2(parseFloat(thumb.translate)), px(track, 'marginTop'), r2(el.getBoundingClientRect().height)];
     });
     const want = (m) => [2 * m - 4, m, m - 4, r2(2 * m - 4 - (m - 4) - 4), r2((icon.slot - m) / 2), icon.slot];
-    eq(got, [want(icon.sm), want(icon.lg), want(icon.md), want(icon.lg)], `${F}px: track width and height, thumb, on travel, margin and row, for sm, none, md and lg`);
+    eq(got, [want(icon.sm), want(icon.md), want(icon.md), want(icon.lg)], `${F}px: track width and height, thumb, on travel, margin and row, for sm, none, md and lg`);
   }
 });
 

@@ -20,10 +20,10 @@ export default defineComponent({
     { name: "value", type: "string", default: "", note: "The value. A string, as in a native control.", purpose: "state" },
     { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", purpose: "state" },
     { name: "required", type: "boolean", default: false, purpose: "state" },
-    { name: "size", type: "enum", default: "lg", values: ["sm", "md", "lg"], note: "The size of every radio in it that has no size of its own, by a rule in radio.css on this attribute; a radio's own size wins. The group's own layout does not change.", purpose: "config", valueNotes: {
+    { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The size of every radio in it that has no size of its own, by a rule in radio.css on this attribute; a radio's own size wins. The group's own layout does not change.", purpose: "config", valueNotes: {
       sm: "A dense place, or a group beside label-sized text: every mark F.",
-      md: "A long or dense list of options, where a lighter mark reads better: every mark between F and S.",
-      lg: "The default: every mark fills its slot, S.",
+      md: "The default: every mark as tall as a button's md icon, between F and S (1.5F − 4).",
+      lg: "Every mark fills its slot, S.",
     } },
   ],
   children: [

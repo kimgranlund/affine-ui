@@ -21,7 +21,8 @@
     --_input-text-padding-inline: var(--input-text-padding-inline, var(--margin, 0.4375em));
     --_input-placeholder-fg: var(--input-placeholder-fg, var(--color-muted, dimgray));
     --_input-icon-fg: var(--input-icon-fg, var(--color-muted, dimgray));
-    --_input-switch-margin: var(--input-switch-margin, calc((var(--slot, 1.5em) - var(--mark-sm, 1em)) / 2));
+    --_input-switch-margin: var(--input-switch-margin, calc((var(--slot, 1.5em) - var(--mark-md, 1.25em)) / 2));
+    --_input-switch-sm-margin: var(--input-switch-sm-margin, calc((var(--slot, 1.5em) - var(--mark-sm, 1em)) / 2));
     --_input-kbd-height: var(--input-kbd-height, var(--nested-height, calc(24em / 14)));
     --_input-kbd-padding-inline: var(--input-kbd-padding-inline, var(--margin, 0.5em));
     --_input-kbd-border-color: var(--input-kbd-border-color, var(--color-line, gainsboro));
@@ -48,8 +49,8 @@
   ui-input > kbd { box-sizing: border-box; display: inline-flex; align-items: center; height: var(--_input-kbd-height); padding-inline: var(--_input-kbd-padding-inline); border: var(--_input-border-width) solid var(--_input-kbd-border-color);
     border-radius: var(--_input-kbd-radius); background: var(--_input-kbd-bg); color: var(--_input-kbd-fg); font: inherit; font-size: var(--_input-kbd-font-size); }
   ui-input > [data-part="text"] ~ ui-switch { min-height: 0; }
-  ui-input > [data-part="text"] ~ ui-switch[size="sm"] { margin-inline-end: var(--_input-switch-margin); }
-  ui-input > [data-part="text"] ~ ui-switch[size="md"] { margin-inline-end: calc(var(--_input-switch-margin) / 2); }
+  ui-input > [data-part="text"] ~ ui-switch:not([size="sm"], [size="lg"]) { margin-inline-end: var(--_input-switch-margin); }
+  ui-input > [data-part="text"] ~ ui-switch[size="sm"] { margin-inline-end: var(--_input-switch-sm-margin); }
   ui-input:focus-within { outline: var(--_input-focus-ring); outline-offset: var(--_input-focus-offset); }
   ui-input:state(user-invalid) { border-color: var(--_input-user-invalid-border-color); }
   ui-input:state(disabled) { opacity: var(--_input-disabled-opacity); cursor: default; }

@@ -1616,7 +1616,7 @@ const fixtureComponents = [
   fx('radio-group', ['group', 'form-control'], { base: 'UIFormElement', provides: ['RadioContext'], props: [str('name', 'id'), str('value', 'state')], children: [part('', 'author', ['option', 'group'])], rules: ['needs-name'] }),
   fx('radio', ['option', 'control'], { consumes: ['RadioContext'], props: [{ ...str('value', 'id'), required: true }, bool('disabled')], children: [part('mark', 'element'), part('', 'author', ['text', 'icon'])], rules: ['needs-text'] }),
   fx('beta', ['surface'], { status: 'experimental' }),
-  fx('checkbox', ['form-control', 'control'], { base: 'UIToggleElement', props: [str('name', 'id'), bool('disabled')], children: [part('mark', 'element'), part('', 'author', ['text', 'icon'])], rules: ['needs-text'] }),
+  fx('checkbox', ['form-control', 'control'], { base: 'UIToggleElement', props: [str('name', 'id'), bool('disabled'), en('size', ['md', 'sm', 'lg'])], children: [part('mark', 'element'), part('', 'author', ['text', 'icon'])], rules: ['needs-text'] }),
   fx('pair', ['surface'], { children: [part('', 'author', ['action'], { count: 'one', order: 'last' }), part('body', 'author', ['text'])] }), // fixture only: count one, order last
 ];
 const fixtureCss = { button: 'ui-button { border-radius: VAR( --radius-start, 1px); }', input: 'ui-input { border-radius: var(--radius-start, 1px) var(--radius-end); }', select: '/* var(--radius-start) */ ui-select { color: red; }' };
@@ -1694,6 +1694,12 @@ const PARSER_FORMS = [
     ['parse: a table is no error, a cell outside one is advice', '<ui-card><table><thead><tr><th>h<tbody><tr><td>a</table></ui-card><td>x</td>', D, [], ['parse']],
     // the review of 2026-11-23: the kit's own markup
     ['nests-small-controls: an icon is no control', '<ui-input aria-label="E"><ui-icon name="x"></ui-icon></ui-input>', D, []],
+    // A mark keeps its default size, md, inside an input (L-039): unsized, md and sm fit; lg is the largest and fails; a button at md, its default and its largest, fails.
+    ['nests-small-controls: an unsized mark is md and fits', '<ui-input aria-label="E"><span data-part="text"></span><ui-checkbox aria-label="x"></ui-checkbox></ui-input>', D, []],
+    ['nests-small-controls: a mark at md fits', '<ui-input aria-label="E"><span data-part="text"></span><ui-checkbox size="md" aria-label="x"></ui-checkbox></ui-input>', D, []],
+    ['nests-small-controls: a mark at sm fits', '<ui-input aria-label="E"><span data-part="text"></span><ui-checkbox size="sm" aria-label="x"></ui-checkbox></ui-input>', D, []],
+    ['nests-small-controls: a mark at lg', '<ui-input aria-label="E"><span data-part="text"></span><ui-checkbox size="lg" aria-label="x"></ui-checkbox></ui-input>', D, ['nests-small-controls']],
+    ['nests-small-controls: a button at md, written', '<ui-input aria-label="E"><span data-part="text"></span><ui-button size="md">Go</ui-button></ui-input>', D, ['nests-small-controls']],
     ['field-needs-label: a field with no control, a row of actions', '<ui-field><div class="bar"><ui-button type="submit">Save</ui-button></div></ui-field>', D, []],
     ['needs-text: a checkbox named by aria-label', '<ui-checkbox aria-label="Exact"></ui-checkbox>', D, []], ['needs-text: a checkbox with neither', '<ui-checkbox></ui-checkbox>', D, ['needs-text']],
     ['needs-text: an option is its text alone', '<ui-select aria-label="R"><div data-part="list"><ui-option value="a" aria-label="A"></ui-option></div></ui-select>', D, ['needs-text']],
@@ -3174,11 +3180,12 @@ if (!process.argv.includes('--static')) {
     check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, --font-display must default to the body face, and --font-mono must be declared nowhere but tokens/fonts.css');
     const demoInputs = await inputsOf(page, cdp);
     // demo/icons.js registers every icon the demo draws and turns the CDN off (D21 stays the kit's default): a page published as one file may not reach it. The route above answers any request, so the line reads the requests and the glyphs.
-    const iconsOf = () => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: i.getAttribute('name'), drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') }));
-    const iconLine = (found, asked) => [!found.length && 'the page has no ui-icon', found.some((i) => !i.drawn) && 'drawn blank: ' + [...new Set(found.filter((i) => !i.drawn).map((i) => i.name))].join(', ') + ' (add its path data to registerIcons in demo/icons.js)', asked.length && 'requested from the network: ' + asked.join(', ')].filter(Boolean);
+    // A name with its size: each size draws its own weight (ui-icon's WEIGHTS), so a page registers each weight its icons' sizes ask for.
+    const iconsOf = () => [...document.querySelectorAll('ui-icon[name]')].map((i) => ({ name: `${i.getAttribute('name')} at ${['sm', 'lg'].includes(i.getAttribute('size')) ? i.getAttribute('size') : 'md'}`, drawn: !!i.querySelector(':scope > svg[data-part="glyph"]') }));
+    const iconLine = (found, asked) => [!found.length && 'the page has no ui-icon', found.some((i) => !i.drawn) && 'drawn blank: ' + [...new Set(found.filter((i) => !i.drawn).map((i) => i.name))].join(', ') + ' (add the path data of the weight that size draws in, sm bold, md regular, lg light, to registerIcons in demo/icons.js)', asked.length && 'requested from the network: ' + asked.join(', ')].filter(Boolean);
     const icons = await page.evaluate(iconsOf);
     const iconProblems = iconLine(icons, iconsAsked);
-    check(!iconProblems.length, `${name}: every ui-icon on the demo is drawn from the page's own icons, and none is requested from the network (${new Set(icons.map((i) => i.name)).size} names)`, iconProblems.join(' | '));
+    check(!iconProblems.length, `${name}: every ui-icon on the demo is drawn from the page's own icons, and none is requested from the network (${new Set(icons.map((i) => i.name)).size} names at their sizes)`, iconProblems.join(' | '));
     // The colour scheme: no attribute follows the OS preference, and data-theme forces one whatever the OS says. Paper is the root's background, accent a primary button's.
     {
       const read = () => page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.querySelector('ui-button[variant="primary"]')).backgroundColor]);

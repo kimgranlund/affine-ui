@@ -1012,7 +1012,7 @@
       ],
       "base": "UIElement",
       "status": "stable",
-      "summary": "One icon in a slot-sized box. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.",
+      "summary": "One icon in a slot-sized box, in the weight of its size. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.",
       "use": "A symbol beside text or inside a button, input or option: a Phosphor icon by name, or the author's own svg.",
       "load": {
         "css": [
@@ -1037,13 +1037,13 @@
             "lg"
           ],
           "valueNotes": {
-            "sm": "Beside text or in a dense control, where the glyph should be as tall as the text: F.",
-            "md": "The usual size, beside body text or inside a control: a glyph between F and S.",
-            "lg": "On its own, or where the glyph should fill its box: S."
+            "sm": "Beside text or in a dense control, where the glyph should be as tall as the text: F, bold.",
+            "md": "The usual size, beside body text or inside a control: a glyph between F and S, regular.",
+            "lg": "On its own, or where the glyph should fill its box: S, light."
           },
           "default": "md",
           "purpose": "config",
-          "note": "The glyph: F, between F and S, or S. The box is always S."
+          "note": "The glyph: F, between F and S, or S, and its weight: bold, regular or light. The box is always S."
         }
       ],
       "children": [
@@ -1655,7 +1655,7 @@
         {
           "part": "",
           "by": "author",
-          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button, ui-switch or ui-checkbox, each size=\"sm\".",
+          "what": "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\", or a ui-switch or ui-checkbox of the default size (md) or sm.",
           "accepts": [
             "icon",
             "text",
@@ -1728,7 +1728,7 @@
         },
         {
           "id": "nests-small-controls",
-          "text": "A ui-button, ui-switch or ui-checkbox written inside an input is small: set size=\"sm\" (a switch's track and a checkbox's box are then one text size tall)."
+          "text": "A ui-button written inside an input is small: set size=\"sm\". A ui-switch or ui-checkbox there keeps its default size, md (its track or box as tall as a button's md icon), or is sm; never lg, which fills the slot edge to edge."
         }
       ],
       "examples": [
@@ -1745,8 +1745,8 @@
           "markup": "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button size=\"sm\">Paste</ui-button></ui-input>"
         },
         {
-          "title": "An input with a small switch nested inside",
-          "markup": "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch size=\"sm\" aria-label=\"Match case\"></ui-switch></ui-input>"
+          "title": "An input with a switch nested inside, at its default size",
+          "markup": "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch aria-label=\"Match case\"></ui-switch></ui-input>"
         }
       ],
       "needs": [],
@@ -1762,6 +1762,7 @@
         "--nested-radius",
         "--text-label",
         "--mark-sm",
+        "--mark-md",
         "--nested-height",
         "--color-paper",
         "--color-bench",
@@ -2599,10 +2600,10 @@
           ],
           "valueNotes": {
             "sm": "A lighter range for a dense place, or beside sm checkboxes and radios: a handle half of F.",
-            "md": "A lighter range than the default, beside md marks in a long or dense form.",
-            "lg": "The default: beside default checkboxes, radios and switches, a handle half the slot tall."
+            "md": "The default: beside default checkboxes, radios and switches, a handle half a button's md icon tall.",
+            "lg": "A heavier range, beside lg marks: a handle half the slot tall."
           },
-          "default": "lg",
+          "default": "md",
           "purpose": "config",
           "note": "Rule N: the handle is half the mark of the same size tall (F, between F and S, or S) and as wide as the inset; the track is (mark - 8px) / 3. The slider stays one control tall and as wide, so the whole row takes the press."
         }
@@ -2678,8 +2679,8 @@
           "markup": "<ui-field label=\"Volume\"><ui-slider name=\"volume\"></ui-slider></ui-field>"
         },
         {
-          "title": "A lighter range beside medium marks",
-          "markup": "<ui-slider name=\"zoom\" size=\"md\" aria-label=\"Zoom\"></ui-slider>"
+          "title": "A heavier range beside large marks",
+          "markup": "<ui-slider name=\"zoom\" size=\"lg\" aria-label=\"Zoom\"></ui-slider>"
         },
         {
           "title": "A coarser step",
@@ -2693,10 +2694,10 @@
         "--control-radius",
         "--range-thumb-sm",
         "--range-thumb-md",
-        "--range-thumb",
+        "--range-thumb-lg",
         "--range-track-sm",
         "--range-track-md",
-        "--range-track",
+        "--range-track-lg",
         "--range-thumb-width",
         "--color-accent",
         "--color-track",
@@ -2771,13 +2772,13 @@
             "lg"
           ],
           "valueNotes": {
-            "sm": "A lighter mark for a dense place: a table row, a compact list, beside label-sized text, or nested in an input (its rule asks for it): F.",
-            "md": "A lighter mark than the default where the box should not fill the slot: a long list of options, a dense form: between F and S.",
-            "lg": "The default: the box fills its slot as an icon's box does, beside body text in a form or a settings list: S."
+            "sm": "A lighter mark for a dense place: a table row, a compact list, beside label-sized text: F.",
+            "md": "The default, as tall as a button's md icon: beside body text in a form or a settings list, and nested in an input: between F and S (1.5F − 4).",
+            "lg": "A box that fills its slot as an icon's box does, where the mark should carry more weight: S."
           },
-          "default": "lg",
+          "default": "md",
           "purpose": "config",
-          "note": "The mark is an icon's drawing: F, between F and S, or S. The row stays one slot tall, so only lg, the default, fills it."
+          "note": "The mark is an icon's drawing: F, between F and S, or S. The row stays one slot tall, so only lg fills it."
         }
       ],
       "children": [
@@ -2865,6 +2866,10 @@
         {
           "title": "A small box in a dense list",
           "markup": "<ui-checkbox name=\"done\" size=\"sm\">Done</ui-checkbox>"
+        },
+        {
+          "title": "A large box that fills its slot",
+          "markup": "<ui-checkbox name=\"backup\" size=\"lg\">Back up nightly</ui-checkbox>"
         }
       ],
       "needs": [],
@@ -2876,10 +2881,10 @@
         "--nested-radius",
         "--mark-sm",
         "--mark-md",
-        "--mark",
+        "--mark-lg",
         "--mark-radius-sm",
         "--mark-radius-md",
-        "--mark-radius",
+        "--mark-radius-lg",
         "--color-paper",
         "--color-ink",
         "--color-accent",
@@ -2956,13 +2961,13 @@
             "lg"
           ],
           "valueNotes": {
-            "sm": "A lighter switch for a dense place: nested in a ui-input (the input's rule asks for it), a table row, beside label-sized text: F.",
-            "md": "A lighter switch than the default in a long or dense settings list: between F and S.",
-            "lg": "The default: the track fills its slot, beside body text in a form or a settings list: S."
+            "sm": "A lighter switch for a dense place: a table row, beside label-sized text: F.",
+            "md": "The default, as tall as a button's md icon: beside body text in a form or a settings list, and nested in a ui-input: between F and S (1.5F − 4).",
+            "lg": "A track that fills its slot, where the switch should carry more weight: S."
           },
-          "default": "lg",
+          "default": "md",
           "purpose": "config",
-          "note": "The track is one mark tall, an icon's drawing: F, between F and S, or S. Its width is two marks less four borders, its thumb a mark less four borders. The row stays one slot tall, so only lg, the default, fills it."
+          "note": "The track is one mark tall, an icon's drawing: F, between F and S, or S. Its width is two marks less four borders, its thumb a mark less four borders. The row stays one slot tall, so only lg fills it."
         }
       ],
       "children": [
@@ -3048,8 +3053,8 @@
           "markup": "<ui-switch name=\"dark\" aria-label=\"Dark mode\"></ui-switch>"
         },
         {
-          "title": "A lighter switch in a dense list",
-          "markup": "<ui-switch name=\"wifi\" size=\"md\" checked>Wi-Fi</ui-switch>"
+          "title": "A track that fills its slot",
+          "markup": "<ui-switch name=\"wifi\" size=\"lg\" checked>Wi-Fi</ui-switch>"
         }
       ],
       "needs": [],
@@ -3061,13 +3066,13 @@
         "--nested-radius",
         "--mark-sm",
         "--mark-md",
-        "--mark",
+        "--mark-lg",
         "--switch-width-sm",
         "--switch-width-md",
-        "--switch-width",
+        "--switch-width-lg",
         "--switch-thumb-sm",
         "--switch-thumb-md",
-        "--switch-thumb",
+        "--switch-thumb-lg",
         "--color-accent",
         "--color-track",
         "--focus-ring",
@@ -3136,10 +3141,10 @@
           ],
           "valueNotes": {
             "sm": "A dense place, or a group beside label-sized text: every mark F.",
-            "md": "A long or dense list of options, where a lighter mark reads better: every mark between F and S.",
-            "lg": "The default: every mark fills its slot, S."
+            "md": "The default: every mark as tall as a button's md icon, between F and S (1.5F − 4).",
+            "lg": "Every mark fills its slot, S."
           },
-          "default": "lg",
+          "default": "md",
           "purpose": "config",
           "note": "The size of every radio in it that has no size of its own, by a rule in radio.css on this attribute; a radio's own size wins. The group's own layout does not change."
         }
@@ -3271,12 +3276,12 @@
           ],
           "valueNotes": {
             "sm": "A lighter mark for a dense place: a compact list, beside label-sized text: F. Set it on the group to size every radio in it.",
-            "md": "A lighter mark than the default in a long list of options: between F and S. Set it on the group to size every radio in it.",
-            "lg": "The default: the mark fills its slot, beside body text in a form: S. Write it on one radio only to keep it full size in a group of another size."
+            "md": "The default, as tall as a button's md icon, beside body text in a form: between F and S (1.5F − 4). Write it on one radio only to keep it at the default in a group of another size.",
+            "lg": "A mark that fills its slot: S. Set it on the group to size every radio in it."
           },
-          "default": "lg",
+          "default": "md",
           "purpose": "config",
-          "note": "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, lg included. The row stays one slot tall, so only lg, the default, fills it."
+          "note": "The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, md included. The row stays one slot tall, so only lg fills it."
         }
       ],
       "children": [
@@ -3311,7 +3316,7 @@
         },
         {
           "name": "sized",
-          "means": "The radio has a size of its own, by attribute or by a property write (also of lg, the default): its group's size does not reach it.",
+          "means": "The radio has a size of its own, by attribute or by a property write (also of md, the default): its group's size does not reach it.",
           "reach": "a size attribute, or a write to the size property; removing the attribute clears it"
         }
       ],
@@ -3338,8 +3343,8 @@
           "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\"><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"solo\" disabled>Solo</ui-radio></ui-radio-group>"
         },
         {
-          "title": "A small group, with one radio kept at full size",
-          "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\" size=\"sm\"><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"solo\" size=\"lg\">Solo</ui-radio></ui-radio-group>"
+          "title": "A large group, with one radio kept at the default size",
+          "markup": "<ui-radio-group aria-label=\"Plan\" value=\"team\" size=\"lg\"><ui-radio value=\"team\">Team</ui-radio><ui-radio value=\"solo\" size=\"md\">Solo</ui-radio></ui-radio-group>"
         }
       ],
       "needs": [
@@ -3358,7 +3363,7 @@
         "--nested-radius",
         "--mark-sm",
         "--mark-md",
-        "--mark",
+        "--mark-lg",
         "--color-paper",
         "--color-ink",
         "--color-accent",
@@ -6798,7 +6803,7 @@
       ],
       "base": "UIElement",
       "status": "experimental",
-      "summary": "A picture of a person or a thing in a circle one control tall, with fallback text shown while the image is missing, loading or broken.",
+      "summary": "A picture of a person or a thing in a circle one control tall (or a slot, or a control and a slot), with fallback text shown while the image is missing, loading or broken.",
       "use": "A person, a team or an account beside its name or on its own: in a list row, a header, a comment, a menu.",
       "load": {
         "css": [
@@ -6812,15 +6817,17 @@
           "type": "enum",
           "values": [
             "sm",
-            "md"
+            "md",
+            "lg"
           ],
           "valueNotes": {
             "sm": "Inside a control or a dense row, beside text of the body size: one slot square, the fallback in the label size.",
-            "md": "The usual size, on a row beside a control: one control tall, the fallback in the body size."
+            "md": "The usual size, on a row beside a control: one control tall, the fallback in the body size.",
+            "lg": "On its own: a profile's header, a person's card, a comment's author at the top of a thread: H + S square, the fallback in the heading size."
           },
           "default": "md",
           "purpose": "config",
-          "note": "md is one control tall (H), sm one slot (S, the nested height)."
+          "note": "md is one control tall (H), sm one slot (S, the nested height), lg a control and a slot (H + S, 6F − 34). A circle at every size."
         }
       ],
       "children": [
@@ -6870,14 +6877,20 @@
         {
           "title": "One slot tall, inside a dense row",
           "markup": "<ui-avatar size=\"sm\" aria-label=\"Design team\"><span data-part=\"fallback\">D</span></ui-avatar>"
+        },
+        {
+          "title": "Large, on its own at the head of a profile",
+          "markup": "<ui-avatar size=\"lg\" aria-label=\"Kim Ba\"><span data-part=\"fallback\">KB</span></ui-avatar>"
         }
       ],
       "needs": [],
       "joinable": false,
       "reads": [
+        "--slot",
         "--control-height",
         "--text-label",
         "--text-body",
+        "--text-heading",
         "--nested-height",
         "--color-ink",
         "--color-track"
@@ -6958,7 +6971,7 @@
       "needs": [],
       "joinable": false,
       "reads": [
-        "--range-track",
+        "--range-track-lg",
         "--range-thumb-width",
         "--color-accent",
         "--color-track"
@@ -7179,10 +7192,10 @@
         "--slot",
         "--mark-sm",
         "--mark-md",
-        "--mark",
+        "--mark-lg",
         "--range-track-sm",
         "--range-track-md",
-        "--range-track",
+        "--range-track-lg",
         "--color-accent",
         "--color-track"
       ]
@@ -7265,6 +7278,7 @@
         "ui-carousel",
         "ui-tree-item",
         "ui-treegrid",
+        "ui-avatar",
         "ui-spinner"
       ],
       "patterns": [],
@@ -7723,7 +7737,9 @@
       "shells": []
     },
     "--text-heading": {
-      "components": [],
+      "components": [
+        "ui-avatar"
+      ],
       "patterns": [
         "story"
       ],
@@ -7847,6 +7863,7 @@
     },
     "--mark-md": {
       "components": [
+        "ui-input",
         "ui-checkbox",
         "ui-switch",
         "ui-radio",
@@ -7856,7 +7873,7 @@
       "blocks": [],
       "shells": []
     },
-    "--mark": {
+    "--mark-lg": {
       "components": [
         "ui-checkbox",
         "ui-switch",
@@ -7883,7 +7900,7 @@
       "blocks": [],
       "shells": []
     },
-    "--mark-radius": {
+    "--mark-radius-lg": {
       "components": [
         "ui-checkbox"
       ],
@@ -7907,7 +7924,7 @@
       "blocks": [],
       "shells": []
     },
-    "--switch-width": {
+    "--switch-width-lg": {
       "components": [
         "ui-switch"
       ],
@@ -7931,7 +7948,7 @@
       "blocks": [],
       "shells": []
     },
-    "--switch-thumb": {
+    "--switch-thumb-lg": {
       "components": [
         "ui-switch"
       ],
@@ -7955,7 +7972,7 @@
       "blocks": [],
       "shells": []
     },
-    "--range-thumb": {
+    "--range-thumb-lg": {
       "components": [
         "ui-slider"
       ],
@@ -7981,7 +7998,7 @@
       "blocks": [],
       "shells": []
     },
-    "--range-track": {
+    "--range-track-lg": {
       "components": [
         "ui-slider",
         "ui-progress",
@@ -8827,9 +8844,9 @@
           "fix": "<ui-input name=\"code\" aria-label=\"Invite code\"><span data-part=\"text\"></span><ui-button size=\"sm\">Paste</ui-button></ui-input>"
         },
         {
-          "title": "A switch inside an input that is not small",
-          "markup": "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch aria-label=\"Match case\"></ui-switch></ui-input>",
-          "fix": "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch size=\"sm\" aria-label=\"Match case\"></ui-switch></ui-input>"
+          "title": "A large switch inside an input",
+          "markup": "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch size=\"lg\" aria-label=\"Match case\"></ui-switch></ui-input>",
+          "fix": "<ui-input name=\"q\" aria-label=\"Find\"><span data-part=\"text\"></span><ui-switch aria-label=\"Match case\"></ui-switch></ui-input>"
         }
       ]
     },

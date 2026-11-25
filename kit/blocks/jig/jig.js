@@ -113,9 +113,9 @@ function jig(block, homes, again) {
     { target: "--text-display", label: "Display size", formula: "tier × (2 × S + offset), at least heading + 2 × role gap" },
     { target: "--leading", label: "Leading", formula: "S − F, added to every size for its line height" },
     { target: "--mark-sm", label: "Mark sm", formula: "icon sm: F" },
-    { target: "--mark-md", label: "Mark md", formula: "icon md: F + blend × (S − F)" },
-    { target: "--mark", label: "Mark (lg, the default)", formula: "icon lg: S" },
-    { target: "--switch-width", label: "Switch width", formula: "2 × mark − 4 × B" },
+    { target: "--mark-md", label: "Mark md, the default", formula: "icon md: F + blend × (S − F)" },
+    { target: "--mark-lg", label: "Mark lg", formula: "icon lg: S" },
+    { target: "--switch-width-lg", label: "Switch width lg", formula: "2 × mark lg − 4 × B" },
     { target: "--nested-height", label: "Nested control height", formula: "S" },
     { target: "--nested-radius", label: "Nested control radius", formula: "radius − margin" },
     { target: "--control-radius", label: "Radius", formula: "radius slope × F + radius offset, capped at H ÷ 2" },
@@ -130,7 +130,7 @@ function jig(block, homes, again) {
   ];
   var SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
   var FONT = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
-  /* Phosphor icons, bold weight (MIT licence), on a 256 grid: assets/bold/<name>-bold.svg of @phosphor-icons/core 2.1.1 (bell, plus, download-simple, magnifying-glass, user, house, heart, caret-right, caret-down, sidebar-simple, check, x). */
+  /* Phosphor icons, bold weight (MIT licence), on a 256 grid, drawn at sm and by the schematic: assets/bold/<name>-bold.svg of @phosphor-icons/core 2.1.1 (bell, plus, download-simple, magnifying-glass, user, house, heart, caret-right, caret-down, sidebar-simple, check, x). */
   var BELL = "M225.29,165.93C216.61,151,212,129.57,212,104a84,84,0,0,0-168,0c0,25.58-4.59,47-13.27,61.93A20.08,20.08,0,0,0,30.66,186,19.77,19.77,0,0,0,48,196H84.18a44,44,0,0,0,87.64,0H208a19.77,19.77,0,0,0,17.31-10A20.08,20.08,0,0,0,225.29,165.93ZM128,212a20,20,0,0,1-19.6-16h39.2A20,20,0,0,1,128,212ZM54.66,172C63.51,154,68,131.14,68,104a60,60,0,0,1,120,0c0,27.13,4.48,50,13.33,68Z";
   var PLUS = "M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z";
   var DOWN = "M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0Zm-108.49,8.49a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.49,95.51a12,12,0,0,0-17,17Z";
@@ -154,7 +154,12 @@ function jig(block, homes, again) {
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   /* The canvas is built from the kit's own components (the define files kit/blocks/jig/jig.define.js imports). Icons are registered from the paths the schematic also draws. */
   var ICONS = { bell: BELL, plus: PLUS, download: DOWN, search: SEARCH, user: USER, house: HOUSE, heart: HEART, "caret-right": CARET_R, "caret-down": CARET_D, sidebar: PANEL, check: CHECK, x: CLOSE };
-  registerIcons(ICONS);
+  /* The same icons in the weights md and lg draw in (ui-icon's WEIGHTS: sm bold, md regular, lg light): assets/regular/<name>.svg and assets/light/<name>-light.svg of @phosphor-icons/core 2.1.1. ICONS, the bold set, is also what the schematic draws. */
+  var REGULAR = { "bell": "M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z", "plus": "M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z", "download": "M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z", "search": "M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z", "user": "M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z", "house": "M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z", "heart": "M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z", "caret-right": "M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z", "caret-down": "M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z", "sidebar": "M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H80V200H40ZM216,200H96V56H216V200Z", "check": "M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z", "x": "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z" };
+  var LIGHT = { "bell": "M220.07,176.94C214.41,167.2,206,139.73,206,104a78,78,0,1,0-156,0c0,35.74-8.42,63.2-14.08,72.94A14,14,0,0,0,48,198H90.48a38,38,0,0,0,75,0H208a14,14,0,0,0,12.06-21.06ZM128,218a26,26,0,0,1-25.29-20h50.58A26,26,0,0,1,128,218Zm81.71-33a1.9,1.9,0,0,1-1.7,1H48a1.9,1.9,0,0,1-1.7-1,2,2,0,0,1,0-2C53.87,170,62,139.69,62,104a66,66,0,1,1,132,0c0,35.68,8.14,65.95,15.71,79A2,2,0,0,1,209.71,185Z", "plus": "M222,128a6,6,0,0,1-6,6H134v82a6,6,0,0,1-12,0V134H40a6,6,0,0,1,0-12h82V40a6,6,0,0,1,12,0v82h82A6,6,0,0,1,222,128Z", "download": "M222,144v64a6,6,0,0,1-6,6H40a6,6,0,0,1-6-6V144a6,6,0,0,1,12,0v58H210V144a6,6,0,0,1,12,0Zm-98.24,4.24a6,6,0,0,0,8.48,0l40-40a6,6,0,0,0-8.48-8.48L134,129.51V32a6,6,0,0,0-12,0v97.51L92.24,99.76a6,6,0,0,0-8.48,8.48Z", "search": "M228.24,219.76l-51.38-51.38a86.15,86.15,0,1,0-8.48,8.48l51.38,51.38a6,6,0,0,0,8.48-8.48ZM38,112a74,74,0,1,1,74,74A74.09,74.09,0,0,1,38,112Z", "user": "M229.19,213c-15.81-27.32-40.63-46.49-69.47-54.62a70,70,0,1,0-63.44,0C67.44,166.5,42.62,185.67,26.81,213a6,6,0,1,0,10.38,6C56.4,185.81,90.34,166,128,166s71.6,19.81,90.81,53a6,6,0,1,0,10.38-6ZM70,96a58,58,0,1,1,58,58A58.07,58.07,0,0,1,70,96Z", "house": "M217.9,110.1l-80-80a14,14,0,0,0-19.8,0l-80,80A13.92,13.92,0,0,0,34,120v96a6,6,0,0,0,6,6h64a6,6,0,0,0,6-6V158h36v58a6,6,0,0,0,6,6h64a6,6,0,0,0,6-6V120A13.92,13.92,0,0,0,217.9,110.1ZM210,210H158V152a6,6,0,0,0-6-6H104a6,6,0,0,0-6,6v58H46V120a2,2,0,0,1,.58-1.42l80-80a2,2,0,0,1,2.84,0l80,80A2,2,0,0,1,210,120Z", "heart": "M178,42c-21,0-39.26,9.47-50,25.34C117.26,51.47,99,42,78,42a60.07,60.07,0,0,0-60,60c0,29.2,18.2,59.59,54.1,90.31a334.68,334.68,0,0,0,53.06,37,6,6,0,0,0,5.68,0,334.68,334.68,0,0,0,53.06-37C219.8,161.59,238,131.2,238,102A60.07,60.07,0,0,0,178,42ZM128,217.11C111.59,207.64,30,157.72,30,102A48.05,48.05,0,0,1,78,54c20.28,0,37.31,10.83,44.45,28.27a6,6,0,0,0,11.1,0C140.69,64.83,157.72,54,178,54a48.05,48.05,0,0,1,48,48C226,157.72,144.41,207.64,128,217.11Z", "caret-right": "M180.24,132.24l-80,80a6,6,0,0,1-8.48-8.48L167.51,128,91.76,52.24a6,6,0,0,1,8.48-8.48l80,80A6,6,0,0,1,180.24,132.24Z", "caret-down": "M212.24,100.24l-80,80a6,6,0,0,1-8.48,0l-80-80a6,6,0,0,1,8.48-8.48L128,167.51l75.76-75.75a6,6,0,0,1,8.48,8.48Z", "sidebar": "M216,42H40A14,14,0,0,0,26,56V200a14,14,0,0,0,14,14H216a14,14,0,0,0,14-14V56A14,14,0,0,0,216,42ZM38,200V56a2,2,0,0,1,2-2H82V202H40A2,2,0,0,1,38,200Zm180,0a2,2,0,0,1-2,2H94V54H216a2,2,0,0,1,2,2Z", "check": "M228.24,76.24l-128,128a6,6,0,0,1-8.48,0l-56-56a6,6,0,0,1,8.48-8.48L96,191.51,219.76,67.76a6,6,0,0,1,8.48,8.48Z", "x": "M204.24,195.76a6,6,0,1,1-8.48,8.48L128,136.49,60.24,204.24a6,6,0,0,1-8.48-8.48L119.51,128,51.76,60.24a6,6,0,0,1,8.48-8.48L128,119.51l67.76-67.75a6,6,0,0,1,8.48,8.48L136.49,128Z" };
+  registerIcons(ICONS, "bold");
+  registerIcons(REGULAR, "regular");
+  registerIcons(LIGHT, "light");
   function ico(path, size) {
     var name = Object.keys(ICONS).filter(function (k) { return ICONS[k] === path; })[0];
     return '<ui-icon name="' + name + '" size="' + size + '"></ui-icon>';
@@ -245,12 +250,12 @@ function jig(block, homes, again) {
               "<ui-switch checked>Public profile</ui-switch><ui-switch>Beta features</ui-switch>" +
             "</div>" +
             '<div class="row" id="mark-sizes" style="column-gap:var(--surface-padding)">' +
-              '<ui-checkbox size="sm" checked>sm</ui-checkbox><ui-checkbox size="md" checked>md</ui-checkbox><ui-checkbox checked>lg</ui-checkbox>' +
-              '<ui-switch size="sm" checked>sm</ui-switch><ui-switch size="md" checked>md</ui-switch><ui-switch checked>lg</ui-switch>' +
+              '<ui-checkbox size="sm" checked>sm</ui-checkbox><ui-checkbox checked>md</ui-checkbox><ui-checkbox size="lg" checked>lg</ui-checkbox>' +
+              '<ui-switch size="sm" checked>sm</ui-switch><ui-switch checked>md</ui-switch><ui-switch size="lg" checked>lg</ui-switch>' +
             "</div>" +
             field("n-invite", "text", "Invite link", 'value="northwind.example/join/rana" readonly', ico(USER, "md"), '<ui-button size="sm" id="nested-btn">Copy</ui-button>') +
             field("n-filter", "search", "Filter members", 'value="design"', ico(SEARCH, "md"), '<ui-button size="sm" variant="quiet" aria-label="Clear the filter">' + ico(CLOSE, "sm") + "</ui-button>") +
-            field("n-notify", "text", "Notifications", 'value="Notify me about replies" readonly', ico(BELL, "md"), '<ui-switch size="sm" checked aria-label="Notify me about replies"></ui-switch>') +
+            field("n-notify", "text", "Notifications", 'value="Notify me about replies" readonly', ico(BELL, "md"), '<ui-switch checked aria-label="Notify me about replies"></ui-switch>') +
             "<ui-join>" + field("n-email", "email", "Email to invite", 'placeholder="name@company.com"', ico(USER, "md")) + '<ui-button variant="primary">Invite</ui-button></ui-join>' +
             '<ui-join style="align-self:flex-start"><ui-button aria-pressed="true">Day</ui-button><ui-button aria-pressed="false">Week</ui-button><ui-button aria-pressed="false">Month</ui-button></ui-join>' +
           "</ui-stack>" +
@@ -389,7 +394,7 @@ function jig(block, homes, again) {
     L.heading = { a: ss, b: so + v["/type/heading-offset"] };
     L.display = { a: 2 * ss, b: 2 * so + v["/type/display-offset"] };
     L.lead = { a: ss - 1, b: so };
-    L.mark = L.S;                                                             /* a mark is an icon's drawing: sm F, md, and lg S, the default */
+    L.mark = L.S;                                                             /* a mark is an icon's drawing: sm F, md (the default), and lg S */
     L.sw = { a: 2 * L.S.a, b: 2 * L.S.b - 4 * v["/border-width"] };
     L.r = { a: v["/radius/slope"], b: v["/radius/offset"] };                   /* before the pill cap */
     L.fieldGap = scale(L.M, v["/field/gap-factor"]);
@@ -420,7 +425,7 @@ function jig(block, homes, again) {
   /* Where two lines meet, or null when they are parallel. */
   function meet(p, q) { var d = p.a - q.a; return Math.abs(d) < 1e-9 ? null : (q.b - p.b) / d; }
   var LINE_OF = { "--slot": "S", "--margin": "M", "--inset": "I", "--gutter": "G", "--row-gap": "rowGap", "--control-height": "H", "--icon-sm": "F", "--icon-md": "md", "--icon-lg": "S",
-    "--text-edge": "T", "--text-title": "title", "--text-label": "label", "--text-heading": "heading", "--text-subheading": "sub", "--text-display": "display", "--leading": "lead", "--mark-sm": "F", "--mark-md": "md", "--mark": "mark", "--switch-width": "sw", "--nested-height": "S", "--control-radius": "r", "--field-gap": "fieldGap", "--group-gap": "groupGap", "--surface-padding": "card", "--dialog-padding": "dialog",
+    "--text-edge": "T", "--text-title": "title", "--text-label": "label", "--text-heading": "heading", "--text-subheading": "sub", "--text-display": "display", "--leading": "lead", "--mark-sm": "F", "--mark-md": "md", "--mark-lg": "mark", "--switch-width-lg": "sw", "--nested-height": "S", "--control-radius": "r", "--field-gap": "fieldGap", "--group-gap": "groupGap", "--surface-padding": "card", "--dialog-padding": "dialog",
     "--region-padding": "region", "--page-margin": "page" };
   var CHAIN = [["fieldGap", "field gap"], ["groupGap", "group gap"], ["card", "card padding"], ["region", "sidebar padding"], ["page", "page margin"]];
   var LEVELS = CHAIN.concat([["dialog", "dialog padding"]]);

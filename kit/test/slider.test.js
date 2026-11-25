@@ -109,10 +109,11 @@ await test('geometry: ui-slider at 14px and 22px: the element, thumb and track s
     return out;
   };
   const a = q('#a'), b = q('#b');
-  eq([dims(a)[1], dims(part(a, 'thumb')), dims(part(a, 'track'))[1]], [30, [4, 10], 4], '14px: 30 tall, thumb 4 (the inset) by 10 (half the slot), track 4 ((20 - 8) / 3) thick');
-  eq([dims(b)[1], dims(part(b, 'thumb')), q16(dims(part(b, 'track'))[1])], [62, [12, 18], q16(28 / 3)], '22px: 62 tall, thumb 12 by 18, track 28 / 3 thick');
+  // The default size is md (L-039): the mark 1.5F − 4, 17 at 14px and 29 at 22px.
+  eq([dims(a)[1], dims(part(a, 'thumb')), dims(part(a, 'track'))[1]], [30, [4, 8.5], 3], '14px: 30 tall, thumb 4 (the inset) by 8.5 (half the md mark, 17), track 3 ((17 - 8) / 3) thick');
+  eq([dims(b)[1], dims(part(b, 'thumb')), q16(dims(part(b, 'track'))[1])], [62, [12, 14.5], 7], '22px: 62 tall, thumb 12 by 14.5 (half of 29), track 7 ((29 - 8) / 3) thick');
   const place = (s, p) => { const t = part(s, 'thumb').getBoundingClientRect(), k = part(s, 'track').getBoundingClientRect(), e = s.getBoundingClientRect(); return [r2(t.top - e.top), r2(e.bottom - t.bottom), r2(k.top - e.top), r2(e.bottom - k.bottom)]; };
-  eq([place(a), place(b)].map((p) => p.map(q16)), [[10, 10, 13, 13], [22, 22, 26.33, 26.33]].map((p) => p.map(q16)), 'thumb and track sit in the middle of the height (to a sixteenth of a pixel: engines lay out in 1/64)');
+  eq([place(a), place(b)].map((p) => p.map(q16)), [[10.75, 10.75, 13.5, 13.5], [23.75, 23.75, 27.5, 27.5]].map((p) => p.map(q16)), 'thumb and track sit in the middle of the height (to a sixteenth of a pixel: engines lay out in 1/64)');
   const wa = dims(a)[0], wb = dims(b)[0];
   eq([wa, wb], [168, 264], 'a slider is 12em wide');
   eq([centreOf(a), centreOf(b)], [wa / 2, wb / 2], 'unset, the thumb centre sits on the middle');
@@ -440,11 +441,11 @@ await test('geometry: ui-slider radii at 14px and 22px, and touch-action', async
   const part = (s, n) => s.querySelector(`:scope > [data-part="${n}"]`);
   const a = stage.querySelector('#a'), b = stage.querySelector('#b');
   eq([px(part(a, 'thumb'), 'borderTopLeftRadius'), px(part(b, 'thumb'), 'borderTopLeftRadius')], [2, 6], 'the thumb is a full pill: its corner is half its width');
-  eq([px(part(a, 'track'), 'borderTopLeftRadius'), px(part(b, 'track'), 'borderTopLeftRadius')], [2, 4.67], 'the track corner is half its thickness');
+  eq([px(part(a, 'track'), 'borderTopLeftRadius'), px(part(b, 'track'), 'borderTopLeftRadius')], [1.5, 3.5], 'the track corner is half its thickness (the default, md: 3 and 7)');
   eq([getComputedStyle(a).touchAction, getComputedStyle(b).touchAction], ['pan-y', 'pan-y'], 'a vertical swipe scrolls, a horizontal drag is the slider\'s');
 });
 
-await test('ui-slider: size sm, md and lg by rule N at 10, 14 and 22px: the handle half the mark, as wide as the inset (at least 2); the track (mark - 8) / 3, at least 1; lg with no attribute', async () => {
+await test('ui-slider: size sm, md and lg by rule N at 10, 14 and 22px: the handle half the mark, as wide as the inset (at least 2); the track (mark - 8) / 3, at least 1; md with no attribute', async () => {
   const r2 = (v) => Math.round(v * 100) / 100;
   for (const F of [10, 14, 22]) {
     const S = 2 * F - 8, H = 4 * F - 26, marks = { sm: F, md: 1.5 * F - 4, lg: S }, width = Math.max(F - 10, 2);
@@ -454,7 +455,7 @@ await test('ui-slider: size sm, md and lg by rule N at 10, 14 and 22px: the hand
       return [r2(t.width), r2(t.height), r2(kr.height), r2(t.top - e.top), r2(kr.top - e.top), px(el.querySelector('[data-part="thumb"]'), 'borderTopLeftRadius'), px(k, 'borderTopLeftRadius'), r2(e.height)];
     });
     const want = (m) => { const th = m / 2, tk = Math.max((m - 8) / 3, 1); return [width, r2(th), r2(tk), r2((H - th) / 2), r2((H - tk) / 2), r2(width / 2), r2(tk / 2), H]; };
-    eq(got.map((g) => g.map(q16)), [want(marks.sm), want(marks.lg), want(marks.md), want(marks.lg)].map((g) => g.map(q16)), `${F}px (to a sixteenth of a pixel): handle width and height, track, their tops, the two corners and the row, for sm, none, md and lg`);
+    eq(got.map((g) => g.map(q16)), [want(marks.sm), want(marks.md), want(marks.md), want(marks.lg)].map((g) => g.map(q16)), `${F}px (to a sixteenth of a pixel): handle width and height, track, their tops, the two corners and the row, for sm, none, md and lg`);
   }
 });
 

@@ -7,8 +7,8 @@
   /* tokens */
   ui-spinner {
     --_spinner-box-size: var(--spinner-box-size, var(--slot, 1.5em));
-    --_spinner-ring-size: var(--spinner-ring-size, var(--mark, 1.5em));
-    --_spinner-ring-width: var(--spinner-ring-width, var(--range-track, calc(1em / 3)));
+    --_spinner-ring-size: var(--spinner-ring-size, var(--mark-lg, 1.5em));
+    --_spinner-ring-width: var(--spinner-ring-width, var(--range-track-lg, calc(1em / 3)));
     --_spinner-sm-ring-size: var(--spinner-sm-ring-size, var(--mark-sm, 1em));
     --_spinner-sm-ring-width: var(--spinner-sm-ring-width, var(--range-track-sm, calc(1em / 6)));
     --_spinner-md-ring-size: var(--spinner-md-ring-size, var(--mark-md, 1.25em));

@@ -236,7 +236,7 @@ A component reads only roles, through its own properties; a page changes its neu
 For each token with guidance, the kit stylesheets that read it: components by tag, then patterns by id, blocks and shells by tag. GENERATED from the stylesheets (`readBy` in kit/catalog.json, which lists every token read).
 
 - `--control-height`: ui-button, ui-field, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-slider, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns skeleton, pagination, toast, story, preview; blocks block-trigger, block-index, block-command, block-nav-menu
-- `--slot`: ui-icon, ui-input, ui-select, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-carousel, ui-tree-item, ui-treegrid, ui-spinner
+- `--slot`: ui-icon, ui-input, ui-select, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-carousel, ui-tree-item, ui-treegrid, ui-avatar, ui-spinner
 - `--margin`: ui-button, ui-input, ui-select, ui-option, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tabs, ui-carousel, ui-combobox, ui-otp, ui-date-picker, ui-tree-item; patterns table, badge, kbd, item, toast, index, tag, count, preview; blocks block-trigger, block-index, block-command, block-nav-menu
 - `--gutter`: ui-button, ui-input, ui-select, ui-option, ui-number, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-tabs, ui-tree-item, ui-treegrid, ui-splitter; patterns table, alert, breadcrumb, pagination, item, toast, index
 - `--border`: ui-button, ui-field-group, ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-switch, ui-radio, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-tabs, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-splitter; patterns dialog, table, badge, kbd, separator, alert, pagination, item, empty, drawer, toast, sheet, index, tag, count, grid, story, specimens, preview; blocks block-trigger, block-command, block-nav-menu; shells shell-app
@@ -261,7 +261,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--s-lg`: nothing in the kit
 - `--leading`: nothing in the kit
 - `--text-display`: nothing in the kit
-- `--text-heading`: patterns story
+- `--text-heading`: ui-avatar; patterns story
 - `--text-subheading`: nothing in the kit
 - `--text-title`: ui-card; patterns dialog, alert, empty, drawer, story
 - `--text-body`: ui-disclosure, ui-tab, ui-otp, ui-avatar; patterns sheet
@@ -332,7 +332,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 
 ### ui-icon
 
-icon, part; stable. One icon in a slot-sized box. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.
+icon, part; stable. One icon in a slot-sized box, in the weight of its size. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.
 
 Use: A symbol beside text or inside a button, input or option: a Phosphor icon by name, or the author's own svg.
 
@@ -340,7 +340,7 @@ Load: `kit/components/icon/icon.css`, then `kit/components/icon/icon.define.js`.
 
 Attributes:
 - `name` string, id. A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone.
-- `size` enum, config, default `md`: `sm` (Beside text or in a dense control, where the glyph should be as tall as the text: F.), `md` (The usual size, beside body text or inside a control: a glyph between F and S.), `lg` (On its own, or where the glyph should fill its box: S.). The glyph: F, between F and S, or S. The box is always S.
+- `size` enum, config, default `md`: `sm` (Beside text or in a dense control, where the glyph should be as tall as the text: F, bold.), `md` (The usual size, beside body text or inside a control: a glyph between F and S, regular.), `lg` (On its own, or where the glyph should fill its box: S, light.). The glyph: F, between F and S, or S, and its weight: bold, regular or light. The box is always S.
 
 Inside:
 - `data-part="glyph"`, by element: The svg it draws a registered icon in.
@@ -512,7 +512,7 @@ Attributes:
 - `pattern` string, config. A regular expression the whole value must match.
 
 Inside:
-- unmarked, by author: Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button, ui-switch or ui-checkbox, each size="sm".
+- unmarked, by author: Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size="sm", or a ui-switch or ui-checkbox of the default size (md) or sm.
 - `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute. Created at the end; write <span data-part="text"></span> where it belongs to put children after it.
 - Joinable: it may sit in `ui-join`.
 
@@ -522,7 +522,7 @@ States: `disabled` Takes no input and is dimmed; its element children other than
 
 Accessibility: role textbox (on the text part). A ui-field around it, a label element for its id, or aria-label on the element. Keys: Enter submits the form, as in any native input.
 Rule `needs-name`: A text control needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element.
-Rule `nests-small-controls`: A ui-button, ui-switch or ui-checkbox written inside an input is small: set size="sm" (a switch's track and a checkbox's box are then one text size tall).
+Rule `nests-small-controls`: A ui-button written inside an input is small: set size="sm". A ui-switch or ui-checkbox there keeps its default size, md (its track or box as tall as a button's md icon), or is sm; never lg, which fills the slot edge to edge.
 
 Example:
 
@@ -542,10 +542,10 @@ An input with a small button nested inside:
 <ui-input name="code" aria-label="Invite code"><span data-part="text"></span><ui-button size="sm">Paste</ui-button></ui-input>
 ```
 
-An input with a small switch nested inside:
+An input with a switch nested inside, at its default size:
 
 ```html
-<ui-input name="q" aria-label="Find"><span data-part="text"></span><ui-switch size="sm" aria-label="Match case"></ui-switch></ui-input>
+<ui-input name="q" aria-label="Find"><span data-part="text"></span><ui-switch aria-label="Match case"></ui-switch></ui-input>
 ```
 
 ### ui-select
@@ -751,7 +751,7 @@ Attributes:
 - `min` number, config, default `0`
 - `max` number, config, default `100`
 - `step` number, config, default `1`
-- `size` enum, config, default `lg`: `sm` (A lighter range for a dense place, or beside sm checkboxes and radios: a handle half of F.), `md` (A lighter range than the default, beside md marks in a long or dense form.), `lg` (The default: beside default checkboxes, radios and switches, a handle half the slot tall.). Rule N: the handle is half the mark of the same size tall (F, between F and S, or S) and as wide as the inset; the track is (mark - 8px) / 3. The slider stays one control tall and as wide, so the whole row takes the press.
+- `size` enum, config, default `md`: `sm` (A lighter range for a dense place, or beside sm checkboxes and radios: a handle half of F.), `md` (The default: beside default checkboxes, radios and switches, a handle half a button's md icon tall.), `lg` (A heavier range, beside lg marks: a handle half the slot tall.). Rule N: the handle is half the mark of the same size tall (F, between F and S, or S) and as wide as the inset; the track is (mark - 8px) / 3. The slider stays one control tall and as wide, so the whole row takes the press.
 
 Inside:
 - `data-part="track"`, by element: The track, at the end, aria-hidden, fully rounded. It breaks one thumb-width around the thumb.
@@ -776,10 +776,10 @@ In a field: the field names it:
 <ui-field label="Volume"><ui-slider name="volume"></ui-slider></ui-field>
 ```
 
-A lighter range beside medium marks:
+A heavier range beside large marks:
 
 ```html
-<ui-slider name="zoom" size="md" aria-label="Zoom"></ui-slider>
+<ui-slider name="zoom" size="lg" aria-label="Zoom"></ui-slider>
 ```
 
 A coarser step:
@@ -803,7 +803,7 @@ Attributes:
 - `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean, state. While set, the checkbox is invalid until it is checked: the form is not submitted and the message reads "Please turn this on to continue.".
 - `checked` boolean, state
-- `size` enum, config, default `lg`: `sm` (A lighter mark for a dense place: a table row, a compact list, beside label-sized text, or nested in an input (its rule asks for it): F.), `md` (A lighter mark than the default where the box should not fill the slot: a long list of options, a dense form: between F and S.), `lg` (The default: the box fills its slot as an icon's box does, beside body text in a form or a settings list: S.). The mark is an icon's drawing: F, between F and S, or S. The row stays one slot tall, so only lg, the default, fills it.
+- `size` enum, config, default `md`: `sm` (A lighter mark for a dense place: a table row, a compact list, beside label-sized text: F.), `md` (The default, as tall as a button's md icon: beside body text in a form or a settings list, and nested in an input: between F and S (1.5F − 4).), `lg` (A box that fills its slot as an icon's box does, where the mark should carry more weight: S.). The mark is an icon's drawing: F, between F and S, or S. The row stays one slot tall, so only lg fills it.
 
 Inside:
 - `data-part="mark"`, by element: The box and its tick, before the label.
@@ -840,6 +840,12 @@ A small box in a dense list:
 <ui-checkbox name="done" size="sm">Done</ui-checkbox>
 ```
 
+A large box that fills its slot:
+
+```html
+<ui-checkbox name="backup" size="lg">Back up nightly</ui-checkbox>
+```
+
 ### ui-switch
 
 form-control, control; stable. A switch. The element is the control; its children are its label.
@@ -855,7 +861,7 @@ Attributes:
 - `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean, state. While set, the switch is invalid until it is on: the form is not submitted and the message reads "Please turn this on to continue.".
 - `checked` boolean, state. True while the switch is on.
-- `size` enum, config, default `lg`: `sm` (A lighter switch for a dense place: nested in a ui-input (the input's rule asks for it), a table row, beside label-sized text: F.), `md` (A lighter switch than the default in a long or dense settings list: between F and S.), `lg` (The default: the track fills its slot, beside body text in a form or a settings list: S.). The track is one mark tall, an icon's drawing: F, between F and S, or S. Its width is two marks less four borders, its thumb a mark less four borders. The row stays one slot tall, so only lg, the default, fills it.
+- `size` enum, config, default `md`: `sm` (A lighter switch for a dense place: a table row, beside label-sized text: F.), `md` (The default, as tall as a button's md icon: beside body text in a form or a settings list, and nested in a ui-input: between F and S (1.5F − 4).), `lg` (A track that fills its slot, where the switch should carry more weight: S.). The track is one mark tall, an icon's drawing: F, between F and S, or S. Its width is two marks less four borders, its thumb a mark less four borders. The row stays one slot tall, so only lg fills it.
 
 Inside:
 - `data-part="track"`, by element: The track, before the label. Its thumb is drawn by the stylesheet.
@@ -886,10 +892,10 @@ No visible text: aria-label names it:
 <ui-switch name="dark" aria-label="Dark mode"></ui-switch>
 ```
 
-A lighter switch in a dense list:
+A track that fills its slot:
 
 ```html
-<ui-switch name="wifi" size="md" checked>Wi-Fi</ui-switch>
+<ui-switch name="wifi" size="lg" checked>Wi-Fi</ui-switch>
 ```
 
 ### ui-radio-group
@@ -906,7 +912,7 @@ Attributes:
 - `value` string, state. The value. A string, as in a native control.
 - `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean, state
-- `size` enum, config, default `lg`: `sm` (A dense place, or a group beside label-sized text: every mark F.), `md` (A long or dense list of options, where a lighter mark reads better: every mark between F and S.), `lg` (The default: every mark fills its slot, S.). The size of every radio in it that has no size of its own, by a rule in radio.css on this attribute; a radio's own size wins. The group's own layout does not change.
+- `size` enum, config, default `md`: `sm` (A dense place, or a group beside label-sized text: every mark F.), `md` (The default: every mark as tall as a button's md icon, between F and S (1.5F − 4).), `lg` (Every mark fills its slot, S.). The size of every radio in it that has no size of its own, by a rule in radio.css on this attribute; a radio's own size wins. The group's own layout does not change.
 
 Inside:
 - unmarked, by author: ui-radio elements, at any depth.
@@ -942,14 +948,14 @@ Load: `kit/components/radio/radio.css`, then `kit/components/radio/radio.define.
 Attributes:
 - `value` string, id, required. What the group's value becomes when this radio is chosen. It is checked while the group's value equals it.
 - `disabled` boolean, state. Takes no click or Space, and is dimmed; a disabled group disables every radio in it.
-- `size` enum, config, default `lg`: `sm` (A lighter mark for a dense place: a compact list, beside label-sized text: F. Set it on the group to size every radio in it.), `md` (A lighter mark than the default in a long list of options: between F and S. Set it on the group to size every radio in it.), `lg` (The default: the mark fills its slot, beside body text in a form: S. Write it on one radio only to keep it full size in a group of another size.). The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, lg included. The row stays one slot tall, so only lg, the default, fills it.
+- `size` enum, config, default `md`: `sm` (A lighter mark for a dense place: a compact list, beside label-sized text: F. Set it on the group to size every radio in it.), `md` (The default, as tall as a button's md icon, beside body text in a form: between F and S (1.5F − 4). Write it on one radio only to keep it at the default in a group of another size.), `lg` (A mark that fills its slot: S. Set it on the group to size every radio in it.). The mark is an icon's drawing: F, between F and S, or S. With no size of its own a radio takes its group's size attribute, by a stylesheet rule; its own wins, written as an attribute or set as a property, md included. The row stays one slot tall, so only lg fills it.
 
 Inside:
 - `data-part="mark"`, by element: The round mark, before the label.
 - unmarked, by author: The label.
 - Sits under `ui-radio-group` (RadioContext).
 
-States: `checked` The group's value equals its value: the mark is filled with the accent and holds a dot. (the group's value: a click or Space on it, the group's arrow keys, or the group's value written); `disabled` Takes no click or Space; it is dimmed and takes no pointer events. (the disabled attribute, or a disabled radio group above); `sized` The radio has a size of its own, by attribute or by a property write (also of lg, the default): its group's size does not reach it. (a size attribute, or a write to the size property; removing the attribute clears it).
+States: `checked` The group's value equals its value: the mark is filled with the accent and holds a dot. (the group's value: a click or Space on it, the group's arrow keys, or the group's value written); `disabled` Takes no click or Space; it is dimmed and takes no pointer events. (the disabled attribute, or a disabled radio group above); `sized` The radio has a size of its own, by attribute or by a property write (also of md, the default): its group's size does not reach it. (a size attribute, or a write to the size property; removing the attribute clears it).
 
 Accessibility: role radio (on the element). Its text. Keys: Space selects; the group handles the arrows.
 Rule `needs-text`: A radio is named by its text alone: write the label inside it.
@@ -966,10 +972,10 @@ A disabled radio, in its group:
 <ui-radio-group aria-label="Plan" value="team"><ui-radio value="team">Team</ui-radio><ui-radio value="solo" disabled>Solo</ui-radio></ui-radio-group>
 ```
 
-A small group, with one radio kept at full size:
+A large group, with one radio kept at the default size:
 
 ```html
-<ui-radio-group aria-label="Plan" value="team" size="sm"><ui-radio value="team">Team</ui-radio><ui-radio value="solo" size="lg">Solo</ui-radio></ui-radio-group>
+<ui-radio-group aria-label="Plan" value="team" size="lg"><ui-radio value="team">Team</ui-radio><ui-radio value="solo" size="md">Solo</ui-radio></ui-radio-group>
 ```
 
 ### ui-stack
@@ -1979,14 +1985,14 @@ Two levels open, on the table pattern:
 
 ### ui-avatar
 
-part; experimental. A picture of a person or a thing in a circle one control tall, with fallback text shown while the image is missing, loading or broken.
+part; experimental. A picture of a person or a thing in a circle one control tall (or a slot, or a control and a slot), with fallback text shown while the image is missing, loading or broken.
 
 Use: A person, a team or an account beside its name or on its own: in a list row, a header, a comment, a menu.
 
 Load: `kit/components/avatar/avatar.css`, then `kit/components/avatar/avatar.define.js`.
 
 Attributes:
-- `size` enum, config, default `md`: `sm` (Inside a control or a dense row, beside text of the body size: one slot square, the fallback in the label size.), `md` (The usual size, on a row beside a control: one control tall, the fallback in the body size.). md is one control tall (H), sm one slot (S, the nested height).
+- `size` enum, config, default `md`: `sm` (Inside a control or a dense row, beside text of the body size: one slot square, the fallback in the label size.), `md` (The usual size, on a row beside a control: one control tall, the fallback in the body size.), `lg` (On its own: a profile's header, a person's card, a comment's author at the top of a thread: H + S square, the fallback in the heading size.). md is one control tall (H), sm one slot (S, the nested height), lg a control and a slot (H + S, 6F − 34). A circle at every size.
 
 Inside:
 - `data-part="image"`, by author: An <img data-part="image"> with alt="": the element's own name is the one read. It lies over the whole box; seen once it has loaded, and unseen (opacity 0, its box kept) in the fallback state. loading="lazy" works.
@@ -2013,6 +2019,12 @@ One slot tall, inside a dense row:
 
 ```html
 <ui-avatar size="sm" aria-label="Design team"><span data-part="fallback">D</span></ui-avatar>
+```
+
+Large, on its own at the head of a profile:
+
+```html
+<ui-avatar size="lg" aria-label="Kim Ba"><span data-part="fallback">KB</span></ui-avatar>
 ```
 
 ### ui-progress

@@ -9,15 +9,15 @@ export default defineComponent({
   file: "icon.js",
   css: "icon.css",
   kinds: ["icon", "part"],
-  summary: "One icon in a slot-sized box. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.",
+  summary: "One icon in a slot-sized box, in the weight of its size. A name is a Phosphor icon name, loaded once from a CDN; registerIcons() adds your own or makes one available offline.",
   use: "A symbol beside text or inside a button, input or option: a Phosphor icon by name, or the author's own svg.",
   status: "stable",
   props: [
     { name: "name", type: "string", default: "", note: "A registered icon, else a Phosphor icon name such as magnifying-glass. With none, or one that cannot be loaded, the element draws nothing and leaves its children alone.", purpose: "id" },
-    { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The glyph: F, between F and S, or S. The box is always S.", purpose: "config", valueNotes: {
-      sm: "Beside text or in a dense control, where the glyph should be as tall as the text: F.",
-      md: "The usual size, beside body text or inside a control: a glyph between F and S.",
-      lg: "On its own, or where the glyph should fill its box: S.",
+    { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The glyph: F, between F and S, or S, and its weight: bold, regular or light. The box is always S.", purpose: "config", valueNotes: {
+      sm: "Beside text or in a dense control, where the glyph should be as tall as the text: F, bold.",
+      md: "The usual size, beside body text or inside a control: a glyph between F and S, regular.",
+      lg: "On its own, or where the glyph should fill its box: S, light.",
     } },
   ],
   children: [
@@ -48,9 +48,10 @@ export default defineComponent({
     { title: "A size that is not one of the three", markup: "<ui-icon name=\"user\" size=\"xl\"></ui-icon>", breaks: "enum-value", fix: "<ui-icon name=\"user\" size=\"lg\"></ui-icon>" },
   ],
   behaviour: [
-    "An unregistered name is fetched once per page from jsDelivr, at @phosphor-icons/core 2.1.1, bold weight (the file <name>-bold.svg). Every viewer's browser makes that request, and offline the icon is blank: the box keeps its size. `settled` does not wait for an icon file.",
-    "registerIcons({ name: pathData }) draws a name at once with no request. Path data is on a 256 grid.",
-    "setIconSource(base) loads from your own host; setIconSource((name) => url) for a weight whose files carry a suffix; setIconSource(null) loads nothing. `import { PHOSPHOR } from \"…/icon.js\"` is the default source, a function from a name to its bold file: setIconSource(PHOSPHOR) restores it (a base string would ask for <name>.svg, which Phosphor's bold folder does not hold).",
+    "The weight follows the size attribute (WEIGHTS in icon.js): sm bold, md regular, lg light. It is read from the attribute, not from the drawn size, so an icon of size md inside a small ui-button, which draws it at the label size, is regular; write size=\"sm\" there for bold. A change of size redraws the glyph in its weight.",
+    "An unregistered name is fetched once per page and weight from jsDelivr, at @phosphor-icons/core 2.1.1 (assets/bold/<name>-bold.svg, assets/regular/<name>.svg, assets/light/<name>-light.svg). Every viewer's browser makes that request, and offline the icon is blank: the box keeps its size. `settled` does not wait for an icon file.",
+    "registerIcons({ name: pathData }, weight) draws a name at once with no request, at the sizes whose weight it is; registerIcons({ name: pathData }) with no weight draws it at every size, and a weight's own path wins. Path data is on a 256 grid. A page that registers its icons and turns the source off registers each weight its icons' sizes ask for, or the others draw nothing.",
+    "setIconSource(base) loads <name>.svg from your own host, one file for every weight; setIconSource((name, weight) => url) for files per weight; setIconSource(null) loads nothing. `import { PHOSPHOR } from \"…/icon.js\"` is the default source, a function from a name and a weight to its file: setIconSource(PHOSPHOR) restores it.",
     "Only the path data of a fetched file is used; its markup is never inserted. Names are lowercase letters, digits and hyphens.",
   ],
 });

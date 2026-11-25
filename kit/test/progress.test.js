@@ -11,7 +11,7 @@ const aria = (el) => [el.internals.ariaValueNow, el.internals.ariaValueMin, el.i
 await test('ui-progress geometry at 10, 14 and 22px: the slider\'s track thick, fully rounded, the fill the value\'s share at 0, half and full', async () => {
   for (const f of [10, 14, 22]) {
     const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:300px"><ui-progress value="0" aria-label="a"></ui-progress><ui-progress value="50" aria-label="b"></ui-progress><ui-progress value="100" aria-label="c"></ui-progress><ui-progress value="25" max="50" aria-label="d"></ui-progress></div>`);
-    const T = token(wrap, '--range-track');
+    const T = token(wrap, '--range-track-lg');
     for (const el of wrap.children) {
       const r = el.getBoundingClientRect();
       near(r.height, T, `${f}px: ${el.getAttribute('aria-label')} is one range track thick`);

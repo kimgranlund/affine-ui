@@ -8,24 +8,24 @@
 }
 
 :root, .scope, ui-tier {
-  --mark-sm: var(--icon-sm);  /* a mark is an icon's drawing: sm, md and the default are the icon sizes */
+  --mark-sm: var(--icon-sm);  /* a mark is an icon's drawing: sm, md and lg are the icon sizes; each name says its size, and the default is each component's */
   --mark-md: var(--icon-md);
-  --mark: var(--icon-lg);
+  --mark-lg: var(--icon-lg);
   --mark-radius-sm: calc(var(--mark-corner) * var(--mark-sm));
   --mark-radius-md: calc(var(--mark-corner) * var(--mark-md));
-  --mark-radius: calc(var(--mark-corner) * var(--mark));
+  --mark-radius-lg: calc(var(--mark-corner) * var(--mark-lg));
   --switch-width-sm: calc(2 * var(--mark-sm) - 4 * var(--border));
   --switch-width-md: calc(2 * var(--mark-md) - 4 * var(--border));
-  --switch-width: calc(2 * var(--mark) - 4 * var(--border));
+  --switch-width-lg: calc(2 * var(--mark-lg) - 4 * var(--border));
   --switch-thumb-sm: calc(var(--mark-sm) - 4 * var(--border));
   --switch-thumb-md: calc(var(--mark-md) - 4 * var(--border));
-  --switch-thumb: calc(var(--mark) - 4 * var(--border));
+  --switch-thumb-lg: calc(var(--mark-lg) - 4 * var(--border));
   --range-thumb-sm: calc(var(--range-thumb-share) * var(--mark-sm));
   --range-thumb-md: calc(var(--range-thumb-share) * var(--mark-md));
-  --range-thumb: calc(var(--range-thumb-share) * var(--mark));
+  --range-thumb-lg: calc(var(--range-thumb-share) * var(--mark-lg));
   --range-track-sm: max(calc((var(--mark-sm) - var(--range-track-cut)) / var(--range-track-parts)), var(--border));
   --range-track-md: max(calc((var(--mark-md) - var(--range-track-cut)) / var(--range-track-parts)), var(--border));
-  --range-track: max(calc((var(--mark) - var(--range-track-cut)) / var(--range-track-parts)), var(--border));
+  --range-track-lg: max(calc((var(--mark-lg) - var(--range-track-cut)) / var(--range-track-parts)), var(--border));
   --range-thumb-width: max(var(--inset), 2 * var(--border));
   --nested-height: var(--slot);
 }

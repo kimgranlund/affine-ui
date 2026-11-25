@@ -385,11 +385,17 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       if (controlsIn(n).length && !attr(n, 'label')?.trim() && !(part && textOf(part).trim())) mark('field-needs-label', n, `${n.tag} has no label: set label (with layout="hidden" to hide it), never a placeholder in its place`);
     },
     'field-one-control': (n) => { const cs = controlsIn(n); if (cs.length > 1) mark('field-one-control', n, `${n.tag} holds ${cs.length} controls (${cs.map((x) => x.tag).join(', ')}): a field names one; give each its own field`); },
+    // A nested control is never the largest of its sizes nor above its default: a button (default md, its largest) must be sm; a mark (default md, under lg) may be md or sm.
     'nests-small-controls': (n) => {
+      const order = ['sm', 'md', 'lg'];
       for (const x of reached(n)) {
         if (!interactive(x)) continue;
         const size = kit(x)?.props.find((p) => p.name === 'size' && p.type === 'enum' && p.values?.includes('sm'));
-        if (size && attr(x, size.attribute || 'size') !== 'sm') mark('nests-small-controls', x, `${x.tag} inside ${n.tag} must be small: set size="sm"`, n.tag);
+        if (!size) continue;
+        const rank = (v) => order.indexOf(v), top = Math.max(...size.values.map(rank)), most = Math.min(rank(size.default), top - 1);
+        const value = attr(x, size.attribute || 'size') ?? size.default;
+        const fits = size.values.filter((v) => rank(v) <= most);
+        if (!fits.includes(value)) mark('nests-small-controls', x, `${x.tag} inside ${n.tag} is too large at size ${value}: ${fits.length > 1 ? `leave its default (${size.default}) or set size="sm"` : 'set size="sm"'}`, n.tag);
       }
     },
     'join-needs-joinable': (n) => { for (const x of elementsOf(n)) if (kit(x) && !kit(x).joinable) mark('join-needs-joinable', x, `${x.tag} cannot be joined: its stylesheet does not read --radius-start, so its corners stay round in ${n.tag}`, n.tag); },

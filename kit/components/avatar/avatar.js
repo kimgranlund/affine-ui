@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * <ui-avatar aria-label="Kim Ba"><img data-part="image" src="kim.jpg" alt=""><span data-part="fallback">KB</span></ui-avatar>
- * A picture of a person or a thing, with fallback text, in a box one control tall (size sm: one slot), cut to a circle.
+ * A picture of a person or a thing, with fallback text, in a box one control tall (size sm: one slot; lg: H + S), cut to a circle.
  * Parts, both the author's: an <img data-part="image"> and a <span data-part="fallback"> (initials, a short word). The element
  * creates nothing and never moves either.
  * :state(fallback) is on while there is no image part, or it is not an img, or it has not loaded: before its load event, after
@@ -18,7 +18,7 @@ import { signal } from '../../core/signals.js';
 export class UIAvatar extends UIElement {
   static role = 'img';
   static props = {
-    size: { type: String, values: ['sm', 'md'], default: 'md' },
+    size: { type: String, values: ['sm', 'md', 'lg'], default: 'md' },
   };
 
   /** The author's image part, if it is an img. @returns {HTMLImageElement | null} */

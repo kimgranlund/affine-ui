@@ -984,13 +984,16 @@
         "kit/choices.ts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-25T04:14:46Z",
       "base": "7438865",
       "started": "2026-11-25T04:14:46Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-25T05:20:27Z",
+      "checked": "static",
+      "commit": "a307996"
     }
   ]
 }

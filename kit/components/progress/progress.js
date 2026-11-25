@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * <ui-progress value="40" aria-label="Upload"></ui-progress>
- * A progress bar: role progressbar on the element, which is the slider's track (one --range-track thick, the track colour,
+ * A progress bar: role progressbar on the element, which is the slider's track (one --range-track-lg thick, the track colour,
  * fully rounded) with a fill the element creates (data-part="fill", aria-hidden) in the accent, as long as the value's share of max.
  *
  * `value` is text: a plain decimal number (as the slider reads one) is held inside 0 and max; anything else, or no value

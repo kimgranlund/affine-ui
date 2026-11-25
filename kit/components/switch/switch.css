@@ -1,4 +1,4 @@
-/* <ui-switch>: the track is one mark tall (an icon size: sm F, md between F and S, lg S, the default), in a slot-tall row; the thumb is the track's own. Row, cursor and hidden come from toggle.css.
+/* <ui-switch>: the track is one mark tall (an icon size: sm F, md between F and S, the default, lg S), in a slot-tall row; the thumb is the track's own. Row, cursor and hidden come from toggle.css.
    Source of this component's look. Contract: switch.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
@@ -8,15 +8,15 @@
     --_switch-min-height: var(--switch-min-height, max(var(--slot, 1.5em), var(--_switch-track-height)));
     --_switch-radius: var(--switch-radius, var(--nested-radius, 0.1875em));
     --_switch-focus-ring: var(--switch-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_switch-track-width: var(--switch-track-width, var(--switch-width, 2.75em));
-    --_switch-track-height: var(--switch-track-height, var(--mark, 1.5em));
+    --_switch-track-width: var(--switch-track-width, var(--switch-width-md, 2.25em));
+    --_switch-track-height: var(--switch-track-height, var(--mark-md, 1.25em));
     --_switch-track-margin: var(--switch-track-margin, calc((var(--_switch-min-height) - var(--_switch-track-height)) / 2));
     --_switch-track-padding: var(--switch-track-padding, calc(2 * var(--border, 1px)));
     --_switch-track-radius: var(--switch-track-radius, calc(var(--_switch-track-height) / 2));
     --_switch-track-bg: var(--switch-track-bg, var(--color-track, gainsboro));
     --_switch-duration: var(--switch-duration, var(--motion-duration, 0.12s));
     --_switch-easing: var(--switch-easing, var(--motion-easing, ease));
-    --_switch-thumb-size: var(--switch-thumb-size, var(--switch-thumb, 1.25em));
+    --_switch-thumb-size: var(--switch-thumb-size, var(--switch-thumb-md, 1em));
     --_switch-thumb-bg: var(--switch-thumb-bg, white);
     --_switch-thumb-radius: var(--switch-thumb-radius, 50%);
     --_switch-checked-shift: var(--switch-checked-shift, calc(var(--_switch-track-width) - var(--_switch-thumb-size) - 2 * var(--_switch-track-padding)));
@@ -27,13 +27,13 @@
     --_switch-sm-track-radius: var(--switch-sm-track-radius, calc(var(--_switch-sm-track-height) / 2));
     --_switch-sm-thumb-size: var(--switch-sm-thumb-size, var(--switch-thumb-sm, 0.75em));
     --_switch-sm-checked-shift: var(--switch-sm-checked-shift, calc(var(--_switch-sm-track-width) - var(--_switch-sm-thumb-size) - 2 * var(--_switch-track-padding)));
-    --_switch-md-min-height: var(--switch-md-min-height, max(var(--slot, 1.5em), var(--_switch-md-track-height)));
-    --_switch-md-track-width: var(--switch-md-track-width, var(--switch-width-md, 2.25em));
-    --_switch-md-track-height: var(--switch-md-track-height, var(--mark-md, 1.25em));
-    --_switch-md-track-margin: var(--switch-md-track-margin, calc((var(--_switch-md-min-height) - var(--_switch-md-track-height)) / 2));
-    --_switch-md-track-radius: var(--switch-md-track-radius, calc(var(--_switch-md-track-height) / 2));
-    --_switch-md-thumb-size: var(--switch-md-thumb-size, var(--switch-thumb-md, 1em));
-    --_switch-md-checked-shift: var(--switch-md-checked-shift, calc(var(--_switch-md-track-width) - var(--_switch-md-thumb-size) - 2 * var(--_switch-track-padding)));
+    --_switch-lg-min-height: var(--switch-lg-min-height, max(var(--slot, 1.5em), var(--_switch-lg-track-height)));
+    --_switch-lg-track-width: var(--switch-lg-track-width, var(--switch-width-lg, 2.75em));
+    --_switch-lg-track-height: var(--switch-lg-track-height, var(--mark-lg, 1.5em));
+    --_switch-lg-track-margin: var(--switch-lg-track-margin, calc((var(--_switch-lg-min-height) - var(--_switch-lg-track-height)) / 2));
+    --_switch-lg-track-radius: var(--switch-lg-track-radius, calc(var(--_switch-lg-track-height) / 2));
+    --_switch-lg-thumb-size: var(--switch-lg-thumb-size, var(--switch-thumb-lg, 1.25em));
+    --_switch-lg-checked-shift: var(--switch-lg-checked-shift, calc(var(--_switch-lg-track-width) - var(--_switch-lg-thumb-size) - 2 * var(--_switch-track-padding)));
     --_switch-checked-track-bg: var(--switch-checked-track-bg, var(--color-accent, skyblue));
     --_switch-focus-offset: var(--switch-focus-offset, 0px);
     --_switch-disabled-opacity: var(--switch-disabled-opacity, 0.45);
@@ -51,9 +51,9 @@
   ui-switch[size="sm"] > [data-part="track"] { width: var(--_switch-sm-track-width); height: var(--_switch-sm-track-height); margin-block: var(--_switch-sm-track-margin); border-radius: var(--_switch-sm-track-radius); }
   ui-switch[size="sm"] > [data-part="track"]::before { width: var(--_switch-sm-thumb-size); height: var(--_switch-sm-thumb-size); }
   ui-switch[size="sm"]:state(checked) > [data-part="track"]::before { translate: var(--_switch-sm-checked-shift) 0; }
-  ui-switch[size="md"] { min-height: var(--_switch-md-min-height); }
-  ui-switch[size="md"] > [data-part="track"] { width: var(--_switch-md-track-width); height: var(--_switch-md-track-height); margin-block: var(--_switch-md-track-margin); border-radius: var(--_switch-md-track-radius); }
-  ui-switch[size="md"] > [data-part="track"]::before { width: var(--_switch-md-thumb-size); height: var(--_switch-md-thumb-size); }
-  ui-switch[size="md"]:state(checked) > [data-part="track"]::before { translate: var(--_switch-md-checked-shift) 0; }
+  ui-switch[size="lg"] { min-height: var(--_switch-lg-min-height); }
+  ui-switch[size="lg"] > [data-part="track"] { width: var(--_switch-lg-track-width); height: var(--_switch-lg-track-height); margin-block: var(--_switch-lg-track-margin); border-radius: var(--_switch-lg-track-radius); }
+  ui-switch[size="lg"] > [data-part="track"]::before { width: var(--_switch-lg-thumb-size); height: var(--_switch-lg-thumb-size); }
+  ui-switch[size="lg"]:state(checked) > [data-part="track"]::before { translate: var(--_switch-lg-checked-shift) 0; }
   @media (prefers-reduced-motion: reduce) { ui-switch > [data-part="track"], ui-switch > [data-part="track"]::before { transition: none; } }
 }

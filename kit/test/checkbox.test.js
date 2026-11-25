@@ -22,7 +22,7 @@ await test('ui-checkbox and ui-switch: one base, click and keyboard, value only 
 
 // ---- size: the mark is an icon's drawing (tokens/small: --mark-sm, --mark-md, --mark are --icon-sm, --icon-md, --icon-lg) ----
 
-await test('ui-checkbox: size sm, md and lg draw the mark at the icon sizes at 10, 14 and 22px; lg, the slot, is what no attribute gives; the row stays one slot', async () => {
+await test('ui-checkbox: size sm, md and lg draw the mark at the icon sizes at 10, 14 and 22px; md, the button\'s md icon, is what no attribute gives; the row stays one slot', async () => {
   for (const F of [10, 14, 22]) {
     const icon = await iconSizes(F);
     eq([icon.sm, icon.md, icon.lg, icon.slot], [F, 1.5 * F - 4, 2 * F - 8, 2 * F - 8], `${F}px: the icon tokens are F, 1.5F − 4 and 2F − 8`);
@@ -32,7 +32,7 @@ await test('ui-checkbox: size sm, md and lg draw the mark at the icon sizes at 1
       return [r2(r.width), r2(r.height), px(mark, 'marginTop'), px(mark, 'borderTopLeftRadius'), r2(mark.querySelector('svg').getBoundingClientRect().width), r2(el.getBoundingClientRect().height)];
     });
     const want = (m) => [m, m, r2((icon.slot - m) / 2), r2(m / 4), m - 4, icon.slot];
-    eq(got, [want(icon.sm), want(icon.lg), want(icon.md), want(icon.lg)], `${F}px: box, margin, corner (a quarter of the mark), tick (mark − 4 borders) and row, for sm, none, md and lg`);
+    eq(got, [want(icon.sm), want(icon.md), want(icon.md), want(icon.lg)], `${F}px: box, margin, corner (a quarter of the mark), tick (mark − 4 borders) and row, for sm, none, md and lg`);
   }
 });
 

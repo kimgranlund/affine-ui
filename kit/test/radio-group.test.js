@@ -24,34 +24,36 @@ await test('ui-radio and ui-radio-group: size sm, md and lg at 10, 14 and 22px; 
     const want = (m) => [m, m, r2(m / 2 - 1), r2((icon.slot - m) / 2), icon.slot];
     const row = await mount(`<div class="scope" style="font-size:${F}px"><ui-radio-group value="a" aria-label="Own"><ui-radio value="a" size="sm"></ui-radio><ui-radio value="b"></ui-radio><ui-radio value="c" size="md"></ui-radio><ui-radio value="d" size="lg"></ui-radio></ui-radio-group>`
       + `<ui-radio-group value="a" aria-label="Small" size="sm"><ui-radio value="a"></ui-radio><div><ui-radio value="b"></ui-radio></div><ui-radio value="c" size="md"></ui-radio><ui-radio value="d" size="lg"></ui-radio></ui-radio-group>`
-      + `<ui-radio-group value="a" aria-label="Medium" size="md"><ui-radio value="a"></ui-radio><ui-radio value="b" size="sm"></ui-radio><ui-radio value="c" size="lg"></ui-radio></ui-radio-group></div>`);
-    const [own, small, medium] = [...row.children].map((g) => [...g.querySelectorAll('ui-radio')].map(read));
-    eq(own, [want(icon.sm), want(icon.lg), want(icon.md), want(icon.lg)], `${F}px: a radio's own size: mark, dot (half the mark − a border), margin and row, for sm, none, md and lg`);
+      + `<ui-radio-group value="a" aria-label="Medium" size="md"><ui-radio value="a"></ui-radio><ui-radio value="b" size="sm"></ui-radio><ui-radio value="c" size="lg"></ui-radio></ui-radio-group>`
+      + `<ui-radio-group value="a" aria-label="Large" size="lg"><ui-radio value="a"></ui-radio><div><ui-radio value="b"></ui-radio></div><ui-radio value="c" size="md"></ui-radio><ui-radio value="d" size="sm"></ui-radio></ui-radio-group></div>`);
+    const [own, small, medium, large] = [...row.children].map((g) => [...g.querySelectorAll('ui-radio')].map(read));
+    eq(own, [want(icon.sm), want(icon.md), want(icon.md), want(icon.lg)], `${F}px: a radio's own size: mark, dot (half the mark − a border), margin and row, for sm, none (md, the default), md and lg`);
     eq(small, [want(icon.sm), want(icon.sm), want(icon.md), want(icon.lg)], `${F}px: in a group of size sm, a radio with none (also one level down) is sm; md and lg keep their own`);
     eq(medium, [want(icon.md), want(icon.sm), want(icon.lg)], `${F}px: in a group of size md, a radio with none is md; sm and lg keep their own`);
+    eq(large, [want(icon.lg), want(icon.lg), want(icon.md), want(icon.sm)], `${F}px: in a group of size lg, a radio with none (also one level down) is lg; one written md, the default, keeps md, and sm keeps sm`);
   }
 });
 
-await test('ui-radio: in a sized group a radio\'s own size wins when it is set as a property, to any of the three values, lg included', async () => {
+await test('ui-radio: in a sized group a radio\'s own size wins when it is set as a property, to any of the three values, md included', async () => {
   const mark = (el) => r2(el.querySelector('[data-part="mark"]').getBoundingClientRect().width);
   const icon = await iconSizes(14);
-  const row = await mount(`<div class="scope" style="font-size:14px"><ui-radio-group value="a" aria-label="Small" size="sm"><ui-radio value="a"></ui-radio><ui-radio value="b"></ui-radio><ui-radio value="c" size="lg"></ui-radio><ui-radio value="d"></ui-radio></ui-radio-group></div>`);
+  const row = await mount(`<div class="scope" style="font-size:14px"><ui-radio-group value="a" aria-label="Large" size="lg"><ui-radio value="a"></ui-radio><ui-radio value="b"></ui-radio><ui-radio value="c" size="sm"></ui-radio><ui-radio value="d"></ui-radio></ui-radio-group></div>`);
   const [never, written, attr, later] = row.querySelectorAll('ui-radio');
   await settled();
-  eq([mark(never), mark(written), mark(attr), mark(later)], [icon.sm, icon.sm, icon.lg, icon.sm], 'first: a group of size sm sizes the radios with none of their own, and not the one written size="lg"');
-  written.size = 'lg';
-  await settled();
-  eq([mark(written), written.hasAttribute('size'), mark(never)], [icon.lg, false, icon.sm], 'a property write of lg (the default, so no attribute) is the radio\'s own size; a radio never written still follows the group');
+  eq([mark(never), mark(written), mark(attr), mark(later)], [icon.lg, icon.lg, icon.sm, icon.lg], 'first: a group of size lg sizes the radios with none of their own, and not the one written size="sm"');
   written.size = 'md';
-  eq([mark(written), written.getAttribute('size')], [icon.md, 'md'], 'to md');
-  written.size = 'lg';
-  eq([mark(written), written.hasAttribute('size')], [icon.lg, false], 'and back to lg: the attribute goes, the mark stays lg');
-  attr.size = 'sm';
+  await settled();
+  eq([mark(written), written.hasAttribute('size'), mark(never)], [icon.md, false, icon.lg], 'a property write of md (the default, so no attribute) is the radio\'s own size; a radio never written still follows the group');
+  written.size = 'sm';
+  eq([mark(written), written.getAttribute('size')], [icon.sm, 'sm'], 'to sm');
+  written.size = 'md';
+  eq([mark(written), written.hasAttribute('size')], [icon.md, false], 'and back to md: the attribute goes, the mark stays md');
   attr.size = 'lg';
-  eq([mark(attr), attr.hasAttribute('size')], [icon.lg, false], 'a radio written size="lg", set to sm and then lg by property, is lg and has no attribute');
-  later.size = 'md';
-  eq(mark(later), icon.md, 'a radio set to md by property is md');
+  attr.size = 'md';
+  eq([mark(attr), attr.hasAttribute('size')], [icon.md, false], 'a radio written size="sm", set to lg and then md by property, is md and has no attribute');
+  later.size = 'sm';
+  eq(mark(later), icon.sm, 'a radio set to sm by property is sm');
   later.removeAttribute('size');
   await settled();
-  eq([mark(written), mark(later)], [icon.lg, icon.sm], 'an author removing the size attribute returns that radio to its group (later); a radio at lg with no attribute stays its own (written)');
+  eq([mark(written), mark(later)], [icon.md, icon.lg], 'an author removing the size attribute returns that radio to its group (later); a radio at md with no attribute stays its own (written)');
 });

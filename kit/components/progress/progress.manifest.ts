@@ -26,10 +26,10 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--range-thumb-width", "--range-track"],
+  tokens: ["--range-thumb-width", "--range-track-lg"],
   colors: ["--color-accent", "--color-track"],
   properties: [
-    { name: "--progress-height", default: "var(--range-track, calc(1em / 3))", note: "The bar's thickness: the slider's default track, (mark − 8px) / 3, at least one border." },
+    { name: "--progress-height", default: "var(--range-track-lg, calc(1em / 3))", note: "The bar's thickness: the slider's track at size lg, (S − 8px) / 3, at least one border." },
     { name: "--progress-radius", default: "calc(var(--_progress-height) / 2)", note: "Fully rounded: half the thickness. The fill takes the same corner." },
     { name: "--progress-track-bg", default: "var(--color-track, gainsboro)", note: "The track, where it is not filled." },
     { name: "--progress-fill", default: "var(--color-accent, skyblue)", note: "The fill, and the dashes while indeterminate." },

@@ -248,14 +248,16 @@ await test('ui-input: a label added is followed by the time settled resolves, no
   eq(part.getAttribute('aria-labelledby') === label.id && label.id !== '', true, 'after the await it is named by the label');
 });
 
-await test('ui-input: a nested ui-switch fits the input at 10, 14 and 22px: size="sm" (the rule) and md centred in the slot, the default (what an author gets) filling it', async () => {
+// L-039: a nested switch or checkbox keeps the default, md ("Medium (default is respected)"); sm still fits, and lg fills the slot.
+await test('ui-input: a nested ui-switch or ui-checkbox fits the input at 10, 14 and 22px: the default (md) and sm centred in the slot, lg filling it', async () => {
   for (const F of [10, 14, 22]) {
-    const S = 2 * F - 8, M = Math.max(F - 9, 1), H = 4 * F - 26;
-    for (const [attr, m, inset] of [[' size="sm"', F, (S - F) / 2], [' size="md"', 1.5 * F - 4, (S - (1.5 * F - 4)) / 2], ['', S, 0]]) {
-      const box = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-input aria-label="Find" value="x"><span data-part="text"></span><ui-switch${attr} checked aria-label="Match case"></ui-switch></ui-input></div>`);
-      const el = box.firstElementChild, track = el.querySelector('ui-switch > [data-part="track"]'), r = (e) => e.getBoundingClientRect(), r2 = (v) => Math.round(v * 100) / 100;
-      eq([r2(r(el).height), r2(r(track).height), r2(r(track).width), r2(r(track).top - r(el).top), r2(r(el).bottom - r(track).bottom), r2(r(el).right - r(track).right)],
-        [H, r2(m), r2(2 * m - 4), r2(M + inset), r2(M + inset), r2(M + inset)], `${F}px,${attr || ' no size'}: input height, track height and width, and the track's distance from the top, bottom and end (a margin, then half of what it leaves of the slot)`);
+    const S = 2 * F - 8, M = Math.max(F - 9, 1), H = 4 * F - 26, md = 1.5 * F - 4;
+    for (const [tag, attr, m, inset] of [['ui-switch', '', md, (S - md) / 2], ['ui-switch', ' size="md"', md, (S - md) / 2], ['ui-switch', ' size="sm"', F, (S - F) / 2], ['ui-switch', ' size="lg"', S, 0],
+      ['ui-checkbox', '', md, (S - md) / 2], ['ui-checkbox', ' size="sm"', F, (S - F) / 2], ['ui-checkbox', ' size="lg"', S, 0]]) {
+      const box = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-input aria-label="Find" value="x"><span data-part="text"></span><${tag}${attr} checked aria-label="Match case"></${tag}></ui-input></div>`);
+      const el = box.firstElementChild, mark = el.querySelector(`${tag} > [data-part]`), r = (e) => e.getBoundingClientRect(), r2 = (v) => Math.round(v * 100) / 100;
+      eq([r2(r(el).height), r2(r(mark).height), r2(r(mark).width), r2(r(mark).top - r(el).top), r2(r(el).bottom - r(mark).bottom), r2(r(el).right - r(mark).right)],
+        [H, r2(m), r2(tag === 'ui-switch' ? 2 * m - 4 : m), r2(M + inset), r2(M + inset), r2(M + inset)], `${F}px, ${tag}${attr || ' with no size'}: input height, the track's or box's height and width, and its distance from the top, bottom and end (a margin, then half of what it leaves of the slot)`);
     }
   }
 });

@@ -114,36 +114,36 @@
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="Sizes and weights">
+        <div data-part="head"><p data-part="description">A checkbox, a radio, a switch and a range take <code>size</code> as an icon does, and with none written they are medium: the mark is <code>--icon-md</code>, as tall as the md icon in a button. <code>lg</code> fills the slot. Nested in a text box a switch or checkbox keeps the default. An icon's weight follows its size: sm bold, md regular, lg light. An avatar may be large: a control and a slot.</p></div>
+        <span class="ty t-label how">24 Nov 2026 · 0.33.0</span>
+        <div class="bar">
+          <ui-button aria-label="Add, small icon"><ui-icon name="plus" size="sm"></ui-icon></ui-button>
+          <ui-button aria-label="Add, medium icon"><ui-icon name="plus"></ui-icon></ui-button>
+          <ui-button aria-label="Add, large icon"><ui-icon name="plus" size="lg"></ui-icon></ui-button>
+          <ui-checkbox checked>Default</ui-checkbox>
+          <ui-checkbox size="lg" checked>Large</ui-checkbox>
+        </div>
+        <div class="bar">
+          <ui-switch checked>Default</ui-switch>
+          <ui-switch size="lg" checked>Large</ui-switch>
+          <ui-radio-group aria-label="Mark size" value="md" style="flex-direction:row;gap:var(--row-gap)">
+            <ui-radio value="md">Default</ui-radio><ui-radio value="lg" size="lg">Large</ui-radio>
+          </ui-radio-group>
+        </div>
+        <div class="bar">
+          <ui-slider value="50" aria-label="Range, default"></ui-slider>
+          <ui-slider size="lg" value="70" aria-label="Range, large"></ui-slider>
+        </div>
+        <ui-input name="find" aria-label="Find in the log" value="deploy"><ui-icon name="magnifying-glass"></ui-icon><span data-part="text"></span><ui-checkbox aria-label="Whole words"></ui-checkbox><ui-switch checked aria-label="Match case"></ui-switch></ui-input>
+        <span class="ty t-label"><a href="#form">In the form</a> · <a href="#displays">The avatars in Displays</a></span>
+      </ui-card>
       <ui-card heading="The site">
         <div data-part="head"><p data-part="description">Affine's own pages, generated from the registries into one file with a page per entry: every component, pattern, block, shell and token group, read from its manifest, its specimens live at 10, 14 and 22px text. <code>npm run serve</code> serves it at the root, live from the source; Settings sets the theme, the text size and the width. Its index is the index pattern on a native table.</p></div>
         <span class="ty t-label how">23 Nov 2026 · 0.32.0</span>
         <table class="index"><caption>On the site</caption><thead><tr><th scope="col">Layer</th><th scope="col">On this page</th></tr></thead>
           <tbody><tr><td><a href="#form">Components</a></td><td>The form, and a section per family</td></tr><tr><td><a href="#overlays">Patterns</a></td><td>The dialog, the drawer, the toast</td></tr><tr><td><a href="#command">Blocks</a></td><td>The command palette, the menu above</td></tr></tbody></table>
         <span class="ty t-label"><a href="https://claude.ai/artifact/MzEMetgscCcBxdAF5pH3kY">The published site</a> · <a href="#structures">The index pattern in Structures</a></span>
-      </ui-card>
-      <ui-card heading="Mark sizes">
-        <div data-part="head"><p data-part="description">A checkbox, a radio and a switch take <code>size</code> as an icon does. With none written the mark is large, <code>--icon-lg</code>: the slot, the box of the icon in the button beside it. <code>md</code> and <code>sm</code> are <code>--icon-md</code> and <code>--icon-sm</code>, lighter marks for dense places, in a row that stays one slot tall. <code>ui-radio-group size</code> sizes its radios; a radio's own wins. A range follows rule N: a handle half the mark of its size, as wide as the inset, on a track of (mark − 8px) / 3, in the accent.</p></div>
-        <span class="ty t-label how">22 Nov 2026 · 0.32.0</span>
-        <div class="bar">
-          <ui-button aria-label="Add"><ui-icon name="plus" size="lg"></ui-icon></ui-button>
-          <ui-checkbox checked>Default</ui-checkbox>
-          <ui-checkbox size="md" checked>Medium</ui-checkbox>
-          <ui-checkbox size="sm" checked>Small</ui-checkbox>
-        </div>
-        <div class="bar">
-          <ui-switch checked>Default</ui-switch>
-          <ui-switch size="md" checked>Medium</ui-switch>
-          <ui-switch size="sm" checked>Small</ui-switch>
-        </div>
-        <ui-radio-group aria-label="Mark size" value="lg" size="md" style="flex-direction:row;gap:var(--row-gap)">
-          <ui-radio value="lg" size="lg">Large</ui-radio><ui-radio value="md">Medium, from the group</ui-radio><ui-radio value="sm" size="sm">Small</ui-radio>
-        </ui-radio-group>
-        <div class="bar">
-          <ui-slider value="70" aria-label="Range, default"></ui-slider>
-          <ui-slider size="md" value="50" aria-label="Range, medium"></ui-slider>
-          <ui-slider size="sm" value="30" aria-label="Range, small"></ui-slider>
-        </div>
-        <span class="ty t-label"><a href="#form">In the form</a></span>
       </ui-card>
       <ui-card heading="Dialog pattern">
         <div data-part="head"><p data-part="description">A native <code>&lt;dialog class="dialog"&gt;</code> with the card's dialog look. <code>await openDialog(el)</code> opens it and resolves to the button pressed, or an empty string on Escape; focus goes back.</p></div>
@@ -538,12 +538,12 @@
 
   <section id="displays">
     <h2 class="ty t-subheading">Displays</h2>
-    <p>Avatars one control or one slot tall, a progress bar that is the slider's track with a fill, and a splitter whose handle the keys and the pointer move.</p>
+    <p>Avatars one control, one slot, or a control and a slot tall, a progress bar that is the slider's track with a fill, and a splitter whose handle the keys and the pointer move.</p>
     <div class="two">
       <ui-card heading="Avatars and progress">
         <div class="bar">
           <ui-avatar aria-label="Rana Haddad"><span data-part="fallback">RH</span></ui-avatar>
-          <ui-avatar aria-label="Ada Lovelace"><span data-part="fallback">AL</span></ui-avatar>
+          <ui-avatar size="lg" aria-label="Ada Lovelace"><span data-part="fallback">AL</span></ui-avatar>
           <ui-avatar size="sm" aria-label="Design team"><span data-part="fallback">D</span></ui-avatar>
         </div>
         <ui-progress value="40" aria-label="Upload"></ui-progress>

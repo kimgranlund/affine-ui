@@ -21,7 +21,7 @@ await test('geometry: at 14px a control is 30 tall with an 8px corner; text sits
   const pt = p.querySelector('[data-part="text"]');
   eq([edge(p, pt) + px(pt, 'paddingLeft'), endEdge(p, pt) + px(pt, 'paddingRight')], [10, 10], 'input text sits two margins from each edge');
   const mark = c.querySelector('[data-part="mark"]');
-  eq([mark.getBoundingClientRect().width, mark.getBoundingClientRect().width + 2 * px(mark, 'marginLeft'), c.getBoundingClientRect().height], [20, 20, 20], 'the default mark is icon lg, the slot, filling its box');
+  eq([mark.getBoundingClientRect().width, mark.getBoundingClientRect().width + 2 * px(mark, 'marginLeft'), c.getBoundingClientRect().height], [17, 20, 20], 'the default mark is icon md (1.5F − 4 = 17, L-039), centred in a slot-wide box, so its label starts where an icon\'s text does');
   eq([px(k, 'paddingTop') + px(k, 'borderTopWidth'), px(k, 'borderTopLeftRadius'), k.firstElementChild.getAttribute('data-part'), k.firstElementChild.firstElementChild?.getAttribute('data-part')], [20, 13, 'head', 'heading'], 'card: padding S, radius r + M; its heading created in its head, first');
   eq([...row.querySelectorAll('*')].filter((el) => el.shadowRoot).length, 0, 'nothing has a shadow root');
   k.insertAdjacentHTML('beforeend', '<div data-part="actions" hidden><ui-button>x</ui-button></div>');
