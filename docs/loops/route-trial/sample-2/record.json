@@ -1,0 +1,147 @@
+{
+ "status": "Status: record.",
+ "note": "match by the key's rule as it stood when the trial ran (tasks.json expect: a consumer answer writes the element its catalog heading names and names at least one entry; an author answer names every entry). Answers are summaries; the full replies were not kept.",
+ "rows": [
+  {
+   "id": "over-the-page-4",
+   "opened": [
+    "CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/patterns/registry.ts",
+    "kit/patterns/dialog/dialog.manifest.ts",
+    "kit/choices.ts"
+   ],
+   "answer": "dialog.dialog with data-part head, opened by openDialog(). Decided by kit/choices.ts; markup from the dialog manifest.",
+   "match": true
+  },
+  {
+   "id": "rows-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/patterns/CLAUDE.md",
+    "kit/patterns/registry.ts",
+    "kit/choices.ts",
+    "kit/patterns/table/table.manifest.ts"
+   ],
+   "answer": "table.table, th scope=col, data-figure, aria-sort. Decided by kit/choices.ts; markup from the table manifest.",
+   "match": true
+  },
+  {
+   "id": "few-in-view-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/choices.ts",
+    "kit/components/toggle-group/toggle-group.manifest.ts"
+   ],
+   "answer": "ui-toggle-group of ui-button with value, multiple for formatting, aria-label. Decided by kit/choices.ts.",
+   "match": true
+  },
+  {
+   "id": "sections-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/patterns/registry.ts",
+    "kit/components/registry.ts",
+    "kit/catalog.md",
+    "kit/components/accordion/accordion.manifest.ts",
+    "kit/components/disclosure/disclosure.manifest.ts"
+   ],
+   "answer": "ui-accordion of ui-disclosure. Decided by kit/catalog.md#Which to use.",
+   "match": true
+  },
+  {
+   "id": "icon-words-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/components/button/button.manifest.ts",
+    "kit/choices.ts",
+    "kit/components/tooltip/tooltip.manifest.ts"
+   ],
+   "answer": "ui-button aria-label plus ui-tooltip for=. Decided by kit/choices.ts; the button manifest names no description route.",
+   "match": true
+  },
+  {
+   "id": "date-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/CLAUDE.md",
+    "kit/choices.ts",
+    "kit/patterns/registry.ts",
+    "kit/components/calendar/calendar.manifest.ts"
+   ],
+   "answer": "ui-calendar aria-label, value optional. Decided by kit/choices.ts.",
+   "match": true
+  },
+  {
+   "id": "menu-or-select-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/patterns/registry.ts",
+    "kit/choices.ts",
+    "kit/components/menu/menu.manifest.ts",
+    "kit/components/menu-item/menu-item.manifest.ts"
+   ],
+   "answer": "ui-button with ui-menu for=, ui-menu-item rows. Decided by kit/choices.ts.",
+   "match": true
+  },
+  {
+   "id": "list-in-view-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/patterns/registry.ts",
+    "kit/choices.ts",
+    "kit/components/listbox/listbox.manifest.ts"
+   ],
+   "answer": "ui-listbox multiple of ui-option, aria-label. Decided by kit/choices.ts.",
+   "match": true
+  },
+  {
+   "id": "author-kit",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/components/registry.ts",
+    "docs/STATE.md"
+   ],
+   "answer": "The four component files, registry.ts, test/index.html, suite.js, the test file, beforechange if an agent key; kit/manifest.ts as the type. The demo element came from STATE.md, not kit/CLAUDE.md.",
+   "match": true
+  },
+  {
+   "id": "author-site",
+   "opened": [
+    "CLAUDE.md",
+    "site/CLAUDE.md"
+   ],
+   "answer": "site/pages.mjs (COLUMNS, SPANS), scripts/site-check.mjs (HEADS, expected(), SPAN_TWIN). From site/CLAUDE.md#Author.",
+   "match": true
+  },
+  {
+   "id": "author-scripts",
+   "opened": [
+    "CLAUDE.md",
+    "scripts/CLAUDE.md"
+   ],
+   "answer": "scripts/lib.mjs, scripts/build.mjs, scripts/check.mjs, from scripts/CLAUDE.md#Author.",
+   "match": true
+  },
+  {
+   "id": "author-demo",
+   "opened": [
+    "CLAUDE.md",
+    "demo/CLAUDE.md"
+   ],
+   "answer": "demo/index.html (an element and a Recent builds card), demo/demo.js only if wiring is needed, demo/icons.js for new icons. From demo/CLAUDE.md#Author.",
+   "match": true
+  }
+ ]
+}

@@ -45,7 +45,7 @@ To find what exists, read a registry, not the folders:
 - `kit/components/registry.ts`: every component. Each has `<id>/<id>.manifest.ts`.
 - `kit/patterns/registry.ts`, `kit/blocks/registry.ts`, `kit/shells/registry.ts`: every pattern, block and shell, the same way.
 
-A manifest is the contract. To use a component or a token, read its manifest, not its source. To generate markup, read `kit/catalog.md` and check it with `npm run validate`.
+A manifest is the contract. To choose between elements, read `kit/choices.ts` (also the head of `kit/catalog.md`); to use a component or a token, read its manifest, not its source. To generate markup, read `kit/catalog.md` and check it with `npm run validate`.
 
 ## Rules that always apply
 
