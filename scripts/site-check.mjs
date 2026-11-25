@@ -832,16 +832,24 @@ export const gridWalk = async ({ paths, twin, heads }) => {
         const H = heads[id], pair = twin[id];
         if (!H || !pair) { say(`a ${id} table the walk has no spans for`); continue; }
         const take = (which) => { const idx = names.map((c) => H.indexOf(c)), full = pair[which], o = idx.map((j) => full[j]); H.forEach((_, j) => { if (!idx.includes(j)) o[o.length - 1] += full[j]; }); return o; };
-        const spans = take(stacked ? 1 : 0);
+        let spans = take(stacked ? 1 : 0);
         const ths = [...tb.querySelectorAll(':scope > thead > tr:first-child > th')];
-        // an index in block-index gives three columns to its stage where they hold a preview's width (9H), the block's clamp: its prose column gives them up (L-004, L-036)
-        const reachCols = tb.closest('block-index') && 3 * colw >= px('calc(9 * var(--control-height))') ? 3 : 0;
-        if (reachCols) { const pi = ths.findIndex((th) => th.hasAttribute('data-prose')); if (pi < 0) say(`the ${id} index has no prose column to give up the free columns`); else spans[pi] -= reachCols; }
-        const endCol = cols - reachCols;
+        // an index in block-index has a stage where its Name column's three columns hold a sidebar and the rest of the body holds a preview's width (9H), the block's clamp (L-036, L-037):
+        // then the list is a column of names, its Name column alone on its three columns and every other column not drawn, and the stage is the rest of the body
+        const bi = tb.closest('block-index'), listCols = spans[0];
+        const staged = !!bi && listCols * colw >= px('var(--shell-sidebar-width)') && (bodyCols - listCols) * colw >= px('calc(9 * var(--control-height))');
+        if (bi && bi.matches(':state(staged)') !== staged) say(`the ${id} index is ${bi.matches(':state(staged)') ? '' : 'not '}staged where its ${listCols} columns (${listCols * colw}px) and the body's other ${bodyCols - listCols} say it should ${staged ? '' : 'not '}be`);
+        if (staged) {
+          spans = spans.map((x, j) => (j === 0 ? x : 0));
+          for (const row of tb.querySelectorAll(':scope > thead > tr, :scope > tbody > tr:not([hidden])')) for (const c of [...row.children].slice(1)) if (c.getClientRects().length) say(`a staged ${id} index draws "${name(c)}", a cell after the name`);
+          const st = bi.querySelector(':scope > [data-part="stage"]')?.getBoundingClientRect();
+          if (!st || Math.abs(st.left - lines[b + listCols]) > TOL || Math.abs(st.right - lines[cols]) > TOL) say(`the ${id} index's stage runs ${st?.left}..${st?.right}, not column lines ${b + listCols + 1}..${cols + 1} (${lines[b + listCols]}..${lines[cols]}): the rest of the body`);
+        }
+        const endCol = staged ? b + listCols : cols;
         ths.forEach((th, j) => { if (th.dataset.span !== String(take(0)[j]) || th.dataset.spanFolded !== String(take(1)[j])) say(`the ${id} table's "${th.textContent.trim()}" says span ${th.dataset.span} / folded ${th.dataset.spanFolded}, the spans are ${take(0)[j]} / ${take(1)[j]}`); });
         const need = parseFloat(getComputedStyle(tb).minWidth);
         const gridWidth = bodyCols * colw; // the box the body's columns give a table
-        const isGrid = gridWidth - reachCols * colw >= need - TOL;
+        const isGrid = staged || gridWidth >= need - TOL;
         if (kr.right > lines[endCol] + TOL && isGrid) say(`the ${id} table ends at ${kr.right}, past column ${endCol} (${lines[endCol]})`);
         if (!isGrid) {
           if (Math.abs(kr.width - need) > TOL) say(`the ${id} table is ${kr.width}px wide where its columns cannot hold (the body's ${bodyCols} columns are ${gridWidth}px, its least is ${need}px): it should be ${need}px and scroll in its body`);
@@ -1500,7 +1508,7 @@ async function siteWiring({ open, base, name, check }) {
     check(!bad.length, `${name}: site: a Home row's preview opens when its link is focused, Tab enters it and Space toggles the ui-switch inside`, `${bad.join(' | ')}. The row's template is written by previewHtml in site/pages.mjs; the preview is block-index's`);
   });
 
-  // f2. L-036 (D72): where the index holds a stage (three columns that hold 9H) a row's preview stands on it, centred, not tied to its row, and stays when the pointer leaves the rows; the row is filled with the tint. Where it does not, the preview floats over the rows: no row moves, nothing scrolls sideways. Hover, a press and focus open it in both; after Escape the next hover opens it again
+  // f2. L-036, L-037 (D72): where the index holds a stage (the rest of the body past a list of three columns, which hold a sidebar, where the rest holds 9H) the list is a column of names and a row's preview stands on the stage under the row's sentence and status, centred, not tied to its row, and stays when the pointer leaves the rows; the row is filled with the tint. Where it does not, the preview floats over the rows: no row moves, nothing scrolls sideways. Hover, a press and focus open it in both; after Escape the next hover opens it again
   await line('row previews on the stage and floating', async () => {
     const o = await fresh('', { host: true }); const bad = [];
     const rowsOf = (scope) => o.page.evaluate((sc) => [...document.querySelectorAll(`${sc} block-index tbody > tr`)].filter((tr) => !tr.hidden && tr.querySelector(':scope > td a[href]') && tr.getClientRects().length).map((tr) => { const r = tr.getBoundingClientRect(); return { href: tr.querySelector('a[href]').getAttribute('href'), top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }), scope);
@@ -1508,8 +1516,12 @@ async function siteWiring({ open, base, name, check }) {
       const bi = document.querySelector(`${sc} block-index`), pv = bi?.querySelector(':scope > [data-part="stage"] > .preview'), st = bi?.querySelector(':scope > [data-part="stage"]');
       if (!pv || !(pv.matches(':popover-open') || (!pv.hasAttribute('popover') && pv.getClientRects().length))) return null;
       const r = pv.getBoundingClientRect(), s = st.getBoundingClientRect(), t = bi.querySelector('table').getBoundingClientRect(), sheet = document.querySelector('#page article.sheet')?.getBoundingClientRect(), row = bi.previewRow;
+      const bcs = getComputedStyle(bi), bb = bi.getBoundingClientRect(), content = [bb.left + parseFloat(bcs.paddingLeft) + parseFloat(bcs.borderLeftWidth), bb.right - parseFloat(bcs.paddingRight) - parseFloat(bcs.borderRightWidth)];
+      const caption = [...(pv.querySelector(':scope > [data-part="caption"]')?.children ?? [])].map((p) => p.textContent.replace(/\s+/g, ' ').trim());
+      const others = row ? [...row.cells].slice(1).map((c) => c.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
+      const drawnAfter = [...bi.querySelectorAll('table > thead > tr, table > tbody > tr:not([hidden])')].flatMap((tr) => [...tr.children].slice(1)).filter((c) => c.getClientRects().length).length;
       const tint = (() => { const i = document.createElement('i'); i.style.color = 'var(--color-tint)'; bi.append(i); const c = getComputedStyle(i).color; i.remove(); return c; })();
-      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, stage: [s.left, s.top, s.right, s.bottom], table: t.right, sheetLeft: sheet?.left, sheetRight: sheet?.right, popover: pv.hasAttribute('popover'), staged: bi.matches(':state(staged)'), row: row?.querySelector('a[href]')?.getAttribute('href'), filled: !!row && getComputedStyle(row.cells[0]).backgroundColor === tint, view: innerHeight, side: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, stage: [s.left, s.top, s.right, s.bottom], table: t.right, sheetLeft: sheet?.left, sheetRight: sheet?.right, popover: pv.hasAttribute('popover'), staged: bi.matches(':state(staged)'), row: row?.querySelector('a[href]')?.getAttribute('href'), filled: !!row && getComputedStyle(row.cells[0]).backgroundColor === tint, view: innerHeight, side: document.documentElement.scrollWidth - document.documentElement.clientWidth, tableLeft: t.left, content, caption, others, drawnAfter, card: !!pv.querySelector(':scope > [data-part="card"]') };
     }, scope);
     const at = (selector) => o.page.evaluate((s) => { const a = document.querySelector(s); a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; }, selector);
     const rest = async (selector) => { // a trusted mouse: from far away onto the row's text, two moves, then still
@@ -1535,7 +1547,13 @@ async function siteWiring({ open, base, name, check }) {
         const hit = covers(pv, rows);
         if (hit.length) bad.push(`${here}: the preview covers ${hit.length} row(s), from ${hit[0].href}`);
         if (pv.side > 0) bad.push(`${here}: the page scrolls sideways by ${pv.side}px`);
-        if (columns === 12) { const colw = (pv.sheetRight - pv.sheetLeft) / 12, k = (pv.stage[0] - pv.sheetLeft) / colw; if (Math.abs(k - 9) * colw > 1 / 16) bad.push(`${here}: the stage starts at ${pv.stage[0]}, not on the tenth column line (column ${k.toFixed(3)})`); if (pv.stage[2] > pv.sheetRight + 1 / 16) bad.push(`${here}: the stage ends at ${pv.stage[2]}, past the sheet's twelfth column (${pv.sheetRight})`); }
+        // the list is three columns (of the sheet's twelve; in the modal of the index's ten) from the list's start, and the stage the rest, to the index's end
+        const colw = columns === 12 ? (pv.sheetRight - pv.sheetLeft) / 12 : (pv.content[1] - pv.content[0]) / 10;
+        if (Math.abs(pv.stage[0] - (pv.tableLeft + 3 * colw)) > 1 / 16) bad.push(`${here}: the stage starts at ${pv.stage[0]}, not three columns (${3 * colw}px) after the list's start (${pv.tableLeft})`);
+        if (columns === 12 && Math.abs((pv.tableLeft - pv.sheetLeft) / colw - Math.round((pv.tableLeft - pv.sheetLeft) / colw)) * colw > 1 / 16) bad.push(`${here}: the list starts at ${pv.tableLeft}, off the sheet's column lines`);
+        if (Math.abs(pv.stage[2] - (columns === 12 ? pv.sheetRight : pv.content[1])) > 1 / 16) bad.push(`${here}: the stage ends at ${pv.stage[2]}, not at the ${columns === 12 ? "sheet's" : "index's"} end (${columns === 12 ? pv.sheetRight : pv.content[1]})`);
+        if (pv.drawnAfter) bad.push(`${here}: the list draws ${pv.drawnAfter} cell(s) after the names`);
+        if (JSON.stringify(pv.caption) !== JSON.stringify(pv.others) || !pv.card) bad.push(`${here}: the stage's caption is ${JSON.stringify(pv.caption)}${pv.card ? '' : ' with no card'}; the row's other cells say ${JSON.stringify(pv.others)}`);
       }
       // the pointer leaves the rows: the stage keeps the last row's
       const last = (await shown(scope))?.row;
@@ -1566,14 +1584,15 @@ async function siteWiring({ open, base, name, check }) {
     await o.page.setViewportSize({ width: 1280, height: 900 }); await o.page.evaluate(() => { location.hash = '#/'; }); await settle(o.page);
     {
       const [first, mid] = await pick('#page');
-      const cell = await o.page.evaluate((h) => { const c = document.querySelector(`#page block-index a[href="${h}"]`).closest('tr').cells[1]; c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, mid);
+      // a press on the row past its name: the name cell is the only one drawn, so its far end
+      const cell = await o.page.evaluate((h) => { const c = document.querySelector(`#page block-index a[href="${h}"]`).closest('tr').cells[0]; c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return { x: r.right - r.width / 8, y: r.top + r.height / 2 }; }, mid);
       await o.page.mouse.move(cell.x, cell.y); await o.page.mouse.down(); const pressed = await shown('#page'); await o.page.mouse.up(); await settle(o.page);
       if (!pressed || pressed.row !== mid) bad.push(`at 1280px a press on ${mid}'s row showed ${pressed?.row ?? 'nothing'} at once`);
       await rest(`#page block-index a[href="${first}"]`);
       await o.page.keyboard.press('Escape'); await settle(o.page);
       const gone = await shown('#page');
       if (gone) bad.push(`at 1280px Escape left ${gone.row} on the stage`);
-      const t = await o.page.evaluate((h) => { const c = document.querySelector(`#page block-index a[href="${h}"]`).closest('tr').cells[1].getBoundingClientRect(); return { x: c.left + c.width / 2, y: c.top + c.height / 2 }; }, first);
+      const t = await o.page.evaluate((h) => { const c = document.querySelector(`#page block-index a[href="${h}"]`).closest('tr').cells[0].getBoundingClientRect(); return { x: c.right - c.width / 8, y: c.top + c.height / 2 }; }, first);
       await o.page.mouse.move(t.x, t.y); await o.page.waitForTimeout(500); await settle(o.page);
       const back = await shown('#page');
       if (!back || back.row !== first) bad.push(`at 1280px after Escape the next hover on ${first}'s row showed ${back?.row ?? 'nothing'}`);
@@ -1609,7 +1628,7 @@ async function siteWiring({ open, base, name, check }) {
       if (esc.open || esc.focus !== next.focus) bad.push(`at ${width}px Escape: preview ${esc.open ? 'open' : 'closed'}, focus on ${esc.focus}; expected closed and focus kept on ${next.focus}`);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: at 1280, 1600 and 2000px a mouse resting on a row (the first, a middle and the last of Home, Components and the modal) shows its preview on the stage beside the list, inside it and the window, centred across it (and down it while the stage fills the window), covering no row, also with the index low in the window, its row filled with the tint, the stage on the list's end (the tenth column line of the sheet), and the stage keeps it after the pointer leaves; a press opens it, and after Escape the next hover; at 768 and 380px hover shows it floating over other rows, not its own, inside the window, no row moved, closed when the pointer leaves; focus opens it, Down replaces it and Escape closes it with focus kept; nothing scrolls sideways`, `${bad.slice(0, 8).join(' | ')}${bad.length > 8 ? ` | and ${bad.length - 8} more` : ''}. The stage is block-index's (kit/blocks/index), its width site.css's --block-index-stage-width, the float the preview pattern's (kit/patterns/preview)`);
+    check(!bad.length, `${name}: site: at 1280, 1600 and 2000px a mouse resting on a row (the first, a middle and the last of Home, Components and the modal) shows its preview on the stage beside a list of names, under the row's other cells as a caption, inside the stage and the window, centred across it (and down it while the stage fills the window), covering no row, also with the index low in the window, its row filled with the tint, the list three columns and the stage the rest to the index's end, and the stage keeps it after the pointer leaves; a press opens it, and after Escape the next hover; at 768 and 380px hover shows it floating over other rows, not its own, inside the window, no row moved, closed when the pointer leaves; focus opens it, Down replaces it and Escape closes it with focus kept; nothing scrolls sideways`, `${bad.slice(0, 8).join(' | ')}${bad.length > 8 ? ` | and ${bad.length - 8} more` : ''}. The stage is block-index's (kit/blocks/index), the list's width site.css's --block-index-list-width, the caption and card and the float the preview pattern's (kit/patterns/preview)`);
   });
 
   await line('a stage beside the rows', async () => {
@@ -1643,7 +1662,7 @@ async function siteWiring({ open, base, name, check }) {
     const light = await o.page.evaluate(() => getComputedStyle(document.querySelector('shell-app')).backgroundColor);
     if (sys.theme !== 'dark' || sys.paper === light) bad.push(`"system" with a dark system under the host style: data-theme ${sys.theme}, paper ${sys.paper} (light ${light}); expected dark and another colour`);
     await done(o, bad);
-    check(!bad.length, `${name}: site: Home's index and the modal's have a stage that holds 9H at 1200, 1280 and 1600px with 14px text and at 2800px with 22px, nothing scrolling sideways; at 380px Home's has none and fills its part; and "system" follows a dark system under the published frame's host style`, `${bad.join(' | ')}. The stage is block-index's track (kit/blocks/index), its width site.css's --block-index-stage-width; the scheme is theme() in site/site.js`);
+    check(!bad.length, `${name}: site: Home's index and the modal's have a stage that holds 9H at 1200, 1280 and 1600px with 14px text and at 2800px with 22px, nothing scrolling sideways; at 380px Home's has none and fills its part; and "system" follows a dark system under the published frame's host style`, `${bad.join(' | ')}. The stage is block-index's track (kit/blocks/index), the rest past site.css's --block-index-list-width; the scheme is theme() in site/site.js`);
   });
 
   // g. Tune: the jig opens in the dialog's iframe, from its srcdoc, with an empty change set

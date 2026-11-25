@@ -5,6 +5,7 @@
    from the viewport's start to the anchor's end edge; then the same, shortened to the room. It never covers its anchor while the viewport
    has room above or below it for its border and padding. It floats over the rows below or above it, at their end side, so the names at their start stay
    in reach of a pointer moving down the list; it does not push them. Without a popover attribute it is drawn in flow, one gap under what precedes it (a specimen on a page, the headless line, a stage).
+   With a caption part or a card part (block-index's stage) it is a bare group, the caption over the card, and the card takes its look.
    Source of this pattern's look. Contract: preview.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
@@ -20,12 +21,25 @@
     --_pattern-preview-radius: var(--pattern-preview-radius, var(--surface-radius, 1.0625em));
     --_pattern-preview-bg: var(--pattern-preview-bg, var(--color-bench, white));
     --_pattern-preview-fg: var(--pattern-preview-fg, var(--color-ink, black));
+    --_pattern-preview-caption-fg: var(--pattern-preview-caption-fg, var(--color-muted, dimgray));
+    --_pattern-preview-caption-note-fg: var(--pattern-preview-caption-note-fg, var(--color-muted, dimgray));
+    --_pattern-preview-caption-note-font-size: var(--pattern-preview-caption-note-font-size, var(--text-label, 0.875em));
+    --_pattern-preview-caption-note-line-height: var(--pattern-preview-caption-note-line-height, var(--line-label, calc(22em / 14)));
   }
   /* In flow it stands one gap under what it belongs to, and scrolls inside itself past its cap, as the popover does. */
   div.preview { box-sizing: border-box; width: var(--_pattern-preview-width); max-width: var(--_pattern-preview-max-width);
     margin: var(--_pattern-preview-gap) 0 0; max-height: var(--_pattern-preview-max-height); overflow: auto;
     padding: var(--_pattern-preview-padding); border: var(--_pattern-preview-border-width) solid var(--_pattern-preview-border-color);
     border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); box-shadow: none; }
+  /* With a caption or a card part (block-index's stage fills it so) the preview is a bare group: the caption over the card, one gap apart, and the card takes
+     the look (the edge, the radius, the ground, the padding). The caption adds nothing to the group's width (contain: inline-size): the group is as wide as
+     the card's content wants, and the caption wraps inside it. Its first line (a row's sentence) is muted at the text's size, the others (a status, a value) muted at the label size. */
+  div.preview:has(> [data-part="caption"], > [data-part="card"]) { display: grid; row-gap: var(--_pattern-preview-gap); align-content: start; padding: 0; border: 0; border-radius: 0; background: none; }
+  div.preview > [data-part="caption"] { contain: inline-size; min-width: 0; color: var(--_pattern-preview-caption-fg); }
+  div.preview > [data-part="caption"] > * { margin: 0; }
+  div.preview > [data-part="caption"] > * + * { color: var(--_pattern-preview-caption-note-fg); font-size: var(--_pattern-preview-caption-note-font-size); line-height: var(--_pattern-preview-caption-note-line-height); }
+  div.preview > [data-part="card"] { box-sizing: border-box; min-width: 0; padding: var(--_pattern-preview-padding); border: var(--_pattern-preview-border-width) solid var(--_pattern-preview-border-color);
+    border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); }
   /* A popover: closed, not drawn; open, beside its anchor, else under or over it. Placed by anchor() insets alone, never position-area: an area reaches as far
      as its anchor, past the viewport where a table scrolls sideways, and WebKit misplaces a fallback that sets position-area to none. No inset or margin is auto. */
   div.preview[popover]:not(:popover-open) { display: none !important; }

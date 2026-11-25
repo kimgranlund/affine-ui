@@ -13,7 +13,7 @@ import { openDialog } from '../core/dialog.js';
 import { eq, test, mount, drive, press, wait, until, pageSheets, stage } from './harness.js';
 import { settled } from '../core/signals.js';
 
-for (const href of ['../components/popover/popover.css', '../patterns/index/index.css', '../patterns/preview/preview.css', '../patterns/dialog/dialog.css', '../blocks/index/index.css']) {
+for (const href of ['../components/popover/popover.css', '../patterns/index/index.css', '../patterns/preview/preview.css', '../patterns/dialog/dialog.css', '../patterns/sheet/sheet.css', '../blocks/index/index.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
   document.head.append(link);
   await new Promise((resolve) => { link.onload = link.onerror = resolve; });
@@ -27,7 +27,7 @@ const ROWS = (tpl) => NAMES.map((n) => row(n, { hidden: n === 'secret', tpl: tpl
 const block = (rows, { search = true, delay = '' } = {}) => `<block-index id="bi"${delay === '' ? '' : ` delay="${delay}"`}>${search ? '<ui-input data-part="search" type="search" aria-label="Filter"></ui-input>' : ''}`
   + `<table class="index" data-part="table" aria-label="Everything"><thead><tr><th scope="col">Name</th><th scope="col" data-figure>N</th></tr></thead><tbody>${rows}</tbody></table>`
   + '<div data-part="stage"><div class="preview" data-part="preview" popover="manual"></div></div></block-index>';
-/** A 300px block at 14px text: three tenths (90px) hold no 9H (270px), so it has no stage and the preview floats; `width: 1000` gives it a 300px stage. */
+/** A 300px block at 14px text: past a list of a sidebar (240px) the rest (60px) holds no 9H (270px), so it has no stage and the preview floats; `width: 1000` gives it a 760px stage beside a 240px list. */
 const fixture = async (opts = {}, tpl, width = 300) => {
   const w = await mount(`<div class="scope" style="font-size:14px"><ui-button id="bi-before">Before</ui-button><div style="width:${width}px">${block(ROWS(tpl), opts)}</div><ui-button id="bi-after">After</ui-button></div>`);
   const bi = w.querySelector('#bi');
@@ -36,7 +36,9 @@ const fixture = async (opts = {}, tpl, width = 300) => {
 const focused = () => { const a = document.activeElement; if (!a) return null; if (a.closest('[data-part="search"]')) return 'search'; return a.getAttribute('href') ?? (a.id || a.localName); };
 /** [previewing, shown (a popover open, or in flow on the stage and drawn), the row, the text]. */
 const onStage = (pv) => !pv.hasAttribute('popover') && pv.getClientRects().length > 0;
-const open = (f) => [f.bi.matches(':state(previewing)'), f.pv.matches(':popover-open') || onStage(f.pv), f.bi.previewRow?.id ?? null, f.pv.textContent.trim()];
+/** What the preview shows: on a stage its card's text (the caption is read apart), floating all of it. */
+const cardOf = (pv) => pv.querySelector(':scope > [data-part="card"]') ?? pv;
+const open = (f) => [f.bi.matches(':state(previewing)'), f.pv.matches(':popover-open') || onStage(f.pv), f.bi.previewRow?.id ?? null, cardOf(f.pv).textContent.trim()];
 const CLOSED = [false, false, null, ''];
 const shown = (f, n) => [true, true, `bi-r-${n}`, `The ${n}, live.`];
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
@@ -375,20 +377,21 @@ const shownLive = (n) => [true, true, `bi-r-${n}`, `The ${n}, live.`];
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
 const centre = (b) => [b.left + b.width / 2, b.top + b.height / 2];
 
-await test('block-index on a stage (1000px at 14px: three tenths hold 9H): hover shows the row\'s preview in the stage, centred, not tied to its row; the row is filled; leaving keeps it; grounds; no shadow', async () => {
+await test('block-index on a stage (1000px at 14px: the rest past a sidebar holds 9H): hover shows the row\'s preview in the stage, centred, not tied to its row; the row is filled; leaving keeps it; grounds; no shadow', async () => {
   const f = await fixture({ delay: 60 }, STAGED, 1000);
   await frames();
   const st = box(f.stage), t = box(f.bi.querySelector('table'));
   eq(f.bi.matches(':state(staged)'), true, 'staged');
-  near(st.width, 300, 'the stage is three tenths');
+  const side = token(f.w, '--shell-sidebar-width');
+  near(st.width, 1000 - side, 'the stage is the rest of the block');
   near(st.left, t.right, 'beside the table, on its end');
-  near(t.width, 700, 'the list keeps seven tenths');
+  near(t.width, side, 'the list is a sidebar wide');
   eq([open(f), getComputedStyle(f.pv).display], [CLOSED, 'none'], 'the stage starts empty');
   const places = [];
   for (const n of ['button', 'slider']) {
     await drive([{ move: away() }, { move: mid(f.link(n)) }]);
     await wait(150);
-    eq([open(f), f.pv.hasAttribute('popover'), f.pv.parentElement === f.stage], [shownLive(n), false, true], `${n}: on the stage, in flow`);
+    eq([open(f), f.pv.hasAttribute('popover'), f.pv.parentElement === f.stage, f.pv.querySelector(':scope > [data-part="caption"]')?.textContent], [shownLive(n), false, true, String(n.length)], `${n}: on the stage, in flow, its other cell as the caption`);
     const p = box(f.pv), s2 = box(f.stage);
     near(centre(p)[0], centre(s2)[0], `${n}: centred across the stage`);
     near(centre(p)[1], centre(s2)[1], `${n}: centred down the stage`);
@@ -400,7 +403,7 @@ await test('block-index on a stage (1000px at 14px: three tenths hold 9H): hover
   await drive([{ move: away() }]);
   await wait(200);
   eq(open(f), shownLive('slider'), 'the pointer left the rows: the stage keeps the last row shown');
-  eq([getComputedStyle(f.stage).backgroundColor, getComputedStyle(f.pv).backgroundColor], [role(f.w, '--color-bench'), role(f.w, '--color-paper')], 'the stage on the bench, the card on the list\'s paper');
+  eq([getComputedStyle(f.stage).backgroundColor, getComputedStyle(cardOf(f.pv)).backgroundColor], [role(f.w, '--color-bench'), role(f.w, '--color-paper')], 'the stage on the bench, the card on the list\'s paper');
   eq([getComputedStyle(f.pv).boxShadow, getComputedStyle(f.stage).boxShadow, getComputedStyle(f.bi).boxShadow], ['none', 'none', 'none'], 'no shadow');
   const sw = f.pv.querySelector('#bi-sw-slider');
   await drive([{ click: mid(sw) }]);
@@ -408,7 +411,7 @@ await test('block-index on a stage (1000px at 14px: three tenths hold 9H): hover
   eq([sw.checked, open(f)[2]], [true, 'bi-r-slider'], 'the specimen on the stage is live');
   await press('Escape');
   eq(open(f), CLOSED, 'Escape empties the stage');
-  await drive([{ move: mid(f.link('slider')) }, { move: mid(f.tr('slider').cells[1]) }]);
+  await drive([{ move: mid(f.link('slider')) }, { move: mid(f.tr('slider').cells[0]) }]);
   await wait(150);
   eq(open(f), shownLive('slider'), 'and the next hover shows it again');
 });
@@ -456,6 +459,86 @@ await test('block-index on a stage: keys and Tab as floating; a scroll does not 
   await press('Tab');
   await press('Tab');
   eq([focused(), open(f)[0]], ['bi-after', false], 'Tab past the specimen leaves the block, and the stage empties');
+});
+
+/** L-037: a table of three columns on the grid (whose pattern holds it to two sidebars at least): alpha has a template, a sentence and a status; beta a sentence only; gamma nothing but its name. */
+const NAMED = (width, tpl = '<p style="margin:0">Alpha, live.</p>') => mount(`<div class="scope" style="font-size:14px"><div style="width:${width}px"><block-index id="bi">`
+  + '<ui-input data-part="search" type="search" aria-label="Filter"></ui-input><table class="index" data-grid data-part="table" aria-label="Letters"><thead><tr><th scope="col" data-span="3">Name</th><th scope="col" data-span="6" data-prose>What it does</th><th scope="col" data-span="1">Status</th></tr></thead><tbody><tr id="bi-h"><th scope="rowgroup" colspan="3">Letters</th></tr>'
+  + `<tr id="bi-r-alpha"><td><a href="#bi-alpha">alpha</a><template data-part="preview">${tpl}</template></td><td><span data-part="text">The first <code>letter</code>.</span></td><td>stable</td></tr>`
+  + '<tr id="bi-r-beta"><td><a href="#bi-beta">beta</a></td><td><span data-part="text">The second letter.</span></td><td></td></tr>'
+  + '<tr id="bi-r-gamma"><td><a href="#bi-gamma">gamma</a></td><td></td><td></td></tr>'
+  + '</tbody></table><div data-part="stage"><div class="preview" data-part="preview" popover="manual"></div></div></block-index></div></div>');
+const named = (w) => { const bi = w.querySelector('#bi'); return { w, bi, pv: bi.querySelector(':scope > [data-part="stage"] > [data-part="preview"]'), stage: bi.querySelector(':scope > [data-part="stage"]'), table: bi.querySelector('table'), search: bi.querySelector('[data-part="search"]'), link: (n) => bi.querySelector(`a[href="#bi-${n}"]`), tr: (n) => bi.querySelector(`#bi-r-${n}`) }; };
+const drawnCells = (tr) => [...tr.children].map((c) => getComputedStyle(c).display !== 'none');
+const captionOf = (pv) => [...(pv.querySelector(':scope > [data-part="caption"]')?.children ?? [])].map((p) => p.textContent.trim());
+
+await test('block-index on a stage: the list is a column of names (each row and the head draw their first cell only, the table a sidebar wide), the search still matches the text not drawn; floating, every column is drawn', async () => {
+  const f = named(await NAMED(1000));
+  await frames();
+  eq(f.bi.matches(':state(staged)'), true, 'staged');
+  eq([drawnCells(f.table.tHead.rows[0]), drawnCells(f.tr('alpha')), drawnCells(f.tr('beta'))], [[true, false, false], [true, false, false], [true, false, false]], 'the head and each row draw the name only');
+  near(box(f.table).width, token(f.w, '--shell-sidebar-width'), 'the table keeps to the list, not its pattern\'s least width');
+  near(box(f.tr('alpha').cells[0]).width, box(f.table).width, 'the name cell is the list\'s whole width');
+  near(box(f.bi.querySelector('#bi-h > th')).width, box(f.table).width, 'a group heading across every column is the list\'s width too');
+  f.search.focus();
+  await drive([{ type: 'second' }]);
+  await settled();
+  eq([f.bi.count, f.tr('beta').hidden, f.tr('alpha').hidden], [1, false, true], '"second", the text of a cell not drawn, still finds beta');
+  await drive([{ press: 'Backspace' }, { press: 'Backspace' }, { press: 'Backspace' }, { press: 'Backspace' }, { press: 'Backspace' }, { press: 'Backspace' }]);
+  await settled();
+  f.bi.style.setProperty('--block-index-list-min', 'calc(var(--shell-sidebar-width) + 1em)');
+  await until(() => !f.bi.matches(':state(staged)'), 1000);
+  eq([box(f.stage).width, drawnCells(f.tr('alpha'))], [0, [true, true, true]], 'a list under its least width: no stage, every column drawn, though the rest holds 9H');
+  f.bi.style.removeProperty('--block-index-list-min');
+  await until(() => f.bi.matches(':state(staged)'), 1000);
+  f.bi.parentElement.style.width = '300px';
+  await until(() => !f.bi.matches(':state(staged)'), 1000);
+  eq([drawnCells(f.table.tHead.rows[0]), drawnCells(f.tr('alpha'))], [[true, true, true], [true, true, true]], 'with no stage every column is drawn again');
+});
+
+await test('block-index on a stage: the current row shows its other cells as a caption over its card; a row with a sentence and no template its caption alone; a row with neither empties the stage; floating, a caption-only row opens nothing', async () => {
+  const f = named(await NAMED(1000));
+  await frames();
+  f.link('alpha').focus();
+  eq([f.bi.previewRow?.id, captionOf(f.pv), cardOf(f.pv).textContent.trim(), onStage(f.pv)], ['bi-r-alpha', ['The first letter.', 'stable'], 'Alpha, live.', true], 'alpha: its sentence and status over its card');
+  eq([f.pv.querySelectorAll('[data-part="text"]').length, !!f.pv.querySelector('[data-part="caption"] code')], [0, true], 'the caption copies the cell\'s content, its marks dropped');
+  const cap = f.pv.querySelector('[data-part="caption"]'), card = cardOf(f.pv);
+  eq(box(cap).bottom <= box(card).top, true, 'the caption is over the card');
+  eq([getComputedStyle(cap.children[0]).color, getComputedStyle(cap.children[1]).color, getComputedStyle(cap.children[1]).fontSize, getComputedStyle(cap.children[0]).fontSize], [role(f.w, '--color-muted'), role(f.w, '--color-muted'), `${token(f.w, '--text-label')}px`, '14px'], 'the sentence muted at the text\'s size, the status muted at the label size');
+  await press('ArrowDown');
+  eq([f.bi.previewRow?.id, captionOf(f.pv), f.pv.querySelector('[data-part="card"]'), onStage(f.pv), f.bi.matches(':state(previewing)')], ['bi-r-beta', ['The second letter.'], null, true, true], 'beta: its caption alone, on the stage');
+  eq(getComputedStyle(f.tr('beta').cells[0]).backgroundColor, role(f.w, '--color-tint'), 'beta\'s row is filled');
+  await press('ArrowDown');
+  eq([f.bi.previewRow, f.pv.childElementCount, f.bi.matches(':state(previewing)')], [null, 0, false], 'gamma, with neither, shows nothing');
+  f.bi.parentElement.style.width = '300px';
+  await until(() => !f.bi.matches(':state(staged)'), 1000);
+  f.link('beta').focus();
+  eq([f.bi.previewRow, f.pv.matches(':popover-open')], [null, false], 'floating, beta opens nothing');
+  f.link('alpha').focus();
+  eq([f.bi.previewRow?.id, f.pv.matches(':popover-open'), f.pv.querySelector('[data-part="caption"]'), f.pv.textContent.trim()], ['bi-r-alpha', true, null, 'Alpha, live.'], 'floating, alpha holds its template alone');
+});
+
+await test('block-index on a stage: the card is as wide as its specimen wants, at least 9H, at most the stage less its padding, centred; the caption adds no width', async () => {
+  for (const [tpl, what] of [['<p style="margin:0">x</p>', 'short'], ['<div style="width:400px">wide</div>', 'wide'], ['<div style="width:2000px">wider than the stage</div>', 'wider']]) {
+    const f = named(await NAMED(1000, tpl));
+    await frames();
+    f.link('alpha').focus();
+    await frames();
+    const at = f.w.firstElementChild, p = box(f.pv), s2 = box(f.stage), c = box(cardOf(f.pv));
+    const cs = getComputedStyle(cardOf(f.pv)), edge = parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+    near(c.width, p.width, `${what}: the card fills the group`);
+    near(centre(p)[0], centre(s2)[0], `${what}: centred across the stage`);
+    const want = what === 'short' ? 9 * token(at, '--control-height') : what === 'wide' ? 400 + 2 * edge : s2.width - 2 * token(at, '--margin');
+    near(p.width, want, `${what}: ${what === 'short' ? '9H' : what === 'wide' ? 'the specimen and the card\'s edge and padding' : 'the stage less its padding'}`);
+  }
+});
+
+await test('block-index: a sheet body that holds a staged index does not scroll (its stage sticks to the window); another body still scrolls sideways', async () => {
+  const w = await mount('<div class="scope" style="font-size:14px;width:1000px"><article class="sheet"><section data-part="part"><h2 data-part="label">One</h2><div data-part="body" id="bi-body-a">'
+    + `${block(ROWS(), { search: false })}</div></section><section data-part="part"><h2 data-part="label">Two</h2><div data-part="body" id="bi-body-b"><p>Text.</p></div></section></article></div>`);
+  await frames();
+  eq(w.querySelector('#bi').matches(':state(staged)'), true, 'the fixture: staged');
+  eq([getComputedStyle(w.querySelector('#bi-body-a')).overflowX, getComputedStyle(w.querySelector('#bi-body-b')).overflowX], ['visible', 'auto'], 'the index\'s body is visible, the other auto');
 });
 
 await test('block-index: Escape with a ui-popover or a modal dialog open inside the preview closes that layer only; the next closes the preview', async () => {

@@ -1,5 +1,5 @@
 {
-  "next": 37,
+  "next": 38,
   "green": 15,
   "layers": [
     {
@@ -886,6 +886,42 @@
       "finished": "2026-11-25T00:28:32Z",
       "checked": "static",
       "commit": "86012dc"
+    },
+    {
+      "id": "L-037",
+      "slug": "a-staged-index-is-a-narrow-list-of-names",
+      "title": "A staged index is a narrow list of names beside a wide stage",
+      "files": [
+        "kit/blocks/index",
+        "kit/patterns/index",
+        "kit/patterns/preview",
+        "kit/patterns/sheet",
+        "kit/core/popup.js",
+        "kit/test",
+        "kit/blocks/CLAUDE.md",
+        "kit/patterns/CLAUDE.md",
+        "site",
+        "demo",
+        "scripts/site-check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-25T00:28:38Z",
+      "base": "8948953",
+      "started": "2026-11-25T00:28:38Z",
+      "before": [
+        ".claude/CLAUDE.md",
+        ".claude/agents/orchestrator.md",
+        ".claude/settings.json",
+        ".claude/skills/build-loop/SKILL.md",
+        ".env.example",
+        "docs/STATE.md",
+        "scripts/CLAUDE.md",
+        "scripts/check.mjs"
+      ],
+      "finished": "2026-11-25T02:33:09Z",
+      "checked": "static",
+      "commit": "241cdbf"
     }
   ]
 }

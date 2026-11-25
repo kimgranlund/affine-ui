@@ -31,11 +31,9 @@
   .site-bar { anchor-name: --site-bar; }
   html:has(.site-bar[data-fold]) ui-popover.site-settings { top: anchor(--site-bar bottom); --popover-max-height: calc(100% - var(--site-bar-block-size, 0px)); }
   /* Where an index sits (D72; the stage is block-index's): a column is one twelfth of the sheet part the index sits in (the container `sheet-part`, as wide as the sheet; in the modal a tenth of the dialog, as its table's spans are), registered so a descendant reads the length the block computed.
-     The stage takes three of those columns where they hold the preview's width (the block's clamp), so the list ends on a column line; the headings take whole columns of that unit (a share of the list would not be whole), the prose column what is left. */
-  block-index { --site-column: calc(100cqw / 12); --block-index-stage-width: calc(3 * var(--site-column)); }
+     Staged, the list of names is the Name column's three columns and the stage the rest of the body (L-037), where the rest holds the preview's width and the three columns a sidebar's (the block's clamp); so the list ends on a column line. Unstaged, the headings take whole columns of that unit (a share of the list would not be whole), the prose column what is left. */
+  block-index { --site-column: calc(100cqw / 12); --block-index-list-width: calc(3 * var(--site-column)); --block-index-list-min: var(--shell-sidebar-width); }
   dialog.site-everything { container: site-everything / inline-size; }
-  /* A sheet's body scrolls sideways (the sheet pattern), which makes it a scroll container, so a sticky stage inside it would stick to the body and never to the window. While the index has a stage its table is on the columns and nothing in the body overflows, so the body there is no scroll container. The sheet pattern is outside L-036's scope: this rule belongs in it. */
-  main#page article.sheet > [data-part="part"] > [data-part="body"]:has(> block-index:state(staged)) { overflow: visible; }
   dialog.site-everything > block-index { --site-column: calc((100cqw - 2 * var(--margin)) / 10); }  /* the dialog's content box less the margin its other parts take as their own (below): the index's own width */
   block-index > table.index[data-grid] > thead > tr > th[data-prose] { inline-size: auto; }
   block-index > table.index[data-grid] > thead > tr > th[data-span="1"]:not([data-prose]) { inline-size: var(--site-column); }

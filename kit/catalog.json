@@ -7613,7 +7613,8 @@
         "tag",
         "count",
         "story",
-        "specimens"
+        "specimens",
+        "preview"
       ],
       "blocks": [
         "block-command"
@@ -7721,7 +7722,8 @@
         "ui-field-group"
       ],
       "patterns": [
-        "item"
+        "item",
+        "preview"
       ],
       "blocks": [
         "block-command"
@@ -8051,7 +8053,9 @@
         "story",
         "specimens"
       ],
-      "blocks": [],
+      "blocks": [
+        "block-index"
+      ],
       "shells": [
         "shell-app"
       ]
@@ -8393,7 +8397,8 @@
         "index",
         "status",
         "count",
-        "story"
+        "story",
+        "preview"
       ],
       "blocks": [
         "block-command"

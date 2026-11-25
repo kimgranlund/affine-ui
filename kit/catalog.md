@@ -262,7 +262,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--text-subheading`: nothing in the kit
 - `--text-title`: ui-card; patterns dialog, alert, empty, drawer, story
 - `--text-body`: ui-disclosure, ui-tab, ui-otp, ui-avatar; patterns sheet
-- `--text-label`: ui-button, ui-field, ui-field-group, ui-input, ui-number, ui-textarea, ui-avatar; patterns badge, kbd, item, index, tag, count, story, specimens; blocks block-command
+- `--text-label`: ui-button, ui-field, ui-field-group, ui-input, ui-number, ui-textarea, ui-avatar; patterns badge, kbd, item, index, tag, count, story, specimens, preview; blocks block-command
 - `--text-label-sm`: nothing in the kit
 - `--text-body-sm`: nothing in the kit
 - `--text-title-sm`: nothing in the kit
@@ -275,7 +275,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--text-subheading-lg`: nothing in the kit
 - `--text-heading-lg`: nothing in the kit
 - `--text-display-lg`: nothing in the kit
-- `--line-label`: ui-field, ui-field-group; patterns item; blocks block-command
+- `--line-label`: ui-field, ui-field-group; patterns item, preview; blocks block-command
 - `--line-body`: ui-textarea, ui-disclosure, ui-tab; patterns table, badge, kbd, skeleton, item, sheet, index, tag, count; blocks block-nav-menu
 - `--line-title`: ui-card; patterns dialog, alert, empty, drawer
 - `--page-margin`: ui-stack, ui-popover, ui-tooltip, ui-hover-card, ui-menu; patterns dialog, drawer, toast; blocks block-command; shells shell-app
@@ -306,7 +306,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--color-paper`: ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-listbox, ui-combobox, ui-otp, ui-date-picker; patterns toast, grid; blocks block-index; shells shell-app
 - `--color-bench`: ui-button, ui-input, ui-card; patterns dialog, badge, kbd, alert, item, empty, drawer, story, preview; blocks block-trigger, block-index, block-nav-menu; shells shell-app
 - `--color-ink`: ui-button, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns dialog, table, badge, alert, breadcrumb, pagination, item, empty, drawer, toast, sheet, index, tag, status, preview; blocks block-trigger, block-nav-menu
-- `--color-muted`: ui-field, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-card, ui-menu-item, ui-disclosure, ui-tab, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-treegrid; patterns dialog, kbd, alert, breadcrumb, pagination, item, empty, drawer, sheet, index, status, count, story; blocks block-command
+- `--color-muted`: ui-field, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-card, ui-menu-item, ui-disclosure, ui-tab, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-treegrid; patterns dialog, kbd, alert, breadcrumb, pagination, item, empty, drawer, sheet, index, status, count, story, preview; blocks block-command
 - `--color-quiet`: patterns table, sheet, index, story, specimens
 - `--color-faint`: patterns sheet, index
 - `--color-line`: ui-input, ui-card, ui-menu, ui-tabs, ui-splitter; patterns table, badge, kbd, separator, alert, item, empty, index, grid, story, specimens; shells shell-app

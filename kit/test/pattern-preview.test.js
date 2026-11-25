@@ -30,6 +30,22 @@ for (const f of [10, 14, 22]) {
   });
 }
 
+await test('pattern preview: with a caption and a card it is a bare group, the caption over the card one gap apart, the card with the look; the sentence muted, the status muted at the label size; a long caption adds no width', async () => {
+  const long = 'A sentence long enough to run past nine control heights on one line if it could set the width of the group it sits in.';
+  const w = await mount(`<div class="scope" style="font-size:14px"><div class="preview" id="pv" style="width:max-content"><div data-part="caption"><p>${long}</p><p>stable</p></div><div data-part="card"><div style="width:200px">Specimen</div></div></div></div>`);
+  const pv = w.querySelector('#pv'), cap = pv.querySelector('[data-part="caption"]'), card = pv.querySelector('[data-part="card"]');
+  const cs = getComputedStyle(pv), cc = getComputedStyle(card);
+  eq([cs.borderTopWidth, cs.paddingTop, cs.backgroundColor], ['0px', '0px', 'rgba(0, 0, 0, 0)'], 'the group draws no edge, padding or ground of its own');
+  near(parseFloat(cc.paddingTop) + parseFloat(cc.borderTopWidth), token(w, '--grid-inset'), 'the card pads by the grid inset, its border inside it');
+  eq([cc.backgroundColor, cc.borderTopColor], [role(w, '--color-bench'), role(w, '--color-edge')], 'the card: bench ground, edge line');
+  near(parseFloat(cc.borderTopLeftRadius), token(w, '--surface-radius'), 'the card: the surface radius');
+  near(box(card).top - box(cap).bottom, token(w, '--margin'), 'one gap between the caption and the card');
+  near(box(pv).width, 200 + 2 * token(w, '--grid-inset'), 'max-content: the card\'s content and its inset, not the caption\'s line');
+  const [s, st] = cap.children;
+  eq([getComputedStyle(s).color, getComputedStyle(st).color, getComputedStyle(st).fontSize, getComputedStyle(s).fontSize], [role(w, '--color-muted'), role(w, '--color-muted'), `${token(w, '--text-label')}px`, '14px'], 'sentence muted at the text size, status muted at the label size');
+  near(parseFloat(getComputedStyle(st).lineHeight), token(w, '--line-label'), 'the status on the label\'s line');
+});
+
 const table = (rows = 4) => `<table class="index" id="t"><thead><tr><th scope="col">Name</th><th scope="col" data-figure>Props</th></tr></thead><tbody>${
   Array.from({ length: rows }, (_, i) => `<tr id="r${i}"><td><a href="#x${i}">row ${i}</a></td><td data-figure>${i}</td></tr>`).join('')}</tbody></table>`;
 

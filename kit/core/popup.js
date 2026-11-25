@@ -29,7 +29,11 @@
  *   - Calls back at every `toggle` of the popup, with open = event.newState === 'open': the kit's own show and hide, and
  *     the browser's light dismiss of a popover="auto" (a press outside, Escape). off() stops it.
  *
- * What the popup's CSS must carry (anchor features of Chrome 129, Firefox 147 and Safari 26 only; decision D29):
+ * What a popup's CSS carries (anchor features of Chrome 129, Firefox 147 and Safari 26 only; decision D29). One of two ways:
+ * an area, as below (popover, tooltip, menu); or anchor() insets alone with no position-area, as the preview pattern does
+ * (kit/patterns/preview: left: anchor(right) and its @position-try fallbacks, each with inset: auto first), because an area
+ * reaches as far as its anchor and WebKit misplaces a fallback that sets position-area: none. Never both on one popup.
+ * The area way:
  *   position-area: bottom span-right;         two physical keywords. Not `bottom` alone or with span-all: at the floor
  *                                             both let the popup overflow the viewport. No block-/inline- keywords.
  *   position-try-fallbacks: flip-block;       above when it overflows below. flip-block mirrors the margins too.

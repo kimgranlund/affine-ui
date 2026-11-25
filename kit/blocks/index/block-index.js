@@ -32,12 +32,17 @@
  * announced (core/live.js).
  *
  * Preview: a row's template is cloned into the preview part when it opens and the part is emptied when it closes. Where it opens is the
- * stylesheet's: the block is a grid of the list (search, table) and the stage beside it, whose track is the stage's width where that holds
- * the preview's (index.css) and 0 where it does not. The block reads the stage's drawn width when it opens a preview and when it resizes:
- *   - On a stage (state `staged`): the preview loses its `popover` attribute and stands in flow in the stage, which is sticky and as tall as the
- *     view (a property), so the card is centred in what shows of the stage, whatever the row's height or place. Leaving the rows keeps it: the
- *     stage shows the last row opened. A scroll does not close it (it is not tied to its row).
- *   - With no stage it FLOATS: a popover="manual" anchored to the row (core/popup.js), placed by the preview pattern beside the row, else under or
+ * stylesheet's: the block is a grid of the list (search, table) and the stage beside it, whose track is the rest of the block past the list's
+ * width where that holds the preview's least width and the list its least (index.css), and 0 where it does not. The block reads the stage's
+ * drawn width when it opens a preview and when it or its stage resizes (a property or the text size can flip the clamp alone):
+ *   - On a stage (state `staged`): the list is a column of names (the stylesheet draws each row's first cell only, which must hold its link), and
+ *     the preview loses its `popover` attribute and stands in flow in the stage, which is sticky and as tall as the view (a property), so what it
+ *     shows is centred in what shows of the stage, whatever the row's height or place. It shows the row's caption, a p per other cell with text,
+ *     copied from the cells the list no longer draws (so each sentence is in the accessibility tree once: on the stage, for the row shown), and
+ *     under it the card, a div[data-part=card] holding the template's clone. A row with no template shows its caption alone; a row with neither
+ *     shows nothing. Leaving the rows keeps it: the stage shows the last row opened. A scroll does not close it (it is not tied to its row).
+ *   - With no stage it FLOATS, and only for a row with a template, which it holds alone (no caption: the row draws every cell): a popover="manual"
+ *     anchored to the row (core/popup.js), placed by the preview pattern beside the row, else under or
  *     over it at its end edge, over the other rows, which do not move. Leaving the row and the preview closes one the pointer opened after
  *     `delay` ms, so the gap can be crossed; it closes when its row leaves view (checked at each scroll, against the viewport and every box
  *     that clips the row).
@@ -149,7 +154,7 @@ export class BlockIndex extends UIElement {
     });
     this.use(roving, { items, orientation: 'vertical' });
     this.#syncStage();
-    this.effect(() => { if (typeof ResizeObserver !== 'function') return undefined; let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => this.#syncStage()); }); ro.observe(this); return () => { cancelAnimationFrame(raf); ro.disconnect(); }; });
+    this.effect(() => { if (typeof ResizeObserver !== 'function') return undefined; let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => this.#syncStage()); }); ro.observe(this); const st = this.#stage; if (st) ro.observe(st); return () => { cancelAnimationFrame(raf); ro.disconnect(); }; });
 
     this.listen(this, 'input', (/** @type {Event} */ e) => { const s = this.#search; if (s && s.contains(/** @type {Node} */ (e.target))) this.#filter(String(s.value ?? ''), true); });
     this.#filter(String(this.#search?.value ?? ''), false);
@@ -261,20 +266,45 @@ export class BlockIndex extends UIElement {
     if (say) announce(q ? `${this.count} shown` : 'All shown');
   }
 
+  /** The caption a row shows on the stage: a div[data-part=caption] holding a p per cell other than its link's that has text, each a copy of that cell's
+   *  content (its data-part marks dropped), in the cells' order; null when no other cell has text. @param {HTMLTableRowElement} row @returns {HTMLElement | null} */
+  #captionOf(row) {
+    const own = this.#itemOf(row)?.closest('td, th');
+    const doc = this.ownerDocument;
+    const lines = [...row.cells].filter((c) => c !== own && (c.textContent ?? '').trim()).map((c) => {
+      const p = doc.createElement('p');
+      for (const n of c.childNodes) p.append(n.cloneNode(true));
+      p.querySelectorAll('template, [data-part="preview-button"]').forEach((x) => x.remove());
+      p.querySelectorAll('[data-part]').forEach((x) => x.removeAttribute('data-part'));
+      return p;
+    });
+    if (!lines.length) return null;
+    const caption = doc.createElement('div');
+    caption.setAttribute('data-part', 'caption');
+    caption.append(...lines);
+    return caption;
+  }
+
   /** @param {HTMLTableRowElement} row @param {'focus' | 'pointer' | 'press' | 'button'} by */
   #open(row, by) {
     if (this.#row === row) { if (by !== 'pointer') this.#by = by; clearTimeout(this.#closeTimer); return; }
     this.#close(null);
+    if (!drawn(row)) return;
     const template = /** @type {HTMLTemplateElement | null} */ (row.querySelector('template[data-part="preview"]'));
-    if (!template || !drawn(row)) return;
-    const preview = /** @type {HTMLElement} */ (this.#preview(true));
     const staged = this.#roomy;
     this.state('staged', staged);
-    preview.replaceChildren(template.content.cloneNode(true));
+    // On a stage a row shows its caption and its card, or the one it has; floating, only a row with a template shows anything.
+    const caption = staged ? this.#captionOf(row) : null;
+    if (!template && !caption) return;
+    const preview = /** @type {HTMLElement} */ (this.#preview(true));
     if (staged) {
+      const card = template ? this.ownerDocument.createElement('div') : null;
+      if (card && template) { card.setAttribute('data-part', 'card'); card.append(template.content.cloneNode(true)); }
+      preview.replaceChildren(.../** @type {HTMLElement[]} */ ([caption, card].filter(Boolean)));
       // On the stage: in flow, no popover; the stylesheet draws it while the block is previewing.
       preview.removeAttribute('popover');
-    } else {
+    } else if (template) {
+      preview.replaceChildren(template.content.cloneNode(true));
       if (preview.getAttribute('popover') !== 'manual') preview.setAttribute('popover', 'manual');
       const release = anchorPopup(preview, row);
       try { preview.showPopover(); } catch { release(); preview.replaceChildren(); return; }

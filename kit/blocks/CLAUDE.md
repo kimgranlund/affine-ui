@@ -29,5 +29,6 @@ registry.ts                         every block
 6. A private component is tagged `block-<id>-<c>`, with properties `--block-<id>-<c>-<role>`. Its define file imports `define` from `../../../../core/element.js`. Its class follows a component's rules: no `var(--`, no `px` above 2. A second user means promoting it to `kit/components`.
 7. Test it in `kit/test/block-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only block-<id>` runs that file, its props, headless and keymap lines, and those of its private components. When a block hears a user's choice through a component's `beforechange`, test the choice whose value equals the current value, because `proposeChange` fires nothing when the value does not change.
 8. A block in the top layer (a popover, as the trigger) is still measured by the headless and reach lines: give its examples `storage-key=""` or the like, so no state a test stored leaks into a case.
+9. When a test's fixture is a table a page pattern also styles (an index), mark it as the pages do (`data-grid`), because the pattern's own rules (a cell's background) can override a block's rule that the plain fixture never meets.
 
 `check` prints one line per block for the manifest, class, define file and stylesheet, one for `uses`, one for the tags its class writes, and one per private component.
