@@ -23,5 +23,5 @@ shell.js     its define imports: the shell's define file and the components its 
 - When a page puts a kit control in a box with `overflow`, leave room for its focus ring: `overflow-x: auto` also clips the block axis and a descendant's outline, and Firefox makes a box that scrolls a Tab stop. Prefer no box; `check` measures the code field's and the tab panel's outline against every clipping ancestor.
 - "Recent builds" at the top holds the last three things built, newest first, each with its date, version, a live example and a link to where it is used. When you add something to the page, add its card first and remove the oldest.
 - `shell.html` links the sidebar's CSS before `app.css`, as `kit/shells/CLAUDE.md` says; `check` loads every `demo/*.html` and fails on an error or an undefined `ui-`, `block-` or `shell-` tag.
-- When a card names a new icon, register its path in `icons.js` (Phosphor bold, from `<name>-bold.svg`): a published page cannot fetch it, and `check` fails on a blank `ui-icon`.
+- When a card names a new icon, register its paths in `icons.js` in all three weights (bold, regular and light, which sm, md and lg draw): a published page cannot fetch them, and `check` fails on a blank `ui-icon`.
 - `DemoRating` in `demo.js` is the worked example of a control grown from `UIFormElement` outside the kit. Keep it small.
