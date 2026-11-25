@@ -60,6 +60,12 @@ export default definePattern({
     { title: "A button under the pointer", state: "hover", markup: "<section class=\"toasts\" aria-label=\"Notifications\"><div data-part=\"toast\"><div data-part=\"content\">Draft saved.</div><button type=\"button\" data-part=\"action\">Undo</button><button type=\"button\" data-part=\"dismiss\">Dismiss</button></div></section>" },
     { title: "A button with focus", state: "focus-visible", markup: "<section class=\"toasts\" aria-label=\"Notifications\"><div data-part=\"toast\"><div data-part=\"content\">Draft saved.</div><button type=\"button\" data-part=\"action\">Undo</button><button type=\"button\" data-part=\"dismiss\">Dismiss</button></div></section>" },
   ],
+  rules: [
+    { id: "needs-name", text: "The section carries aria-label (\"Notifications\"): it is a region, which a reader finds by its name." },
+  ],
+  counterExamples: [
+    { title: "A toast section with no name", markup: "<section class=\"toasts\"></section>", breaks: "needs-name", fix: "<section class=\"toasts\" aria-label=\"Notifications\"></section>" },
+  ],
   notes: [
     "Write the section once, empty, anywhere in body: toast() makes it a manual popover and shows it while it holds a toast, so it is drawn over the page in the top layer. Its buttons are native buttons: a pattern's script imports no component.",
     "Over an open modal dialog: the page outside the dialog is inert, so toast() moves the region to the end of the topmost modal and shows it over the dialog; there its buttons take the pointer and Tab reaches them after the dialog's own, and Escape inside a toast dismisses the toast and leaves the dialog open. When the dialog closes, or leaves the document with no close (removed, or its content rendered again), the region goes back where it was written, with its toasts, and the next toast() finds it. A modal opened by a script that moves no focus covers a toast already showing until the next toast() call or focus change.",

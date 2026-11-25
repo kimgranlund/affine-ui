@@ -1251,13 +1251,16 @@
       "after": [
         "L-045"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-25T16:47:06Z",
       "base": "779c835",
       "started": "2026-11-25T16:47:19Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-25T17:34:14Z",
+      "checked": "static",
+      "commit": "9bcec12"
     }
   ]
 }

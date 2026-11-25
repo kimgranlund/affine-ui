@@ -31,4 +31,6 @@ registry.ts                         every block
 8. A block in the top layer (a popover, as the trigger) is still measured by the headless and reach lines: give its examples `storage-key=""` or the like, so no state a test stored leaks into a case.
 9. When a test's fixture is a table a page pattern also styles (an index), mark it as the pages do (`data-grid`), because the pattern's own rules (a cell's background) can override a block's rule that the plain fixture never meets.
 
+`npm run validate` reads inside a block: its attributes against `props`, a `data-part` directly in it against `children`, its `rules`, each with a counter-example (none required, D55), and the components and patterns it holds.
+
 `check` prints one line per block for the manifest, class, define file and stylesheet, one for `uses`, one for the tags its class writes, and one per private component.

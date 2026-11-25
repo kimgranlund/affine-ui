@@ -42,10 +42,18 @@ export default definePattern({
   ],
   a11y: { role: "dialog", name: "From aria-labelledby, which names the heading's id.", keys: ["Escape (the browser's: closes a modal dialog, returnValue ''); a click on the backdrop, beside the drawer, does the same","Tab (the browser's: a modal dialog keeps focus inside)"] },
   example: "<dialog class=\"drawer\" open aria-labelledby=\"drawer-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"drawer-h\">Filters</h2><p data-part=\"description\">Narrow the list.</p></div><p>Status, owner and date.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Apply</ui-button></form></dialog>",
+  rules: [
+    { id: "head-holds-title", text: "The heading and its description sit inside the head part, never directly in the drawer: there they stand one gap apart instead of together." },
+    { id: "needs-name", text: "The drawer is named: aria-labelledby with the heading's id, or aria-label when it has no heading." },
+  ],
+  counterExamples: [
+    { title: "A description directly in the drawer", markup: "<dialog class=\"drawer\" open aria-labelledby=\"f-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"f-h\">Filters</h2></div><p data-part=\"description\">Narrow the list.</p></dialog>", breaks: "head-holds-title", fix: "<dialog class=\"drawer\" open aria-labelledby=\"f-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"f-h\">Filters</h2><p data-part=\"description\">Narrow the list.</p></div></dialog>" },
+    { title: "A drawer with no name", markup: "<dialog class=\"drawer\" open><div data-part=\"head\"><h2 data-part=\"heading\">Filters</h2></div><p>Status and owner.</p></dialog>", breaks: "needs-name", fix: "<dialog class=\"drawer\" open aria-labelledby=\"f-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"f-h\">Filters</h2></div><p>Status and owner.</p></dialog>" },
+  ],
   notes: [
     "Its width is not chosen: max-content, stopping --pattern-drawer-inset short of the other edge. A width is the user's to choose (docs/loops/parity/plan.md, For the register).",
     "It sits on the inline-end edge only, square cornered, with a border on its inline-start edge; picked, not confirmed.",
     "The pattern sets no animation: how a drawer enters is motion, the user's to choose.",
-    "A column with one gap (D51), as the dialog pattern: a heading or a description written directly in the drawer, outside the head, stands one gap from its neighbours and takes no title look. The validator does not look inside a pattern, so nothing refuses that markup."
+    "A column with one gap (D51), as the dialog pattern: a heading or a description written directly in the drawer, outside the head, stands one gap from its neighbours and takes no title look. The validator refuses that markup (head-holds-title, D55)."
   ],
 });

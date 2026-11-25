@@ -82,7 +82,12 @@ export default defineBlock({
     { title: "A link under the pointer", markup: `<block-nav-menu aria-label="Main"><ul><li><a href="#home">Home</a></li><li><a href="#last">Last</a></li></ul></block-nav-menu>`, state: "hover" },
     { title: "A link focused", markup: `<block-nav-menu aria-label="Main"><ul><li><a href="#home">Home</a></li><li><a href="#last">Last</a></li></ul></block-nav-menu>`, state: "focus-visible" },
   ],
-  counterExamples: [],
+  rules: [
+    { id: "needs-name", text: "The block carries aria-label (\"Main\"): it is a navigation landmark, and a page has others." },
+  ],
+  counterExamples: [
+    { title: "A nav menu with no name", markup: "<block-nav-menu><ul><li><a href=\"#home\" aria-current=\"page\">Home</a></li></ul></block-nav-menu>", breaks: "needs-name", fix: "<block-nav-menu aria-label=\"Main\"><ul><li><a href=\"#home\" aria-current=\"page\">Home</a></li></ul></block-nav-menu>" },
+  ],
   notes: [
     "Each item is a ui-disclosure, the author's: its summary is a native button, which has the role, the tab stop, aria-expanded and aria-controls. The block adds the one-open rule, Escape, the dismissal by focus or a press outside, and the styling of aria-current.",
     "Arrow keys between items, as the user asked (picks review, nav-menu-no-arrows), and as the APG example's optional keys: on a link or a summary, Down and Right go to the next item of its list, Up and Left to the previous, stopping at the ends (mirrored under rtl); Home and End to the first and last; Down or Right on the summary of an open panel goes to its first link. They move focus only: the Tab order stays every link and summary, as the APG example keeps it, so no roving tabindex is written. A closed panel is not opened by Down: Down moves on to the next item, as the APG example's key table says.",

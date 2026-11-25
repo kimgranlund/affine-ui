@@ -96,7 +96,7 @@ export type A11y = {
   keymap?: KeyRow[];
 };
 
-/** A rule the validator implements (scripts/validate.mjs, RULES), by id, and its sentence. Each must be tripped by one of the manifest's counter-examples. */
+/** A rule the validator implements (scripts/validate.mjs, RULES), by id, and its sentence. Each must be tripped by one of the manifest's counter-examples, on a component and on a layer that lists it. */
 export type Rule = { id: string; text: string };
 
 /** Plausible markup that breaks one rule (a named rule's id or a built-in error id), and its fix. As documents: the markup fails with exactly [breaks], the fix with nothing. */
@@ -164,7 +164,7 @@ export type ComponentManifest = {
   behaviour: string[];
 };
 
-/** A block's or shell's private component (shell-app-sidebar) keeps a level and notes, like its owner; the validator reads public components only. */
+/** A block's or shell's private component (shell-app-sidebar) keeps a level and notes, like its owner; the validator knows its tag and parts (not its props, which the catalog does not carry). */
 export type PrivateManifest = Omit<LayerManifest, 'regions' | 'uses' | 'private'>;
 
 export const defineComponent = <T extends ComponentManifest>(manifest: T): T => manifest;
@@ -202,6 +202,12 @@ export type PatternManifest = {
   example: string;
   /** More examples: each variant or state a property belongs to. The reach lines mount each as a case and drive it into `state`, so a property no example shows fails `npm run check`. */
   examples?: { title: string; markup: string; state?: 'hover' | 'focus-visible' }[];
+  /**
+   * The validator knows a pattern by its element and class (`selector`), as a component by its tag (D55): a data-part directly in it must be one of `children`, and it holds the rules listed here.
+   * Optional (D55): a pattern with rules has a counter-example for each, which fails as a document with exactly its rule; one with none needs none.
+   */
+  rules?: Rule[];
+  counterExamples?: CounterExample[];
   notes: string[];
 };
 
@@ -226,7 +232,7 @@ export type LayerManifest = Omit<ComponentManifest, 'tag' | 'kinds' | 'avoid' | 
   examples: { title: string; markup: string; state?: 'hover' | 'focus-visible' }[];
   /** Custom states, as names or as a component's. */
   states: (string | State)[];
-  /** A layer manifest keeps its level and its notes; the validator does not look inside a block or a shell. */
+  /** A layer manifest keeps its level and its notes. The validator looks inside a block or a shell (D55): its props as a component's, a data-part directly in it one of `children`, its `rules`, each with a counter-example; none is required. */
   notes: string[];
   level: 'part' | 'control' | 'field' | 'group' | 'surface' | 'region' | 'page';
   /** The data-part children a page fills. */

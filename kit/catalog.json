@@ -7485,6 +7485,16 @@
           "Tab (the browser's: a modal dialog keeps focus inside)"
         ]
       },
+      "rules": [
+        {
+          "id": "head-holds-title",
+          "text": "The heading and its description sit inside the head part, never directly in the dialog: there they stand one gap apart instead of together."
+        },
+        {
+          "id": "needs-name",
+          "text": "The dialog is named: aria-labelledby with the heading's id, or aria-label when it has no heading."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
@@ -7542,6 +7552,7 @@
         "name": "From the caption, or aria-label.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -7594,6 +7605,7 @@
         "name": "Its text. A status carried by colour alone needs the word in the text.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -7671,6 +7683,7 @@
         "name": "Its text.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -7708,6 +7721,7 @@
         "name": "None: a separator has no name.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -7745,6 +7759,7 @@
         "name": "None: it is empty. Put aria-hidden=\"true\" on each one and aria-busy=\"true\" on the region that is loading.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -7809,6 +7824,7 @@
         "name": "Its own text. Write role=\"alert\" for an urgent message, role=\"status\" for a polite one; neither takes focus.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -7875,6 +7891,12 @@
           "Tab (the browser's: each link is a stop)"
         ]
       },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "The nav carries aria-label (\"Breadcrumb\"): a page has other navigation landmarks, and an unnamed one is not told apart from them."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
@@ -7921,6 +7943,12 @@
           "Enter (the browser's: follows a link or presses a button)"
         ]
       },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "The nav carries aria-label (\"Pagination\"): a page has other navigation landmarks, and an unnamed one is not told apart from them."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
@@ -8000,6 +8028,7 @@
         "name": "None. Put it in a list (ul or ol with li) when there are several.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -8074,6 +8103,12 @@
         "name": "None. Its heading names it for a reader.",
         "keys": []
       },
+      "rules": [
+        {
+          "id": "head-holds-title",
+          "text": "The heading and its description sit inside the head part, never directly in the empty state: there they stand one gap apart instead of together."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
@@ -8131,6 +8166,7 @@
           "Enter (the browser's: submits from a text control)"
         ]
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -8209,6 +8245,16 @@
           "Tab (the browser's: a modal dialog keeps focus inside)"
         ]
       },
+      "rules": [
+        {
+          "id": "head-holds-title",
+          "text": "The heading and its description sit inside the head part, never directly in the drawer: there they stand one gap apart instead of together."
+        },
+        {
+          "id": "needs-name",
+          "text": "The drawer is named: aria-labelledby with the heading's id, or aria-label when it has no heading."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
@@ -8292,6 +8338,12 @@
           "Enter or Space on a button (the browser's)"
         ]
       },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "The section carries aria-label (\"Notifications\"): it is a region, which a reader finds by its name."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
@@ -8387,6 +8439,7 @@
         "name": "An article has no name of its own: give it aria-label or aria-labelledby on the head's heading.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -8450,6 +8503,7 @@
         "name": "From the caption, or aria-label.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -8530,6 +8584,7 @@
         "name": "Its text.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -8573,6 +8628,7 @@
         "name": "Its text. The circle is decoration with empty alternative text, so the word alone is read; a status is never carried by the circle's colour alone.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -8614,6 +8670,7 @@
         "name": "Its text; a count beside a name needs the name in the same sentence.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -8663,6 +8720,7 @@
         "name": "Each li is a list item; give the list aria-label when a heading does not name it.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -8738,6 +8796,7 @@
         "name": "A section has no name of its own: give it aria-label or aria-labelledby.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -8809,6 +8868,7 @@
         "name": "A div has no role: give a specimen a figure role or a name when it needs one.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -8869,6 +8929,7 @@
         "name": "None of its own: it is a group of what it holds, reached by Tab from the row before it.",
         "keys": []
       },
+      "rules": [],
       "examples": [
         {
           "title": "Example",
@@ -9458,7 +9519,12 @@
           "Focus moving out of the open item, or a press outside it, closes its panel; so does following a link in it"
         ]
       },
-      "rules": [],
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "The block carries aria-label (\"Main\"): it is a navigation landmark, and a page has others."
+        }
+      ],
       "examples": [
         {
           "title": "Example",
@@ -12474,6 +12540,83 @@
           "title": "A spinner with no name",
           "markup": "<ui-spinner></ui-spinner>",
           "fix": "<ui-spinner aria-label=\"Saving\"></ui-spinner>"
+        }
+      ]
+    },
+    "dialog.dialog": {
+      "head-holds-title": [
+        {
+          "title": "A heading directly in the dialog",
+          "markup": "<dialog class=\"dialog\" open aria-labelledby=\"del-h\"><h2 data-part=\"heading\" id=\"del-h\">Delete the file?</h2><p>It cannot be undone.</p></dialog>",
+          "fix": "<dialog class=\"dialog\" open aria-labelledby=\"del-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"del-h\">Delete the file?</h2></div><p>It cannot be undone.</p></dialog>"
+        }
+      ],
+      "needs-name": [
+        {
+          "title": "A dialog with no name",
+          "markup": "<dialog class=\"dialog\" open><div data-part=\"head\"><h2 data-part=\"heading\">Delete the file?</h2></div><p>It cannot be undone.</p></dialog>",
+          "fix": "<dialog class=\"dialog\" open aria-labelledby=\"del-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"del-h\">Delete the file?</h2></div><p>It cannot be undone.</p></dialog>"
+        }
+      ]
+    },
+    "nav.breadcrumb": {
+      "needs-name": [
+        {
+          "title": "A breadcrumb with no name",
+          "markup": "<nav class=\"breadcrumb\"><ol><li><a href=\"#home\">Home</a></li><li><a aria-current=\"page\">Patterns</a></li></ol></nav>",
+          "fix": "<nav class=\"breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"#home\">Home</a></li><li><a aria-current=\"page\">Patterns</a></li></ol></nav>"
+        }
+      ]
+    },
+    "nav.pagination": {
+      "needs-name": [
+        {
+          "title": "A pagination with no name",
+          "markup": "<nav class=\"pagination\"><ul><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li></ul></nav>",
+          "fix": "<nav class=\"pagination\" aria-label=\"Pagination\"><ul><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li></ul></nav>"
+        }
+      ]
+    },
+    "div.empty": {
+      "head-holds-title": [
+        {
+          "title": "A heading directly in the empty state",
+          "markup": "<div class=\"empty\"><h3 data-part=\"heading\">No builds yet</h3><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>",
+          "fix": "<div class=\"empty\"><div data-part=\"head\"><h3 data-part=\"heading\">No builds yet</h3></div><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>"
+        }
+      ]
+    },
+    "dialog.drawer": {
+      "head-holds-title": [
+        {
+          "title": "A description directly in the drawer",
+          "markup": "<dialog class=\"drawer\" open aria-labelledby=\"f-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"f-h\">Filters</h2></div><p data-part=\"description\">Narrow the list.</p></dialog>",
+          "fix": "<dialog class=\"drawer\" open aria-labelledby=\"f-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"f-h\">Filters</h2><p data-part=\"description\">Narrow the list.</p></div></dialog>"
+        }
+      ],
+      "needs-name": [
+        {
+          "title": "A drawer with no name",
+          "markup": "<dialog class=\"drawer\" open><div data-part=\"head\"><h2 data-part=\"heading\">Filters</h2></div><p>Status and owner.</p></dialog>",
+          "fix": "<dialog class=\"drawer\" open aria-labelledby=\"f-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"f-h\">Filters</h2></div><p>Status and owner.</p></dialog>"
+        }
+      ]
+    },
+    "section.toasts": {
+      "needs-name": [
+        {
+          "title": "A toast section with no name",
+          "markup": "<section class=\"toasts\"></section>",
+          "fix": "<section class=\"toasts\" aria-label=\"Notifications\"></section>"
+        }
+      ]
+    },
+    "block-nav-menu": {
+      "needs-name": [
+        {
+          "title": "A nav menu with no name",
+          "markup": "<block-nav-menu><ul><li><a href=\"#home\" aria-current=\"page\">Home</a></li></ul></block-nav-menu>",
+          "fix": "<block-nav-menu aria-label=\"Main\"><ul><li><a href=\"#home\" aria-current=\"page\">Home</a></li></ul></block-nav-menu>"
         }
       ]
     }

@@ -1714,7 +1714,6 @@ const PARSER_FORMS = [
     ['join-needs-joinable', `<ui-join><ui-input aria-label="E"></ui-input><ui-select aria-label="R">${opt}</ui-select></ui-join>`, D, ['join-needs-joinable']], ['join-needs-joinable: green', '<ui-join><ui-input aria-label="E"></ui-input><ui-button>Go</ui-button></ui-join>', D, []],
     ['order: an icon after the list is advice', `<ui-select aria-label="R">${opt}<ui-icon name="globe"></ui-icon></ui-select>`, D, [], ['order']],
     ['stray-part', '<div><p data-part="description">x</p></div>', D, [], ['stray-part']],
-    ['layer-tag: not looked inside', '<block-auth><ui-nope></ui-nope></block-auth>', D, [], ['layer-tag']],
     ['experimental', '<ui-beta></ui-beta>', D, [], ['experimental']],
     ...PARSER_FORMS.filter(([w]) => !/duplicate|closed by/.test(w)).map(([w, markup]) => [`parser: ${w}`, markup, D, []]),
     ['parser: an upper-case enum is still checked', '<UI-BUTTON VARIANT="big">Save</UI-BUTTON>', D, ['enum-value']], ['parser: an unquoted enum is still checked', '<ui-button variant=big>Save</ui-button>', D, ['enum-value']],
@@ -1801,16 +1800,60 @@ const PARSER_FORMS = [
       ['a head of no kit element holds a stray part', '<div data-part="head"><p data-part="description">d</p></div>', {}, [], ['stray-part', 'stray-part']],
       ['a part in the head is a part: what it does not accept', '<ui-panel><div data-part="head"><p data-part="description">d <ui-button>Go</ui-button></p></div></ui-panel>', {}, ['accepts'], []],
       ['a part in the head is a part: two of it', '<ui-panel><div data-part="head"><p data-part="description">a</p><p data-part="description">b</p></div></ui-panel>', {}, ['part-twice'], []],
-      // title-outside-head: the dialog, drawer and empty patterns (D51), the one place the validator reads a pattern's selector; advice, as a stray part is.
-      ['the dialog pattern, its heading and description directly in it', '<dialog class="dialog" open aria-label="x"><h2 data-part="heading">x</h2><p data-part="description">d</p></dialog>', {}, [], ['title-outside-head', 'title-outside-head', 'stray-part', 'stray-part']],
-      ['the drawer pattern, its heading directly in it', '<dialog class="drawer" open><h2 data-part="heading">x</h2></dialog>', {}, [], ['title-outside-head', 'stray-part']],
-      ['the empty pattern among other classes, its description directly in it', '<div class="wide empty"><p data-part="description">d</p></div>', {}, [], ['title-outside-head', 'stray-part']],
-      ['the dialog pattern, its heading in the head', '<dialog class="dialog" open><div data-part="head"><h2 data-part="heading">x</h2></div></dialog>', {}, [], ['stray-part', 'stray-part']],
-      ['a div whose class only starts with empty', '<div class="emptyish"><h2 data-part="heading">x</h2></div>', {}, [], ['stray-part']],
+      // the fixture catalog holds no pattern: a dialog with its heading directly in it is no fault here (the layer fixtures below hold the pattern's rule)
+      ['a dialog in a catalog with no pattern', '<dialog class="dialog" open><h2 data-part="heading">x</h2></dialog>', {}, [], ['stray-part']],
     ]) {
       const r = validate(markup, pcat, mode), ids = [...new Set(r.errors.map((e) => e.id))].sort(), adv = r.advice.map((x) => x.id);
       if (JSON.stringify(ids) !== JSON.stringify(want) || JSON.stringify(adv) !== JSON.stringify(advice)) faults.push(`head-holds-title, ${what}: expected errors [${want}] and advice [${advice}], got [${ids}] and [${adv}]`);
     }
+  }
+  {
+    // The layers (D55, L-046): a fixture catalog with three patterns, a block with a private component and a shell, made by catalogFrom as the real one is. A pattern is known by its element
+    // and class, a block, shell or private component by its tag; inside each the validator reads on; each layer's parts and rules hold as a component's.
+    const lp = (id, selector, children, rules = [], counterExamples = []) => ({ id, summary: id, use: id, status: 'experimental', element: selector.split('.')[0], selector, css: `${id}.css`, script: null, exports: [], children: children.map((c) => ({ part: c, by: 'author', what: c || 'content' })), tokens: [], colors: [], properties: [], a11y: { role: null, name: '', keys: [] }, example: `<${selector.split('.')[0]} class="${selector.split('.')[1]}"></${selector.split('.')[0]}>`, notes: [], rules: rules.map((r) => ({ id: r, text: r })), counterExamples });
+    const le = (id, tag, o = {}) => ({ id, tag, class: 'X', base: 'UIElement', file: `${id}.js`, css: `${id}.css`, level: 'region', summary: id, use: id, status: 'experimental', props: o.props ?? [], children: (o.children ?? []).map((c) => ({ part: c, by: 'author', what: c || 'content' })), events: [], states: [], provides: [], consumes: [], tokens: [], colors: [], properties: [], a11y: { role: null, name: '', keys: [] }, example: `<${tag}></${tag}>`, examples: [], notes: [], rules: (o.rules ?? []).map((r) => ({ id: r, text: r })), counterExamples: o.counterExamples ?? [], ...(o.layer ? { regions: [], uses: { components: [], patterns: [] }, private: o.private ?? [] } : {}) });
+    const cx = { title: 'A heading out of its head', markup: '<dialog class="dialog" aria-label="d"><h2 data-part="heading">x</h2></dialog>', breaks: 'head-holds-title', fix: '<dialog class="dialog" aria-label="d"><div data-part="head"><h2 data-part="heading">x</h2></div></dialog>' };
+    const lcat = catalogFrom({ components: fixtureComponents, choices: kitChoices, kinds: KINDS, version: '0.0.0', css: (m) => fixtureCss[m.id] ?? '',
+      patterns: [lp('dialog', 'dialog.dialog', ['head', 'heading', 'description', '', 'actions'], ['head-holds-title', 'needs-name'], [cx]), lp('empty', 'div.empty', ['head', 'heading', 'description'], ['head-holds-title']), lp('story', 'section.story', ['pair', 'side', 'code'])],
+      blocks: [le('x', 'block-x', { layer: true, props: [str('label'), en('place', ['end', 'start'])], children: ['handle', 'dialog', ''], rules: ['needs-name'], private: ['handle'] })],
+      shells: [le('y', 'shell-y', { layer: true })],
+      private: [{ layer: 'blocks', owner: 'x', list: [le('handle', 'block-x-handle', { children: ['glyph'] })] }] });
+    const L = '<block-x aria-label="X">', E = '</block-x>';
+    for (const [what, markup, mode, want, advice] of [
+      ['a pattern by its element and class: its parts are its own, so no stray-part', '<dialog class="dialog" open aria-label="x"><div data-part="head"><h2 data-part="heading">x</h2><p data-part="description">d</p></div><form method="dialog" data-part="actions"></form></dialog>', {}, [], []],
+      ['a data-part a pattern does not declare, directly in it', '<dialog class="dialog" aria-label="x"><div data-part="footer"></div></dialog>', {}, ['unknown-part'], []],
+      ['the class on another element is not the pattern', '<div class="dialog"><div data-part="footer"></div></div>', {}, [], ['stray-part']],
+      ['the element with a class that only starts with the pattern\'s', '<div class="emptyish"><h2 data-part="heading">x</h2></div>', {}, [], ['stray-part']],
+      ['head-holds-title on a pattern, its class among others', '<div class="wide empty"><h3 data-part="heading">x</h3></div>', {}, ['head-holds-title'], []],
+      ['head-holds-title on a pattern: a description directly in it', '<dialog class="dialog" aria-label="x"><div data-part="head"><h2 data-part="heading">x</h2></div><p data-part="description">d</p></dialog>', {}, ['head-holds-title'], []],
+      ['head-holds-title: a pattern that does not list the rule', '<section class="story" aria-label="s"><h2 data-part="heading">x</h2></section>', {}, ['unknown-part'], []],
+      ['needs-name on a pattern, as a document', '<dialog class="dialog"><div data-part="head"><h2 data-part="heading">x</h2></div></dialog>', {}, ['needs-name'], []],
+      ['needs-name on a pattern, as a fragment', '<dialog class="dialog"><div data-part="head"><h2 data-part="heading">x</h2></div></dialog>', { fragment: true }, [], []],
+      ['parts through parts, at any depth', '<section class="story"><div data-part="pair"><div data-part="side"><pre data-part="code">x</pre></div></div></section>', {}, [], []],
+      ['a deeper part the pattern does not declare is a stray part, no error', '<section class="story"><div data-part="pair"><b data-part="nope">x</b></div></section>', {}, [], ['stray-part']],
+      ['a part under a plain element in a pattern is a stray part', '<section class="story"><div><pre data-part="code">x</pre></div></section>', {}, [], ['stray-part']],
+      ['inside a block: an unknown tag', `${L}<ui-nope></ui-nope>${E}`, {}, ['unknown-tag'], []],
+      ['inside a block: a component\'s own fault', `${L}<ui-button variant="big">Go</ui-button>${E}`, {}, ['enum-value'], []],
+      ['inside a shell: a component\'s own fault', '<shell-y><ui-button variant="big">Go</ui-button></shell-y>', {}, ['enum-value'], []],
+      ['inside a block: a pattern\'s rule', `${L}<dialog data-part="dialog" class="dialog"><div data-part="head"></div></dialog>${E}`, {}, ['needs-name'], []],
+      ['a block tag the catalog lacks', '<block-nope></block-nope>', {}, ['unknown-tag'], []],
+      ['a block\'s attribute that is no prop', '<block-x aria-label="X" colour="red"></block-x>', {}, ['unknown-attribute'], []],
+      ['a block\'s enum', '<block-x aria-label="X" place="middle"></block-x>', {}, ['enum-value'], []],
+      ['a block\'s props and globals, green', '<block-x aria-label="X" label="l" place="start" id="b" hidden data-x="1"></block-x>', {}, [], []],
+      ['a block\'s unknown part', `${L}<div data-part="nope"></div>${E}`, {}, ['unknown-part'], []],
+      ['a block\'s own rule', '<block-x></block-x>', {}, ['needs-name'], []],
+      ['a block\'s part that is a pattern holds its own parts', `${L}<block-x-handle data-part="handle"><span data-part="glyph">+</span></block-x-handle><dialog data-part="dialog" class="dialog" aria-label="d"><div data-part="head"></div></dialog>${E}`, {}, [], []],
+      ['a private component\'s unknown part', `${L}<block-x-handle data-part="handle"><span data-part="nope">+</span></block-x-handle>${E}`, {}, ['unknown-part'], []],
+    ]) {
+      const r = validate(markup, lcat, mode), ids = [...new Set(r.errors.map((e) => e.id))].sort(), adv = r.advice.filter((x) => x.id !== 'experimental').map((x) => x.id);
+      if (JSON.stringify(ids) !== JSON.stringify([...want].sort()) || JSON.stringify(adv) !== JSON.stringify(advice)) faults.push(`layers, ${what}: expected errors [${want}] and advice [${advice}], got [${ids}] and [${adv}]${r.errors.length ? ` (${r.errors.map((e) => e.message).join(' | ')})` : ''}`);
+    }
+    // a pattern's fault is owned by its selector, a block's by its tag, so the CLI prints that manifest's fix (the catalog's corrections hold a layer's counter-examples)
+    const owned = (markup) => validate(markup, lcat).errors.map((e) => e.tag).join();
+    if (owned(cx.markup) !== 'dialog.dialog') faults.push(`layers: a pattern's head-holds-title is owned by ${owned(cx.markup)}, expected dialog.dialog`);
+    if (owned('<block-x></block-x>') !== 'block-x') faults.push(`layers: a block's needs-name is owned by ${owned('<block-x></block-x>')}, expected block-x`);
+    const lines = markupReport(validate(cx.markup, lcat), lcat);
+    if (!lines.some((l) => l.startsWith(`  fix: ${cx.title}: `))) faults.push(`layers, report: no fix: line for the pattern's counter-example, got ${lines.join(' | ')}`);
   }
   {
     // The CLI's report names the fix of the manifest that owns the fault, though it is reported on the child.
@@ -1836,18 +1879,13 @@ const PARSER_FORMS = [
 }
 {
   // The kit's own markup through the validator on the real catalog.
-  // The validator does not look inside a block or shell tag, so each one's content is validated again as a fragment. A page with no kit element inspected fails, so the line cannot pass by reading nothing.
+  // The validator reads inside a block or shell tag (D55, L-046), so a page is one document, its blocks' content included. A page with no kit element inspected fails, so the line cannot pass by reading nothing.
   const cat = kitCatalog;
-  const RAWTEXT = new Set(['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes']);
-  const VOIDS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
-  const esc = (t) => t.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-  const serial = (nodes, parent) => nodes.map((n) => (n.type === 'text' ? (RAWTEXT.has(parent) ? n.text : esc(n.text)) : n.type === 'comment' ? `<!--${n.text}-->`
-    : `<${n.tag}${n.attrs.map((a) => ` ${a.name}="${a.value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"`).join('')}>${VOIDS.has(n.tag) ? '' : `${serial(n.children, n.tag)}</${n.tag}>`}`)).join('');
   const faults = [], seen = new Map();
   const run = (where, page, markup, mode) => {
     const r = validate(markup, cat, mode);
     for (const e of r.errors) faults.push(`${where}: ${e.id} ${e.at}: ${e.message}`);
-    const walk = (nodes) => { for (const n of nodes) if (n.type === 'element') { if (/^(block|shell)-/.test(n.tag)) run(`${where} inside <${n.tag}> (line ${n.line}, as a fragment)`, page, serial(n.children, n.tag), { fragment: true }); else { if (n.tag.startsWith('ui-')) seen.set(page, (seen.get(page) ?? 0) + 1); walk(n.children); } } };
+    const walk = (nodes) => { for (const n of nodes) if (n.type === 'element') { if (n.tag.startsWith('ui-')) seen.set(page, (seen.get(page) ?? 0) + 1); walk(n.children); } };
     walk(parseMarkup(markup).nodes);
   };
   for (const file of ['demo/index.html', 'demo/shell.html', 'jig/jig.src.html']) {
@@ -2006,13 +2044,14 @@ const PARSER_FORMS = [
 
 // ---- schema, the layers (docs/loops/schema-stages/plan.md, 4a): every pattern, block, shell and private manifest holds only its type's keys, and each field of ENVELOPE it carries has the component's shape ----
 /** The fields of PatternManifest, LayerManifest (ComponentManifest's, with a layer's own) and PrivateManifest (LayerManifest's without regions, uses and private), in kit/manifest.ts. */
-const PATTERN_KEYS = ['id', 'summary', 'use', 'avoid', 'status', 'element', 'selector', 'css', 'script', 'exports', 'children', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'notes'];
+const PATTERN_KEYS = ['id', 'summary', 'use', 'avoid', 'status', 'element', 'selector', 'css', 'script', 'exports', 'children', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'notes'];
 const LAYER_KEYS = [...NEW_KEYS, 'notes', 'level', 'regions', 'uses', 'private'];
 const PRIVATE_KEYS = LAYER_KEYS.filter((k) => !['regions', 'uses', 'private'].includes(k));
 const { ENVELOPE } = await import(at('kit/manifest.ts'));
 /**
  * What is wrong with a layer manifest's keys and envelope shapes. `layer`: pattern, block, shell or private. It requires `status` and `use` on all four (D52, D53, L-045; a private component takes its owner's rules), and shapes the rest only where present;
- * it runs no rule of the component schema (no apgPattern, tabStops or keymap required, no validator rule ids): those wait on 4b. The browser part runs a layer's keymap where it has one (4c, L-021), and requires none.
+ * it requires no apgPattern, tabStops or keymap. A rule it carries (4b, D55, L-046) is one the validator implements, never a built-in id, and some counter-example trips it; a counter-example breaks a built-in id or one of its rules; none is required.
+ * The browser part runs a layer's keymap where it has one (4c, L-021), and requires none.
  */
 function layerSchemaProblems(m, layer) {
   const p = [];
@@ -2063,7 +2102,14 @@ function layerSchemaProblems(m, layer) {
   }
   if ('rules' in m) {
     if (!Array.isArray(m.rules)) p.push('rules is not a list');
-    else for (const r of m.rules) { if (!isObj(r)) { p.push('a rule is not { id, text }'); continue; } keysIn(r, ['id', 'text'], `rule ${r.id}`); if (!str(r.id) || !str(r.text)) p.push(`rule ${r.id ?? '?'} lacks an id or a text`); }
+    else for (const r of m.rules) {
+      if (!isObj(r)) { p.push('a rule is not { id, text }'); continue; }
+      keysIn(r, ['id', 'text'], `rule ${r.id}`);
+      if (!str(r.id) || !str(r.text)) p.push(`rule ${r.id ?? '?'} lacks an id or a text`);
+      if (BUILT_IN.includes(r.id)) p.push(`rule ${r.id} takes the id of a built-in error: every markup is checked for that already`);
+      else if (str(r.id) && !RULES.includes(r.id)) p.push(`rule ${r.id}: the validator does not implement it (scripts/validate.mjs RULES: ${RULES.join(', ')})`);
+      if (!(Array.isArray(m.counterExamples) ? m.counterExamples : []).some((x) => x?.breaks === r.id)) p.push(`no counter-example trips rule ${r.id}: a rule nothing trips is a rule nothing enforces`);
+    }
   }
   if ('counterExamples' in m) {
     if (!Array.isArray(m.counterExamples)) p.push('counterExamples is not a list');
@@ -2071,6 +2117,7 @@ function layerSchemaProblems(m, layer) {
       if (!isObj(x)) { p.push('a counter-example is not { title, markup, breaks, fix }'); continue; }
       keysIn(x, ['title', 'markup', 'breaks', 'fix'], `counter-example "${x.title}"`);
       for (const k of ['title', 'markup', 'breaks', 'fix']) if (!str(x[k])) p.push(`counter-example "${x.title ?? '?'}" has no ${k}`);
+      if (str(x.breaks) && !BUILT_IN.includes(x.breaks) && !(Array.isArray(m.rules) ? m.rules : []).some((r) => r?.id === x.breaks)) p.push(`counter-example "${x.title}" breaks ${x.breaks}, which is no built-in error and none of its rules`);
     }
   }
   return p;
@@ -2082,13 +2129,31 @@ function layerSchemaProblems(m, layer) {
   check(!bad.length && every.length > 0, `schema: every pattern, block, shell and private manifest holds only its type's keys, in their shapes (kit/manifest.ts, ENVELOPE: ${ENVELOPE.join(', ')})`, bad.join(' | ') || 'no layer manifest was read');
 }
 {
+  // The layers' own markup on the real catalog (D55, L-046): each example and examples[].markup passes as a fragment with no accepts advice, each counter-example fails as a document with
+  // exactly its rule and its fix passes, as a component's (exampleProblems). A counter-example is checked where one is written; none is required.
+  const every = [...layerData.patterns, ...layerData.blocks, ...layerData.shells, ...layerData.private.flatMap((x) => x.list ?? [])];
+  const bad = every.flatMap((m) => exampleProblems(m, kitCatalog).map((x) => `${m.selector ?? m.tag}: ${x}`));
+  const count = every.reduce((n, m) => n + (m.counterExamples ?? []).length, 0);
+  check(!bad.length && count > 0, `schema: every pattern, block, shell and private manifest's examples pass the validator and each of its ${count} counter-examples fails for its rule alone`, `${bad.join('; ') || 'no layer has a counter-example'} (npm run validate -- --fresh <file> prints the same)`);
+  // the line's rule on the real dialog pattern: a counter-example that trips nothing, one that trips two, and a failing fix are each caught
+  const dialog = layerData.patterns.find((m) => m.id === 'dialog'), miss = [];
+  const edit = (f) => { const m = structuredClone(dialog); f(m.counterExamples[0]); return exampleProblems(m, kitCatalog); };
+  if (!dialog?.counterExamples?.length || exampleProblems(dialog, kitCatalog).length) miss.push('the dialog pattern has no counter-example, or its own fail');
+  else {
+    if (!edit((x) => { x.markup = x.fix; }).some((p) => p.includes('fails with nothing'))) miss.push('a counter-example that trips nothing passed');
+    if (!edit((x) => { x.markup = x.markup.replace('</dialog>', '<ui-button variant="huge">x</ui-button></dialog>'); }).some((p) => p.includes('not head-holds-title alone'))) miss.push('a counter-example that trips two passed');
+    if (!edit((x) => { x.fix = x.markup; }).some((p) => p.includes('the fix of counter-example'))) miss.push('a failing fix passed');
+  }
+  check(!miss.length, 'schema: the layers\' counter-example line catches one that trips nothing, one that trips two and a failing fix (3 fixtures on the dialog pattern)', miss.join('; '));
+}
+{
   // Each layer-schema rule proved on fixtures: a pattern, a block with a keymap, a shell and a private component that pass as written; each fault changes one and must print its own problem.
   const a11y = () => ({ role: null, name: '', keys: [] });
   const pattern = () => ({ id: 'note', summary: 'A note.', use: 'For a note.', status: 'experimental', element: 'aside', selector: 'aside.note', css: 'note.css', script: null, exports: [], children: [], tokens: [], colors: [], properties: [], a11y: a11y(), example: '<aside class="note"></aside>', examples: [{ title: 'focused', markup: '<aside class="note"></aside>', state: 'focus-visible' }], notes: [] });
   const element = (id, tag) => ({ id, tag, class: 'X', base: 'UIElement', file: `${id}.js`, css: `${id}.css`, level: 'region', summary: 'An element.', use: 'For an element.', status: 'experimental', props: [], children: [], events: [], states: [], provides: [], consumes: [], tokens: [], colors: [], properties: [], a11y: a11y(), example: `<${tag}></${tag}>`, examples: [], notes: [] });
   const block = () => ({ ...element('x', 'block-x'), regions: [], uses: { components: [], patterns: [] }, private: [],
     a11y: { role: 'group', name: 'Its aria-label', keys: ['Enter opens it.'], keymap: [{ says: 'Enter opens it.', start: 'tab', keys: ['Enter'], expect: { states: { open: true } } }] },
-    counterExamples: [{ title: 'No name', markup: '<block-x></block-x>', breaks: 'needs-name', fix: '<block-x aria-label="X"></block-x>' }] });
+    rules: [{ id: 'needs-name', text: 'It carries aria-label.' }], counterExamples: [{ title: 'No name', markup: '<block-x></block-x>', breaks: 'needs-name', fix: '<block-x aria-label="X"></block-x>' }] });
   const shell = () => ({ ...element('y', 'shell-y'), level: 'page', regions: [{ part: 'main', required: true, what: 'main' }], uses: { components: [], patterns: [] }, private: ['bar'] });
   const priv = () => element('bar', 'shell-y-bar');
   const makers = { pattern, block, shell, private: priv };
@@ -2110,6 +2175,12 @@ function layerSchemaProblems(m, layer) {
     ['a private manifest with no status', 'private', (m) => { delete m.status; }, 'status is missing: kit/manifest.ts PrivateManifest requires it'],
     ['a pattern with status beta', 'pattern', (m) => { m.status = 'beta'; }, 'status "beta" is not stable or experimental'],
     ['a pattern avoid with no why', 'pattern', (m) => { m.avoid = [{ when: 'x', instead: 'ui-card' }]; }, 'an avoid lacks a when, an instead or a why'],
+    // L-046 (D55): a layer's rules and counter-examples, as a component's
+    ['a pattern rule the validator does not implement', 'pattern', (m) => { m.rules = [{ id: 'needs-colour', text: 'x' }]; m.counterExamples = [{ title: 'c', markup: 'x', breaks: 'needs-colour', fix: 'y' }]; }, 'rule needs-colour: the validator does not implement it'],
+    ['a pattern rule with a built-in id', 'pattern', (m) => { m.rules = [{ id: 'unknown-part', text: 'x' }]; m.counterExamples = [{ title: 'c', markup: 'x', breaks: 'unknown-part', fix: 'y' }]; }, 'rule unknown-part takes the id of a built-in error'],
+    ['a pattern rule nothing trips', 'pattern', (m) => { m.rules = [{ id: 'needs-name', text: 'x' }]; }, 'no counter-example trips rule needs-name'],
+    ['a block rule no counter-example trips', 'block', (m) => { m.counterExamples[0].breaks = 'unknown-part'; }, 'no counter-example trips rule needs-name'],
+    ['a block counter-example breaking a rule it does not list', 'block', (m) => { m.rules = []; }, 'breaks needs-name, which is no built-in error and none of its rules'],
   ];
   const problems = [];
   for (const [layer, make] of Object.entries(makers)) { const clean = layerSchemaProblems(make(), layer); if (clean.length) problems.push(`the ${layer} fixture itself fails: ${clean.join(' | ')}`); }
@@ -2241,7 +2312,7 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
   // a component entry holds only these keys, so a manifest field cannot leak under a name of its own (`tokenList: m.tokens`, L-017)
   const ENTRY = ['tag', 'kinds', 'base', 'status', 'summary', 'use', 'avoid', 'load', 'props', 'children', 'within', 'effects', 'events', 'states', 'a11y', 'rules', 'examples', 'needs', 'joinable', 'reads'];
   // and a pattern, block or shell entry (L-045, D54) only these: the check's own lists, not the generator's
-  const PATTERN_ENTRY = ['id', 'selector', 'element', 'status', 'summary', 'use', 'avoid', 'load', 'exports', 'children', 'a11y', 'examples', 'reads'];
+  const PATTERN_ENTRY = ['id', 'selector', 'element', 'status', 'summary', 'use', 'avoid', 'load', 'exports', 'children', 'a11y', 'rules', 'examples', 'reads'];
   const LAYER_ENTRY = ['tag', 'level', 'status', 'summary', 'use', 'avoid', 'load', 'uses', 'private', 'props', 'children', 'regions', 'events', 'states', 'a11y', 'rules', 'examples', 'reads'];
   const PRIVATE_ENTRY = ['tag', 'status', 'summary', 'use', 'load', 'children'];
   const strayKeys = (cat) => [
@@ -2271,12 +2342,13 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
   }
   {
     // The layers' entries derived a second time from the registries as check read them (never the index): every pattern by its selector, block and shell by its tag, in registry order, each private component under its owner, with its manifest's status, summary, use and avoid
+    const ruleList = (m) => (m.rules ?? []).map((r) => ({ id: r.id, text: r.text }));
     const want = (d) => ({
-      patterns: d.patterns.map((m) => ({ name: m.selector, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, private: [] })),
-      blocks: d.blocks.map((m) => ({ name: m.tag, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, private: (d.private.find((x) => x.layer === 'blocks' && x.owner === m.id)?.list ?? []).map((x) => x.tag) })),
-      shells: d.shells.map((m) => ({ name: m.tag, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, private: (d.private.find((x) => x.layer === 'shells' && x.owner === m.id)?.list ?? []).map((x) => x.tag) })),
+      patterns: d.patterns.map((m) => ({ name: m.selector, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, rules: ruleList(m), private: [] })),
+      blocks: d.blocks.map((m) => ({ name: m.tag, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, rules: ruleList(m), private: (d.private.find((x) => x.layer === 'blocks' && x.owner === m.id)?.list ?? []).map((x) => x.tag) })),
+      shells: d.shells.map((m) => ({ name: m.tag, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, rules: ruleList(m), private: (d.private.find((x) => x.layer === 'shells' && x.owner === m.id)?.list ?? []).map((x) => x.tag) })),
     });
-    const got = (cat) => Object.fromEntries(['patterns', 'blocks', 'shells'].map((k) => [k, (cat[k] ?? []).map((m) => ({ name: m.selector ?? m.tag, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, private: (m.private ?? []).map((x) => x.tag) }))]));
+    const got = (cat) => Object.fromEntries(['patterns', 'blocks', 'shells'].map((k) => [k, (cat[k] ?? []).map((m) => ({ name: m.selector ?? m.tag, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, rules: m.rules ?? null, private: (m.private ?? []).map((x) => x.tag) }))]));
     const layerEntryProblems = (cat, w) => {
       const g = got(cat), out = [];
       if (cat.schema !== 2) out.push(`schema is ${cat.schema}, not 2 (D54)`);
@@ -2285,12 +2357,12 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
         for (const n of names(w[k])) if (!names(g[k]).includes(n)) out.push(`${k} lacks ${n}`);
         for (const n of names(g[k])) if (!names(w[k]).includes(n)) out.push(`${k} lists ${n}, which no registry names`);
         if (!out.length && names(g[k]).join() !== names(w[k]).join()) out.push(`${k} is out of registry order`);
-        for (const e of g[k]) { const x = w[k].find((y) => y.name === e.name); if (x) for (const f of ['status', 'summary', 'use', 'avoid', 'private']) if (!isDeepStrictEqual(e[f], x[f])) out.push(`${e.name}'s ${f} is not its manifest's`); }
+        for (const e of g[k]) { const x = w[k].find((y) => y.name === e.name); if (x) for (const f of ['status', 'summary', 'use', 'avoid', 'rules', 'private']) if (!isDeepStrictEqual(e[f], x[f])) out.push(`${e.name}'s ${f} is not its manifest's`); }
       }
       return out;
     };
     const real = JSON.parse(json), w = want(layerData), found = layerEntryProblems(real, w);
-    check(!found.length, `kit/catalog.json (schema 2): every pattern, block and shell is an entry, in registry order, with its manifest's status, summary, use and avoid, and its private components under it (${real.patterns.length} patterns, ${real.blocks.length} blocks, ${real.shells.length} shells; derived again from the registries)`, `${found.slice(0, 6).join('; ')}: layerCatalog in scripts/lib.mjs makes them; run \`npm run build\``);
+    check(!found.length, `kit/catalog.json (schema 2): every pattern, block and shell is an entry, in registry order, with its manifest's status, summary, use, avoid and rules, and its private components under it (${real.patterns.length} patterns, ${real.blocks.length} blocks, ${real.shells.length} shells; derived again from the registries)`, `${found.slice(0, 6).join('; ')}: layerCatalog in scripts/lib.mjs makes them; run \`npm run build\``);
     const fx = (edit) => { const c = structuredClone(real); edit(c); return c; }, miss = [];
     const cases = [
       ['a pattern dropped', fx((c) => { c.patterns.pop(); }), 'patterns lacks'],
@@ -2299,11 +2371,12 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
       ['a private component dropped from its owner', fx((c) => { c.shells[0].private = []; }), "'s private is not its manifest's"],
       ['a pattern\'s status changed', fx((c) => { c.patterns[0].status = 'stable'; }), "'s status is not its manifest's"],
       ['a block\'s use dropped', fx((c) => { delete c.blocks[0].use; }), "'s use is not its manifest's"],
+      ['a pattern\'s rules dropped', fx((c) => { c.patterns.find((x) => x.rules?.length).rules = []; }), "'s rules is not its manifest's"],
       ['schema 1', fx((c) => { c.schema = 1; }), 'schema is 1'],
     ];
     for (const [what, c, wantText] of cases) if (!layerEntryProblems(c, w).some((x) => x.includes(wantText))) miss.push(`${what} was not caught`);
     if (!layerEntryProblems(real, { ...w, patterns: [...w.patterns, { ...w.patterns[0], name: 'aside.extra' }] }).some((x) => x.includes('patterns lacks aside.extra'))) miss.push('a pattern added to the registries alone was not caught');
-    check(!miss.length, `kit/catalog.json layers: a dropped pattern, block, shell or private component, a changed status, a dropped use, schema 1 and a pattern the registries add alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
+    check(!miss.length, `kit/catalog.json layers: a dropped pattern, block, shell or private component, a changed status, a dropped use, dropped rules, schema 1 and a pattern the registries add alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
     // kit/catalog.md: a section each, ## Patterns, ## Blocks, ## Shells after ## Components, each item a ### heading by its name, in registry order, its status on the line under it
     const mdProblems = (text) => {
       const out = [], at = (h) => text.indexOf(`\n## ${h}\n`);

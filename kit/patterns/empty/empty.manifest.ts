@@ -39,7 +39,13 @@ export default definePattern({
   ],
   a11y: { role: null, name: "None. Its heading names it for a reader.", keys: [] },
   example: "<div class=\"empty\"><ui-icon data-part=\"media\" name=\"tray\"></ui-icon><div data-part=\"head\"><h3 data-part=\"heading\">No builds yet</h3><p data-part=\"description\">Builds you start appear here.</p></div><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>",
+  rules: [
+    { id: "head-holds-title", text: "The heading and its description sit inside the head part, never directly in the empty state: there they stand one gap apart instead of together." },
+  ],
+  counterExamples: [
+    { title: "A heading directly in the empty state", markup: "<div class=\"empty\"><h3 data-part=\"heading\">No builds yet</h3><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>", breaks: "head-holds-title", fix: "<div class=\"empty\"><div data-part=\"head\"><h3 data-part=\"heading\">No builds yet</h3></div><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>" },
+  ],
   notes: [
-    "A column with one gap (D51), as the dialog pattern: the media, the head and the actions are one gap apart. A heading or a description written directly in the box, outside the head, stands one gap from its neighbours and takes no title look. The validator does not look inside a pattern, so nothing refuses that markup.",
+    "A column with one gap (D51), as the dialog pattern: the media, the head and the actions are one gap apart. A heading or a description written directly in the box, outside the head, stands one gap from its neighbours and takes no title look. The validator refuses that markup (head-holds-title, D55).",
   ],
 });

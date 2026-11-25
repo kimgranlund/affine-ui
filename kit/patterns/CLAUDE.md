@@ -12,7 +12,7 @@ A pattern's script, if it has one, lives in `kit/core/` (the dialog's is `kit/co
 
 ## Consume
 
-- Read `<id>/<id>.manifest.ts` or its `### <selector>` in `kit/catalog.md`'s Patterns section (generated, D54): `use`, `avoid`, `status`, `element`, `selector`, `children` (the `data-part` children you write), `exports`, `a11y`, `example`.
+- Read `<id>/<id>.manifest.ts` or its `### <selector>` in `kit/catalog.md`'s Patterns section (generated, D54): `use`, `avoid`, `status`, `element`, `selector`, `children` (the `data-part` children you write), `exports`, `a11y`, `rules`, `example`. `npm run validate` holds the markup to them.
 - Link the token files, then `kit/patterns/<id>/<id>.css` after the CSS of the components inside it. Write the markup as the `example` shows: the element, its class and its parts.
 - If it has a `script`, import the names in `exports` from that file. Nothing registers a tag.
 - Restyle by its public names (`--pattern-<id>-<role>`) on the element or any ancestor, or by plain CSS outside a layer.
@@ -27,6 +27,7 @@ A pattern's script, if it has one, lives in `kit/core/` (the dialog's is `kit/co
 6. When a pattern's part sets its own font size, write its length fallbacks as `calc(Nem / size)`, because a fallback resolves on the part, not the root; or pin the part's size by a property of its own, as the sheet's label does (`--pattern-sheet-label-font-size`).
 7. When a pattern draws an inline box as tall as the line, test the height of a line that holds it, because `vertical-align: middle` grows that line by a different fraction in each engine.
 8. A manifest may list `examples` (title, markup, optional `state` of `hover` or `focus-visible`): the reach lines mount each as a case, so a property that only a variant or a state reads needs an example that shows it.
+   It may list `rules` (ids of `RULES` in `scripts/validate.mjs`) with a counter-example each, as a component's; none is required (D55). The validator knows the pattern by its element and class: a `data-part` directly in it must be one of `children`.
 9. Test it in `kit/test/pattern-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only pattern-<id>` runs that file and its headless line.
 10. A rule that sets `display` on the root or a part beats the UA's `[hidden]`: end with `<selector>[hidden], <selector> > [data-part][hidden] { display: none }` (`sheet.css` reaches every part) and test a hidden root and part: display `none`, height 0.
 11. A part that scrolls clips a focus ring at its edge. Give its box the room: its neighbours pad themselves, so it reaches the container's edge and pads itself by the same (the sheet's body, the App Shell's sidebar body); no negative margin (D42, `check` fails on one). Its tests put a ringed control flush at the start and read where the text is.
