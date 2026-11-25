@@ -1,6 +1,6 @@
 {
-  "next": 45,
-  "green": 22,
+  "next": 46,
+  "green": 23,
   "layers": [
     {
       "id": "L-001",
@@ -1193,7 +1193,37 @@
       ],
       "finished": "2026-11-25T15:28:03Z",
       "checked": "static",
-      "commit": "f239825"
+      "commit": "f239825",
+      "green": "green-23"
+    },
+    {
+      "id": "L-045",
+      "slug": "layers-in-the-catalog-status-use-and-avo",
+      "title": "Layers in the catalog: status, use and avoid on every pattern, block and shell; catalog schema 2",
+      "files": [
+        "kit/manifest.ts",
+        "kit/patterns",
+        "kit/blocks",
+        "kit/shells",
+        "kit/CLAUDE.md",
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs",
+        "scripts/CLAUDE.md",
+        "site",
+        "docs/vocabulary.json",
+        "docs/loops/route-trial/tasks.json"
+      ],
+      "after": [
+        "L-044"
+      ],
+      "state": "active",
+      "asked": "2026-11-25T15:28:29Z",
+      "base": "a793a4a",
+      "started": "2026-11-25T15:28:45Z",
+      "before": [
+        ".env.example"
+      ]
     }
   ]
 }
