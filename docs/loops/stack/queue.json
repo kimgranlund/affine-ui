@@ -1,6 +1,6 @@
 {
-  "next": 39,
-  "green": 16,
+  "next": 40,
+  "green": 17,
   "layers": [
     {
       "id": "L-001",
@@ -958,7 +958,39 @@
       ],
       "finished": "2026-11-25T04:14:33Z",
       "checked": "static",
-      "commit": "a23198d"
+      "commit": "a23198d",
+      "green": "green-17"
+    },
+    {
+      "id": "L-039",
+      "slug": "marks-are-medium-by-default-icons-take-t",
+      "title": "Marks are medium by default; icons take their weight from their size; an avatar may be large",
+      "files": [
+        "kit/components",
+        "kit/test",
+        "kit/CLAUDE.md",
+        "tokens/small",
+        "tokens/control",
+        "tokens/CLAUDE.md",
+        "demo",
+        "site",
+        "jig",
+        "kit/blocks",
+        "kit/patterns",
+        "kit/shells",
+        "scripts/check.mjs",
+        "scripts/validate.mjs",
+        "scripts/lib.mjs",
+        "kit/choices.ts"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-25T04:14:46Z",
+      "base": "7438865",
+      "started": "2026-11-25T04:14:46Z",
+      "before": [
+        ".env.example"
+      ]
     }
   ]
 }
