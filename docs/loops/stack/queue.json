@@ -1,6 +1,6 @@
 {
   "next": 42,
-  "green": 19,
+  "green": 20,
   "layers": [
     {
       "id": "L-001",
@@ -1062,7 +1062,8 @@
       ],
       "finished": "2026-11-25T08:40:37Z",
       "checked": "static",
-      "commit": "5670bf5"
+      "commit": "5670bf5",
+      "green": "green-20"
     }
   ]
 }
