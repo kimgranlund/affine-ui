@@ -7341,6 +7341,7 @@
       ],
       "blocks": [
         "block-trigger",
+        "block-index",
         "block-command",
         "block-nav-menu"
       ],
@@ -8276,7 +8277,9 @@
         "toast",
         "grid"
       ],
-      "blocks": [],
+      "blocks": [
+        "block-index"
+      ],
       "shells": [
         "shell-app"
       ]
@@ -8300,6 +8303,7 @@
       ],
       "blocks": [
         "block-trigger",
+        "block-index",
         "block-nav-menu"
       ],
       "shells": [
@@ -8529,6 +8533,7 @@
         "index"
       ],
       "blocks": [
+        "block-index",
         "block-nav-menu"
       ],
       "shells": []

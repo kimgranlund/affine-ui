@@ -1,4 +1,4 @@
-@property --site-reach { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --site-column { syntax: '<length>'; inherits: true; initial-value: 0px; }
 /* The site's own rules (site/CLAUDE.md): only what no pattern owns. In the layer `site`, after `kit`, so it beats the kit and loses to any unlayered rule.
    It styles no pattern class (.sheet, .index, .tag, .status, .count, .grid, .story, .specimens): the pattern lanes own those. No length literal. */
 @layer site {
@@ -30,13 +30,13 @@
      The inset takes that room from the area, so the popover's cap gives up the bar's height (a percentage of the area, less the bar's height that site.js measures with the fold): with large text it scrolls inside itself rather than run past the window (WebKit, Chromium) or slide back over the tabs (Firefox). */
   .site-bar { anchor-name: --site-bar; }
   html:has(.site-bar[data-fold]) ui-popover.site-settings { top: anchor(--site-bar bottom); --popover-max-height: calc(100% - var(--site-bar-block-size, 0px)); }
-  /* The index's field (L-004): a column is one twelfth of the sheet part the index sits in (the container `sheet-part`, as wide as the sheet; in the modal a tenth of the dialog, as its table's spans are). The table ends on a column line, three columns short of its box where they hold the preview's width (9H, the preview pattern's own: a duplicate of it, since a pattern's default cannot be read), and a row's preview opens in them, its box starting on that line.
-     The switch is a clamp with no media query and no number to choose: reach = clamp(0, (3 columns - 9H) * 99999, 3 columns), a registered length, so 3 columns from a part of 36H on (1080px at 14px text, more at 22) and 0 below. Below it the preview opens in flow, in a row under its row (kit/blocks/index). The headings take whole columns of that unit (a share of a narrower table would not be whole); the prose column takes what is left. */
-  block-index { --site-column: calc(100cqw / 12); --site-field: calc(3 * var(--site-column)); --site-reach: clamp(0px, calc((var(--site-field) - 9 * var(--control-height)) * 99999), var(--site-field)); }
+  /* Where an index sits (D72; the stage is block-index's): a column is one twelfth of the sheet part the index sits in (the container `sheet-part`, as wide as the sheet; in the modal a tenth of the dialog, as its table's spans are), registered so a descendant reads the length the block computed.
+     The stage takes three of those columns where they hold the preview's width (the block's clamp), so the list ends on a column line; the headings take whole columns of that unit (a share of the list would not be whole), the prose column what is left. */
+  block-index { --site-column: calc(100cqw / 12); --block-index-stage-width: calc(3 * var(--site-column)); }
   dialog.site-everything { container: site-everything / inline-size; }
+  /* A sheet's body scrolls sideways (the sheet pattern), which makes it a scroll container, so a sticky stage inside it would stick to the body and never to the window. While the index has a stage its table is on the columns and nothing in the body overflows, so the body there is no scroll container. The sheet pattern is outside L-036's scope: this rule belongs in it. */
+  main#page article.sheet > [data-part="part"] > [data-part="body"]:has(> block-index:state(staged)) { overflow: visible; }
   dialog.site-everything > block-index { --site-column: calc((100cqw - 2 * var(--margin)) / 10); }  /* the dialog's content box less the margin its other parts take as their own (below): the index's own width */
-  main#page block-index > table.index[data-grid] { inline-size: calc(100% - var(--site-reach)); }
-  dialog.site-everything block-index > table.index[data-grid] { inline-size: calc(100% - var(--site-reach)); }
   block-index > table.index[data-grid] > thead > tr > th[data-prose] { inline-size: auto; }
   block-index > table.index[data-grid] > thead > tr > th[data-span="1"]:not([data-prose]) { inline-size: var(--site-column); }
   block-index > table.index[data-grid] > thead > tr > th[data-span="3"]:not([data-prose]) { inline-size: calc(3 * var(--site-column)); }
@@ -46,8 +46,6 @@
   }
   /* The Preview button, drawn where the preview opens in flow, stands one margin from its link (a margin in `em` on the small button would resolve on its own, smaller size). */
   block-index > table > tbody > tr [data-part="preview-button"] { margin-inline-start: var(--margin); }
-  /* In the free columns the preview is as wide as they are and has no gap to the row; elsewhere the pattern's own width and gap. */
-  block-index > .preview { --pattern-preview-width: max(calc(9 * var(--control-height)), var(--site-reach)); --pattern-preview-gap: min(var(--margin), max(0px, calc((9 * var(--control-height) - var(--site-reach)) * 99999))); }
   /* "Tune": the jig fills the dialog, which the dialog pattern keeps one inset from each edge of the viewport. */
   dialog.site-tune[open] { inline-size: 100%; block-size: 100%; }
   dialog.site-tune > iframe { flex: 1 1 auto; box-sizing: border-box; inline-size: 100%; min-block-size: 0; border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); }
@@ -58,7 +56,11 @@
   dialog.site-everything > * { margin-inline: var(--margin); }
   dialog.site-everything > :first-child { margin-block-start: var(--margin); }
   dialog.site-everything > :last-child { margin-block-end: var(--margin); }
-  dialog.site-everything > block-index { display: block; min-block-size: 0; overflow: auto; padding: var(--margin); margin-inline: 0; }
+  dialog.site-everything > block-index { flex: 1 1 0; min-block-size: 0; overflow: auto; padding: var(--margin); margin-inline: 0; }
+  /* The modal is as tall as the dialog pattern lets it be, and the index takes what its head and Close leave: a size container, so its stage is as tall as the box it scrolls in (100cqb), as the page's is the window's.
+     Its ground is the bench, the dialog's, so the stage takes the paper and the card the bench: the stage is always the other ground, the card the list's. */
+  dialog.site-everything[open] { block-size: 100%; }
+  dialog.site-everything > block-index { container-type: size; --block-index-stage-block-size: 100cqb; --block-index-stage-bg: var(--color-paper); --block-index-card-bg: var(--color-bench); }
   /* The bar and its rule sit on the sheet's edges: the shell's header keeps no padding and no rule of its own, the bar has the page margin each side, pads its row by the grid inset, and has an ink rule between (its full width), as the sheet's parts have the line colour between theirs. */
   /* The page's padding is the grid's two steps (tokens/grid), the same on all four sides of main: the slot where a sheet's label sits beside its body, one gutter below that. The switch is the sheet's fold: a container query at 72 text sizes (the sheet's own is on its part, sheet.css), on the page, whose em is the root's. No tier reaches it: both tokens are read on the body, which no tier scopes. The two queries differ by the page's own padding (6F - 34, 50px at 14px text): a sheet folds a little above where the page goes compact, and the limit is the sheet's (it follows only while the label's least width and span are at their defaults).
      The rules sit on the body, not the root, since a container query styles what is inside the container. */

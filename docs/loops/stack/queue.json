@@ -876,13 +876,16 @@
         "scripts/check.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-24T22:58:53Z",
       "base": "59c80a6",
       "started": "2026-11-24T22:58:53Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-25T00:28:32Z",
+      "checked": "static",
+      "commit": "86012dc"
     }
   ]
 }

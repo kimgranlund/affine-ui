@@ -347,7 +347,7 @@ function indexHtml(entries, label, { search = 'Filter', groups = null } = {}) {
     ...(lite ? [] : [bare.has(e) ? '' : `<td>${e.status ? esc(e.status) : ''}</td>`]),
   ]);
   const head = (g) => `<tr><th scope="rowgroup" colspan="${tb.columns.length}"><a href="#${g.path}" tabindex="-1"><code>${esc(g.label)}</code></a> <code data-count>${g.entries.length}</code></th></tr>`;
-  return { table: tb, html: `<block-index><ui-input data-part="search" type="search" aria-label="${esc(search)}" placeholder="Filter by name or summary"></ui-input>${tableHtml(tb, label, cells, { part: true, groups: groups ? groups.map((g) => ({ head: head(g), rows: g.entries.length })) : null })}<div class="preview" data-part="preview" popover="manual"></div></block-index>` };
+  return { table: tb, html: `<block-index><ui-input data-part="search" type="search" aria-label="${esc(search)}" placeholder="Filter by name or summary"></ui-input>${tableHtml(tb, label, cells, { part: true, groups: groups ? groups.map((g) => ({ head: head(g), rows: g.entries.length })) : null })}<div data-part="stage"><div class="preview" data-part="preview" popover="manual"></div></div></block-index>` };
 }
 
 const page = (path, title, kind, id, body, tbs, spec, codeList = []) => ({ path, title: `${title} · Affine UI`, kind, id, tables: tbs, specimens: spec, codes: codeList, html: `<article class="sheet" aria-labelledby="site-title">${body}</article>` });

@@ -3,7 +3,7 @@ import { definePattern } from '../../manifest.ts';
 /** <div class="preview">. Authoring and consuming rules: ../CLAUDE.md */
 export default definePattern({
   id: "preview",
-  summary: "A live specimen beside the row it belongs to: nine controls wide, on the bench ground with an edge line, the surface radius and padding, and no shadow. As a manual popover anchored to a row it sits to the right of the row (its bottom on the row's when the room below is short) and folds under it when it does not fit.",
+  summary: "A live specimen of a row: nine controls wide, on the bench ground with an edge line, the surface radius and padding, and no shadow. In flow it stands where it is put (block-index's stage); as a manual popover anchored to a row it sits to the right of the row (its bottom on the row's when the room below is short), else under or over the row at its end side, over the rows.",
   element: "div",
   selector: "div.preview",
   css: "preview.css",
@@ -18,7 +18,7 @@ export default definePattern({
     { name: "--pattern-preview-width", default: "calc(9 * var(--control-height, 2.375em))", note: "9H: 126, 270 and 558px at F = 10, 14 and 22. A starting value of the pages plan." },
     { name: "--pattern-preview-max-width", default: "calc(100vw - 2 * var(--margin, 0.4375em))", note: "The viewport less a margin at each side." },
     { name: "--pattern-preview-max-height", default: "calc(100vh - 2 * var(--margin, 0.4375em))", note: "Past it the preview scrolls inside itself." },
-    { name: "--pattern-preview-gap", default: "var(--margin, 0.4375em)", note: "As a popover, from the anchor: to its right, or below it when folded. In flow, the space above it. The site sets it to 0 where the preview sits in columns the index kept free, so its box starts on a column line." },
+    { name: "--pattern-preview-gap", default: "var(--margin, 0.4375em)", note: "As a popover, from the anchor: to its right, or below or above it; and, where the anchor runs past the viewport's end, from that end. In flow, the space above it." },
     { name: "--pattern-preview-padding", default: "calc(var(--grid-inset, 0.4375em) - var(--border, 1px))", note: "The grid inset less the border, which is inside it: the content starts one inset inside the box, as everything placed on the grid pads itself." },
     { name: "--pattern-preview-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-preview-border-color", default: "var(--color-edge, lightgray)" },
@@ -30,9 +30,8 @@ export default definePattern({
   example: "<div class=\"preview\"><p>A live specimen of the row, and a line about it.</p></div>",
   notes: [
     "No shadow, no elevation: the 1px edge line, the gap and the bench ground separate it from the page under it.",
-    "As a popover it must be popover=\"manual\" and anchored by anchorPopup (kit/core/popup.js); block-index does both. It is placed by CSS only: position-area right span-bottom; then five @position-try fallbacks: beside it with its bottom on the anchor's (right span-top), under the anchor (bottom span-right, the gap above), above it (top span-right, the gap below), each at most as wide as the room from the anchor's start edge to the viewport's end; then the same two at most as tall as the room, scrolling inside. So it never covers its anchor while the viewport has room above or below it for its border and padding. Not flip-start, which swaps width and height as well as the margins.",
-
-    "Folded, it covers the rows below or above its anchor rather than pushing them: it is in the top layer. block-index does not leave it there: with no room beside the row it puts the preview in flow under the row.",
+    "As a popover it must be popover=\"manual\" and anchored by anchorPopup (kit/core/popup.js); block-index does both. It is placed by CSS only, by anchor() insets and never position-area (an area reaches as far as its anchor, past the viewport where a table scrolls sideways, and WebKit misplaces a fallback that sets position-area to none): beside the anchor, its top on the anchor's; then four @position-try fallbacks: beside with its bottom on the anchor's, under the anchor and above it, each with its end edge on the anchor's or one gap inside the viewport's end where the anchor runs past it; then the same two filling the room to the viewport's edge and scrolling inside, reached only when the content is taller than that room. So it never covers its anchor while the viewport has room above or below it for its border and padding.",
+    "Under or over its anchor it floats over the rows there, at their end side, so a pointer moving down the names at their start reaches the next row; it does not push them (L-036, the user's \"Float over the rows\").",
     "Without a popover attribute it is an ordinary block, nine controls wide, drawn in flow one gap under what precedes it.",
   ],
 });

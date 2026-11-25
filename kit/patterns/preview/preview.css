@@ -1,9 +1,10 @@
-/* <div class="preview">: the preview pattern, a live specimen beside the row it belongs to. Nine controls wide (9H), capped at the viewport less a margin
+/* <div class="preview">: the preview pattern, a live specimen of a row: on a stage (block-index) or floating by the row. Nine controls wide (9H), capped at the viewport less a margin
    at each side; the bench ground, a line of the edge colour, the surface radius and the grid inset for padding (content one inset inside the box). No shadow: the edge, the gap and the ground separate it.
    As a popover (popover="manual", anchored to a row by kit/core/popup.js) it sits in the top layer to the right of its anchor, one --margin away, its
-   top at the anchor's; when it does not fit there, under the anchor, one --margin below, at its start edge, or above it, narrowed to the room
-   from the anchor's start edge to the viewport's end; then the same, shortened to the room. It never covers its anchor while the viewport
-   has room above or below it for its border and padding. It covers the rows below or above it; it does not push them. Without a popover attribute it is drawn in flow, one gap under what precedes it (a specimen on a page, the headless line).
+   top at the anchor's; when it does not fit there, under the anchor, one --margin below, its end edge on the anchor's, or above it, narrowed to the room
+   from the viewport's start to the anchor's end edge; then the same, shortened to the room. It never covers its anchor while the viewport
+   has room above or below it for its border and padding. It floats over the rows below or above it, at their end side, so the names at their start stay
+   in reach of a pointer moving down the list; it does not push them. Without a popover attribute it is drawn in flow, one gap under what precedes it (a specimen on a page, the headless line, a stage).
    Source of this pattern's look. Contract: preview.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
@@ -25,18 +26,19 @@
     margin: var(--_pattern-preview-gap) 0 0; max-height: var(--_pattern-preview-max-height); overflow: auto;
     padding: var(--_pattern-preview-padding); border: var(--_pattern-preview-border-width) solid var(--_pattern-preview-border-color);
     border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); box-shadow: none; }
-  /* A popover: closed, not drawn; open, beside its anchor and under it when it does not fit. No inset or margin is auto (popup.js). */
+  /* A popover: closed, not drawn; open, beside its anchor, else under or over it. Placed by anchor() insets alone, never position-area: an area reaches as far
+     as its anchor, past the viewport where a table scrolls sideways, and WebKit misplaces a fallback that sets position-area to none. No inset or margin is auto. */
   div.preview[popover]:not(:popover-open) { display: none !important; }
-  div.preview[popover] { position: fixed; position-area: right span-bottom; position-try-fallbacks: --pattern-preview-beside-up, --pattern-preview-below, --pattern-preview-above, --pattern-preview-below-capped, --pattern-preview-above-capped;
-    inset: 0; margin: 0; margin-left: var(--_pattern-preview-gap); height: max-content; }
-  /* Under the anchor, at its start edge, the gap above; then above it. Each is at most as wide as the room from the anchor's start edge to
-     the viewport's end (max-width 100% of the area), so it never slides back over its anchor sideways. Not flip-start: it swaps width and
-     height too. Last, the same two at most as tall as the room less the gap (they scroll inside; a bare 100% would not fit with the gap): so it never covers its anchor while the viewport has
-     room above or below it for its border and padding. */
+  div.preview[popover] { position: fixed; inset: auto; left: anchor(right); top: anchor(top); margin: 0 0 0 var(--_pattern-preview-gap); height: max-content;
+    position-try-fallbacks: --pattern-preview-beside-up, --pattern-preview-below, --pattern-preview-above, --pattern-preview-below-capped, --pattern-preview-above-capped; }
   /* Beside still, its bottom on the anchor's, when the room under the anchor's top is short (a row near the viewport's end). */
-  @position-try --pattern-preview-beside-up { position-area: right span-top; margin: 0 0 0 var(--_pattern-preview-gap); }
-  @position-try --pattern-preview-below { position-area: bottom span-right; margin: var(--_pattern-preview-gap) 0 0 0; max-width: 100%; }
-  @position-try --pattern-preview-above { position-area: top span-right; margin: 0 0 var(--_pattern-preview-gap) 0; max-width: 100%; }
-  @position-try --pattern-preview-below-capped { position-area: bottom span-right; margin: var(--_pattern-preview-gap) 0 0 0; max-width: 100%; max-height: calc(100% - var(--_pattern-preview-gap)); }
-  @position-try --pattern-preview-above-capped { position-area: top span-right; margin: 0 0 var(--_pattern-preview-gap) 0; max-width: 100%; max-height: calc(100% - var(--_pattern-preview-gap)); }
+  @position-try --pattern-preview-beside-up { inset: auto; left: anchor(right); bottom: anchor(bottom); margin: 0 0 0 var(--_pattern-preview-gap); }
+  /* Under the anchor, the gap above, its end edge on the anchor's, or one gap inside the viewport's end where the anchor runs past it (a table that scrolls
+     sideways in a narrow body); then above it. It floats over the rows there, at their end side, so the names at their start stay in a pointer's reach.
+     Last, the same two filling the room to the viewport's edge (two insets, an auto height): reached only when the content is taller than that room, so
+     they scroll inside, and it never covers its anchor while the viewport has room above or below it for its border and padding. */
+  @position-try --pattern-preview-below { inset: auto; top: anchor(bottom); right: max(var(--_pattern-preview-gap), anchor(right)); margin: var(--_pattern-preview-gap) 0 0 0; }
+  @position-try --pattern-preview-above { inset: auto; bottom: anchor(top); right: max(var(--_pattern-preview-gap), anchor(right)); margin: 0 0 var(--_pattern-preview-gap) 0; }
+  @position-try --pattern-preview-below-capped { inset: auto; top: anchor(bottom); bottom: 0; right: max(var(--_pattern-preview-gap), anchor(right)); height: auto; max-height: none; margin: var(--_pattern-preview-gap) 0 0 0; }
+  @position-try --pattern-preview-above-capped { inset: auto; top: 0; bottom: anchor(top); right: max(var(--_pattern-preview-gap), anchor(right)); height: auto; max-height: none; margin: 0 0 var(--_pattern-preview-gap) 0; }
 }

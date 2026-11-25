@@ -834,7 +834,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
         const take = (which) => { const idx = names.map((c) => H.indexOf(c)), full = pair[which], o = idx.map((j) => full[j]); H.forEach((_, j) => { if (!idx.includes(j)) o[o.length - 1] += full[j]; }); return o; };
         const spans = take(stacked ? 1 : 0);
         const ths = [...tb.querySelectorAll(':scope > thead > tr:first-child > th')];
-        // an index in block-index keeps three columns free at its end where they hold a preview's width (9H): its prose column gives them up (L-004)
+        // an index in block-index gives three columns to its stage where they hold a preview's width (9H), the block's clamp: its prose column gives them up (L-004, L-036)
         const reachCols = tb.closest('block-index') && 3 * colw >= px('calc(9 * var(--control-height))') ? 3 : 0;
         if (reachCols) { const pi = ths.findIndex((th) => th.hasAttribute('data-prose')); if (pi < 0) say(`the ${id} index has no prose column to give up the free columns`); else spans[pi] -= reachCols; }
         const endCol = cols - reachCols;
@@ -1460,7 +1460,7 @@ async function siteWiring({ open, base, name, check }) {
     // the filter reads each row's summary too, so the first row "sel" shows need not be ui-select's: Down walks to it
     const toSelect = async () => { for (let i = 0; i <= Math.max(total, shown.hrefs.length) && (await o.page.evaluate(() => document.activeElement?.getAttribute('href'))) !== '#/components/select'; i++) await o.page.keyboard.press('ArrowDown'); await settle(o.page); };
     await toSelect();
-    const shadows = await o.page.evaluate(() => [getComputedStyle(document.querySelector('dialog.site-everything')).boxShadow, getComputedStyle(document.querySelector('dialog.site-everything .preview')).boxShadow, document.querySelector('dialog.site-everything .preview').matches(':popover-open'), document.activeElement?.getAttribute('href')]);
+    const shadows = await o.page.evaluate(() => [getComputedStyle(document.querySelector('dialog.site-everything')).boxShadow, getComputedStyle(document.querySelector('dialog.site-everything .preview')).boxShadow, (() => { const p = document.querySelector('dialog.site-everything .preview'); return p.matches(':popover-open') || (!p.hasAttribute('popover') && p.getClientRects().length > 0); })(), document.activeElement?.getAttribute('href')]);
     if (shadows[3] !== '#/components/select') bad.push(`Down never reached ui-select's row (focus on ${shadows[3]})`);
     if (!shadows[2]) bad.push("ui-select's row, focused by a key, opened no preview in the modal");
     if (shadows[0] !== 'none' || shadows[1] !== 'none') bad.push(`a box-shadow on the modal or its preview: ${shadows[0]} / ${shadows[1]}`);
@@ -1479,7 +1479,7 @@ async function siteWiring({ open, base, name, check }) {
     await showAll();
     await toSelect();
     const esc = [];
-    for (let i = 0; i < 2; i++) { await o.page.keyboard.press('Escape'); await settle(o.page); esc.push(await o.page.evaluate(() => ({ preview: document.querySelector('dialog.site-everything .preview').matches(':popover-open'), open: document.querySelector('dialog.site-everything').open, handle: document.activeElement === document.querySelector('#site-bar-settings') }))); }
+    for (let i = 0; i < 2; i++) { await o.page.keyboard.press('Escape'); await settle(o.page); esc.push(await o.page.evaluate(() => ({ preview: (() => { const p = document.querySelector('dialog.site-everything .preview'); return p.matches(':popover-open') || (!p.hasAttribute('popover') && p.getClientRects().length > 0); })(), open: document.querySelector('dialog.site-everything').open, handle: document.activeElement === document.querySelector('#site-bar-settings') }))); }
     if (esc[0].preview || !esc[0].open) bad.push(`the first Escape: preview ${esc[0].preview ? 'open' : 'closed'}, dialog ${esc[0].open ? 'open' : 'closed'}; expected the preview closed and the dialog open`);
     if (esc[1].open || !esc[1].handle) bad.push(`the second Escape: dialog ${esc[1].open ? 'open' : 'closed'}, focus ${esc[1].handle ? 'on' : 'not on'} Settings; expected closed, on`);
     await done(o, bad);
@@ -1491,64 +1491,116 @@ async function siteWiring({ open, base, name, check }) {
     const o = await fresh(); const bad = [];
     await o.page.evaluate(() => document.querySelector('#page block-index a[href="#/components/switch"]').focus());
     await settle(o.page);
-    const opened = await o.page.evaluate(() => { const p = document.querySelector('#page block-index > .preview'); return { open: p?.matches(':popover-open'), has: !!p?.querySelector('ui-switch'), checked: p?.querySelector('ui-switch')?.checked }; });
+    const opened = await o.page.evaluate(() => { const p = document.querySelector('#page block-index > [data-part="stage"] > .preview'); return { open: !!p && (p.matches(':popover-open') || (!p.hasAttribute('popover') && p.getClientRects().length > 0)), has: !!p?.querySelector('ui-switch'), checked: p?.querySelector('ui-switch')?.checked }; });
     if (!opened.open || !opened.has) bad.push(`focus on ui-switch's row: preview ${opened.open ? 'open' : 'closed'}, ${opened.has ? 'holding' : 'not holding'} a ui-switch`);
     await o.page.keyboard.press('Tab'); await o.page.keyboard.press('Space'); await settle(o.page);
-    const after = await o.page.evaluate(() => { const sw = document.querySelector('#page block-index > .preview ui-switch'); return { focus: document.activeElement === sw, checked: sw?.checked }; });
+    const after = await o.page.evaluate(() => { const sw = document.querySelector('#page block-index > [data-part="stage"] > .preview ui-switch'); return { focus: document.activeElement === sw, checked: sw?.checked }; });
     if (!after.focus || after.checked === opened.checked) bad.push(`Tab then Space in the preview: focus ${after.focus ? 'on' : 'not on'} its ui-switch, checked ${opened.checked} then ${after.checked}`);
     await done(o, bad);
     check(!bad.length, `${name}: site: a Home row's preview opens when its link is focused, Tab enters it and Space toggles the ui-switch inside`, `${bad.join(' | ')}. The row's template is written by previewHtml in site/pages.mjs; the preview is block-index's`);
   });
 
-  // f2. L-004: where the page is wide enough the index leaves whole columns free at its end and a row's preview opens there when the pointer rests on the row; narrower, hover opens nothing, focus opens the preview in flow under its row, Escape closes it and Down replaces it
-  await line('row previews beside the row', async () => {
+  // f2. L-036 (D72): where the index holds a stage (three columns that hold 9H) a row's preview stands on it, centred, not tied to its row, and stays when the pointer leaves the rows; the row is filled with the tint. Where it does not, the preview floats over the rows: no row moves, nothing scrolls sideways. Hover, a press and focus open it in both; after Escape the next hover opens it again
+  await line('row previews on the stage and floating', async () => {
     const o = await fresh('', { host: true }); const bad = [];
     const rowsOf = (scope) => o.page.evaluate((sc) => [...document.querySelectorAll(`${sc} block-index tbody > tr`)].filter((tr) => !tr.hidden && tr.querySelector(':scope > td a[href]') && tr.getClientRects().length).map((tr) => { const r = tr.getBoundingClientRect(); return { href: tr.querySelector('a[href]').getAttribute('href'), top: r.top, bottom: r.bottom, left: r.left, right: r.right }; }), scope);
-    const shown = (scope) => o.page.evaluate((sc) => { const pv = [...document.querySelectorAll(`${sc} block-index .preview`)].find((p) => p.getClientRects().length && (!p.hasAttribute('popover') || p.matches(':popover-open'))); const sheet = document.querySelector('#page article.sheet')?.getBoundingClientRect(); if (!pv) return null; const r = pv.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, sheetLeft: sheet?.left, sheetRight: sheet?.right, popover: pv.hasAttribute('popover') }; }, scope);
+    const shown = (scope) => o.page.evaluate((sc) => {
+      const bi = document.querySelector(`${sc} block-index`), pv = bi?.querySelector(':scope > [data-part="stage"] > .preview'), st = bi?.querySelector(':scope > [data-part="stage"]');
+      if (!pv || !(pv.matches(':popover-open') || (!pv.hasAttribute('popover') && pv.getClientRects().length))) return null;
+      const r = pv.getBoundingClientRect(), s = st.getBoundingClientRect(), t = bi.querySelector('table').getBoundingClientRect(), sheet = document.querySelector('#page article.sheet')?.getBoundingClientRect(), row = bi.previewRow;
+      const tint = (() => { const i = document.createElement('i'); i.style.color = 'var(--color-tint)'; bi.append(i); const c = getComputedStyle(i).color; i.remove(); return c; })();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, stage: [s.left, s.top, s.right, s.bottom], table: t.right, sheetLeft: sheet?.left, sheetRight: sheet?.right, popover: pv.hasAttribute('popover'), staged: bi.matches(':state(staged)'), row: row?.querySelector('a[href]')?.getAttribute('href'), filled: !!row && getComputedStyle(row.cells[0]).backgroundColor === tint, view: innerHeight, side: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    }, scope);
+    const at = (selector) => o.page.evaluate((s) => { const a = document.querySelector(s); a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; }, selector);
     const rest = async (selector) => { // a trusted mouse: from far away onto the row's text, two moves, then still
-      const box = await o.page.evaluate((s) => { const a = document.querySelector(s); a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; }, selector);
+      const box = await at(selector);
       await o.page.mouse.move(2, 2); await o.page.mouse.move(box.x - 2, box.y); await o.page.mouse.move(box.x, box.y); await o.page.waitForTimeout(500); await settle(o.page);
     };
     const pick = (scope) => o.page.evaluate((sc) => { const as = [...document.querySelectorAll(`${sc} block-index tbody > tr`)].filter((tr) => !tr.hidden && tr.querySelector(':scope > td template[data-part="preview"]') && tr.getClientRects().length).map((tr) => tr.querySelector('a[href]').getAttribute('href')); return [as[0], as[Math.floor(as.length / 2)], as[as.length - 1]]; }, scope);
-    const wide = async (scope, path, width, columns) => {
+    const covers = (pv, rows) => rows.filter((r) => pv.left < r.right - 0.5 && pv.right > r.left + 0.5 && pv.top < r.bottom - 0.5 && pv.bottom > r.top + 0.5);
+    const staged = async (scope, path, width, columns) => {
       const hrefs = await pick(scope);
+      const where = `${scope === '#page' ? path : 'the modal'} at ${width}px`;
       for (const href of hrefs) {
-        const sel = `${scope} block-index a[href="${href}"]`;
-        await o.page.mouse.move(2, 2); await settle(o.page);
-        await rest(sel);
-        const pv = await shown(scope), rows = await rowsOf(scope), at = `${scope === '#page' ? path : 'the modal'} at ${width}px, ${href}`;
-        if (!pv) { bad.push(`${at}: resting the mouse on the row opened no preview`); continue; }
-        const hit = rows.filter((r) => pv.left < r.right - 0.5 && pv.right > r.left + 0.5 && pv.top < r.bottom - 0.5 && pv.bottom > r.top + 0.5);
-        if (hit.length) bad.push(`${at}: the preview covers ${hit.length} row(s), from ${hit[0].href}`);
-        const row = rows.find((r) => r.href === href);
-        if (row && Math.abs(pv.top - row.top) > 1 && !(pv.bottom <= row.bottom + 1 && pv.bottom >= row.bottom - 1)) bad.push(`${at}: the preview's top is ${Math.round(pv.top)}, its row's ${Math.round(row.top)}`);
-        if (columns === 12) { const colw = (pv.sheetRight - pv.sheetLeft) / 12, k = (pv.left - pv.sheetLeft) / colw; if (Math.abs(k - Math.round(k)) * colw > 1 / 16) bad.push(`${at}: the preview starts at ${pv.left}, not on a column line (column ${k.toFixed(3)})`); if (pv.right > pv.sheetRight + 1 / 16) bad.push(`${at}: the preview ends at ${pv.right}, past the sheet's twelfth column (${pv.sheetRight})`); }
-        else { const t = await o.page.evaluate((sc) => { const r = document.querySelector(`${sc} block-index table`).getBoundingClientRect(); return { right: r.right }; }, scope); if (Math.abs(pv.left - t.right) > 1 / 16) bad.push(`${at}: the preview starts at ${pv.left}, the index ends at ${t.right}`); }
+        await rest(`${scope} block-index a[href="${href}"]`);
+        const pv = await shown(scope), rows = await rowsOf(scope), here = `${where}, ${href}`;
+        if (!pv) { bad.push(`${here}: resting the mouse on the row showed no preview`); continue; }
+        if (!pv.staged || pv.popover) bad.push(`${here}: the preview ${pv.popover ? 'floats' : 'is in flow'} with the block ${pv.staged ? '' : 'not '}staged; expected it on a stage`);
+        if (pv.row !== href || !pv.filled) bad.push(`${here}: the stage shows ${pv.row}, its row ${pv.filled ? '' : 'not '}filled with the tint`);
+        if (pv.left < pv.stage[0] - 0.5 || pv.right > pv.stage[2] + 0.5 || pv.top < pv.stage[1] - 0.5 || pv.bottom > pv.stage[3] + 0.5) bad.push(`${here}: the preview ${[pv.left, pv.top, pv.right, pv.bottom].map(Math.round)} is not inside the stage ${pv.stage.map(Math.round)}`);
+        if (Math.abs((pv.left + pv.right) / 2 - (pv.stage[0] + pv.stage[2]) / 2) > 1) bad.push(`${here}: the preview is not centred across the stage`);
+        if (pv.top < -0.5 || pv.bottom > pv.view + 0.5) bad.push(`${here}: the preview runs ${Math.round(pv.top)}..${Math.round(pv.bottom)}, outside the window (0..${pv.view})`);
+        if (pv.stage[1] <= 0.5 && pv.stage[3] >= pv.view - 0.5 && Math.abs((pv.top + pv.bottom) / 2 - (pv.stage[1] + pv.stage[3]) / 2) > 1) bad.push(`${here}: the stage fills the window but the preview is not centred in it`);
+        if (Math.abs(pv.stage[0] - pv.table) > 1 / 16) bad.push(`${here}: the stage starts at ${pv.stage[0]}, the list ends at ${pv.table}`);
+        const hit = covers(pv, rows);
+        if (hit.length) bad.push(`${here}: the preview covers ${hit.length} row(s), from ${hit[0].href}`);
+        if (pv.side > 0) bad.push(`${here}: the page scrolls sideways by ${pv.side}px`);
+        if (columns === 12) { const colw = (pv.sheetRight - pv.sheetLeft) / 12, k = (pv.stage[0] - pv.sheetLeft) / colw; if (Math.abs(k - 9) * colw > 1 / 16) bad.push(`${here}: the stage starts at ${pv.stage[0]}, not on the tenth column line (column ${k.toFixed(3)})`); if (pv.stage[2] > pv.sheetRight + 1 / 16) bad.push(`${here}: the stage ends at ${pv.stage[2]}, past the sheet's twelfth column (${pv.sheetRight})`); }
       }
+      // the pointer leaves the rows: the stage keeps the last row's
+      const last = (await shown(scope))?.row;
+      await o.page.mouse.move(2, 2); await o.page.waitForTimeout(500); await settle(o.page);
+      const kept = await shown(scope);
+      if (!kept || kept.row !== last) bad.push(`${where}: after the pointer left the rows the stage shows ${kept?.row ?? 'nothing'}, expected ${last}`);
     };
     for (const width of [1280, 1600, 2000]) {
       await o.page.setViewportSize({ width, height: 900 });
-      for (const path of ['/', '/components']) { await o.page.evaluate((p) => { location.hash = `#${p}`; }, path); await settle(o.page); await wide('#page', path, width, 12); }
+      for (const path of ['/', '/components']) { await o.page.evaluate((p) => { location.hash = `#${p}`; }, path); await settle(o.page); await staged('#page', path, width, 12); }
+      await o.page.evaluate(() => scrollTo(0, 0));
       await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page);
-      await wide('dialog.site-everything', '', width, 10);
+      await staged('dialog.site-everything', '', width, 10);
       await o.page.keyboard.press('Escape'); await settle(o.page); await o.page.evaluate(() => { const d = document.querySelector('dialog.site-everything'); if (d.open) d.close(); }); await settle(o.page);
+    }
+    // at 1280px on Home, the index's top two thirds down the window (it is Home's last part): resting on its first row shows the preview inside the window
+    await o.page.setViewportSize({ width: 1280, height: 900 }); await o.page.evaluate(() => { location.hash = '#/'; }); await settle(o.page);
+    {
+      const [first] = await pick('#page');
+      await o.page.evaluate(() => { const t = document.querySelector('#page block-index table').getBoundingClientRect(); scrollBy(0, t.top - innerHeight * 2 / 3); }); await settle(o.page);
+      const p0 = await o.page.evaluate((h) => { const r = document.querySelector(`#page block-index a[href="${h}"]`).getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; }, first);
+      await o.page.mouse.move(2, 2); await o.page.mouse.move(p0.x, p0.y); await o.page.waitForTimeout(500); await settle(o.page);
+      const low = await shown('#page');
+      if (!low || low.row !== first) bad.push(`at 1280px with the index low in the window, resting on ${first} showed ${low?.row ?? 'nothing'}`);
+      else if (low.top < -0.5 || low.bottom > low.view + 0.5) bad.push(`at 1280px with the index low in the window, the preview runs ${Math.round(low.top)}..${Math.round(low.bottom)}, outside the window (0..${low.view})`);
+    }
+    // at 1280px on Home: a press on a row's text opens it at once; Escape empties the stage; the next hover shows it again
+    await o.page.setViewportSize({ width: 1280, height: 900 }); await o.page.evaluate(() => { location.hash = '#/'; }); await settle(o.page);
+    {
+      const [first, mid] = await pick('#page');
+      const cell = await o.page.evaluate((h) => { const c = document.querySelector(`#page block-index a[href="${h}"]`).closest('tr').cells[1]; c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, mid);
+      await o.page.mouse.move(cell.x, cell.y); await o.page.mouse.down(); const pressed = await shown('#page'); await o.page.mouse.up(); await settle(o.page);
+      if (!pressed || pressed.row !== mid) bad.push(`at 1280px a press on ${mid}'s row showed ${pressed?.row ?? 'nothing'} at once`);
+      await rest(`#page block-index a[href="${first}"]`);
+      await o.page.keyboard.press('Escape'); await settle(o.page);
+      const gone = await shown('#page');
+      if (gone) bad.push(`at 1280px Escape left ${gone.row} on the stage`);
+      const t = await o.page.evaluate((h) => { const c = document.querySelector(`#page block-index a[href="${h}"]`).closest('tr').cells[1].getBoundingClientRect(); return { x: c.left + c.width / 2, y: c.top + c.height / 2 }; }, first);
+      await o.page.mouse.move(t.x, t.y); await o.page.waitForTimeout(500); await settle(o.page);
+      const back = await shown('#page');
+      if (!back || back.row !== first) bad.push(`at 1280px after Escape the next hover on ${first}'s row showed ${back?.row ?? 'nothing'}`);
     }
     for (const width of [768, 380]) {
       await o.page.setViewportSize({ width, height: 900 });
       await o.page.evaluate(() => { location.hash = '#/components'; }); await settle(o.page);
       const [first, mid] = await pick('#page');
+      await at(`#page block-index a[href="${mid}"]`);
+      const before = await rowsOf('#page');
       await rest(`#page block-index a[href="${mid}"]`);
-      const hov = await shown('#page');
-      if (hov) bad.push(`at ${width}px resting the mouse on a row opened a preview`);
-      await o.page.focus(`#page block-index a[href="${first}"]`); await settle(o.page);
       const pv = await shown('#page'), rows = await rowsOf('#page');
-      if (!pv) bad.push(`at ${width}px focus on a row opened no preview`);
+      if (!pv) bad.push(`at ${width}px resting the mouse on a row showed no preview`);
       else {
-        const hit = rows.filter((r) => pv.left < r.right - 0.5 && pv.right > r.left + 0.5 && pv.top < r.bottom - 0.5 && pv.bottom > r.top + 0.5);
-        if (hit.length) bad.push(`at ${width}px the preview covers ${hit.length} row(s), from ${hit[0].href}`);
-        const row = rows.find((r) => r.href === first);
-        if (row && pv.top < row.bottom - 1) bad.push(`at ${width}px the preview starts at ${Math.round(pv.top)}, above its row's end ${Math.round(row.bottom)}`);
+        if (pv.staged || !pv.popover) bad.push(`at ${width}px the preview is ${pv.popover ? 'a popover' : 'in flow'} with the block ${pv.staged ? '' : 'not '}staged; expected it floating, with no stage`);
+        const own = rows.find((r) => r.href === mid);
+        if (own && covers(pv, [own]).length) bad.push(`at ${width}px the preview covers its own row`);
+        if (!covers(pv, rows).length) bad.push(`at ${width}px the preview floats over no row`);
+        const moved = rows.filter((r, i) => before[i] && Math.abs(r.top - before[i].top) > 0.5);
+        if (moved.length) bad.push(`at ${width}px ${moved.length} row(s) moved when the preview opened, from ${moved[0].href}`);
+        if (pv.left < -0.5 || pv.right > width + 0.5) bad.push(`at ${width}px the preview runs ${Math.round(pv.left)}..${Math.round(pv.right)}, outside the window`);
+        if (pv.side > 0) bad.push(`at ${width}px the page scrolls sideways by ${pv.side}px`);
       }
+      await o.page.mouse.move(width - 2, 2); await o.page.waitForTimeout(500); await settle(o.page);
+      if (await shown('#page')) bad.push(`at ${width}px a floating preview the pointer opened stayed after it left`);
+      await o.page.focus(`#page block-index a[href="${first}"]`); await settle(o.page);
+      if (!(await shown('#page'))) bad.push(`at ${width}px focus on a row opened no preview`);
       await o.page.keyboard.press('ArrowDown'); await settle(o.page);
       const next = await o.page.evaluate(() => ({ focus: document.activeElement?.getAttribute('href'), row: document.querySelector('#page block-index')?.previewRow?.querySelector('a[href]')?.getAttribute('href') }));
       if (!next.focus || next.focus === first || next.row !== next.focus) bad.push(`at ${width}px ArrowDown focused ${next.focus} and the preview is of ${next.row}`);
@@ -1557,36 +1609,33 @@ async function siteWiring({ open, base, name, check }) {
       if (esc.open || esc.focus !== next.focus) bad.push(`at ${width}px Escape: preview ${esc.open ? 'open' : 'closed'}, focus on ${esc.focus}; expected closed and focus kept on ${next.focus}`);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: at 1280, 1600 and 2000px a mouse resting on a row (the first, a middle and the last of Home, Components and the modal) opens its preview, whose box covers no row, is top-aligned with its row and starts on a column line inside the twelve; at 768 and 380px hover opens nothing, focus opens it in flow below its row, Down replaces it and Escape closes it with focus kept`, `${bad.slice(0, 8).join(' | ')}${bad.length > 8 ? ` | and ${bad.length - 8} more` : ''}. The field is block-index's (kit/blocks/index), the sheet's table width reads its reach (kit/patterns/sheet)`);
+    check(!bad.length, `${name}: site: at 1280, 1600 and 2000px a mouse resting on a row (the first, a middle and the last of Home, Components and the modal) shows its preview on the stage beside the list, inside it and the window, centred across it (and down it while the stage fills the window), covering no row, also with the index low in the window, its row filled with the tint, the stage on the list's end (the tenth column line of the sheet), and the stage keeps it after the pointer leaves; a press opens it, and after Escape the next hover; at 768 and 380px hover shows it floating over other rows, not its own, inside the window, no row moved, closed when the pointer leaves; focus opens it, Down replaces it and Escape closes it with focus kept; nothing scrolls sideways`, `${bad.slice(0, 8).join(' | ')}${bad.length > 8 ? ` | and ${bad.length - 8} more` : ''}. The stage is block-index's (kit/blocks/index), its width site.css's --block-index-stage-width, the float the preview pattern's (kit/patterns/preview)`);
   });
 
-  // g. Tune: the jig opens in the dialog's iframe, from its srcdoc, with an empty change set
-  await line('the room beside the rows', async () => {
-    // h. at 1200px the index leaves a preview's width (9H) and a margin beside its rows, on Home and in the modal, at 14 and 22px text; at 380px it fills its part. With "system" under the host style, a dark system gives the dark paper.
+  await line('a stage beside the rows', async () => {
+    // h. at 1200, 1280 and 1600px with 14px text and 2800px with 22px, Home's index and the modal's have a stage that holds a preview's width (9H) and a margin each side; at 380px Home's list fills its part, with no stage. With "system" under the host style, a dark system gives the dark paper.
     const o = await fresh('', { host: true }); const bad = [];
-    await o.page.setViewportSize({ width: 1200, height: 800 });
     const room = (scope) => o.page.evaluate((sc) => {
-      const probe = document.createElement('div'); probe.style.inlineSize = 'calc(9 * var(--control-height) + var(--margin))'; document.body.append(probe);
+      const probe = document.createElement('div'); probe.style.inlineSize = 'calc(9 * var(--control-height))'; document.body.append(probe);
       const need = probe.getBoundingClientRect().width; probe.remove();
-      const row = document.querySelector(`${sc} block-index > table > tbody > tr:not([hidden])`)?.getBoundingClientRect();
-      const part = document.querySelector(`${sc} block-index`)?.parentElement?.getBoundingClientRect();
-      return { need, room: row ? innerWidth - row.right : -1, rowW: row?.width ?? 0, partW: part?.width ?? 0 };
+      const bi = document.querySelector(`${sc} block-index`), st = bi?.querySelector(':scope > [data-part="stage"]')?.getBoundingClientRect(), t = bi?.querySelector('table')?.getBoundingClientRect(), part = bi?.parentElement?.getBoundingClientRect();
+      return { need, stage: st?.width ?? -1, staged: !!bi?.matches(':state(staged)'), rowW: t?.width ?? 0, partW: part?.width ?? 0, side: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     }, scope);
-    const starts = [];
-    for (const [size, width] of [[14, 1600], [22, 2800]]) {
+    for (const [size, width] of [[14, 1200], [14, 1280], [14, 1600], [22, 2800]]) {
       await o.page.setViewportSize({ width, height: 800 });
-      await o.page.evaluate((f) => { document.documentElement.style.fontSize = `${f}px`; }, size); await settle(o.page);
-      // where the room starts: the index's part one measure, 9H and a margin wide; the page is as much wider as the part's surroundings
-      starts.push(await o.page.evaluate(([f, w]) => { const probe = document.createElement('div'); probe.style.inlineSize = 'calc(var(--shell-sidebar-width) + var(--shell-measure) + 9 * var(--control-height) + var(--margin))'; document.body.append(probe); const t = probe.getBoundingClientRect().width; probe.remove(); const part = document.querySelector('#page block-index').parentElement.getBoundingClientRect().width; return `${f}px text: a part of ${+t.toFixed(2)}px, a page of ${Math.round(t + w - part)}px`; }, [size, width]));
-      // Home's index takes the ten columns of its part (the grid line holds that): it keeps no room for a preview, which opens over a row there
-      await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page);
-      const modal = await room('dialog.site-everything');
-      if (modal.room < modal.need - 0.5) bad.push(`the modal at ${width}px and ${size}px text: ${Math.round(modal.room)}px beside the rows, a preview needs ${Math.round(modal.need)}`);
-      await o.page.keyboard.press('Escape'); await settle(o.page);
-      await o.page.evaluate(() => { const d = document.querySelector('dialog.site-everything'); if (d.open) d.close(); }); await settle(o.page);
+      await o.page.evaluate((f) => { document.documentElement.style.fontSize = `${f}px`; location.hash = '#/'; scrollTo(0, 0); }, size); await settle(o.page);
+      for (const scope of ['#page', 'dialog.site-everything']) {
+        if (scope !== '#page') { await openPanel(o.page); await o.page.click('[data-site="everything"]', { timeout: 5000 }); await settle(o.page); }
+        const r = await room(scope);
+        if (!r.staged || r.stage < r.need - 0.5) bad.push(`${scope === '#page' ? 'Home' : 'the modal'} at ${width}px and ${size}px text: a stage of ${Math.round(r.stage)}px (${r.staged ? 'staged' : 'not staged'}), a preview needs ${Math.round(r.need)}`);
+        if (r.side > 0) bad.push(`at ${width}px and ${size}px text the page scrolls sideways by ${r.side}px`);
+        if (scope !== '#page') { await o.page.keyboard.press('Escape'); await settle(o.page); await o.page.evaluate(() => { const d = document.querySelector('dialog.site-everything'); if (d.open) d.close(); }); await settle(o.page); }
+      }
     }
+    await o.page.evaluate(() => { document.documentElement.style.fontSize = ''; });
     await o.page.setViewportSize({ width: 380, height: 800 }); await settle(o.page);
     const narrow = await room('#page');
+    if (narrow.staged || narrow.stage > 0.5) bad.push(`at 380px Home's index has a stage of ${narrow.stage}px`);
     if (Math.abs(narrow.rowW - narrow.partW) > 1 && narrow.rowW < narrow.partW) bad.push(`at 380px the rows are ${Math.round(narrow.rowW)}px in a ${Math.round(narrow.partW)}px part: the index should fill it`);
     await o.page.emulateMedia({ colorScheme: 'dark' }); await settle(o.page);
     const sys = await o.page.evaluate(() => ({ theme: document.documentElement.getAttribute('data-theme'), paper: getComputedStyle(document.querySelector('shell-app')).backgroundColor }));
@@ -1594,9 +1643,10 @@ async function siteWiring({ open, base, name, check }) {
     const light = await o.page.evaluate(() => getComputedStyle(document.querySelector('shell-app')).backgroundColor);
     if (sys.theme !== 'dark' || sys.paper === light) bad.push(`"system" with a dark system under the host style: data-theme ${sys.theme}, paper ${sys.paper} (light ${light}); expected dark and another colour`);
     await done(o, bad);
-    check(!bad.length, `${name}: site: the modal's index leaves 9H and a margin beside its rows at 1600px with 14px text and 2800px with 22px (the room starts at ${starts.join('; ')}), at 380px Home's fills its part, and "system" follows a dark system under the published frame's host style`, `${bad.join(' | ')}. The room is site.css's max-inline-size on block-index; the scheme is theme() in site/site.js`);
+    check(!bad.length, `${name}: site: Home's index and the modal's have a stage that holds 9H at 1200, 1280 and 1600px with 14px text and at 2800px with 22px, nothing scrolling sideways; at 380px Home's has none and fills its part; and "system" follows a dark system under the published frame's host style`, `${bad.join(' | ')}. The stage is block-index's track (kit/blocks/index), its width site.css's --block-index-stage-width; the scheme is theme() in site/site.js`);
   });
 
+  // g. Tune: the jig opens in the dialog's iframe, from its srcdoc, with an empty change set
   await line('Tune', async () => {
     const o = await fresh(); const bad = [];
     const before = await o.page.evaluate(() => document.querySelector('dialog.site-tune iframe').hasAttribute('srcdoc'));

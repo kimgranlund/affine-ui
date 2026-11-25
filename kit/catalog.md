@@ -232,7 +232,7 @@ A component reads only roles, through its own properties; a page changes its neu
 
 For each token with guidance, the kit stylesheets that read it: components by tag, then patterns by id, blocks and shells by tag. GENERATED from the stylesheets (`readBy` in kit/catalog.json, which lists every token read).
 
-- `--control-height`: ui-button, ui-field, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-slider, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns skeleton, pagination, toast, story, preview; blocks block-trigger, block-command, block-nav-menu
+- `--control-height`: ui-button, ui-field, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-slider, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns skeleton, pagination, toast, story, preview; blocks block-trigger, block-index, block-command, block-nav-menu
 - `--slot`: ui-icon, ui-input, ui-select, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-carousel, ui-tree-item, ui-treegrid, ui-spinner
 - `--margin`: ui-button, ui-input, ui-select, ui-option, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tabs, ui-carousel, ui-listbox, ui-combobox, ui-otp, ui-date-picker, ui-tree-item; patterns table, badge, kbd, item, toast, index, tag, count, preview; blocks block-trigger, block-index, block-command, block-nav-menu
 - `--gutter`: ui-button, ui-input, ui-select, ui-option, ui-number, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-tabs, ui-tree-item, ui-treegrid, ui-splitter; patterns table, alert, breadcrumb, pagination, item, toast, index
@@ -303,8 +303,8 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--accent-10`: nothing in the kit
 - `--accent-11`: nothing in the kit
 - `--accent-12`: nothing in the kit
-- `--color-paper`: ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-listbox, ui-combobox, ui-otp, ui-date-picker; patterns toast, grid; shells shell-app
-- `--color-bench`: ui-button, ui-input, ui-card; patterns dialog, badge, kbd, alert, item, empty, drawer, story, preview; blocks block-trigger, block-nav-menu; shells shell-app
+- `--color-paper`: ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-listbox, ui-combobox, ui-otp, ui-date-picker; patterns toast, grid; blocks block-index; shells shell-app
+- `--color-bench`: ui-button, ui-input, ui-card; patterns dialog, badge, kbd, alert, item, empty, drawer, story, preview; blocks block-trigger, block-index, block-nav-menu; shells shell-app
 - `--color-ink`: ui-button, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns dialog, table, badge, alert, breadcrumb, pagination, item, empty, drawer, toast, sheet, index, tag, status, preview; blocks block-trigger, block-nav-menu
 - `--color-muted`: ui-field, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-card, ui-menu-item, ui-disclosure, ui-tab, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-treegrid; patterns dialog, kbd, alert, breadcrumb, pagination, item, empty, drawer, sheet, index, status, count, story; blocks block-command
 - `--color-quiet`: patterns table, sheet, index, story, specimens
@@ -313,7 +313,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--color-edge`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker; patterns dialog, breadcrumb, pagination, drawer, toast, sheet, index, tag, count, story, preview; blocks block-trigger, block-nav-menu
 - `--color-accent`: ui-button, ui-slider, ui-checkbox, ui-switch, ui-radio, ui-carousel, ui-calendar, ui-otp, ui-progress, ui-spinner; patterns table, badge, status, story
 - `--color-on-accent`: ui-button, ui-checkbox, ui-radio, ui-calendar
-- `--color-tint`: ui-button, ui-option, ui-menu-item, ui-tab, ui-listbox, ui-calendar, ui-tree-item; patterns badge, index; blocks block-nav-menu
+- `--color-tint`: ui-button, ui-option, ui-menu-item, ui-tab, ui-listbox, ui-calendar, ui-tree-item; patterns badge, index; blocks block-index, block-nav-menu
 - `--color-bad`: ui-field, ui-input, ui-select, ui-number, ui-textarea, ui-listbox, ui-combobox, ui-otp, ui-date-picker; patterns badge, alert, form, toast
 - `--color-track`: ui-slider, ui-switch, ui-carousel, ui-avatar, ui-progress, ui-spinner; patterns badge, skeleton, pagination, toast; blocks block-nav-menu
 - `--focus-ring`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-slider, ui-checkbox, ui-switch, ui-radio, ui-context-menu, ui-disclosure, ui-tab, ui-tab-panel, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree, ui-grid, ui-treegrid, ui-splitter; patterns breadcrumb, pagination, toast; blocks block-trigger, block-index, block-nav-menu

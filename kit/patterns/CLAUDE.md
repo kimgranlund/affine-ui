@@ -31,6 +31,7 @@ A pattern's script, if it has one, lives in `kit/core/` (the dialog's is `kit/co
 10. A rule that sets `display` on the root or a part beats the UA's `[hidden]`: end with `<selector>[hidden], <selector> > [data-part][hidden] { display: none }` (`sheet.css` reaches every part) and test a hidden root and part: display `none`, height 0.
 11. A part that scrolls clips a focus ring at its edge. Give its box the room: its neighbours pad themselves, so it reaches the container's edge and pads itself by the same (the sheet's body, the App Shell's sidebar body); no negative margin (D42, `check` fails on one). Its tests put a ringed control flush at the start and read where the text is.
 12. The headless line renders one host 600px wide, so a fold or a column that depends on width needs a frame test of its own, with and without the token files (`frameOf` in `kit/test/pattern-sheet.test.js`).
+13. When a popup needs fallbacks, place it by `anchor()` insets and never mix them with `position-area`: an area reaches as far as its anchor, past the viewport, and WebKit misplaces a `@position-try` that sets `position-area: none`.
 
 Rules `check` holds (`scripts/check.mjs`, section layers):
 - every folder holds `<id>.manifest.ts`, and the registry, a default export, lists it;

@@ -49,7 +49,7 @@ await test('pattern preview: a closed popover is not drawn; open and anchored to
   release();
 });
 
-await test('pattern preview: where it does not fit to the right, it folds under the row, one --margin below, at the row\'s start edge, inside the viewport', async () => {
+await test('pattern preview: where it does not fit to the right, it floats under the row, one --margin below, its end edge on the row\'s or one --margin inside the viewport, inside it', async () => {
   const w = await mount(`<div class="scope" style="font-size:14px">${table()}<div class="preview" popover="manual" id="pv"><p style="margin:0">Specimen</p></div></div>`);
   const pv = w.querySelector('#pv'), row = w.querySelector('#r1'), gap = token(w, '--margin');
   const r = box(row);
@@ -59,14 +59,14 @@ await test('pattern preview: where it does not fit to the right, it folds under 
   await frames();
   const p = box(pv);
   near(p.top, r.bottom + gap, 'top is one --margin under the row');
-  near(p.left, r.left, 'left is the row\'s left');
+  near(p.right, Math.min(r.right, document.documentElement.clientWidth - gap), 'right is the row\'s right, or one --margin inside the viewport');
   near(p.width, 9 * token(w, '--control-height'), 'still 9H wide');
   eq(p.right <= document.documentElement.clientWidth, true, 'inside the viewport');
   await hidePopup(pv);
   release();
 });
 
-await test('pattern preview: with no room to the right or under the row, it sits above it, one --margin up, at its start edge', async () => {
+await test('pattern preview: with no room to the right or under the row, it sits above it, one --margin up, at its end edge', async () => {
   const w = await mount(`<div class="scope" style="font-size:14px;position:fixed;left:0;right:0;bottom:0">${table(2)}<div class="preview" popover="manual" id="pv"><p style="margin:0">Specimen</p><p style="margin:0">Two lines</p></div></div>`);
   const pv = w.querySelector('#pv'), row = w.querySelector('#r1'), gap = token(w, '--margin');
   const release = anchorPopup(pv, row);
@@ -75,7 +75,7 @@ await test('pattern preview: with no room to the right or under the row, it sits
   const p = box(pv), r = box(row);
   eq(document.documentElement.clientHeight - r.bottom < p.height + gap, true, 'the fixture leaves no room under the row');
   near(p.bottom, r.top - gap, 'bottom is one --margin above the row');
-  near(p.left, r.left, 'left is the row\'s left');
+  near(p.right, Math.min(r.right, document.documentElement.clientWidth - gap), 'right is the row\'s right, or one --margin inside the viewport');
   near(p.width, 9 * token(w, '--control-height'), 'still 9H wide');
   await hidePopup(pv);
   release();
