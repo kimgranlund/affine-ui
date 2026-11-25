@@ -1,6 +1,6 @@
 {
-  "next": 49,
-  "green": 24,
+  "next": 50,
+  "green": 25,
   "layers": [
     {
       "id": "L-001",
@@ -1260,7 +1260,8 @@
       ],
       "finished": "2026-11-25T17:34:14Z",
       "checked": "static",
-      "commit": "9bcec12"
+      "commit": "9bcec12",
+      "green": "green-25"
     },
     {
       "id": "L-047",
@@ -1288,7 +1289,8 @@
       ],
       "finished": "2026-11-25T19:02:17Z",
       "checked": "static",
-      "commit": "cfa2f23"
+      "commit": "cfa2f23",
+      "green": "green-25"
     },
     {
       "id": "L-048",
@@ -1309,6 +1311,36 @@
       ],
       "state": "queued",
       "asked": "2026-11-25T18:27:34Z"
+    },
+    {
+      "id": "L-049",
+      "slug": "the-review-of-l-044-to-l-046-the-rtl-men",
+      "title": "The review of L-044 to L-046: the rtl menu placed without a fallback, so WebKit's submenu sits beside it; fixtures for private components, shell attributes and keymap leaks; three sentences",
+      "files": [
+        "kit/core/popup.js",
+        "kit/components/menu",
+        "kit/components/menu-item",
+        "kit/components/context-menu",
+        "kit/components/menubar",
+        "kit/test",
+        "kit/blocks/nav-menu",
+        "kit/patterns/badge",
+        "scripts/check.mjs",
+        "scripts/validate.mjs",
+        "scripts/lib.mjs",
+        "demo",
+        "site"
+      ],
+      "after": [
+        "L-047"
+      ],
+      "state": "active",
+      "asked": "2026-11-25T19:02:23Z",
+      "base": "7df6e30",
+      "started": "2026-11-25T19:02:40Z",
+      "before": [
+        ".env.example"
+      ]
     }
   ]
 }
