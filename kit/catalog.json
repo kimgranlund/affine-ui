@@ -10343,6 +10343,30 @@
       "blocks": [],
       "shells": []
     },
+    "--mark-corner": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--range-thumb-share": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--range-track-cut": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--range-track-parts": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
     "--mark-sm": {
       "components": [
         "ui-input",
@@ -10624,6 +10648,66 @@
         "shell-app"
       ]
     },
+    "--tier-content": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--tier-brand": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--tier-content-text": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--tier-brand-text": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--tier": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--tier-inner": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--shell-sidebar-slope": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--shell-sidebar-offset": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--shell-measure-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--popup-step-count": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
     "--shell-sidebar-width": {
       "components": [],
       "patterns": [
@@ -10705,6 +10789,18 @@
       "blocks": [],
       "shells": []
     },
+    "--grid-gutter-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--grid-gutter": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
     "--grid-inset": {
       "components": [],
       "patterns": [
@@ -10714,6 +10810,18 @@
         "specimens",
         "preview"
       ],
+      "blocks": [],
+      "shells": []
+    },
+    "--grid-margin-regular": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--grid-margin-compact": {
+      "components": [],
+      "patterns": [],
       "blocks": [],
       "shells": []
     },

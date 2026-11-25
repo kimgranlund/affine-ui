@@ -286,7 +286,54 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--line-label`: ui-field, ui-field-group, ui-tooltip; patterns item, preview; blocks block-command
 - `--line-body`: ui-textarea, ui-disclosure, ui-tab; patterns table, badge, kbd, skeleton, item, sheet, index, tag, count; blocks block-nav-menu
 - `--line-title`: ui-card; patterns dialog, alert, empty, drawer
+- `--mark-corner`: nothing in the kit
+- `--range-thumb-share`: nothing in the kit
+- `--range-track-parts`: nothing in the kit
+- `--range-track-cut`: nothing in the kit
+- `--mark-sm`: ui-input, ui-checkbox, ui-switch, ui-radio, ui-spinner
+- `--mark-md`: ui-input, ui-checkbox, ui-switch, ui-radio, ui-spinner
+- `--mark-lg`: ui-checkbox, ui-switch, ui-radio, ui-spinner
+- `--mark-radius-sm`: ui-checkbox
+- `--mark-radius-md`: ui-checkbox
+- `--mark-radius-lg`: ui-checkbox
+- `--switch-width-sm`: ui-switch
+- `--switch-width-md`: ui-switch
+- `--switch-width-lg`: ui-switch
+- `--switch-thumb-sm`: ui-switch
+- `--switch-thumb-md`: ui-switch
+- `--switch-thumb-lg`: ui-switch
+- `--range-thumb-sm`: ui-slider
+- `--range-thumb-md`: ui-slider
+- `--range-thumb-lg`: ui-slider
+- `--range-track-sm`: ui-slider, ui-spinner
+- `--range-track-md`: ui-slider, ui-spinner
+- `--range-track-lg`: ui-slider, ui-progress, ui-spinner
+- `--range-thumb-width`: ui-slider, ui-progress
+- `--nested-height`: ui-button, ui-input, ui-avatar; patterns badge, kbd, tag, count
 - `--page-margin`: ui-stack, ui-popover, ui-tooltip, ui-hover-card, ui-menu; patterns dialog, drawer, toast; blocks block-command; shells shell-app
+- `--tier-content`: nothing in the kit
+- `--tier-brand`: nothing in the kit
+- `--tier-content-text`: nothing in the kit
+- `--tier-brand-text`: nothing in the kit
+- `--tier`: nothing in the kit
+- `--tier-inner`: nothing in the kit
+- `--shell-sidebar-slope`: nothing in the kit
+- `--shell-measure-factor`: nothing in the kit
+- `--popup-step-count`: nothing in the kit
+- `--shell-sidebar-offset`: nothing in the kit
+- `--shell-sidebar-width`: patterns index, grid, story, specimens; blocks block-index; shells shell-app
+- `--shell-rail-width`: shells shell-app
+- `--shell-header-height`: shells shell-app
+- `--shell-measure`: patterns sheet, index, story; blocks block-command
+- `--popup-step`: ui-select, ui-popover, ui-menu, ui-combobox
+- `--popup-cap`: ui-select, ui-popover, ui-menu, ui-combobox
+- `--shell-dock-width`: shells shell-app
+- `--grid-columns`: patterns sheet
+- `--grid-gutter-factor`: nothing in the kit
+- `--grid-gutter`: nothing in the kit
+- `--grid-inset`: patterns sheet, index, story, specimens, preview
+- `--grid-margin-regular`: nothing in the kit
+- `--grid-margin-compact`: nothing in the kit
 - `--neutral-1`: nothing in the kit
 - `--neutral-2`: nothing in the kit
 - `--neutral-3`: nothing in the kit

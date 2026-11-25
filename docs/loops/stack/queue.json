@@ -1309,13 +1309,16 @@
       "after": [
         "L-047"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-25T18:27:34Z",
       "base": "35c8d94",
       "started": "2026-11-25T20:51:28Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-25T21:31:35Z",
+      "checked": "static",
+      "commit": "f245b66"
     },
     {
       "id": "L-049",

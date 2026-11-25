@@ -162,3 +162,7 @@ Making it print needs files outside the scope: `scripts/lib.mjs` (`tokenCatalog`
 
 - Item 3: printing guidance in `kit/catalog.md` and on the token sheets (plan defect above).
 - No check line added (see "Held by checks, and not").
+
+## Check
+
+`npm run build`, then `npm run check:static`: exit 0, 382 passes, no FAIL or skip; three `stale` lines (the site, the demo, the Runs board), none from this layer's files (`site/dist` and `demo/dist` unchanged by the build). `npm run check`: exit 0, 7,005 passes, no FAIL, skip or stale; lines naming an engine: Chromium 2,208, Firefox 2,207, WebKit 2,207.
