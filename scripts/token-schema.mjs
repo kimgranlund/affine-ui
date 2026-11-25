@@ -24,15 +24,15 @@ export function roleSizes(F, tier = 1) {
 export const guideOf = (group) => new Map((group.guidance ?? []).flatMap((g) => g.tokens.map((t) => [t, g])));
 
 /**
- * The tokens whose `what` and `use` are held by name, in the geometry and motion groups, whose other tokens may go without guidance (the type and colour groups hold every token).
- * Deleting one entry's sentences, or the entry, fails the line.
+ * The tokens whose `what` and `use` are held by name, in the geometry and motion groups. Since L-052 every token of those groups is held to an entry with what, use and scales, so this list only names
+ * the thirteen every component reads in the line's message. Deleting one entry's sentences, or the entry, fails the line.
  */
 export const GUIDED_BY_NAME = ['--control-height', '--slot', '--margin', '--gutter', '--border', '--row-gap', '--control-radius', '--nested-radius', '--surface-radius', '--dialog-radius', '--page-margin', '--motion-duration', '--motion-easing'];
 
 /**
  * The envelope of every group: a valid `system`; `layers` declared, from the stack, in order, with every layer its tokens need (see below); `guidance` that names the group's tokens once each, in a layer the group declares;
  * in the type and colour groups every token has guidance and a semantic one has `what` and `use`; an `avoid.instead` is a token of the same system; an `on` is a token of the group; `decision` and `question` exist;
- * the tokens of GUIDED_BY_NAME have `what` and `use`.
+ * the tokens of GUIDED_BY_NAME have `what` and `use`; in the geometry and motion groups every token sits in one entry, and every entry has `what`, `use` and `scales` (L-052).
  * The layers a group must declare: `implementation` always (every group is read by components' own properties); `semantic` when it has derived entries, roles or a constant guided as semantic;
  * `primitive` when it has a constant not guided as semantic, and in the colour system always (its scales, in tokens.palettes.css). `avoid` is optional: a semantic token may have none (no when-not-to has been written).
  * `schema` is { SYSTEMS, LAYERS, TOKEN_KINDS } from tokens/manifest.ts; `decisions` the D ids of docs/decisions.md; `open` the open Q ids.
@@ -79,6 +79,12 @@ export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { 
     }
     for (const name of GUIDED_BY_NAME) if (mine.has(name)) { const gd = guided.get(name); if (!(gd?.what?.trim() && gd?.use?.trim())) out.push(`${at}: ${name} needs a guidance entry with what and use`); }
     if (['type', 'color'].includes(g.system)) { const missing = [...mine].filter((n) => !seen.has(n)); if (missing.length) out.push(`${at}: no guidance for ${missing.join(', ')}: in the ${g.system} system every token has a layer`); }
+    // L-052: in geometry and motion every token sits in one entry, and every entry says what it is, how to use it and what it scales with, since the catalog and the token sheets print them
+    if (['geometry', 'motion'].includes(g.system)) {
+      const missing = [...mine].filter((n) => !seen.has(n));
+      if (missing.length) out.push(`${at}: no guidance entry for ${missing.join(', ')}: in the ${g.system} system every token has one, with what, use and scales`);
+      for (const guide of g.guidance ?? []) { const lack = ['what', 'use', 'scales'].filter((k) => !String(guide[k] ?? '').trim()); if (lack.length) out.push(`${at}: ${guide.tokens.join(', ')}: a ${g.system} guidance entry needs ${lack.join(', ')}`); }
+    }
   }
   const all = new Set(groups.flatMap(names));
   for (const name of GUIDED_BY_NAME) if (!all.has(name)) out.push(`GUIDED_BY_NAME names ${name}, which is no token of any group`);

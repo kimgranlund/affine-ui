@@ -36,6 +36,7 @@ export const COLUMNS = {
   readout: ['Token', 'Line', 'Pixels'],
   layers: ['Layer', 'What it is', 'Count'],
   readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'],
+  guidance: ['Token', 'Scales', 'What', 'Use'],
   roles: ['Role', 'Light', 'Dark', 'Use'],
   pairs: ['Pair', 'Drawn as'],
   'rule-levels': ['Level', 'Property', 'Role', 'Where'],
@@ -50,17 +51,17 @@ export const SPANS = {
   keys: { beside: [3, 7], folded: [4, 8] }, properties: { beside: [3, 3, 4], folded: [4, 3, 5] }, exports: { beside: [2, 4, 4], folded: [3, 4, 5] },
   regions: { beside: [2, 1, 7], folded: [3, 2, 7] }, uses: { beside: [5, 5], folded: [6, 6] }, constants: { beside: [3, 2, 5], folded: [4, 2, 6] }, derived: { beside: [2, 2, 1, 1, 1, 3], folded: [2, 2, 2, 2, 2, 2] },
   index: { beside: [3, 5, 2], folded: [3, 6, 3] }, 'index-lite': { beside: [3, 7], folded: [3, 9] }, stories: { beside: [3, 7], folded: [3, 9] }, news: { beside: [1, 9], folded: [2, 10] },
-  readout: { beside: [4, 4, 2], folded: [4, 4, 4] }, layers: { beside: [2, 6, 2], folded: [2, 8, 2] }, readers: { beside: [2, 4, 2, 2], folded: [3, 3, 3, 3] },
+  readout: { beside: [4, 4, 2], folded: [4, 4, 4] }, layers: { beside: [2, 6, 2], folded: [2, 8, 2] }, readers: { beside: [2, 4, 2, 2], folded: [3, 3, 3, 3] }, guidance: { beside: [3, 1, 3, 3], folded: [4, 2, 3, 3] },
   roles: { beside: [3, 1, 1, 5], folded: [4, 2, 2, 4] }, pairs: { beside: [4, 6], folded: [6, 6] }, 'rule-levels': { beside: [1, 4, 2, 3], folded: [2, 4, 4, 2] }, tiers: { beside: [4, 2, 2, 2], folded: [6, 2, 2, 2] },
   unshown: { beside: [2, 2, 6], folded: [3, 3, 6] },
 };
 /** The tables that drop a column no row fills. */
 export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'constants', 'readers'];
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
-export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], news: ['What'], roles: ['Use'], unshown: ['How it happens'] };
+export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], news: ['What'], roles: ['Use'], unshown: ['How it happens'], guidance: ['Use'] };
 /** The text columns that keep to one measure: their cells hold the words in a span[data-part=text]. */
-const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], roles: ['Use'], pairs: ['Drawn as'], 'rule-levels': ['Where'], unshown: ['How it happens'] };
-const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by' };
+const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], roles: ['Use'], pairs: ['Drawn as'], 'rule-levels': ['Where'], unshown: ['How it happens'], guidance: ['What', 'Use'] };
+const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by', guidance: 'Guidance' };
 
 /** Text as printed in a cell or a paragraph: escaped first, then each `backtick pair` becomes <code>. The cell's text content is the text without the backticks. */
 export const rich = (text) => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -227,7 +228,10 @@ export function tables(kind, x, { manifest, values, seen = once(), readers = nul
   if (kind === 'block' || kind === 'shell') { const s = settings(x.props), e = ev(x.events), k = a11y(x.a11y); return { tables: [s, e, ...(k.table ? [k.table] : []), t('regions', x.regions.map((r) => [r.part || 'Its children', r.required ? 'yes' : 'no', seen.take('regions', r.what)])), t('uses', [[x.uses.components.join(', '), x.uses.patterns.join(', ')]]), t('states', x.states.map((c) => stateRow(c, seen))), t('properties', x.properties.map((p) => propertyRow(p, seen)))], a11y: k, rules: ruleItems(x.rules, covered, seen) }; }
   if (kind === 'tokens') {
     const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(values(n, F)); } catch { return ''; } };
-    return { tables: [t('derived', x.derived.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula])), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')])), ...(readers ? [readersTable(x, readers)] : [])], a11y: null, rules: ruleItems(x.rules, covered, seen) };
+    const derived = t('derived', x.derived.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula]));
+    // the guidance (L-052): a geometry or motion group's entries after the derived table, before the constants' notes, so a sentence prints in the part a reader meets first
+    const guides = ['geometry', 'motion'].includes(x.system) ? guidanceTable(x, seen) : null;
+    return { tables: [derived, ...(guides ? [guides] : []), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')])), ...(readers ? [readersTable(x, readers)] : [])], a11y: null, rules: ruleItems(x.rules, covered, seen) };
   }
   return { tables: [], a11y: null, rules: [] };
 }
@@ -236,6 +240,20 @@ export function tables(kind, x, { manifest, values, seen = once(), readers = nul
  * A token group's "Read by" table (L-013): for each of its tokens, derived then constants as the sheet prints them, that some stylesheet of the kit reads, who reads it, from the catalog's generated `readBy`.
  * A cell lists its readers as links to their pages, each name as its page names it (a tag, a pattern's selector); a private component counts to its owner. `readers` is `{ readBy, pages: { layer: { name: { label, path } } } }`. No sentence: names only, so nothing is printed twice.
  */
+/**
+ * A geometry or motion group's "Guidance" table (L-052): one row an entry of its manifest's `guidance`, in its order: the token names (each a box that never breaks inside, a comma with it), what it scales with in words,
+ * what it is, and how to use it followed by each avoid as "Not for <when>: <instead>; <why>.". Sentences go through the sheet's `once()`.
+ */
+export const SCALES_SAID = { F: 'scales with F', viewport: 'scales with the viewport', fixed: 'fixed', none: 'not a length' };
+function guidanceTable(g, seen) {
+  const list = g.guidance ?? [];
+  const useOf = (e) => [e.use ?? '', ...(e.avoid ?? []).map((a) => `Not for ${a.when}: \`${a.instead}\`${a.why ? `; ${a.why}` : ''}.`)].map((x) => seen.take('guidance', x)).filter((x) => x.trim()).join(' ');
+  const rows = list.map((e) => [e.tokens.join(', '), SCALES_SAID[e.scales] ?? e.scales ?? '', seen.take('guidance', e.what ?? ''), useOf(e)]);
+  const tb = table('guidance', rows);
+  tb.cells = list.map((e) => [`<td data-tokens><code>${e.tokens.map((n, k) => `<span data-token>${esc(n)}${k < e.tokens.length - 1 ? ',' : ''}</span>`).join(' ')}</code></td>`]);
+  return tb;
+}
+
 function readersTable(g, { readBy, pages }) {
   const who = (by, layers) => layers.flatMap((l) => (by[l] ?? []).map((n) => pages[l]?.[n] ?? { label: n, path: null }));
   const rows = [...g.derived, ...g.constants].map((d) => d.name).filter((n) => readBy[n] && ['components', 'patterns', 'blocks', 'shells'].some((l) => readBy[n][l]?.length))

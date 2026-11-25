@@ -71,7 +71,7 @@ export type TokenAvoid = { when: string; instead: string; why?: string };
 /**
  * How to use one token, or several that share it (`--neutral-1` to `-12`). `check` holds: every name is a token of the group and sits in one entry only;
  * `layer` is one of the group's `layers`; in the type and colour groups every token has an entry, and a semantic one has `what` and `use`; an `avoid.instead` names a token that exists; an `on` names a token of the group;
- * in every group the thirteen of `GUIDED_BY_NAME` (scripts/token-schema.mjs) have an entry with `what` and `use`.
+ * in the geometry and motion groups every token, constants too, sits in an entry, and every entry has `what`, `use` and `scales` (L-052): `kit/catalog.md` and each token sheet print them.
  */
 export type TokenGuide = {
   tokens: string[];
@@ -184,7 +184,7 @@ export type TokenGroup = {
   system: TokenSystem;
   /** The group's layers, in stack order. Required: `check` fails on a group that declares none, or lacks one its tokens need (`implementation` always; `semantic` with derived entries, roles or a constant guided as semantic; `primitive` with a constant not guided as semantic, and in the colour system always). */
   layers: TokenLayer[];
-  /** How to use its tokens. Complete in the type and colour groups; elsewhere it covers the tokens every component reads. */
+  /** How to use its tokens. Complete in every group: each token in one entry (in geometry and motion with `what`, `use` and `scales`). */
   guidance?: TokenGuide[];
   /** Type group only: the roles a page sets on text (`class="ty t-title"`). */
   roles?: TypeRole[];

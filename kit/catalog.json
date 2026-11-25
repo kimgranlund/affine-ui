@@ -1181,6 +1181,851 @@
       }
     ]
   },
+  "geometry": [
+    {
+      "id": "control",
+      "title": "Control",
+      "guidance": [
+        {
+          "names": [
+            "--control-height"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "H, the height of a control: S + 2M, 4F − 26.",
+          "use": "The block size of a button, an input, a select and every control one row tall, and the unit of a page margin and a dialog's padding.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--slot"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "S, the content box of a control: 2F − 8. An icon box is S square.",
+          "use": "The box of a control's icon or mark, and of a control nested in another's slot.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--margin"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "M, a control's outer edge to its slot: F − 9, never under the border.",
+          "use": "A control's padding is the margin less the border (`--inset`); the gap from a label to its control is one margin.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--gutter"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "G, the gap between parts inside a control: F − 9.",
+          "use": "Between an icon and the text beside it, inside one control.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--border"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "B, the border: 1px at every size, a fixed input.",
+          "use": "Every border width; a padding is a distance less this (`calc(var(--surface-padding) - var(--border))`).",
+          "scales": "fixed"
+        },
+        {
+          "names": [
+            "--row-gap"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The gap between controls that sit side by side: 2M, at least 4px.",
+          "use": "Between controls side by side: a stack's items in a row, a toggle group's buttons, a card's or a dialog's actions.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--slot-slope",
+            "--mg",
+            "--gutter-factor",
+            "--row-gap-factor",
+            "--icon-md-blend"
+          ],
+          "layer": "primitive",
+          "kind": "factor",
+          "what": "The factors of the control's lines: the slot's slope in F, the margin's factor, the gutter and the row gap as multiples of M, and the medium icon's place between F and the slot; inputs, each with its reason in its note.",
+          "use": "Change one only to retune the control at every size, in `control.css` and this manifest together. No stylesheet outside the tokens reads them.",
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--slot-offset",
+            "--margin-offset",
+            "--row-gap-floor"
+          ],
+          "layer": "primitive",
+          "kind": "length",
+          "what": "The fixed parts of the control's lines: the slot's offset, the margin's, which makes the inset zero at 10px text, and the least row gap; inputs.",
+          "use": "Read only by `--slot`, `--margin` and `--row-gap`.",
+          "scales": "fixed"
+        },
+        {
+          "names": [
+            "--F"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "F, the font size of the scope in px: `1em`, registered, so it resolves to a length on the root, on every `.scope` and on `ui-tier`.",
+          "use": "Every line of the system is read from it. Set a scope's `font-size` to change it, never `--F` itself; the sheet pattern reads it for a length that is a multiple of the text size.",
+          "avoid": [
+            {
+              "when": "a length in a component",
+              "instead": "--slot",
+              "why": "a component reads a derived line, never F"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--inset"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "I, the padding inside a control's border: M − B, F − 10, zero at 10px text.",
+          "use": "The inline padding of a text box (an input, a number, a select's box, a textarea) and the padding of a menu's or a list's box round its items.",
+          "avoid": [
+            {
+              "when": "padding a thing placed on the page's columns",
+              "instead": "--grid-inset",
+              "why": "the grid's inset is M, a control's is M less the border"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--icon-sm",
+            "--icon-md",
+            "--icon-lg"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "An icon's box at sm, md and lg: F, 1.5F − 4 and the slot, 2F − 8.",
+          "use": "The size of `ui-icon` at its `size`. A select's chevron, a disclosure's caret and a calendar's arrows draw at the medium size.",
+          "avoid": [
+            {
+              "when": "the box of a check box, a radio or a switch",
+              "instead": "--mark-md",
+              "why": "a mark is a control's own drawing, sized by the small group"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--text-edge"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A control's outer edge to its text where no icon box sits: 2M, 2F − 18.",
+          "use": "The inline padding of text inside a box, less the border where the box has one: a button, a tab, a tooltip, a field's label, and the table and index patterns' cells.",
+          "avoid": [
+            {
+              "when": "the padding round a control's slot",
+              "instead": "--inset",
+              "why": "where an icon or a text box sits, the padding is one inset"
+            }
+          ],
+          "scales": "F"
+        }
+      ]
+    },
+    {
+      "id": "radius",
+      "title": "Radius",
+      "guidance": [
+        {
+          "names": [
+            "--control-radius"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The corner of a control: F − 6, capped at a pill.",
+          "use": "A button's, an input's and a select's corner.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--nested-radius"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The corner one level in: the control radius less M, 3px at every size.",
+          "use": "A part inside a control and an item inside a popup: an option, a menu item, a badge, a kbd, a small button, and the row of a check box, a radio or a switch (its mark reads `--mark-radius-sm`, `-md` or `-lg`).",
+          "scales": "fixed"
+        },
+        {
+          "names": [
+            "--surface-radius"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The corner one level out: the control radius plus M.",
+          "use": "A card, a popover, a hover card, an alert, a toast.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--dialog-radius"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The corner two levels out: the control radius plus 2M.",
+          "use": "A dialog, and a card shown as one.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--radius-slope",
+            "--corner-factor"
+          ],
+          "layer": "primitive",
+          "kind": "factor",
+          "what": "The control radius's slope in F, and the corner step each level out adds, as a multiple of M: inputs, each with its reason in its note.",
+          "use": "Change one only to retune every corner, in `radius.css` and this manifest together. No stylesheet outside this group reads them.",
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--radius-offset"
+          ],
+          "layer": "primitive",
+          "kind": "length",
+          "what": "The fixed part of the control radius, slope × F + offset: an input.",
+          "use": "Read only by `--control-radius`.",
+          "scales": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "small",
+      "title": "Small controls",
+      "guidance": [
+        {
+          "names": [
+            "--mark-corner",
+            "--range-thumb-share",
+            "--range-track-parts"
+          ],
+          "layer": "primitive",
+          "kind": "factor",
+          "what": "The shares the marks are built from: the check box's corner as a share of its mark, and the range's handle share and track parts of rule N; inputs, each with its reason in its note.",
+          "use": "Change one only to retune every size of its mark, in `small.css` and this manifest together; the jig tunes the corner. No stylesheet outside this group reads them.",
+          "avoid": [
+            {
+              "when": "a check box's corner in a component or a page",
+              "instead": "--mark-radius-md",
+              "why": "a share is a ratio, not a length"
+            }
+          ],
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--range-track-cut"
+          ],
+          "layer": "primitive",
+          "kind": "length",
+          "what": "The fixed length a range's track gives up from its mark before the rest is split into its parts (rule N): an input.",
+          "use": "Read only by the three range tracks of this group.",
+          "scales": "fixed"
+        },
+        {
+          "names": [
+            "--mark-sm",
+            "--mark-md",
+            "--mark-lg"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The mark of a check box, a radio and a switch at sm, md and lg: the icon sizes, F, 1.5F − 4 and the slot, 2F − 8.",
+          "use": "The box of a check box, the ring of a radio and the height of a switch's track, at the control's `size`; with no `size` a control draws medium. A switch or check box in a text box and the spinner's ring read them too.",
+          "avoid": [
+            {
+              "when": "the mark of a control with no size",
+              "instead": "--mark-md",
+              "why": "medium is every sized control's default; the large mark is the slot, as tall as a button's icon box"
+            },
+            {
+              "when": "an icon beside a control's text",
+              "instead": "--icon-md",
+              "why": "a mark is a control's own drawing; an icon reads the control group's sizes"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--mark-radius-sm",
+            "--mark-radius-md",
+            "--mark-radius-lg"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A check box's corner at sm, md and lg: the corner share of its mark, 0.25F, 0.375F − 1 and 0.5F − 2.",
+          "use": "The corner of `ui-checkbox`'s box at the size of its mark; nothing else reads them.",
+          "avoid": [
+            {
+              "when": "the corner of a control or of a control nested in one",
+              "instead": "--control-radius",
+              "why": "a mark's corner follows the mark, a control's follows the control"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--switch-width-sm",
+            "--switch-width-md",
+            "--switch-width-lg"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A switch's track width at sm, md and lg: two marks less four borders, 2F − 4, 3F − 12 and 4F − 20.",
+          "use": "The inline size of `ui-switch`'s track at its size; the track's height is the mark of the same size.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--switch-thumb-sm",
+            "--switch-thumb-md",
+            "--switch-thumb-lg"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A switch's knob at sm, md and lg: the mark less four borders, F − 4, 1.5F − 8 and 2F − 12.",
+          "use": "The knob of `ui-switch` at its size, so the track shows two borders of its ground round it.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--range-thumb-sm",
+            "--range-thumb-md",
+            "--range-thumb-lg"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A range's handle height at sm, md and lg: half the mark of its size, 0.5F, 0.75F − 2 and F − 4 (rule N).",
+          "use": "The block size of `ui-slider`'s handle at its size, a pill as wide as `--range-thumb-width`; the slider itself stays one control tall.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--range-track-sm",
+            "--range-track-md",
+            "--range-track-lg"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A range's track at sm, md and lg: the mark less the track cut, over the track parts, (mark − 8) / 3, never under one border (rule N).",
+          "use": "The track of `ui-slider` at its size; `ui-spinner` draws its ring this thick at its size, and `ui-progress` its bar as tall as the large track.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--range-thumb-width"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A range's handle width: the inset, F − 10, never under two borders.",
+          "use": "The inline size of `ui-slider`'s handle at every size, and the dash of an indeterminate `ui-progress`.",
+          "avoid": [
+            {
+              "when": "a control's padding",
+              "instead": "--inset",
+              "why": "this is a mark's width with a floor of two borders, not a padding"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--nested-height"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The height of a control nested in another's slot: S, 2F − 8.",
+          "use": "A small button, the small avatar and a text box's kbd, and the badge, tag, count and kbd patterns, which sit one slot tall in a row or a line of text.",
+          "avoid": [
+            {
+              "when": "a control that stands on its own in a row",
+              "instead": "--control-height",
+              "why": "a nested control is one slot tall, one margin inside its host"
+            }
+          ],
+          "scales": "F"
+        }
+      ]
+    },
+    {
+      "id": "levels",
+      "title": "Container levels",
+      "guidance": [
+        {
+          "names": [
+            "--page-margin"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The margin of a content area and the gap between surfaces in it: tier × H.",
+          "use": "Around a page's content and between its sections; it grows with the tier. The popups (popover, menu, tooltip, hover card) read it too.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--field-gap-factor",
+            "--group-gap-factor",
+            "--surface-factor",
+            "--dialog-factor",
+            "--region-factor",
+            "--page-factor"
+          ],
+          "layer": "primitive",
+          "kind": "factor",
+          "what": "The factor of each container level: the field gap in M, the group gap in H, the surface and region paddings in S, the dialog padding and the page margin in H; inputs.",
+          "use": "Change one only to retune its level at every size, in `levels.css` and this manifest together. No stylesheet outside this group reads them.",
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--field-gap"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The gap from a label to its control and from a control to its help: M, F − 9.",
+          "use": "Inside `ui-field`, a field group's rule and a radio group, and a stack's `field` gap; the grid and specimens patterns read it too.",
+          "avoid": [
+            {
+              "when": "the gap between two fields",
+              "instead": "--group-gap",
+              "why": "a field's own parts sit closer than the fields do"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--group-gap"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The gap between fields: H / 2, 2F − 13.",
+          "use": "Between the fields of `ui-field-group` and of the form pattern, and a stack's default gap.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--surface-base",
+            "--dialog-base"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A surface's and a dialog's padding before the tier: S, 2F − 8, and H, 4F − 26.",
+          "use": "Read by `--surface-padding`, `--dialog-padding` and `--section-gap`, which apply the tier; no stylesheet of the kit reads them.",
+          "avoid": [
+            {
+              "when": "a card's or a dialog's padding",
+              "instead": "--surface-padding",
+              "why": "the base is the padding before the tier applies"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--surface-padding"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A surface's padding: the inner tier × S, 2F − 8 on a product page.",
+          "use": "The padding of a card, a popover, a hover card and the alert pattern, less the border, and of the sheet's parts; the gap between the children of a card, a dialog, a drawer and an empty, and a stack's `surface` gap.",
+          "avoid": [
+            {
+              "when": "a modal dialog's padding",
+              "instead": "--dialog-padding",
+              "why": "a dialog sits one level out and pads by H"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--section-gap"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The space above a heading that starts a new section of text: tier × S, 2F − 8 on a product page.",
+          "use": "A stack's `section` gap: between the sections of a run of text, growing with the tier in full.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--dialog-padding"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A dialog's padding: the inner tier × H, 4F − 26 on a product page.",
+          "use": "The padding of the dialog, drawer and empty patterns and of a card shown as a dialog, less the border.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--region-padding"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "A region's padding: S, 2F − 8.",
+          "use": "The App Shell's sidebar padding and its rail-to-list gutter, and the floating trigger's distance from the viewport's edge.",
+          "scales": "F"
+        }
+      ]
+    },
+    {
+      "id": "tiers",
+      "title": "Space tiers",
+      "guidance": [
+        {
+          "names": [
+            "--tier-content",
+            "--tier-brand"
+          ],
+          "layer": "primitive",
+          "kind": "factor",
+          "what": "How many times a Content or a Brand page multiplies a product page's space: inputs, judged on three small examples, not on real pages.",
+          "use": "Read only by the tier rules, which set `--tier` to one of them; the jig tunes both. A page picks a tier with `ui-tier` or the class `tier-content` or `tier-brand`, never by reading these.",
+          "avoid": [
+            {
+              "when": "spacing a page or its sections by the tier",
+              "instead": "--page-margin",
+              "why": "the page margin and the section gap are already the tier times their base"
+            }
+          ],
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--tier-content-text",
+            "--tier-brand-text"
+          ],
+          "layer": "primitive",
+          "kind": "length",
+          "what": "How much larger a Content or a Brand page sets its text than a product page: inputs.",
+          "use": "Read only by the tier rules, which add it to the tier's font size, so every token derived from F inside the tier follows the larger text.",
+          "scales": "fixed"
+        },
+        {
+          "names": [
+            "--tier"
+          ],
+          "layer": "semantic",
+          "kind": "factor",
+          "what": "The multiplier of the tier in force: 1 on a product page, and `--tier-content` or `--tier-brand` inside those tiers.",
+          "use": "Read by the page margin, the section gap and the Display size, which take it in full. Set it only through `ui-tier` or a tier class; no component reads it.",
+          "avoid": [
+            {
+              "when": "space inside a surface (a card's or a dialog's padding)",
+              "instead": "--tier-inner",
+              "why": "a tier applies by half inside a surface"
+            }
+          ],
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--tier-inner"
+          ],
+          "layer": "semantic",
+          "kind": "factor",
+          "what": "The tier at half strength, never under 1: max(1, tier / 2).",
+          "use": "Read by the surface and dialog paddings. At the default multipliers it is 1 in every tier, so a surface's padding grows only with the tier's larger text; no component reads it.",
+          "avoid": [
+            {
+              "when": "space at the page or between sections",
+              "instead": "--tier",
+              "why": "a tier applies in full there"
+            }
+          ],
+          "scales": "none"
+        }
+      ]
+    },
+    {
+      "id": "shell",
+      "title": "Shell",
+      "guidance": [
+        {
+          "names": [
+            "--shell-sidebar-slope",
+            "--shell-measure-factor",
+            "--popup-step-count"
+          ],
+          "layer": "primitive",
+          "kind": "factor",
+          "what": "The factors of three lines: the sidebar's slope in F, the measure's in F, and the popup cap's count of steps; inputs, each with its reason in its note.",
+          "use": "Change one only to retune its length, in `shell.css` and this manifest together. No stylesheet outside this group reads them.",
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--shell-sidebar-offset"
+          ],
+          "layer": "primitive",
+          "kind": "length",
+          "what": "The fixed part of the sidebar's line, slope × F + offset: an input.",
+          "use": "Read only by `--shell-sidebar-width`.",
+          "scales": "fixed"
+        },
+        {
+          "names": [
+            "--shell-sidebar-width"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The App Shell's sidebar: 16F + 16.",
+          "use": "The width of `shell-app`'s docked sidebar, and the least width of a column that holds a name and a sentence: the index's prose column, a grid's cell, a story's side and a specimen's figure. The index block's list of names defaults to it.",
+          "avoid": [
+            {
+              "when": "the width of a run of prose",
+              "instead": "--shell-measure",
+              "why": "the sidebar holds names; a paragraph reads at the measure"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--shell-rail-width"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The App Shell's sidebar collapsed to a rail: H + 2S, 8F − 42.",
+          "use": "The width of `shell-app`'s sidebar under the dock width: one control with a slot of room on each side.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--shell-header-height"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The App Shell's header: H + S, 6F − 34.",
+          "use": "The block size of `shell-app`'s header: one control with half a slot above and below it.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--shell-measure"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The width of a column of text: 44F, about 44 characters.",
+          "use": "The widest a run of prose stands: the sheet's and the index's measure and a story's lede; the command palette is this wide.",
+          "avoid": [
+            {
+              "when": "a column of names beside other content",
+              "instead": "--shell-sidebar-width",
+              "why": "the measure is for prose; a list of names is a sidebar's width"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--popup-step"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The step a list popup's width grows by: H, 4F − 26.",
+          "use": "A menu, a select's or a combo box's list and a popover are at least their opener's width and grow in whole steps of this up to `--popup-cap`, measured once at each open.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--popup-cap"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The widest a list popup grows: the step count × the step, 48F − 312.",
+          "use": "Past it an option or a menu item ends in an ellipsis, its name whole; the viewport less two page margins caps a popup as well.",
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--shell-dock-width"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The page width at which the App Shell's sidebar docks beside its content: the sidebar, the measure and two page margins, 68F − 36 at the product tier.",
+          "use": "Read by `shell-app` alone, through a `clamp()`, since a media or container query cannot read a custom property; it grows with the tier through the page margin.",
+          "scales": "F"
+        }
+      ]
+    },
+    {
+      "id": "grid",
+      "title": "Grid",
+      "guidance": [
+        {
+          "names": [
+            "--grid-columns"
+          ],
+          "layer": "semantic",
+          "kind": "factor",
+          "what": "The number of columns a page stands on: an input, the user's.",
+          "use": "Read by the sheet pattern, which makes each column that share of its width with no gap: a label of 2, a body of 10, parts of 2, 3, 4, 6 or 12.",
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--grid-gutter-factor"
+          ],
+          "layer": "primitive",
+          "kind": "factor",
+          "what": "The gutter as a multiple of the margin M: an input.",
+          "use": "Read only by `--grid-gutter`.",
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--grid-gutter"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The space between the content of two neighbouring columns: 2M, 2F − 18, never under two borders.",
+          "use": "No rule spaces the columns by it: they touch, and each thing placed on them pads itself by half of it, `--grid-inset`, so two neighbours make one gutter. The compact page padding is one gutter.",
+          "avoid": [
+            {
+              "when": "padding a label, a table cell or a figure placed on the columns",
+              "instead": "--grid-inset",
+              "why": "each side gives half the gutter"
+            },
+            {
+              "when": "the page's edge padding",
+              "instead": "--grid-margin-regular",
+              "why": "the edge steps at the fold, by two tokens of its own"
+            },
+            {
+              "when": "the gap between controls side by side",
+              "instead": "--row-gap",
+              "why": "the gutter is a page's, the row gap a row of controls', with a floor of its own"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--grid-inset"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "Half a gutter, M, F − 9: what each thing placed on the columns pads itself by on each inline side.",
+          "use": "The inline padding of a sheet's label and body, an index table's cells, a story's sides, a specimen's figure and a preview, so their text starts one inset inside a column line.",
+          "avoid": [
+            {
+              "when": "a control's padding inside its border",
+              "instead": "--inset",
+              "why": "a control's inset is M less the border, F − 10"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--grid-margin-regular"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The page's edge padding where a sheet's label sits beside its body: S, 2F − 8.",
+          "use": "On `main` and the header by one rule, at the sides and on `main`'s top and bottom, from a page of 72 text sizes up; no tier multiplies it. The site reads it; no kit stylesheet does.",
+          "avoid": [
+            {
+              "when": "the margin of a content area or the gap between its surfaces",
+              "instead": "--page-margin",
+              "why": "the page margin is the tier × H and grows with the tier"
+            },
+            {
+              "when": "a page narrower than 72 text sizes",
+              "instead": "--grid-margin-compact",
+              "why": "below the fold the edge steps down to one gutter"
+            }
+          ],
+          "scales": "F"
+        },
+        {
+          "names": [
+            "--grid-margin-compact"
+          ],
+          "layer": "semantic",
+          "kind": "length",
+          "what": "The page's edge padding under a page of 72 text sizes: one gutter, 2F − 18, never under half a slot, F − 4.",
+          "use": "Where a sheet's label folds above its body; the floor keeps a focus ring inside the page at small text, and the two lines meet at 14px text. No tier multiplies it; the site reads it, no kit stylesheet does.",
+          "scales": "F"
+        }
+      ]
+    }
+  ],
+  "motion": [
+    {
+      "id": "motion",
+      "title": "Motion",
+      "guidance": [
+        {
+          "names": [
+            "--motion-duration"
+          ],
+          "layer": "semantic",
+          "kind": "time",
+          "what": "The length of a state change: 0.12s, an input.",
+          "use": "A transition of a state: the switch and the disclosure read it. Reduced motion stays with each component.",
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--motion-easing"
+          ],
+          "layer": "semantic",
+          "kind": "easing",
+          "what": "The easing of a state change: `ease`.",
+          "use": "Beside `--motion-duration` in a transition.",
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--motion-busy-duration"
+          ],
+          "layer": "semantic",
+          "kind": "time",
+          "what": "One cycle of a busy mark: 1s, an input (the spinner's turn, kept from D69 until the user sets it).",
+          "use": "The endless animation of work going on: ui-spinner's turn and ui-progress's indeterminate march read it, so the two keep one pace.",
+          "scales": "none"
+        },
+        {
+          "names": [
+            "--motion-busy-reduced-duration"
+          ],
+          "layer": "semantic",
+          "kind": "time",
+          "what": "The same cycle under prefers-reduced-motion: 3s, an input. The user asked for a slower turn, not none (picks review, `spinner-reduced-motion`); three times the cycle is the builder's pick.",
+          "use": "In a component's `@media (prefers-reduced-motion: reduce)` rule, for an animation that says work is going on: it slows and keeps moving, so the mark still reads as busy.",
+          "scales": "none"
+        }
+      ]
+    }
+  ],
   "components": [
     {
       "tag": "ui-icon",
@@ -9691,6 +10536,18 @@
     }
   ],
   "readBy": {
+    "--slot-slope": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--slot-offset": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
     "--border": {
       "components": [
         "ui-button",
@@ -9745,6 +10602,42 @@
       "shells": [
         "shell-app"
       ]
+    },
+    "--mg": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--margin-offset": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--gutter-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--row-gap-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--row-gap-floor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--icon-md-blend": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
     },
     "--F": {
       "components": [],
@@ -9973,6 +10866,24 @@
       "blocks": [
         "block-nav-menu"
       ],
+      "shells": []
+    },
+    "--radius-slope": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--radius-offset": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--corner-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
       "shells": []
     },
     "--control-radius": {
@@ -10550,6 +11461,42 @@
       "blocks": [],
       "shells": []
     },
+    "--field-gap-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--group-gap-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--surface-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--dialog-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--region-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--page-factor": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
     "--field-gap": {
       "components": [
         "ui-field",
@@ -10572,6 +11519,12 @@
       "patterns": [
         "form"
       ],
+      "blocks": [],
+      "shells": []
+    },
+    "--surface-base": {
+      "components": [],
+      "patterns": [],
       "blocks": [],
       "shells": []
     },
@@ -10602,6 +11555,12 @@
       "components": [
         "ui-stack"
       ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--dialog-base": {
+      "components": [],
       "patterns": [],
       "blocks": [],
       "shells": []

@@ -17,7 +17,7 @@ export const HEADS = {
   settings: ['Attribute', 'Type', 'Default', 'Note'], parts: ['Part', 'Who writes it', 'Accepts', 'Count', 'Order', 'What'], events: ['Name', 'When'], states: ['Name', 'Means', 'How it happens'],
   keys: ['Key', 'Does'], properties: ['Name', 'Default', 'Note'], exports: ['Name', 'Signature', 'What'], regions: ['Part', 'Required', 'What'], uses: ['Components', 'Patterns'],
   constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
-  stories: ['Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'],
+  stories: ['Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'], guidance: ['Token', 'Scales', 'What', 'Use'],
   roles: ['Role', 'Light', 'Dark', 'Use'], pairs: ['Pair', 'Drawn as'], 'rule-levels': ['Level', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
   unshown: ['Component', 'State', 'How it happens'],
 };
@@ -154,12 +154,16 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   const readerCols = [['components'], ['patterns'], ['blocks', 'shells']];
   tokens.forEach((g, n) => {
     once = printOnce(); once('head', g.summary);
-    const derivedRows = g.derived.map((d) => [d.name, minus(d.line), null, null, null, d.formula]), constantRows = g.constants.map((c) => [c.name, c.default, once('constants', c.note || '')]);
+    const derivedRows = g.derived.map((d) => [d.name, minus(d.line), null, null, null, d.formula]);
+    // the guidance (L-052): a geometry or motion group's every entry, in manifest order, printed before the constants' notes; the avoids follow the use, each "Not for <when>: <instead>; <why>."
+    const SAID = { F: 'scales with F', viewport: 'scales with the viewport', fixed: 'fixed', none: 'not a length' };
+    const guideRows = ['geometry', 'motion'].includes(g.system) ? (g.guidance ?? []).map((e) => { const what = once('guidance', e.what || ''); const use = [e.use || '', ...(e.avoid ?? []).map((a) => `Not for ${a.when}: ${a.instead}${a.why ? `; ${a.why}` : ''}.`)].map((x) => once('guidance', x)).filter((x) => x.trim()).join(' '); return [e.tokens.join(', '), SAID[e.scales] ?? '', what, use]; }) : [];
+    const constantRows = g.constants.map((c) => [c.name, c.default, once('constants', c.note || '')]);
     const by = catalog.readBy ?? {}, read = [...g.derived, ...g.constants].map((d) => d.name).filter((t) => by[t] && Object.values(by[t]).some((l) => l.length));
     const cols = (t) => readerCols.map((ls) => ls.flatMap((l) => by[t][l].map((x) => pageOf[l](x) ?? [x, null])));
     const readerRows = read.map((t) => [t, ...cols(t).map((list) => list.map(([name]) => name).join(', '))]);
     const readLinks = read.flatMap((t) => cols(t).flat());
-    out[`/tokens/${g.id}`] = { page: info(g.title, g.title, g.summary, { rules: rules(g.rules, []), readLinks }), tables: keep({ derived: derivedRows, constants: constantRows, readers: readerRows }) };
+    out[`/tokens/${g.id}`] = { page: info(g.title, g.title, g.summary, { rules: rules(g.rules, []), readLinks }), tables: keep({ derived: derivedRows, guidance: guideRows, constants: constantRows, readers: readerRows }) };
     index.push({ name: g.title, summary: g.summary, kind: 'token group', status: '', path: `/tokens/${g.id}`, layer: 'tokens', preview: null });
   });
   const storyEntries = stories.map((st, n) => ({ name: st.title, summary: st.summary, kind: 'story', status: '', path: `/stories/${st.slug}`, layer: 'stories', preview: null }));
@@ -601,6 +605,9 @@ export async function siteStatic({ check }) {
     ['a Rules part for a rule a counter-example shows', swapIn('/components/button', (h) => h.replace('<section data-part="part" aria-labelledby="site-counter">', '<section data-part="part" aria-labelledby="site-rules"><h2 data-part="label" id="site-rules">Rules</h2><div data-part="body"><ul><li>An icon and no text makes an icon button: give it aria-label. icon-only-needs-name</li></ul></div></section><section data-part="part" aria-labelledby="site-counter">')), data, 'parts', 'a Rules part no manifest calls for'],
     ['a reader dropped from a Read by cell', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?)<span data-token><a href="[^"]*">[^<]*<\/a>,<\/span> /, '$1')), data, 'tables', '/tokens/color readers row 1'],
     ['a Read by link to another page', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?<span data-token>)<a href="#\/components\/[^"]*">/, '$1<a href="#/components/card">')), data, 'parts', '/tokens/color: Read by links'],
+    // the guidance (L-052): an entry's row dropped from a token sheet, and a sheet's whole Guidance part cut, each fail against the second derivation
+    ['a guidance row dropped from a token sheet', swapIn('/tokens/grid', (h) => h.replace(/(data-table="guidance"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/tokens/grid guidance: '],
+    ['the Guidance part cut from a token sheet', swapIn('/tokens/motion', (h) => h.replace(cut('guidance'), '')), data, 'tables', '/tokens/motion: no guidance table'],
     // the matrix (L-023): a state's row of three dropped, and a control's part written in by hand, each fail against the second derivation
     ['a state row dropped from the matrix', swapIn('/stories/matrix', (h) => h.replace(/(?:<figure data-part="specimen"><figcaption>disabled, (?:10|14|22)px<\/figcaption>[\s\S]*?<!--\/specimen--><\/div><\/figure>){3}/, '')), data, 'parts', `/stories/matrix: ${matrixCount - 3} specimens, expected ${matrixCount}`],
     // a matrix specimen's caption is its row's state and its size (L-026): one naming another state, one naming another size
@@ -738,7 +745,7 @@ export const SPAN_TWIN = {
   settings: [[2, 1, 1, 6], [3, 2, 2, 5]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], keys: [[3, 7], [4, 8]],
   properties: [[3, 3, 4], [4, 3, 5]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
   derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 5, 2], [3, 6, 3]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
-  readers: [[2, 4, 2, 2], [3, 3, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], pairs: [[4, 6], [6, 6]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]], unshown: [[2, 2, 6], [3, 3, 6]],
+  readers: [[2, 4, 2, 2], [3, 3, 3, 3]], guidance: [[3, 1, 3, 3], [4, 2, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], pairs: [[4, 6], [6, 6]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]], unshown: [[2, 2, 6], [3, 3, 6]],
 };
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
 export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix'];

@@ -163,7 +163,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     return [...tokenSchemaProblems(gs, schema, { decisions, open }), ...colourPairProblems(co, css.color), ...typeRoleProblems(ty, css, body), ...aliasReads(files, steps).map(([f, n, v]) => `${f} ${v} ${n}: a kit stylesheet reads roles, never an alias or a scale step`)];
   };
   const schemaLines = tokenSchemaProblems(groups, schema, { decisions, open }), pairLines = colourPairProblems(colorGroup, typeCss.color), typeLines = typeRoleProblems(typeGroup, typeCss, body), aliasLines = aliasReads(compCss, steps);
-  check(!schemaLines.length, 'tokens: every group declares its layers (every one its tokens need) and a system; guidance names its tokens once, in a layer the group declares, each on a token of the group; type and colour tokens all have guidance, semantic ones what and use, and so do the thirteen of GUIDED_BY_NAME; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
+  check(!schemaLines.length, 'tokens: every group declares its layers (every one its tokens need) and a system; guidance names its tokens once, in a layer the group declares, each on a token of the group; type and colour tokens all have guidance, semantic ones what and use, and so do the thirteen of GUIDED_BY_NAME; every geometry and motion token is in an entry with what, use and scales; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
   check(!pairLines.length, 'tokens/color: the roles and the ring are the ones color.css declares, each of the kind its name says; every role\'s pairs are entries of contrast, and every contrast pair is listed by its fg and its ground, both roles (or the ring), each ground in its fg\'s on and each ground of its on in a pair', pairLines.slice(0, 6).join('; '));
   check(!typeLines.length, 'tokens/type: the roles and modifiers are the classes of type-roles.css, both ways; sizes (and the token each class reads), lines, line heights, weights, tracking and faces equal type-roles.css, fonts.css, reset.css and the model; each face\'s stack, file, weights and users agree', typeLines.slice(0, 6).join('; '));
   const dirsSeen = ['kit/components/', 'kit/patterns/', 'kit/blocks/', 'kit/shells/'].filter((d) => !compCss.some(([f]) => f.startsWith(d)));
@@ -205,6 +205,9 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     ['a layer id outside the stack', edit((gs) => { g('motion', gs).layers[0].id = 'raw'; }), 'layer "raw" is not one of'],
     ['control without its guidance (the first dozen)', edit((gs) => { g('control', gs).guidance = []; }), '--control-height needs a guidance entry with what and use'],
     ['a motion token with no use', edit((gs) => { guideFor(gs, 'motion', '--motion-easing').use = ''; }), '--motion-easing needs a guidance entry'],
+    ['a geometry token in no guidance entry (L-052)', edit((gs) => { const x = guideFor(gs, 'grid', '--grid-inset'); x.tokens = x.tokens.filter((t) => t !== '--grid-inset'); }), 'tokens/grid: no guidance entry for --grid-inset'],
+    ['a geometry entry with no what (L-052)', edit((gs) => { delete guideFor(gs, 'shell', '--popup-cap').what; }), '--popup-cap: a geometry guidance entry needs what'],
+    ['a motion entry with no scales (L-052)', edit((gs) => { delete guideFor(gs, 'motion', '--motion-busy-duration').scales; }), '--motion-busy-duration: a motion guidance entry needs scales'],
     ['a pair not in contrast', edit((gs) => { guideFor(gs, 'color', '--color-ink').pairs.push('--color-ink on --color-accent'); }), 'which is not an entry of contrast'],
     ['a contrast pair its fg does not list', edit((gs) => { const x = guideFor(gs, 'color', '--color-muted'); x.pairs = x.pairs.slice(1); }), 'the pairs of --color-muted do not list it'],
     ['a contrast fg that is not a role', edit((gs) => { g('color', gs).contrast.push({ fg: '--neutral-9', ground: '--color-paper', kind: 'text' }); }), 'its fg --neutral-9 is not a role or the ring'],
@@ -2466,6 +2469,71 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
     if (!mdProblems(md.replace(`\n### ${w.patterns[0].name}\n\n${w.patterns[0].name.split('.')[0]}; ${w.patterns[0].status}. `, `\n### ${w.patterns[0].name}\n\n${w.patterns[0].name.split('.')[0]}. `)).length) mdMiss.push('a pattern\'s status dropped from its line was not caught');
     if (!mdProblems(md.replace('\n## Blocks\n', '\n## Block\n')).length) mdMiss.push('a section renamed was not caught');
     check(!mdFound.length && !mdMiss.length, `kit/catalog.md: ## Patterns, ## Blocks and ## Shells follow ## Components, each item a ### heading in registry order with its status (3 fixtures)`, [...mdFound, ...mdMiss].join('; '));
+  }
+  {
+    // The geometry and motion guidance (L-052), derived a second time from the token manifests as check read them (`groups`), never from the catalog: kit/catalog.json's `geometry` and `motion`
+    // (each group's id, title and guidance, each entry from its allow-list, the manifest's `tokens` as `names`), and kit/catalog.md's ## Geometry and ## Motion, one line an entry.
+    const GROUP_KEYS = ['id', 'title', 'guidance'], ENTRY_KEYS = ['names', 'layer', 'kind', 'what', 'use', 'avoid', 'scales'], AVOID_KEYS = ['when', 'instead', 'why'];
+    const SAID = { F: 'scales with F', viewport: 'scales with the viewport', fixed: 'fixed', none: 'not a length' };
+    const TITLE = { geometry: 'Geometry', motion: 'Motion' };
+    const wantGuides = (gs) => Object.fromEntries(['geometry', 'motion'].map((sys) => [sys, gs.filter((g) => g.system === sys && (g.guidance ?? []).length).map((g) => ({ id: g.id, title: g.title, entries: g.guidance }))]));
+    const tick = (s) => `\`${s}\``;
+    const lineOf = (e) => `- ${e.tokens.map(tick).join(', ')} (${e.layer}, ${SAID[e.scales]}): ${e.what} ${e.use}${(e.avoid ?? []).map((a) => ` Not for ${a.when}: ${tick(a.instead)}${a.why ? `; ${a.why}` : ''}.`).join('')}`;
+    const avoidOf = (list) => JSON.stringify((list ?? []).map((a) => [a.when, a.instead, a.why ?? null]));
+    const guideProblems = (cat, mdText, w) => {
+      const out = [];
+      for (const sys of ['geometry', 'motion']) {
+        const got = cat[sys];
+        if (!Array.isArray(got)) { out.push(`kit/catalog.json has no ${sys} section`); continue; }
+        if (got.map((g) => g.id).join() !== w[sys].map((g) => g.id).join()) out.push(`kit/catalog.json ${sys} lists ${got.map((g) => g.id).join(', ')}, expected ${w[sys].map((g) => g.id).join(', ')}`);
+        for (const g of got) {
+          for (const k of Object.keys(g)) if (!GROUP_KEYS.includes(k)) out.push(`kit/catalog.json ${sys}.${g.id}.${k}: a key outside the group's allow-list`);
+          (g.guidance ?? []).forEach((e, i) => {
+            for (const k of Object.keys(e)) if (!ENTRY_KEYS.includes(k)) out.push(`kit/catalog.json ${sys}.${g.id}.guidance.${i}.${k}: a key outside the entry's allow-list`);
+            for (const a of e.avoid ?? []) for (const k of Object.keys(a)) if (!AVOID_KEYS.includes(k)) out.push(`kit/catalog.json ${sys}.${g.id}.guidance.${i}.avoid.${k}: a key outside the avoid's allow-list`);
+          });
+          const x = w[sys].find((y) => y.id === g.id);
+          if (!x) continue;
+          if (g.title !== x.title) out.push(`kit/catalog.json ${sys}.${g.id}: title ${g.title}, expected ${x.title}`);
+          if ((g.guidance ?? []).length !== x.entries.length) out.push(`kit/catalog.json ${sys}.${g.id}: ${(g.guidance ?? []).length} entries, expected ${x.entries.length}`);
+          for (const e of x.entries) {
+            const h = (g.guidance ?? []).find((y) => (y.names ?? []).join() === e.tokens.join());
+            if (!h) { out.push(`kit/catalog.json ${sys}.${g.id} lacks the entry ${e.tokens.join(', ')}`); continue; }
+            for (const f of ['layer', 'kind', 'what', 'use', 'scales']) if (h[f] !== e[f]) out.push(`kit/catalog.json ${sys}.${g.id} ${e.tokens.join(', ')}: ${f} is not its manifest's`);
+            if (avoidOf(h.avoid) !== avoidOf(e.avoid)) out.push(`kit/catalog.json ${sys}.${g.id} ${e.tokens.join(', ')}: avoid is not its manifest's`);
+          }
+        }
+        const start = mdText.indexOf(`\n## ${TITLE[sys]}\n`);
+        if (start < 0) { out.push(`kit/catalog.md has no ## ${TITLE[sys]} section`); continue; }
+        const end = mdText.indexOf('\n## ', start + 1), part = mdText.slice(start, end < 0 ? mdText.length : end) + '\n';
+        for (const x of w[sys]) {
+          if (!part.includes(`\n${x.title} (\`${x.id}\`):\n`)) out.push(`kit/catalog.md's ## ${TITLE[sys]} has no line for the group ${x.id}`);
+          for (const e of x.entries) if (!part.includes(`\n${lineOf(e)}\n`)) out.push(`kit/catalog.md's ## ${TITLE[sys]} lacks the line of ${e.tokens.join(', ')}`);
+        }
+        const lines = part.split('\n').filter((l) => l.startsWith('- ')).length, n = w[sys].reduce((s, x) => s + x.entries.length, 0);
+        if (lines !== n) out.push(`kit/catalog.md's ## ${TITLE[sys]} has ${lines} entry lines, expected ${n}`);
+      }
+      return out;
+    };
+    const real = JSON.parse(json), w = wantGuides(groups), found = guideProblems(real, md, w);
+    const count = (sys) => w[sys].reduce((s, x) => s + x.entries.length, 0);
+    check(!found.length, `kit/catalog.json and kit/catalog.md: the geometry and motion guidance, every entry of every group (${count('geometry')} geometry, ${count('motion')} motion), each from its allow-list, equal a second derivation from the token manifests`, `${found.slice(0, 6).join('; ')}: guideCatalog and catalogText in scripts/lib.mjs make them; run \`npm run build\``);
+    const fx = (edit) => { const c = structuredClone(real); edit(c); return c; }, miss = [];
+    const firstLine = lineOf(w.geometry[0].entries[0]);
+    const cases = [
+      ['a decision leaked into an entry', fx((c) => { c.geometry[0].guidance[0].decision = 'D35'; }), md, 'a key outside the entry\'s allow-list'],
+      ['the manifest\'s tokens key leaked into an entry', fx((c) => { c.motion[0].guidance[0].tokens = c.motion[0].guidance[0].names; }), md, 'a key outside the entry\'s allow-list'],
+      ['an entry dropped from the json', fx((c) => { c.geometry.at(-1).guidance.pop(); }), md, `lacks the entry`],
+      ['a use changed in the json', fx((c) => { c.motion[0].guidance[0].use = 'Anywhere.'; }), md, 'use is not its manifest\'s'],
+      ['the motion section gone from the json', fx((c) => { delete c.motion; }), md, 'kit/catalog.json has no motion section'],
+      ['an entry\'s line dropped from the md', real, md.replace(`\n${firstLine}\n`, '\n'), `lacks the line of ${w.geometry[0].entries[0].tokens.join(', ')}`],
+      ['the ## Motion section renamed', real, md.replace('\n## Motion\n', '\n## Movement\n'), 'kit/catalog.md has no ## Motion section'],
+    ];
+    for (const [what, c, text, wantText] of cases) if (!guideProblems(c, text, w).some((x) => x.includes(wantText))) miss.push(`${what} was not caught`);
+    // and the derivation alone moved, the catalog untouched: an entry the manifests gain must be missed by the catalog
+    const more = structuredClone(groups); more.find((g) => g.id === 'grid').guidance.push({ tokens: ['--grid-extra'], layer: 'semantic', kind: 'length', scales: 'F', what: 'x', use: 'y' });
+    if (!guideProblems(real, md, wantGuides(more)).some((x) => x.includes('lacks the entry --grid-extra'))) miss.push('an entry the manifests gain alone was not caught');
+    check(!miss.length, `kit/catalog.json and kit/catalog.md guidance: a leaked decision, a leaked tokens key, a dropped entry, a changed use, a missing section, a dropped md line, a renamed md section and an entry the manifests gain alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
   }
   for (const m of list) {
     // not a prop's note: a valueNote may say the same; not the hand-written `tokens` field's names, which the generated `reads` and `readBy` print (L-013), while the `tokens` key itself stays banned above
