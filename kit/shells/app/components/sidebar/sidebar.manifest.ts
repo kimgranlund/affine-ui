@@ -10,6 +10,8 @@ export default definePrivateComponent({
   css: "sidebar.css",
   level: "region",
   summary: "The sidebar of the App Shell: a head, a body that fills and scrolls, and a foot, as wide as the shell's first column, docked or a rail.",
+  use: "As the first child of shell-app only, for the page's navigation: a head, a body that scrolls and a foot.",
+  status: "experimental",
   props: [],
   children: [
     { part: "head", by: "author", what: "The top part: a title or a switcher." },

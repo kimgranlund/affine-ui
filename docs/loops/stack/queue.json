@@ -1217,13 +1217,16 @@
       "after": [
         "L-044"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-25T15:28:29Z",
       "base": "a793a4a",
       "started": "2026-11-25T15:28:45Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-25T16:46:56Z",
+      "checked": "static",
+      "commit": "0cc6e7f"
     }
   ]
 }

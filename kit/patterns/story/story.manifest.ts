@@ -4,6 +4,8 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "story",
   summary: "A short argument: a lede at title size and at most one measure wide, a muted figure caption, a formula in mono with an accent rule at its start, and code on the bench that scrolls sideways. One surface padding between parts.",
+  use: "For a short argument on a sheet: a lede, a figure with its caption, a formula and code.",
+  status: "experimental",
   element: "section",
   selector: "section.story",
   css: "story.css",

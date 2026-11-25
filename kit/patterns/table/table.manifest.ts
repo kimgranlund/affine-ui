@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "table",
   summary: "A native table drawn as a ruled sheet: a line rule under every cell, figures end-aligned in the mono face with tabular numerals, a caret on the sorted heading.",
+  use: "For data a person reads across and compares: figures in columns under a header row, with the sorted heading marked.",
+  avoid: [
+    { when: "The rows are named entries a person scans and opens, one link a row", instead: "table.index", why: "The index keeps every row one control tall, flush with the sheet's text." },
+  ],
+  status: "experimental",
   element: "table",
   selector: "table.table",
   css: "table.css",

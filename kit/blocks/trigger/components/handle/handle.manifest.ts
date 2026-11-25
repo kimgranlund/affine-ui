@@ -12,6 +12,8 @@ export default definePrivateComponent({
   css: "handle.css",
   level: "control",
   summary: "The trigger's square: a button with a tab stop, on the bench ground behind a 1px edge, with no shadow.",
+  use: "As the handle part of block-trigger only: the square a person drags and presses.",
+  status: "experimental",
   props: [],
   children: [
     { part: "", by: "author", what: "What it shows: an icon or a glyph. Its name is the author's aria-label, not this content." },

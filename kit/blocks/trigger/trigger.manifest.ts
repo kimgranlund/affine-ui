@@ -14,6 +14,11 @@ export default defineBlock({
   css: "trigger.css",
   level: "control",
   summary: "One floating square a person drags to one of eight places at the viewport's edges, or moves with Space and the arrows; it remembers its place and steps aside from the focused element; pressed, it opens a panel beside it, away from the nearest edge.",
+  use: "For a page with no bar of its own that needs one panel within reach from anywhere: a tool laid over another page.",
+  avoid: [
+    { when: "The page has a bar or a header that can hold a button", instead: "ui-popover", why: "A popover opened from the bar stays where people look for it, as the site's Settings does." },
+  ],
+  status: "experimental",
   props: [
     { name: "place", type: "enum", values: PLACES, default: "bottom-right", purpose: "state", note: "Where the person put it. The attribute is the starting place; a place stored under storage-key wins at connect. A person's move writes it and stores it; the attribute follows, and is removed at the default place; a script's write moves it and stores nothing." },
     { name: "storageKey", type: "string", default: "affine-ui-trigger", purpose: "config", note: "The localStorage key of the stored place. Empty: nothing is read or stored. Storage that throws is the same as empty." },

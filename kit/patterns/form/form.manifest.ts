@@ -4,6 +4,8 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "form",
   summary: "A form laid out as a column: fields and field groups a group-gap apart, an optional error summary, the actions last.",
+  use: "For a form of several fields and field groups, with an optional error summary first and its actions last.",
+  status: "experimental",
   element: "form",
   selector: "form.form",
   css: "form.css",

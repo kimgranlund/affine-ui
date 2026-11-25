@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "grid",
   summary: "A list drawn as cells of at least a sidebar's width that fill each row, each on paper and padded one surface padding, ruled by one border width.",
+  use: "For a list of cards or exhibits of equal weight that fill the width in as many columns as fit.",
+  avoid: [
+    { when: "Each entry is a row with a title, a description and actions", instead: "div.item", why: "An item reads as one row; the grid's cells read as cards." },
+  ],
+  status: "experimental",
   element: "ul",
   selector: "ul.grid",
   css: "grid.css",

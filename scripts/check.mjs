@@ -2006,13 +2006,13 @@ const PARSER_FORMS = [
 
 // ---- schema, the layers (docs/loops/schema-stages/plan.md, 4a): every pattern, block, shell and private manifest holds only its type's keys, and each field of ENVELOPE it carries has the component's shape ----
 /** The fields of PatternManifest, LayerManifest (ComponentManifest's, with a layer's own) and PrivateManifest (LayerManifest's without regions, uses and private), in kit/manifest.ts. */
-const PATTERN_KEYS = ['id', 'summary', 'element', 'selector', 'css', 'script', 'exports', 'children', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'notes'];
+const PATTERN_KEYS = ['id', 'summary', 'use', 'avoid', 'status', 'element', 'selector', 'css', 'script', 'exports', 'children', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'notes'];
 const LAYER_KEYS = [...NEW_KEYS, 'notes', 'level', 'regions', 'uses', 'private'];
 const PRIVATE_KEYS = LAYER_KEYS.filter((k) => !['regions', 'uses', 'private'].includes(k));
 const { ENVELOPE } = await import(at('kit/manifest.ts'));
 /**
- * What is wrong with a layer manifest's keys and envelope shapes. `layer`: pattern, block, shell or private. Shapes only where a field is present: it requires nothing that is optional today,
- * and runs no rule of the component schema (no apgPattern, tabStops or keymap required, no validator rule ids): those wait on 4b. The browser part runs a layer's keymap where it has one (4c, L-021), and requires none.
+ * What is wrong with a layer manifest's keys and envelope shapes. `layer`: pattern, block, shell or private. It requires `status` and `use` on all four (D52, D53, L-045; a private component takes its owner's rules), and shapes the rest only where present;
+ * it runs no rule of the component schema (no apgPattern, tabStops or keymap required, no validator rule ids): those wait on 4b. The browser part runs a layer's keymap where it has one (4c, L-021), and requires none.
  */
 function layerSchemaProblems(m, layer) {
   const p = [];
@@ -2024,6 +2024,8 @@ function layerSchemaProblems(m, layer) {
   if (!type) return [`no layer ${layer}: pattern, block, shell or private`];
   if (!isObj(m)) return ['the manifest is not an object'];
   for (const k of Object.keys(m)) if (!allowed.includes(k)) p.push(`the unknown key ${k}: kit/manifest.ts ${type} has no such field${layer === 'pattern' && k === 'behaviour' ? ' (a pattern keeps notes)' : ''}${layer === 'private' && ['regions', 'uses', 'private'].includes(k) ? ' (a private component has no regions, uses or private of its own)' : ''}`);
+  // required on every layer since L-045 (D52: experimental until the user promotes one; D53: the builder's sentence stands unless the user objects)
+  for (const k of ['status', 'use']) if (!(k in m)) p.push(`${k} is missing: kit/manifest.ts ${type} requires it${k === 'status' ? ' ("experimental" until the user promotes it, D52)' : ' (when to choose it, D53)'}`);
   // the envelope, each field where present
   if ('id' in m && !str(m.id)) p.push('id is not a name');
   if ('summary' in m && !str(m.summary)) p.push('summary is not a sentence');
@@ -2082,9 +2084,9 @@ function layerSchemaProblems(m, layer) {
 {
   // Each layer-schema rule proved on fixtures: a pattern, a block with a keymap, a shell and a private component that pass as written; each fault changes one and must print its own problem.
   const a11y = () => ({ role: null, name: '', keys: [] });
-  const pattern = () => ({ id: 'note', summary: 'A note.', element: 'aside', selector: 'aside.note', css: 'note.css', script: null, exports: [], children: [], tokens: [], colors: [], properties: [], a11y: a11y(), example: '<aside class="note"></aside>', examples: [{ title: 'focused', markup: '<aside class="note"></aside>', state: 'focus-visible' }], notes: [] });
-  const element = (id, tag) => ({ id, tag, class: 'X', base: 'UIElement', file: `${id}.js`, css: `${id}.css`, level: 'region', summary: 'An element.', props: [], children: [], events: [], states: [], provides: [], consumes: [], tokens: [], colors: [], properties: [], a11y: a11y(), example: `<${tag}></${tag}>`, examples: [], notes: [] });
-  const block = () => ({ ...element('x', 'block-x'), regions: [], uses: { components: [], patterns: [] }, private: [], status: 'experimental',
+  const pattern = () => ({ id: 'note', summary: 'A note.', use: 'For a note.', status: 'experimental', element: 'aside', selector: 'aside.note', css: 'note.css', script: null, exports: [], children: [], tokens: [], colors: [], properties: [], a11y: a11y(), example: '<aside class="note"></aside>', examples: [{ title: 'focused', markup: '<aside class="note"></aside>', state: 'focus-visible' }], notes: [] });
+  const element = (id, tag) => ({ id, tag, class: 'X', base: 'UIElement', file: `${id}.js`, css: `${id}.css`, level: 'region', summary: 'An element.', use: 'For an element.', status: 'experimental', props: [], children: [], events: [], states: [], provides: [], consumes: [], tokens: [], colors: [], properties: [], a11y: a11y(), example: `<${tag}></${tag}>`, examples: [], notes: [] });
+  const block = () => ({ ...element('x', 'block-x'), regions: [], uses: { components: [], patterns: [] }, private: [],
     a11y: { role: 'group', name: 'Its aria-label', keys: ['Enter opens it.'], keymap: [{ says: 'Enter opens it.', start: 'tab', keys: ['Enter'], expect: { states: { open: true } } }] },
     counterExamples: [{ title: 'No name', markup: '<block-x></block-x>', breaks: 'needs-name', fix: '<block-x aria-label="X"></block-x>' }] });
   const shell = () => ({ ...element('y', 'shell-y'), level: 'page', regions: [{ part: 'main', required: true, what: 'main' }], uses: { components: [], patterns: [] }, private: ['bar'] });
@@ -2100,6 +2102,14 @@ function layerSchemaProblems(m, layer) {
     ['a pattern example with the state active', 'pattern', (m) => { m.examples[0].state = 'active'; }, 'state "active" is not hover or focus-visible'],
     ['a block counter-example with no fix', 'block', (m) => { delete m.counterExamples[0].fix; }, 'counter-example "No name" has no fix'],
     ['a private manifest with regions', 'private', (m) => { m.regions = []; }, 'the unknown key regions: kit/manifest.ts PrivateManifest has no such field'],
+    // L-045: status and use required on every layer
+    ['a pattern with no status', 'pattern', (m) => { delete m.status; }, 'status is missing: kit/manifest.ts PatternManifest requires it'],
+    ['a pattern with no use', 'pattern', (m) => { delete m.use; }, 'use is missing: kit/manifest.ts PatternManifest requires it'],
+    ['a block with no status', 'block', (m) => { delete m.status; }, 'status is missing: kit/manifest.ts LayerManifest requires it'],
+    ['a shell with no use', 'shell', (m) => { delete m.use; }, 'use is missing: kit/manifest.ts LayerManifest requires it'],
+    ['a private manifest with no status', 'private', (m) => { delete m.status; }, 'status is missing: kit/manifest.ts PrivateManifest requires it'],
+    ['a pattern with status beta', 'pattern', (m) => { m.status = 'beta'; }, 'status "beta" is not stable or experimental'],
+    ['a pattern avoid with no why', 'pattern', (m) => { m.avoid = [{ when: 'x', instead: 'ui-card' }]; }, 'an avoid lacks a when, an instead or a why'],
   ];
   const problems = [];
   for (const [layer, make] of Object.entries(makers)) { const clean = layerSchemaProblems(make(), layer); if (clean.length) problems.push(`the ${layer} fixture itself fails: ${clean.join(' | ')}`); }
@@ -2110,6 +2120,25 @@ function layerSchemaProblems(m, layer) {
     if (!got.some((x) => x.includes(want))) problems.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
   }
   check(!problems.length, 'schema: the layer-manifest rules catch each fault in their fixtures', problems.join('; '));
+}
+{
+  // A layer's avoid (L-045, kit/manifest.ts LayerAvoid): kit/choices.ts has no option for a layer, so its instead names, word for word, something that exists: an option's use, a component's, block's or shell's tag, or a pattern's selector, and never the manifest itself.
+  /** What is wrong with the avoids of a layer manifest `m`, against `d` ({ components, patterns, blocks, shells }) and `choices`. */
+  const layerAvoidProblems = (m, d, choices) => {
+    const own = m.tag ?? m.selector, names = new Set([...choices.flatMap((ch) => ch.options.map((o) => o.use)), ...d.components.map((c) => c.tag), ...d.patterns.map((r) => r.selector), ...d.blocks.map((b) => b.tag), ...d.shells.map((b) => b.tag)]);
+    return (m.avoid ?? []).flatMap((a) => (a.instead === own ? [`avoid "${a.when}": instead is ${own} itself`] : names.has(a.instead) ? [] : [`avoid "${a.when}": instead "${a.instead}" is no option's use in kit/choices.ts and no tag or pattern selector of the kit`]));
+  };
+  const every = [...layerData.patterns, ...layerData.blocks, ...layerData.shells, ...layerData.private.flatMap((x) => x.list ?? [])];
+  const bad = every.flatMap((m) => layerAvoidProblems(m, layerData, kitChoices).map((x) => `${m.tag ?? m.selector}: ${x}`));
+  check(!bad.length, `schema: each avoid of a pattern, block, shell or private manifest names as instead an option's use, a kit tag or a pattern selector, not itself (${every.reduce((n, m) => n + (m.avoid ?? []).length, 0)} avoids)`, bad.join('; '));
+  const pat = { selector: 'aside.note', avoid: [{ when: 'x', instead: 'ui-card', why: 'y' }] };
+  const faults = [['an instead that names nothing', { ...pat, avoid: [{ ...pat.avoid[0], instead: 'ui-nothing' }] }, 'is no option\'s use'], ['an instead that is the pattern itself', { ...pat, avoid: [{ ...pat.avoid[0], instead: 'aside.note' }] }, 'instead is aside.note itself'], ['a block whose instead is its own tag', { tag: 'block-x', avoid: [{ when: 'x', instead: 'block-x', why: 'y' }] }, 'instead is block-x itself']];
+  const d = { components: [{ tag: 'ui-card' }], patterns: [{ selector: 'aside.note' }], blocks: [{ tag: 'block-x' }], shells: [] };
+  const miss = [];
+  if (layerAvoidProblems(pat, d, kitChoices).length) miss.push(`the fixture itself fails: ${layerAvoidProblems(pat, d, kitChoices).join(' | ')}`);
+  if (layerAvoidProblems({ ...pat, avoid: [{ ...pat.avoid[0], instead: kitChoices[0].options[0].use }] }, d, kitChoices).length) miss.push('an instead that is an option\'s use failed');
+  for (const [what, m, want] of faults) if (!layerAvoidProblems(m, d, kitChoices).some((x) => x.includes(want))) miss.push(`${what} was not caught`);
+  check(!miss.length, `schema: the layer-avoid rule passes an option's use and a kit tag and catches an instead that names nothing and one that names itself (${faults.length + 2} fixtures)`, miss.join('; '));
 }
 
 // ---- conformance, the static lines (docs/loops/parity/plan.md, L2): what a component outside the frozen 18 must have beside its keymap, and the anchor floor ----
@@ -2198,20 +2227,109 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
   check((await read('kit/catalog.json').catch(() => '')) === json, 'kit/catalog.json is current', 'run `npm run build`');
   check((await read('kit/catalog.md').catch(() => '')) === md, 'kit/catalog.md is current', 'run `npm run build`');
   const leaks = [];
-  const keys = (o, path) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note'].includes(k) && !(k === 'note' && /^components\.\d+\.props\.\d+\.$/.test(path))) leaks.push(`kit/catalog.json has ${path}${k}`); keys(v, `${path}${k}.`); } };
+  // The layers (L-045): their notes, behaviour, file and class, against the catalog's prose: every example's markup is cut first. Not their property names: a child's or region's `what` names one a page may set (dialog.dialog's --pattern-dialog-gap); the `properties` key itself stays banned below.
+  const layerManifests = [...layerData.patterns, ...layerData.blocks, ...layerData.shells, ...layerData.private.flatMap((x) => x.list ?? [])];
+  /** Every string of a parsed catalog but an example's markup, one a line, unescaped, so a sentence with quotes is found as written. */
+  const prose = (cat) => { const out = []; const walk = (o) => { if (typeof o === 'string') out.push(o); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (!(k === 'markup' && typeof v === 'string')) walk(v); }; walk(cat); return out.join('\n'); };
+  const layerLeaks = (jsonText, mdText) => {
+    const out = [], texts = [['kit/catalog.json', prose(JSON.parse(jsonText))], ['kit/catalog.md', mdText.replace(/```html\n[\s\S]*?\n```/g, '')]];
+    for (const m of layerManifests) for (const v of [...(m.notes ?? []), ...(m.behaviour ?? []), m.file, m.class].filter(Boolean)) for (const [name, text] of texts) if (text.includes(v)) out.push(`${name} holds ${m.tag ?? m.selector}'s "${v.slice(0, 40)}"`);
+    return out;
+  };
+  const keys = (o, path) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note'].includes(k) && !(k === 'note' && /^(components|blocks|shells)\.\d+\.props\.\d+\.$/.test(path))) leaks.push(`kit/catalog.json has ${path}${k}`); keys(v, `${path}${k}.`); } };
   keys(JSON.parse(json), '');
   // a component entry holds only these keys, so a manifest field cannot leak under a name of its own (`tokenList: m.tokens`, L-017)
   const ENTRY = ['tag', 'kinds', 'base', 'status', 'summary', 'use', 'avoid', 'load', 'props', 'children', 'within', 'effects', 'events', 'states', 'a11y', 'rules', 'examples', 'needs', 'joinable', 'reads'];
-  const strayKeys = (cat) => cat.components.flatMap((c) => Object.keys(c).filter((k) => !ENTRY.includes(k)).map((k) => `${c.tag}.${k}`));
+  // and a pattern, block or shell entry (L-045, D54) only these: the check's own lists, not the generator's
+  const PATTERN_ENTRY = ['id', 'selector', 'element', 'status', 'summary', 'use', 'avoid', 'load', 'exports', 'children', 'a11y', 'examples', 'reads'];
+  const LAYER_ENTRY = ['tag', 'level', 'status', 'summary', 'use', 'avoid', 'load', 'uses', 'private', 'props', 'children', 'regions', 'events', 'states', 'a11y', 'rules', 'examples', 'reads'];
+  const PRIVATE_ENTRY = ['tag', 'status', 'summary', 'use', 'load', 'children'];
+  const strayKeys = (cat) => [
+    ...cat.components.flatMap((c) => Object.keys(c).filter((k) => !ENTRY.includes(k)).map((k) => `${c.tag}.${k}`)),
+    ...(cat.patterns ?? []).flatMap((c) => Object.keys(c).filter((k) => !PATTERN_ENTRY.includes(k)).map((k) => `${c.selector}.${k}`)),
+    ...[...(cat.blocks ?? []), ...(cat.shells ?? [])].flatMap((c) => [...Object.keys(c).filter((k) => !LAYER_ENTRY.includes(k)).map((k) => `${c.tag}.${k}`), ...(c.private ?? []).flatMap((x) => Object.keys(x).filter((k) => !PRIVATE_ENTRY.includes(k)).map((k) => `${x.tag}.${k}`))]),
+  ];
   for (const k of strayKeys(JSON.parse(json))) leaks.push(`kit/catalog.json has components ${k}, a key outside the entry's allow-list`);
   const strayFixture = JSON.parse(json); strayFixture.components[0].tokenList = list.find((m) => m.tag === strayFixture.components[0].tag)?.tokens ?? ['--slot'];
   check(!strayKeys(JSON.parse(json)).length && strayKeys(strayFixture).join() === `${strayFixture.components[0].tag}.tokenList`, `kit/catalog.json: each component entry holds only the ${ENTRY.length} keys catalogFrom emits, and a fixture with the \`tokens\` field under another key (tokenList) is caught`, `${strayKeys(JSON.parse(json)).join(', ') || 'the fixture with tokenList was not caught'}: catalogFrom in scripts/lib.mjs emits from an allow-list; add a new key to ENTRY here only if it is generated`);
+  {
+    // the layers' allow-lists, each proved: a pattern, a block, a shell and a private entry each given the manifest's `tokens` under another key, and a pattern's `notes` under its own name, must be caught
+    const real = JSON.parse(json), miss = [];
+    const fixture = (edit) => { const c = structuredClone(real); edit(c); return c; };
+    const cases = [
+      ['a pattern entry with tokenList', fixture((c) => { c.patterns[0].tokenList = layerData.patterns[0].tokens; }), `${real.patterns[0].selector}.tokenList`],
+      ['a block entry with tokenList', fixture((c) => { c.blocks[0].tokenList = layerData.blocks[0].tokens; }), `${real.blocks[0].tag}.tokenList`],
+      ['a shell entry with tokenList', fixture((c) => { c.shells[0].tokenList = layerData.shells[0].tokens; }), `${real.shells[0].tag}.tokenList`],
+      ['a private entry with tokenList', fixture((c) => { c.shells[0].private[0].tokenList = ['--slot']; }), `${real.shells[0].private[0]?.tag}.tokenList`],
+    ];
+    for (const [what, c, want] of cases) if (strayKeys(c).join() !== want) miss.push(`${what}: got ${strayKeys(c).join() || 'nothing'}`);
+    const noted = layerData.patterns.find((m) => m.notes.length);
+    if (!layerLeaks(JSON.stringify(fixture((c) => { c.patterns.find((x) => x.id === noted.id).summary += ` ${noted.notes[0]}`; })), md).length) miss.push(`a pattern's note (${noted.id}) put in the catalog's json was not caught`);
+    if (!layerLeaks(json, `${md}\nSee ${layerData.blocks[0].class}.\n`).length) miss.push('a block\'s class put in the catalog\'s md was not caught');
+    if (layerLeaks(json, `${md}\n\`\`\`html\n<x title="${layerData.shells[0].notes[0]}"></x>\n\`\`\`\n`).length) miss.push('a note inside an example\'s markup counted as a leak');
+    check(!miss.length && !strayKeys(real).length, `kit/catalog.json: each pattern, block and shell entry, and each private one under its owner, holds only its allow-list's keys (${PATTERN_ENTRY.length}, ${LAYER_ENTRY.length} and ${PRIVATE_ENTRY.length}), and a leaked field is caught in each (${cases.length + 3} fixtures)`, `${[...strayKeys(real), ...miss].join('; ')}: layerCatalog in scripts/lib.mjs emits from an allow-list`);
+  }
+  {
+    // The layers' entries derived a second time from the registries as check read them (never the index): every pattern by its selector, block and shell by its tag, in registry order, each private component under its owner, with its manifest's status, summary, use and avoid
+    const want = (d) => ({
+      patterns: d.patterns.map((m) => ({ name: m.selector, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, private: [] })),
+      blocks: d.blocks.map((m) => ({ name: m.tag, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, private: (d.private.find((x) => x.layer === 'blocks' && x.owner === m.id)?.list ?? []).map((x) => x.tag) })),
+      shells: d.shells.map((m) => ({ name: m.tag, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, private: (d.private.find((x) => x.layer === 'shells' && x.owner === m.id)?.list ?? []).map((x) => x.tag) })),
+    });
+    const got = (cat) => Object.fromEntries(['patterns', 'blocks', 'shells'].map((k) => [k, (cat[k] ?? []).map((m) => ({ name: m.selector ?? m.tag, status: m.status, summary: m.summary, use: m.use, avoid: m.avoid ?? null, private: (m.private ?? []).map((x) => x.tag) }))]));
+    const layerEntryProblems = (cat, w) => {
+      const g = got(cat), out = [];
+      if (cat.schema !== 2) out.push(`schema is ${cat.schema}, not 2 (D54)`);
+      for (const k of ['patterns', 'blocks', 'shells']) {
+        const names = (l) => l.map((x) => x.name);
+        for (const n of names(w[k])) if (!names(g[k]).includes(n)) out.push(`${k} lacks ${n}`);
+        for (const n of names(g[k])) if (!names(w[k]).includes(n)) out.push(`${k} lists ${n}, which no registry names`);
+        if (!out.length && names(g[k]).join() !== names(w[k]).join()) out.push(`${k} is out of registry order`);
+        for (const e of g[k]) { const x = w[k].find((y) => y.name === e.name); if (x) for (const f of ['status', 'summary', 'use', 'avoid', 'private']) if (!isDeepStrictEqual(e[f], x[f])) out.push(`${e.name}'s ${f} is not its manifest's`); }
+      }
+      return out;
+    };
+    const real = JSON.parse(json), w = want(layerData), found = layerEntryProblems(real, w);
+    check(!found.length, `kit/catalog.json (schema 2): every pattern, block and shell is an entry, in registry order, with its manifest's status, summary, use and avoid, and its private components under it (${real.patterns.length} patterns, ${real.blocks.length} blocks, ${real.shells.length} shells; derived again from the registries)`, `${found.slice(0, 6).join('; ')}: layerCatalog in scripts/lib.mjs makes them; run \`npm run build\``);
+    const fx = (edit) => { const c = structuredClone(real); edit(c); return c; }, miss = [];
+    const cases = [
+      ['a pattern dropped', fx((c) => { c.patterns.pop(); }), 'patterns lacks'],
+      ['a block dropped', fx((c) => { c.blocks.shift(); }), 'blocks lacks'],
+      ['the shell dropped', fx((c) => { c.shells = []; }), 'shells lacks'],
+      ['a private component dropped from its owner', fx((c) => { c.shells[0].private = []; }), "'s private is not its manifest's"],
+      ['a pattern\'s status changed', fx((c) => { c.patterns[0].status = 'stable'; }), "'s status is not its manifest's"],
+      ['a block\'s use dropped', fx((c) => { delete c.blocks[0].use; }), "'s use is not its manifest's"],
+      ['schema 1', fx((c) => { c.schema = 1; }), 'schema is 1'],
+    ];
+    for (const [what, c, wantText] of cases) if (!layerEntryProblems(c, w).some((x) => x.includes(wantText))) miss.push(`${what} was not caught`);
+    if (!layerEntryProblems(real, { ...w, patterns: [...w.patterns, { ...w.patterns[0], name: 'aside.extra' }] }).some((x) => x.includes('patterns lacks aside.extra'))) miss.push('a pattern added to the registries alone was not caught');
+    check(!miss.length, `kit/catalog.json layers: a dropped pattern, block, shell or private component, a changed status, a dropped use, schema 1 and a pattern the registries add alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
+    // kit/catalog.md: a section each, ## Patterns, ## Blocks, ## Shells after ## Components, each item a ### heading by its name, in registry order, its status on the line under it
+    const mdProblems = (text) => {
+      const out = [], at = (h) => text.indexOf(`\n## ${h}\n`);
+      const order = ['Components', 'Patterns', 'Blocks', 'Shells'].map(at);
+      if (order.some((i) => i < 0) || order.some((i, j) => j && i < order[j - 1])) return [`kit/catalog.md lacks ## Patterns, ## Blocks or ## Shells after ## Components (${order.join(', ')})`];
+      [['patterns', 1], ['blocks', 2], ['shells', 3]].forEach(([k, j]) => {
+        const part = text.slice(order[j], order[j + 1] ?? text.length), heads = [...part.matchAll(/^### (.+)\n\n(.*)$/gm)];
+        const names = heads.map((h) => h[1]);
+        if (names.join() !== w[k].map((x) => x.name).join()) out.push(`its ${k} section heads ${names.join(', ')}, expected ${w[k].map((x) => x.name).join(', ')}`);
+        for (const h of heads) { const x = w[k].find((y) => y.name === h[1]); if (x && !h[2].includes(`; ${x.status}. `)) out.push(`${h[1]}'s line does not say ${x.status}`); }
+      });
+      return out;
+    };
+    const mdFound = mdProblems(md), mdMiss = [];
+    if (!mdProblems(md.replace(`\n### ${w.shells[0].name}\n`, '\n### shell-other\n')).length) mdMiss.push('a shell heading renamed was not caught');
+    if (!mdProblems(md.replace(`\n### ${w.patterns[0].name}\n\n${w.patterns[0].name.split('.')[0]}; ${w.patterns[0].status}. `, `\n### ${w.patterns[0].name}\n\n${w.patterns[0].name.split('.')[0]}. `)).length) mdMiss.push('a pattern\'s status dropped from its line was not caught');
+    if (!mdProblems(md.replace('\n## Blocks\n', '\n## Block\n')).length) mdMiss.push('a section renamed was not caught');
+    check(!mdFound.length && !mdMiss.length, `kit/catalog.md: ## Patterns, ## Blocks and ## Shells follow ## Components, each item a ### heading in registry order with its status (3 fixtures)`, [...mdFound, ...mdMiss].join('; '));
+  }
   for (const m of list) {
     // not a prop's note: a valueNote may say the same; not the hand-written `tokens` field's names, which the generated `reads` and `readBy` print (L-013), while the `tokens` key itself stays banned above
     const values = [...(m.behaviour ?? []), ...m.properties.map((x) => x.name), m.file, m.class];
     for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (text.includes(v)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
   }
-  check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file or class of any manifest, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
+  leaks.push(...layerLeaks(json, md));
+  check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file or class of any manifest of any layer, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
 }
 {
   // The index (L-018, scripts/lib.mjs indexFrom): every registry entry once, in cascade and registry order. Derived here a second time from the registries as check read them, never from the index.

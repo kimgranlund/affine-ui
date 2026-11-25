@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "drawer",
   summary: "A dialog on the inline-end edge, the full height, as wide as its content, opened by `await openDialog(el)` like a dialog and resolving to its returnValue.",
+  use: "For details, settings or filters the person opens over the page's end edge and closes again, with the page still in view beside them.",
+  avoid: [
+    { when: "The person must answer one short question before going on", instead: "dialog.dialog", why: "A centred dialog holds the eye on the question." },
+  ],
+  status: "experimental",
   element: "dialog",
   selector: "dialog.drawer",
   css: "drawer.css",

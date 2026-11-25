@@ -49,7 +49,7 @@ export const SPANS = {
   settings: { beside: [2, 1, 1, 6], folded: [3, 2, 2, 5] }, parts: { beside: [2, 1, 1, 1, 1, 4], folded: [2, 2, 2, 2, 2, 2] }, events: { beside: [2, 8], folded: [3, 9] }, states: { beside: [2, 4, 4], folded: [3, 4, 5] },
   keys: { beside: [3, 7], folded: [4, 8] }, properties: { beside: [3, 3, 4], folded: [4, 3, 5] }, exports: { beside: [2, 4, 4], folded: [3, 4, 5] },
   regions: { beside: [2, 1, 7], folded: [3, 2, 7] }, uses: { beside: [5, 5], folded: [6, 6] }, constants: { beside: [3, 2, 5], folded: [4, 2, 6] }, derived: { beside: [2, 2, 1, 1, 1, 3], folded: [2, 2, 2, 2, 2, 2] },
-  index: { beside: [3, 6, 1], folded: [3, 7, 2] }, 'index-lite': { beside: [3, 7], folded: [3, 9] }, stories: { beside: [3, 7], folded: [3, 9] }, news: { beside: [1, 9], folded: [2, 10] },
+  index: { beside: [3, 5, 2], folded: [3, 6, 3] }, 'index-lite': { beside: [3, 7], folded: [3, 9] }, stories: { beside: [3, 7], folded: [3, 9] }, news: { beside: [1, 9], folded: [2, 10] },
   readout: { beside: [4, 4, 2], folded: [4, 4, 4] }, layers: { beside: [2, 6, 2], folded: [2, 8, 2] }, readers: { beside: [2, 4, 2, 2], folded: [3, 3, 3, 3] },
   roles: { beside: [3, 1, 1, 5], folded: [4, 2, 2, 4] }, pairs: { beside: [4, 6], folded: [6, 6] }, 'rule-levels': { beside: [1, 4, 2, 3], folded: [2, 4, 4, 2] }, tiers: { beside: [4, 2, 2, 2], folded: [6, 2, 2, 2] },
   unshown: { beside: [2, 2, 6], folded: [3, 3, 6] },

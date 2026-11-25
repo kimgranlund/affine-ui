@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "index",
   summary: "A native table drawn as a ruled index: rows one control tall, a muted head over an edge rule, mono tabular figures, an arrow on the sorted heading, a tint under the pointer. The first and last cell of a row sit flush.",
+  use: "For a list of named entries a person scans and opens on a sheet's columns, one control tall a row: a layer's index, a token table.",
+  avoid: [
+    { when: "The list is long and each row should show a live preview of what it names", instead: "block-index", why: "The block filters the rows and draws each row's preview." },
+  ],
+  status: "experimental",
   element: "table",
   selector: "table.index",
   css: "index.css",

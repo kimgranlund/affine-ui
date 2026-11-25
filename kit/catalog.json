@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "version": "0.33.0",
   "kinds": [
     "form-control",
@@ -7419,6 +7419,2193 @@
         "--color-track",
         "--motion-busy-duration",
         "--motion-busy-reduced-duration"
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "id": "dialog",
+      "selector": "dialog.dialog",
+      "element": "dialog",
+      "status": "experimental",
+      "summary": "A native dialog with ui-card[level=\"dialog\"]'s look, opened by `await openDialog(el)`, which resolves to its returnValue.",
+      "use": "For a step the person must answer before going on: a confirmation, a short form, a choice; with role=\"alertdialog\" for a destructive one.",
+      "avoid": [
+        {
+          "when": "The content is details, settings or filters the person keeps open beside the page",
+          "instead": "dialog.drawer",
+          "why": "A drawer keeps the page in view at its side; a centred dialog covers it."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/dialog/dialog.css"
+        ],
+        "script": "kit/core/dialog.js"
+      },
+      "exports": [
+        {
+          "name": "openDialog",
+          "signature": "openDialog(dialog, { modal = true } = {}) → Promise<string>",
+          "what": "Opens a closed dialog with showModal() (show() when modal is false) after setting returnValue to ''; opens nothing when it is open. While modal, a backdrop click (pressed and released outside the box) closes it as Escape does, after a cancelable cancel; after a pointer press opened it, the control it focuses shows no ring. Resolves to returnValue at the next close, then puts focus back on the element that had it when called, if focus is in the dialog or on body. Rejects with TypeError for anything but a dialog element."
+        }
+      ],
+      "children": [
+        {
+          "part": "head",
+          "by": "author",
+          "what": "A div marked data-part=\"head\", first: the title and its sentence, with no gap between them. It holds the heading and, optionally, the description. A head that holds no drawn element is not drawn."
+        },
+        {
+          "part": "heading",
+          "by": "author",
+          "what": "Inside the head, first: an h2 marked data-part=\"heading\", with an id the dialog's aria-labelledby names."
+        },
+        {
+          "part": "description",
+          "by": "author",
+          "what": "Inside the head, right under the heading: a p marked data-part=\"description\". Optional."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "The body: anything, each drawn child --pattern-dialog-gap from the next."
+        },
+        {
+          "part": "actions",
+          "by": "author",
+          "what": "A form method=\"dialog\" marked data-part=\"actions\", last, holding ui-button type=\"submit\" elements in a row; each one's value becomes the dialog's returnValue."
+        }
+      ],
+      "a11y": {
+        "role": "dialog",
+        "name": "From aria-labelledby, which names the heading's id.",
+        "keys": [
+          "Escape (the browser's: closes a modal dialog, returnValue ''); a click on the backdrop does the same",
+          "Tab (the browser's: a modal dialog keeps focus inside)"
+        ]
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<dialog class=\"dialog\" open aria-labelledby=\"dialog-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"dialog-h\">Delete the file?</h2><p data-part=\"description\">It cannot be undone.</p></div><p>The file and its history go.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Delete</ui-button></form></dialog>"
+        },
+        {
+          "title": "Alert dialog",
+          "markup": "<dialog class=\"dialog\" role=\"alertdialog\" open aria-labelledby=\"alert-dialog-h\" aria-describedby=\"alert-dialog-d\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"alert-dialog-h\">Delete the file?</h2><p data-part=\"description\" id=\"alert-dialog-d\">It cannot be undone.</p></div><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\" autofocus>Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Delete</ui-button></form></dialog>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--row-gap",
+        "--dialog-radius",
+        "--text-title",
+        "--line-title",
+        "--surface-padding",
+        "--dialog-padding",
+        "--page-margin",
+        "--color-bench",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge"
+      ]
+    },
+    {
+      "id": "table",
+      "selector": "table.table",
+      "element": "table",
+      "status": "experimental",
+      "summary": "A native table drawn as a ruled sheet: a line rule under every cell, figures end-aligned in the mono face with tabular numerals, a caret on the sorted heading.",
+      "use": "For data a person reads across and compares: figures in columns under a header row, with the sorted heading marked.",
+      "avoid": [
+        {
+          "when": "The rows are named entries a person scans and opens, one link a row",
+          "instead": "table.index",
+          "why": "The index keeps every row one control tall, flush with the sheet's text."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/table/table.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "A native table's own parts: an optional caption first, a thead of th cells (scope=\"col\"), a tbody. Mark a numeric column's cells data-figure (th and td). Mark the sorted heading aria-sort=\"ascending\" or \"descending\" (the pattern draws the caret; the page does the sorting). A cell may hold a span.badge."
+        }
+      ],
+      "a11y": {
+        "role": "table",
+        "name": "From the caption, or aria-label.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<table class=\"table\"><caption>Settings</caption><thead><tr><th scope=\"col\" aria-sort=\"ascending\">Name</th><th scope=\"col\">Status</th><th scope=\"col\" data-figure>Default</th></tr></thead><tbody><tr><td>size</td><td><span class=\"badge\" data-tone=\"accent\">New</span></td><td data-figure>14</td></tr><tr><td>density</td><td><span class=\"badge\">Stable</span></td><td data-figure>1.5</td></tr></tbody></table>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--gutter",
+        "--row-gap",
+        "--text-edge",
+        "--line-body",
+        "--color-ink",
+        "--color-quiet",
+        "--color-line",
+        "--color-accent",
+        "--font-mono"
+      ]
+    },
+    {
+      "id": "badge",
+      "selector": "span.badge",
+      "element": "span",
+      "status": "experimental",
+      "summary": "A short label one nested control tall: a status, a tag or a count. data-tone=\"accent\" colours it; \"critical\", \"warning\", \"success\" or \"information\" gives it that status tone.",
+      "use": "For a short word or number beside a name, in a status tone when the word is a status: Failed, New, 3.",
+      "avoid": [
+        {
+          "when": "It is a name in the mono face on a ruled page: a token, a tag, a file",
+          "instead": "span.tag",
+          "why": "A tag is one body line tall, so the line that holds it does not grow."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/badge/badge.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Short text or a number. No interactive content."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "Its text. A status carried by colour alone needs the word in the text.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<span class=\"badge\" data-tone=\"accent\">New</span>"
+        },
+        {
+          "title": "Neutral",
+          "markup": "<span class=\"badge\">Draft</span>"
+        },
+        {
+          "title": "Critical",
+          "markup": "<span class=\"badge\" data-tone=\"critical\">Failed</span>"
+        },
+        {
+          "title": "Warning",
+          "markup": "<span class=\"badge\" data-tone=\"warning\">Expiring</span>"
+        },
+        {
+          "title": "Success",
+          "markup": "<span class=\"badge\" data-tone=\"success\">Passed</span>"
+        },
+        {
+          "title": "Information",
+          "markup": "<span class=\"badge\" data-tone=\"information\">Beta</span>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--nested-radius",
+        "--text-label",
+        "--line-body",
+        "--nested-height",
+        "--color-bench",
+        "--color-ink",
+        "--color-line",
+        "--color-accent",
+        "--color-tint",
+        "--color-critical",
+        "--color-warning",
+        "--color-success",
+        "--color-information",
+        "--color-track"
+      ]
+    },
+    {
+      "id": "kbd",
+      "selector": "kbd.kbd",
+      "element": "kbd",
+      "status": "experimental",
+      "summary": "A key hint, drawn with the values of ui-input's kbd: one nested control tall, a line border, muted text.",
+      "use": "For a key or a shortcut named in text, in a menu or in a hint: Ctrl K beside a command.",
+      "avoid": [
+        {
+          "when": "The key hint sits inside a text box",
+          "instead": "ui-input",
+          "why": "The input styles a plain kbd itself."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/kbd/kbd.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "The key's name: \"Esc\", \"⌘\", \"K\". For a chord write one kbd per key."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "Its text.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<kbd class=\"kbd\">Esc</kbd>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--nested-radius",
+        "--text-label",
+        "--line-body",
+        "--nested-height",
+        "--color-bench",
+        "--color-muted",
+        "--color-line"
+      ]
+    },
+    {
+      "id": "separator",
+      "selector": "hr.separator",
+      "element": "hr",
+      "status": "experimental",
+      "summary": "A rule in the line colour at the border width. With aria-orientation=\"vertical\" it stands upright and takes the height of its row.",
+      "use": "For a rule between groups of content, or of controls in a toolbar, that are not sections of their own.",
+      "load": {
+        "css": [
+          "kit/patterns/separator/separator.css"
+        ]
+      },
+      "exports": [],
+      "children": [],
+      "a11y": {
+        "role": "separator",
+        "name": "None: a separator has no name.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<hr class=\"separator\">"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--color-line"
+      ]
+    },
+    {
+      "id": "skeleton",
+      "selector": "div.skeleton",
+      "element": "div",
+      "status": "experimental",
+      "summary": "A placeholder for content that has not arrived: a track-coloured bar one body line tall, or with data-shape=\"circle\" a control-height disc. It does not move.",
+      "use": "For the place of content that is loading when its shape is known: a line of text, an avatar.",
+      "avoid": [
+        {
+          "when": "Nothing about the content's shape is known, or one action is waiting",
+          "instead": "ui-spinner",
+          "why": "A spinner says something is busy without promising a shape."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/skeleton/skeleton.css"
+        ]
+      },
+      "exports": [],
+      "children": [],
+      "a11y": {
+        "role": null,
+        "name": "None: it is empty. Put aria-hidden=\"true\" on each one and aria-busy=\"true\" on the region that is loading.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<div aria-busy=\"true\"><div class=\"skeleton\" aria-hidden=\"true\"></div></div>"
+        },
+        {
+          "title": "Circle",
+          "markup": "<div aria-busy=\"true\"><div class=\"skeleton\" data-shape=\"circle\" aria-hidden=\"true\"></div></div>"
+        }
+      ],
+      "reads": [
+        "--control-height",
+        "--control-radius",
+        "--line-body",
+        "--color-track"
+      ]
+    },
+    {
+      "id": "alert",
+      "selector": "div.alert",
+      "element": "div",
+      "status": "experimental",
+      "summary": "A bordered box with an optional icon and a body of heading and description, neutral or in a status tone (critical, warning, success, information). It carries role alert (urgent) or status (polite).",
+      "use": "For a message that stays in the page's flow until its cause is gone: an error summary over a form, a warning before an action, a notice about the page.",
+      "avoid": [
+        {
+          "when": "The message reports what just happened and may go by itself",
+          "instead": "section.toasts",
+          "why": "A toast is shown over the page and moves nothing in it."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/alert/alert.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "icon",
+          "by": "author",
+          "what": "An icon (ui-icon) marked data-part=\"icon\", first. Optional; decorative unless the tone alone must be told, then give it a name."
+        },
+        {
+          "part": "body",
+          "by": "author",
+          "what": "A div marked data-part=\"body\" holding the heading and the description."
+        },
+        {
+          "part": "heading",
+          "by": "author",
+          "what": "Inside the body: an element marked data-part=\"heading\", first. Optional."
+        },
+        {
+          "part": "description",
+          "by": "author",
+          "what": "Inside the body: a p marked data-part=\"description\", right under the heading."
+        }
+      ],
+      "a11y": {
+        "role": "alert",
+        "name": "Its own text. Write role=\"alert\" for an urgent message, role=\"status\" for a polite one; neither takes focus.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<div class=\"alert\" role=\"status\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">Saved</h3><p data-part=\"description\">Your changes are in.</p></div></div>"
+        },
+        {
+          "title": "Critical",
+          "markup": "<div class=\"alert\" data-tone=\"critical\" role=\"alert\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">Not saved</h3><p data-part=\"description\">The server did not answer.</p></div></div>"
+        },
+        {
+          "title": "Warning",
+          "markup": "<div class=\"alert\" data-tone=\"warning\" role=\"status\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">Storage nearly full</h3><p data-part=\"description\">Nine of ten gigabytes are used.</p></div></div>"
+        },
+        {
+          "title": "Success",
+          "markup": "<div class=\"alert\" data-tone=\"success\" role=\"status\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">Published</h3><p data-part=\"description\">The site is live.</p></div></div>"
+        },
+        {
+          "title": "Information",
+          "markup": "<div class=\"alert\" data-tone=\"information\" role=\"status\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">New version</h3><p data-part=\"description\">Reload to use it.</p></div></div>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--gutter",
+        "--surface-radius",
+        "--text-title",
+        "--line-title",
+        "--surface-padding",
+        "--color-bench",
+        "--color-ink",
+        "--color-muted",
+        "--color-line",
+        "--color-critical",
+        "--color-warning",
+        "--color-success",
+        "--color-information"
+      ]
+    },
+    {
+      "id": "breadcrumb",
+      "selector": "nav.breadcrumb",
+      "element": "nav",
+      "status": "experimental",
+      "summary": "The path to the current page: a nav holding an ordered list of links, a slash between them, the last one the current page.",
+      "use": "For the path from the top of a site to the current page, above its heading, where pages sit more than two levels deep.",
+      "load": {
+        "css": [
+          "kit/patterns/breadcrumb/breadcrumb.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "An ol of li, each holding an a; the last li holds the current page with aria-current=\"page\" (an a without href, or a span)."
+        }
+      ],
+      "a11y": {
+        "role": "navigation",
+        "name": "From aria-label on the nav (\"Breadcrumb\").",
+        "keys": [
+          "Tab (the browser's: each link is a stop)"
+        ]
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<nav class=\"breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"#home\">Home</a></li><li><a href=\"#docs\">Docs</a></li><li><a aria-current=\"page\">Patterns</a></li></ol></nav>"
+        },
+        {
+          "title": "A link with keyboard focus",
+          "markup": "<nav class=\"breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"#home\">Home</a></li><li><a href=\"#docs\">Docs</a></li><li><a aria-current=\"page\">Patterns</a></li></ol></nav>"
+        }
+      ],
+      "reads": [
+        "--gutter",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge",
+        "--focus-ring"
+      ]
+    },
+    {
+      "id": "pagination",
+      "selector": "nav.pagination",
+      "element": "nav",
+      "status": "experimental",
+      "summary": "Page links: a nav holding a list of links or buttons, one of them the current page, previous and next ones that may be disabled.",
+      "use": "For moving one page at a time through a long list or a set of search results.",
+      "load": {
+        "css": [
+          "kit/patterns/pagination/pagination.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "A ul of li, each holding an a or a button (or a span for a gap marker); the current one has aria-current=\"page\", a disabled one aria-disabled=\"true\"."
+        }
+      ],
+      "a11y": {
+        "role": "navigation",
+        "name": "From aria-label on the nav (\"Pagination\").",
+        "keys": [
+          "Tab (the browser's: each link or button is a stop)",
+          "Enter (the browser's: follows a link or presses a button)"
+        ]
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<nav class=\"pagination\" aria-label=\"Pagination\"><ul><li><a href=\"#p1\" aria-label=\"Previous page\" aria-disabled=\"true\">&lt;</a></li><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li><li><span aria-hidden=\"true\">...</span></li><li><a href=\"#p9\">9</a></li><li><a href=\"#p2\" aria-label=\"Next page\">&gt;</a></li></ul></nav>"
+        },
+        {
+          "title": "A page under the pointer",
+          "markup": "<nav class=\"pagination\" aria-label=\"Pagination\"><ul><li><a href=\"#p1\" aria-label=\"Previous page\" aria-disabled=\"true\">&lt;</a></li><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li><li><span aria-hidden=\"true\">...</span></li><li><a href=\"#p9\">9</a></li><li><a href=\"#p2\" aria-label=\"Next page\">&gt;</a></li></ul></nav>"
+        },
+        {
+          "title": "A page with keyboard focus",
+          "markup": "<nav class=\"pagination\" aria-label=\"Pagination\"><ul><li><a href=\"#p1\" aria-label=\"Previous page\" aria-disabled=\"true\">&lt;</a></li><li><a href=\"#p1\" aria-current=\"page\">1</a></li><li><a href=\"#p2\">2</a></li><li><span aria-hidden=\"true\">...</span></li><li><a href=\"#p9\">9</a></li><li><a href=\"#p2\" aria-label=\"Next page\">&gt;</a></li></ul></nav>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--gutter",
+        "--control-height",
+        "--text-edge",
+        "--control-radius",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge",
+        "--color-track",
+        "--focus-ring"
+      ]
+    },
+    {
+      "id": "item",
+      "selector": "div.item",
+      "element": "div",
+      "status": "experimental",
+      "summary": "A row: media, a title with a description, and actions. One line of text beside an icon makes it a control height; a ui-button in the actions is a control height itself, so the row is taller than one.",
+      "use": "For a row in a list of things that each have a title, a line of description and actions of their own: a member, a file, a setting.",
+      "avoid": [
+        {
+          "when": "The rows are named entries a person scans in columns and opens",
+          "instead": "table.index",
+          "why": "An index lines its columns up and keeps each row one control tall."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/item/item.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "media",
+          "by": "author",
+          "what": "An icon, an avatar or a figure marked data-part=\"media\", first. Optional."
+        },
+        {
+          "part": "content",
+          "by": "author",
+          "what": "A div marked data-part=\"content\" holding the title and the description."
+        },
+        {
+          "part": "title",
+          "by": "author",
+          "what": "Inside the content: an element marked data-part=\"title\"."
+        },
+        {
+          "part": "description",
+          "by": "author",
+          "what": "Inside the content: a p marked data-part=\"description\", under the title. Optional."
+        },
+        {
+          "part": "actions",
+          "by": "author",
+          "what": "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "None. Put it in a list (ul or ol with li) when there are several.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<div class=\"item\"><ui-icon data-part=\"media\" name=\"file\"></ui-icon><div data-part=\"content\"><span data-part=\"title\">Report.pdf</span><p data-part=\"description\">2 pages, edited today</p></div><div data-part=\"actions\"><ui-button aria-label=\"Download report\"><ui-icon name=\"download\"></ui-icon></ui-button></div></div>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--gutter",
+        "--row-gap",
+        "--text-edge",
+        "--control-radius",
+        "--text-label",
+        "--line-label",
+        "--line-body",
+        "--color-bench",
+        "--color-ink",
+        "--color-muted",
+        "--color-line"
+      ]
+    },
+    {
+      "id": "empty",
+      "selector": "div.empty",
+      "element": "div",
+      "status": "experimental",
+      "summary": "What a list or a page shows when it has nothing yet: a dashed box, centred, with a heading, a line of help and the way to fill it.",
+      "use": "For a list, a table or a page that has nothing to show yet: say why, and give the action that fills it.",
+      "avoid": [
+        {
+          "when": "The content is on its way",
+          "instead": "div.skeleton",
+          "why": "A skeleton holds the content's place while it loads."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/empty/empty.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "media",
+          "by": "author",
+          "what": "An icon marked data-part=\"media\", first. Optional."
+        },
+        {
+          "part": "head",
+          "by": "author",
+          "what": "A div marked data-part=\"head\": the title and its sentence, with no gap between them. It holds the heading and, optionally, the description. A head that holds no drawn element is not drawn."
+        },
+        {
+          "part": "heading",
+          "by": "author",
+          "what": "Inside the head, first: an h2 or h3 marked data-part=\"heading\"."
+        },
+        {
+          "part": "description",
+          "by": "author",
+          "what": "Inside the head, right under the heading: a p marked data-part=\"description\". Optional."
+        },
+        {
+          "part": "actions",
+          "by": "author",
+          "what": "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "None. Its heading names it for a reader.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<div class=\"empty\"><ui-icon data-part=\"media\" name=\"tray\"></ui-icon><div data-part=\"head\"><h3 data-part=\"heading\">No builds yet</h3><p data-part=\"description\">Builds you start appear here.</p></div><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--row-gap",
+        "--surface-radius",
+        "--text-title",
+        "--line-title",
+        "--surface-padding",
+        "--dialog-padding",
+        "--color-bench",
+        "--color-ink",
+        "--color-muted",
+        "--color-line"
+      ]
+    },
+    {
+      "id": "form",
+      "selector": "form.form",
+      "element": "form",
+      "status": "experimental",
+      "summary": "A form laid out as a column: fields and field groups a group-gap apart, an optional error summary, the actions last.",
+      "use": "For a form of several fields and field groups, with an optional error summary first and its actions last.",
+      "load": {
+        "css": [
+          "kit/patterns/form/form.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "ui-field and ui-field-group elements, in a column."
+        },
+        {
+          "part": "error",
+          "by": "author",
+          "what": "A p marked data-part=\"error\", with role=\"alert\", after the fields. Optional; its text is the critical colour."
+        },
+        {
+          "part": "actions",
+          "by": "author",
+          "what": "A div marked data-part=\"actions\", last, holding ui-button elements in a row (one of them type=\"submit\")."
+        }
+      ],
+      "a11y": {
+        "role": "form",
+        "name": "From aria-label or aria-labelledby; without one it is not a landmark.",
+        "keys": [
+          "Enter (the browser's: submits from a text control)"
+        ]
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<form class=\"form\" aria-label=\"Sign in\"><ui-field label=\"Email\"><ui-input name=\"email\" type=\"email\"></ui-input></ui-field><div data-part=\"actions\"><ui-button type=\"submit\" variant=\"primary\">Sign in</ui-button></div></form>"
+        },
+        {
+          "title": "With an error summary",
+          "markup": "<form class=\"form\" aria-label=\"Sign in\"><ui-field label=\"Email\"><ui-input name=\"email\" type=\"email\"></ui-input></ui-field><p data-part=\"error\" role=\"alert\">The email or the password is wrong.</p><div data-part=\"actions\"><ui-button type=\"submit\" variant=\"primary\">Sign in</ui-button></div></form>"
+        }
+      ],
+      "reads": [
+        "--row-gap",
+        "--group-gap",
+        "--color-critical"
+      ]
+    },
+    {
+      "id": "drawer",
+      "selector": "dialog.drawer",
+      "element": "dialog",
+      "status": "experimental",
+      "summary": "A dialog on the inline-end edge, the full height, as wide as its content, opened by `await openDialog(el)` like a dialog and resolving to its returnValue.",
+      "use": "For details, settings or filters the person opens over the page's end edge and closes again, with the page still in view beside them.",
+      "avoid": [
+        {
+          "when": "The person must answer one short question before going on",
+          "instead": "dialog.dialog",
+          "why": "A centred dialog holds the eye on the question."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/drawer/drawer.css"
+        ],
+        "script": "kit/core/dialog.js"
+      },
+      "exports": [
+        {
+          "name": "openDialog",
+          "signature": "openDialog(dialog, { modal = true } = {}) → Promise<string>",
+          "what": "The dialog pattern's helper (kit/core/dialog.js), unchanged: it opens a closed dialog with showModal(), closes it on a backdrop click as on Escape (the press and its release both outside the drawer), shows no ring on the first control after a pointer press opened it, resolves to returnValue at the next close and gives focus back."
+        }
+      ],
+      "children": [
+        {
+          "part": "head",
+          "by": "author",
+          "what": "A div marked data-part=\"head\", first: the title and its sentence, with no gap between them. It holds the heading and, optionally, the description. A head that holds no drawn element is not drawn."
+        },
+        {
+          "part": "heading",
+          "by": "author",
+          "what": "Inside the head, first: an h2 marked data-part=\"heading\", with an id the dialog's aria-labelledby names."
+        },
+        {
+          "part": "description",
+          "by": "author",
+          "what": "Inside the head, right under the heading: a p marked data-part=\"description\". Optional."
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "The body: anything, each drawn child --pattern-drawer-gap from the next."
+        },
+        {
+          "part": "actions",
+          "by": "author",
+          "what": "A form method=\"dialog\" marked data-part=\"actions\", last, holding ui-button type=\"submit\" elements in a row; each one's value becomes the returnValue."
+        }
+      ],
+      "a11y": {
+        "role": "dialog",
+        "name": "From aria-labelledby, which names the heading's id.",
+        "keys": [
+          "Escape (the browser's: closes a modal dialog, returnValue ''); a click on the backdrop, beside the drawer, does the same",
+          "Tab (the browser's: a modal dialog keeps focus inside)"
+        ]
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<dialog class=\"drawer\" open aria-labelledby=\"drawer-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"drawer-h\">Filters</h2><p data-part=\"description\">Narrow the list.</p></div><p>Status, owner and date.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Apply</ui-button></form></dialog>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--row-gap",
+        "--text-title",
+        "--line-title",
+        "--surface-padding",
+        "--dialog-padding",
+        "--page-margin",
+        "--color-bench",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge"
+      ]
+    },
+    {
+      "id": "toast",
+      "selector": "section.toasts",
+      "element": "section",
+      "status": "experimental",
+      "summary": "A region in the corner of the viewport that shows short messages over the page, each with an optional action and a dismiss button, filled by `await toast(content, { action, timeout })`, which resolves to how it ended. Each message is announced.",
+      "use": "For a short message about something that just happened (a save, a copy, a failure the person can retry), shown over the page without moving it.",
+      "avoid": [
+        {
+          "when": "The message must stay on the page until its cause is fixed",
+          "instead": "div.alert",
+          "why": "An alert stays in the flow where the problem is."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/toast/toast.css"
+        ],
+        "script": "kit/core/toast.js"
+      },
+      "exports": [
+        {
+          "name": "toast",
+          "signature": "toast(content, { action?, timeout?, tone?, dismiss = 'Dismiss' } = {}) → Promise<'action' | 'dismiss' | 'timeout'>",
+          "what": "Appends a toast to the page's section.toasts and announces its text (polite; assertive with tone 'critical' only, so 'warning', 'success' and 'information' are polite as a neutral toast is). Resolves and removes it at a click on the action ('action'), a click on dismiss or Escape inside it ('dismiss'), or the end of timeout milliseconds ('timeout'), which stands still while the pointer is over it or focus is in it. No timeout unless one is given. Rejects with a TypeError for an option it does not accept (a tone other than the four), and with an Error when the page has no section.toasts."
+        }
+      ],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Nothing: write the section once per page, empty, with aria-label (\"Notifications\"). toast() adds each toast and removes it; a static specimen may hold toasts written as below."
+        },
+        {
+          "part": "toast",
+          "by": "author",
+          "what": "A div marked data-part=\"toast\" per message, newest last, made by toast(); data-tone=\"critical\", \"warning\", \"success\" or \"information\" with that tone."
+        },
+        {
+          "part": "content",
+          "by": "author",
+          "what": "Inside a toast: a div marked data-part=\"content\", first, holding the message."
+        },
+        {
+          "part": "action",
+          "by": "author",
+          "what": "Inside a toast: a button type=\"button\" marked data-part=\"action\", after the content, when the message has one thing to do (Undo, Retry). Optional."
+        },
+        {
+          "part": "dismiss",
+          "by": "author",
+          "what": "Inside a toast: a button type=\"button\" marked data-part=\"dismiss\", last."
+        }
+      ],
+      "a11y": {
+        "role": "region (a section named by its aria-label); each message is announced through kit/core/live.js, and no toast is a live region itself",
+        "name": "aria-label on the section, such as \"Notifications\".",
+        "keys": [
+          "Tab reaches a toast's buttons where the section sits in the document: after the page's last stop when it is written last; in an open modal dialog, after the dialog's own",
+          "Escape with focus in a toast dismisses it; an open modal dialog stays open",
+          "Enter or Space on a button (the browser's)"
+        ]
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<section class=\"toasts\" aria-label=\"Notifications\"><div data-part=\"toast\"><div data-part=\"content\">Draft saved.</div><button type=\"button\" data-part=\"action\">Undo</button><button type=\"button\" data-part=\"dismiss\">Dismiss</button></div></section>"
+        },
+        {
+          "title": "Critical",
+          "markup": "<section class=\"toasts\" aria-label=\"Notifications\"><div data-part=\"toast\" data-tone=\"critical\"><div data-part=\"content\">Upload failed.</div><button type=\"button\" data-part=\"action\">Retry</button><button type=\"button\" data-part=\"dismiss\">Dismiss</button></div></section>"
+        },
+        {
+          "title": "Warning",
+          "markup": "<section class=\"toasts\" aria-label=\"Notifications\"><div data-part=\"toast\" data-tone=\"warning\"><div data-part=\"content\">Storage nearly full.</div><button type=\"button\" data-part=\"dismiss\">Dismiss</button></div></section>"
+        },
+        {
+          "title": "Success",
+          "markup": "<section class=\"toasts\" aria-label=\"Notifications\"><div data-part=\"toast\" data-tone=\"success\"><div data-part=\"content\">Published.</div><button type=\"button\" data-part=\"dismiss\">Dismiss</button></div></section>"
+        },
+        {
+          "title": "Information",
+          "markup": "<section class=\"toasts\" aria-label=\"Notifications\"><div data-part=\"toast\" data-tone=\"information\"><div data-part=\"content\">A new version is ready.</div><button type=\"button\" data-part=\"dismiss\">Dismiss</button></div></section>"
+        },
+        {
+          "title": "A button under the pointer",
+          "markup": "<section class=\"toasts\" aria-label=\"Notifications\"><div data-part=\"toast\"><div data-part=\"content\">Draft saved.</div><button type=\"button\" data-part=\"action\">Undo</button><button type=\"button\" data-part=\"dismiss\">Dismiss</button></div></section>"
+        },
+        {
+          "title": "A button with focus",
+          "markup": "<section class=\"toasts\" aria-label=\"Notifications\"><div data-part=\"toast\"><div data-part=\"content\">Draft saved.</div><button type=\"button\" data-part=\"action\">Undo</button><button type=\"button\" data-part=\"dismiss\">Dismiss</button></div></section>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--gutter",
+        "--control-height",
+        "--text-edge",
+        "--control-radius",
+        "--surface-radius",
+        "--page-margin",
+        "--color-paper",
+        "--color-ink",
+        "--color-edge",
+        "--color-critical",
+        "--color-warning",
+        "--color-success",
+        "--color-information",
+        "--color-track",
+        "--focus-ring"
+      ]
+    },
+    {
+      "id": "sheet",
+      "selector": "article.sheet",
+      "element": "article",
+      "status": "experimental",
+      "summary": "A page drawn as a ruled sheet on twelve fluid columns (tokens/grid): a head, then parts, each a label of two columns beside a body of ten, one rule between neighbours. A part folds to label above body when its label would be narrower than 12F, with no media query.",
+      "use": "For a reference page of labelled parts on the twelve columns: a component's sheet, a token group, a story.",
+      "load": {
+        "css": [
+          "kit/patterns/sheet/sheet.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "head",
+          "by": "author",
+          "what": "Optional, first: the sheet's title and a lede, full width. It may be laid as a part instead: a label first (the sheet's number) and a body after it (the name, the lede), on the same two and ten columns. Mark a line of lede text inside it data-part=\"summary\" for the muted colour."
+        },
+        {
+          "part": "summary",
+          "by": "author",
+          "what": "Inside the head: a line of lede text, in the muted colour. A summary in a body is not coloured."
+        },
+        {
+          "part": "part",
+          "by": "author",
+          "what": "Many, direct children of the sheet. Each holds a label and a body, in that order."
+        },
+        {
+          "part": "label",
+          "by": "author",
+          "what": "Inside a part (or a head laid as one), first: the part's name. Two columns wide beside the body, the whole line above it."
+        },
+        {
+          "part": "body",
+          "by": "author",
+          "what": "Inside a part, after the label: the content, ten columns wide. What is wider (a code sample, a table whose columns cannot wrap) scrolls sideways inside it. Prose in it keeps to one measure and a table directly in it is as wide as its content, at most the body."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "An article has no name of its own: give it aria-label or aria-labelledby on the head's heading.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<article class=\"sheet\" aria-label=\"Example\"><div data-part=\"head\"><h2>Select</h2><p data-part=\"summary\">Pick one of a list.</p></div><section data-part=\"part\"><h3 data-part=\"label\">Use</h3><div data-part=\"body\"><p>Use it for a list of more than five.</p></div></section><section data-part=\"part\"><h3 data-part=\"label\">Settings</h3><div data-part=\"body\"><p>Two settings.</p></div></section></article>"
+        },
+        {
+          "title": "A head with a label",
+          "markup": "<article class=\"sheet\" aria-label=\"Example\"><header data-part=\"head\"><p data-part=\"label\">SHEET C-07</p><div data-part=\"body\"><p>Component</p><h2>Select</h2><p data-part=\"summary\">Pick one of a list.</p></div></header><section data-part=\"part\"><h3 data-part=\"label\">Use <code data-count>2</code></h3><div data-part=\"body\"><p>Use it for a list of more than five.</p></div></section></article>"
+        },
+        {
+          "title": "A list and a row of specimens",
+          "markup": "<article class=\"sheet\" aria-label=\"Example\"><section data-part=\"part\"><h3 data-part=\"label\">Notes</h3><div data-part=\"body\"><ul><li>The first note.</li><li>The second note.</li></ul><div class=\"specimens\"><figure data-part=\"specimen\"><figcaption>10px</figcaption><div>One</div></figure><figure data-part=\"specimen\"><figcaption>14px</figcaption><div>Two</div></figure><figure data-part=\"specimen\"><figcaption>22px</figcaption><div>Three</div></figure></div></div></section></article>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--F",
+        "--row-gap",
+        "--text-body",
+        "--line-body",
+        "--surface-padding",
+        "--shell-measure",
+        "--grid-columns",
+        "--grid-inset",
+        "--color-ink",
+        "--color-muted",
+        "--color-quiet",
+        "--color-faint",
+        "--color-edge"
+      ]
+    },
+    {
+      "id": "index",
+      "selector": "table.index",
+      "element": "table",
+      "status": "experimental",
+      "summary": "A native table drawn as a ruled index: rows one control tall, a muted head over an edge rule, mono tabular figures, an arrow on the sorted heading, a tint under the pointer. The first and last cell of a row sit flush.",
+      "use": "For a list of named entries a person scans and opens on a sheet's columns, one control tall a row: a layer's index, a token table.",
+      "avoid": [
+        {
+          "when": "The list is long and each row should show a live preview of what it names",
+          "instead": "block-index",
+          "why": "The block filters the rows and draws each row's preview."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/index/index.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "An optional caption first (muted, label size), a thead of th cells (scope=\"col\"), a tbody of rows. Mark a numeric column's cells data-figure (th and td): end-aligned, and mono with tabular figures in the body. Mark the sorted heading aria-sort=\"ascending\" or \"descending\" (the pattern draws the arrow; the page does the sorting). A body th is a row header, drawn as a td. A cell may hold a span.tag, a span.count or a span.status. On the page's grid: mark the table data-grid and each heading data-span=\"N\" (1 to 10, summing to 10) and, inside a sheet, data-span-folded=\"M\" (1 to 12, summing to 12; the sheet pattern reads it); a cell's prose may sit in a span[data-part=text], kept to one measure."
+        }
+      ],
+      "a11y": {
+        "role": "table",
+        "name": "From the caption, or aria-label.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<table class=\"index\"><caption>Components</caption><thead><tr><th scope=\"col\" aria-sort=\"ascending\">Name</th><th scope=\"col\">Status</th><th scope=\"col\" data-figure>Props</th></tr></thead><tbody><tr><td><a href=\"#button\">button</a> <span class=\"tag\">ui-button</span></td><td><span class=\"status\" data-status=\"stable\">stable</span></td><td data-figure>12</td></tr><tr><td><a href=\"#select\">select</a></td><td><span class=\"status\" data-status=\"experimental\">experimental</span></td><td data-figure>9</td></tr></tbody></table>"
+        },
+        {
+          "title": "A row under the pointer",
+          "markup": "<table class=\"index\"><thead><tr><th scope=\"col\">Name</th><th scope=\"col\" data-figure>Props</th></tr></thead><tbody><tr><td><a href=\"#button\">button</a></td><td data-figure>12</td></tr><tr><td><a href=\"#select\">select</a></td><td data-figure>9</td></tr></tbody></table>"
+        },
+        {
+          "title": "A column of prose",
+          "markup": "<table class=\"index\"><thead><tr><th scope=\"col\">Name</th><th scope=\"col\" data-prose>What</th></tr></thead><tbody><tr><td data-sheet>button</td><td>An action.</td></tr><tr><td>select</td><td data-empty>–</td></tr></tbody></table>"
+        },
+        {
+          "title": "On the grid",
+          "markup": "<table class=\"index\" data-grid><thead><tr><th scope=\"col\" data-span=\"3\">Name</th><th scope=\"col\" data-span=\"7\" data-prose>What</th></tr></thead><tbody><tr><td>button</td><td><span data-part=\"text\">An action.</span></td></tr></tbody></table>"
+        },
+        {
+          "title": "Sorted descending",
+          "markup": "<table class=\"index\"><thead><tr><th scope=\"col\">Name</th><th scope=\"col\" data-figure aria-sort=\"descending\">Props</th></tr></thead><tbody><tr><td>button</td><td data-figure>12</td></tr><tr><td>select</td><td data-figure>9</td></tr></tbody></table>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--gutter",
+        "--row-gap",
+        "--text-edge",
+        "--text-label",
+        "--line-body",
+        "--shell-sidebar-width",
+        "--shell-measure",
+        "--grid-inset",
+        "--color-ink",
+        "--color-muted",
+        "--color-quiet",
+        "--color-faint",
+        "--color-line",
+        "--color-edge",
+        "--color-tint",
+        "--font-mono"
+      ]
+    },
+    {
+      "id": "tag",
+      "selector": "span.tag",
+      "element": "span",
+      "status": "experimental",
+      "summary": "A name in the mono face, one nested control tall: a margin at each side, a line of the edge colour, no fill. Its margin makes its box one body line, so a line that holds one is no taller than a plain line.",
+      "use": "For a name in the mono face inside a line of text or a table cell: a token, a tag, a file.",
+      "avoid": [
+        {
+          "when": "The word is an item's status, stable or experimental",
+          "instead": "span.status",
+          "why": "The status draws the circle that tells the two apart."
+        },
+        {
+          "when": "It is a number",
+          "instead": "span.count",
+          "why": "A count sets the figures in a pill of tabular numerals."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/tag/tag.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Short text: a name, a path, a version. No interactive content."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "Its text.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<span class=\"tag\">ui-button</span>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--nested-radius",
+        "--text-label",
+        "--line-body",
+        "--nested-height",
+        "--color-ink",
+        "--color-edge",
+        "--font-mono"
+      ]
+    },
+    {
+      "id": "status",
+      "selector": "span.status",
+      "element": "span",
+      "status": "experimental",
+      "summary": "A black circle and a word: stable is muted, experimental is a circle in the accent and the word in ink. No length: the circle is followed by a no-break space.",
+      "use": "For an item's status, stable or experimental, in an index row or beside its name.",
+      "load": {
+        "css": [
+          "kit/patterns/status/status.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "The word: stable or experimental, as text. The pattern adds the circle; write no circle yourself."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "Its text. The circle is decoration with empty alternative text, so the word alone is read; a status is never carried by the circle's colour alone.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<span class=\"status\" data-status=\"stable\">stable</span>"
+        },
+        {
+          "title": "Experimental",
+          "markup": "<span class=\"status\" data-status=\"experimental\">experimental</span>"
+        }
+      ],
+      "reads": [
+        "--color-ink",
+        "--color-muted",
+        "--color-accent"
+      ]
+    },
+    {
+      "id": "count",
+      "selector": "span.count",
+      "element": "span",
+      "status": "experimental",
+      "summary": "A number in a pill: mono with tabular figures, at least one nested control tall and wide, a radius of half its height, a line of the edge colour, muted. Its margin makes its box one body line.",
+      "use": "For the number of entries beside a heading or a group's name in an index.",
+      "load": {
+        "css": [
+          "kit/patterns/count/count.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "A number, or short text such as 12+. No interactive content."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "Its text; a count beside a name needs the name in the same sentence.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<span class=\"count\">12</span>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--text-label",
+        "--line-body",
+        "--nested-height",
+        "--color-muted",
+        "--color-edge",
+        "--font-mono"
+      ]
+    },
+    {
+      "id": "grid",
+      "selector": "ul.grid",
+      "element": "ul",
+      "status": "experimental",
+      "summary": "A list drawn as cells of at least a sidebar's width that fill each row, each on paper and padded one surface padding, ruled by one border width.",
+      "use": "For a list of cards or exhibits of equal weight that fill the width in as many columns as fit.",
+      "avoid": [
+        {
+          "when": "Each entry is a row with a title, a description and actions",
+          "instead": "div.item",
+          "why": "An item reads as one row; the grid's cells read as cards."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/grid/grid.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "Its li children, many: the cells. Each holds its own content, laid out one field gap apart; the content's own margins are zeroed."
+        }
+      ],
+      "a11y": {
+        "role": "list",
+        "name": "Each li is a list item; give the list aria-label when a heading does not name it.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ul class=\"grid\" aria-label=\"Components\"><li><a href=\"#button\">button</a><p>A press target.</p></li><li><a href=\"#select\">select</a><p>A list of options.</p></li><li><a href=\"#field\">field</a><p>A labelled control.</p></li></ul>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--field-gap",
+        "--surface-padding",
+        "--shell-sidebar-width",
+        "--color-paper",
+        "--color-line"
+      ]
+    },
+    {
+      "id": "story",
+      "selector": "section.story",
+      "element": "section",
+      "status": "experimental",
+      "summary": "A short argument: a lede at title size and at most one measure wide, a muted figure caption, a formula in mono with an accent rule at its start, and code on the bench that scrolls sideways. One surface padding between parts.",
+      "use": "For a short argument on a sheet: a lede, a figure with its caption, a formula and code.",
+      "load": {
+        "css": [
+          "kit/patterns/story/story.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "lede",
+          "by": "author",
+          "what": "Optional. The opening sentence or two, at title size, at most one measure wide."
+        },
+        {
+          "part": "figure",
+          "by": "author",
+          "what": "Many. A caption for what is beside it: muted, label size."
+        },
+        {
+          "part": "sample",
+          "by": "author",
+          "what": "Optional. Holds a code part and its copy part. At most one measure wide; the copy button sits in the code's top end corner."
+        },
+        {
+          "part": "copy",
+          "by": "author",
+          "what": "Optional, directly after a code part: a button that copies that code's text. In a sample it sits in the code's top end corner; with no sample, under the code at the inline end. A page wires it; the pattern only places it."
+        },
+        {
+          "part": "pair",
+          "by": "author",
+          "what": "Optional. Two sides, each a figure and a sample, such as Do not and Do: side by side while two of them are each a sidebar wide, else one under the other. Spans the box it is in, edge to edge, and pads each side by --grid-inset."
+        },
+        {
+          "part": "side",
+          "by": "author",
+          "what": "One half of a pair: a figure above a sample."
+        },
+        {
+          "part": "formula",
+          "by": "author",
+          "what": "Many. A formula or an equation in the mono face at heading size, a rule of the accent at its start."
+        },
+        {
+          "part": "code",
+          "by": "author",
+          "what": "Many. A pre, or an element with white-space preserved, on the bench: a line of the edge colour, the surface radius, scrolling sideways. Give a scrolling one tabindex=\"0\" and a name."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "A section has no name of its own: give it aria-label or aria-labelledby.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<section class=\"story\" aria-label=\"Example\"><p data-part=\"lede\">Every length is a line of the font size.</p><p data-part=\"formula\">H = 4F - 26</p><p data-part=\"figure\">H at three sizes.</p><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">const h = (f) => 4 * f - 26;</pre></section>"
+        },
+        {
+          "title": "Ruled",
+          "markup": "<section class=\"story\" data-ruled><p data-part=\"formula\">H = 4F - 26</p><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">--control-height: calc(var(--slot) + 2 * var(--margin));</pre></section>"
+        },
+        {
+          "title": "A sample and a pair",
+          "markup": "<section class=\"story\" data-ruled aria-label=\"Sample and pair\"><div data-part=\"sample\"><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Code\">--control-height: calc(var(--slot) + 2 * var(--margin));</pre><ui-button data-part=\"copy\" size=\"sm\" aria-label=\"Copy code\">Copy</ui-button></div><p data-part=\"lede\">What breaks.</p><div data-part=\"pair\"><div data-part=\"side\"><p data-part=\"figure\">Do not</p><div data-part=\"sample\"><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Do not\">&lt;ui-button&gt;&lt;/ui-button&gt;</pre></div></div><div data-part=\"side\"><p data-part=\"figure\">Do</p><div data-part=\"sample\"><pre data-part=\"code\" tabindex=\"0\" aria-label=\"Do\">&lt;ui-button aria-label=\"x\"&gt;&lt;/ui-button&gt;</pre></div></div></div></section>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--control-height",
+        "--surface-radius",
+        "--text-label",
+        "--text-title",
+        "--text-heading",
+        "--surface-padding",
+        "--shell-sidebar-width",
+        "--shell-measure",
+        "--grid-inset",
+        "--color-bench",
+        "--color-muted",
+        "--color-quiet",
+        "--color-line",
+        "--color-edge",
+        "--color-accent",
+        "--font-mono"
+      ]
+    },
+    {
+      "id": "specimens",
+      "selector": "div.specimens",
+      "element": "div",
+      "status": "experimental",
+      "summary": "Exhibits on the columns of the box they are in, counted as ten: three, three and four columns wide, touching, in rows of three. Each specimen is padded one surface padding above and below and --grid-inset at each inline side. A row of them sits under one rule, from its first figure to its last. A specimen wider than its span takes a row to itself (the script). A specimen may start with a mono caption that sits outside the specimen's own scope.",
+      "use": "For live exhibits of a component on a sheet's columns, three to a row, at several text sizes, each with an optional caption.",
+      "load": {
+        "css": [
+          "kit/patterns/specimens/specimens.css"
+        ],
+        "script": "kit/core/specimens.js"
+      },
+      "exports": [
+        {
+          "name": "fitSpecimens",
+          "signature": "fitSpecimens(root?: ParentNode): () => void",
+          "what": "Measures every div.specimens under root, now and as they change, and marks the figures: data-whole on one whose exhibit is wider than its span (it takes the whole line), data-joined on one with another after it in its row (the figures touch, so a row's rule is whole), data-first-row on those of the first row (no rule). Returns a function that stops it."
+        }
+      ],
+      "children": [
+        {
+          "part": "specimen",
+          "by": "author",
+          "what": "Many, direct children. Each holds an optional caption first, then the exhibit, which sets its own scope (a font size) inside."
+        },
+        {
+          "part": "caption",
+          "by": "author",
+          "what": "Inside a specimen, first: a figcaption or an element marked data-part=\"caption\". Mono, muted, label size."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "A div has no role: give a specimen a figure role or a name when it needs one.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<div class=\"specimens\"><figure data-part=\"specimen\"><figcaption>10px</figcaption><div class=\"scope\" style=\"font-size:10px\"><span class=\"tag\">ui-button</span></div></figure><figure data-part=\"specimen\"><figcaption>14px</figcaption><div class=\"scope\" style=\"font-size:14px\"><span class=\"tag\">ui-button</span></div></figure></div>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--text-label",
+        "--field-gap",
+        "--surface-padding",
+        "--shell-sidebar-width",
+        "--grid-inset",
+        "--color-quiet",
+        "--color-line",
+        "--font-mono"
+      ]
+    },
+    {
+      "id": "preview",
+      "selector": "div.preview",
+      "element": "div",
+      "status": "experimental",
+      "summary": "A live specimen of a row, alone or under a caption: nine controls wide, on the bench ground with an edge line, the surface radius and padding, and no shadow. In flow it stands where it is put (block-index's stage); as a manual popover anchored to a row it sits to the right of the row (to the left under rtl; its bottom on the row's when the room below is short), else under or over the row at its end side, over the rows.",
+      "use": "For a live specimen shown with the row that names it: in flow on block-index's stage, or as a popover anchored to the row.",
+      "avoid": [
+        {
+          "when": "The exhibits are the page's own subject",
+          "instead": "div.specimens",
+          "why": "Specimens stand on the sheet's columns, not beside a row."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/patterns/preview/preview.css"
+        ]
+      },
+      "exports": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "What the preview shows: a live specimen (components that can be operated) and a line of text. block-index fills it from a row's template and empties it on close, so inside block-index the author writes it empty."
+        },
+        {
+          "part": "caption",
+          "by": "author",
+          "what": "Optional, first: a div of paragraphs about what the card shows; the first is muted at the text's size, the others muted at the label size. With it or a card the preview is a bare group and the card takes the look. block-index makes it on its stage from a row's other cells."
+        },
+        {
+          "part": "card",
+          "by": "author",
+          "what": "Optional, after the caption: a div holding the specimen, with the preview's edge, radius, ground and padding. block-index makes it on its stage around a row's template."
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "None of its own: it is a group of what it holds, reached by Tab from the row before it.",
+        "keys": []
+      },
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<div class=\"preview\"><p>A live specimen of the row, and a line about it.</p></div>"
+        },
+        {
+          "title": "a caption over a card",
+          "markup": "<div class=\"preview\"><div data-part=\"caption\"><p>A select.</p><p>stable</p></div><div data-part=\"card\"><p>A live specimen of the row.</p></div></div>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--control-height",
+        "--surface-radius",
+        "--text-label",
+        "--line-label",
+        "--grid-inset",
+        "--color-bench",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge"
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "tag": "block-jig",
+      "level": "page",
+      "status": "experimental",
+      "summary": "The live panel that tunes the system's constants against the real components and hands back a change set.",
+      "use": "For the page that tunes the system's constants against the real components and hands back a change set: the jig, and the site's Tune.",
+      "load": {
+        "css": [
+          "kit/blocks/jig/jig.css"
+        ],
+        "define": "kit/blocks/jig/jig.define.js"
+      },
+      "uses": {
+        "components": [
+          "button",
+          "card",
+          "checkbox",
+          "field",
+          "icon",
+          "input",
+          "join",
+          "number",
+          "option",
+          "radio",
+          "radio-group",
+          "select",
+          "slider",
+          "stack",
+          "switch",
+          "textarea"
+        ],
+        "patterns": []
+      },
+      "private": [],
+      "props": [
+        {
+          "name": "sha256",
+          "type": "string",
+          "default": "",
+          "note": "The hash of the host tokens: the base a change set is made against. The build stamps it."
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "default": "",
+          "note": "The package version of that base. The build stamps it."
+        }
+      ],
+      "children": [
+        {
+          "part": "panel",
+          "by": "author",
+          "what": "The panel: an aside with data-jig=\"system\" holding the dials, read-outs, Solve and the change-set menu, by the ids the script looks up."
+        },
+        {
+          "part": "stage",
+          "by": "author",
+          "what": "The stage: a main holding <div id=\"host\" data-jig-canvas>, which the block fills with the canvas."
+        },
+        {
+          "part": "homes",
+          "by": "author",
+          "what": "A <script type=\"application/json\">: which stylesheet declares each constant, by its custom property."
+        }
+      ],
+      "regions": [
+        {
+          "part": "panel",
+          "required": true,
+          "what": "The panel markup (jig/jig.src.html): data-jig=\"system\", the dials' containers, the Solve ui-select and ui-number, the menu."
+        },
+        {
+          "part": "stage",
+          "required": true,
+          "what": "Holds the canvas, <div id=\"host\" data-jig-canvas>; the block writes everything inside it."
+        },
+        {
+          "part": "homes",
+          "required": true,
+          "what": "JSON, { \"--prop\": \"tokens/<group>/<file>\" }: the home of each change. Missing or invalid, every home reads tokens/."
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": null,
+        "name": "None: the panel is an aside the page names, the stage a main.",
+        "keys": [
+          "Ctrl or Cmd Z, and with Shift, undo and redo a dial, except while typing in a ui-input or ui-textarea; in a number box they undo the dial"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<block-jig sha256=\"…\" version=\"…\"><aside data-part=\"panel\" class=\"jig\" data-jig=\"system\">…</aside><main data-part=\"stage\" class=\"stage\"><div id=\"host\" data-jig-canvas></div></main><script type=\"application/json\" data-part=\"homes\">{}</script></block-jig>"
+        }
+      ],
+      "reads": []
+    },
+    {
+      "tag": "block-trigger",
+      "level": "control",
+      "status": "experimental",
+      "summary": "One floating square a person drags to one of eight places at the viewport's edges, or moves with Space and the arrows; it remembers its place and steps aside from the focused element; pressed, it opens a panel beside it, away from the nearest edge.",
+      "use": "For a page with no bar of its own that needs one panel within reach from anywhere: a tool laid over another page.",
+      "avoid": [
+        {
+          "when": "The page has a bar or a header that can hold a button",
+          "instead": "ui-popover",
+          "why": "A popover opened from the bar stays where people look for it, as the site's Settings does."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/blocks/trigger/trigger.css"
+        ],
+        "define": "kit/blocks/trigger/trigger.define.js"
+      },
+      "uses": {
+        "components": [
+          "icon"
+        ],
+        "patterns": []
+      },
+      "private": [
+        {
+          "tag": "block-trigger-handle",
+          "status": "experimental",
+          "summary": "The trigger's square: a button with a tab stop, on the bench ground behind a 1px edge, with no shadow.",
+          "use": "As the handle part of block-trigger only: the square a person drags and presses.",
+          "load": {
+            "css": [
+              "kit/blocks/trigger/components/handle/handle.css"
+            ]
+          },
+          "children": [
+            {
+              "part": "",
+              "by": "author",
+              "what": "What it shows: an icon or a glyph. Its name is the author's aria-label, not this content."
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "name": "place",
+          "type": "enum",
+          "values": [
+            "top-left",
+            "top",
+            "top-right",
+            "right",
+            "bottom-right",
+            "bottom",
+            "bottom-left",
+            "left"
+          ],
+          "default": "bottom-right",
+          "purpose": "state",
+          "note": "Where the person put it. The attribute is the starting place; a place stored under storage-key wins at connect. A person's move writes it and stores it; the attribute follows, and is removed at the default place; a script's write moves it and stores nothing."
+        },
+        {
+          "name": "storageKey",
+          "type": "string",
+          "default": "affine-ui-trigger",
+          "purpose": "config",
+          "note": "The localStorage key of the stored place. Empty: nothing is read or stored. Storage that throws is the same as empty."
+        }
+      ],
+      "children": [
+        {
+          "part": "handle",
+          "by": "author",
+          "what": "A block-trigger-handle with an aria-label, first: the square a person drags, tabs to and activates."
+        },
+        {
+          "part": "panel",
+          "by": "author",
+          "what": "A div with a popover attribute, after the handle, named by an aria-label: what the handle opens. It is made popover=\"manual\" (so a modal dialog's showModal() leaves it open) and, with no role written, role dialog."
+        }
+      ],
+      "regions": [
+        {
+          "part": "handle",
+          "required": true,
+          "what": "A block-trigger-handle, first child, named by its aria-label; it may hold a ui-icon."
+        },
+        {
+          "part": "panel",
+          "required": false,
+          "what": "A div[popover] the handle opens beside it, on the side away from the nearest edge. Without one the handle opens nothing."
+        }
+      ],
+      "events": [
+        {
+          "name": "placed",
+          "when": "Where it shows changed: a person's drag or keyboard move, or a step aside from the focused element and back. A script's write to `place` fires no `placed`, unless it is stepped aside: then the write that frees it fires one with source `avoid`.",
+          "detail": "{ place, previous, source: 'pointer' | 'keyboard' | 'avoid' }"
+        }
+      ],
+      "states": [
+        {
+          "name": "top-left"
+        },
+        {
+          "name": "top"
+        },
+        {
+          "name": "top-right"
+        },
+        {
+          "name": "right"
+        },
+        {
+          "name": "bottom-right"
+        },
+        {
+          "name": "bottom"
+        },
+        {
+          "name": "bottom-left"
+        },
+        {
+          "name": "left"
+        },
+        {
+          "name": "dragging"
+        },
+        {
+          "name": "open"
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "None: the handle is the button, named by its aria-label.",
+        "keys": [
+          "Enter, or Space tapped, activates the handle: it opens the panel and focus goes to the first focusable element inside, or closes it",
+          "Escape closes the panel and focus goes back to the handle; a control inside that takes Escape (an open ui-select) keeps the first one",
+          "Space held and an arrow moves one place, over the centre",
+          "Escape while Space is held puts the place back"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<block-trigger storage-key=\"\"><block-trigger-handle data-part=\"handle\" aria-label=\"Open the menu\">+</block-trigger-handle></block-trigger>"
+        },
+        {
+          "title": "handle focused",
+          "markup": "<block-trigger storage-key=\"\"><block-trigger-handle data-part=\"handle\" aria-label=\"Open the menu\">+</block-trigger-handle></block-trigger>"
+        },
+        {
+          "title": "with a panel",
+          "markup": "<block-trigger storage-key=\"\"><block-trigger-handle data-part=\"handle\" aria-label=\"Open the settings\">+</block-trigger-handle><div data-part=\"panel\" popover aria-label=\"Settings\"><p>Theme, text size and zoom.</p></div></block-trigger>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--control-height",
+        "--control-radius",
+        "--surface-radius",
+        "--surface-padding",
+        "--region-padding",
+        "--color-bench",
+        "--color-ink",
+        "--color-edge",
+        "--focus-ring"
+      ]
+    },
+    {
+      "tag": "block-index",
+      "level": "region",
+      "status": "experimental",
+      "summary": "A ruled index table whose rows are one Tab stop moved by the arrows, filtered by a search field, each row showing a live preview of what it names when it is pointed at, pressed or focused: on a wide stage beside a narrow list of names, or floating over the rows where there is no room for one.",
+      "use": "For a long index a person filters by typing, each row showing a live preview of what it names: the site's Home and Show everything.",
+      "avoid": [
+        {
+          "when": "The list is short and its rows need no preview",
+          "instead": "table.index",
+          "why": "The pattern is the same table with no script."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/blocks/index/index.css"
+        ],
+        "define": "kit/blocks/index/index.define.js"
+      },
+      "uses": {
+        "components": [
+          "input",
+          "button"
+        ],
+        "patterns": [
+          "index",
+          "preview"
+        ]
+      },
+      "private": [],
+      "props": [
+        {
+          "name": "delay",
+          "type": "number",
+          "default": 150,
+          "purpose": "config",
+          "note": "Milliseconds a mouse or pen rests on a row before its preview opens, and leaves the row and the preview before a floating one it opened closes. Focus and a press open at once."
+        }
+      ],
+      "children": [
+        {
+          "part": "search",
+          "by": "author",
+          "what": "Optional, first: a ui-input type=\"search\" with an aria-label. Each input filters the rows."
+        },
+        {
+          "part": "table",
+          "by": "author",
+          "what": "A table.index, with one tbody or several. A group may start with a heading row: a tr whose only cell is a th[scope=\"rowgroup\"], which may hold a link with tabindex=\"-1\" (the arrows move over data rows only). Each body row holds, in its first cell, the row's link (an a[href], its Tab stop), an optional template data-part=\"preview\" (what the preview shows) and an optional ui-button data-part=\"preview-button\" tabindex=\"-1\" (\"Preview\", for touch). Any other link or control in a row needs tabindex=\"-1\", or it is a Tab stop of its own."
+        },
+        {
+          "part": "stage",
+          "by": "author",
+          "what": "Optional, after the table: a div holding the preview. Made at the end, with data-created, when it is missing."
+        },
+        {
+          "part": "preview",
+          "by": "author",
+          "what": "Optional, in the stage: a div.preview popover=\"manual\", written empty. Made in the stage, with data-created, when it is missing."
+        }
+      ],
+      "regions": [
+        {
+          "part": "search",
+          "required": false,
+          "what": "A ui-input type=\"search\", first: filters the rows by their text; Down moves to the first row shown."
+        },
+        {
+          "part": "table",
+          "required": true,
+          "what": "A table.index, with several tbody when grouped, a th[scope=rowgroup] heading row first in each: a heading is never matched, counted or reached by the arrows, and hides while its group shows no row. Its body rows each hold their link first, an optional template data-part=\"preview\" and an optional preview button."
+        },
+        {
+          "part": "stage",
+          "required": false,
+          "what": "A div after the table: the rest of the block beside a list of --block-index-list-width, where the rest holds the preview's least width and the list its least; the other ground, sticky and as tall as the view; else no width, the table draws every column, and the preview floats."
+        },
+        {
+          "part": "preview",
+          "required": false,
+          "what": "A div.preview popover=\"manual\" in the stage, empty: on open the block fills it, on a stage with the row's caption and card (the preview pattern's parts), floating with the template's clone; it empties it on close."
+        }
+      ],
+      "events": [],
+      "states": [
+        {
+          "name": "previewing"
+        },
+        {
+          "name": "filtered"
+        },
+        {
+          "name": "staged"
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "None of its own: the table is named by its caption or aria-label, the search by its aria-label, each row by its link.",
+        "keys": [
+          "Tab enters the rows at one stop, the row last focused or the first",
+          "Down and Up move to the next and previous row shown; Home and End to the first and last; Page Down and Page Up ten rows",
+          "Enter follows the focused row's link",
+          "Down in the search moves to the first row shown; Up on the first row moves back to the search",
+          "Escape closes the innermost layer open inside the preview, else the preview and nothing else, inside a modal dialog too",
+          "Tab from a row with its preview open moves into the preview; Tab past its last control leaves it, and it closes"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<block-index><ui-input data-part=\"search\" type=\"search\" aria-label=\"Filter\"></ui-input><table class=\"index\" data-part=\"table\" aria-label=\"Everything\"><thead><tr><th scope=\"col\" aria-sort=\"ascending\">Name</th><th scope=\"col\" data-figure>Props</th></tr></thead><tbody><tr><td><a href=\"#/components/button\">button</a><template data-part=\"preview\"><p>The button, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr><tr><td><a href=\"#/components/select\">select</a><template data-part=\"preview\"><p>The select, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr><tr><td><a href=\"#/components/switch\">switch</a><template data-part=\"preview\"><p>The switch, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr></tbody></table><div data-part=\"stage\"><div class=\"preview\" data-part=\"preview\" popover=\"manual\"></div></div></block-index>"
+        },
+        {
+          "title": "narrow, with no room for a stage: the table draws every column and a preview floats over the rows",
+          "markup": "<block-index style=\"max-inline-size: 30em\"><table class=\"index\" data-part=\"table\" aria-label=\"Everything\"><thead><tr><th scope=\"col\" aria-sort=\"ascending\">Name</th><th scope=\"col\" data-figure>Props</th></tr></thead><tbody><tr><td><a href=\"#/components/button\">button</a><template data-part=\"preview\"><p>The button, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr><tr><td><a href=\"#/components/select\">select</a><template data-part=\"preview\"><p>The select, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr><tr><td><a href=\"#/components/switch\">switch</a><template data-part=\"preview\"><p>The switch, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr></tbody></table><div data-part=\"stage\"><div class=\"preview\" data-part=\"preview\" popover=\"manual\"></div></div></block-index>"
+        },
+        {
+          "title": "a list under its least width: no stage",
+          "markup": "<block-index style=\"--block-index-list-min: 20em\"><table class=\"index\" data-part=\"table\" aria-label=\"Everything\"><thead><tr><th scope=\"col\" aria-sort=\"ascending\">Name</th><th scope=\"col\" data-figure>Props</th></tr></thead><tbody><tr><td><a href=\"#/components/button\">button</a><template data-part=\"preview\"><p>The button, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr><tr><td><a href=\"#/components/select\">select</a><template data-part=\"preview\"><p>The select, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr><tr><td><a href=\"#/components/switch\">switch</a><template data-part=\"preview\"><p>The switch, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr></tbody></table><div data-part=\"stage\"><div class=\"preview\" data-part=\"preview\" popover=\"manual\"></div></div></block-index>"
+        },
+        {
+          "title": "a row focused, with no search",
+          "markup": "<block-index><table class=\"index\" data-part=\"table\" aria-label=\"Everything\"><thead><tr><th scope=\"col\" aria-sort=\"ascending\">Name</th><th scope=\"col\" data-figure>Props</th></tr></thead><tbody><tr><td><a href=\"#/components/button\">button</a><template data-part=\"preview\"><p>The button, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr><tr><td><a href=\"#/components/select\">select</a><template data-part=\"preview\"><p>The select, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr><tr><td><a href=\"#/components/switch\">switch</a><template data-part=\"preview\"><p>The switch, live.</p></template><ui-button data-part=\"preview-button\" tabindex=\"-1\" size=\"sm\">Preview</ui-button></td><td data-figure>6</td></tr></tbody></table><div data-part=\"stage\"><div class=\"preview\" data-part=\"preview\" popover=\"manual\"></div></div></block-index>"
+        }
+      ],
+      "reads": [
+        "--margin",
+        "--row-gap",
+        "--control-height",
+        "--shell-sidebar-width",
+        "--color-paper",
+        "--color-bench",
+        "--color-tint",
+        "--focus-ring"
+      ]
+    },
+    {
+      "tag": "block-command",
+      "level": "region",
+      "status": "experimental",
+      "summary": "A command palette: a modal dialog of a set height holding a combobox whose list is the author's commands, opened by a method or the author's trigger. Typing filters to the commands that contain the text and makes the first active, Enter or a click runs the active command, and the page hears `command`.",
+      "use": "For a palette of an application's commands that a person opens by a shortcut or a button and filters by typing.",
+      "avoid": [
+        {
+          "when": "A button opens a few actions to pick from",
+          "instead": "ui-menu",
+          "why": "A menu shows every action at once, with no typing."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/blocks/command/command.css"
+        ],
+        "define": "kit/blocks/command/command.define.js"
+      },
+      "uses": {
+        "components": [
+          "combobox",
+          "option",
+          "button"
+        ],
+        "patterns": [
+          "dialog",
+          "drawer"
+        ]
+      },
+      "private": [],
+      "props": [],
+      "children": [
+        {
+          "part": "trigger",
+          "by": "author",
+          "what": "Optional, first: any element (a ui-button) that a click on opens the palette. It gets aria-haspopup=\"dialog\" unless it has one, and its click never submits a form around it."
+        },
+        {
+          "part": "dialog",
+          "by": "author",
+          "what": "A dialog.dialog (the dialog pattern) marked data-part=\"dialog\", with an aria-label, a direct child. It holds one ui-combobox with an aria-label, whose list part holds the commands as ui-option elements, alone or in div[role=group][aria-label] groups."
+        }
+      ],
+      "regions": [
+        {
+          "part": "trigger",
+          "required": false,
+          "what": "A ui-button or any element, first: a click opens the palette; open() does the same from a script."
+        },
+        {
+          "part": "dialog",
+          "required": true,
+          "what": "A dialog.dialog named by aria-label, holding a ui-combobox of ui-option commands; a group's aria-label is drawn as its heading."
+        }
+      ],
+      "events": [
+        {
+          "name": "command",
+          "when": "A command was run: Enter on the active command, or a click on one, after the palette has closed and focus has gone back. Bubbles, is not cancelable. `detail: { value, label, option }`: the option's value, its text and the element."
+        }
+      ],
+      "states": [
+        {
+          "name": "open"
+        }
+      ],
+      "a11y": {
+        "role": null,
+        "name": "None of its own: the dialog is named by its aria-label, the combobox by its own, each command by its text.",
+        "keys": [
+          "Enter or a click on the trigger opens the palette: focus is in the combobox's text, every command listed",
+          "Typing filters the commands to those whose text or value contains the text and makes the first active; Down and Up move the active command, wrapping, and skip disabled ones (the combobox's keys)",
+          "Enter runs the active command, the first match once something is typed: the palette closes, focus goes back to the trigger and `command` fires; with no command active it does nothing and submits nothing; held, it runs one",
+          "Escape clears the typed text and lists every command again; with the text empty it closes the palette, and focus goes back to the trigger"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<block-command><ui-button data-part=\"trigger\">Commands</ui-button><dialog data-part=\"dialog\" class=\"dialog\" aria-label=\"Commands\"><ui-combobox aria-label=\"Command\" placeholder=\"Type a command\"><div data-part=\"list\"><div role=\"group\" aria-label=\"File\"><ui-option value=\"new\">New file</ui-option><ui-option value=\"open\">Open file</ui-option></div><div role=\"group\" aria-label=\"View\"><ui-option value=\"zoom-in\">Zoom in</ui-option><ui-option value=\"zoom-out\" disabled>Zoom out</ui-option></div></div></ui-combobox></dialog></block-command>"
+        },
+        {
+          "title": "Shown open, in groups, with a disabled command",
+          "markup": "<block-command><ui-button data-part=\"trigger\">Commands</ui-button><dialog data-part=\"dialog\" class=\"dialog\" open aria-label=\"Commands\"><ui-combobox aria-label=\"Command\" placeholder=\"Type a command\"><div data-part=\"list\"><div role=\"group\" aria-label=\"File\"><ui-option value=\"new\">New file</ui-option><ui-option value=\"open\">Open file</ui-option></div><div role=\"group\" aria-label=\"View\"><ui-option value=\"zoom-in\">Zoom in</ui-option><ui-option value=\"zoom-out\" disabled>Zoom out</ui-option></div></div></ui-combobox></dialog></block-command>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--control-height",
+        "--text-label",
+        "--line-label",
+        "--surface-padding",
+        "--page-margin",
+        "--shell-measure",
+        "--color-muted"
+      ]
+    },
+    {
+      "tag": "block-nav-menu",
+      "level": "region",
+      "status": "experimental",
+      "summary": "The APG disclosure navigation menu: a navigation landmark of links and disclosure buttons that open panels of links. One panel is open at a time in each list; Escape closes it and puts focus back on its button; focus leaving it closes it.",
+      "use": "For a site's top navigation whose sections open panels of links: the site's bar and the demo's header.",
+      "load": {
+        "css": [
+          "kit/blocks/nav-menu/nav-menu.css"
+        ],
+        "define": "kit/blocks/nav-menu/nav-menu.define.js"
+      },
+      "uses": {
+        "components": [
+          "disclosure"
+        ],
+        "patterns": []
+      },
+      "private": [],
+      "props": [],
+      "children": [
+        {
+          "part": "",
+          "by": "author",
+          "what": "One ul (or ol) of li. Each li holds a link (an a[href]; the current page's has aria-current=\"page\") or a ui-disclosure whose data-part=\"summary\" is a native button and whose data-part=\"panel\" is a ul of links. Give the block an aria-label."
+        }
+      ],
+      "regions": [
+        {
+          "part": "",
+          "required": true,
+          "what": "A ul of li, each a link or a ui-disclosure with a button summary and a ul panel of links."
+        }
+      ],
+      "events": [],
+      "states": [
+        {
+          "name": "open"
+        }
+      ],
+      "a11y": {
+        "role": "navigation",
+        "name": "The author's aria-label on the block.",
+        "keys": [
+          "Tab and Shift+Tab move through the links and the summaries (in Safari at its default setting plain Tab skips native links and buttons: Option+Tab reaches them); a closed panel's links are not stops",
+          "Down and Right move to the next item of the list, Up and Left to the previous, stopping at the ends; Left and Right are mirrored under rtl",
+          "Down or Right on the summary of an open panel moves into it, to its first item",
+          "Home and End move to the first and last item of the list",
+          "Enter or Space on a summary opens its panel and closes any other of its list; held, Enter presses once",
+          "Escape closes the open panel and puts focus on its summary",
+          "Focus moving out of the open item, or a press outside it, closes its panel; so does following a link in it"
+        ]
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<block-nav-menu aria-label=\"Main\"><ul><li><a href=\"#home\" aria-current=\"page\">Home</a></li><li><ui-disclosure><button data-part=\"summary\" type=\"button\">Products</button><ul data-part=\"panel\"><li><a href=\"#alpha\">Alpha</a></li><li><a href=\"#beta\">Beta</a></li></ul></ui-disclosure></li><li><ui-disclosure><button data-part=\"summary\" type=\"button\">Company</button><ul data-part=\"panel\"><li><a href=\"#about\">About</a></li><li><a href=\"#jobs\">Jobs</a></li></ul></ui-disclosure></li></ul></block-nav-menu>"
+        },
+        {
+          "title": "One panel open",
+          "markup": "<block-nav-menu aria-label=\"Main\"><ul><li><a href=\"#home\">Home</a></li><li><ui-disclosure open><button data-part=\"summary\" type=\"button\">Products</button><ul data-part=\"panel\"><li><a href=\"#alpha\" aria-current=\"page\">Alpha</a></li><li><a href=\"#beta\">Beta</a></li></ul></ui-disclosure></li></ul></block-nav-menu>"
+        },
+        {
+          "title": "A link under the pointer",
+          "markup": "<block-nav-menu aria-label=\"Main\"><ul><li><a href=\"#home\">Home</a></li><li><a href=\"#last\">Last</a></li></ul></block-nav-menu>"
+        },
+        {
+          "title": "A link focused",
+          "markup": "<block-nav-menu aria-label=\"Main\"><ul><li><a href=\"#home\">Home</a></li><li><a href=\"#last\">Last</a></li></ul></block-nav-menu>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--margin",
+        "--inset",
+        "--control-height",
+        "--text-edge",
+        "--control-radius",
+        "--line-body",
+        "--color-bench",
+        "--color-ink",
+        "--color-edge",
+        "--color-tint",
+        "--color-track",
+        "--focus-ring"
+      ]
+    }
+  ],
+  "shells": [
+    {
+      "tag": "shell-app",
+      "level": "page",
+      "status": "experimental",
+      "summary": "The frame of an application page: an optional sidebar, docked or a rail, then an optional author header over the author's main, touching.",
+      "use": "For the frame of an application page: a sidebar of navigation, docked or a rail, an optional header and the main content.",
+      "load": {
+        "css": [
+          "kit/shells/app/app.css"
+        ],
+        "define": "kit/shells/app/app.define.js"
+      },
+      "uses": {
+        "components": [],
+        "patterns": []
+      },
+      "private": [
+        {
+          "tag": "shell-app-sidebar",
+          "status": "experimental",
+          "summary": "The sidebar of the App Shell: a head, a body that fills and scrolls, and a foot, as wide as the shell's first column, docked or a rail.",
+          "use": "As the first child of shell-app only, for the page's navigation: a head, a body that scrolls and a foot.",
+          "load": {
+            "css": [
+              "kit/shells/app/components/sidebar/sidebar.css"
+            ]
+          },
+          "children": [
+            {
+              "part": "head",
+              "by": "author",
+              "what": "The top part: a title or a switcher."
+            },
+            {
+              "part": "body",
+              "by": "author",
+              "what": "The middle part, which takes the space left and scrolls: usually a nav."
+            },
+            {
+              "part": "foot",
+              "by": "author",
+              "what": "The bottom part: an account or a link."
+            }
+          ]
+        }
+      ],
+      "props": [],
+      "children": [
+        {
+          "part": "sidebar",
+          "by": "author",
+          "what": "A shell-app-sidebar, first child. Optional: without it the shell has one column and main spans its width."
+        },
+        {
+          "part": "header",
+          "by": "author",
+          "what": "The author's header element, before main: the page's banner landmark. Optional: at least a header height tall, its content centred, a line under it."
+        },
+        {
+          "part": "main",
+          "by": "author",
+          "what": "The author's main element, the page's main landmark: padded one page margin, its children one page margin apart. Required."
+        }
+      ],
+      "regions": [
+        {
+          "part": "sidebar",
+          "required": false,
+          "what": "A shell-app-sidebar, first child of the shell."
+        },
+        {
+          "part": "header",
+          "required": false,
+          "what": "The page's header element, before main."
+        },
+        {
+          "part": "main",
+          "required": true,
+          "what": "The page's main element."
+        }
+      ],
+      "events": [],
+      "states": [],
+      "a11y": {
+        "role": null,
+        "name": "None. The landmarks are the author's own elements and the sidebar's: the header is the page's banner and main its main, natively; the sidebar is complementary; a nav in it is the navigation.",
+        "keys": []
+      },
+      "rules": [],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<shell-app style=\"--shell-app-min-height: auto\"><shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav></shell-app-sidebar><header><strong>Overview</strong></header><main><p>One</p><p>Two</p></main></shell-app>"
+        },
+        {
+          "title": "Narrower than the dock width: the sidebar is the rail",
+          "markup": "<div style=\"inline-size: 20em\"><shell-app style=\"--shell-app-min-height: auto\"><shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav></shell-app-sidebar><header><strong>Overview</strong></header><main><p>One</p><p>Two</p></main></shell-app></div>"
+        }
+      ],
+      "reads": [
+        "--border",
+        "--row-gap",
+        "--region-padding",
+        "--page-margin",
+        "--shell-sidebar-width",
+        "--shell-rail-width",
+        "--shell-header-height",
+        "--shell-dock-width",
+        "--color-paper",
+        "--color-bench",
+        "--color-line"
       ]
     }
   ],

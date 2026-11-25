@@ -12,14 +12,14 @@ A pattern's script, if it has one, lives in `kit/core/` (the dialog's is `kit/co
 
 ## Consume
 
-- Read `<id>/<id>.manifest.ts`: `element`, `selector`, `children` (the `data-part` children you write), `exports`, `a11y`, `example`.
+- Read `<id>/<id>.manifest.ts` or its `### <selector>` in `kit/catalog.md`'s Patterns section (generated, D54): `use`, `avoid`, `status`, `element`, `selector`, `children` (the `data-part` children you write), `exports`, `a11y`, `example`.
 - Link the token files, then `kit/patterns/<id>/<id>.css` after the CSS of the components inside it. Write the markup as the `example` shows: the element, its class and its parts.
 - If it has a `script`, import the names in `exports` from that file. Nothing registers a tag.
 - Restyle by its public names (`--pattern-<id>-<role>`) on the element or any ancestor, or by plain CSS outside a layer.
 
 ## Author a pattern
 
-1. Make `<id>/<id>.css` and `<id>/<id>.manifest.ts` (`definePattern` from `kit/manifest.ts`), and add the manifest to `registry.ts`.
+1. Make `<id>/<id>.css` and `<id>/<id>.manifest.ts` (`definePattern` from `kit/manifest.ts`), and add the manifest to `registry.ts`. `status: "experimental"` (D52; the user promotes) and a `use` sentence are required; an `avoid`'s `instead` names an option's `use` in `kit/choices.ts`, a kit tag or a pattern's selector (`LayerAvoid`).
 2. `element` is the native tag; `selector` starts with it (`dialog.dialog`). Every rule sits inside `@layer kit` and every selector starts at `selector`.
 3. Properties, as a component's (`kit/CLAUDE.md`, Properties), but on `selector` and with the stem `pattern-<id>`: the first rule in `@layer kit` is `/* tokens */` and one rule on `selector`, one `--_pattern-<id>-<role>: var(--pattern-<id>-<role>, <default>);` per line. The `pattern-` stem keeps clear of tokens such as `--dialog-padding`.
 4. `tokens` and `colors` list what the stylesheet reads; `properties` lists the public names with their defaults, or is empty if the stylesheet reads no token.

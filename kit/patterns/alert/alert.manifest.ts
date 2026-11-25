@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "alert",
   summary: "A bordered box with an optional icon and a body of heading and description, neutral or in a status tone (critical, warning, success, information). It carries role alert (urgent) or status (polite).",
+  use: "For a message that stays in the page's flow until its cause is gone: an error summary over a form, a warning before an action, a notice about the page.",
+  avoid: [
+    { when: "The message reports what just happened and may go by itself", instead: "section.toasts", why: "A toast is shown over the page and moves nothing in it." },
+  ],
+  status: "experimental",
   element: "div",
   selector: "div.alert",
   css: "alert.css",

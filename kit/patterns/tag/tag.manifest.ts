@@ -4,6 +4,12 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "tag",
   summary: "A name in the mono face, one nested control tall: a margin at each side, a line of the edge colour, no fill. Its margin makes its box one body line, so a line that holds one is no taller than a plain line.",
+  use: "For a name in the mono face inside a line of text or a table cell: a token, a tag, a file.",
+  avoid: [
+    { when: "The word is an item's status, stable or experimental", instead: "span.status", why: "The status draws the circle that tells the two apart." },
+    { when: "It is a number", instead: "span.count", why: "A count sets the figures in a pill of tabular numerals." },
+  ],
+  status: "experimental",
   element: "span",
   selector: "span.tag",
   css: "tag.css",

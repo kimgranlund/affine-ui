@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "kbd",
   summary: "A key hint, drawn with the values of ui-input's kbd: one nested control tall, a line border, muted text.",
+  use: "For a key or a shortcut named in text, in a menu or in a hint: Ctrl K beside a command.",
+  avoid: [
+    { when: "The key hint sits inside a text box", instead: "ui-input", why: "The input styles a plain kbd itself." },
+  ],
+  status: "experimental",
   element: "kbd",
   selector: "kbd.kbd",
   css: "kbd.css",

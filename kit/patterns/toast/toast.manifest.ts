@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "toast",
   summary: "A region in the corner of the viewport that shows short messages over the page, each with an optional action and a dismiss button, filled by `await toast(content, { action, timeout })`, which resolves to how it ended. Each message is announced.",
+  use: "For a short message about something that just happened (a save, a copy, a failure the person can retry), shown over the page without moving it.",
+  avoid: [
+    { when: "The message must stay on the page until its cause is fixed", instead: "div.alert", why: "An alert stays in the flow where the problem is." },
+  ],
+  status: "experimental",
   element: "section",
   selector: "section.toasts",
   css: "toast.css",

@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "empty",
   summary: "What a list or a page shows when it has nothing yet: a dashed box, centred, with a heading, a line of help and the way to fill it.",
+  use: "For a list, a table or a page that has nothing to show yet: say why, and give the action that fills it.",
+  avoid: [
+    { when: "The content is on its way", instead: "div.skeleton", why: "A skeleton holds the content's place while it loads." },
+  ],
+  status: "experimental",
   element: "div",
   selector: "div.empty",
   css: "empty.css",

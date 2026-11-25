@@ -4,6 +4,8 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "separator",
   summary: "A rule in the line colour at the border width. With aria-orientation=\"vertical\" it stands upright and takes the height of its row.",
+  use: "For a rule between groups of content, or of controls in a toolbar, that are not sections of their own.",
+  status: "experimental",
   element: "hr",
   selector: "hr.separator",
   css: "separator.css",

@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "skeleton",
   summary: "A placeholder for content that has not arrived: a track-coloured bar one body line tall, or with data-shape=\"circle\" a control-height disc. It does not move.",
+  use: "For the place of content that is loading when its shape is known: a line of text, an avatar.",
+  avoid: [
+    { when: "Nothing about the content's shape is known, or one action is waiting", instead: "ui-spinner", why: "A spinner says something is busy without promising a shape." },
+  ],
+  status: "experimental",
   element: "div",
   selector: "div.skeleton",
   css: "skeleton.css",

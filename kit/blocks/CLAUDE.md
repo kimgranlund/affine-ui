@@ -14,14 +14,14 @@ registry.ts                         every block
 
 ## Consume
 
-- Read `<id>/<id>.manifest.ts`: `regions` (the `data-part` children you write, and which are required), `uses`, `private`, `props`, `example`.
+- Read `<id>/<id>.manifest.ts` or its `### <tag>` in `kit/catalog.md`'s Blocks section (generated, D54): `use`, `avoid`, `status`, `regions` (the `data-part` children you write, and which are required), `uses`, `private`, `props`, `example`.
 - Import `kit/blocks/<id>/<id>.define.js` only: it defines every component the block uses and its private components.
 - Link the CSS of each component in `uses.components` and each pattern in `uses.patterns`, then each private component's CSS, then `<id>/<id>.css`. `check` fails a page under `demo/` that misses one or links the block's own first.
 - Never import from `<id>/components/`: it is private. `check` fails a page under `demo`, `jig` or `kit/test` that does, by a script file, a module or classic script, or an `src`.
 
 ## Author a block
 
-1. The tag is `block-<id>`. Make the four files and add the manifest to `registry.ts` (`defineBlock` from `kit/manifest.ts`).
+1. The tag is `block-<id>`. Make the four files and add the manifest to `registry.ts` (`defineBlock` from `kit/manifest.ts`). `status: "experimental"` (D52) and `use` are required, on a private component too; an `avoid` is a pattern's (`LayerAvoid`).
 2. The define file is exactly, in this order: `// @ts-check`, `/** Registers <block-<id>>. */`, the import of `define` from `../../core/element.js`, one `import '../../components/<c>/<c>.define.js';` per `uses.components` entry in its order, one `import './components/<p>/<p>.define.js';` per `private` entry, the class import, `define('block-<id>', <Class>);`. A component's define file registers only its own tag; a block's brings what it uses.
 3. `uses.components` and `private` equal the define files the block's define file bundles (esbuild, so a comment counts for nothing). A pattern whose `script` is bundled must be in `uses.patterns`.
 4. CSS as a component's (`kit/CLAUDE.md`): all in `@layer kit`, every selector starting at the tag, no `px` above 2. Properties are `--block-<id>-<role>`, private `--_block-<id>-<role>`, in a `/* tokens */` block on the tag.

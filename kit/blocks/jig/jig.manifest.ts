@@ -10,6 +10,8 @@ export default defineBlock({
   css: "jig.css",
   level: "page",
   summary: "The live panel that tunes the system's constants against the real components and hands back a change set.",
+  use: "For the page that tunes the system's constants against the real components and hands back a change set: the jig, and the site's Tune.",
+  status: "experimental",
   props: [
     { name: "sha256", type: "string", default: "", note: "The hash of the host tokens: the base a change set is made against. The build stamps it." },
     { name: "version", type: "string", default: "", note: "The package version of that base. The build stamps it." },

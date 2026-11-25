@@ -4,6 +4,8 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "specimens",
   summary: "Exhibits on the columns of the box they are in, counted as ten: three, three and four columns wide, touching, in rows of three. Each specimen is padded one surface padding above and below and --grid-inset at each inline side. A row of them sits under one rule, from its first figure to its last. A specimen wider than its span takes a row to itself (the script). A specimen may start with a mono caption that sits outside the specimen's own scope.",
+  use: "For live exhibits of a component on a sheet's columns, three to a row, at several text sizes, each with an optional caption.",
+  status: "experimental",
   element: "div",
   selector: "div.specimens",
   css: "specimens.css",

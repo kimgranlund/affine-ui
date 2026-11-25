@@ -306,7 +306,7 @@ export const readsRadiusStart = (css) => /(?<![\w-])var\(\s*--radius-start(?![\w
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
 
 /**
- * The catalog from manifests already read: `{ index, components, choices, kinds, version, css, tokens, reads }`, its components the index's (`indexFrom`), or, for a fixture, `components` indexed alone; css a function from a manifest to its stylesheets' text, reads `readsFrom()`'s result (optional). Emitted from an allow-list, so
+ * The catalog (schema 2, D54) from manifests already read: `{ index, components, patterns?, blocks?, shells?, private?, choices, kinds, version, css, tokens, reads }`, its components, patterns, blocks and shells the index's (`indexFrom`; `layerCatalog`), or, for a fixture, the lists given indexed alone; css a function from a manifest to its stylesheets' text, reads `readsFrom()`'s result (optional). Emitted from an allow-list, so
  * `behaviour`, `notes`, `tokens`, `colors`, `properties`, `file` and `class` never reach it; the token names a component reads reach it as the generated `reads` and `readBy`, never from the hand-written `tokens` field. check.mjs builds fixture catalogs through this too.
  */
 /**
@@ -331,9 +331,10 @@ export function tokenCatalog(groups) {
   };
 }
 
-export function catalogFrom({ index: idx, components: list, choices, kinds, version, css, tokens, reads }) {
+export function catalogFrom({ index: idx, components: list, patterns: ps, blocks: bs, shells: ss, private: priv, choices, kinds, version, css, tokens, reads }) {
   const corrections = {};
-  const entries = (idx ?? indexFrom({ components: list })).items.filter((it) => it.layer === 'components'); // the components from the index; a fixture passes its manifests alone, indexed the same way
+  const all = idx ?? indexFrom({ components: list, patterns: ps, blocks: bs, shells: ss, private: priv }); // a fixture passes its manifests alone, indexed the same way
+  const entries = all.items.filter((it) => it.layer === 'components');
   const comps = entries.map((it) => it.m);
   const out = entries.map(({ m, load }) => {
     for (const x of m.counterExamples ?? []) ((corrections[m.tag] ??= {})[x.breaks] ??= []).push(pick(x, ['title', 'markup', 'fix']));
@@ -356,7 +357,45 @@ export function catalogFrom({ index: idx, components: list, choices, kinds, vers
       ...(reads ? { reads: reads.reads.components[m.tag] ?? [] } : {}),
     };
   });
-  return { schema: 1, version, kinds: [...kinds], choices, ...(tokens ? tokenCatalog(tokens) : {}), components: out, ...(reads ? { readBy: reads.readBy } : {}), corrections };
+  const layers = layerCatalog(all, reads);
+  return { schema: 2, version, kinds: [...kinds], choices, ...(tokens ? tokenCatalog(tokens) : {}), components: out, ...layers, ...(reads ? { readBy: reads.readBy } : {}), corrections };
+}
+/** The props of a catalog entry, from an allow-list: a prop's note stays, as on a component. */
+const catalogProps = (props) => props.map((p) => pick({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default }, ['name', 'attribute', 'type', 'values', 'valueNotes', 'default', 'purpose', 'required', 'note']));
+/** Every example of a manifest as `{ title, markup }`, its `example` first. */
+const catalogExamples = (m) => [{ title: 'Example', markup: m.example }, ...(m.examples ?? []).map((e) => pick(e, ['title', 'markup']))];
+/**
+ * The patterns, blocks and shells of the catalog (schema 2, D54), from the index's items, each from an allow-list as a component is, so `notes`, `tokens`, `colors`, `properties`, `file`, `class` and a keymap's rows never reach it.
+ * A block's or shell's `private` lists its private components (a page writes `shell-app-sidebar` but never imports it): tag, status, summary, use, the stylesheet to link and its children.
+ */
+export function layerCatalog(idx, reads) {
+  const of = (layer) => idx.items.filter((it) => it.layer === layer);
+  const read = (layer, name) => (reads ? { reads: reads.reads[layer][name] ?? [] } : {});
+  const patterns = of('patterns').map(({ m, load }) => ({
+    ...pick(m, ['id', 'selector', 'element', 'status', 'summary', 'use', 'avoid']),
+    load: pick(load, ['css', 'script']),
+    exports: m.exports.map((e) => pick(e, ['name', 'signature', 'what'])),
+    children: m.children.map((c) => pick(c, ['part', 'by', 'what'])),
+    a11y: pick(m.a11y, ['role', 'name', 'keys']),
+    examples: catalogExamples(m),
+    ...read('patterns', m.id),
+  }));
+  const layer = (name) => of(name).map(({ key, m, load }) => ({
+    ...pick(m, ['tag', 'level', 'status', 'summary', 'use', 'avoid']),
+    load: pick(load, ['css', 'define']),
+    uses: { components: [...m.uses.components], patterns: [...m.uses.patterns] },
+    private: idx.items.filter((it) => it.layer === 'private' && it.owner === key).map((it) => ({ ...pick(it.m, ['tag', 'status', 'summary', 'use']), load: { css: it.load.css }, children: it.m.children.map((c) => pick(c, ['part', 'by', 'what'])) })),
+    props: catalogProps(m.props),
+    children: m.children.map((c) => pick(c, ['part', 'by', 'what'])),
+    regions: m.regions.map((r) => pick(r, ['part', 'required', 'what'])),
+    events: m.events.map((e) => pick(e, ['name', 'when', 'detail', 'value'])),
+    states: m.states.map((st) => (typeof st === 'string' ? { name: st } : pick(st, ['name', 'means', 'reach']))),
+    a11y: pick(m.a11y, ['role', 'name', 'keys', 'apgPattern', 'tabStops']),
+    rules: (m.rules ?? []).map((r) => pick(r, ['id', 'text'])),
+    examples: catalogExamples(m),
+    ...read(name, m.tag),
+  }));
+  return { patterns, blocks: layer('blocks'), shells: layer('shells') };
 }
 /** The catalog of the kit as it is on disk. */
 export async function catalog() {
@@ -378,7 +417,7 @@ export async function catalogText(cat, groups) {
   const L = [];
   const code = (s) => '`' + String(s).replaceAll('`', "'") + '`';
   const cell = (s) => String(s).replaceAll('|', '\\|').replaceAll('\n', ' ');
-  L.push(`# Affine UI components ${c.version}`, '', `GENERATED by scripts/build.mjs from kit/components/*/*.manifest.ts, kit/choices.ts and the type and colour token manifests (catalog schema ${c.schema}). Do not edit.`,
+  L.push(`# Affine UI components ${c.version}`, '', `GENERATED by scripts/build.mjs from kit/components/*/*.manifest.ts, ${c.patterns ? 'the pattern, block and shell manifests, ' : ''}kit/choices.ts and the type and colour token manifests (catalog schema ${c.schema}). Do not edit.`,
     'Markup is the API: write these tags in HTML, then check the markup with `npm run validate -- <file>`. A part is a child marked `data-part="<name>"`; "by element" parts are made by the component, so leave them out.', '');
   L.push('## Which to use', '');
   for (const ch of c.choices) { L.push(`**${ch.question}** (${ch.id})`, ''); for (const o of ch.options) L.push(`- ${o.when}: ${code(o.use)}`); L.push(''); }
@@ -441,6 +480,48 @@ export async function catalogText(cat, groups) {
     for (const r of m.rules) L.push(`Rule ${code(r.id)}: ${cell(r.text)}`);
     for (const e of m.examples) L.push('', `${e.title}:`, '', '```html', e.markup, '```');
     L.push('');
+  }
+  // the layers above (L-045, D54): one block per pattern by its selector, per block and shell by its tag, in the components' style
+  const avoids = (m) => { if (m.use) L.push('', `Use: ${cell(m.use)}`); for (const a of m.avoid ?? []) L.push(`Avoid when ${cell(a.when)}: use ${code(a.instead)}. ${cell(a.why)}`); };
+  const access = (a) => L.push('', `Accessibility: role ${a.role ?? 'none'}. ${cell(a.name)}${a.keys.length ? ` Keys: ${a.keys.map(cell).join('; ')}.` : ''}${a.apgPattern ? ` APG pattern: [${cell(a.apgPattern.name)}](${a.apgPattern.url}).` : ''}`);
+  const inside = (list) => { for (const ch of list) L.push(`- ${ch.part ? code(`data-part="${ch.part}"`) : 'unmarked'}, by ${ch.by}: ${cell(ch.what)}`); };
+  const examples = (m) => { for (const e of m.examples) L.push('', `${e.title}:`, '', '```html', e.markup, '```'); L.push(''); };
+  if (c.patterns?.length) {
+    L.push('## Patterns', '', 'Markup and CSS on a native element and a class, with no element of their own: write the element with its class and its parts. Link the token files, then the pattern\'s stylesheet after the CSS of the components inside it. GENERATED from kit/patterns/*/*.manifest.ts.', '');
+    for (const m of c.patterns) {
+      L.push(`### ${m.selector}`, '', `${m.element}; ${m.status}. ${cell(m.summary)}`);
+      avoids(m);
+      L.push('', `Load: ${m.load.css.map(code).join(', ')}${m.load.script ? `, and import from ${code(m.load.script)}: ${m.exports.map((e) => code(e.signature)).join(', ')}` : ''}.`);
+      if (m.children.length) { L.push('', 'Inside:'); inside(m.children); }
+      access(m.a11y);
+      examples(m);
+    }
+  }
+  for (const [key, title, lede] of [['blocks', 'Blocks', 'Elements that compose components into one piece of a page; the page writes their regions.'], ['shells', 'Shells', 'The frame of a page; its regions are the page\'s landmarks.']]) {
+    if (!c[key]?.length) continue;
+    L.push(`## ${title}`, '', `${lede} Import only the define file; link the CSS of what it uses, then of each private component, then its own. GENERATED from kit/${key}/*/*.manifest.ts.`, '');
+    for (const m of c[key]) {
+      L.push(`### ${m.tag}`, '', `${m.level}; ${m.status}. ${cell(m.summary)}`);
+      avoids(m);
+      const used = [...m.uses.components.map((id) => `ui-${id}`), ...m.uses.patterns.map((id) => c.patterns?.find((r) => r.id === id)?.selector ?? id)];
+      L.push('', `Load: ${used.length ? `the CSS of ${used.map(code).join(', ')}, ` : ''}${m.private.length ? `${m.private.flatMap((x) => x.load.css).map(code).join(', ')}, ` : ''}${m.load.css.map(code).join(', ')}, then ${code(m.load.define)}.`);
+      if (m.props.length) {
+        L.push('', 'Attributes:');
+        for (const p of m.props) {
+          if (p.attribute === false) continue;
+          const name = p.attribute || p.name.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase());
+          L.push(`- ${code(name)} ${p.type}${p.purpose ? `, ${p.purpose}` : ''}${p.required ? ', required' : ''}${p.default !== '' && p.default !== false && p.default !== undefined ? `, default ${code(p.default)}` : ''}${p.type === 'enum' ? `: ${p.values.map(code).join(', ')}` : ''}${p.note ? `. ${cell(p.note)}` : ''}`);
+        }
+      }
+      L.push('', 'Regions:');
+      for (const r of m.regions) L.push(`- ${r.part ? code(`data-part="${r.part}"`) : 'its children'}${r.required ? ', required' : ''}: ${cell(r.what)}`);
+      for (const x of m.private) { L.push('', `Private ${code(x.tag)} (${x.status}): ${cell(x.summary)}${x.use ? ` Use: ${cell(x.use)}` : ''}`); inside(x.children); }
+      if (m.events.length) L.push('', 'Events: ' + m.events.map((e) => `${code(e.name)} ${cell(e.when)}${e.value ? ` Value: ${code(e.value)}.` : ''}${e.detail ? ` Detail: ${code(e.detail)}.` : ''}`).join(' '));
+      if (m.states.length) L.push('', 'States: ' + m.states.map((st) => `${code(st.name)}${st.means ? ` ${cell(st.means)}` : ''}${st.reach ? ` (${cell(st.reach)})` : ''}`).join('; ') + '.');
+      access(m.a11y);
+      for (const r of m.rules) L.push(`Rule ${code(r.id)}: ${cell(r.text)}`);
+      examples(m);
+    }
   }
   return L.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }

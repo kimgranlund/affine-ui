@@ -14,7 +14,7 @@ registry.ts                         every shell
 
 ## Consume
 
-- Read `<id>/<id>.manifest.ts`: `regions` (which `data-part` children or private elements you write, and which are required), `uses`, `private`, `example`.
+- Read `<id>/<id>.manifest.ts` or its `### <tag>` in `kit/catalog.md`'s Shells section, which lists its private components (generated, D54): `use`, `status`, `regions` (which `data-part` children or private elements you write, and which are required), `uses`, `private`, `example`.
 - Import `kit/shells/<id>/<id>.define.js` only: it defines what the shell uses and its private components.
 - Link the CSS of what it uses, then of each private component, then `<id>/<id>.css`. A page under `demo/` that misses one fails `check`.
 - A private component is written in the page's markup (`<shell-app-sidebar>`) but never imported: nothing outside `<id>/` may import `<id>/components/`.

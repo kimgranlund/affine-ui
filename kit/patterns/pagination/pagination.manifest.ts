@@ -4,6 +4,8 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "pagination",
   summary: "Page links: a nav holding a list of links or buttons, one of them the current page, previous and next ones that may be disabled.",
+  use: "For moving one page at a time through a long list or a set of search results.",
+  status: "experimental",
   element: "nav",
   selector: "nav.pagination",
   css: "pagination.css",

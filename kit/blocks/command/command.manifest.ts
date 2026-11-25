@@ -13,6 +13,11 @@ export default defineBlock({
   css: "command.css",
   level: "region",
   summary: "A command palette: a modal dialog of a set height holding a combobox whose list is the author's commands, opened by a method or the author's trigger. Typing filters to the commands that contain the text and makes the first active, Enter or a click runs the active command, and the page hears `command`.",
+  use: "For a palette of an application's commands that a person opens by a shortcut or a button and filters by typing.",
+  avoid: [
+    { when: "A button opens a few actions to pick from", instead: "ui-menu", why: "A menu shows every action at once, with no typing." },
+  ],
+  status: "experimental",
   props: [],
   children: [
     { part: "trigger", by: "author", what: "Optional, first: any element (a ui-button) that a click on opens the palette. It gets aria-haspopup=\"dialog\" unless it has one, and its click never submits a form around it." },

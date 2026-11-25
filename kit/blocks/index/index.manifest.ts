@@ -15,6 +15,11 @@ export default defineBlock({
   css: "index.css",
   level: "region",
   summary: "A ruled index table whose rows are one Tab stop moved by the arrows, filtered by a search field, each row showing a live preview of what it names when it is pointed at, pressed or focused: on a wide stage beside a narrow list of names, or floating over the rows where there is no room for one.",
+  use: "For a long index a person filters by typing, each row showing a live preview of what it names: the site's Home and Show everything.",
+  avoid: [
+    { when: "The list is short and its rows need no preview", instead: "table.index", why: "The pattern is the same table with no script." },
+  ],
+  status: "experimental",
   props: [
     { name: "delay", type: "number", default: 150, purpose: "config", note: "Milliseconds a mouse or pen rests on a row before its preview opens, and leaves the row and the preview before a floating one it opened closes. Focus and a press open at once." },
   ],

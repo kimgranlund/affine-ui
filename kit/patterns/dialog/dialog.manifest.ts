@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "dialog",
   summary: "A native dialog with ui-card[level=\"dialog\"]'s look, opened by `await openDialog(el)`, which resolves to its returnValue.",
+  use: "For a step the person must answer before going on: a confirmation, a short form, a choice; with role=\"alertdialog\" for a destructive one.",
+  avoid: [
+    { when: "The content is details, settings or filters the person keeps open beside the page", instead: "dialog.drawer", why: "A drawer keeps the page in view at its side; a centred dialog covers it." },
+  ],
+  status: "experimental",
   element: "dialog",
   selector: "dialog.dialog",
   css: "dialog.css",

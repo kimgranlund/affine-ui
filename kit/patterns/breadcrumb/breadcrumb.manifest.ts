@@ -4,6 +4,8 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "breadcrumb",
   summary: "The path to the current page: a nav holding an ordered list of links, a slash between them, the last one the current page.",
+  use: "For the path from the top of a site to the current page, above its heading, where pages sit more than two levels deep.",
+  status: "experimental",
   element: "nav",
   selector: "nav.breadcrumb",
   css: "breadcrumb.css",

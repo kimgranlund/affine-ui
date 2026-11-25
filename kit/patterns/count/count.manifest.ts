@@ -4,6 +4,8 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "count",
   summary: "A number in a pill: mono with tabular figures, at least one nested control tall and wide, a radius of half its height, a line of the edge colour, muted. Its margin makes its box one body line.",
+  use: "For the number of entries beside a heading or a group's name in an index.",
+  status: "experimental",
   element: "span",
   selector: "span.count",
   css: "count.css",

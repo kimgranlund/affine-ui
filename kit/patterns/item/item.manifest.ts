@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "item",
   summary: "A row: media, a title with a description, and actions. One line of text beside an icon makes it a control height; a ui-button in the actions is a control height itself, so the row is taller than one.",
+  use: "For a row in a list of things that each have a title, a line of description and actions of their own: a member, a file, a setting.",
+  avoid: [
+    { when: "The rows are named entries a person scans in columns and opens", instead: "table.index", why: "An index lines its columns up and keeps each row one control tall." },
+  ],
+  status: "experimental",
   element: "div",
   selector: "div.item",
   css: "item.css",

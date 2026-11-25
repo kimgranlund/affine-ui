@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "preview",
   summary: "A live specimen of a row, alone or under a caption: nine controls wide, on the bench ground with an edge line, the surface radius and padding, and no shadow. In flow it stands where it is put (block-index's stage); as a manual popover anchored to a row it sits to the right of the row (to the left under rtl; its bottom on the row's when the room below is short), else under or over the row at its end side, over the rows.",
+  use: "For a live specimen shown with the row that names it: in flow on block-index's stage, or as a popover anchored to the row.",
+  avoid: [
+    { when: "The exhibits are the page's own subject", instead: "div.specimens", why: "Specimens stand on the sheet's columns, not beside a row." },
+  ],
+  status: "experimental",
   element: "div",
   selector: "div.preview",
   css: "preview.css",

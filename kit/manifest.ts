@@ -177,6 +177,12 @@ export const definePrivateComponent = <T extends PrivateManifest>(manifest: T): 
 export type PatternManifest = {
   id: string;
   summary: string;
+  /** When to choose it, as a component's `use` (D53). Required. */
+  use: string;
+  /** When to choose something else, as a layer's (LayerAvoid). */
+  avoid?: LayerAvoid[];
+  /** `experimental` until the user promotes it (D52). Required. */
+  status: 'stable' | 'experimental';
   /** The native element it styles (dialog, table). */
   element: string;
   /** Where every rule starts: element and class, `dialog.dialog`. */
@@ -200,14 +206,22 @@ export type PatternManifest = {
 };
 
 /**
+ * A layer's `avoid` (pattern, block, shell, private component): kit/choices.ts has no option for a layer, so `instead` names, word for word, what exists instead:
+ * the `use` of an option of kit/choices.ts, a component's, block's or shell's tag, or a pattern's selector; never the manifest's own name.
+ */
+export type LayerAvoid = { when: string; instead: string; why: string };
+
+/**
  * A block (kit/blocks/<id>/, tag block-<id>, listed in kit/blocks/registry.ts) or a shell (kit/shells/<id>/, tag shell-<id>, in kit/shells/registry.ts):
  * a light-DOM element with a component's fields, the regions a page fills, what it uses, and its own private components.
  * Its define file imports the define file of each component in `uses` and of each private component, then registers its own tag.
  * Its properties are named --<tag>-<role> (--shell-app-bg), private --_<tag>-<role>.
  */
-export type LayerManifest = Omit<ComponentManifest, 'tag' | 'kinds' | 'use' | 'status' | 'effects' | 'rules' | 'counterExamples' | 'behaviour' | 'states' | 'examples'> & Partial<Pick<ComponentManifest, 'kinds' | 'use' | 'status' | 'effects' | 'rules' | 'counterExamples' | 'behaviour'>> & {
+export type LayerManifest = Omit<ComponentManifest, 'tag' | 'kinds' | 'avoid' | 'effects' | 'rules' | 'counterExamples' | 'behaviour' | 'states' | 'examples'> & Partial<Pick<ComponentManifest, 'kinds' | 'effects' | 'rules' | 'counterExamples' | 'behaviour'>> & {
   /** block-<id> or shell-<id>. */
   tag: string;
+  /** When to choose something else (LayerAvoid). `use` and `status` are required, as a component's: `experimental` until the user promotes it (D52); a private component carries its own. */
+  avoid?: LayerAvoid[];
   /** More examples, as a pattern's: the reach lines mount each as a case and drive it into `state`. */
   examples: { title: string; markup: string; state?: 'hover' | 'focus-visible' }[];
   /** Custom states, as names or as a component's. */

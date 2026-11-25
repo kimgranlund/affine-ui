@@ -140,7 +140,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     const shown = dialog ? [] : [...atSizes(r.example), ...others(r.examples ?? [])];
     const page = info(r.selector, r.selector, r.summary, { notes: list(r.notes ?? []), a11y: { lines: k.lines, list: k.list }, rules: [], specimens: shown, codes: dialog ? [r.example, ...(r.examples ?? []).map((e) => e.markup)] : [r.example] });
     out[`/patterns/${r.id}`] = { page, tables: keep({ exports: exportRows, ...keyed(k), parts: partRows, properties: propRows }) };
-    index.push({ name: r.selector, summary: r.summary, kind: 'pattern', status: '', path: `/patterns/${r.id}`, layer: 'patterns', preview: dialog ? null : r.example });
+    index.push({ name: r.selector, summary: r.summary, kind: 'pattern', status: r.status || '', path: `/patterns/${r.id}`, layer: 'patterns', preview: dialog ? null : r.example });
   });
   for (const [kind, folder, items] of [['block', 'blocks', blocks], ['shell', 'shells', shells]]) items.forEach((b, n) => {
     once = printOnce(); once('head', b.summary);
@@ -631,7 +631,10 @@ export async function siteStatic({ check }) {
   const indexCases = [
     ['an index item with a wrong summary', wrongItem('ui-button', (it) => ({ ...it, summary: 'Nothing of the kind.' })), 'tables', '/components index row 2: ["ui-button","Nothing of the kind."'],
     ['an index item with a wrong status', wrongItem('ui-button', (it) => ({ ...it, status: 'deprecated' })), 'tables', '"deprecated"], expected ["ui-button","A button.","stable"]'],
-    ['a pattern item with a status its manifest lacks', wrongItem('pattern-dialog', (it) => ({ ...it, status: 'stable' })), 'tables', '/patterns: a index table no manifest calls for'],
+    // L-045: a pattern carries its manifest's status (D52), read from the manifest, never the index; a token group carries none
+    ['a pattern item whose status is dropped from the page', wrongItem('pattern-dialog', (it) => ({ ...it, status: null })), 'tables', '/patterns index row 1: ["dialog.dialog"'],
+    ['a pattern item with another status', wrongItem('pattern-dialog', (it) => ({ ...it, status: 'stable' })), 'tables', '"stable"], expected ["dialog.dialog"'],
+    ['a token group item with a status its manifest lacks', wrongItem('tokens-control', (it) => ({ ...it, status: 'stable' })), 'tables', '/tokens: a index table no manifest calls for'],
     ['an index item with a wrong layer', wrongItem('pattern-dialog', (it) => ({ ...it, layer: 'blocks' })), 'tables', '/patterns index'],
     // the matrix's generator: a manifest edited under it, the expectation untouched (a state it would drop, a control its filter would let in)
     ['a matrix that drops the checkbox\'s checked state', withManifest('checkbox', (m) => ({ ...m, states: m.states.filter((s) => s.name !== 'checked') })), 'parts', '/stories/matrix: specimen'],
@@ -643,7 +646,7 @@ export async function siteStatic({ check }) {
     const got = siteProblems(html, data)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, and a pattern item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -734,7 +737,7 @@ const walk = (opts) => async ({ paths, probe, size }) => {
 export const SPAN_TWIN = {
   settings: [[2, 1, 1, 6], [3, 2, 2, 5]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], keys: [[3, 7], [4, 8]],
   properties: [[3, 3, 4], [4, 3, 5]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
-  derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 6, 1], [3, 7, 2]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
+  derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 5, 2], [3, 6, 3]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
   readers: [[2, 4, 2, 2], [3, 3, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], pairs: [[4, 6], [6, 6]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]], unshown: [[2, 2, 6], [3, 3, 6]],
 };
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */

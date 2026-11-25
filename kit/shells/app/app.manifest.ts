@@ -10,6 +10,8 @@ export default defineShell({
   css: "app.css",
   level: "page",
   summary: "The frame of an application page: an optional sidebar, docked or a rail, then an optional author header over the author's main, touching.",
+  use: "For the frame of an application page: a sidebar of navigation, docked or a rail, an optional header and the main content.",
+  status: "experimental",
   props: [],
   children: [
     { part: "sidebar", by: "author", what: "A shell-app-sidebar, first child. Optional: without it the shell has one column and main spans its width." },

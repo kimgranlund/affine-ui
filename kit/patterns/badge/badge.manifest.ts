@@ -4,6 +4,11 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "badge",
   summary: "A short label one nested control tall: a status, a tag or a count. data-tone=\"accent\" colours it; \"critical\", \"warning\", \"success\" or \"information\" gives it that status tone.",
+  use: "For a short word or number beside a name, in a status tone when the word is a status: Failed, New, 3.",
+  avoid: [
+    { when: "It is a name in the mono face on a ruled page: a token, a tag, a file", instead: "span.tag", why: "A tag is one body line tall, so the line that holds it does not grow." },
+  ],
+  status: "experimental",
   element: "span",
   selector: "span.badge",
   css: "badge.css",

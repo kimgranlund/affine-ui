@@ -4,6 +4,8 @@ import { definePattern } from '../../manifest.ts';
 export default definePattern({
   id: "sheet",
   summary: "A page drawn as a ruled sheet on twelve fluid columns (tokens/grid): a head, then parts, each a label of two columns beside a body of ten, one rule between neighbours. A part folds to label above body when its label would be narrower than 12F, with no media query.",
+  use: "For a reference page of labelled parts on the twelve columns: a component's sheet, a token group, a story.",
+  status: "experimental",
   element: "article",
   selector: "article.sheet",
   css: "sheet.css",
