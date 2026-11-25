@@ -188,7 +188,7 @@
       "altLabel": [
         "alias"
       ],
-      "definition": "One of the 24 steps `--neutral-1` to `-12` and `--accent-1` to `-12`, each a pair of light and dark values, which a page remaps to change its neutral or its accent.",
+      "definition": "One of the 150 steps of the six semantic scales (`--neutral-*`, `--accent-*`, `--critical-*`, `--warning-*`, `--success-*`, `--information-*`: 1 to 12, a1 to a12 and contrast), each a pair of light and dark values, which a page remaps to change a role's colour.",
       "broader": [
         "semantic-layer"
       ],
@@ -812,7 +812,7 @@
       "hiddenLabel": [
         "kind"
       ],
-      "definition": "The threshold a measured pair of colours must reach, by what the foreground is: body text, other text, large text, a border, a focus ring.",
+      "definition": "What the foreground of a pair is drawn as: body text, other text, minor text, a border, a focus ring. It sets no threshold: colour is a pass-through (D74).",
       "related": [
         "token-kind",
         "component-kind"

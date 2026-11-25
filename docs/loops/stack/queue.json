@@ -1045,18 +1045,24 @@
         "kit/test",
         "site",
         "demo",
-        "docs/vocabulary.json"
+        "docs/vocabulary.json",
+        "scripts/site-check.mjs",
+        "scripts/CLAUDE.md",
+        "tokens/manifest.ts"
       ],
       "after": [
         "L-040"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-25T07:12:10Z",
       "base": "fcaf882",
       "started": "2026-11-25T07:17:59Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-25T08:40:37Z",
+      "checked": "static",
+      "commit": "5670bf5"
     }
   ]
 }

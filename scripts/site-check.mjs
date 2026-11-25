@@ -48,14 +48,16 @@ export const said = (key) => { const chord = key.includes('+'); return key.split
 /** The first letter of a sentence after a prefix is lower case unless it starts a name in code or an acronym. */
 const lower = (t) => (/^(`|ui-)/.test(t) || /^[A-Z][A-Z]/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 
-/** The step a colour role names in a mode, read here a second time from the colour manifest: the alias it reads (`neutral 2`), else, for a hex, the name its note's source gives, else the value as written. */
+/** The step a colour role names in a mode, read here a second time from the colour manifest: for a step of a scale (`var(--critical-11)`, `var(--accent-contrast)`, `var(--neutral-a3)`),
+ *  that mode's family, from the note on the step itself or, for a contrast colour, on the scale's step 9, and the step ("red 11", "blue contrast"); else the value as written. */
 const stepIn = (group, name, mode) => {
   const c = group.constants.find((x) => x.name === name), v = String(c?.default ?? '');
   const pick = v.startsWith('light-dark(') ? (() => { const inner = v.slice('light-dark('.length, -1); let d = 0; for (let i = 0; i < inner.length; i++) { if (inner[i] === '(') d++; else if (inner[i] === ')') d--; else if (inner[i] === ',' && d === 0) return (mode === 'light' ? inner.slice(0, i) : inner.slice(i + 1)).trim(); } return inner; })() : v.trim();
-  const m = pick.match(/^var\(--(neutral|accent)-(\d+)\)$/);
-  if (m) return `${m[1]} ${m[2]}`;
-  const src = String(c?.note ?? '').match(/source: light ([^|;]+?) \| dark ([^|;]+?)(;|$)/);
-  return src && pick.startsWith('#') ? (mode === 'light' ? src[1] : src[2]) : pick;
+  const m = pick.match(/^var\(--([a-z]+)-(a?\d+|contrast)\)$/);
+  if (!m) return pick;
+  const own = group.constants.find((x) => x.name === `--${m[1]}-${m[2] === 'contrast' ? '9' : m[2]}`);
+  const src = String(own?.note ?? '').match(/source: light ([a-z]+) [a\d]+ \| dark ([a-z]+) [a\d]+/);
+  return src ? `${mode === 'light' ? src[1] : src[2]} ${m[2]}` : pick;
 };
 /** The size-by-state matrix (L-023), derived here a second time from the component manifests: each one whose status is stable and whose kinds hold form-control, and of its object states those that an attribute sets, which is the state's `drive.attrs`, or else the boolean setting whose attribute its `reach` names first as "the <name> attribute". The first rows are the first example with all those attributes taken off its root; then one row per such state, in manifest order, with that state's attributes on. A control with none of them is no part. `[{ tag, id, rows: [[state, markup]], unshown: [[state, reach]] }]`. */
 export const matrixOf = (components) => {
@@ -554,6 +556,13 @@ export async function siteStatic({ check }) {
   const badCss = [{ slug: 'y', title: 'y', summary: 'y', parts: [{ blocks: [{ pair: { lede: 'y', dont: { kind: 'css', title: 'a', text: 'a { color: var(--accnet-9); }' }, do: { kind: 'css', title: 'b', from: 'kit/components/button/button.css', text: '--_button-primary-bg: var(--button-primary-bg, var(--color-accent, white));' } } }, { tiers: { size: 14, markup: '<ui-tier tier="{tier}"><ui-button variant="huge">x</ui-button></ui-tier>', tokens: [] } }] }] }];
   const cssGot = await storyProblems(badCss);
   check(cssGot.length === 5 && cssGot.some((x) => x.includes('--accnet-9')) && cssGot.some((x) => x.includes('is not in kit/components/button/button.css')), 'site: the story rules catch, in a fixture, a css sample naming a token nothing declares, a quote its file does not hold, and a tier specimen that does not validate (once per tier)', `got ${cssGot.length} problems: ${cssGot.join('; ')}`);
+
+  // The colour reader of the hierarchy walk (L-041): every case reads its colour, and the rgb()-only reader it replaced misses the OKLCH ones, so the cases can tell the two apart.
+  {
+    const wrong = COLOUR_CASES.filter(([v, want]) => firstColour(v) !== want).map(([v, want]) => `${v} reads ${firstColour(v)}, not ${want}`);
+    const old = COLOUR_CASES.filter(([v, want]) => ((String(v).match(/rgba?\([^)]*\)/g) ?? [])[0] ?? null) !== want).length;
+    check(!wrong.length && old > 0, `site: the hierarchy walk's colour reader takes rgb, rgba, oklch and color() alone or in a gradient (${COLOUR_CASES.length} cases, ${old} of which the rgb()-only reader misread)`, wrong.join('; ') || 'the cases cannot tell the reader from an rgb()-only one');
+  }
 
   // The fixtures: each fault must give its own problem, and the real site none (above).
   const faults = [];
@@ -1059,9 +1068,26 @@ export const barWalk = async ({ paths }) => {
   return out;
 };
 
+/** The first colour in a computed value (a colour, or a gradient that holds one), as the engine serialised it: rgb(), rgba(), and since the colour is passed through (D74)
+ *  oklch(), oklab(), lab(), lch(), hsl(), hwb() and color(); none is converted, so it compares with another computed colour of the same engine. null when the value holds none. */
+export const COLOUR_IN = String.raw`\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)`;
+export const firstColour = (v, source = COLOUR_IN) => (String(v).match(new RegExp(source)) ?? [])[0] ?? null;
+/** The reader's cases: computed values seen in Chromium, Firefox and WebKit, each with the colour it must read. Before L-041 the reader took rgb() alone and read null for the OKLCH rows. */
+export const COLOUR_CASES = [
+  ['rgb(220, 221, 230)', 'rgb(220, 221, 230)'],
+  ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'],
+  ['linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3))', 'rgb(1, 2, 3)'],
+  ['oklch(0.6895 0.0165 277.68)', 'oklch(0.6895 0.0165 277.68)'],
+  ['linear-gradient(oklch(0.6895 0.0165 277.68), oklch(0.6895 0.0165 277.68))', 'oklch(0.6895 0.0165 277.68)'],
+  ['linear-gradient(to top, oklch(0.6895 0.0165 277.679993) 1px, rgba(0, 0, 0, 0) 1px)', 'oklch(0.6895 0.0165 277.679993)'],
+  ['linear-gradient(color(srgb 1 0.8926 0.8887 / 0.5), transparent)', 'color(srgb 1 0.8926 0.8887 / 0.5)'],
+  ['oklch(0.9 0.01 270 / 0.5)', 'oklch(0.9 0.01 270 / 0.5)'],
+  ['none', null],
+];
+
 /** The text roles and the rule levels (docs/loops/site-faults, items 6 and 7; the sheet pattern's manifest states both), read as computed in the page, per route: a head is quiet, a name ink, prose muted, a dash faint, a label and a caption quiet, a count faint; a part's rule is the edge role, the rule under a head the line role, a row's the track role, three different colours;
  *  no rule under a table's last row; no two horizontal rules closer than one row; where the label sits beside the body (extent) a part's rule runs the sheet's whole width and a row's rule only its table's. Returns, per route, the sentences that are wrong and the classes it saw. */
-export const hierarchyWalk = async ({ paths, extent }) => {
+export const hierarchyWalk = async ({ paths, extent, colour }) => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const out = [];
   for (const path of paths) {
@@ -1076,7 +1102,7 @@ export const hierarchyWalk = async ({ paths, extent }) => {
     const tok = (name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; sheet.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
     const px = (v) => { const e = document.createElement('i'); e.style.cssText = `position:absolute;margin-left:${v}`; sheet.append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; };
     const cut = (v) => { const t = String(v).split(' ')[0], m = /calc\(100% - ([\d.]+)px\)/.exec(t); return t === '100%' ? 0 : m ? parseFloat(m[1]) : NaN; }; // what a background size takes off 100%
-    const rgb = (v) => (String(v).match(/rgba?\([^)]*\)/g) ?? [])[0] ?? null;
+    const rgb = (v) => (String(v).match(new RegExp(colour)) ?? [])[0] ?? null; // firstColour, which the walk cannot import: COLOUR_IN is passed in
     const say = (m) => bad.push(m);
     const classes = [
       ['a table head', 'table.index thead th', '--color-quiet'], ['a row name', 'table.index tbody td > code', '--color-ink'], ['prose in a cell', 'table.index tbody td > [data-part="text"]', '--color-muted'],
@@ -1224,7 +1250,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
     await site.page.emulateMedia({ colorScheme: scheme });
     for (const width of [820, 1280, 2000]) {
       await site.page.setViewportSize({ width, height: 900 });
-      for (const r of await site.page.evaluate(hierarchyWalk, { paths: roleSheets, extent: width >= 1280 })) { r.seen.forEach((x) => roleSeen.add(x)); for (const m of r.bad) roleBad.push(`${r.path} in ${scheme} at ${width}px: ${m}`); }
+      for (const r of await site.page.evaluate(hierarchyWalk, { paths: roleSheets, extent: width >= 1280, colour: COLOUR_IN })) { r.seen.forEach((x) => roleSeen.add(x)); for (const m of r.bad) roleBad.push(`${r.path} in ${scheme} at ${width}px: ${m}`); }
     }
   }
   await site.page.emulateMedia({ colorScheme: null });

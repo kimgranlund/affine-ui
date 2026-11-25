@@ -157,17 +157,19 @@ export function tokenValues(groups) {
 }
 
 // ---- the colour and tier stories' read-outs (site/stories/colour-by-role.mjs, three-tiers.mjs): every figure and step from a manifest ----
-/** The step a colour role points at in a mode, as the colour manifest writes it: `var(--neutral-2)` is "neutral 2"; a literal is its source's name where the note gives one ("source: light red 11 | dark red 11"), else the literal ("white"). */
+/** The step a colour role points at in a mode, named by the source family of that mode: `var(--neutral-2)` is "slate 2" in light and "sand 2" in dark, `var(--critical-11)` "red 11",
+ *  `var(--accent-contrast)` "sky contrast" in light and "blue contrast" in dark, `var(--neutral-a3)` "slate a3". The family is the source the colour manifest's note gives for the scale's step 1
+ *  ("source: light slate 1 | dark sand 1"). Any other value is printed as written ("white"). */
 export function stepOf(group, name, mode) {
   const c = group.constants.find((x) => x.name === name);
   let v = String(c?.default ?? '').trim();
   const ld = /^light-dark\(([\s\S]*)\)$/.exec(v);
   if (ld) { let depth = 0, cut = -1; for (let i = 0; i < ld[1].length && cut < 0; i++) { const ch = ld[1][i]; if (ch === '(') depth++; else if (ch === ')') depth--; else if (ch === ',' && !depth) cut = i; } v = (mode === 'light' ? ld[1].slice(0, cut) : ld[1].slice(cut + 1)).trim(); }
-  const alias = /^var\(--(neutral|accent)-(\d+)\)$/.exec(v);
-  if (alias) return `${alias[1]} ${alias[2]}`;
-  const source = /source: light (.+?) \| dark (.+?)(?:;|$)/.exec(c?.note ?? '');
-  if (source && /^#/.test(v)) return mode === 'light' ? source[1] : source[2];
-  return v;
+  const step = /^var\(--(neutral|accent|critical|warning|success|information)-(a?\d+|contrast)\)$/.exec(v);
+  if (!step) return v;
+  const note = group.constants.find((x) => x.name === `--${step[1]}-1`)?.note ?? '';
+  const fam = /source: light (\S+) 1 \| dark (\S+) 1/.exec(note);
+  return `${fam ? (mode === 'light' ? fam[1] : fam[2]) : step[1]} ${step[2]}`;
 }
 /** The inline style of a `span.badge` that draws a colour by its own token, through the badge's public properties only. With `ground`, the contrast pair of that foreground on that ground: text on the ground, or a border on it. Without, the role as the colour manifest's pairs use it: a ground under the first text paired with it (ink where none is), else the foreground of its first pair. A whole outline value (the focus ring), which no badge property draws, draws its ground alone. A swatch that is not a border's is edged in the line role, so it is a box on any ground. */
 export function swatchStyle(group, name, ground = null) {

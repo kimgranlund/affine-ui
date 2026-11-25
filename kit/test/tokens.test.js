@@ -1,10 +1,12 @@
 import { html } from '../core/html.js';
 import { stage, eq, test, data, color, mount } from './harness.js';
 
-// The colour source (tokens/color/source/radix-hct.dtcg.json): the expected values are read from it, never copied.
-const src = await (await fetch(new URL('../../tokens/color/source/radix-hct.dtcg.json', import.meta.url))).json();
-const hex = (mode, scale, step) => src[mode][scale][step].$value.hex;
-const alpha = (mode, scale, step) => { const v = src[mode][scale][step].$value; return `color(${v.colorSpace} ${v.components.join(' ')} / ${v.alpha})`; };
+// The colour source (tokens/color/source/radix/<family>.json, D74): the expected values are each file's own css, read from it, never copied. The families are the ones
+// tokens.palettes.css names (its --<family>-1), each fetched from the source folder, so a family the build drops or the folder lacks fails here.
+const families = [...(await (await fetch(new URL('../../tokens/tokens.palettes.css', import.meta.url))).text()).matchAll(/^\s*--([a-z]+)-1:/gm)].map((m) => m[1]);
+const src = Object.fromEntries(await Promise.all(families.map(async (f) => [f, await (await fetch(new URL(`../../tokens/color/source/radix/${f}.json`, import.meta.url))).json()])));
+const step = (mode, scale, n) => src[scale].steps[n][mode].css;
+const alpha = (mode, scale, n) => src[scale].alpha[n][mode].css;
 
 await test('tokens: each token file loads alone, at 16px: geometry, colour, motion and reset', async () => {
   const probe = async (file, read) => {
@@ -21,7 +23,7 @@ await test('tokens: each token file loads alone, at 16px: geometry, colour, moti
     motion: await probe('tokens.motion.css', (d, w) => w.getComputedStyle(d.documentElement).getPropertyValue('--motion-duration').trim()),
     reset: await probe('reset.css', (d, w) => [w.getComputedStyle(d.body).lineHeight, w.getComputedStyle(d.documentElement).backgroundColor]),
   };
-  eq(got, { geometry: '38px', colour: color(hex('light', 'sky', 9)), motion: '0.12s', reset: ['24px', 'rgb(245, 245, 245)'] }, 'one file each');
+  eq(got, { geometry: '38px', colour: color(step('light', 'sky', 9)), motion: '0.12s', reset: ['24px', 'rgb(245, 245, 245)'] }, 'one file each');
 });
 
 await test('tokens: the roles are the confirmed steps of the source in each mode, a page remaps an alias per mode, and a dark subtree reads the dark scale', async () => {
@@ -39,8 +41,8 @@ await test('tokens: the roles are the confirmed steps of the source in each mode
       return { roles, extra: extra(d, w) };
     } finally { frame.remove(); }
   };
-  // The confirmed role-to-step table (D26) over the source: neutral is slate in light and sand in dark, accent sky and blue, the status roles step 11 of red (critical), amber (warning), green (success) and blue (information) in each mode; on-accent is white in both (picked).
-  const roles = (mode, n, a) => Object.fromEntries(Object.entries({ paper: hex(mode, n, mode === 'light' ? 2 : 1), bench: hex(mode, n, mode === 'light' ? 1 : 2), ink: hex(mode, n, 12), muted: hex(mode, n, 11), line: hex(mode, n, 6), edge: hex(mode, n, 7), accent: hex(mode, a, 9), 'on-accent': 'white', tint: hex(mode, a, 5), critical: hex(mode, 'red', 11), warning: hex(mode, 'amber', 11), success: hex(mode, 'green', 11), information: hex(mode, 'blue', 11), track: hex(mode, n, 4), ring: hex(mode, a, 8) }).map(([k, v]) => [k, color(v)]));
+  // The confirmed role-to-step table (D26) over the source: neutral is slate in light and sand in dark, accent sky and blue, the status roles step 11 of red (critical), amber (warning), green (success) and blue (information) in each mode; on-accent is the accent's contrast, white in both (picked).
+  const roles = (mode, n, a) => Object.fromEntries(Object.entries({ paper: step(mode, n, mode === 'light' ? 2 : 1), bench: step(mode, n, mode === 'light' ? 1 : 2), ink: step(mode, n, 12), muted: step(mode, n, 11), line: step(mode, n, 6), edge: step(mode, n, 7), accent: step(mode, a, 9), 'on-accent': 'white', tint: step(mode, a, 5), critical: step(mode, 'red', 11), warning: step(mode, 'amber', 11), success: step(mode, 'green', 11), information: step(mode, 'blue', 11), track: step(mode, n, 4), ring: step(mode, a, 8) }).map(([k, v]) => [k, color(v)]));
   const light = roles('light', 'slate', 'sky'), dark = roles('dark', 'sand', 'blue');
   eq((await show('light', '')).roles, light, 'the roles in light: slate and sky, from the source');
   eq((await show('dark', '')).roles, dark, 'the roles in dark: sand and blue, from the source');
@@ -49,8 +51,8 @@ await test('tokens: the roles are the confirmed steps of the source in each mode
   eq((await show('light', remap)).roles, { ...light, accent: 'rgb(255, 0, 0)', ink: 'rgb(0, 0, 255)' }, 'a remap on :root moves the accent and the ink in light and nothing else');
   eq((await show('dark', remap)).roles, { ...dark, accent: 'rgb(0, 255, 0)', ink: 'rgb(255, 255, 0)' }, 'the same rule moves them in dark');
   const pal = `<link rel="stylesheet" href="${new URL('../../tokens/tokens.palettes.css', import.meta.url).href}"><style>:root { --accent-9: var(--violet-9); }</style>`;
-  eq((await show('light', pal)).roles, { ...light, accent: color(hex('light', 'violet', 9)) }, 'with tokens.palettes.css, --accent-9: var(--violet-9) makes the accent violet 9 in light');
-  eq((await show('dark', pal)).roles, { ...dark, accent: color(hex('dark', 'violet', 9)) }, 'and in dark');
+  eq((await show('light', pal)).roles, { ...light, accent: color(step('light', 'violet', 9)) }, 'with tokens.palettes.css, --accent-9: var(--violet-9) makes the accent violet 9 in light');
+  eq((await show('dark', pal)).roles, { ...dark, accent: color(step('dark', 'violet', 9)) }, 'and in dark');
   const sub = await show('light', '', '<div id="sub" style="color-scheme:dark;background:var(--color-paper)"></div>', (d, w) => w.getComputedStyle(d.getElementById('sub')).backgroundColor);
   eq(sub.extra, dark.paper, 'a subtree with color-scheme dark in a light page reads the sand paper');
 });
@@ -59,16 +61,17 @@ await test('tokens: tokens.palettes.css loads alone and holds every scale of the
   const read = async (theme) => {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
-    const probes = Object.keys(src.light).flatMap((s) => [`${s}-9`, `${s}-a9`, `${s}-500`]);
+    const probes = families.flatMap((s) => [`${s}-9`, `${s}-a9`, `${s}-500`]);
     frame.srcdoc = `<!doctype html><html data-theme="${theme}"><link rel="stylesheet" href="${new URL('../../tokens/tokens.palettes.css', import.meta.url).href}"><body>${probes.map((p) => `<i data-p="${p}" style="color:var(--${p}, transparent)"></i>`).join('')}`;
     stage.append(frame);
     await new Promise((r) => frame.addEventListener('load', r, { once: true }));
     try { return { scheme: frame.contentWindow.getComputedStyle(frame.contentDocument.documentElement).colorScheme, ...Object.fromEntries([...frame.contentDocument.querySelectorAll('i')].map((el) => [el.dataset.p, frame.contentWindow.getComputedStyle(el).color])) }; } finally { frame.remove(); }
   };
+  eq(families.length, 31, 'tokens.palettes.css names the 31 families of the source folder');
   eq((await read('')).scheme, 'light dark', 'with no data-theme the file itself sets color-scheme: light dark on the root, so the OS preference picks the mode');
   for (const mode of ['light', 'dark']) {
-    const want = Object.fromEntries(Object.keys(src.light).flatMap((s) => [[`${s}-9`, color(hex(mode, s, 9))], [`${s}-a9`, color(alpha(mode, s, 'a9'))], [`${s}-500`, color(src.palette[s]['500'].$value.hex)]]));
-    eq(await read(mode), { scheme: mode, ...want }, `${mode}: step 9, a9 and 500 of all ${Object.keys(src.light).length} scales, with this file alone`);
+    const want = Object.fromEntries(families.flatMap((s) => [[`${s}-9`, color(step(mode, s, 9))], [`${s}-a9`, color(alpha(mode, s, 'a9'))], [`${s}-500`, color(src[s].tonal['500'].css)]]));
+    eq(await read(mode), { scheme: mode, ...want }, `${mode}: step 9, a9 and 500 of all ${families.length} families, with this file alone`);
   }
 });
 

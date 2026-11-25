@@ -13,7 +13,7 @@ await test('ui-spinner geometry at 10, 14 and 22px: a slot-square box at every s
   for (const f of [10, 14, 22]) {
     const wrap = await mount(`<div class="scope" style="font-size:${f}px"><ui-spinner aria-label="a"></ui-spinner><ui-spinner size="md" aria-label="b"></ui-spinner><ui-spinner size="sm" aria-label="c"></ui-spinner><ui-spinner size="lg" aria-label="d"></ui-spinner><ui-spinner size="huge" aria-label="e"></ui-spinner></div>`);
     const S = token(wrap, '--slot');
-    const want = { a: ['--mark-lg', '--range-track-lg'], b: ['--mark-md', '--range-track-md'], c: ['--mark-sm', '--range-track-sm'], d: ['--mark-lg', '--range-track-lg'], e: ['--mark-lg', '--range-track-lg'] };
+    const want = { a: ['--mark-md', '--range-track-md'], b: ['--mark-md', '--range-track-md'], c: ['--mark-sm', '--range-track-sm'], d: ['--mark-lg', '--range-track-lg'], e: ['--mark-md', '--range-track-md'] }; // no size, and a size it does not know, are md (D73)
     for (const el of wrap.children) {
       const n = el.getAttribute('aria-label'), r = el.getBoundingClientRect(), st = ring(el);
       const [mark, track] = want[n].map((t) => token(wrap, t));
@@ -74,7 +74,7 @@ await test('ui-spinner: hidden hides it', async () => {
 const abs = (path) => new URL(path, import.meta.url).href;
 const frameOf = async (tokens) => {
   const links = [...(tokens ? ['geometry', 'color', 'motion'].map((n) => `../../tokens/tokens.${n}.css`).concat('../../tokens/reset.css') : []), '../components/spinner/spinner.css'].map((h) => `<link rel="stylesheet" href="${abs(h)}">`).join('');
-  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<script type="module" src="${abs('../components/spinner/spinner.define.js')}"></script><body style="margin:0;font-size:16px"><div class="scope" style="font-size:16px"><ui-spinner aria-label="a"></ui-spinner><ui-spinner size="md" aria-label="b"></ui-spinner><ui-spinner size="sm" aria-label="c"></ui-spinner></div>` });
+  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<script type="module" src="${abs('../components/spinner/spinner.define.js')}"></script><body style="margin:0;font-size:16px"><div class="scope" style="font-size:16px"><ui-spinner aria-label="a"></ui-spinner><ui-spinner size="lg" aria-label="b"></ui-spinner><ui-spinner size="sm" aria-label="c"></ui-spinner></div>` });
   f.style.cssText = 'width:400px;height:200px;border:0;display:block';
   await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
   const d = f.contentDocument, w = f.contentWindow;
@@ -87,7 +87,7 @@ await test('ui-spinner: at 16px it measures the same with the token files and wi
   stage.replaceChildren();
   const withTokens = await frameOf(true), without = await frameOf(false);
   const px = (rows) => rows.map(([a, b, c, d]) => [a, b, Math.round(parseFloat(c) * 64) / 64, Math.round(d * 64) / 64]);
-  eq(withTokens.map((r) => r.slice(0, 3)), [[24, 24, '24px'], [24, 24, '20px'], [24, 24, '16px']], 'first: with the tokens, a 24px box, rings of 24, 20 and 16px (the slot and the icon sizes at 16px)');
-  eq(px(withTokens).map((r) => r[3]), [5.328125, 4, 2.671875], 'and rings 16/3, 4 and 8/3px thick, the range tracks at 16px (to a 64th)');
+  eq(withTokens.map((r) => r.slice(0, 3)), [[24, 24, '20px'], [24, 24, '24px'], [24, 24, '16px']], 'first: with the tokens, a 24px box, rings of 20 (no size: md), 24 (lg) and 16px (sm), the icon sizes and the slot at 16px');
+  eq(px(withTokens).map((r) => r[3]), [4, 5.328125, 2.671875], 'and rings 4, 16/3 and 8/3px thick, the range tracks at 16px (to a 64th)');
   eq(px(without), px(withTokens), 'without the tokens: the same box, rings and thicknesses (the colours are the named fallbacks)');
 });

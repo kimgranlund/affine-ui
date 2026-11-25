@@ -25,15 +25,15 @@ export type TokenDerived = {
   note?: string;
 };
 
-/** A pair of colours that meet in the kit, measured by `npm run check` (scripts/contrast.mjs) in both schemes. */
+/** A role the kit draws on a ground role: structure, not a measure. Colour is a pass-through (D74), so `npm run check` judges no contrast; it holds each kit stylesheet to the list. */
 export type ContrastPair = {
   /** The colour of the text, border, track or ring: a constant of the group. */
   fg: string;
   /** The ground it sits on: a constant of the group. */
   ground: string;
-  /** What it must reach, as APCA Lc: body 75, text 60, large 45, border 30, focus 30. */
+  /** What the foreground is drawn as: body text, other text, minor text, a border (a line, a rail or a fill), the focus ring. It sets no threshold. */
   kind: 'body' | 'text' | 'large' | 'border' | 'focus';
-  /** A question of the user's that holds this pair under its threshold, or the decision by which the user accepted it there, and the schemes in which it measures under. `check` fails if one of those no longer does. */
+  /** Left from when pairs were measured (before D62): a question or decision that once held the pair under a threshold, and its schemes. No pair carries it and nothing reads it. */
   known?: { question: string; modes: ('light' | 'dark')[] } | { decision: string; modes: ('light' | 'dark')[] };
 };
 

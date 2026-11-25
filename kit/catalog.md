@@ -205,8 +205,8 @@ Faces: Inter (`--font-body`; Title, Body, Label with fonts.css); Inter Tight (`-
 
 A component reads only roles, through its own properties; a page changes its neutral or accent by remapping an alias on `:root`. GENERATED from `tokens/color/color.manifest.ts`.
 
-- Scales (primitive): The 31 scales of `tokens/color/source/radix-hct.dtcg.json`: steps 1 to 12 and a1 to a12 in each mode, and 050 to 950, in the optional `tokens/tokens.palettes.css`. No token of this manifest; a page reads one only to remap an alias.
-- Aliases and roles (semantic): The two aliases `--neutral-1` to `-12` and `--accent-1` to `-12`, which a page remaps, and the sixteen roles and the focus ring, which point at their steps (the four status roles hold step 11 of their own scale) and which components read; the two face stacks also live here (`color.css`).
+- Scales (primitive): The 31 families of `tokens/color/source/radix/`: steps 1 to 12 and a1 to a12 in each mode, and the tonal ramp 050 to 950, in the optional `tokens/tokens.palettes.css`. No token of this manifest; a page reads one only to remap a step of a semantic scale.
+- Aliases and roles (semantic): The six semantic scales (`--neutral-*`, `--accent-*`, `--critical-*`, `--warning-*`, `--success-*`, `--information-*`: steps 1 to 12, a1 to a12 and a contrast colour), whose steps a page remaps, and the sixteen roles and the focus ring, which point at their steps and which components read; the two face stacks also live here (`color.css`).
 - Component properties (implementation): Each component's own colour properties (D25), whose defaults read a role: a button's background property defaults to `var(--color-bench, white)`. Described here only; each is in its component's manifest.
 
 | Role | Value | Use |
@@ -220,17 +220,21 @@ A component reads only roles, through its own properties; a page changes its neu
 | `--color-line` | `var(--neutral-6)` | A separator, a table's rules, a card's border, a tab list's rule, a menu's separator. Not for the border of a control or a popup: `--color-edge`. |
 | `--color-edge` | `var(--neutral-7)` | The border of a button, an input, a select, a popup and a dialog. Not for a line between rows or parts: `--color-line`. |
 | `--color-accent` | `var(--accent-9)` | A solid: a primary button, a checked mark, a switch's checked track, a slider's fill and handle, a progress bar, a calendar's chosen day, a carousel's selected dot. Not for a selected or pressed ground under ink: `--color-tint`. Not for text: `--color-ink`. |
-| `--color-on-accent` | `light-dark(white, white)` | A primary button's label, a check box's tick, a radio's dot, a calendar's chosen day. The switch's knob is a literal white of its own (D35), not this role. Not for text on paper or bench: `--color-ink`. |
+| `--color-on-accent` | `var(--accent-contrast)` | A primary button's label, a check box's tick, a radio's dot, a calendar's chosen day. The switch's knob is a literal white of its own (D35), not this role. Not for text on paper or bench: `--color-ink`. |
 | `--color-tint` | `var(--accent-5)` | The ground of a selected option, tab or tree item, a pressed button and the active row of a list; ink sits on it. Not for a solid fill: `--color-accent`. |
-| `--color-critical` | `light-dark(#7b0011, #ffbebb)` | An error's text, an invalid control's border, and the critical tone of an alert, a toast or a badge (`data-tone="critical"`). Not for text that only needs weight or emphasis, with nothing wrong: `--color-ink`. Not for a risk that has not happened yet: `--color-warning`. |
-| `--color-warning` | `light-dark(#805500, #ffda6e)` | The warning tone of an alert, a toast or a badge (`data-tone="warning"`): a quota nearly used, a change that cannot be undone, a setting that weakens something. Not for something has failed or must be fixed: `--color-critical`. Not for a solid fill under text: `--color-bench`. |
-| `--color-success` | `light-dark(#004520, #4dfdae)` | The success tone of an alert, a toast or a badge (`data-tone="success"`): saved, sent, passed, done. Not for a plain confirmation that needs no colour (a saved draft): `--color-ink`. Not for a selected or checked control: `--color-accent`. |
-| `--color-information` | `light-dark(#00387f, #b0d4ff)` | The information tone of an alert, a toast or a badge (`data-tone="information"`): a change of plan, a tip, a notice. It is text and an edge, never a fill; the accent is the fill that marks what is chosen or what acts. Not for a primary action, a checked mark or a selected item: `--color-accent`. Not for something has gone wrong: `--color-critical`. |
+| `--color-critical` | `var(--critical-11)` | An error's text, an invalid control's border, and the critical tone of an alert, a toast or a badge (`data-tone="critical"`). Not for text that only needs weight or emphasis, with nothing wrong: `--color-ink`. Not for a risk that has not happened yet: `--color-warning`. |
+| `--color-warning` | `var(--warning-11)` | The warning tone of an alert, a toast or a badge (`data-tone="warning"`): a quota nearly used, a change that cannot be undone, a setting that weakens something. Not for something has failed or must be fixed: `--color-critical`. Not for a solid fill under text: `--color-bench`. |
+| `--color-success` | `var(--success-11)` | The success tone of an alert, a toast or a badge (`data-tone="success"`): saved, sent, passed, done. Not for a plain confirmation that needs no colour (a saved draft): `--color-ink`. Not for a selected or checked control: `--color-accent`. |
+| `--color-information` | `var(--information-11)` | The information tone of an alert, a toast or a badge (`data-tone="information"`): a change of plan, a tip, a notice. It is text and an edge, never a fill; the accent is the fill that marks what is chosen or what acts. Not for a primary action, a checked mark or a selected item: `--color-accent`. Not for something has gone wrong: `--color-critical`. |
 | `--color-track` | `var(--neutral-4)` | A switch's and a slider's track, a progress bar's rail, an avatar's and a skeleton's ground. Not for a border: `--color-edge`. |
 | `--focus-ring` | `2px solid var(--accent-8)` | `outline: var(--focus-ring)` on `:focus-visible`, read through a component's own `--<id>-focus-ring`. Not for marking a selected or pressed item: `--color-tint`. |
 
-- `--neutral-1` to `--neutral-12`: The neutral scale's twelve steps, each `light-dark(light, dark)`: slate in light and sand in dark. Remap one on `:root`, in a rule after `tokens.color.css`, to change the page's neutral in both modes; the roles that point at it follow. A page's own stylesheet may read a step; a component never does.
-- `--accent-1` to `--accent-12`: The accent scale's twelve steps, each `light-dark(light, dark)`: sky in light and blue in dark. A page has one accent. Remap one on `:root`, after `tokens.color.css`, to change the accent in both modes (`--accent-9: var(--violet-9)` with `tokens.palettes.css`); the accent, tint and focus ring follow. A component never reads a step.
+- `--neutral-1` to `--neutral-contrast`: The neutral scale: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: slate in light and sand in dark. Remap one on `:root`, in a rule after `tokens.color.css`, to change the page's neutral in both modes; the roles that point at it follow. A page's own stylesheet may read a step; a component never does.
+- `--accent-1` to `--accent-contrast`: The accent scale: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: sky in light and blue in dark. A page has one accent. Remap one on `:root`, after `tokens.color.css`, to change the accent in both modes (`--accent-9: var(--violet-9)` with `tokens.palettes.css`); the accent, tint, focus ring and on-accent follow. A component never reads a step.
+- `--critical-1` to `--critical-contrast`: The critical scale, for an error or a failure: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: red in both modes. `--color-critical` reads its step 11. Remap a step on `:root`, after `tokens.color.css`, to change the critical colour in both modes; `--color-critical` follows when its step 11 moves. A page's own stylesheet may read a step; a component never does.
+- `--warning-1` to `--warning-contrast`: The warning scale, for a risk that has not failed: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: amber in both modes. `--color-warning` reads its step 11. Remap a step on `:root`, after `tokens.color.css`, to change the warning colour in both modes; `--color-warning` follows when its step 11 moves. A page's own stylesheet may read a step; a component never does.
+- `--success-1` to `--success-contrast`: The success scale, for something finished as asked: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: green in both modes. `--color-success` reads its step 11. Remap a step on `:root`, after `tokens.color.css`, to change the success colour in both modes; `--color-success` follows when its step 11 moves. A page's own stylesheet may read a step; a component never does.
+- `--information-1` to `--information-contrast`: The information scale, for a neutral fact worth notice: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: blue in both modes. `--color-information` reads its step 11. Remap a step on `:root`, after `tokens.color.css`, to change the information colour in both modes; `--color-information` follows when its step 11 moves. A page's own stylesheet may read a step; a component never does.
 
 ## Read by
 
@@ -295,6 +299,19 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--neutral-10`: nothing in the kit
 - `--neutral-11`: nothing in the kit
 - `--neutral-12`: nothing in the kit
+- `--neutral-a1`: nothing in the kit
+- `--neutral-a2`: nothing in the kit
+- `--neutral-a3`: nothing in the kit
+- `--neutral-a4`: nothing in the kit
+- `--neutral-a5`: nothing in the kit
+- `--neutral-a6`: nothing in the kit
+- `--neutral-a7`: nothing in the kit
+- `--neutral-a8`: nothing in the kit
+- `--neutral-a9`: nothing in the kit
+- `--neutral-a10`: nothing in the kit
+- `--neutral-a11`: nothing in the kit
+- `--neutral-a12`: nothing in the kit
+- `--neutral-contrast`: nothing in the kit
 - `--accent-1`: nothing in the kit
 - `--accent-2`: nothing in the kit
 - `--accent-3`: nothing in the kit
@@ -307,6 +324,119 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--accent-10`: nothing in the kit
 - `--accent-11`: nothing in the kit
 - `--accent-12`: nothing in the kit
+- `--accent-a1`: nothing in the kit
+- `--accent-a2`: nothing in the kit
+- `--accent-a3`: nothing in the kit
+- `--accent-a4`: nothing in the kit
+- `--accent-a5`: nothing in the kit
+- `--accent-a6`: nothing in the kit
+- `--accent-a7`: nothing in the kit
+- `--accent-a8`: nothing in the kit
+- `--accent-a9`: nothing in the kit
+- `--accent-a10`: nothing in the kit
+- `--accent-a11`: nothing in the kit
+- `--accent-a12`: nothing in the kit
+- `--accent-contrast`: nothing in the kit
+- `--critical-1`: nothing in the kit
+- `--critical-2`: nothing in the kit
+- `--critical-3`: nothing in the kit
+- `--critical-4`: nothing in the kit
+- `--critical-5`: nothing in the kit
+- `--critical-6`: nothing in the kit
+- `--critical-7`: nothing in the kit
+- `--critical-8`: nothing in the kit
+- `--critical-9`: nothing in the kit
+- `--critical-10`: nothing in the kit
+- `--critical-11`: nothing in the kit
+- `--critical-12`: nothing in the kit
+- `--critical-a1`: nothing in the kit
+- `--critical-a2`: nothing in the kit
+- `--critical-a3`: nothing in the kit
+- `--critical-a4`: nothing in the kit
+- `--critical-a5`: nothing in the kit
+- `--critical-a6`: nothing in the kit
+- `--critical-a7`: nothing in the kit
+- `--critical-a8`: nothing in the kit
+- `--critical-a9`: nothing in the kit
+- `--critical-a10`: nothing in the kit
+- `--critical-a11`: nothing in the kit
+- `--critical-a12`: nothing in the kit
+- `--critical-contrast`: nothing in the kit
+- `--warning-1`: nothing in the kit
+- `--warning-2`: nothing in the kit
+- `--warning-3`: nothing in the kit
+- `--warning-4`: nothing in the kit
+- `--warning-5`: nothing in the kit
+- `--warning-6`: nothing in the kit
+- `--warning-7`: nothing in the kit
+- `--warning-8`: nothing in the kit
+- `--warning-9`: nothing in the kit
+- `--warning-10`: nothing in the kit
+- `--warning-11`: nothing in the kit
+- `--warning-12`: nothing in the kit
+- `--warning-a1`: nothing in the kit
+- `--warning-a2`: nothing in the kit
+- `--warning-a3`: nothing in the kit
+- `--warning-a4`: nothing in the kit
+- `--warning-a5`: nothing in the kit
+- `--warning-a6`: nothing in the kit
+- `--warning-a7`: nothing in the kit
+- `--warning-a8`: nothing in the kit
+- `--warning-a9`: nothing in the kit
+- `--warning-a10`: nothing in the kit
+- `--warning-a11`: nothing in the kit
+- `--warning-a12`: nothing in the kit
+- `--warning-contrast`: nothing in the kit
+- `--success-1`: nothing in the kit
+- `--success-2`: nothing in the kit
+- `--success-3`: nothing in the kit
+- `--success-4`: nothing in the kit
+- `--success-5`: nothing in the kit
+- `--success-6`: nothing in the kit
+- `--success-7`: nothing in the kit
+- `--success-8`: nothing in the kit
+- `--success-9`: nothing in the kit
+- `--success-10`: nothing in the kit
+- `--success-11`: nothing in the kit
+- `--success-12`: nothing in the kit
+- `--success-a1`: nothing in the kit
+- `--success-a2`: nothing in the kit
+- `--success-a3`: nothing in the kit
+- `--success-a4`: nothing in the kit
+- `--success-a5`: nothing in the kit
+- `--success-a6`: nothing in the kit
+- `--success-a7`: nothing in the kit
+- `--success-a8`: nothing in the kit
+- `--success-a9`: nothing in the kit
+- `--success-a10`: nothing in the kit
+- `--success-a11`: nothing in the kit
+- `--success-a12`: nothing in the kit
+- `--success-contrast`: nothing in the kit
+- `--information-1`: nothing in the kit
+- `--information-2`: nothing in the kit
+- `--information-3`: nothing in the kit
+- `--information-4`: nothing in the kit
+- `--information-5`: nothing in the kit
+- `--information-6`: nothing in the kit
+- `--information-7`: nothing in the kit
+- `--information-8`: nothing in the kit
+- `--information-9`: nothing in the kit
+- `--information-10`: nothing in the kit
+- `--information-11`: nothing in the kit
+- `--information-12`: nothing in the kit
+- `--information-a1`: nothing in the kit
+- `--information-a2`: nothing in the kit
+- `--information-a3`: nothing in the kit
+- `--information-a4`: nothing in the kit
+- `--information-a5`: nothing in the kit
+- `--information-a6`: nothing in the kit
+- `--information-a7`: nothing in the kit
+- `--information-a8`: nothing in the kit
+- `--information-a9`: nothing in the kit
+- `--information-a10`: nothing in the kit
+- `--information-a11`: nothing in the kit
+- `--information-a12`: nothing in the kit
+- `--information-contrast`: nothing in the kit
 - `--color-paper`: ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-listbox, ui-combobox, ui-otp, ui-date-picker; patterns toast, grid; blocks block-index; shells shell-app
 - `--color-bench`: ui-button, ui-input, ui-card; patterns dialog, badge, kbd, alert, item, empty, drawer, story, preview; blocks block-trigger, block-index, block-nav-menu; shells shell-app
 - `--color-ink`: ui-button, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns dialog, table, badge, alert, breadcrumb, pagination, item, empty, drawer, toast, sheet, index, tag, status, preview; blocks block-trigger, block-nav-menu
@@ -2125,7 +2255,7 @@ Use: A small mark that work is going on, in a row, beside a word or in a card, w
 Load: `kit/components/spinner/spinner.css`, then `kit/components/spinner/spinner.define.js`.
 
 Attributes:
-- `size` enum, config, default `lg`: `sm` (The ring is F across (the small icon), one small range track thick.), `md` (The ring is between F and S across (the middle icon), one middle range track thick.), `lg` (The default: the ring fills the slot (S across), one range track thick.). The ring is an icon's drawing: F, between F and S, or S. The box stays one slot square, so only lg, the default, fills it.
+- `size` enum, config, default `md`: `sm` (The ring is F across (the small icon), one small range track thick.), `md` (The default, like every sized control (D73): the ring is between F and S across (the middle icon), one middle range track thick.), `lg` (The ring fills the slot (S across), one range track thick.). The ring is an icon's drawing: F, between F and S, or S. The box stays one slot square, so only lg fills it.
 
 Inside:
 
@@ -2138,10 +2268,10 @@ Example:
 <ui-spinner aria-label="Saving"></ui-spinner>
 ```
 
-Size md:
+Size lg:
 
 ```html
-<ui-spinner size="md" aria-label="Loading results"></ui-spinner>
+<ui-spinner size="lg" aria-label="Loading results"></ui-spinner>
 ```
 
 Size sm:

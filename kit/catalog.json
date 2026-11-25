@@ -604,7 +604,7 @@
       {
         "id": "primitive",
         "name": "Scales",
-        "what": "The 31 scales of `tokens/color/source/radix-hct.dtcg.json`: steps 1 to 12 and a1 to a12 in each mode, and 050 to 950, in the optional `tokens/tokens.palettes.css`. No token of this manifest; a page reads one only to remap an alias.",
+        "what": "The 31 families of `tokens/color/source/radix/`: steps 1 to 12 and a1 to a12 in each mode, and the tonal ramp 050 to 950, in the optional `tokens/tokens.palettes.css`. No token of this manifest; a page reads one only to remap a step of a semantic scale.",
         "setBy": [
           "kit"
         ],
@@ -615,7 +615,7 @@
       {
         "id": "semantic",
         "name": "Aliases and roles",
-        "what": "The two aliases `--neutral-1` to `-12` and `--accent-1` to `-12`, which a page remaps, and the sixteen roles and the focus ring, which point at their steps (the four status roles hold step 11 of their own scale) and which components read; the two face stacks also live here (`color.css`).",
+        "what": "The six semantic scales (`--neutral-*`, `--accent-*`, `--critical-*`, `--warning-*`, `--success-*`, `--information-*`: steps 1 to 12, a1 to a12 and a contrast colour), whose steps a page remaps, and the sixteen roles and the focus ring, which point at their steps and which components read; the two face stacks also live here (`color.css`).",
         "setBy": [
           "kit",
           "page"
@@ -800,8 +800,8 @@
       {
         "name": "--color-on-accent",
         "kind": "role",
-        "value": "light-dark(white, white)",
-        "what": "Text and marks on the accent: white in both modes; it does not follow a remap of the accent.",
+        "value": "var(--accent-contrast)",
+        "what": "Text and marks on the accent: the accent scale's contrast colour, white in both modes.",
         "use": "A primary button's label, a check box's tick, a radio's dot, a calendar's chosen day. The switch's knob is a literal white of its own (D35), not this role.",
         "avoid": [
           {
@@ -829,8 +829,8 @@
       {
         "name": "--color-critical",
         "kind": "role",
-        "value": "light-dark(#7b0011, #ffbebb)",
-        "what": "An error or a failure: red 11 of each mode, a literal that does not follow a remap.",
+        "value": "var(--critical-11)",
+        "what": "An error or a failure: step 11 of the critical scale (red) in each mode.",
         "use": "An error's text, an invalid control's border, and the critical tone of an alert, a toast or a badge (`data-tone=\"critical\"`).",
         "avoid": [
           {
@@ -851,8 +851,8 @@
       {
         "name": "--color-warning",
         "kind": "role",
-        "value": "light-dark(#805500, #ffda6e)",
-        "what": "A risk or a state that needs care but has not failed: amber 11 of each mode, a literal that does not follow a remap.",
+        "value": "var(--warning-11)",
+        "what": "A risk or a state that needs care but has not failed: step 11 of the warning scale (amber) in each mode.",
         "use": "The warning tone of an alert, a toast or a badge (`data-tone=\"warning\"`): a quota nearly used, a change that cannot be undone, a setting that weakens something.",
         "avoid": [
           {
@@ -873,8 +873,8 @@
       {
         "name": "--color-success",
         "kind": "role",
-        "value": "light-dark(#004520, #4dfdae)",
-        "what": "Something finished as asked: green 11 of each mode, a literal that does not follow a remap.",
+        "value": "var(--success-11)",
+        "what": "Something finished as asked: step 11 of the success scale (green) in each mode.",
         "use": "The success tone of an alert, a toast or a badge (`data-tone=\"success\"`): saved, sent, passed, done.",
         "avoid": [
           {
@@ -895,8 +895,8 @@
       {
         "name": "--color-information",
         "kind": "role",
-        "value": "light-dark(#00387f, #b0d4ff)",
-        "what": "A neutral fact worth a person's notice: blue 11 of each mode, a literal that does not follow a remap. In dark it is the same colour as the accent's step 11 (the accent is Blue there); in light it is a deeper blue than the sky accent.",
+        "value": "var(--information-11)",
+        "what": "A neutral fact worth a person's notice: step 11 of the information scale (blue) in each mode. In dark it is the same colour as the accent's step 11 (the accent is Blue there); in light it is a deeper blue than the sky accent.",
         "use": "The information tone of an alert, a toast or a badge (`data-tone=\"information\"`): a change of plan, a tip, a notice. It is text and an edge, never a fill; the accent is the fill that marks what is chosen or what acts.",
         "avoid": [
           {
@@ -964,9 +964,22 @@
           "--neutral-9",
           "--neutral-10",
           "--neutral-11",
-          "--neutral-12"
+          "--neutral-12",
+          "--neutral-a1",
+          "--neutral-a2",
+          "--neutral-a3",
+          "--neutral-a4",
+          "--neutral-a5",
+          "--neutral-a6",
+          "--neutral-a7",
+          "--neutral-a8",
+          "--neutral-a9",
+          "--neutral-a10",
+          "--neutral-a11",
+          "--neutral-a12",
+          "--neutral-contrast"
         ],
-        "what": "The neutral scale's twelve steps, each `light-dark(light, dark)`: slate in light and sand in dark.",
+        "what": "The neutral scale: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: slate in light and sand in dark.",
         "use": "Remap one on `:root`, in a rule after `tokens.color.css`, to change the page's neutral in both modes; the roles that point at it follow. A page's own stylesheet may read a step; a component never does.",
         "avoid": [
           {
@@ -989,14 +1002,179 @@
           "--accent-9",
           "--accent-10",
           "--accent-11",
-          "--accent-12"
+          "--accent-12",
+          "--accent-a1",
+          "--accent-a2",
+          "--accent-a3",
+          "--accent-a4",
+          "--accent-a5",
+          "--accent-a6",
+          "--accent-a7",
+          "--accent-a8",
+          "--accent-a9",
+          "--accent-a10",
+          "--accent-a11",
+          "--accent-a12",
+          "--accent-contrast"
         ],
-        "what": "The accent scale's twelve steps, each `light-dark(light, dark)`: sky in light and blue in dark. A page has one accent.",
-        "use": "Remap one on `:root`, after `tokens.color.css`, to change the accent in both modes (`--accent-9: var(--violet-9)` with `tokens.palettes.css`); the accent, tint and focus ring follow. A component never reads a step.",
+        "what": "The accent scale: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: sky in light and blue in dark. A page has one accent.",
+        "use": "Remap one on `:root`, after `tokens.color.css`, to change the accent in both modes (`--accent-9: var(--violet-9)` with `tokens.palettes.css`); the accent, tint, focus ring and on-accent follow. A component never reads a step.",
         "avoid": [
           {
             "when": "in a component stylesheet",
             "instead": "--color-accent",
+            "why": "components read roles only"
+          }
+        ]
+      },
+      {
+        "names": [
+          "--critical-1",
+          "--critical-2",
+          "--critical-3",
+          "--critical-4",
+          "--critical-5",
+          "--critical-6",
+          "--critical-7",
+          "--critical-8",
+          "--critical-9",
+          "--critical-10",
+          "--critical-11",
+          "--critical-12",
+          "--critical-a1",
+          "--critical-a2",
+          "--critical-a3",
+          "--critical-a4",
+          "--critical-a5",
+          "--critical-a6",
+          "--critical-a7",
+          "--critical-a8",
+          "--critical-a9",
+          "--critical-a10",
+          "--critical-a11",
+          "--critical-a12",
+          "--critical-contrast"
+        ],
+        "what": "The critical scale, for an error or a failure: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: red in both modes. `--color-critical` reads its step 11.",
+        "use": "Remap a step on `:root`, after `tokens.color.css`, to change the critical colour in both modes; `--color-critical` follows when its step 11 moves. A page's own stylesheet may read a step; a component never does.",
+        "avoid": [
+          {
+            "when": "in a component stylesheet",
+            "instead": "--color-critical",
+            "why": "components read roles only"
+          }
+        ]
+      },
+      {
+        "names": [
+          "--warning-1",
+          "--warning-2",
+          "--warning-3",
+          "--warning-4",
+          "--warning-5",
+          "--warning-6",
+          "--warning-7",
+          "--warning-8",
+          "--warning-9",
+          "--warning-10",
+          "--warning-11",
+          "--warning-12",
+          "--warning-a1",
+          "--warning-a2",
+          "--warning-a3",
+          "--warning-a4",
+          "--warning-a5",
+          "--warning-a6",
+          "--warning-a7",
+          "--warning-a8",
+          "--warning-a9",
+          "--warning-a10",
+          "--warning-a11",
+          "--warning-a12",
+          "--warning-contrast"
+        ],
+        "what": "The warning scale, for a risk that has not failed: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: amber in both modes. `--color-warning` reads its step 11.",
+        "use": "Remap a step on `:root`, after `tokens.color.css`, to change the warning colour in both modes; `--color-warning` follows when its step 11 moves. A page's own stylesheet may read a step; a component never does.",
+        "avoid": [
+          {
+            "when": "in a component stylesheet",
+            "instead": "--color-warning",
+            "why": "components read roles only"
+          }
+        ]
+      },
+      {
+        "names": [
+          "--success-1",
+          "--success-2",
+          "--success-3",
+          "--success-4",
+          "--success-5",
+          "--success-6",
+          "--success-7",
+          "--success-8",
+          "--success-9",
+          "--success-10",
+          "--success-11",
+          "--success-12",
+          "--success-a1",
+          "--success-a2",
+          "--success-a3",
+          "--success-a4",
+          "--success-a5",
+          "--success-a6",
+          "--success-a7",
+          "--success-a8",
+          "--success-a9",
+          "--success-a10",
+          "--success-a11",
+          "--success-a12",
+          "--success-contrast"
+        ],
+        "what": "The success scale, for something finished as asked: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: green in both modes. `--color-success` reads its step 11.",
+        "use": "Remap a step on `:root`, after `tokens.color.css`, to change the success colour in both modes; `--color-success` follows when its step 11 moves. A page's own stylesheet may read a step; a component never does.",
+        "avoid": [
+          {
+            "when": "in a component stylesheet",
+            "instead": "--color-success",
+            "why": "components read roles only"
+          }
+        ]
+      },
+      {
+        "names": [
+          "--information-1",
+          "--information-2",
+          "--information-3",
+          "--information-4",
+          "--information-5",
+          "--information-6",
+          "--information-7",
+          "--information-8",
+          "--information-9",
+          "--information-10",
+          "--information-11",
+          "--information-12",
+          "--information-a1",
+          "--information-a2",
+          "--information-a3",
+          "--information-a4",
+          "--information-a5",
+          "--information-a6",
+          "--information-a7",
+          "--information-a8",
+          "--information-a9",
+          "--information-a10",
+          "--information-a11",
+          "--information-a12",
+          "--information-contrast"
+        ],
+        "what": "The information scale, for a neutral fact worth notice: twelve steps, twelve alpha steps and the contrast colour, each `light-dark(light, dark)`: blue in both modes. `--color-information` reads its step 11.",
+        "use": "Remap a step on `:root`, after `tokens.color.css`, to change the information colour in both modes; `--color-information` follows when its step 11 moves. A page's own stylesheet may read a step; a component never does.",
+        "avoid": [
+          {
+            "when": "in a component stylesheet",
+            "instead": "--color-information",
             "why": "components read roles only"
           }
         ]
@@ -7154,12 +7332,12 @@
           ],
           "valueNotes": {
             "sm": "The ring is F across (the small icon), one small range track thick.",
-            "md": "The ring is between F and S across (the middle icon), one middle range track thick.",
-            "lg": "The default: the ring fills the slot (S across), one range track thick."
+            "md": "The default, like every sized control (D73): the ring is between F and S across (the middle icon), one middle range track thick.",
+            "lg": "The ring fills the slot (S across), one range track thick."
           },
-          "default": "lg",
+          "default": "md",
           "purpose": "config",
-          "note": "The ring is an icon's drawing: F, between F and S, or S. The box stays one slot square, so only lg, the default, fills it."
+          "note": "The ring is an icon's drawing: F, between F and S, or S. The box stays one slot square, so only lg fills it."
         }
       ],
       "children": [],
@@ -7183,8 +7361,8 @@
           "markup": "<ui-spinner aria-label=\"Saving\"></ui-spinner>"
         },
         {
-          "title": "Size md",
-          "markup": "<ui-spinner size=\"md\" aria-label=\"Loading results\"></ui-spinner>"
+          "title": "Size lg",
+          "markup": "<ui-spinner size=\"lg\" aria-label=\"Loading results\"></ui-spinner>"
         },
         {
           "title": "Size sm",
@@ -8284,6 +8462,84 @@
       "blocks": [],
       "shells": []
     },
+    "--neutral-a1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-a12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--neutral-contrast": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
     "--accent-1": {
       "components": [],
       "patterns": [],
@@ -8351,6 +8607,684 @@
       "shells": []
     },
     "--accent-12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-a12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--accent-contrast": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-a12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--critical-contrast": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-a12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--warning-contrast": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-a12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--success-contrast": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a1": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a2": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a3": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a4": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a5": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a6": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a7": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a8": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a9": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a10": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a11": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-a12": {
+      "components": [],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--information-contrast": {
       "components": [],
       "patterns": [],
       "blocks": [],

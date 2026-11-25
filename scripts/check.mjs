@@ -17,7 +17,7 @@ import { parse as parseMarkup, tree as markupTree, validate, report as markupRep
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
 import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
-import { tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift } from './token-schema.mjs'; // the token schema and the vocabulary
+import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift } from './token-schema.mjs'; // the token schema and the vocabulary
 
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, pattern-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -61,7 +61,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
 }
 
-// The colour aliases and the four status roles are the source file's, as the manifest rule says (tokens/color/source/radix-hct.dtcg.json, read by scripts/lib.mjs), in color.css and in the manifest.
+// Colour is a pass-through (D74): the six semantic scales of color.css, their contrast colour and the roles that point at a step are what scripts/lib.mjs's colorDefaults says, in color.css and in the manifest.
 {
   const problems = [];
   let want = {};
@@ -75,19 +75,47 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     if (inManifest !== value) problems.push(`${name} is ${inManifest} in the manifest, the source says ${value}`);
   }
   if (!colorGroup.rules.some((r) => r.includes(colorSourcePath))) problems.push(`the colour manifest's rules must name ${colorSourcePath}`);
-  check(!problems.length && Object.keys(want).length === 28, `tokens/color: every alias and the four status roles (critical, warning, success, information) equal ${colorSourcePath}, light and dark`, problems.slice(0, 4).join('; '));
+  check(!problems.length && Object.keys(want).length === 6 * 25 + 5, `tokens/color: the six semantic scales (neutral, accent, critical, warning, success, information: 1 to 12, a1 to a12, contrast), on-accent and the four status roles are as ${colorSourcePath} and the picks say, in color.css and the manifest`, problems.slice(0, 4).join('; '));
 }
-// tokens/tokens.palettes.css: optional, generated from the same source, every scale with 12 steps, 12 alpha steps and the 050 to 950 ramp. Its "loads alone" line is above.
+// tokens/tokens.palettes.css: optional, generated from the same source, every family with 12 steps, 12 alpha steps and the 050 to 950 ramp. Its "loads alone" line is above.
 {
   let built = null, why = '';
   try { built = await paletteFile(); } catch (e) { why = e.message; }
   check(built !== null && (await read('tokens/tokens.palettes.css').catch(() => '')) === built, 'tokens/tokens.palettes.css is current', why ? `it does not build: ${why}` : 'run `npm run build`');
   if (built !== null) {
     const src = await colorSource();
-    const scales = Object.keys(src.light), names = [...built.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
+    const scales = Object.keys(src), names = [...built.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
     const want = scales.flatMap((s) => [...Array.from({ length: 12 }, (_, i) => `--${s}-${i + 1}`), ...Array.from({ length: 12 }, (_, i) => `--${s}-a${i + 1}`), ...['050', ...Array.from({ length: 18 }, (_, i) => String(100 + 50 * i))].map((k) => `--${s}-${k}`)]);
-    check(scales.length === 31 && same(names, want), `tokens/tokens.palettes.css holds the ${scales.length} scales of the source: 1 to 12, a1 to a12 and 050 to 950 each (${names.length} names)`, diff(names, want).slice(0, 300));
+    check(scales.length === 31 && same(names, want), `tokens/tokens.palettes.css holds the ${scales.length} families of the source: 1 to 12, a1 to a12 and 050 to 950 each (${names.length} names)`, diff(names, want).slice(0, 300));
   }
+}
+// Passed through (D74): every value of tokens.palettes.css and of each semantic scale in color.css is the source file's own `css` for that step and mode, read here from the JSON
+// (not from paletteFile or colorDefaults) and compared with the files as they are on disk. The fixture changes one value of each file in memory and must be caught.
+{
+  let src = {};
+  try { src = await colorSource(); } catch {}
+  const fam = Object.entries(src);
+  const palWant = fam.flatMap(([s, f]) => [
+    ...Object.keys(f.steps ?? {}).map((k) => [`--${s}-${k}`, f.steps[k].light.css, f.steps[k].dark.css]),
+    ...Object.keys(f.alpha ?? {}).map((k) => [`--${s}-${k}`, f.alpha[k].light.css, f.alpha[k].dark.css]),
+    ...Object.keys(f.tonal ?? {}).map((k) => [`--${s}-${k}`, f.tonal[k].css, null]),
+  ]);
+  const SCALES = { neutral: ['slate', 'sand'], accent: ['sky', 'blue'], critical: ['red', 'red'], warning: ['amber', 'amber'], success: ['green', 'green'], information: ['blue', 'blue'] }; // D34, D67, D71, D74
+  const roleWant = Object.entries(SCALES).flatMap(([s, [l, d]]) => [
+    ...Array.from({ length: 12 }, (_, i) => [`--${s}-${i + 1}`, src[l]?.steps?.[i + 1]?.light?.css, src[d]?.steps?.[i + 1]?.dark?.css]),
+    ...Array.from({ length: 12 }, (_, i) => [`--${s}-a${i + 1}`, src[l]?.alpha?.[`a${i + 1}`]?.light?.css, src[d]?.alpha?.[`a${i + 1}`]?.dark?.css]),
+  ]);
+  const palCss = await read('tokens/tokens.palettes.css').catch(() => ''), colCss = await read('tokens/color/color.css');
+  const real = [...colourSourceProblems(palCss, palWant, 'tokens.palettes.css'), ...colourSourceProblems(colCss, roleWant, 'color.css')];
+  check(fam.length === 31 && palWant.length === 31 * 43 && !real.length, `tokens/color: each of the ${palWant.length} values of tokens.palettes.css and the ${roleWant.length} steps of the six semantic scales in color.css is the source file's css for its step and mode, as written`, real.slice(0, 4).join('; ') || `${fam.length} families read from ${colorSourcePath}`);
+  const bump = (text, name) => text.replace(new RegExp(`(${name}:\\s*light-dark\\(oklch\\()0\\.`), '$11.');
+  const cases = [
+    ['one changed step in tokens.palettes.css', colourSourceProblems(bump(palCss, '--violet-7'), palWant, 'tokens.palettes.css'), '--violet-7 is'],
+    ['one changed step of a semantic scale in color.css', colourSourceProblems(bump(colCss, '--critical-11'), roleWant, 'color.css'), '--critical-11 is'],
+    ['a hex in place of the source\'s css', colourSourceProblems(colCss.replace(/--neutral-12:[^;]+;/, '--neutral-12: light-dark(#101119, #e7e7e0);'), roleWant, 'color.css'), '--neutral-12 is'],
+  ];
+  const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
+  check(!missed.length, `tokens/color: the pass-through rule bites (${cases.length} fixtures)`, missed.join(' | '));
 }
 // fonts.css changes nothing unless loaded: no token file declares --font-mono (a page's own stays), --font-display defaults to the body face, and only fonts.css reads --font-display or wires a role to a face.
 {
@@ -216,6 +244,10 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     ['a block reading a neutral through an escaped dash', run(groups, typeCss, [['kit/blocks/x/x.css', '@layer kit { x { color: var(--neutral\\-3); } }']]), 'kit/blocks/x/x.css reads --neutral-3'],
     ['a shell setting an alias', run(groups, typeCss, [['kit/shells/x/x.css', '@layer kit { x { --accent-9: red; } }']]), 'kit/shells/x/x.css sets --accent-9'],
     ['a stylesheet setting a scale step through an escape', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { --\\6e eutral-2: red; } }']]), 'sets --neutral-2'],
+    ['a component reading a step of a status scale', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: var(--critical-11); } }']]), 'kit/components/x/x.css reads --critical-11'],
+    ['a pattern reading an alpha step', run(groups, typeCss, [['kit/patterns/x/x.css', '@layer kit { x { background: var(--neutral-a3); } }']]), 'kit/patterns/x/x.css reads --neutral-a3'],
+    ['a block reading a contrast colour', run(groups, typeCss, [['kit/blocks/x/x.css', '@layer kit { x { color: var(--accent-contrast); } }']]), 'kit/blocks/x/x.css reads --accent-contrast'],
+    ['a scale step color.css declares and the manifest lacks', edit(() => {}, { ...typeCss, color: typeCss.color + '\n:root { --success-a13: red; }' }), '--success-a13: color.css declares it and the manifest has no guidance'],
     ['a scale step only in a comment', run(groups, typeCss, [['kit/components/x/x.css', '/* var(--neutral-3) */ @layer kit { x { color: var(--color-ink); } }']]), null],
   ];
   const baseline = run(groups); // a fixture that must stay quiet adds nothing to what the tree itself reports
@@ -3044,7 +3076,7 @@ if (!process.argv.includes('--static')) {
         }, { png, m: marks }).catch((e) => [`threw ${first(e)}`]);
         return got;
       };
-      for (const size of [null, 'md', 'sm']) {
+      for (const size of [null, 'lg', 'sm']) {
         for (const turn of [0, 1 / 8]) {
           const rows = await shotRing(size, turn);
           check(!rows.length, `${name}: ui-spinner${size ? ` size ${size}` : ''}: a ring, painted inside its circle only, at ${turn ? 'an eighth of a turn' : 'rest'}`, `${rows.join('; ')}. The mask in kit/components/spinner/spinner.css must cut the conic ground to a ring one track thick with a transparent stop at the circle's edge, so the corners of the square stay clear`);
@@ -3189,8 +3221,9 @@ if (!process.argv.includes('--static')) {
     // The colour scheme: no attribute follows the OS preference, and data-theme forces one whatever the OS says. Paper is the root's background, accent a primary button's.
     {
       const read = () => page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.querySelector('ui-button[variant="primary"]')).backgroundColor]);
-      const src = await colorSource(), rgbOf = (m, sc, n) => { const h = src[m][sc][n].$value.hex; return `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ')})`; };
-      const slateSky = [rgbOf('light', 'slate', 2), rgbOf('light', 'sky', 9)], sandBlue = [rgbOf('dark', 'sand', 1), rgbOf('dark', 'blue', 9)]; // paper and accent, from the source file
+      // A step's colour as this engine computes the source's own css (D74: OKLCH, passed through), on a probe in the page, so the expectation is never a hand conversion.
+      const src = await colorSource(), rgbOf = (m, sc, n) => page.evaluate((v) => { const i = document.createElement('i'); i.style.color = v; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, src[sc].steps[n][m].css);
+      const slateSky = [await rgbOf('light', 'slate', 2), await rgbOf('light', 'sky', 9)], sandBlue = [await rgbOf('dark', 'sand', 1), await rgbOf('dark', 'blue', 9)]; // paper and accent, from the source file
       const got = [];
       try {
         for (const [scheme, theme, want, label] of [['light', null, slateSky, 'light media'], ['dark', null, sandBlue, 'dark media'], ['dark', 'light', slateSky, 'data-theme light under dark media'], ['light', 'dark', sandBlue, 'data-theme dark under light media']]) {
@@ -3199,13 +3232,13 @@ if (!process.argv.includes('--static')) {
           const now = await read();
           if (now.join() !== want.join()) got.push(`${label}: ${now.join(' / ')}, expected ${want.join(' / ')}`);
           // Every link in the demo's sections (the header's are block-nav-menu's) reads accent 11 of the scheme's accent scale (L-024: the Structures grid's links had the browser's link colour).
-          const link = want === slateSky ? rgbOf('light', 'sky', 11) : rgbOf('dark', 'blue', 11);
+          const link = want === slateSky ? await rgbOf('light', 'sky', 11) : await rgbOf('dark', 'blue', 11);
           const off = await page.evaluate(() => [...document.querySelectorAll('main > section a[href]')].map((a) => [a.textContent.trim(), getComputedStyle(a).color]));
           if (!off.length) got.push(`${label}: no section holds a link`);
           for (const [text, color] of off) if (color !== link) got.push(`${label}: the link "${text}" is ${color}, expected accent 11 ${link}`);
         }
       } finally { await page.emulateMedia({ colorScheme: null }); await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
-      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme, and every link in the demo's sections reads accent 11`, got.join(' | ') + ' (the links: the demo\'s link rule in demo/index.html; paper and accent of slate and sky in light, sand and blue in dark, from tokens/color/source/radix-hct.dtcg.json: tokens/color/color.css)');
+      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme, and every link in the demo's sections reads accent 11`, got.join(' | ') + ' (the links: the demo\'s link rule in demo/index.html; paper and accent of slate and sky in light, sand and blue in dark, from tokens/color/source/radix/: tokens/color/color.css)');
     }
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {

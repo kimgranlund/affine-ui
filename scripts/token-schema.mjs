@@ -2,6 +2,8 @@
 // No Node import: kit/test/type-roles.test.js imports `roleSizes` in the browser. The schema: tokens/manifest.ts. The vocabulary: docs/vocabulary.json.
 
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+/** A step of one of color.css's six semantic scales (D74): `--neutral-3`, `--critical-a9`, `--accent-contrast`. */
+export const SCALE_STEP = /^--(neutral|accent|critical|warning|success|information)-(a?\d+|contrast)$/;
 
 /**
  * The size of each type role at text size F and tier, by the rules of docs/model.md ("Type"), worked out here apart from the stylesheet:
@@ -87,14 +89,14 @@ export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { 
  * Colour: every `pairs` entry is a pair of `contrast` that names the token as fg or ground, and every pair is listed by its fg and its ground; both are roles (or the ring);
  * every role and the ring take part in a pair; the ground of each pair a token is the fg of is in its `on`, and each ground its `on` lists is the ground of such a pair, so `on` and the list say the same.
  * With `css` (color.css): the roles are the ones the stylesheet declares, both ways, and each custom property has the kind its name says
- * (`--color-*` a role, `--focus-ring` the ring, `--neutral-n` and `--accent-n` an alias, `--font-*` a face); a name of another shape is held to having guidance only.
+ * (`--color-*` a role, `--focus-ring` the ring, a step of a semantic scale (`SCALE_STEP`) an alias, `--font-*` a face); a name of another shape is held to having guidance only.
  */
 export function colourPairProblems(group, css) {
   const out = [];
   const guide = guideOf(group);
   if (css !== undefined) {
     const declared = [...new Set([...stripComments(css).matchAll(/(?:^|[;{}\s])(--[\w-]+)\s*:/g)].map((m) => m[1]))];
-    const kindOf = (n) => (/^--color-/.test(n) ? 'role' : n === '--focus-ring' ? 'ring' : /^--(neutral|accent)-\d+$/.test(n) ? 'alias' : /^--font-/.test(n) ? 'face' : null);
+    const kindOf = (n) => (/^--color-/.test(n) ? 'role' : n === '--focus-ring' ? 'ring' : SCALE_STEP.test(n) ? 'alias' : /^--font-/.test(n) ? 'face' : null);
     for (const n of declared) {
       const g = guide.get(n), want = kindOf(n);
       if (!g) out.push(`${n}: color.css declares it and the manifest has no guidance for it`);
@@ -208,7 +210,7 @@ const unescape = (css) => css.replace(/\\([0-9a-fA-F]{1,6})\s?|\\([^\n])/g, (_, 
 export function aliasReads(files, steps) {
   const step = new Set(steps);
   const out = [];
-  const isAlias = (n) => /^--(neutral|accent)-\d+$/.test(n) || step.has(n);
+  const isAlias = (n) => SCALE_STEP.test(n) || step.has(n);
   for (const [f, text] of files) {
     const css = unescape(stripComments(text));
     for (const m of css.matchAll(/var\(\s*(--[\w-]+)/gi)) { const n = m[1].toLowerCase(); if (isAlias(n)) out.push([f, n, 'reads']); }
@@ -360,6 +362,30 @@ export function vocabularyClosure(doc, texts) {
     const field = path.at(-1);
     if (field && !new RegExp(`\\b${field}\\??:`).test(body)) out.push(`${c.id}: ${s.file} ${type} has no field ${field}`);
     for (const v of s.values ?? []) if (!text.includes(`'${v}'`)) out.push(`${c.id}: ${s.file} has no value '${v}' (${s.field})`);
+  }
+  return out;
+}
+
+/** A value split at its top-level comma when it is `light-dark(a, b)`: [a, b]; any other value is [value]. */
+const lightDark = (v) => {
+  const m = /^light-dark\(([\s\S]*)\)$/.exec(v.trim());
+  if (!m) return [v.trim()];
+  let d = 0;
+  for (let i = 0; i < m[1].length; i++) { const ch = m[1][i]; if (ch === '(') d++; else if (ch === ')') d--; else if (ch === ',' && !d) return [m[1].slice(0, i).trim(), m[1].slice(i + 1).trim()]; }
+  return [m[1].trim()];
+};
+/**
+ * Colour passed through (D74): each expectation [name, light, dark] holds when `css` declares the name as `light-dark(light, dark)`, or as `light` alone when dark is null,
+ * each side exactly the source file's `css` string. The caller builds the expectations from the source files, never from the build's output. Returns problems.
+ */
+export function colourSourceProblems(css, expected, file) {
+  const decl = new Map([...stripComments(css).matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const out = [];
+  for (const [name, light, dark] of expected) {
+    const v = decl.get(name);
+    if (v === undefined) { out.push(`${file}: ${name} is not declared`); continue; }
+    const got = lightDark(v);
+    if (dark === null ? !(got.length === 1 && got[0] === light) : !(got.length === 2 && got[0] === light && got[1] === dark)) out.push(`${file}: ${name} is ${v}, the source says ${dark === null ? light : `light-dark(${light}, ${dark})`}`);
   }
   return out;
 }

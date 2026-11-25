@@ -12,7 +12,7 @@ tokens.color.css           GENERATED: the color group. Never edit.
 tokens.motion.css          GENERATED: the motion group. Never edit.
 reset.css                  SOURCE: the page base (font, background, colour, the body's line height and a scope's); loads alone
 fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono from Google Fonts and wires type roles to them
-tokens.palettes.css        GENERATED, optional: every scale of color/source/radix-hct.dtcg.json. Never edit.
+tokens.palettes.css        GENERATED, optional: every family of color/source/radix/. Never edit.
 ```
 
 Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`, `color`, `motion`. The geometry is explained in `docs/model.md`.
@@ -20,8 +20,8 @@ Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`
 ## Consume
 
 - A page links `tokens.geometry.css`, `tokens.color.css`, `tokens.motion.css` and `reset.css`, in that order, and each component's CSS file (see `kit/CLAUDE.md`). They then work anywhere on it. Each token file loads alone: every `var()` in them has a fallback or names a property of its own file. A colour fallback is the name in the colour manifest's `note`.
-- **Colour.** The defaults are slate and sky in light, sand and blue in dark, from `color/source/radix-hct.dtcg.json` (`color/color.manifest.ts`). To change one, remap an alias on `:root` for both modes at once, in a rule after `tokens.color.css`: `:root { --accent-9: light-dark(#e5484d, #ff6369); }`. `data-theme="light"` or `"dark"` on the root forces a mode.
-- **Another scale:** link the optional `tokens.palettes.css` after `tokens.color.css`; each of the 31 scales is `--<scale>-1`…`12` and `-a1`…`a12` per mode, and `-050`…`950`. Then remap: `:root { --accent-9: var(--violet-9); }`. The JSON is the build's input only; edit neither it nor the CSS.
+- **Colour** is a pass-through (D74): each step is its source file's own `css` (OKLCH), from `color/source/radix/<family>.json`. Six scales (`color/color.manifest.ts`): neutral slate | sand, accent sky | blue, critical, warning, success, information, each `-1`…`12`, `-a1`…`a12` and `-contrast`. To change one, remap a step (an alias) on `:root` for both modes, after `tokens.color.css`: `:root { --accent-9: light-dark(#e5484d, #ff6369); }`. `data-theme` on the root forces a mode.
+- **Another family:** link the optional `tokens.palettes.css` after `tokens.color.css`; each of the 31 is `--<family>-1`…`12` and `-a1`…`a12` per mode, and `-050`…`950`. Then remap: `:root { --accent-9: var(--violet-9); }`. The JSON is the build's input only; edit neither it nor the CSS.
 - **Faces:** link `tokens/fonts.css` after the token files for display headings and kickers in their own faces. Without it nothing changes, even with a page's own `--font-mono` (declared in no token file). With it: Inter is imported, display, heading and subheading take Inter Tight, Display takes weight 800 (`type-roles.css` keeps 600), the kicker, number text and mono textarea take IBM Plex Mono. Only it reads `--font-display`.
 - **Set text** with a type role: a heading is `<h2 class="ty t-heading">`, a heading outside a kit part is `class="ty t-title"` at a card's or dialog's size (`ui-card` and the dialog, drawer and alert patterns already set their heading part to it); `sm` or `lg` beside it reads the scale at text 2px smaller or larger.
 - **What each token is for:** every manifest's `system`, `layers` and `guidance` (`tokens/manifest.ts`); the roles, kicker and faces in `tokens/type/type.manifest.ts`, the colour roles and aliases in `tokens/color/color.manifest.ts`, both in short in `kit/catalog.md`. Words: `docs/vocabulary.json`.
@@ -62,4 +62,4 @@ Rules for a new value:
 - A rule comparing two lines holds across the range when it holds at both ends (10px and 22px). A floor or cap adds the size where it starts.
 - **No token-driven `line-height` on an element that declares `--F`** (the root, `.scope`, `ui-tier`). Firefox reads `line-height: var(--line-body)` there as a cycle through the registered `--F` and voids the tokens that line height reads, and everything built on them. Put it on `body` or on the children: `reset.css` gives a scope's direct children its `--line-body` in `@layer base`, below the kit. A literal or an `em` value is fine.
 - A constant the jig should tune also needs a dial: see `jig/CLAUDE.md`.
-- `color` and `motion` are not geometry. Both are left out of the jig build; no contrast is measured (D62): `check` holds every kit stylesheet to the pairs of `contrast` in the colour manifest. Reduced motion stays in each component's stylesheet.
+- `color` and `motion` are not geometry. Both are left out of the jig build. Colour is passed through, never judged (D74): `check` holds each step to its source file and every kit stylesheet to the pairs of `contrast` in the colour manifest, which say which role sits on which ground. Reduced motion stays in each component's stylesheet.
