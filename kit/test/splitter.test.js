@@ -3,7 +3,7 @@
 // PointerEvents (drive has no touch step), as the slider's tests send it.
 import '../components/splitter/splitter.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, stage, drive, press, until } from './harness.js';
+import { eq, test, mount, stage, drive, press, until, ringCuts } from './harness.js';
 
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
@@ -31,14 +31,16 @@ await test('ui-splitter geometry at 10, 14 and 22px: the handle one gutter acros
     const [row, col] = wrap.children;
     const G = token(wrap, '--gutter'), B = token(wrap, '--border');
     const h = part(row, 'handle').getBoundingClientRect(), s = part(row, 'start').getBoundingClientRect(), e = part(row, 'end').getBoundingClientRect(), r = row.getBoundingClientRect();
-    near(h.width, G, `${f}px: the handle is one gutter wide`); near(h.height, 100, `${f}px: and as tall as the splitter`);
+    const room = parseFloat(getComputedStyle(row).getPropertyValue('--_splitter-ring-room'));
+    eq(room > 0, true, `${f}px: the handle keeps room for its ring`);
+    near(h.width, G, `${f}px: the handle is one gutter wide`); near(h.height, 100 - 2 * room, `${f}px: and as tall as the splitter less the ring room at each end (D66)`);
     near(s.width, 0.5 * (400 - G), `${f}px: the start pane is half the room the handle leaves`);
     near(e.width, 400 - G - s.width, `${f}px: the end pane the rest`);
     eq([s.left === r.left, Math.abs(h.left - s.right) < 0.02, Math.abs(e.left - h.right) < 0.02], [true, true, true], `${f}px: start, handle, end in a row`);
     eq(getComputedStyle(part(row, 'handle')).backgroundSize, `${B}px 100%`, `${f}px: the line is one border wide`);
     eq(getComputedStyle(part(row, 'handle')).backgroundPosition, '50% 50%', `${f}px: down the middle`);
     const vh = part(col, 'handle').getBoundingClientRect(), vs = part(col, 'start').getBoundingClientRect();
-    near(vh.height, G, `${f}px: vertical, the handle is one gutter tall`); near(vh.width, 400, `${f}px: and as wide as the splitter`);
+    near(vh.height, G, `${f}px: vertical, the handle is one gutter tall`); near(vh.width, 400 - 2 * room, `${f}px: and as wide as the splitter less the ring room at each end`);
     near(vs.height, 0.3 * (300 - G), `${f}px: vertical, the start pane is 30% of the room`);
     eq(getComputedStyle(part(col, 'handle')).backgroundSize, `100% ${B}px`, `${f}px: vertical, the line is one border tall`);
   }
@@ -231,14 +233,17 @@ await test('ui-splitter: the actions step and snap; a property write fires nothi
   eq(el.value, 10, 'read snapped to a step');
 });
 
-await test('ui-splitter: hidden hides the element and each part; the focus ring is drawn inside the handle, so a clipping parent does not cut it', async () => {
+await test('ui-splitter: hidden hides the element and each part; the focus ring is drawn on the handle\'s edge (no offset, D66), and --splitter-focus-offset draws it inside', async () => {
   const wrap = await mount(`<div style="overflow:hidden;width:400px"><button>before</button><ui-splitter aria-label="Sidebar" style="height:100px">${panes}</ui-splitter></div>`);
   const el = wrap.querySelector('ui-splitter'), h = part(el, 'handle');
   eq([getComputedStyle(h).outlineStyle, h.matches(':focus-visible')], ['none', false], 'first: no ring');
   wrap.querySelector('button').focus();
   await press('Tab');
   const s = getComputedStyle(h);
-  eq([document.activeElement === h, s.outlineStyle, parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth) <= 0], [true, 'solid', true], `Tab onto the handle draws a ring inside its box (offset ${s.outlineOffset}, width ${s.outlineWidth})`);
+  eq([document.activeElement === h, s.outlineStyle, s.outlineOffset], [true, 'solid', '0px'], `Tab onto the handle draws a ring on its edge (offset ${s.outlineOffset}, width ${s.outlineWidth})`);
+  el.style.setProperty('--splitter-focus-offset', '-2px');
+  eq(parseFloat(getComputedStyle(h).outlineOffset) + parseFloat(getComputedStyle(h).outlineWidth) <= 0, true, 'a page\'s offset of the ring\'s width, negated, draws it inside, where a clipping parent cannot cut it');
+  el.style.removeProperty('--splitter-focus-offset');
   eq([h.getBoundingClientRect().width > 0, part(el, 'start').getBoundingClientRect().width > 0], [true, true], 'first: the parts are drawn');
   h.hidden = true; part(el, 'start').hidden = true;
   eq([h.getBoundingClientRect().width, part(el, 'start').getBoundingClientRect().width], [0, 0], 'a hidden handle and a hidden pane are not drawn');
@@ -358,4 +363,19 @@ await test('ui-splitter: touch-action lets a swipe along the handle scroll and k
   const [row, col] = stage.querySelectorAll('ui-splitter');
   eq([getComputedStyle(part(row, 'handle')).touchAction, getComputedStyle(part(col, 'handle')).touchAction], ['pan-y', 'pan-x'], 'side by side pan-y, stacked pan-x');
   void wrap;
+});
+
+// D66: the handle's ring is drawn at no offset; the handle stops --splitter-ring-room short of the element's edges along it, so a parent that clips does not cut the ring,
+// and the panes keep their place.
+await test('ui-splitter: the handle\'s ring, at no offset, is whole in a parent that clips, both orientations, and the panes fill the element, at 10, 14 and 22px', async () => {
+  for (const f of [10, 14, 22]) for (const o of ['horizontal', 'vertical']) {
+    const wrap = await mount(`<div class="scope" style="font-size:${f}px"><button>before</button><div style="overflow:hidden;width:400px;height:160px"><ui-splitter aria-label="Sidebar" orientation="${o}" style="height:160px"><div data-part="start">Nav</div><div data-part="end">Content</div></ui-splitter></div></div>`);
+    const el = wrap.querySelector('ui-splitter'), h = el.querySelector('[data-part="handle"]');
+    wrap.querySelector('button').focus();
+    await press('Tab');
+    eq(document.activeElement === h, true, `${f}px, ${o}: Tab is on the handle`);
+    eq(ringCuts(h), [], `${f}px, ${o}: the ring is whole`);
+    const b = el.getBoundingClientRect(), s = el.querySelector('[data-part="start"]').getBoundingClientRect(), e = el.querySelector('[data-part="end"]').getBoundingClientRect();
+    eq(o === 'horizontal' ? [s.top, s.bottom, e.top, e.bottom] : [s.left, s.right, e.left, e.right], o === 'horizontal' ? [b.top, b.bottom, b.top, b.bottom] : [b.left, b.right, b.left, b.right], `${f}px, ${o}: the panes span the element`);
+  }
 });

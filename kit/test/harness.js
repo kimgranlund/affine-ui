@@ -145,3 +145,37 @@ export const userInvalid = (el) => el.matches(':state(user-invalid)');
 export const raceTimer = async (promise, ms = 200) => Promise.race([promise.then(() => 'settled'), new Promise((r) => setTimeout(() => r('timer'), ms))]);
 
 export const task = () => new Promise((r) => setTimeout(r));
+
+/** The box a focus ring is drawn around: the element's border box, or, with `pseudo` ('::before'), that absolutely positioned pseudo-element's box, from its used insets and size. */
+const ringBox = (el, pseudo) => {
+  const hb = el.getBoundingClientRect();
+  if (!pseudo) return hb;
+  const s = getComputedStyle(el, pseudo), l = hb.left + parseFloat(s.left), t = hb.top + parseFloat(s.top);
+  return { left: l, top: t, right: l + parseFloat(s.width), bottom: t + parseFloat(s.height) };
+};
+/** A focus ring as drawn: its outer edge (the box, out by the outline's width and offset), or null when no outline is drawn. */
+export const ringOf = (el, pseudo = null) => {
+  const s = getComputedStyle(el, pseudo);
+  if (s.outlineStyle === 'none' || !(parseFloat(s.outlineWidth) > 0)) return null;
+  const reach = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset), b = ringBox(el, pseudo);
+  return { left: b.left - reach, top: b.top - reach, right: b.right + reach, bottom: b.bottom + reach };
+};
+/** Where a drawn focus ring is cut: each ancestor that clips (any overflow but visible; for a pseudo-element its own host too) and the px of the ring outside
+ *  its padding box on each side, the scroll bar left out; ['no ring'] when none is drawn. A cut under `slack` px is not one (WebKit floors a scroll range to whole px). */
+export const ringCuts = (el, pseudo = null, slack = 0.01) => {
+  const ring = ringOf(el, pseudo);
+  if (!ring) return ['no ring'];
+  const out = [];
+  for (let a = pseudo ? el : el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+    const s = getComputedStyle(a);
+    if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+    const ab = a.getBoundingClientRect(), bl = parseFloat(s.borderLeftWidth), br = parseFloat(s.borderRightWidth), bt = parseFloat(s.borderTopWidth), bb = parseFloat(s.borderBottomWidth);
+    const sx = Math.max(0, Math.round(a.offsetWidth - a.clientWidth - bl - br)), sy = Math.max(0, Math.round(a.offsetHeight - a.clientHeight - bt - bb));
+    const cut = { left: ab.left + bl - ring.left, top: ab.top + bt - ring.top, right: ring.right - (ab.right - br - sx), bottom: ring.bottom - (ab.bottom - bb - sy) };
+    for (const [side, v] of Object.entries(cut)) if (v > slack) out.push(`${a.localName}${a.getAttribute('data-part') ? `[${a.getAttribute('data-part')}]` : ''} cuts its ${side} by ${Math.round(v * 100) / 100}px`);
+  }
+  return out;
+};
+/** Whether a drawn ring and a box overlap (more than `slack` px each way): a later neighbour's ground there paints over the ring. */
+export const ringOverlaps = (ring, box, slack = 0.01) => Math.min(ring.right, box.right) - Math.max(ring.left, box.left) > slack && Math.min(ring.bottom, box.bottom) - Math.max(ring.top, box.top) > slack;
+export const groundOf = ringBox;

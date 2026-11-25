@@ -11,7 +11,7 @@ await test('ui-input: the element is the form control and the text part its text
   eq([data(f), box.validity.typeMismatch, f.checkValidity(), getComputedStyle(box).borderTopColor === color('var(--color-edge)'), part.textContent], [{ email: 'nope' }, true, false, true, 'nope'], 'an invalid value, not yet shown');
   f.requestSubmit();
   await settled();
-  eq([box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-bad)'), part.getAttribute('aria-invalid')], [true, true, 'true'], 'shown after a failed submit');
+  eq([box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-critical)'), part.getAttribute('aria-invalid')], [true, true, 'true'], 'shown after a failed submit');
   f.reset();
   await settled();
   eq([box.value, box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-edge)'), part.getAttribute('aria-invalid')], ['a@b.co', false, true, null], 'reset');

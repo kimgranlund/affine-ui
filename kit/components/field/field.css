@@ -16,7 +16,7 @@
     --_field-label-inline-min-height: var(--field-label-inline-min-height, var(--control-height, calc(38em / 14)));
     --_field-label-inline-fg: var(--field-label-inline-fg, var(--color-muted, dimgray));
     --_field-label-column: var(--field-label-column, calc(4 * var(--control-height, 2.375em)));
-    --_field-invalid-help-fg: var(--field-invalid-help-fg, var(--color-bad, crimson));
+    --_field-invalid-help-fg: var(--field-invalid-help-fg, var(--color-critical, crimson));
     --_field-label-font-weight: var(--field-label-font-weight, 500);
     --_field-inline-label-font-weight: var(--field-inline-label-font-weight, 400);
   }

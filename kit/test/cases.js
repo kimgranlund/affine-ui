@@ -60,6 +60,8 @@ const EXTRA = {
   radio: [{ name: 'extra · chosen, focus-visible', state: 'focus-visible', html: '<ui-radio-group value="team" aria-label="Plan"><ui-radio value="team">Team</ui-radio></ui-radio-group>' }],
   stack: [{ name: 'extra · row and a gap', html: '<ui-stack row gap="section"><span>One</span><span>Two</span></ui-stack>' }],
   option: [{ name: 'extra · icon', state: 'open', root: 'ui-option[value="eu"]', html: '<ui-select aria-label="Region"><div data-part="list"><ui-option value="us">United States</ui-option><ui-option value="eu"><ui-icon name="globe"></ui-icon>Europe</ui-option></div></ui-select>' }],
+  // At 10px text the inset is under the ring's width, so --listbox-ring-room is the padding there and the sentinel moves it.
+  listbox: [{ name: 'extra · at 10px, the ring room the padding', root: 'ui-listbox', html: '<div class="scope" style="font-size:10px"><ui-listbox aria-label="Pick"><ui-option value="a">A</ui-option></ui-listbox></div>' }],
   checkbox: [{ name: 'extra · unchecked', html: '<ui-checkbox name="updates">Email me updates</ui-checkbox>' }],
   // In the 17px host the small track is (17 - 8) / 3 = 3px, the reach sentinel itself: at 16px it is 8 / 3.
   slider: [{ name: 'extra · sm at 16px', root: 'ui-slider', html: '<div class="scope" style="font-size:16px"><ui-slider name="zoom" size="sm" aria-label="Zoom"></ui-slider></div>' }],

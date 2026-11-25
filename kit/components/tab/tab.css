@@ -1,5 +1,5 @@
 /* <ui-tab>: one row H tall, its text two margins in from each end, on the tint ground while selected. Its text size is its own
-   property. The focus ring is drawn just inside its edge, so the list's sideways scroll never cuts it.
+   property. The focus ring is drawn on its edge (no offset, D66).
    Source of this component's look. Contract: tab.manifest.ts. A page links tabs.css, then this file; see kit/CLAUDE.md. */
 
 @layer kit {
@@ -14,7 +14,7 @@
     --_tab-selected-fg: var(--tab-selected-fg, var(--color-ink, black));
     --_tab-selected-bg: var(--tab-selected-bg, var(--color-tint, paleturquoise));
     --_tab-focus-ring: var(--tab-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_tab-focus-offset: var(--tab-focus-offset, -2px);
+    --_tab-focus-offset: var(--tab-focus-offset, 0px);
     --_tab-disabled-opacity: var(--tab-disabled-opacity, 0.45);
   }
   ui-tab {

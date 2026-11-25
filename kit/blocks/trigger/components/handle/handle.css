@@ -10,7 +10,7 @@
     --_block-trigger-handle-bg: var(--block-trigger-handle-bg, var(--color-bench, white));
     --_block-trigger-handle-fg: var(--block-trigger-handle-fg, var(--color-ink, black));
     --_block-trigger-handle-focus-ring: var(--block-trigger-handle-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_block-trigger-handle-focus-offset: var(--block-trigger-handle-focus-offset, 2px);
+    --_block-trigger-handle-focus-offset: var(--block-trigger-handle-focus-offset, 0px);
   }
   block-trigger-handle { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
     border: var(--_block-trigger-handle-border-width) solid var(--_block-trigger-handle-border-color); border-radius: var(--_block-trigger-handle-radius);

@@ -29,7 +29,7 @@
     --_checkbox-checked-fg: var(--checkbox-checked-fg, var(--color-on-accent, black));
     --_checkbox-checked-mark-bg: var(--checkbox-checked-mark-bg, var(--color-accent, skyblue));
     --_checkbox-checked-mark-border-color: var(--checkbox-checked-mark-border-color, var(--color-accent, skyblue));
-    --_checkbox-focus-offset: var(--checkbox-focus-offset, 2px);
+    --_checkbox-focus-offset: var(--checkbox-focus-offset, 0px);
     --_checkbox-disabled-opacity: var(--checkbox-disabled-opacity, 0.45);
   }
   ui-checkbox { gap: var(--_checkbox-gap); min-height: var(--_checkbox-min-height); border-radius: var(--_checkbox-radius); }

@@ -4,7 +4,7 @@ import '../components/tabs/tabs.define.js';
 import '../components/tab/tab.define.js';
 import '../components/tab-panel/tab-panel.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, press, stage, wait } from './harness.js';
+import { eq, test, mount, drive, mid, press, stage, wait, ringCuts } from './harness.js';
 
 const abs = (path) => new URL(path, import.meta.url).href;
 
@@ -36,7 +36,11 @@ await test('ui-tabs geometry at 10, 14 and 22px: tabs a gutter apart, a line one
     const [a, b] = [tabOf(el, 'general'), tabOf(el, 'privacy')].map((t) => t.getBoundingClientRect()), l = list.getBoundingClientRect();
     near(b.left - a.right, G, `${f}px: a gutter between two tabs`);
     near(a.height, H, `${f}px: a tab is H tall`);
-    near(l.bottom - a.bottom, M + B, `${f}px: one margin, then the line, under the tabs`);
+    const room = parseFloat(getComputedStyle(el).getPropertyValue('--_tabs-list-ring-room'));
+    eq(room > 0, true, `${f}px: the list keeps room for a tab's ring`);
+    near(l.bottom - a.bottom, Math.max(M, room) + B, `${f}px: one margin (at least the ring room, D66), then the line, under the tabs`);
+    near(a.top - l.top, room, `${f}px: the tabs sit the ring room below the list's top`);
+    near(a.left - l.left, room, `${f}px: and the ring room in from its start`);
     near(parseFloat(getComputedStyle(list).borderBottomWidth), B, `${f}px: the line is one border wide`);
     near(panelOf(el, 'general').getBoundingClientRect().top - l.bottom, M, `${f}px: the panel one margin under the line`);
   }
@@ -397,4 +401,23 @@ await test('ui-tabs: a press focuses a tab without scrolling the list or the pag
   const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
   tab.dispatchEvent(down);
   eq([down.defaultPrevented, document.activeElement === tab, list.scrollLeft, window.scrollY], [true, true, before, y], 'the press focused the tab out of view, and nothing scrolled');
+});
+
+// D66: a tab's ring is drawn at no offset; the list scrolls sideways and so clips, and it pads itself by --tabs-list-ring-room, which the reveal keeps too.
+// Read as drawn, beside the selected tab and with the list scrolled to each end. WebKit floors a scroll range to whole px, so at the far end a cut under 1px is allowed.
+await test('ui-tabs: a focused tab\'s ring, at no offset, is whole inside the list: beside the selected tab and scrolled to either end, at 10, 14 and 22px', async () => {
+  const many = (n) => `<ui-tabs aria-label="S" value="t1" style="width:16em"><div data-part="list">${Array.from({ length: n }, (_, i) => `<ui-tab value="t${i}">Tab ${i}</ui-tab>`).join('')}</div>${Array.from({ length: n }, (_, i) => `<ui-tab-panel value="t${i}"><p>${i}</p></ui-tab-panel>`).join('')}</ui-tabs>`;
+  for (const f of [10, 14, 22]) {
+    for (const [n, k, want, slack] of [[2, 'ArrowLeft', 't0', 0.01], [8, 'End', 't7', 1], [8, 'Home', 't0', 0.01]]) {
+      await mount(`<div class="scope" style="font-size:${f}px"><button id="b0">before</button>${many(n)}</div>`);
+      // Focus the selected tab, as Tab does (Firefox makes a list that scrolls a Tab stop of its own, so Tab is not the path there); the keys then draw the ring.
+      stage.querySelector('ui-tab[value="t1"]').focus();
+      eq(document.activeElement?.getAttribute('value'), 't1', `${f}px, ${n} tabs: on the selected tab`);
+      if (k === 'Home') await press('End');
+      await press(k);
+      const tab = stage.querySelector(`ui-tab[value="${want}"]`);
+      eq(document.activeElement === tab, true, `${f}px: ${k} focuses ${want}`);
+      eq(ringCuts(tab, null, slack), [], `${f}px, ${n} tabs, ${k}: the ring of ${want} is whole`);
+    }
+  }
 });

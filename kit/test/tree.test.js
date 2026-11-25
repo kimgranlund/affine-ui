@@ -3,7 +3,7 @@
 // The beforechange rows are ./beforechange/tree.js and tree-item.js, run by beforechange.test.js.
 import '../components/tree/tree.define.js';
 import '../components/tree-item/tree-item.define.js';
-import { stage, eq, test, mount, drive, mid } from './harness.js';
+import { stage, eq, test, mount, drive, mid, ringOf, ringCuts, ringOverlaps, groundOf } from './harness.js';
 import { BEFORECHANGE } from '../core/change.js';
 
 const FILES = '<ui-tree aria-label="Files" value="docs" id="t"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide<div data-part="group"><ui-tree-item value="deep">Deep</ui-tree-item></div></ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item><ui-tree-item value="license">License</ui-tree-item></ui-tree>';
@@ -211,7 +211,8 @@ await test('ui-tree: geometry at 10, 14 and 22px: a control-height row, the togg
       near(tog(v).width, S, `${f}px: ${v}'s toggle is a slot wide`);
       near(tog(v).left - box(item(v)).left, M, `${f}px: ${v}'s toggle is one margin from its start edge`);
       near(textLeft(item(v)) - box(item(v)).left, M + S + G, `${f}px: ${v}'s label sits a gutter after the toggle`);
-      near(parseFloat(getComputedStyle(item(v), '::before').height), H, `${f}px: ${v}'s row ground is the control height`);
+      const inset = parseFloat(getComputedStyle(item(v)).getPropertyValue('--_tree-item-ground-inset'));
+      near(parseFloat(getComputedStyle(item(v), '::before').height), H - 2 * inset, `${f}px: ${v}'s row ground is the control height less its inset each side (room for the ring, D66)`);
     }
     near(box(item('guide')).top - box(item('docs')).top, H, `${f}px: a child row starts one row below its parent's`);
     near(box(item('guide')).left - box(item('docs')).left, S + G, `${f}px: level 2 is one slot and a gutter in`);
@@ -364,3 +365,26 @@ await test('ui-tree: select() moves the active item', async () => {
   eq(active(), at('readme'), 'select() made License active: Up goes on from it');
 });
 stage.replaceChildren();
+
+// D66: the ring is drawn at no offset on the active row's ground. It must be whole: inside the row's own clip (the item clips its label) and over no neighbour's
+// ground, which paints after it. Read as drawn: the outline's box from the ::before's used box, each clipping box, and every tinted row's ground.
+for (const [what, markup, from] of [
+  ['above a selected row', '<ui-tree aria-label="Files" value="b"><ui-tree-item value="a">Alpha</ui-tree-item><ui-tree-item value="b">Beta</ui-tree-item><ui-tree-item value="c">Gamma</ui-tree-item></ui-tree>', 'ArrowUp'],
+  ['below a selected row', '<ui-tree aria-label="Files" value="a"><ui-tree-item value="a">Alpha</ui-tree-item><ui-tree-item value="b">Beta</ui-tree-item></ui-tree>', 'ArrowDown'],
+  ['an open parent above its selected child', '<ui-tree aria-label="Files" value="g"><ui-tree-item value="p" expanded>Docs<div data-part="group"><ui-tree-item value="g">Guide</ui-tree-item></div></ui-tree-item></ui-tree>', 'ArrowUp'],
+]) {
+  await test(`ui-tree: the active row's focus ring, at no offset, is whole ${what}: inside every clip and over no other row's ground, at 10, 14 and 22px`, async () => {
+    for (const f of [10, 14, 22]) {
+      await mount(`<div class="scope" style="font-size:${f}px;width:20em">${around(markup)}</div>`);
+      await into();
+      eq(active()[0].length, 1, `${f}px: one active row`);
+      const before = active()[0][0];
+      await keys(from);
+      const v = active()[0][0], row = item(v), ring = ringOf(row, '::before');
+      eq([v !== before, ring !== null], [true, true], `${f}px: the key moved the active row, and its ring is drawn`);
+      eq(ringCuts(row, '::before'), [], `${f}px: no clip cuts the ring of ${v}`);
+      const over = [...stage.querySelectorAll('ui-tree-item')].filter((o) => o !== row && getComputedStyle(o, '::before').backgroundColor !== 'rgba(0, 0, 0, 0)' && ringOverlaps(ring, groundOf(o, '::before'))).map((o) => o.getAttribute('value'));
+      eq(over, [], `${f}px: no tinted row's ground lies over the ring of ${v}`);
+    }
+  });
+}

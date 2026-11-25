@@ -29,8 +29,8 @@
     --_select-list-radius: var(--select-list-radius, var(--control-radius, 0.625em));
     --_select-list-bg: var(--select-list-bg, var(--color-paper, whitesmoke));
     --_select-list-fg: var(--select-list-fg, var(--color-ink, black));
-    --_select-user-invalid-border-color: var(--select-user-invalid-border-color, var(--color-bad, crimson));
-    --_select-focus-offset: var(--select-focus-offset, 2px);
+    --_select-user-invalid-border-color: var(--select-user-invalid-border-color, var(--color-critical, crimson));
+    --_select-focus-offset: var(--select-focus-offset, 0px);
     --_select-disabled-opacity: var(--select-disabled-opacity, 0.45);
   }
   ui-select {

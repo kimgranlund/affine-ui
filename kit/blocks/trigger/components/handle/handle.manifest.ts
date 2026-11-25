@@ -31,7 +31,7 @@ export default definePrivateComponent({
     { name: "--block-trigger-handle-bg", default: "var(--color-bench, white)", note: "The ground: no shadow separates it, only the edge." },
     { name: "--block-trigger-handle-fg", default: "var(--color-ink, black)" },
     { name: "--block-trigger-handle-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
-    { name: "--block-trigger-handle-focus-offset", default: "2px" },
+    { name: "--block-trigger-handle-focus-offset", default: "0px" },
   ],
   a11y: { role: "button", name: "The author's aria-label.", keys: ["Enter activates", "Space tapped activates at key up", "Space held with another key does not activate"], keymap: [
     { says: "Enter activates", markup: PANEL, start: "block-trigger-handle", keys: ["Enter"], expect: { states: { "block-trigger:state(open)": true } } },

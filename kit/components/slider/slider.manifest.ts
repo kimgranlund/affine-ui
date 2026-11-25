@@ -62,7 +62,7 @@ export default defineComponent({
     { name: "--slider-md-track-height", default: "var(--range-track-md, 0.25em)", note: "Size md: the track; its corner is half of it." },
     { name: "--slider-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
     { name: "--slider-focus-radius", default: "var(--control-radius, 0.625em)" },
-    { name: "--slider-focus-offset", default: "2px" },
+    { name: "--slider-focus-offset", default: "0px" },
     { name: "--slider-disabled-opacity", default: "0.45", note: "While disabled." },
   ],
   a11y: { role: "slider (on the element, with aria-valuenow, aria-valuemin and aria-valuemax)", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: ["Right and Up one step more, Left and Down one less", "Page Up and Page Down ten steps", "Home and End to min and max"] },

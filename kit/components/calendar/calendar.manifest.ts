@@ -74,7 +74,7 @@ export default defineComponent({
     { name: "--calendar-title-font-weight", default: "600" },
     { name: "--calendar-glyph-size", default: "var(--icon-md, 1.25em)", note: "The month controls' caret." },
     { name: "--calendar-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
-    { name: "--calendar-focus-offset", default: "-2px", note: "Inside the cell, so a neighbour never covers the ring." },
+    { name: "--calendar-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--calendar-disabled-opacity", default: "0.45", note: "A disabled calendar, a day outside min and max, a disabled month control." },
   ],
   a11y: {

@@ -1,6 +1,6 @@
 /* <ui-treegrid>: ui-grid with rows in levels. The first cell of each body row starts with a slot-sized box (its ::before) that holds a
    caret on a parent, pointing to the inline end while closed and down while open, and nothing on a leaf, then a gutter; each level moves
-   it in by a slot and a gutter. A row under a closed parent (data-folded) is not drawn. The focused cell's ring is inside the cell.
+   it in by a slot and a gutter. A row under a closed parent (data-folded) is not drawn. The focused cell's ring is on the cell's edge (no offset, D66).
    Levels 2 to 8 are indented one step each, by data-level, which the element writes (the level, at most 8): a row deeper than 8 keeps level 8's indent.
    Source of this component's look. Contract: treegrid.manifest.ts. A page links this file after the table pattern's; see kit/CLAUDE.md. */
 
@@ -8,7 +8,7 @@
   /* tokens */
   ui-treegrid {
     --_treegrid-focus-ring: var(--treegrid-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_treegrid-focus-offset: var(--treegrid-focus-offset, -2px);
+    --_treegrid-focus-offset: var(--treegrid-focus-offset, 0px);
     --_treegrid-indent: var(--treegrid-indent, calc(var(--slot, 1.5em) + var(--gutter, 0.4375em)));
     --_treegrid-toggle-size: var(--treegrid-toggle-size, var(--slot, 1.5em));
     --_treegrid-caret-size: var(--treegrid-caret-size, var(--icon-sm, 1em));

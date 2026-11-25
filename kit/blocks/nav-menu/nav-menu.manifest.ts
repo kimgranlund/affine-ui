@@ -38,7 +38,7 @@ export default defineBlock({
     { name: "--block-nav-menu-current-bg", default: "var(--color-tint, paleturquoise)", note: "The link with aria-current=\"page\"." },
     { name: "--block-nav-menu-current-font-weight", default: "600", note: "The current link, and the summary of a disclosure that holds it." },
     { name: "--block-nav-menu-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
-    { name: "--block-nav-menu-focus-offset", default: "-2px", note: "Inside the box (the ring's width, negated), so a clipping ancestor does not cut it." },
+    { name: "--block-nav-menu-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--block-nav-menu-panel-offset", default: "var(--margin, 0.4375em)", note: "Between a summary and its panel." },
     { name: "--block-nav-menu-panel-padding", default: "var(--inset, 0.375em)" },
     { name: "--block-nav-menu-panel-border-width", default: "var(--border, 1px)" },

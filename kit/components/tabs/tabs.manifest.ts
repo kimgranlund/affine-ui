@@ -49,9 +49,10 @@ export default defineComponent({
   properties: [
     { name: "--tabs-gap", default: "var(--margin, 0.4375em)", note: "Between the list and the shown panel." },
     { name: "--tabs-list-gap", default: "var(--gutter, 0.4375em)", note: "Between two tabs." },
-    { name: "--tabs-list-padding-block-end", default: "var(--margin, 0.4375em)", note: "Between the tabs and the line under them." },
+    { name: "--tabs-list-padding-block-end", default: "var(--margin, 0.4375em)", note: "Between the tabs and the line under them, at least --tabs-list-ring-room." },
     { name: "--tabs-list-border-width", default: "var(--border, 1px)", note: "The line under the list." },
     { name: "--tabs-list-border-color", default: "var(--color-line, gainsboro)" },
+    { name: "--tabs-list-ring-room", default: "2px", note: "The list's padding at its start and sides, and the least at its end: the focus ring's width, so a tab's ring at no offset (D66) is whole inside the list, which scrolls sideways. A pick of L-038, not a derived length." },
   ],
   a11y: {
     role: "tablist (on the list part); the element itself has none and passes its name to the list",
@@ -95,7 +96,7 @@ export default defineComponent({
     "Automatic activation: a key that moves focus selects the tab it lands on. Enter and Space select a focused tab that is not selected (after a refused move, or a script's focus()), as a click does, reason `item-press`.",
     "Only drawn tabs are reached: a tab that is hidden, or inside a hidden element in the list, is never focused or selected, and its panel is not shown. A disabled tab is skipped by the keys and the actions, and a click on it neither focuses nor selects it.",
     "Tabs and panels added, removed, hidden, disabled or given another value after connect move the selection by the same rule, silently, when the element's settled resolves; the tab stop follows.",
-    "Every way the selected tab changes (a key, a click, an action, a property write, a tab removed) scrolls it into view inside the list, by the least that shows it; the element itself never scrolls the page (a key move's focus() may, as the browser does for any focus). A pointer press focuses the tab without the browser's scroll.",
+    "Every way the selected tab changes (a key, a click, an action, a property write, a tab removed) scrolls it into view inside the list, by the least that shows it and room for its focus ring; the element itself never scrolls the page (a key move's focus() may, as the browser does for any focus). A pointer press focuses the tab without the browser's scroll.",
     "The list scrolls sideways when the tabs do not fit; the focus ring sits just inside the tab, so the scroll does not cut it.",
     "The APG pattern's optional Delete, and manual activation, are not built.",
   ],

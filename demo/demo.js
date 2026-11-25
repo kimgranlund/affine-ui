@@ -142,6 +142,10 @@ document.querySelector('#toast-btn').addEventListener('click', async () => {
   const how = await toast('Draft saved.', { action: 'Undo', timeout: 8000 });
   overlayOut.textContent = `The toast ended by: ${how}`;
 });
+/* Status: a toast in each tone; only the critical one is announced assertively (kit/core/toast.js). */
+document.querySelector('#tones-btn').addEventListener('click', () => {
+  for (const [tone, text] of [['critical', 'Upload failed.'], ['warning', 'Storage nearly full.'], ['success', 'Published.'], ['information', 'A new version is ready.']]) toast(text, { tone, timeout: 8000 });
+});
 document.querySelector('#open-drawer').addEventListener('click', async () => {
   const answer = await openDialog(document.querySelector('#demo-drawer'));
   overlayOut.textContent = `The drawer answered: ${answer || 'Escape'}`;

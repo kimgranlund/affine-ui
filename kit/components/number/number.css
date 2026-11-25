@@ -22,8 +22,8 @@
     --_number-text-font: var(--number-text-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_number-placeholder-fg: var(--number-placeholder-fg, var(--color-muted, dimgray));
     --_number-icon-fg: var(--number-icon-fg, var(--color-muted, dimgray));
-    --_number-user-invalid-border-color: var(--number-user-invalid-border-color, var(--color-bad, crimson));
-    --_number-focus-offset: var(--number-focus-offset, 2px);
+    --_number-user-invalid-border-color: var(--number-user-invalid-border-color, var(--color-critical, crimson));
+    --_number-focus-offset: var(--number-focus-offset, 0px);
     --_number-disabled-opacity: var(--number-disabled-opacity, 0.45);
   }
   ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--_number-gap); min-width: 0; height: var(--_number-height); padding-inline: var(--_number-padding-inline);

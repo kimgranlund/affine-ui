@@ -61,7 +61,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
   check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
 }
 
-// The colour aliases and the bad role are the source file's, as the manifest rule says (tokens/color/source/radix-hct.dtcg.json, read by scripts/lib.mjs), in color.css and in the manifest.
+// The colour aliases and the four status roles are the source file's, as the manifest rule says (tokens/color/source/radix-hct.dtcg.json, read by scripts/lib.mjs), in color.css and in the manifest.
 {
   const problems = [];
   let want = {};
@@ -75,7 +75,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     if (inManifest !== value) problems.push(`${name} is ${inManifest} in the manifest, the source says ${value}`);
   }
   if (!colorGroup.rules.some((r) => r.includes(colorSourcePath))) problems.push(`the colour manifest's rules must name ${colorSourcePath}`);
-  check(!problems.length && Object.keys(want).length === 25, `tokens/color: every alias and the bad role equal ${colorSourcePath}, light and dark`, problems.slice(0, 4).join('; '));
+  check(!problems.length && Object.keys(want).length === 28, `tokens/color: every alias and the four status roles (critical, warning, success, information) equal ${colorSourcePath}, light and dark`, problems.slice(0, 4).join('; '));
 }
 // tokens/tokens.palettes.css: optional, generated from the same source, every scale with 12 steps, 12 alpha steps and the 050 to 950 ramp. Its "loads alone" line is above.
 {
@@ -183,7 +183,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     ['a ground missing from on', edit((gs) => { guideFor(gs, 'color', '--color-edge').on = ['--color-paper']; }), 'which its on does not list'],
     ['an on ground with no pair', edit((gs) => { guideFor(gs, 'color', '--color-edge').on.push('--color-tint'); }), '--color-edge: its on lists --color-tint, and contrast has no pair'],
     ['a role with no pair', edit((gs) => { guideFor(gs, 'color', '--color-tint').pairs = []; }), '--color-tint: a role with no pair'],
-    ['a pair that does not name its token', edit((gs) => { guideFor(gs, 'color', '--color-bad').pairs.push('--color-ink on --color-paper'); }), 'which does not name it'],
+    ['a pair that does not name its token', edit((gs) => { guideFor(gs, 'color', '--color-critical').pairs.push('--color-ink on --color-paper'); }), 'which does not name it'],
     ['a role given another kind', edit((gs) => { guideFor(gs, 'color', '--color-tint').kind = 'alias'; }), '--color-tint: color.css declares it as role (by its name), the manifest says kind alias'],
     ['an alias given the kind of a role', edit((gs) => { guideFor(gs, 'color', '--accent-9').kind = 'role'; }), '--accent-9: color.css declares it as alias'],
     ['a role color.css declares and the manifest lacks', edit(() => {}, { ...typeCss, color: typeCss.color + '\n:root { --color-ghost: red; }' }), '--color-ghost: color.css declares it and the manifest has no guidance'],
@@ -781,11 +781,53 @@ async function linkPages(fs) {
     ['a block that sets muted text on the accent directly, its property in capitals', rolePairProblems(withButton((t) => t.replace(primary, `ui-button[data-x] { BACKGROUND: var(--color-accent, skyblue); COLOR: var(--color-muted, dimgray); }\n  ${primary}`)), color, cssRules), 'ui-button { ui-button[data-x] }: --color-muted (color) on --color-accent'],
     ['a state that redeclares a private ground', rolePairProblems(withButton((t) => t.replace(primary, `ui-button[data-y] { --_button-bg: var(--color-accent, skyblue); }\n  ${primary}`)), color, cssRules), 'ui-button { ui-button }: --color-ink (color) on --color-accent'],
     ['a pair the list drops', rolePairProblems(items, { ...color, contrast: color.contrast.filter((x) => !(x.fg === '--color-on-accent' && x.ground === '--color-accent')) }, cssRules), '--color-on-accent (color) on --color-accent'],
+    ['a warning badge on the track, which the list does not pair', rolePairProblems(items.map((x) => (x.name === 'span.badge' || x.name === 'badge' ? { ...x, css: x.css.map((t) => t.replace('var(--pattern-badge-warning-bg, var(--color-bench, white))', 'var(--pattern-badge-warning-bg, var(--color-track, gainsboro))')) } : x)), color, cssRules), '--color-warning (color) on --color-track'],
+    ['the information pairs dropped from the list', rolePairProblems(items, { ...color, contrast: color.contrast.filter((x) => x.fg !== '--color-information') }, cssRules), '--color-information (color) on --color-bench'],
     ['the wrong colour only in a comment', rolePairProblems(withButton((t) => t.replace(primary, `${primary} /* color: var(--color-ink); */`)), color, cssRules), null],
     ['no stylesheet', rolePairProblems([], color, cssRules), 'judged none'],
   ];
   const missed = cases.filter(([, r, want]) => (want === 'judged none' ? r.judged !== 0 : want === null ? r.problems.length !== real.problems.length : !r.problems.some((p) => p.includes(want)))).map(([what, r]) => `${what}: ${r.problems.slice(0, 2).join('; ') || `nothing (${r.judged} judged)`}`);
   check(!missed.length, `kit stylesheets: the role-pairing rule bites (${cases.length} fixtures)`, missed.join(' | '));
+}
+
+// Focus rings at no offset (D66): every `outline-offset` a kit stylesheet declares is 0 by default, read through the item's own private name, whose
+// public property stays a page's way to move it. A literal is resolved as written; a var() through the item's private declarations to the last fallback.
+{
+  const items = await readItems();
+  const zero = (v) => /^0(px|em|rem)?$/i.test(v.trim());
+  const offsets = (list) => {
+    const problems = []; let seen = 0;
+    for (const it of list) {
+      const rs = it.css.flatMap((t) => cssRules(t.replace(/\/\*[\s\S]*?\*\//g, '')));
+      const defs = new Map();
+      for (const r of rs) for (const [p, v] of r.decls) if (p.startsWith('--')) defs.set(p, v);
+      const last = (v, depth = 0) => {
+        const m = /^\s*var\(\s*(--[\w-]+)\s*(?:,([\s\S]*))?\)\s*$/i.exec(v);
+        if (!m || depth > 8) return v;
+        if (m[1].startsWith('--_') && defs.has(m[1])) return last(defs.get(m[1]), depth + 1);
+        return m[2] === undefined ? v : last(m[2], depth + 1);
+      };
+      for (const r of rs) for (const [p, v] of r.decls) {
+        if (p.toLowerCase() !== 'outline-offset') continue;
+        seen++;
+        const d = last(v);
+        if (!zero(d)) problems.push(`${it.name} { ${r.selector} }: outline-offset ${v.trim()} is ${d.trim()} by default; a focus ring is drawn at no offset (D66): make the default 0px and keep the item's own property for a page`);
+      }
+    }
+    return { seen, problems };
+  };
+  const real = offsets(items);
+  check(real.seen > 0 && !real.problems.length, `kit stylesheets: every focus ring's outline-offset (${real.seen} declarations) is 0 by default (D66)`, real.seen ? real.problems.slice(0, 6).join('; ') : 'no outline-offset was read: the parser reads nothing');
+  const button = items.find((x) => x.name === 'ui-button');
+  const withButton = (fn) => items.map((x) => (x === button ? { ...x, css: x.css.map(fn) } : x));
+  const cases = [
+    ['the button\'s default back at 2px', offsets(withButton((t) => t.replace('var(--button-focus-offset, 0px)', 'var(--button-focus-offset, 2px)'))), 'is 2px by default'],
+    ['the button\'s default inside, at -2px', offsets(withButton((t) => t.replace('var(--button-focus-offset, 0px)', 'var(--button-focus-offset, -2px)'))), 'is -2px by default'],
+    ['a literal offset on the ring', offsets(withButton((t) => t.replace('outline-offset: var(--_button-focus-offset)', 'outline-offset: 2px'))), 'outline-offset 2px is 2px'],
+    ['a literal offset only in a comment', offsets(withButton((t) => t.replace('outline-offset: var(--_button-focus-offset);', 'outline-offset: var(--_button-focus-offset); /* outline-offset: 2px; */'))), null],
+  ];
+  const missed = cases.filter(([, r, want]) => (want === null ? r.problems.length !== real.problems.length : !r.problems.some((x) => x.includes(want)))).map(([what, r]) => `${what}: ${r.problems.slice(0, 2).join('; ') || 'nothing'}`);
+  check(!missed.length, `kit stylesheets: the no-offset rule bites (${cases.length} fixtures)`, missed.join(' | '));
 }
 
 // ---- kit: each manifest matches its source, the registry is complete ----

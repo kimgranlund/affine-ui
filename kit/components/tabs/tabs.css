@@ -1,5 +1,6 @@
 /* <ui-tabs>: one column. Row one is the list of tabs, in a row that scrolls sideways when it overflows, with a line under it;
-   row two is the shown panel, one margin below. Each tab and panel draws itself (tab.css, tab-panel.css).
+   row two is the shown panel, one margin below. The list scrolls, so it pads itself by --tabs-list-ring-room at its start and sides (and at least that at its end):
+   a tab's focus ring, at no offset (D66), stays whole in the list's clip, scrolled to either end too. Each tab and panel draws itself (tab.css, tab-panel.css).
    Source of this component's look. Contract: tabs.manifest.ts. A page links this file, then tab.css and tab-panel.css; see kit/CLAUDE.md. */
 
 @layer kit {
@@ -10,10 +11,11 @@
     --_tabs-list-padding-block-end: var(--tabs-list-padding-block-end, var(--margin, 0.4375em));
     --_tabs-list-border-width: var(--tabs-list-border-width, var(--border, 1px));
     --_tabs-list-border-color: var(--tabs-list-border-color, var(--color-line, gainsboro));
+    --_tabs-list-ring-room: var(--tabs-list-ring-room, 2px);
   }
   ui-tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_tabs-gap); min-width: 0; }
   ui-tabs[hidden], ui-tabs > [data-part="list"][hidden] { display: none !important; }
   ui-tabs > [data-part="list"] {
     display: flex; gap: var(--_tabs-list-gap); min-width: 0; overflow-x: auto; overflow-y: hidden;
-    padding-block-end: var(--_tabs-list-padding-block-end); border-block-end: var(--_tabs-list-border-width) solid var(--_tabs-list-border-color); }
+    padding: var(--_tabs-list-ring-room) var(--_tabs-list-ring-room) max(var(--_tabs-list-padding-block-end), var(--_tabs-list-ring-room)); scroll-padding-inline: var(--_tabs-list-ring-room); border-block-end: var(--_tabs-list-border-width) solid var(--_tabs-list-border-color); }
 }

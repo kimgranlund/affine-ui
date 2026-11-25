@@ -38,7 +38,7 @@
     --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--text-label, 1em));
     --_button-font-weight: var(--button-font-weight, 500);
     --_button-line-height: var(--button-line-height, 1);
-    --_button-focus-offset: var(--button-focus-offset, 2px);
+    --_button-focus-offset: var(--button-focus-offset, 0px);
     --_button-disabled-opacity: var(--button-disabled-opacity, 0.45);
   }
   ui-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;

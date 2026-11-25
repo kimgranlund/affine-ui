@@ -42,10 +42,11 @@ export default defineComponent({
   tokens: ["--control-height", "--control-radius", "--gutter", "--icon-sm", "--margin", "--slot"],
   colors: ["--color-ink", "--color-muted", "--color-tint"],
   properties: [
-    { name: "--tree-item-min-height", default: "var(--control-height, 2.375em)", note: "The row's height, and its ground's." },
+    { name: "--tree-item-min-height", default: "var(--control-height, 2.375em)", note: "The row's height; its ground is this less two --tree-item-ground-inset." },
     { name: "--tree-item-line-height", default: "var(--_tree-item-min-height)", note: "The label's one line, as tall as the row, so the text is centred in it." },
     { name: "--tree-item-fg", default: "var(--color-ink, black)" },
-    { name: "--tree-item-radius", default: "var(--control-radius, 0.625em)", note: "The corner of the row's ground." },
+    { name: "--tree-item-radius", default: "var(--control-radius, 0.625em)", note: "The corner of the row: its ground's corner is this less --tree-item-ground-inset, so the ground and a ring on it follow the row's corner." },
+    { name: "--tree-item-ground-inset", default: "2px", note: "How far the ground (the tint and the focus ring's box) sits in from each edge of the row: the focus ring's width, so a ring at no offset (D66) lies inside the row, which clips its label, and over no neighbour's ground. A pick of L-038, not a derived length." },
     { name: "--tree-item-indent", default: "calc(var(--slot, 1.5em) + var(--gutter, 0.4375em))", note: "How far the group sits in: one level." },
     { name: "--tree-item-toggle-size", default: "var(--slot, 1.5em)" },
     { name: "--tree-item-toggle-margin", default: "var(--margin, 0.4375em)", note: "Between the toggle box and the row's start edge, top and bottom." },
@@ -82,7 +83,7 @@ export default defineComponent({
   ],
   behaviour: [
     "A parent is an item with a group part; only a parent carries aria-expanded and :state(expanded). The tree writes aria-level, aria-setsize and aria-posinset on it.",
-    "The row's tint and focus ring are drawn on a ::before as tall as the row, so they never cover the child items; the group is indented by one --tree-item-indent per level. Under `direction: rtl` the indent and the closed caret are mirrored.",
+    "The row's tint and focus ring are drawn on a ::before one --tree-item-ground-inset inside the row, so they never cover the child items and the ring is whole beside a tinted neighbour; the group is indented by one --tree-item-indent per level. Under `direction: rtl` the indent and the closed caret are mirrored.",
     "In Chromium's accessibility tree an open parent's name is its own label, without its child items' text (a reviewer's probe, once); Firefox's and WebKit's trees were not read, and no test reads it.",
     "A label wider than its row stays on one line and is cut with an ellipsis; the whole label is still its text and its name.",
   ],

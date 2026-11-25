@@ -25,7 +25,7 @@ await test('tokens: each token file loads alone, at 16px: geometry, colour, moti
 });
 
 await test('tokens: the roles are the confirmed steps of the source in each mode, a page remaps an alias per mode, and a dark subtree reads the dark scale', async () => {
-  const names = ['paper', 'bench', 'ink', 'muted', 'line', 'edge', 'accent', 'on-accent', 'tint', 'bad', 'track'];
+  const names = ['paper', 'bench', 'ink', 'muted', 'line', 'edge', 'accent', 'on-accent', 'tint', 'critical', 'warning', 'success', 'information', 'track'];
   const show = async (theme, head, tail = '', extra = () => null) => {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
@@ -39,11 +39,12 @@ await test('tokens: the roles are the confirmed steps of the source in each mode
       return { roles, extra: extra(d, w) };
     } finally { frame.remove(); }
   };
-  // The confirmed role-to-step table (D26) over the source: neutral is slate in light and sand in dark, accent sky and blue, bad red 11; on-accent is white in both (picked).
-  const roles = (mode, n, a) => Object.fromEntries(Object.entries({ paper: hex(mode, n, mode === 'light' ? 2 : 1), bench: hex(mode, n, mode === 'light' ? 1 : 2), ink: hex(mode, n, 12), muted: hex(mode, n, 11), line: hex(mode, n, 6), edge: hex(mode, n, 7), accent: hex(mode, a, 9), 'on-accent': 'white', tint: hex(mode, a, 5), bad: hex(mode, 'red', 11), track: hex(mode, n, 4), ring: hex(mode, a, 8) }).map(([k, v]) => [k, color(v)]));
+  // The confirmed role-to-step table (D26) over the source: neutral is slate in light and sand in dark, accent sky and blue, the status roles step 11 of red (critical), amber (warning), green (success) and blue (information) in each mode; on-accent is white in both (picked).
+  const roles = (mode, n, a) => Object.fromEntries(Object.entries({ paper: hex(mode, n, mode === 'light' ? 2 : 1), bench: hex(mode, n, mode === 'light' ? 1 : 2), ink: hex(mode, n, 12), muted: hex(mode, n, 11), line: hex(mode, n, 6), edge: hex(mode, n, 7), accent: hex(mode, a, 9), 'on-accent': 'white', tint: hex(mode, a, 5), critical: hex(mode, 'red', 11), warning: hex(mode, 'amber', 11), success: hex(mode, 'green', 11), information: hex(mode, 'blue', 11), track: hex(mode, n, 4), ring: hex(mode, a, 8) }).map(([k, v]) => [k, color(v)]));
   const light = roles('light', 'slate', 'sky'), dark = roles('dark', 'sand', 'blue');
   eq((await show('light', '')).roles, light, 'the roles in light: slate and sky, from the source');
   eq((await show('dark', '')).roles, dark, 'the roles in dark: sand and blue, from the source');
+  eq((await show('light', '', '', (d, w) => w.getComputedStyle(d.documentElement).getPropertyValue('--color-bad'))).extra, '', 'the red role is --color-critical, and no --color-bad is left beside it (D66)');
   const remap = '<style>:root { --accent-9: light-dark(#ff0000, #00ff00); --neutral-12: light-dark(#0000ff, #ffff00); }</style>';
   eq((await show('light', remap)).roles, { ...light, accent: 'rgb(255, 0, 0)', ink: 'rgb(0, 0, 255)' }, 'a remap on :root moves the accent and the ink in light and nothing else');
   eq((await show('dark', remap)).roles, { ...dark, accent: 'rgb(0, 255, 0)', ink: 'rgb(255, 255, 0)' }, 'the same rule moves them in dark');

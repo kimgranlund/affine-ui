@@ -41,7 +41,7 @@ export default defineBlock({
   properties: [
     { name: "--block-index-gap", default: "var(--row-gap, 0.875em)", note: "Between the search and the table." },
     { name: "--block-index-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "Drawn on the focused row." },
-    { name: "--block-index-focus-offset", default: "-2px", note: "Inside the row's box, so a part that scrolls around the table does not cut the ring. A pick of this lane (the ring's width, negated), not a derived length." },
+    { name: "--block-index-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--block-index-list-width", default: "var(--shell-sidebar-width, 17em)", note: "The list's width while it has a stage: a column of names, a sidebar's width (16F + 16). A page on a grid sets it in its own columns (the site: three of the sheet's twelve). The stage takes the rest." },
     { name: "--block-index-list-min", default: "0px", note: "The least list: under it there is no stage, the table draws every column and the preview floats. None by default, since the default list is a length; a page whose list is a share of its width names one (the site: a sidebar)." },
     { name: "--block-index-stage-min", default: "calc(9 * var(--control-height, 2.375em))", note: "The least stage: the preview pattern's width, 9H. Under it the stage's track is 0 and the preview floats (a clamp, no query). The card on the stage is at least this wide." },

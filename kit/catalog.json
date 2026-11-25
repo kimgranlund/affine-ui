@@ -615,7 +615,7 @@
       {
         "id": "semantic",
         "name": "Aliases and roles",
-        "what": "The two aliases `--neutral-1` to `-12` and `--accent-1` to `-12`, which a page remaps, and the eleven roles and the focus ring, which point at their steps and which components read; the two face stacks also live here (`color.css`).",
+        "what": "The two aliases `--neutral-1` to `-12` and `--accent-1` to `-12`, which a page remaps, and the sixteen roles and the focus ring, which point at their steps (the four status roles hold step 11 of their own scale) and which components read; the two face stacks also live here (`color.css`).",
         "setBy": [
           "kit",
           "page"
@@ -827,16 +827,86 @@
         ]
       },
       {
-        "name": "--color-bad",
+        "name": "--color-critical",
         "kind": "role",
         "value": "light-dark(#7b0011, #ffbebb)",
-        "what": "An error: red 11 of each mode, a literal that does not follow a remap.",
-        "use": "An error's text, an invalid control's border, an alert or toast of `data-tone=\"bad\"`.",
+        "what": "An error or a failure: red 11 of each mode, a literal that does not follow a remap.",
+        "use": "An error's text, an invalid control's border, and the critical tone of an alert, a toast or a badge (`data-tone=\"critical\"`).",
         "avoid": [
           {
             "when": "text that only needs weight or emphasis, with nothing wrong",
             "instead": "--color-ink",
-            "why": "bad tells a person something failed or must be fixed"
+            "why": "critical tells a person something failed or must be fixed"
+          },
+          {
+            "when": "a risk that has not happened yet",
+            "instead": "--color-warning"
+          }
+        ],
+        "on": [
+          "--color-paper",
+          "--color-bench"
+        ]
+      },
+      {
+        "name": "--color-warning",
+        "kind": "role",
+        "value": "light-dark(#805500, #ffda6e)",
+        "what": "A risk or a state that needs care but has not failed: amber 11 of each mode, a literal that does not follow a remap.",
+        "use": "The warning tone of an alert, a toast or a badge (`data-tone=\"warning\"`): a quota nearly used, a change that cannot be undone, a setting that weakens something.",
+        "avoid": [
+          {
+            "when": "something has failed or must be fixed",
+            "instead": "--color-critical"
+          },
+          {
+            "when": "a solid fill under text",
+            "instead": "--color-bench",
+            "why": "the list pairs warning as text or an edge on paper or bench only"
+          }
+        ],
+        "on": [
+          "--color-paper",
+          "--color-bench"
+        ]
+      },
+      {
+        "name": "--color-success",
+        "kind": "role",
+        "value": "light-dark(#004520, #4dfdae)",
+        "what": "Something finished as asked: green 11 of each mode, a literal that does not follow a remap.",
+        "use": "The success tone of an alert, a toast or a badge (`data-tone=\"success\"`): saved, sent, passed, done.",
+        "avoid": [
+          {
+            "when": "a plain confirmation that needs no colour (a saved draft)",
+            "instead": "--color-ink",
+            "why": "a status colour on every routine message stops telling anything"
+          },
+          {
+            "when": "a selected or checked control",
+            "instead": "--color-accent"
+          }
+        ],
+        "on": [
+          "--color-paper",
+          "--color-bench"
+        ]
+      },
+      {
+        "name": "--color-information",
+        "kind": "role",
+        "value": "light-dark(#00387f, #b0d4ff)",
+        "what": "A neutral fact worth a person's notice: blue 11 of each mode, a literal that does not follow a remap. In dark it is the same colour as the accent's step 11 (the accent is Blue there); in light it is a deeper blue than the sky accent.",
+        "use": "The information tone of an alert, a toast or a badge (`data-tone=\"information\"`): a change of plan, a tip, a notice. It is text and an edge, never a fill; the accent is the fill that marks what is chosen or what acts.",
+        "avoid": [
+          {
+            "when": "a primary action, a checked mark or a selected item",
+            "instead": "--color-accent",
+            "why": "the accent says what is chosen or acts, information what to know; in dark the two share a hue, so only their use tells them apart"
+          },
+          {
+            "when": "something has gone wrong",
+            "instead": "--color-critical"
           }
         ],
         "on": [
@@ -1314,7 +1384,7 @@
       "states": [
         {
           "name": "invalid",
-          "means": "The control inside is invalid and the person has been told: the help part shows its message, in the bad colour.",
+          "means": "The control inside is invalid and the person has been told: the help part shows its message, in the critical colour.",
           "reach": "set by the field itself, not by the page"
         }
       ],
@@ -1356,7 +1426,7 @@
         "--line-label",
         "--field-gap",
         "--color-muted",
-        "--color-bad"
+        "--color-critical"
       ]
     },
     {
@@ -1635,7 +1705,7 @@
         },
         {
           "name": "user-invalid",
-          "means": "Invalid and the person has been told (after a commit that followed an edit, a failed submit, or a script's checkValidity()): its border takes the bad colour.",
+          "means": "Invalid and the person has been told (after a commit that followed an edit, a failed submit, or a script's checkValidity()): its border takes the critical colour.",
           "reach": "set by the element, not by the page"
         },
         {
@@ -1699,7 +1769,7 @@
         "--color-muted",
         "--color-line",
         "--color-edge",
-        "--color-bad",
+        "--color-critical",
         "--focus-ring"
       ]
     },
@@ -1838,7 +1908,7 @@
         },
         {
           "name": "user-invalid",
-          "means": "Invalid and the person has been told: the box's border takes the bad colour.",
+          "means": "Invalid and the person has been told: the box's border takes the critical colour.",
           "reach": "set by the element itself, after a change, a failed submit or a script's checkValidity()"
         },
         {
@@ -1902,7 +1972,7 @@
         "--color-ink",
         "--color-muted",
         "--color-edge",
-        "--color-bad",
+        "--color-critical",
         "--focus-ring"
       ]
     },
@@ -2196,7 +2266,7 @@
         },
         {
           "name": "user-invalid",
-          "means": "Invalid and the person has been told (after a commit that followed an edit, a failed submit, or a script's checkValidity()): its border takes the bad colour.",
+          "means": "Invalid and the person has been told (after a commit that followed an edit, a failed submit, or a script's checkValidity()): its border takes the critical colour.",
           "reach": "set by the element, not by the page"
         },
         {
@@ -2249,7 +2319,7 @@
         "--color-ink",
         "--color-muted",
         "--color-edge",
-        "--color-bad",
+        "--color-critical",
         "--focus-ring",
         "--font-mono"
       ]
@@ -2392,7 +2462,7 @@
         },
         {
           "name": "user-invalid",
-          "means": "Invalid and the person has been told (after a commit that followed an edit, a failed submit, or a script's checkValidity()): its border takes the bad colour.",
+          "means": "Invalid and the person has been told (after a commit that followed an edit, a failed submit, or a script's checkValidity()): its border takes the critical colour.",
           "reach": "set by the element, not by the page"
         },
         {
@@ -2442,7 +2512,7 @@
         "--color-ink",
         "--color-muted",
         "--color-edge",
-        "--color-bad",
+        "--color-critical",
         "--focus-ring",
         "--font-mono"
       ]
@@ -5274,7 +5344,7 @@
         },
         {
           "name": "user-invalid",
-          "means": "Invalid and the person has been told: the border takes the bad colour.",
+          "means": "Invalid and the person has been told: the border takes the critical colour.",
           "reach": "set by the element itself, after a change, a failed submit or a script's checkValidity()"
         }
       ],
@@ -5319,7 +5389,6 @@
       "joinable": false,
       "reads": [
         "--border",
-        "--margin",
         "--inset",
         "--control-height",
         "--control-radius",
@@ -5327,7 +5396,7 @@
         "--color-ink",
         "--color-edge",
         "--color-tint",
-        "--color-bad",
+        "--color-critical",
         "--focus-ring"
       ]
     },
@@ -5475,7 +5544,7 @@
         },
         {
           "name": "user-invalid",
-          "means": "Invalid and the person has been told: its border takes the bad colour.",
+          "means": "Invalid and the person has been told: its border takes the critical colour.",
           "reach": "set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()"
         },
         {
@@ -5534,7 +5603,7 @@
         "--color-ink",
         "--color-muted",
         "--color-edge",
-        "--color-bad",
+        "--color-critical",
         "--focus-ring"
       ]
     },
@@ -5988,7 +6057,7 @@
         },
         {
           "name": "user-invalid",
-          "means": "Invalid and the person has been told: every slot's border takes the bad colour.",
+          "means": "Invalid and the person has been told: every slot's border takes the critical colour.",
           "reach": "set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()"
         },
         {
@@ -6042,7 +6111,7 @@
         "--color-muted",
         "--color-edge",
         "--color-accent",
-        "--color-bad",
+        "--color-critical",
         "--focus-ring",
         "--font-mono"
       ]
@@ -6202,7 +6271,7 @@
         },
         {
           "name": "user-invalid",
-          "means": "Invalid and the person has been told: its border takes the bad colour.",
+          "means": "Invalid and the person has been told: its border takes the critical colour.",
           "reach": "set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()"
         },
         {
@@ -6260,7 +6329,7 @@
         "--color-ink",
         "--color-muted",
         "--color-edge",
-        "--color-bad",
+        "--color-critical",
         "--focus-ring"
       ]
     },
@@ -7216,7 +7285,6 @@
         "ui-disclosure",
         "ui-tabs",
         "ui-carousel",
-        "ui-listbox",
         "ui-combobox",
         "ui-otp",
         "ui-date-picker",
@@ -8543,7 +8611,7 @@
       ],
       "shells": []
     },
-    "--color-bad": {
+    "--color-critical": {
       "components": [
         "ui-field",
         "ui-input",
@@ -8559,6 +8627,36 @@
         "badge",
         "alert",
         "form",
+        "toast"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--color-warning": {
+      "components": [],
+      "patterns": [
+        "badge",
+        "alert",
+        "toast"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--color-success": {
+      "components": [],
+      "patterns": [
+        "badge",
+        "alert",
+        "toast"
+      ],
+      "blocks": [],
+      "shells": []
+    },
+    "--color-information": {
+      "components": [],
+      "patterns": [
+        "badge",
+        "alert",
         "toast"
       ],
       "blocks": [],

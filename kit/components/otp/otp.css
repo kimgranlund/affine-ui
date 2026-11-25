@@ -22,9 +22,9 @@
     --_otp-font: var(--otp-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_otp-font-size: var(--otp-font-size, var(--text-body, 1em));
     --_otp-placeholder-fg: var(--otp-placeholder-fg, var(--color-muted, dimgray));
-    --_otp-user-invalid-border-color: var(--otp-user-invalid-border-color, var(--color-bad, crimson));
+    --_otp-user-invalid-border-color: var(--otp-user-invalid-border-color, var(--color-critical, crimson));
     --_otp-focus-ring: var(--otp-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_otp-focus-offset: var(--otp-focus-offset, 2px);
+    --_otp-focus-offset: var(--otp-focus-offset, 0px);
     --_otp-disabled-opacity: var(--otp-disabled-opacity, 0.45);
   }
   ui-otp { box-sizing: border-box; position: relative; display: inline-block; max-width: 100%; direction: ltr; color: var(--_otp-fg); font-family: var(--_otp-font); font-size: var(--_otp-font-size); cursor: text; vertical-align: top;

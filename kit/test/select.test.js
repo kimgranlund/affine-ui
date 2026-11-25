@@ -26,7 +26,7 @@ await test('ui-select: the element is the combobox; a pick submits, fires input 
   eq([data(f), box.value, valuePart.textContent, box.matches(':state(placeholder)'), box.validity.valueMissing, f.checkValidity(), getComputedStyle(valuePart).color === color('var(--color-muted)')], [{ env: '' }, '', 'Choose', true, true, false, true], 'the placeholder is shown, muted, and the value is missing');
   f.requestSubmit();
   await settled();
-  eq([box.matches(':state(user-invalid)'), border() === color('var(--color-bad)')], [true, true], 'shown after a failed submit');
+  eq([box.matches(':state(user-invalid)'), border() === color('var(--color-critical)')], [true, true], 'shown after a failed submit');
   const log = [];
   for (const type of ['input', 'change']) box.addEventListener(type, (e) => log.push(`${type}:${e.target === box}:${box.value}:${data(f).env}`));
   await drive([{ click: mid(box) }]);

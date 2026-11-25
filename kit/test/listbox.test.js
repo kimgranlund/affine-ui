@@ -2,7 +2,7 @@
 // Keys are trusted, through drive(). Each group asserts the opposite state first, so a driver that does nothing fails.
 import '../components/listbox/listbox.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, wait, form } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, ringCuts } from './harness.js';
 
 const opts = (list) => list.map(([v, t, extra = '']) => `<ui-option value="${v}"${extra}>${t}</ui-option>`).join('');
 const REGIONS = [['eu', 'Europe'], ['us', 'United States'], ['ca', 'Canada'], ['cl', 'Chile']];
@@ -20,20 +20,24 @@ await test('ui-listbox: geometry at 10, 14 and 22px: rows H tall inside M (borde
     const three = opts(REGIONS.slice(0, 3)), twelve = opts('abcdefghijkl'.split('').map((c) => [c, c.toUpperCase()]));
     const root = await mount(`<div class="scope" style="font-size:${F}px"><ui-listbox id="s" aria-label="S">${three}</ui-listbox><ui-listbox id="l" aria-label="L">${twelve}</ui-listbox></div>`);
     const s = root.querySelector('#s'), l = root.querySelector('#l');
-    near(s.getBoundingClientRect().height, 3 * H + 2 * M, `${F}px: three rows`);
-    near(l.getBoundingClientRect().height, 8 * H + 2 * M, `${F}px: twelve rows, capped at eight`);
+    // The padding is never under --listbox-ring-room (L-038, D66: the active option's ring at no offset needs the ring's width inside the scroll box): a row sits
+    // E = the border plus the larger of the inset and that room from the outer edge, which is M at 14 and 22px and B + room at 10px, where the inset (M − B) is 0.
+    const B = parseFloat(getComputedStyle(s).borderTopWidth), room = parseFloat(getComputedStyle(s).getPropertyValue('--_listbox-ring-room')), E = B + Math.max(M - B, room);
+    eq([room > 0, F === 10 ? E > M : E === M], [true, true], `${F}px: the ring room raises the padding at 10px only`);
+    near(s.getBoundingClientRect().height, 3 * H + 2 * E, `${F}px: three rows`);
+    near(l.getBoundingClientRect().height, 8 * H + 2 * E, `${F}px: twelve rows, capped at eight`);
     // Scrolled to the end, the last row sits M above the outer edge, as the first sits M below it at the start. At 10px the row's
     // line height is the body's 20px, inherited into the scope (measured: the scope sets no line height of its own), taller than
     // H = 14, so the last row's text overflows it by 3px and the end scrolls that much further; a ui-select's list at 10px measures
     // the same. There the last row is in view, at least M above the edge.
     l.scrollTop = l.scrollHeight;
     const lb = l.getBoundingClientRect(), last = l.querySelector('ui-option:last-child').getBoundingClientRect();
-    const gap = lb.bottom - last.bottom, what = `${F}px: scrolled to the end, the last row ends M above the edge (scrollHeight ${l.scrollHeight}, clientHeight ${l.clientHeight})`;
-    if (F === 10) { if (!(gap >= M - 0.02 && gap <= M + 3.02)) throw new Error(`${what}: expected ${M} to ${M + 3}, got ${gap}`); } else near(gap, M, what);
+    const gap = lb.bottom - last.bottom, what = `${F}px: scrolled to the end, the last row ends E above the edge (scrollHeight ${l.scrollHeight}, clientHeight ${l.clientHeight})`;
+    if (F === 10) { if (!(gap >= E - 0.02 && gap <= E + 3.02)) throw new Error(`${what}: expected ${E} to ${E + 3}, got ${gap}`); } else near(gap, E, what);
     const box = s.getBoundingClientRect(), first = s.querySelector('ui-option').getBoundingClientRect();
     near(first.height, H, `${F}px: a row is H`);
-    near(first.top - box.top, M, `${F}px: the first row sits M below the outer edge`);
-    near(first.left - box.left, M, `${F}px: a row sits M in from the outer edge`);
+    near(first.top - box.top, E, `${F}px: the first row sits E below the outer edge`);
+    near(first.left - box.left, E, `${F}px: a row sits E in from the outer edge`);
   }
 });
 
@@ -359,3 +363,19 @@ await test('ui-listbox: Cmd+A selects all in multiple mode, a held Space acts on
   eq([active(el), selected(el)], ['c', []], 'a typed capital (Shift held) moves and selects nothing');
 });
 
+
+// D66: the active option's ring is drawn at no offset; the listbox scrolls and so clips, and its padding is at least --listbox-ring-room (the inset is 1px at 10px text).
+await test('ui-listbox: the active option\'s ring, at no offset, is whole inside the list, at the first option and scrolled to the last, at 10, 14 and 22px', async () => {
+  const opts = Array.from({ length: 12 }, (_, i) => `<ui-option value="o${i}">Option ${i}</ui-option>`).join('');
+  for (const f of [10, 14, 22]) {
+    await mount(`<div class="scope" style="font-size:${f}px"><button id="b0">before</button><ui-listbox aria-label="Pick" value="o3">${opts}</ui-listbox></div>`);
+    document.getElementById('b0').focus();
+    await keys('Tab');
+    for (const [k, v] of [['Home', 'o0'], ['End', 'o11']]) {
+      await keys(k);
+      const o = document.querySelector(`ui-option[value="${v}"]`);
+      eq(o.matches(':state(active)'), true, `${f}px: ${k} makes ${v} active`);
+      eq(ringCuts(o), [], `${f}px: the ring of ${v} is whole`);
+    }
+  }
+});

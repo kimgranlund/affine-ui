@@ -42,7 +42,7 @@ export default defineComponent({
     { name: "--tab-selected-fg", default: "var(--color-ink, black)" },
     { name: "--tab-selected-bg", default: "var(--color-tint, paleturquoise)" },
     { name: "--tab-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
-    { name: "--tab-focus-offset", default: "-2px", note: "Inside the tab, so the list's sideways scroll does not cut it." },
+    { name: "--tab-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--tab-disabled-opacity", default: "0.45" },
   ],
   a11y: {

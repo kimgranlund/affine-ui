@@ -1,5 +1,5 @@
 {
-  "next": 38,
+  "next": 39,
   "green": 16,
   "layers": [
     {
@@ -924,6 +924,41 @@
       "checked": "static",
       "commit": "241cdbf",
       "green": "green-16"
+    },
+    {
+      "id": "L-038",
+      "slug": "status-colours-critical-warning-success-",
+      "title": "Status colours: critical, warning, success and information, with tones on toast, alert and badge; every focus ring at no offset",
+      "files": [
+        "tokens/color",
+        "tokens/tokens.palettes.css",
+        "kit/components",
+        "kit/patterns",
+        "kit/core/toast.js",
+        "kit/test",
+        "kit/CLAUDE.md",
+        "kit/patterns/CLAUDE.md",
+        "tokens/CLAUDE.md",
+        "demo",
+        "site",
+        "jig",
+        "kit/blocks",
+        "kit/shells",
+        "scripts/check.mjs",
+        "scripts/token-schema.mjs",
+        "scripts/lib.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-25T02:49:06Z",
+      "base": "aa03f8b",
+      "started": "2026-11-25T02:49:06Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-25T04:14:33Z",
+      "checked": "static",
+      "commit": "a23198d"
     }
   ]
 }

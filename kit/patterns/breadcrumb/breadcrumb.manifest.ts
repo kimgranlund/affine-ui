@@ -21,7 +21,7 @@ export default definePattern({
     { name: "--pattern-breadcrumb-current-font-weight", default: "600" },
     { name: "--pattern-breadcrumb-separator-fg", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-breadcrumb-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
-    { name: "--pattern-breadcrumb-focus-offset", default: "2px" },
+    { name: "--pattern-breadcrumb-focus-offset", default: "0px" },
   ],
   a11y: { role: "navigation", name: "From aria-label on the nav (\"Breadcrumb\").", keys: ["Tab (the browser's: each link is a stop)"] },
   example: "<nav class=\"breadcrumb\" aria-label=\"Breadcrumb\"><ol><li><a href=\"#home\">Home</a></li><li><a href=\"#docs\">Docs</a></li><li><a aria-current=\"page\">Patterns</a></li></ol></nav>",

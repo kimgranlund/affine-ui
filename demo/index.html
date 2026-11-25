@@ -60,6 +60,8 @@
 <link rel="stylesheet" href="../kit/patterns/index/index.css">
 <link rel="stylesheet" href="../kit/patterns/drawer/drawer.css">
 <link rel="stylesheet" href="../kit/patterns/toast/toast.css">
+<link rel="stylesheet" href="../kit/patterns/badge/badge.css">
+<link rel="stylesheet" href="../kit/patterns/alert/alert.css">
 <link rel="stylesheet" href="../kit/blocks/command/command.css">
 <link rel="stylesheet" href="../kit/blocks/nav-menu/nav-menu.css">
 <style>
@@ -88,7 +90,7 @@
   demo-rating:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
   demo-rating > button { all: unset; box-sizing: border-box; width: var(--slot); height: var(--slot); border-radius: 50%; border: var(--border) solid var(--color-edge); cursor: pointer; }
   demo-rating > button.on { background: var(--color-accent); border-color: var(--color-accent); }
-  demo-rating:state(user-invalid) > button { border-color: var(--color-bad); }
+  demo-rating:state(user-invalid) > button { border-color: var(--color-critical); }
 </style>
 </head>
 <body>
@@ -102,7 +104,7 @@
       <ul>
         <li><a href="#form">Form</a></li>
         <li><a href="#layouts">Layouts</a></li>
-        <li><ui-disclosure><button data-part="summary" type="button">More components</button><ul data-part="panel"><li><a href="#menus">Menus</a></li><li><a href="#overlays">Overlays</a></li><li><a href="#views">Views</a></li><li><a href="#pickers">Lists and pickers</a></li><li><a href="#dates">Dates and codes</a></li><li><a href="#structures">Structures</a></li><li><a href="#displays">Displays</a></li><li><a href="#command">Command palette</a></li></ul></ui-disclosure></li>
+        <li><ui-disclosure><button data-part="summary" type="button">More components</button><ul data-part="panel"><li><a href="#menus">Menus</a></li><li><a href="#overlays">Overlays</a></li><li><a href="#status">Status</a></li><li><a href="#views">Views</a></li><li><a href="#pickers">Lists and pickers</a></li><li><a href="#dates">Dates and codes</a></li><li><a href="#structures">Structures</a></li><li><a href="#displays">Displays</a></li><li><a href="#command">Command palette</a></li></ul></ui-disclosure></li>
         <li><a href="#sizing">Sizing</a></li>
       </ul>
     </block-nav-menu>
@@ -405,6 +407,23 @@
           </form>
         </dialog>
       </ui-card>
+    </div>
+  </section>
+
+  <section id="status">
+    <h2 class="ty t-subheading">Status</h2>
+    <p>Four status tones beside neutral: critical for a failure, warning for a risk, success for a thing done and information for a notice. Each is a role of the colour group, drawn as text and an edge on paper or bench, never as a fill; the word says it too.</p>
+    <ui-card heading="Badges and toasts">
+      <div data-part="head"><p data-part="description">A badge in each tone. The button shows a toast in each tone, newest last; only the critical one is read out at once, the others politely.</p></div>
+      <div class="bar"><span class="badge">Draft</span><span class="badge" data-tone="critical">Failed</span><span class="badge" data-tone="warning">Expiring</span><span class="badge" data-tone="success">Passed</span><span class="badge" data-tone="information">Beta</span></div>
+      <div class="bar"><ui-button id="tones-btn">Show a toast in each tone</ui-button></div>
+    </ui-card>
+    <div class="two">
+      <div class="alert" role="status"><ui-icon data-part="icon" name="info"></ui-icon><div data-part="body"><h3 data-part="heading">Draft kept</h3><p data-part="description">Nothing is published until you say so.</p></div></div>
+      <div class="alert" data-tone="critical" role="alert"><ui-icon data-part="icon" name="info"></ui-icon><div data-part="body"><h3 data-part="heading">Not saved</h3><p data-part="description">The server did not answer.</p></div></div>
+      <div class="alert" data-tone="warning" role="status"><ui-icon data-part="icon" name="info"></ui-icon><div data-part="body"><h3 data-part="heading">Storage nearly full</h3><p data-part="description">Nine of ten gigabytes are used.</p></div></div>
+      <div class="alert" data-tone="success" role="status"><ui-icon data-part="icon" name="info"></ui-icon><div data-part="body"><h3 data-part="heading">Published</h3><p data-part="description">The site is live.</p></div></div>
+      <div class="alert" data-tone="information" role="status"><ui-icon data-part="icon" name="info"></ui-icon><div data-part="body"><h3 data-part="heading">New version</h3><p data-part="description">Reload to use it.</p></div></div>
     </div>
   </section>
 

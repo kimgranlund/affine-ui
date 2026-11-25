@@ -29,9 +29,9 @@
     --_input-kbd-bg: var(--input-kbd-bg, var(--color-bench, white));
     --_input-kbd-fg: var(--input-kbd-fg, var(--color-muted, dimgray));
     --_input-kbd-font-size: var(--input-kbd-font-size, var(--text-label, 0.875em));
-    --_input-user-invalid-border-color: var(--input-user-invalid-border-color, var(--color-bad, crimson));
+    --_input-user-invalid-border-color: var(--input-user-invalid-border-color, var(--color-critical, crimson));
     --_input-affix-font-weight: var(--input-affix-font-weight, 500);
-    --_input-focus-offset: var(--input-focus-offset, 2px);
+    --_input-focus-offset: var(--input-focus-offset, 0px);
     --_input-disabled-opacity: var(--input-disabled-opacity, 0.45);
   }
   ui-input { box-sizing: border-box; display: flex; align-items: center; gap: var(--_input-gap); min-width: 0; height: var(--_input-height); padding-inline: var(--_input-padding-inline);

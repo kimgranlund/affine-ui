@@ -61,7 +61,7 @@ export default defineComponent({
     { name: "--radio-checked-mark-bg", default: "var(--color-accent, skyblue)" },
     { name: "--radio-checked-mark-border-color", default: "var(--color-accent, skyblue)" },
     { name: "--radio-checked-dot-bg", default: "var(--color-on-accent, black)" },
-    { name: "--radio-focus-offset", default: "2px" },
+    { name: "--radio-focus-offset", default: "0px" },
     { name: "--radio-disabled-opacity", default: "0.45" },
   ],
   a11y: { role: "radio (on the element)", name: "Its text.", keys: ["Space selects; the group handles the arrows"] },

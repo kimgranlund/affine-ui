@@ -7,7 +7,7 @@
    caption over its card, the card on the list's ground, as wide as its specimen wants between the preview's least width and the stage less its padding.
    The block reads the stage's drawn width to decide where a preview opens (block-index.js), and while it has a stage (state staged) the list is a column
    of names: a row draws its first cell only, the cell that holds its link, and every other cell is not drawn (its text is on the stage as the caption).
-   The focused row has the focus ring inside its box (a negative offset), so a part that scrolls sideways around the table does not cut it; the row
+   The focused row has the focus ring on its edge (no offset, D66); the row
    whose preview is open is filled with the tint, as a row under the pointer is (the index pattern).
    The preview button is for a pointer that cannot hover: where one can, it is not drawn. */
 
@@ -16,7 +16,7 @@
   block-index {
     --_block-index-gap: var(--block-index-gap, var(--row-gap, 0.875em));
     --_block-index-focus-ring: var(--block-index-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_block-index-focus-offset: var(--block-index-focus-offset, -2px);
+    --_block-index-focus-offset: var(--block-index-focus-offset, 0px);
     --_block-index-list-width: var(--block-index-list-width, var(--shell-sidebar-width, 17em));
     --_block-index-list-min: var(--block-index-list-min, 0px);
     --_block-index-stage-min: var(--block-index-stage-min, calc(9 * var(--control-height, 2.375em)));

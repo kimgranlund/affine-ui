@@ -73,7 +73,7 @@ export default defineComponent({
     { name: "--checkbox-checked-fg", default: "var(--color-on-accent, black)" },
     { name: "--checkbox-checked-mark-bg", default: "var(--color-accent, skyblue)" },
     { name: "--checkbox-checked-mark-border-color", default: "var(--color-accent, skyblue)" },
-    { name: "--checkbox-focus-offset", default: "2px" },
+    { name: "--checkbox-focus-offset", default: "0px" },
     { name: "--checkbox-disabled-opacity", default: "0.45" },
   ],
   a11y: { role: "checkbox (on the element)", name: "Its text, or aria-label on the element.", keys: ["Space toggles"] },

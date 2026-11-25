@@ -35,7 +35,7 @@
     --_switch-md-thumb-size: var(--switch-md-thumb-size, var(--switch-thumb-md, 1em));
     --_switch-md-checked-shift: var(--switch-md-checked-shift, calc(var(--_switch-md-track-width) - var(--_switch-md-thumb-size) - 2 * var(--_switch-track-padding)));
     --_switch-checked-track-bg: var(--switch-checked-track-bg, var(--color-accent, skyblue));
-    --_switch-focus-offset: var(--switch-focus-offset, 2px);
+    --_switch-focus-offset: var(--switch-focus-offset, 0px);
     --_switch-disabled-opacity: var(--switch-disabled-opacity, 0.45);
   }
   ui-switch { gap: var(--_switch-gap); min-height: var(--_switch-min-height); border-radius: var(--_switch-radius); }

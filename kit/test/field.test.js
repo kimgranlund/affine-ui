@@ -20,7 +20,7 @@ await test('ui-field: names and describes its control, and shows the control\'s 
   eq([box.getAttribute('aria-labelledby') === terms.querySelector('[data-part="label"]').id, terms.querySelector('[data-part="help"]')], [true, null], 'a custom control is named by aria-labelledby; no help, no part');
   f.requestSubmit();
   await soon();
-  eq([field.matches(':state(invalid)'), help.textContent.length > 0, help.textContent !== 'Used to sign in.', getComputedStyle(help).color === color('var(--color-bad)')], [true, true, true, true], 'after a failed submit');
+  eq([field.matches(':state(invalid)'), help.textContent.length > 0, help.textContent !== 'Used to sign in.', getComputedStyle(help).color === color('var(--color-critical)')], [true, true, true, true], 'after a failed submit');
   eq(terms.querySelector('[data-part="help"]').textContent, 'Please turn this on to continue.', 'a custom control\'s message shows too');
   inner.value = 'a@b.co'; inner.dispatchEvent(new Event('input', { bubbles: true }));
   await soon();

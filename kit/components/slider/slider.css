@@ -21,7 +21,7 @@
     --_slider-md-track-height: var(--slider-md-track-height, var(--range-track-md, 0.25em));
     --_slider-focus-ring: var(--slider-focus-ring, var(--focus-ring, 2px solid deepskyblue));
     --_slider-focus-radius: var(--slider-focus-radius, var(--control-radius, 0.625em));
-    --_slider-focus-offset: var(--slider-focus-offset, 2px);
+    --_slider-focus-offset: var(--slider-focus-offset, 0px);
     --_slider-disabled-opacity: var(--slider-disabled-opacity, 0.45);
   }
   ui-slider {

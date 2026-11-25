@@ -66,7 +66,7 @@ export default defineComponent({
     { name: "--carousel-dot-bg", default: "var(--color-track, gainsboro)" },
     { name: "--carousel-selected-dot-bg", default: "var(--color-accent, skyblue)" },
     { name: "--carousel-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
-    { name: "--carousel-focus-offset", default: "2px", note: "Outside the control or the pick." },
+    { name: "--carousel-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--carousel-disabled-opacity", default: "0.45" },
   ],
   a11y: {

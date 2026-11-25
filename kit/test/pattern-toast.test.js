@@ -50,16 +50,36 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-await test('pattern-toast: it is announced (polite; assertive with tone bad) and the toast is no live region itself', async () => {
+await test('pattern-toast: it is announced (polite; assertive with tone critical only: warning, success and information are polite) and the toast is no live region itself', async () => {
   await mount(page());
   const one = toast('Draft saved.');
   await until(() => live('polite') === 'Draft saved.', 1000);
-  eq([live('polite'), toasts()[0].closest('[aria-live]')], ['Draft saved.', null], 'polite, and the toast not live');
-  const two = toast('Upload failed.', { tone: 'bad' });
+  eq([live('polite'), toasts()[0].closest('[aria-live]'), toasts()[0].hasAttribute('data-tone')], ['Draft saved.', null, false], 'polite, the toast not live, no tone');
+  const two = toast('Upload failed.', { tone: 'critical' });
   await until(() => live('assertive') === 'Upload failed.', 1000);
-  eq([live('assertive'), toasts()[1].dataset.tone], ['Upload failed.', 'bad'], 'assertive, data-tone bad');
+  eq([live('assertive'), toasts()[1].dataset.tone], ['Upload failed.', 'critical'], 'assertive, data-tone critical');
+  const rest = [];
+  for (const [tone, text] of [['warning', 'Storage nearly full.'], ['success', 'Published.'], ['information', 'A new version is ready.']]) {
+    rest.push(toast(text, { tone }));
+    await until(() => live('polite') === text, 1000);
+    eq([live('polite'), live('assertive'), toasts().at(-1).dataset.tone], [text, 'Upload failed.', tone], `${tone}: polite, and the assertive region keeps the critical one`);
+  }
   for (const t of toasts()) part(t, 'dismiss').click();
-  eq([await one, await two], ['dismiss', 'dismiss'], 'both dismissed');
+  eq([await one, await two, ...(await Promise.all(rest))], ['dismiss', 'dismiss', 'dismiss', 'dismiss', 'dismiss'], 'all dismissed');
+});
+
+await test('pattern-toast: each tone colours the edge with its status role, in both colour schemes; neutral keeps the edge role', async () => {
+  for (const scheme of ['light', 'dark']) {
+    await mount(page());
+    $('w').style.colorScheme = scheme;
+    const role = (name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; $('w').append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+    const done = [toast('Neutral.'), ...['critical', 'warning', 'success', 'information'].map((tone) => toast(tone, { tone }))];
+    await frames();
+    eq(toasts().map((t) => getComputedStyle(t).borderTopColor), ['--color-edge', '--color-critical', '--color-warning', '--color-success', '--color-information'].map(role), `${scheme}: edge, critical, warning, success, information`);
+    eq(new Set(toasts().map((t) => getComputedStyle(t).borderTopColor)).size, 5, `${scheme}: five colours`);
+    for (const t of toasts()) part(t, 'dismiss').click();
+    await Promise.all(done);
+  }
 });
 
 await test('pattern-toast: it resolves to action at a click on the action and to dismiss at a click on dismiss, newest last; the region hides when the last goes', async () => {
@@ -208,11 +228,11 @@ await test('pattern-toast: when the element focus came from is gone, focus in a 
   eq(await b, 'dismiss', 'dismissed');
 });
 
-await test('pattern-toast: a bad option rejects with a TypeError, and a page with no section.toasts with an Error', async () => {
+await test('pattern-toast: an option it does not accept rejects with a TypeError, and a page with no section.toasts with an Error', async () => {
   await mount(page());
   const why = async (p) => { try { await p; return 'resolved'; } catch (e) { return e.name; } };
-  eq([await why(toast('x', { timeout: -1 })), await why(toast('x', { timeout: /** @type {any} */ ('5') })), await why(toast('x', { tone: /** @type {any} */ ('good') })), await why(toast('x', { action: '' }))],
-    ['TypeError', 'TypeError', 'TypeError', 'TypeError'], 'bad options');
+  eq([await why(toast('x', { timeout: -1 })), await why(toast('x', { timeout: /** @type {any} */ ('5') })), await why(toast('x', { tone: /** @type {any} */ ('good') })), await why(toast('x', { tone: /** @type {any} */ ('bad') })), await why(toast('x', { action: '' }))],
+    ['TypeError', 'TypeError', 'TypeError', 'TypeError', 'TypeError'], 'options it does not accept, the old tone \'bad\' among them (it is \'critical\')');
   eq(toasts().length, 0, 'nothing added');
   stage.replaceChildren();
   eq(await why(toast('x')), 'Error', 'no region');

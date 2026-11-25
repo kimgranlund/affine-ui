@@ -24,7 +24,8 @@
  * `direction: rtl`) move to the previous and next enabled drawn tab, wrapping; Home and End to the first and last. A move
  * selects the tab it lands on (automatic activation); a refused move leaves focus on that tab and the selection, its panel and
  * the tab stop where they were. Tab from the selected tab goes to its panel (ui-tab-panel is a tab stop).
- * Every way the selected tab changes scrolls it into view inside the list, by the least that shows it; this never scrolls the
+ * Every way the selected tab changes scrolls it into view inside the list, by the least that shows it and the list's scroll padding (room for the
+ * focus ring, tabs.css); this never scrolls the
  * page (a key move's focus() is the browser's own, which may).
  * A pointer press on a tab focuses it without scrolling, and the click selects it.
  * The value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
@@ -63,11 +64,11 @@ const disabledOf = (el) => el.hasAttribute('disabled');
 /** A tab's label: its text. @param {Element} tab */
 const labelOf = (tab) => (tab.textContent ?? '').trim();
 
-/** Scrolls the list, and only the list, by the least that shows the tab. Rects, so it holds under rtl. @param {HTMLElement} list @param {HTMLElement} tab */
+/** Scrolls the list, and only the list, by the least that shows the tab and the room its scroll padding keeps for the focus ring. Rects, so it holds under rtl. @param {HTMLElement} list @param {HTMLElement} tab */
 const reveal = (list, tab) => {
   if (list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight) return;
-  const b = list.getBoundingClientRect(), r = tab.getBoundingClientRect();
-  const left = b.left + list.clientLeft, right = left + list.clientWidth;
+  const b = list.getBoundingClientRect(), r = tab.getBoundingClientRect(), s = getComputedStyle(list);
+  const left = b.left + list.clientLeft + (parseFloat(s.scrollPaddingLeft) || 0), right = b.left + list.clientLeft + list.clientWidth - (parseFloat(s.scrollPaddingRight) || 0);
   if (r.left < left) list.scrollLeft += r.left - left;
   else if (r.right > right) list.scrollLeft += r.right - right;
 };

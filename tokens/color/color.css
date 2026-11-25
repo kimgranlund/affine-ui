@@ -1,5 +1,5 @@
 /* Colour: the palette, the body font and the focus ring. Two schemes; data-theme="light" or "dark" on the root forces one.
-   Aliases --neutral-1..12 (slate | sand dark) and --accent-1..12 (sky | blue dark) and --color-bad (red 11) are source/radix-hct.dtcg.json, sRGB hex, as light-dark(light, dark).
+   Aliases --neutral-1..12 (slate | sand dark) and --accent-1..12 (sky | blue dark) and the status roles --color-critical (red 11), --color-warning (amber 11), --color-success (green 11) and --color-information (blue 11) are source/radix-hct.dtcg.json, sRGB hex, as light-dark(light, dark).
    Every scale of that source is in the optional tokens/tokens.palettes.css.
    A page remaps one on :root with light-dark(). The roles point at steps.
    Source of truth for this group. Manifest: color.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
@@ -40,7 +40,10 @@
   --color-accent: var(--accent-9);
   --color-on-accent: light-dark(white, white);
   --color-tint: var(--accent-5);
-  --color-bad: light-dark(#7b0011, #ffbebb);
+  --color-critical: light-dark(#7b0011, #ffbebb);
+  --color-warning: light-dark(#805500, #ffda6e);
+  --color-success: light-dark(#004520, #4dfdae);
+  --color-information: light-dark(#00387f, #b0d4ff);
   --color-track: var(--neutral-4);
   --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
   --font-display: "Inter", "Segoe UI", system-ui, sans-serif;  /* tokens/fonts.css redefines it */

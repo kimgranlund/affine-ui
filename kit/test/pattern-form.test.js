@@ -30,12 +30,12 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-await test('pattern form: the error summary is the bad colour in both colour schemes', async () => {
+await test('pattern form: the error summary is the critical colour in both colour schemes', async () => {
   const seen = [];
   for (const scheme of ['light', 'dark']) {
     await mount(markup(14, scheme));
     const scope = $('a').parentElement;
-    eq(getComputedStyle($('e')).color, colorIn(scope, 'var(--color-bad)'), `${scheme}: bad`);
+    eq(getComputedStyle($('e')).color, colorIn(scope, 'var(--color-critical)'), `${scheme}: critical`);
     seen.push(getComputedStyle($('e')).color);
   }
   eq(seen[0] !== seen[1], true, 'light and dark differ');

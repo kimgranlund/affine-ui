@@ -31,14 +31,18 @@ await test('ui-tree-item: outside a tree it is a leaf, neither selected nor acti
 
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
-await test('ui-tree-item: geometry at 10, 14 and 22px: the row ground a control height with the control radius; the caret an icon-sm square', async () => {
+await test('ui-tree-item: geometry at 10, 14 and 22px: the row a control height; its ground one --tree-item-ground-inset in from each edge (room for the focus ring, D66), its corner the control radius less that; the caret an icon-sm square', async () => {
   for (const f of [10, 14, 22]) {
     await mount(`<div class="scope" style="font-size:${f}px;width:30em">${TREE.replace('value="docs">', 'value="docs" expanded>')}</div>`);
     const w = stage.firstElementChild, H = token(w, '--control-height'), R = token(w, '--control-radius'), I = token(w, '--icon-sm');
     for (const v of ['docs', 'readme']) {
-      const g = getComputedStyle(item(v), '::before');
-      near(parseFloat(g.height), H, `${f}px: ${v}'s ground height`);
-      near(parseFloat(g.borderTopLeftRadius), R, `${f}px: ${v}'s ground radius`);
+      const g = getComputedStyle(item(v), '::before'), G = parseFloat(getComputedStyle(item(v)).getPropertyValue('--_tree-item-ground-inset')), box = item(v).getBoundingClientRect();
+      eq(G > 0, true, `${f}px: ${v}'s ground has an inset`);
+      near(parseFloat(g.height), H - 2 * G, `${f}px: ${v}'s ground height`);
+      near(parseFloat(g.top), G, `${f}px: ${v}'s ground top`);
+      near(parseFloat(g.left), G, `${f}px: ${v}'s ground start`);
+      near(parseFloat(g.width), box.width - 2 * G, `${f}px: ${v}'s ground width`);
+      near(parseFloat(g.borderTopLeftRadius), R - G, `${f}px: ${v}'s ground radius`);
       near(item(v).getBoundingClientRect().width, w.getBoundingClientRect().width, `${f}px: ${v}'s row spans the tree`);
     }
     near(parseFloat(getComputedStyle(item('docs').firstElementChild, '::before').width), I, `${f}px: the caret`);

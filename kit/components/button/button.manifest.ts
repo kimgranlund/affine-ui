@@ -83,7 +83,7 @@ export default defineComponent({
     { name: "--button-sm-icon-glyph-size", default: "var(--text-label, 1em)" },
     { name: "--button-font-weight", default: "500" },
     { name: "--button-line-height", default: "1" },
-    { name: "--button-focus-offset", default: "2px" },
+    { name: "--button-focus-offset", default: "0px" },
     { name: "--button-disabled-opacity", default: "0.45", note: "While disabled." },
   ],
   a11y: { role: "button (on the element)", name: "Its text, or aria-label on the element. aria-pressed, aria-expanded and aria-haspopup go on the element too.", keys: ["Enter and Space activate"] },

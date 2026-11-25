@@ -16,7 +16,7 @@
     --_block-nav-menu-current-bg: var(--block-nav-menu-current-bg, var(--color-tint, paleturquoise));
     --_block-nav-menu-current-font-weight: var(--block-nav-menu-current-font-weight, 600);
     --_block-nav-menu-focus-ring: var(--block-nav-menu-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_block-nav-menu-focus-offset: var(--block-nav-menu-focus-offset, -2px);
+    --_block-nav-menu-focus-offset: var(--block-nav-menu-focus-offset, 0px);
     --_block-nav-menu-panel-offset: var(--block-nav-menu-panel-offset, var(--margin, 0.4375em));
     --_block-nav-menu-panel-padding: var(--block-nav-menu-panel-padding, var(--inset, 0.375em));
     --_block-nav-menu-panel-border-width: var(--block-nav-menu-panel-border-width, var(--border, 1px));

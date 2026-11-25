@@ -40,16 +40,24 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-await test('pattern alert: neutral colours, and data-tone="bad" the bad colour on the border, the icon and the heading, in both colour schemes', async () => {
+await test('pattern alert: neutral colours, and each data-tone (critical, warning, success, information) its own status role on the border, the icon and the heading, in both colour schemes', async () => {
   const seen = [];
   for (const scheme of ['light', 'dark']) {
     await mount(markup(14, { scheme }));
     const scope = $('a').parentElement, st = getComputedStyle($('a'));
     eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('d')).color], [colorIn(scope, 'var(--color-bench)'), colorIn(scope, 'var(--color-line)'), colorIn(scope, 'var(--color-ink)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: bench, line, ink, muted`);
     seen.push(st.backgroundColor + getComputedStyle($('d')).color);
+    const tones = ['critical', 'warning', 'success', 'information'], drawn = [];
+    for (const tone of tones) {
+      await mount(markup(14, { scheme, tone }));
+      const role = colorIn($('a').parentElement, `var(--color-${tone})`), muted = colorIn($('a').parentElement, 'var(--color-muted)');
+      eq([getComputedStyle($('a')).borderTopColor, getComputedStyle($('i')).color, getComputedStyle($('h')).color, getComputedStyle($('d')).color, getComputedStyle($('a')).backgroundColor],
+        [role, role, role, muted, colorIn($('a').parentElement, 'var(--color-bench)')], `${scheme}, ${tone}: the role on the edge, the icon and the heading; the description muted, the ground bench`);
+      drawn.push(role);
+    }
+    eq(new Set(drawn).size, tones.length, `${scheme}: the four tones are four colours`);
     await mount(markup(14, { scheme, tone: 'bad' }));
-    const bad = colorIn($('a').parentElement, 'var(--color-bad)');
-    eq([getComputedStyle($('a')).borderTopColor, getComputedStyle($('i')).color, getComputedStyle($('h')).color, getComputedStyle($('d')).color === bad], [bad, bad, bad, false], `${scheme}: bad`);
+    eq(getComputedStyle($('a')).borderTopColor, colorIn($('a').parentElement, 'var(--color-line)'), `${scheme}: data-tone="bad" is no tone (the role is critical): the neutral edge`);
   }
   eq(seen[0] !== seen[1], true, 'light and dark differ');
 });

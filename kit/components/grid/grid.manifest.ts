@@ -37,7 +37,7 @@ export default defineComponent({
   colors: [],
   properties: [
     { name: "--grid-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "Drawn on the focused cell while focus is visible." },
-    { name: "--grid-focus-offset", default: "-2px", note: "Inside the cell, so a scroller's edge or a neighbouring cell never covers it." },
+    { name: "--grid-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
   ],
   a11y: {
     role: "grid (on the table; rows and cells take row, gridcell, columnheader and rowheader)",

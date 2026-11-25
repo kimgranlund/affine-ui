@@ -29,7 +29,7 @@
     --_radio-checked-mark-bg: var(--radio-checked-mark-bg, var(--color-accent, skyblue));
     --_radio-checked-mark-border-color: var(--radio-checked-mark-border-color, var(--color-accent, skyblue));
     --_radio-checked-dot-bg: var(--radio-checked-dot-bg, var(--color-on-accent, black));
-    --_radio-focus-offset: var(--radio-focus-offset, 2px);
+    --_radio-focus-offset: var(--radio-focus-offset, 0px);
     --_radio-disabled-opacity: var(--radio-disabled-opacity, 0.45);
   }
   ui-radio { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--_radio-gap); min-height: var(--_radio-min-height);

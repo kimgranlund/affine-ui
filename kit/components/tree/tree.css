@@ -5,7 +5,7 @@
   /* tokens */
   ui-tree {
     --_tree-focus-ring: var(--tree-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_tree-focus-offset: var(--tree-focus-offset, -2px);
+    --_tree-focus-offset: var(--tree-focus-offset, 0px);
   }
   ui-tree { display: block; outline: none; }
   ui-tree[hidden] { display: none !important; }

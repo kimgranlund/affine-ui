@@ -1,4 +1,4 @@
-/* <form class="form">: the form pattern. A column of fields and field groups --group-gap apart, an optional error summary in the bad colour, and the actions in a row last.
+/* <form class="form">: the form pattern. A column of fields and field groups --group-gap apart, an optional error summary in the critical colour, and the actions in a row last.
    Source of this pattern's look. Contract: form.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
@@ -6,7 +6,7 @@
   form.form {
     --_pattern-form-gap: var(--pattern-form-gap, var(--group-gap, 1.1875em));
     --_pattern-form-actions-gap: var(--pattern-form-actions-gap, var(--row-gap, 0.875em));
-    --_pattern-form-error-fg: var(--pattern-form-error-fg, var(--color-bad, crimson));
+    --_pattern-form-error-fg: var(--pattern-form-error-fg, var(--color-critical, crimson));
   }
   form.form { display: flex; flex-direction: column; gap: var(--_pattern-form-gap); min-width: 0; }
   form.form[hidden] { display: none !important; }

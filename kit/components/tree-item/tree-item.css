@@ -1,6 +1,7 @@
 /* <ui-tree-item>: a row a control height tall: a slot-sized toggle one margin from its start edge (the row's padding), a gutter
    (the toggle's end margin, up to --tree-item-label-start), then the label on one line, cut with an ellipsis when it is wider than the row. Its group follows, indented by a slot and a gutter, shown while
-   it is expanded. The row's ground is a ::before as tall as the row, so a tint or a ring never covers the child items.
+   it is expanded. The row's ground is a ::before inside the row, one --tree-item-ground-inset in from each edge of it, so a tint or a ring never covers
+   the child items, and the tree's focus ring, drawn on the ground at no offset (D66), lies inside the row's own clip and above no neighbour's ground.
    Source of this component's look. Contract: tree-item.manifest.ts. A page links this file, after tree.css; see kit/CLAUDE.md. */
 
 @layer kit {
@@ -10,6 +11,7 @@
     --_tree-item-line-height: var(--tree-item-line-height, var(--_tree-item-min-height));
     --_tree-item-fg: var(--tree-item-fg, var(--color-ink, black));
     --_tree-item-radius: var(--tree-item-radius, var(--control-radius, 0.625em));
+    --_tree-item-ground-inset: var(--tree-item-ground-inset, 2px);
     --_tree-item-indent: var(--tree-item-indent, calc(var(--slot, 1.5em) + var(--gutter, 0.4375em)));
     --_tree-item-toggle-size: var(--tree-item-toggle-size, var(--slot, 1.5em));
     --_tree-item-toggle-margin: var(--tree-item-toggle-margin, var(--margin, 0.4375em));
@@ -26,8 +28,8 @@
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     line-height: var(--_tree-item-line-height); color: var(--_tree-item-fg); cursor: default; -webkit-user-select: none; user-select: none; }
   ui-tree-item[hidden] { display: none !important; }
-  ui-tree-item::before { content: ""; position: absolute; z-index: -1; inset-inline: 0; top: 0; height: var(--_tree-item-min-height);
-    border-radius: var(--_tree-item-radius); }
+  ui-tree-item::before { content: ""; position: absolute; z-index: -1; inset-inline: var(--_tree-item-ground-inset); top: var(--_tree-item-ground-inset);
+    height: calc(var(--_tree-item-min-height) - 2 * var(--_tree-item-ground-inset)); border-radius: calc(var(--_tree-item-radius) - var(--_tree-item-ground-inset)); }
   ui-tree-item > [data-part="toggle"] { box-sizing: border-box; display: inline-flex; vertical-align: top; align-items: center; justify-content: center;
     width: var(--_tree-item-toggle-size); height: var(--_tree-item-toggle-size); margin-block: var(--_tree-item-toggle-margin);
     margin-inline: 0 calc(var(--_tree-item-label-start) - var(--_tree-item-toggle-margin) - var(--_tree-item-toggle-size)); color: var(--_tree-item-caret-color); }

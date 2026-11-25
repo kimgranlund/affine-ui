@@ -10,7 +10,7 @@ await new Promise((resolve, reject) => {
 });
 
 const $ = (id) => document.getElementById(id);
-const markup = (f, extra = '') => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><span class="badge" id="n">Stable</span> <span class="badge" id="a" data-tone="accent">New</span> <span class="badge" id="x" data-tone="bad">Failed</span> <span class="badge" id="c">12</span></div>`;
+const markup = (f, extra = '') => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><span class="badge" id="n">Stable</span> <span class="badge" id="a" data-tone="accent">New</span> <span class="badge" id="x" data-tone="critical">Failed</span> <span class="badge" id="wn" data-tone="warning">Expiring</span> <span class="badge" id="sc" data-tone="success">Passed</span> <span class="badge" id="in" data-tone="information">Beta</span> <span class="badge" id="c">12</span></div>`;
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
@@ -19,7 +19,7 @@ for (const f of [10, 14, 22]) {
   await test(`pattern badge at ${f}px: --nested-height tall, --margin at each side, --nested-radius, --text-label, a --border edge; a count is as tall as a word`, async () => {
     await mount(markup(f));
     const w = $('w');
-    for (const id of ['n', 'a', 'x', 'c']) {
+    for (const id of ['n', 'a', 'x', 'wn', 'sc', 'in', 'c']) {
       const el = $(id), s = getComputedStyle(el);
       near(el.getBoundingClientRect().height, token(w, '--nested-height'), `${id} height`);
       near(parseFloat(s.paddingLeft), token(w, '--margin'), `${id} padding left`);
@@ -42,15 +42,19 @@ for (const f of [10, 14, 22]) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  await test(`pattern badge in ${scheme}: neutral track and ink, accent tint and ink with an accent edge, bad on bench with a bad edge`, async () => {
+  await test(`pattern badge in ${scheme}: neutral track and ink, accent tint and ink with an accent edge, each status tone its role on bench with an edge of that role`, async () => {
     await mount(markup(14, `color-scheme:${scheme}`));
     const w = $('w'), s = (id) => { const c = getComputedStyle($(id)); return [c.backgroundColor, c.color, c.borderTopColor]; };
     const want = {
       n: ['--color-track', '--color-ink', '--color-line'],
       a: ['--color-tint', '--color-ink', '--color-accent'],
-      x: ['--color-bench', '--color-bad', '--color-bad'],
+      x: ['--color-bench', '--color-critical', '--color-critical'],
+      wn: ['--color-bench', '--color-warning', '--color-warning'],
+      sc: ['--color-bench', '--color-success', '--color-success'],
+      in: ['--color-bench', '--color-information', '--color-information'],
     };
-    for (const id of ['n', 'a', 'x']) eq(s(id), want[id].map((r) => role(w, r)), `${id}: background, text, edge`);
+    for (const id of Object.keys(want)) eq(s(id), want[id].map((r) => role(w, r)), `${id}: background, text, edge`);
+    eq(new Set(['x', 'wn', 'sc', 'in'].map((id) => s(id)[1])).size, 4, 'the four status tones are four colours');
     const own = s('a')[0];
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
     eq(role(w, '--color-tint') !== own, true, 'the other scheme has another tint, so this one was read in its own scheme');

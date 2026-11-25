@@ -35,12 +35,12 @@ export default defineComponent({
   ],
   events: [],
   states: [
-    { name: "invalid", means: "The control inside is invalid and the person has been told: the help part shows its message, in the bad colour.", reach: "set by the field itself, not by the page" },
+    { name: "invalid", means: "The control inside is invalid and the person has been told: the help part shows its message, in the critical colour.", reach: "set by the field itself, not by the page" },
   ],
   provides: [],
   consumes: [],
   tokens: ["--control-height", "--field-gap", "--line-label", "--text-edge", "--text-label"],
-  colors: ["--color-bad", "--color-muted"],
+  colors: ["--color-critical", "--color-muted"],
   properties: [
     { name: "--field-stack-gap", default: "var(--field-gap, 0.4375em)", note: "The space between label, control and help." },
     { name: "--field-label-padding-inline", default: "var(--text-edge, 1em)", note: "On the label and the help, whose own size is the label size." },
@@ -50,7 +50,7 @@ export default defineComponent({
     { name: "--field-label-inline-min-height", default: "var(--control-height, calc(38em / 14))", note: "The inline label's least height." },
     { name: "--field-label-inline-fg", default: "var(--color-muted, dimgray)" },
     { name: "--field-label-column", default: "calc(4 * var(--control-height, 2.375em))", note: "The inline label column. Set it on the field or on any ancestor." },
-    { name: "--field-invalid-help-fg", default: "var(--color-bad, crimson)" },
+    { name: "--field-invalid-help-fg", default: "var(--color-critical, crimson)" },
     { name: "--field-label-font-weight", default: "500" },
     { name: "--field-inline-label-font-weight", default: "400", note: "The label's weight in the inline layout." },
   ],

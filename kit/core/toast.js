@@ -4,18 +4,19 @@
  *
  *   <section class="toasts" aria-label="Notifications"></section>      // the author writes it once, empty
  *   const how = await toast('Draft saved', { action: 'Undo' });       // 'action' | 'dismiss' | 'timeout'
- *   await toast('Upload failed', { tone: 'bad', timeout: 8000 });
+ *   await toast('Upload failed', { tone: 'critical', timeout: 8000 });
  *
  * toast(content, { action?, timeout?, tone?, dismiss = 'Dismiss' } = {}) → Promise<'action' | 'dismiss' | 'timeout'>
- *   - Rejects with a TypeError for a timeout that is not a number of 0 or more, a tone other than 'bad', or an action or dismiss
+ *   - Rejects with a TypeError for a timeout that is not a number of 0 or more, a tone other than 'critical', 'warning', 'success' or
+ *     'information' (left out, the toast is neutral), or an action or dismiss
  *     label that is not a non-empty string; with an Error when the document holds no section.toasts.
- *   - Appends one toast to the first section.toasts of the document: a <div data-part="toast"> (data-tone="bad" with that tone) of
+ *   - Appends one toast to the first section.toasts of the document: a <div data-part="toast"> (data-tone="<tone>" with a tone) of
  *     a <div data-part="content"> (the content: a string as text, a Node as itself), a <button type="button" data-part="action">
  *     when `action` is given, and a <button type="button" data-part="dismiss"> labelled `dismiss`. Each button has tabindex="0", as a
  *     ui-button has: WebKit's Tab passes over a native button without one (macOS keeps buttons for Option+Tab). Newest last. The script makes
  *     these; the author makes only the section.
- *   - Announces the content's text through announce() (kit/core/live.js): polite, assertive with tone 'bad'. The toast itself is
- *     no live region, so it is spoken once.
+ *   - Announces the content's text through announce() (kit/core/live.js): assertive with tone 'critical', and polite otherwise:
+ *     neutral, 'warning', 'success' and 'information' wait for a pause. The toast itself is no live region, so it is spoken once.
  *   - Resolves, and removes the toast, at the first of: a click on the action ('action'); a click on the dismiss button, or
  *     Escape with focus in the toast ('dismiss'; the key is cancelled, so an open modal dialog stays open); the end of `timeout`
  *     milliseconds ('timeout'). With no timeout it stays until a person answers it. The time stands still while the pointer is
@@ -38,6 +39,9 @@
 import { announce } from './live.js';
 
 /** @typedef {'action' | 'dismiss' | 'timeout'} Outcome */
+/** @typedef {'critical' | 'warning' | 'success' | 'information'} Tone */
+/** The tones a toast takes, each a status role of the colour group; only 'critical' is announced assertively. */
+const TONES = /** @type {const} */ (['critical', 'warning', 'success', 'information']);
 
 /** @type {WeakMap<HTMLElement, Comment>} where the author wrote the region, while it is moved into a dialog */
 const homes = new WeakMap();
@@ -129,12 +133,12 @@ const checkLabel = (label, what) => { if (typeof label !== 'string' || !label.tr
 
 /**
  * @param {string | Node} content
- * @param {{ action?: string, timeout?: number, tone?: 'bad', dismiss?: string }} [options]
+ * @param {{ action?: string, timeout?: number, tone?: Tone, dismiss?: string }} [options]
  * @returns {Promise<Outcome>}
  */
 export async function toast(content, { action, timeout, tone, dismiss = 'Dismiss' } = {}) {
   if (timeout !== undefined && !(typeof timeout === 'number' && timeout >= 0 && Number.isFinite(timeout))) throw new TypeError('toast: timeout must be a number of milliseconds, 0 or more');
-  if (tone !== undefined && tone !== 'bad') throw new TypeError(`toast: tone must be 'bad' or left out, not ${String(tone)}`);
+  if (tone !== undefined && !TONES.includes(/** @type {Tone} */ (tone))) throw new TypeError(`toast: tone must be one of ${TONES.map((t) => `'${t}'`).join(', ')} or left out, not ${String(tone)}`);
   if (action !== undefined) checkLabel(action, 'action');
   checkLabel(dismiss, 'dismiss');
   const doc = document;
@@ -159,7 +163,7 @@ export async function toast(content, { action, timeout, tone, dismiss = 'Dismiss
   const shut = button('dismiss', dismiss);
   region.append(item);
   place(region);
-  announce(body.textContent ?? '', { politeness: tone === 'bad' ? 'assertive' : 'polite' });
+  announce(body.textContent ?? '', { politeness: tone === 'critical' ? 'assertive' : 'polite' });
 
   return new Promise((resolve) => {
     const off = new AbortController(), on = { signal: off.signal };

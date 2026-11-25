@@ -185,13 +185,15 @@ await test('ui-grid: under direction rtl, Right and Left are mirrored', async ()
   eq(cell(2, 1).getBoundingClientRect().left < cell(2, 0).getBoundingClientRect().left, true, 'the next cell is drawn to the left');
 });
 
-await test('ui-grid: the focused cell draws the ring inside itself; no other cell does', async () => {
+await test('ui-grid: the focused cell draws the ring on its own edge (no offset, D66), and --grid-focus-offset moves it; no other cell does', async () => {
   await mount(around(GRID));
   eq(getComputedStyle(cell(2, 1)).outlineStyle, 'none', 'no ring before focus');
   await into();
   await keys('ArrowDown', 'ArrowDown', 'ArrowRight');
   const st = getComputedStyle(cell(2, 1));
-  eq([at(), st.outlineStyle !== 'none', parseFloat(st.outlineOffset) < 0, getComputedStyle(cell(2, 0)).outlineStyle], ['c2-1', true, true, 'none'], 'a ring on the focused cell, inside it');
+  eq([at(), st.outlineStyle !== 'none', st.outlineOffset, getComputedStyle(cell(2, 0)).outlineStyle], ['c2-1', true, '0px', 'none'], 'a ring on the focused cell, on its edge');
+  cell(2, 1).closest('ui-grid').style.setProperty('--grid-focus-offset', '-2px');
+  eq(getComputedStyle(cell(2, 1)).outlineOffset, '-2px', 'a page\'s offset moves it inside');
 });
 
 await test('ui-grid: a hidden grid is not drawn', async () => {

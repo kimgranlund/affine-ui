@@ -10,7 +10,7 @@
     --_pattern-breadcrumb-current-font-weight: var(--pattern-breadcrumb-current-font-weight, 600);
     --_pattern-breadcrumb-separator-fg: var(--pattern-breadcrumb-separator-fg, var(--color-edge, lightgray));
     --_pattern-breadcrumb-focus-ring: var(--pattern-breadcrumb-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_pattern-breadcrumb-focus-offset: var(--pattern-breadcrumb-focus-offset, 2px);
+    --_pattern-breadcrumb-focus-offset: var(--pattern-breadcrumb-focus-offset, 0px);
   }
   nav.breadcrumb[hidden] { display: none !important; }
   nav.breadcrumb > ol { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--_pattern-breadcrumb-gap); margin: 0; padding: 0; list-style: none; }

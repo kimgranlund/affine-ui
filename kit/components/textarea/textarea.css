@@ -26,8 +26,8 @@
     --_textarea-mono-min-height: var(--textarea-mono-min-height, max(calc(2 * var(--control-height, calc(38em / 14))), calc(var(--rows, 2) * var(--_textarea-mono-line-height) + 2 * var(--inset, calc(6em / 14)) + 2 * var(--border, 1px))));
     --_textarea-mono-radius: var(--textarea-mono-radius, var(--control-radius, calc(10em / 14)));
     --_textarea-mono-text-padding: var(--textarea-mono-text-padding, var(--inset, calc(6em / 14)) calc(var(--text-edge, 1em) - var(--border, 1px)));
-    --_textarea-user-invalid-border-color: var(--textarea-user-invalid-border-color, var(--color-bad, crimson));
-    --_textarea-focus-offset: var(--textarea-focus-offset, 2px);
+    --_textarea-user-invalid-border-color: var(--textarea-user-invalid-border-color, var(--color-critical, crimson));
+    --_textarea-focus-offset: var(--textarea-focus-offset, 0px);
     --_textarea-disabled-opacity: var(--textarea-disabled-opacity, 0.45);
   }
   ui-textarea { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; overflow: auto; resize: vertical;

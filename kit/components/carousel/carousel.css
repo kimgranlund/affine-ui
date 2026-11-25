@@ -19,7 +19,7 @@
     --_carousel-dot-bg: var(--carousel-dot-bg, var(--color-track, gainsboro));
     --_carousel-selected-dot-bg: var(--carousel-selected-dot-bg, var(--color-accent, skyblue));
     --_carousel-focus-ring: var(--carousel-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_carousel-focus-offset: var(--carousel-focus-offset, 2px);
+    --_carousel-focus-offset: var(--carousel-focus-offset, 0px);
     --_carousel-disabled-opacity: var(--carousel-disabled-opacity, 0.45);
   }
   ui-carousel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--_carousel-gap); min-width: 0; color: var(--_carousel-fg); }

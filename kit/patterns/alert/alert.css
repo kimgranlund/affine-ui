@@ -1,5 +1,5 @@
-/* <div class="alert">: the alert pattern. A bordered box with an optional icon and a body of heading and description; neutral, or with data-tone="bad" the bad colour.
-   Status colours beyond the 11 roles are the user's to choose and are not built. Source of this pattern's look. Contract: alert.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+/* <div class="alert">: the alert pattern. A bordered box with an optional icon and a body of heading and description; neutral, or with data-tone="critical", "warning",
+   "success" or "information" that status role on its border, its icon and its heading. Source of this pattern's look. Contract: alert.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
@@ -15,8 +15,14 @@
     --_pattern-alert-heading-line-height: var(--pattern-alert-heading-line-height, var(--line-title, calc(26em / 18)));
     --_pattern-alert-heading-font-weight: var(--pattern-alert-heading-font-weight, 600);
     --_pattern-alert-description-fg: var(--pattern-alert-description-fg, var(--color-muted, dimgray));
-    --_pattern-alert-bad-border-color: var(--pattern-alert-bad-border-color, var(--color-bad, crimson));
-    --_pattern-alert-bad-fg: var(--pattern-alert-bad-fg, var(--color-bad, crimson));
+    --_pattern-alert-critical-border-color: var(--pattern-alert-critical-border-color, var(--color-critical, crimson));
+    --_pattern-alert-critical-fg: var(--pattern-alert-critical-fg, var(--color-critical, crimson));
+    --_pattern-alert-warning-border-color: var(--pattern-alert-warning-border-color, var(--color-warning, darkgoldenrod));
+    --_pattern-alert-warning-fg: var(--pattern-alert-warning-fg, var(--color-warning, darkgoldenrod));
+    --_pattern-alert-success-border-color: var(--pattern-alert-success-border-color, var(--color-success, seagreen));
+    --_pattern-alert-success-fg: var(--pattern-alert-success-fg, var(--color-success, seagreen));
+    --_pattern-alert-information-border-color: var(--pattern-alert-information-border-color, var(--color-information, steelblue));
+    --_pattern-alert-information-fg: var(--pattern-alert-information-fg, var(--color-information, steelblue));
   }
   div.alert { box-sizing: border-box; display: flex; align-items: flex-start; column-gap: var(--_pattern-alert-gap); min-width: 0;
     padding: var(--_pattern-alert-padding); border: var(--_pattern-alert-border-width) solid var(--_pattern-alert-border-color);
@@ -27,6 +33,12 @@
   div.alert > [data-part="body"] > * { margin-block: 0; }
   div.alert [data-part="heading"] { display: block; margin: 0; font-size: var(--_pattern-alert-heading-font-size); line-height: var(--_pattern-alert-heading-line-height); font-weight: var(--_pattern-alert-heading-font-weight); }
   div.alert [data-part="description"] { margin: 0; color: var(--_pattern-alert-description-fg); }
-  div.alert[data-tone="bad"] { border-color: var(--_pattern-alert-bad-border-color); }
-  div.alert[data-tone="bad"] > [data-part="icon"], div.alert[data-tone="bad"] [data-part="heading"] { color: var(--_pattern-alert-bad-fg); }
+  div.alert[data-tone="critical"] { border-color: var(--_pattern-alert-critical-border-color); }
+  div.alert[data-tone="critical"] > [data-part="icon"], div.alert[data-tone="critical"] [data-part="heading"] { color: var(--_pattern-alert-critical-fg); }
+  div.alert[data-tone="warning"] { border-color: var(--_pattern-alert-warning-border-color); }
+  div.alert[data-tone="warning"] > [data-part="icon"], div.alert[data-tone="warning"] [data-part="heading"] { color: var(--_pattern-alert-warning-fg); }
+  div.alert[data-tone="success"] { border-color: var(--_pattern-alert-success-border-color); }
+  div.alert[data-tone="success"] > [data-part="icon"], div.alert[data-tone="success"] [data-part="heading"] { color: var(--_pattern-alert-success-fg); }
+  div.alert[data-tone="information"] { border-color: var(--_pattern-alert-information-border-color); }
+  div.alert[data-tone="information"] > [data-part="icon"], div.alert[data-tone="information"] [data-part="heading"] { color: var(--_pattern-alert-information-fg); }
 }

@@ -293,13 +293,15 @@ await test('block-nav-menu: two open at connect: only the first is open as the p
   eq([...stage.querySelectorAll('ui-disclosure[open]')].map((x) => x.id), ['d-prod'], 'at once');
 });
 
-await test('block-nav-menu: a summary takes the focus ring inside its box, one ring width in (a keyboard focus)', async () => {
+await test('block-nav-menu: a summary takes the focus ring on its own edge (no offset, D66), and --block-nav-menu-focus-offset moves it (a keyboard focus)', async () => {
   const f = await fixture();
   f.w.querySelector('#before').focus();
   await tab();
   await tab();
   eq(where(), 's-prod', 'on the button');
-  eq(getComputedStyle(f.s('prod')).outlineOffset, '-2px', 'inside');
+  eq(getComputedStyle(f.s('prod')).outlineOffset, '0px', 'on its edge');
+  f.s('prod').closest('block-nav-menu').style.setProperty('--block-nav-menu-focus-offset', '-2px');
+  eq(getComputedStyle(f.s('prod')).outlineOffset, '-2px', 'a page\'s offset moves it');
 });
 
 await test('block-nav-menu: a disclosure nested in a panel opens beside its parent; it closes only its siblings of the same list; a disclosure of the bar closes them all', async () => {

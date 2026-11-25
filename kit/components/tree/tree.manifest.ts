@@ -40,7 +40,7 @@ export default defineComponent({
   colors: [],
   properties: [
     { name: "--tree-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "Drawn on the active item's row while the tree has visible focus." },
-    { name: "--tree-focus-offset", default: "-2px", note: "Inside the row, so a neighbour row does not cover it." },
+    { name: "--tree-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
   ],
   a11y: {
     role: "tree (on the element)",

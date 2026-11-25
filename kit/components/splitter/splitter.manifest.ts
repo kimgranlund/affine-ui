@@ -51,7 +51,8 @@ export default defineComponent({
     { name: "--splitter-line-width", default: "var(--border, 1px)", note: "The line drawn down the middle of the handle." },
     { name: "--splitter-line-color", default: "var(--color-line, gainsboro)" },
     { name: "--splitter-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "On the handle." },
-    { name: "--splitter-focus-offset", default: "-2px", note: "Inside the handle's box, so a parent that clips its overflow does not cut the ring." },
+    { name: "--splitter-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--splitter-ring-room", default: "2px", note: "How far the handle stops short of the element's edges along it: the focus ring's width, so the handle's ring at no offset (D66) stays inside the element, and a parent that clips does not cut it. The panes do not move; the handle's line is that much shorter at each end. A pick of L-038, not a derived length." },
   ],
   a11y: {
     role: "group (on the element, named by its aria-label); the created handle is a separator with aria-valuenow, aria-valuemin, aria-valuemax, aria-orientation and aria-controls",

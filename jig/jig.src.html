@@ -116,7 +116,7 @@
   --accent: #007e99;
   --on-accent: #ffffff;
   --tint: #92c4d2;
-  --bad: #7b0011;
+  --critical: #7b0011;
   --bench-light: #eaebf1; --track-on: #101119; --track-off: #c7c9d5; --thumb: #101119;
   --box-bg: #eaebf1; --box-ink: #101119; --box-unit: #555761; --box-line: #989aa6;
   --display: "IBM Plex Serif", Georgia, serif;
@@ -127,7 +127,7 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --paper: #1e1e1b; --bench: #272723; --ink: #e7e7e0; --muted: #d2d2ca;
-    --line: #676760; --edge: #7a7a73; --accent: #55a5ff; --on-accent: #ffffff; --tint: #295687; --bad: #ffbebb;
+    --line: #676760; --edge: #7a7a73; --accent: #55a5ff; --on-accent: #ffffff; --tint: #295687; --critical: #ffbebb;
     --bench-light: #35352f; --track-on: #e7e7e0; --track-off: #45443e; --thumb: #ffffff;
     --box-bg: #dfe1ea; --box-ink: #101119; --box-unit: #555761; --box-line: #858792;
   }
@@ -135,7 +135,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #1e1e1b; --bench: #272723; --ink: #e7e7e0; --muted: #d2d2ca;
-  --line: #676760; --edge: #7a7a73; --accent: #55a5ff; --on-accent: #ffffff; --tint: #295687; --bad: #ffbebb;
+  --line: #676760; --edge: #7a7a73; --accent: #55a5ff; --on-accent: #ffffff; --tint: #295687; --critical: #ffbebb;
   --bench-light: #35352f; --track-on: #e7e7e0; --track-off: #45443e; --thumb: #ffffff;
   --box-bg: #dfe1ea; --box-ink: #101119; --box-unit: #555761; --box-line: #858792;
 }
@@ -156,7 +156,7 @@ h3 { font-family: var(--display); font-weight: 500; font-size: 1.1rem; margin: 0
 
 /* The kit's components read --color-* names; this page's palette feeds them. */
 :root { --color-paper: var(--paper); --color-bench: var(--bench); --color-ink: var(--ink); --color-muted: var(--muted); --color-line: var(--line); --color-edge: var(--edge);
-  --color-accent: var(--accent); --color-on-accent: var(--on-accent); --color-tint: var(--tint); --color-bad: var(--bad); --color-track: var(--track-off);
+  --color-accent: var(--accent); --color-on-accent: var(--on-accent); --color-tint: var(--tint); --color-critical: var(--critical); --color-track: var(--track-off);
   --focus-ring: 2px solid var(--accent); --font-mono: var(--mono); }
 
 /* ---------- panel ---------- */
@@ -223,7 +223,7 @@ details.tune > .kgroup:first-of-type { border-top: 0; margin-top: 0; }
 .solve-out li { display: flex; align-items: center; justify-content: space-between; gap: var(--text-edge); padding: var(--margin) 0; border-top: var(--border) solid var(--line); }
 .solve-out li span { min-width: 0; }
 .solve-out .m { font-family: var(--mono); color: var(--muted); display: block; }
-.solve-out .warn { color: var(--bad); }
+.solve-out .warn { color: var(--critical); }
 .read .f.ln { color: var(--accent); }
 .read { display: flex; justify-content: space-between; gap: var(--text-edge); padding: var(--margin) 0; border-top: var(--border) solid var(--line); }
 .read .f { font-family: var(--mono); font-size: var(--text-label); color: var(--muted); display: block; }
@@ -233,8 +233,8 @@ details.tune > .kgroup:first-of-type { border-top: 0; margin-top: 0; }
 .checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--field-gap); font-size: var(--text-label); }
 .checks li { padding-left: var(--slot); position: relative; }
 .checks li::before { content: ""; position: absolute; left: var(--margin); top: 0.5em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.checks li[data-state="fail"] { color: var(--bad); font-weight: 500; }
-.checks li[data-state="fail"]::before { background: var(--bad); border-radius: 1px; }
+.checks li[data-state="fail"] { color: var(--critical); font-weight: 500; }
+.checks li[data-state="fail"]::before { background: var(--critical); border-radius: 1px; }
 .checks li[data-state="note"] { color: var(--muted); }
 .checks li[data-state="note"]::before { background: none; border: 1px solid var(--muted); }
 
@@ -249,7 +249,7 @@ details.tune > .kgroup:first-of-type { border-top: 0; margin-top: 0; }
 .menu button:hover, .menu button:focus-visible { background: var(--tint); }
 .imp { display: flex; flex-direction: column; gap: var(--field-gap); }
 .imp[hidden] { display: none; }
-.imp ul { margin: 0; padding-left: var(--slot); color: var(--bad); font-size: var(--text-label); }
+.imp ul { margin: 0; padding-left: var(--slot); color: var(--critical); font-size: var(--text-label); }
 .jig details > summary { cursor: pointer; font-size: var(--text-label); color: var(--muted); }
 pre.json { margin: var(--field-gap) 0 0; padding: var(--inset) var(--text-pad); max-height: calc(9 * var(--control-height)); overflow: auto; border: var(--border) solid var(--line); border-radius: var(--control-radius); background: var(--paper); font: var(--text-label)/1.5 var(--mono); user-select: all; }
 

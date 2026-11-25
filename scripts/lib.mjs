@@ -45,13 +45,16 @@ export async function tokenFile(kind) {
 export const colorSourcePath = 'tokens/color/source/radix-hct.dtcg.json';
 export const colorSource = async () => JSON.parse(await read(colorSourcePath));
 
-/** What color.css must hold for the defaults, from the source: the two aliases (neutral = slate | sand, accent = sky | blue) and the bad role (red 11 of each mode), each `light-dark(light, dark)` in sRGB hex. */
+/** What color.css must hold for the defaults, from the source: the two aliases (neutral = slate | sand, accent = sky | blue) and the four status roles (step 11 of red, amber, green and blue in each mode), each `light-dark(light, dark)` in sRGB hex. */
 export const colorDefaultScales = { neutral: ['slate', 'sand'], accent: ['sky', 'blue'] };
+/** The status roles (D58, D66, D67, D71): each role's scale, the same in both modes, at step 11 (`colorStatusStep`). */
+export const colorStatusScales = { '--color-critical': 'red', '--color-warning': 'amber', '--color-success': 'green', '--color-information': 'blue' };
+export const colorStatusStep = 11;
 export function colorDefaults(src) {
   const hex = (mode, scale, step) => src?.[mode]?.[scale]?.[step]?.$value?.hex;
   const out = {};
   for (const [alias, [l, d]] of Object.entries(colorDefaultScales)) for (let n = 1; n <= 12; n++) out[`--${alias}-${n}`] = `light-dark(${hex('light', l, n)}, ${hex('dark', d, n)})`;
-  out['--color-bad'] = `light-dark(${hex('light', 'red', 11)}, ${hex('dark', 'red', 11)})`;
+  for (const [role, scale] of Object.entries(colorStatusScales)) out[role] = `light-dark(${hex('light', scale, colorStatusStep)}, ${hex('dark', scale, colorStatusStep)})`;
   return out;
 }
 

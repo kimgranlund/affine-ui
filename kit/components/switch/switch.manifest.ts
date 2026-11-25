@@ -79,7 +79,7 @@ export default defineComponent({
     { name: "--switch-md-thumb-size", default: "var(--switch-thumb-md, 1em)" },
     { name: "--switch-md-checked-shift", default: "calc(var(--_switch-md-track-width) - var(--_switch-md-thumb-size) - 2 * var(--_switch-track-padding))" },
     { name: "--switch-checked-track-bg", default: "var(--color-accent, skyblue)" },
-    { name: "--switch-focus-offset", default: "2px" },
+    { name: "--switch-focus-offset", default: "0px" },
     { name: "--switch-disabled-opacity", default: "0.45" },
   ],
   a11y: { role: "switch (on the element)", name: "Its text, or aria-label on the element.", keys: ["Space and Enter toggle"] },
