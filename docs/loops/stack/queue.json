@@ -1,5 +1,5 @@
 {
-  "next": 50,
+  "next": 52,
   "green": 25,
   "layers": [
     {
@@ -1334,13 +1334,60 @@
       "after": [
         "L-047"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-25T19:02:23Z",
       "base": "7df6e30",
       "started": "2026-11-25T19:02:40Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-25T20:51:28Z",
+      "checked": "static",
+      "commit": "5f48f30"
+    },
+    {
+      "id": "L-050",
+      "slug": "upload-a-kit-button-and-drop-area-over-a",
+      "title": "Upload: a kit button and drop area over a hidden native file input",
+      "files": [
+        "kit/components/upload",
+        "kit/components/registry.ts",
+        "kit/choices.ts",
+        "kit/CLAUDE.md",
+        "kit/test",
+        "demo",
+        "site",
+        "scripts/check.mjs",
+        "docs/vocabulary.json"
+      ],
+      "after": [
+        "L-048"
+      ],
+      "state": "queued",
+      "asked": "2026-11-25T19:28:42Z"
+    },
+    {
+      "id": "L-051",
+      "slug": "a-prototypes-section-a-folder-a-registry",
+      "title": "A prototypes section: a folder, a registry with a status each, a site tab and a light check",
+      "files": [
+        "prototypes",
+        "CLAUDE.md",
+        "site",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs",
+        "scripts/lib.mjs",
+        "scripts/CLAUDE.md",
+        "scripts/build.mjs",
+        "docs/vocabulary.json",
+        ".claude/CLAUDE.md",
+        ".claude/skills/build-loop"
+      ],
+      "after": [
+        "L-050"
+      ],
+      "state": "queued",
+      "asked": "2026-11-25T19:29:09Z"
     }
   ]
 }

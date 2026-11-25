@@ -4384,6 +4384,21 @@
           "name": "point",
           "means": "It was opened at a point by openAt() and has no anchor.",
           "reach": "openAt(x, y), until it closes"
+        },
+        {
+          "name": "flush",
+          "means": "Under dir=\"rtl\", it is flush with the viewport's left edge: from its trigger's right edge it would run past it. Read at the open, so no fallback places it.",
+          "reach": "opened under dir=\"rtl\" by a trigger nearer the left edge than its width, until it closes"
+        },
+        {
+          "name": "above",
+          "means": "Under dir=\"rtl\", it is above its trigger: it does not fit below. Read at the open, as flush.",
+          "reach": "opened under dir=\"rtl\" by a trigger near the viewport's bottom, until it closes"
+        },
+        {
+          "name": "slide",
+          "means": "Under dir=\"rtl\", it fits neither below nor above its trigger and ends at the viewport's bottom. Read at the open, as flush.",
+          "reach": "opened under dir=\"rtl\" where it fits on neither side of its trigger, until it closes"
         }
       ],
       "a11y": {
@@ -9471,7 +9486,7 @@
       "level": "region",
       "status": "experimental",
       "summary": "The APG disclosure navigation menu: a navigation landmark of links and disclosure buttons that open panels of links. One panel is open at a time in each list; Escape closes it and puts focus back on its button; focus leaving it closes it.",
-      "use": "For a site's top navigation whose sections open panels of links: the site's bar and the demo's header.",
+      "use": "For a site's top navigation, as plain links or with sections that open panels of links: the site's bar (links only) and the demo's header.",
       "load": {
         "css": [
           "kit/blocks/nav-menu/nav-menu.css"

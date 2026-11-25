@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * popup.js: the base of every popup the kit floats (popover, tooltip, menu, a row preview, a floating panel). The Popover
- * API puts it in the top layer, CSS anchor positioning places it, and no script places or follows it (stepWidth measures it once, at the open): no listener on
+ * API puts it in the top layer, CSS anchor positioning places it, and no script places or follows it (stepWidth measures it once, at the open; ui-menu under rtl reads its place once then, below): no listener on
  * scroll or resize, no frame, no observer. It imports nothing.
  *
  *   const release = anchorPopup(panel, button);      // panel: an element with a popover attribute
@@ -26,7 +26,7 @@
  *   - showPopup rejects with the browser's error: a NotSupportedError when the element has no popover attribute, an
  *     InvalidStateError when it is not in a document. hidePopup resolves at once on both, since neither is open.
  * stepWidth(popup) → number
- *   - The one measurement a popup that lists items takes (D59): call it in the task that showed it, right after showPopup (or
+ *   - The one measurement of its width a popup that lists items takes (D59): call it in the task that showed it, right after showPopup (or
  *     showPopover) and before anything that reads its size. It reads the popup's border box at `width: max-content` with no
  *     `min-width` (two inline declarations, removed again, so the CSS caps still apply) and writes that width, in px, on the
  *     channel `--popup-content`, only when it differs. Its CSS turns that into whole steps of the control height, at least its
@@ -51,8 +51,10 @@
  * So each family writes its area rules under :dir(ltr) and its inset rules under :dir(rtl) (the static anchor line refuses
  * position-area: none). :dir() reads the dir attribute, not a `direction` set by CSS alone; a family that computes a side in
  * script reads the same :dir() (ui-menu's submenu keys and openAt). WebKit places a box anchored inside a popup that a fallback
- * moved (a submenu in a menu flushed or flipped by its fallback; a panel nested in block-nav-menu's, which is why that one stays
- * measured at its open) against where that popup would be before the fallback: a gap of the engine's, in both directions.
+ * moved against where that popup would be before the fallback: a gap of the engine's, in both directions. So a popup that holds an
+ * anchored one must reach its place by its own rule: ui-menu under rtl reads where its fallbacks put it at the open and marks that as
+ * states its CSS turns into the rule (flush, above, slide; L-049); block-nav-menu's nested panel is measured at its open. Left in the
+ * gap: an ltr menu flipped above by flip-block, and a submenu moved by its own fallback, each with a submenu inside.
  * The area way:
  *   position-area: bottom span-right;         two physical keywords. Not `bottom` alone or with span-all: at the floor
  *                                             both let the popup overflow the viewport. No block-/inline- keywords.

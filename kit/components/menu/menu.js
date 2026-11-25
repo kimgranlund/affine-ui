@@ -4,7 +4,8 @@
  * <ui-menu for="file"><ui-menu-item value="new">New</ui-menu-item><hr><ui-menu-item value="close">Close</ui-menu-item></ui-menu>
  * The APG menu button and menu. The element is the menu: role menu, popover="auto", placed by CSS anchor positioning
  * (../../core/popup.js) under its trigger, the element whose id is `for`, or, for a submenu (a ui-menu inside a ui-menu-item),
- * at the end of that item (mirrored under :dir(rtl): from the trigger's right edge, a submenu to the left). It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
+ * at the end of that item (mirrored under :dir(rtl): from the trigger's right edge, a submenu to the left; under rtl the place its
+ * fallbacks reach is read at the open and marked :state(flush), :state(above) or :state(slide), which menu.css makes its own rule). It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
  *
  * `open` is a property only, and state, not a change key: it always says whether the menu is showing. setOpen(open), close() and
  * openAt(x, y) are actions on it and fire no beforechange. items() lists its own items for an agent.
@@ -36,6 +37,8 @@ import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
 
 let serial = 0;
+/** The states #pin writes under rtl, the place its fallbacks would reach (menu.css). */
+const PINS = ['flush', 'above', 'slide'];
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 /** @param {Element} t */
@@ -193,6 +196,9 @@ export class UIMenu extends UIElement {
         showPopup(this).catch(() => {});
         if (!this.matches(':popover-open')) { release(); this.#endPoint(); this.#open.value = false; return; }
         stepWidth(this);
+        // Under rtl its fallbacks' place becomes its own rule (menu.css): read where they put it and mark it, so no fallback is in use.
+        const pinned = !point && !!anchor && !this.matches(':state(end)') && this.matches(':dir(rtl)');
+        if (pinned) this.#pin(/** @type {HTMLElement} */ (anchor));
         if (point) {
           const r = this.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
           // Under rtl its right edge is at the point, so it runs to the left of it (its own :dir(), as its CSS reads it).
@@ -209,6 +215,7 @@ export class UIMenu extends UIElement {
           undismiss();
           release();
           if (this.matches(':popover-open')) this.hidePopover();
+          if (pinned) for (const p of PINS) this.state(p, false);
           // Only the point it opened at: openAt() on an open menu has already put its own.
           if (this.#point === point) this.#endPoint();
         };
@@ -287,6 +294,16 @@ export class UIMenu extends UIElement {
   attributeChangedCallback(attribute, before, text) {
     super.attributeChangedCallback(attribute, before, text);
     if (attribute === 'for' && this.isConnected) this.#resolve();
+  }
+
+  /** Under rtl, at the open: where its fallbacks put it against its trigger, as states. Flush: its right edge is not the trigger's. Above: it ends
+   * above the trigger's top. Slide: neither below the trigger's bottom nor above. @param {HTMLElement} anchor */
+  #pin(anchor) {
+    const a = anchor.getBoundingClientRect(), m = this.getBoundingClientRect();
+    const above = m.bottom <= a.top, below = m.top >= a.bottom;
+    this.state('flush', Math.abs(m.right - a.right) > 0.5);
+    this.state('above', above && !below);
+    this.state('slide', !above && !below);
   }
 
   #endPoint() {

@@ -1374,7 +1374,7 @@ Inside:
 
 Events: `beforetoggle` The platform's, as for any popover: before it shows and hides. `toggle` The platform's, after it showed or hid.
 
-States: `open` The menu is showing. (its trigger activated, Down or Up on it, setOpen(true), openAt() or the open property; closed by an item's click, Escape, Tab, a press outside, focus leaving, setOpen(false) or close()); `end` It opens at the end of its trigger, as a submenu does. (side="end", or no side attribute on a menu inside a ui-menu-item); `point` It was opened at a point by openAt() and has no anchor. (openAt(x, y), until it closes).
+States: `open` The menu is showing. (its trigger activated, Down or Up on it, setOpen(true), openAt() or the open property; closed by an item's click, Escape, Tab, a press outside, focus leaving, setOpen(false) or close()); `end` It opens at the end of its trigger, as a submenu does. (side="end", or no side attribute on a menu inside a ui-menu-item); `point` It was opened at a point by openAt() and has no anchor. (openAt(x, y), until it closes); `flush` Under dir="rtl", it is flush with the viewport's left edge: from its trigger's right edge it would run past it. Read at the open, so no fallback places it. (opened under dir="rtl" by a trigger nearer the left edge than its width, until it closes); `above` Under dir="rtl", it is above its trigger: it does not fit below. Read at the open, as flush. (opened under dir="rtl" by a trigger near the viewport's bottom, until it closes); `slide` Under dir="rtl", it fits neither below nor above its trigger and ends at the viewport's bottom. Read at the open, as flush. (opened under dir="rtl" where it fits on neither side of its trigger, until it closes).
 
 Accessibility: role menu (on the element, labelled by its trigger); its trigger gets aria-haspopup=menu, aria-expanded and aria-controls. aria-labelledby its trigger, written by the element unless the author named the menu. Keys: On the trigger: Enter, Space or Down opens the menu on its first item; Up opens it on the last; Open: Up and Down move to the previous and next item and wrap; Home and End go to the first and the last; a typed character moves to an item that starts with it; disabled items are skipped; Enter on an item activates it and closes the menu, focus back on the trigger; Escape closes only the menu focus is in, focus back on its trigger (a submenu's: its item, and the parent stays open); Tab and Shift+Tab close every open menu, and focus moves on from the trigger. APG pattern: [Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
 
@@ -3127,7 +3127,7 @@ Shown open, in groups, with a disabled command:
 
 region; experimental. The APG disclosure navigation menu: a navigation landmark of links and disclosure buttons that open panels of links. One panel is open at a time in each list; Escape closes it and puts focus back on its button; focus leaving it closes it.
 
-Use: For a site's top navigation whose sections open panels of links: the site's bar and the demo's header.
+Use: For a site's top navigation, as plain links or with sections that open panels of links: the site's bar (links only) and the demo's header.
 
 Load: the CSS of `ui-disclosure`, `kit/blocks/nav-menu/nav-menu.css`, then `kit/blocks/nav-menu/nav-menu.define.js`.
 

@@ -12,7 +12,7 @@ export default defineBlock({
   css: "nav-menu.css",
   level: "region",
   summary: "The APG disclosure navigation menu: a navigation landmark of links and disclosure buttons that open panels of links. One panel is open at a time in each list; Escape closes it and puts focus back on its button; focus leaving it closes it.",
-  use: "For a site's top navigation whose sections open panels of links: the site's bar and the demo's header.",
+  use: "For a site's top navigation, as plain links or with sections that open panels of links: the site's bar (links only) and the demo's header.",
   status: "experimental",
   props: [],
   children: [

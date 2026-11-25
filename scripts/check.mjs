@@ -1857,6 +1857,9 @@ const PARSER_FORMS = [
       ['a block\'s own rule', '<block-x></block-x>', {}, ['needs-name'], []],
       ['a block\'s part that is a pattern holds its own parts', `${L}<block-x-handle data-part="handle"><span data-part="glyph">+</span></block-x-handle><dialog data-part="dialog" class="dialog" aria-label="d"><div data-part="head"></div></dialog>${E}`, {}, [], []],
       ['a private component\'s unknown part', `${L}<block-x-handle data-part="handle"><span data-part="nope">+</span></block-x-handle>${E}`, {}, ['unknown-part'], []],
+      // L-049: the walk goes on inside a private component, and a shell's own attributes are read as a block's
+      ['inside a private component: a component\'s own fault', `${L}<block-x-handle data-part="handle"><span data-part="glyph"><ui-button variant="big">Go</ui-button></span></block-x-handle>${E}`, {}, ['enum-value'], []],
+      ['a shell\'s attribute that is no prop', '<shell-y colour="red"></shell-y>', {}, ['unknown-attribute'], []],
     ]) {
       const r = validate(markup, lcat, mode), ids = [...new Set(r.errors.map((e) => e.id))].sort(), adv = r.advice.filter((x) => x.id !== 'experimental').map((x) => x.id);
       if (JSON.stringify(ids) !== JSON.stringify([...want].sort()) || JSON.stringify(adv) !== JSON.stringify(advice)) faults.push(`layers, ${what}: expected errors [${want}] and advice [${advice}], got [${ids}] and [${adv}]${r.errors.length ? ` (${r.errors.map((e) => e.message).join(' | ')})` : ''}`);
@@ -2361,8 +2364,22 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
     for (const m of layerManifests) for (const v of [...(m.notes ?? []), ...(m.behaviour ?? []), m.file, m.class].filter(Boolean)) for (const [name, text] of texts) if (text.includes(v)) out.push(`${name} holds ${m.tag ?? m.selector}'s "${v.slice(0, 40)}"`);
     return out;
   };
-  const keys = (o, path) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note'].includes(k) && !(k === 'note' && /^(components|blocks|shells)\.\d+\.props\.\d+\.$/.test(path))) leaks.push(`kit/catalog.json has ${path}${k}`); keys(v, `${path}${k}.`); } };
-  keys(JSON.parse(json), '');
+  // a keymap's rows too (L-049): the catalog takes a11y from an allow-list, and a block's or component's a11y passed whole would carry them
+  const banned = (o, path = '', out = []) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note', 'keymap'].includes(k) && !(k === 'note' && /^(components|blocks|shells)\.\d+\.props\.\d+\.$/.test(path))) out.push(`kit/catalog.json has ${path}${k}`); banned(v, `${path}${k}.`, out); } return out; };
+  leaks.push(...banned(JSON.parse(json)));
+  {
+    const real = JSON.parse(json), miss = [];
+    const keyed = list.find((m) => m.a11y?.keymap?.length), block = layerData.blocks.find((m) => m.a11y?.keymap?.length);
+    const ci = real.components.findIndex((c) => c.tag === keyed?.tag), bi = (real.blocks ?? []).findIndex((c) => c.tag === block?.tag);
+    if (ci < 0 || bi < 0) miss.push('no component or block with a keymap to make a fixture of');
+    else {
+      const comp = structuredClone(real); comp.components[ci].a11y = keyed.a11y;
+      const blk = structuredClone(real); blk.blocks[bi].a11y = block.a11y;
+      if (!banned(comp).includes(`kit/catalog.json has components.${ci}.a11y.keymap`)) miss.push(`${keyed.tag}'s whole a11y was not caught`);
+      if (!banned(blk).includes(`kit/catalog.json has blocks.${bi}.a11y.keymap`)) miss.push(`${block.tag}'s whole a11y was not caught`);
+    }
+    check(!miss.length && !banned(real).some((l) => l.endsWith('.keymap')), 'kit/catalog.json holds no keymap rows, and a component\'s and a block\'s whole a11y put in it are caught (2 fixtures)', `${[...banned(real).filter((l) => l.endsWith('.keymap')), ...miss].join('; ')}: catalogFrom and layerCatalog in scripts/lib.mjs pick a11y from an allow-list`);
+  }
   // a component entry holds only these keys, so a manifest field cannot leak under a name of its own (`tokenList: m.tokens`, L-017)
   const ENTRY = ['tag', 'kinds', 'base', 'status', 'summary', 'use', 'avoid', 'load', 'props', 'children', 'within', 'effects', 'events', 'states', 'a11y', 'rules', 'examples', 'needs', 'joinable', 'reads'];
   // and a pattern, block or shell entry (L-045, D54) only these: the check's own lists, not the generator's

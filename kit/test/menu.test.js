@@ -518,12 +518,10 @@ await test('ui-menu: under dir=rtl it is the mirror of ltr\'s: from its trigger\
   await mirrored('the menu', make, async () => { $('m').open = true; return $('m'); });
   // A submenu from the start (beside its item, on the end side) and from the end edge (flipped to the start side). Near the bottom the ltr parent does not
   // flip at the corner the rtl one is mirrored from (an area's own rule), so that case is left out here.
-  // At the end edge the rtl parent is flushed by a @position-try fallback, and WebKit places a popup anchored inside it (the submenu, flipped by its own
-  // fallback) against where the parent would be before its fallback, over the parent (measured; the same in ltr when the parent flips above), so that case
-  // runs in Chromium and Firefox only.
-  const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+  // At the end edge the rtl parent is flush with the viewport's left edge. WebKit places a popup anchored inside a popup that a @position-try fallback moved
+  // as if that popup were at its base place, so the parent reaches the flush place by its own rule, measured at the open (L-049), and the case runs in all three.
   await mirrored('the submenu', make, async () => { $('m').open = true; await $('m').settled; await task(); $('s').open = true; return $('s'); }, [
-    ['top:200px;left:40px;', 'top:200px;right:40px;', 'from the start'], ...(webkit ? [] : [['top:200px;right:4px;', 'top:200px;left:4px;', 'at the end edge']])]);
+    ['top:200px;left:40px;', 'top:200px;right:40px;', 'from the start'], ['top:200px;right:4px;', 'top:200px;left:4px;', 'at the end edge']]);
   const w = await mount(`<div dir="rtl">${make('rtl', 'top:60px;right:300px;')}</div>`);
   $('m').open = true;
   await settle(w);
@@ -531,6 +529,40 @@ await test('ui-menu: under dir=rtl it is the mirror of ltr\'s: from its trigger\
   await settle(w);
   await frames();
   near(r($('s')).right, r($('m')).left, 'mid-page the submenu\'s border ends at the outside of the parent\'s left border');
+});
+
+// L-049: near the bottom the rtl menu is above its trigger, and at the bottom-left corner flush with the left edge too, each by its own rule measured at the open,
+// so a submenu inside it is placed from where it is in WebKit as well. Absolute, not mirrored: at that corner an ltr area slides over its trigger.
+const rtlMenu = (at) => `<div class="scope" dir="rtl" style="font-size:14px"><ui-button id="t" style="position:fixed;${at}">Edit</ui-button><ui-menu id="m" for="t"><ui-menu-item>Cut the selection</ui-menu-item><ui-menu-item id="send">Send to<ui-menu id="s"><ui-menu-item>Mail</ui-menu-item><ui-menu-item>Chat</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>`;
+for (const [at, where, flush] of [['bottom:12px;left:300px;', 'near the bottom', false], ['bottom:12px;left:6px;', 'at the bottom-left corner', true]]) {
+  await test(`ui-menu: under dir=rtl ${where} the menu is above its trigger${flush ? ', flush with the viewport\'s left edge' : ''}, and its submenu sits beside its item, its first row level with it`, async () => {
+    const w = await mount(rtlMenu(at));
+    const m = $('m'), s = $('s'), t = $('t');
+    m.open = true; await settle(w);
+    s.open = true; await settle(w);
+    await frames();
+    const st = getComputedStyle(m), edge = parseFloat(st.paddingTop) + parseFloat(st.borderTopWidth);
+    near(r(m).bottom, r(t).top - token(w, '--margin'), `${where}: the menu ends one margin above its trigger`);
+    if (flush) near(r(m).left, 0, `${where}: the menu is flush with the viewport's left edge`);
+    else near(r(m).right, r(t).right, `${where}: the menu runs from its trigger's right edge`);
+    if (flush) near(r(s).left, r(m).right, `${where}: the submenu, flipped to the end side, starts at the outside of the parent's right border`);
+    else near(r(s).right, r(m).left, `${where}: the submenu ends at the outside of the parent's left border`);
+    near(r(s).top, r($('send')).top - edge, `${where}: the submenu's first row is level with its item`);
+  });
+}
+await test('ui-menu: under dir=rtl a menu that fits neither below nor above its trigger slides up to end at the viewport\'s bottom, and its submenu sits beside its item, its first row level with it', async () => {
+  const vh = document.documentElement.clientHeight, rows = Math.ceil(0.6 * vh / 30);
+  const w = await mount(`<div class="scope" dir="rtl" style="font-size:14px"><ui-button id="t" style="position:fixed;top:calc(50vh - 19px);left:300px">Edit</ui-button><ui-menu id="m" for="t"><ui-menu-item id="send">Send to<ui-menu id="s"><ui-menu-item>Mail</ui-menu-item><ui-menu-item>Chat</ui-menu-item></ui-menu></ui-menu-item>${'<ui-menu-item>Row</ui-menu-item>'.repeat(rows)}</ui-menu></div>`);
+  const m = $('m'), s = $('s'), t = $('t');
+  m.open = true; await settle(w);
+  s.open = true; await settle(w);
+  await frames();
+  const st = getComputedStyle(m), edge = parseFloat(st.paddingTop) + parseFloat(st.borderTopWidth);
+  eq([r(m).top < r(t).bottom, r(m).bottom > r(t).top], [true, true], 'it fits neither side, so it covers its trigger');
+  near(r(m).bottom, vh, 'the menu ends at the viewport\'s bottom');
+  near(r(m).right, r(t).right, 'the menu runs from its trigger\'s right edge');
+  near(r(s).right, r(m).left, 'the submenu ends at the outside of the parent\'s left border');
+  near(r(s).top, r($('send')).top - edge, 'the submenu\'s first row is level with its item');
 });
 
 await test('ui-menu: under dir=rtl Left on an item with a submenu opens it and Right closes it back to its item; Right opens nothing', async () => {

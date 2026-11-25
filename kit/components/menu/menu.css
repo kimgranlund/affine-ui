@@ -36,6 +36,11 @@
   ui-menu:dir(rtl):not(:state(end), :state(point)) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block, --ui-menu-flush, --ui-menu-flush flip-block, --ui-menu-slide, --ui-menu-slide-flush; }
   @position-try --ui-menu-flush { right: auto; left: 0; }
   @position-try --ui-menu-slide-flush { top: auto; bottom: 0; right: auto; left: 0; }
+  /* The place those fallbacks reach, as its own rule: menu.js reads it at the open and marks it (flush, above, slide), so the menu stands there with no fallback in use,
+     and a submenu anchored inside it is placed from where it is (WebKit places a box anchored inside a popup that a fallback moved as if that popup were at its base place). */
+  ui-menu:dir(rtl):not(:state(end), :state(point)):state(flush) { right: auto; left: 0; }
+  ui-menu:dir(rtl):not(:state(end), :state(point)):state(above) { top: auto; bottom: anchor(top); margin-top: 0; margin-bottom: var(--_menu-offset); }
+  ui-menu:dir(rtl):not(:state(end), :state(point)):state(slide) { top: auto; bottom: 0; }
   /* At least as wide as its trigger (a button, a bar item); a submenu and a menu at a point have no opener to match. */
   ui-menu:not(:state(end), :state(point)) { min-width: anchor-size(width); }
   ui-menu:state(end) {
