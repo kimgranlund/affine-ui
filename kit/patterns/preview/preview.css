@@ -1,6 +1,6 @@
 /* <div class="preview">: the preview pattern, a live specimen of a row: on a stage (block-index) or floating by the row. Nine controls wide (9H), capped at the viewport less a margin
    at each side; the bench ground, a line of the edge colour, the surface radius and the grid inset for padding (content one inset inside the box). No shadow: the edge, the gap and the ground separate it.
-   As a popover (popover="manual", anchored to a row by kit/core/popup.js) it sits in the top layer to the right of its anchor, one --margin away, its
+   As a popover (popover="manual", anchored to a row by kit/core/popup.js) it sits in the top layer to the right of its anchor (all mirrored under rtl), one --margin away, its
    top at the anchor's; when it does not fit there, under the anchor, one --margin below, its end edge on the anchor's, or above it, narrowed to the room
    from the viewport's start to the anchor's end edge; then the same, shortened to the room. It never covers its anchor while the viewport
    has room above or below it for its border and padding. It floats over the rows below or above it, at their end side, so the names at their start stay
@@ -55,4 +55,13 @@
   @position-try --pattern-preview-above { inset: auto; bottom: anchor(top); right: max(var(--_pattern-preview-gap), anchor(right)); margin: 0 0 var(--_pattern-preview-gap) 0; }
   @position-try --pattern-preview-below-capped { inset: auto; top: anchor(bottom); bottom: 0; right: max(var(--_pattern-preview-gap), anchor(right)); height: auto; max-height: none; margin: var(--_pattern-preview-gap) 0 0 0; }
   @position-try --pattern-preview-above-capped { inset: auto; top: 0; bottom: anchor(top); right: max(var(--_pattern-preview-gap), anchor(right)); height: auto; max-height: none; margin: 0 0 var(--_pattern-preview-gap) 0; }
+  /* Right to left, mirrored, each by one anchor() inset per axis (core/popup.js): to the left of its anchor, else under or over it with its end edge, the
+     left, on the anchor's, or one gap inside the viewport's left edge. */
+  div.preview[popover]:dir(rtl) { left: auto; right: anchor(left); margin: 0 var(--_pattern-preview-gap) 0 0;
+    position-try-fallbacks: --pattern-preview-rtl-beside-up, --pattern-preview-rtl-below, --pattern-preview-rtl-above, --pattern-preview-rtl-below-capped, --pattern-preview-rtl-above-capped; }
+  @position-try --pattern-preview-rtl-beside-up { inset: auto; right: anchor(left); bottom: anchor(bottom); margin: 0 var(--_pattern-preview-gap) 0 0; }
+  @position-try --pattern-preview-rtl-below { inset: auto; top: anchor(bottom); left: max(var(--_pattern-preview-gap), anchor(left)); margin: var(--_pattern-preview-gap) 0 0 0; }
+  @position-try --pattern-preview-rtl-above { inset: auto; bottom: anchor(top); left: max(var(--_pattern-preview-gap), anchor(left)); margin: 0 0 var(--_pattern-preview-gap) 0; }
+  @position-try --pattern-preview-rtl-below-capped { inset: auto; top: anchor(bottom); bottom: 0; left: max(var(--_pattern-preview-gap), anchor(left)); height: auto; max-height: none; margin: var(--_pattern-preview-gap) 0 0 0; }
+  @position-try --pattern-preview-rtl-above-capped { inset: auto; top: 0; bottom: anchor(top); left: max(var(--_pattern-preview-gap), anchor(left)); height: auto; max-height: none; margin: 0 0 var(--_pattern-preview-gap) 0; }
 }

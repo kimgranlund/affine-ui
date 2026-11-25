@@ -3,7 +3,7 @@
 import '../components/calendar/calendar.define.js';
 import '../components/date-picker/date-picker.define.js';
 import { settled } from '../core/signals.js';
-import { eq, test, mount, drive, mid, wait, form, textOf, data } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, textOf, data, mirrored } from './harness.js';
 
 const picker = (attrs = ' value="2026-11-18"') => `<ui-date-picker aria-label="Departure" name="d"${attrs}></ui-date-picker>`;
 const calOf = (el) => el.querySelector(':scope > [data-part="calendar"]');
@@ -397,4 +397,10 @@ await test('ui-date-picker: at the bottom of the viewport the calendar opens abo
     near(b.top - l.bottom, M, `${F}px: the calendar sits M above the box`);
     eq(l.bottom <= b.top, true, `${F}px: wholly above`);
   }
+});
+
+// L-044: right to left, the calendar mirrors ltr's placement, by one anchor() inset per axis (under rtl Firefox put its area left of the box, past the viewport).
+await test('ui-date-picker: under dir=rtl the calendar is the mirror of ltr\'s: under the box from its right edge, flush with the viewport\'s left edge where it would run past it, flipped above near the bottom', async () => {
+  await mirrored('the calendar', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-date-picker id="d" aria-label="Departure" value="2026-11-18" style="position:fixed;width:160px;${at}"></ui-date-picker></div>`,
+    async () => { document.getElementById('d').open = true; return document.getElementById('d').querySelector('[data-part="calendar"]'); });
 });

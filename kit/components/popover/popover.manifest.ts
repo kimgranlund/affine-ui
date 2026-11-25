@@ -19,8 +19,8 @@ export default defineComponent({
       valueNotes: {
         below: "Under the trigger, its start edge at the trigger's: the usual place, for a button in a toolbar or a row.",
         above: "Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.",
-        start: "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
-        end: "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left.",
+        start: "Before the trigger, its top at the trigger's top: left of it, or right of it under rtl, for a trigger at the end edge of a panel.",
+        end: "After the trigger, its top at the trigger's top: right of it, or left of it under rtl, for a trigger in a sidebar.",
       } },
   ],
   children: [
@@ -94,6 +94,6 @@ export default defineComponent({
     "Escape closes the topmost layer only: with a ui-select's list open inside the popover, the first Escape closes the list and the next the popover; inside an open modal dialog, Escape closes the popover and the dialog stays open, and the next Escape closes the dialog.",
     "It opens one --margin below the trigger, its start edge at the trigger's. It flips above when it does not fit below and does fit above; when it fits neither it slides into the viewport and covers its trigger. Start and end flip to the other side; near the right edge it slides left to stay in the viewport. Below or above, it is at least as wide as its trigger; otherwise its width is its content's, measured at the open, rounded up to whole steps of the control height, at most --popup-cap (12 steps) and the viewport less two page margins, wrapping past it (D59). It is as tall as its content, at most the viewport less two page margins, scrolling past it. It has the paper ground, an edge border, the surface radius and padding, and no shadow.",
     "The trigger is found by id when `for` changes, at connection, and once more when the document finishes parsing. A trigger whose id changes later is not followed, and a trigger added or replaced by script after the popover connected is not found; set `for` again.",
-    "Known limits: start and end are left and right in right to left too; touch and pen presses were not driven.",
+    "Under dir=\"rtl\" every side is mirrored (from the trigger's right edge, flush with the viewport's left edge where it would run past it, flipped as in ltr), placed by one anchor() inset per axis (core/popup.js); a `direction` set by CSS alone, with no dir attribute, is not seen. Known limits: touch and pen presses were not driven.",
   ],
 });

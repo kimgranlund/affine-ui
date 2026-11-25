@@ -23,8 +23,8 @@ export default defineComponent({
       valueNotes: {
         below: "Under the trigger, its start edge at the trigger's: for a trigger near the top of the page, such as a toolbar under the window's edge.",
         above: "Over the trigger, its start edge at the trigger's: the usual place, clear of the pointer and of what the trigger opens.",
-        start: "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
-        end: "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left.",
+        start: "Before the trigger, its top at the trigger's top: left of it, or right of it under rtl, for a trigger at the end edge of a panel.",
+        end: "After the trigger, its top at the trigger's top: right of it, or left of it under rtl, for a trigger in a sidebar.",
       } },
   ],
   children: [
@@ -93,6 +93,6 @@ export default defineComponent({
     "It opens one --margin above the trigger, its start edge at the trigger's, and flips below when it does not fit above and does fit below; when it fits neither it slides into the viewport and covers its trigger. Start and end flip to the other side. It is as wide as its text, at most the viewport less two page margins, wrapping past it. Its text is the label role (--text-label, --line-label), one step under the body text around it; its padding, radius and offset are the scope's. It has the paper ground, an edge border, the control radius, and no shadow.",
     "The browser can close a popover with no toggle event (WebKit on a modal dialog's showModal()); each hover and focus reads the live state first, so it opens again. A modal dialog that opens elsewhere, which takes focus into itself, closes it, so the dialog's first Escape closes the dialog.",
     "The trigger is found by id when `for` changes, at connection, and once more when the document finishes parsing. A trigger whose id changes later is not followed, and a trigger added or replaced by script after the tooltip connected is not found; set `for` again.",
-    "Known limits: start and end are left and right in right to left too; touch and pen were not driven.",
+    "Under dir=\"rtl\" every side is mirrored (from the trigger's right edge, flush with the viewport's left edge where it would run past it, flipped as in ltr), placed by one anchor() inset per axis (core/popup.js); a `direction` set by CSS alone, with no dir attribute, is not seen. Known limits: touch and pen were not driven.",
   ],
 });

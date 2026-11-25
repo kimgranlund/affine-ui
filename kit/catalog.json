@@ -3941,8 +3941,8 @@
           "valueNotes": {
             "below": "Under the trigger, its start edge at the trigger's: the usual place, for a button in a toolbar or a row.",
             "above": "Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.",
-            "start": "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
-            "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left."
+            "start": "Before the trigger, its top at the trigger's top: left of it, or right of it under rtl, for a trigger at the end edge of a panel.",
+            "end": "After the trigger, its top at the trigger's top: right of it, or left of it under rtl, for a trigger in a sidebar."
           },
           "default": "below",
           "purpose": "config",
@@ -4082,8 +4082,8 @@
           "valueNotes": {
             "below": "Under the trigger, its start edge at the trigger's: for a trigger near the top of the page, such as a toolbar under the window's edge.",
             "above": "Over the trigger, its start edge at the trigger's: the usual place, clear of the pointer and of what the trigger opens.",
-            "start": "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
-            "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left."
+            "start": "Before the trigger, its top at the trigger's top: left of it, or right of it under rtl, for a trigger at the end edge of a panel.",
+            "end": "After the trigger, its top at the trigger's top: right of it, or left of it under rtl, for a trigger in a sidebar."
           },
           "default": "above",
           "purpose": "config",
@@ -4220,8 +4220,8 @@
           "valueNotes": {
             "below": "Under the trigger, its start edge at the trigger's: the usual place, for a name or a link in running text.",
             "above": "Over the trigger: for a trigger near the bottom of the page.",
-            "start": "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
-            "end": "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar or a list. Not mirrored in right to left."
+            "start": "Before the trigger, its top at the trigger's top: left of it, or right of it under rtl, for a trigger at the end edge of a panel.",
+            "end": "After the trigger, its top at the trigger's top: right of it, or left of it under rtl, for a trigger in a sidebar or a list."
           },
           "default": "below",
           "purpose": "config",

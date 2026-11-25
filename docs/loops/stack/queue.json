@@ -1,5 +1,5 @@
 {
-  "next": 44,
+  "next": 45,
   "green": 22,
   "layers": [
     {
@@ -1151,6 +1151,49 @@
       "checked": "static",
       "commit": "fcc7a47",
       "green": "green-22"
+    },
+    {
+      "id": "L-044",
+      "slug": "popups-under-rtl-logical-placement-in-th",
+      "title": "Popups under rtl: logical placement in three engines, grid row recovery, nested nav panels on resize",
+      "files": [
+        "kit/core/popup.js",
+        "kit/components/combobox",
+        "kit/components/date-picker",
+        "kit/components/hover-card",
+        "kit/components/menu",
+        "kit/components/menu-item",
+        "kit/components/context-menu",
+        "kit/components/menubar",
+        "kit/components/popover",
+        "kit/components/tooltip",
+        "kit/components/select",
+        "kit/components/option",
+        "kit/components/grid",
+        "kit/components/treegrid",
+        "kit/patterns/preview",
+        "kit/patterns/CLAUDE.md",
+        "kit/blocks/nav-menu",
+        "kit/blocks/index",
+        "kit/test",
+        "demo",
+        "site",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs"
+      ],
+      "after": [
+        "L-043"
+      ],
+      "state": "done",
+      "asked": "2026-11-25T13:52:53Z",
+      "base": "25b0cbf",
+      "started": "2026-11-25T13:53:10Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-25T15:28:03Z",
+      "checked": "static",
+      "commit": "f239825"
     }
   ]
 }

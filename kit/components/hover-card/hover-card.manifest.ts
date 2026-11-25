@@ -23,8 +23,8 @@ export default defineComponent({
       valueNotes: {
         below: "Under the trigger, its start edge at the trigger's: the usual place, for a name or a link in running text.",
         above: "Over the trigger: for a trigger near the bottom of the page.",
-        start: "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
-        end: "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar or a list. Not mirrored in right to left.",
+        start: "Before the trigger, its top at the trigger's top: left of it, or right of it under rtl, for a trigger at the end edge of a panel.",
+        end: "After the trigger, its top at the trigger's top: right of it, or left of it under rtl, for a trigger in a sidebar or a list.",
       } },
   ],
   children: [
@@ -96,6 +96,6 @@ export default defineComponent({
     "It opens one --margin below the trigger, its start edge at the trigger's, and flips above when it does not fit below and does fit above; when it fits neither it slides into the viewport and covers its trigger. Start and end flip to the other side. It is as wide as its content, at most the viewport less two page margins, and as tall, with the same cap, scrolling past it. It has the paper ground, an edge border, the surface radius and padding, and no shadow.",
     "The browser can close a popover with no toggle event (WebKit on a modal dialog's showModal()); each hover and focus reads the live state first, so it opens again. A modal dialog that opens elsewhere takes focus outside it, which closes it, so the dialog's first Escape closes the dialog.",
     "The trigger is found by id when `for` changes, at connection, and once more when the document finishes parsing. A trigger whose id changes later is not followed, and a trigger added or replaced by script after the card connected is not found; set `for` again.",
-    "Known limits: start and end are left and right in right to left too; touch and pen were not driven, and with no hover a touch screen reaches it only by focus.",
+    "Under dir=\"rtl\" every side is mirrored (from the trigger's right edge, flush with the viewport's left edge where it would run past it, flipped as in ltr), placed by one anchor() inset per axis (core/popup.js); a `direction` set by CSS alone, with no dir attribute, is not seen. Known limits: touch and pen were not driven, and with no hover a touch screen reaches it only by focus.",
   ],
 });

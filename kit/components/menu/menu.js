@@ -4,7 +4,7 @@
  * <ui-menu for="file"><ui-menu-item value="new">New</ui-menu-item><hr><ui-menu-item value="close">Close</ui-menu-item></ui-menu>
  * The APG menu button and menu. The element is the menu: role menu, popover="auto", placed by CSS anchor positioning
  * (../../core/popup.js) under its trigger, the element whose id is `for`, or, for a submenu (a ui-menu inside a ui-menu-item),
- * at the end of that item. It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
+ * at the end of that item (mirrored under :dir(rtl): from the trigger's right edge, a submenu to the left). It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
  *
  * `open` is a property only, and state, not a change key: it always says whether the menu is showing. setOpen(open), close() and
  * openAt(x, y) are actions on it and fire no beforechange. items() lists its own items for an agent.
@@ -12,15 +12,16 @@
  * id it has; a trigger added or replaced in between is not found until then. It gets aria-haspopup="menu" (unless the author wrote one), aria-expanded
  * and aria-controls (../../core/disclosure.js); the menu gets aria-labelledby the trigger (unless the author named it).
  *   Activating the trigger (a click, or Enter or Space on a button) toggles the menu, open on the first item; Down opens on the
- *   first item, Up on the last. A submenu's trigger, its item: a click, Enter, Space or Right opens it on its first item.
+ *   first item, Up on the last. A submenu's trigger, its item: a click, Enter, Space or Right (Left under rtl) opens it on its first item.
  *   A trigger that is disabled (:disabled, isDisabled, disabled or aria-disabled="true") opens nothing.
- * openAt(x, y): opens at a point in viewport coordinates (the --popup-x and --popup-y channels, slid inside the viewport),
+ * openAt(x, y): opens at a point in viewport coordinates, its left edge there (its right edge under rtl), through the --popup-x and
+ *   --popup-y channels, slid inside the viewport,
  *   with no anchor; :state(point). Focus goes back on close to what held it before.
  * Open: focus is on one of its own items (../../core/roving.js, focus mode, wrap; disabled items skipped): Up and Down, Home and End,
  * typeahead (../../core/typeahead.js; each menu its own, so a submenu's keys are its own). Enter on an item clicks it; Space on a
  * checkbox or radio item clicks it and the menu stays open, on any other item it is Enter. A click on an enabled item that holds no
  * submenu closes the whole chain of menus with focus on the root's trigger, unless a listener prevented the click. Right on an item
- * with a submenu opens it; Left in a submenu closes it with focus on its item. Escape, heard on the menu (bubbling, so a control
+ * with a submenu opens it; Left in a submenu closes it with focus on its item (the two swapped under rtl, read by :dir() at each key). Escape, heard on the menu (bubbling, so a control
  * inside that handles its own Escape keeps it), closes this menu only, focus back on its trigger or item, and is prevented, so an open
  * modal dialog stays open. Tab closes the whole chain: focus goes to the root's trigger, and the Tab moves on from there.
  * A press outside, or focus leaving the menu, its trigger and its submenus, closes it (../../core/dismiss.js, escape off; the
@@ -162,7 +163,8 @@ export class UIMenu extends UIElement {
         t.addEventListener('keydown', (/** @type {KeyboardEvent} */ event) => {
           if (event.target !== t || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || off(t)) return;
           const k = event.key;
-          if (sub ? k !== 'ArrowRight' : k !== 'ArrowDown' && k !== 'ArrowUp') return;
+          // A submenu opens on the side it is drawn: Right, or Left under rtl (its own :dir(), as its CSS reads it).
+          if (sub ? k !== (this.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight') : k !== 'ArrowDown' && k !== 'ArrowUp') return;
           event.preventDefault();
           event.stopPropagation();
           this.#openOn(k === 'ArrowUp' ? 'last' : 'first');
@@ -193,7 +195,9 @@ export class UIMenu extends UIElement {
         stepWidth(this);
         if (point) {
           const r = this.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
-          const x = Math.max(0, Math.min(point.x, w - r.width)), y = Math.max(0, Math.min(point.y, h - r.height));
+          // Under rtl its right edge is at the point, so it runs to the left of it (its own :dir(), as its CSS reads it).
+          const from = this.matches(':dir(rtl)') ? point.x - r.width : point.x;
+          const x = Math.max(0, Math.min(from, w - r.width)), y = Math.max(0, Math.min(point.y, h - r.height));
           if (x !== point.x) this.style.setProperty('--popup-x', `${x}px`);
           if (y !== point.y) this.style.setProperty('--popup-y', `${y}px`);
         }
@@ -227,7 +231,7 @@ export class UIMenu extends UIElement {
       } else if (k === 'Escape') {
         event.preventDefault();
         this.#closeTo(this.#back());
-      } else if (k === 'ArrowLeft' && this.parentItem) {
+      } else if (k === (this.matches(':dir(rtl)') ? 'ArrowRight' : 'ArrowLeft') && this.parentItem) {
         event.preventDefault();
         this.#closeTo(this.parentItem);
       } else if (k === 'Tab') {

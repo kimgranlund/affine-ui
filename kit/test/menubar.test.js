@@ -4,7 +4,7 @@
 import '../components/menu/menu.define.js';
 import '../components/menu-item/menu-item.define.js';
 import '../components/menubar/menubar.define.js';
-import { eq, test, mount, drive, mid, press, task } from './harness.js';
+import { eq, test, mount, drive, mid, press, task, mirrored } from './harness.js';
 
 const $ = (id) => document.getElementById(id);
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
@@ -241,6 +241,30 @@ await test('ui-menubar: under dir=rtl Left is next, on the bar and between open 
   await press('ArrowLeft');
   await settle(w);
   eq([openOnes(w), document.activeElement.id], [['mv'], 'zoom'], 'Left in Edit\'s menu: View');
+  await press('Escape');
+  await settle(w);
+});
+
+// L-044: the bar's menus mirror under rtl, and a submenu in one opens to the left, so Left opens it and Right closes it, before the bar's own move.
+await test('ui-menubar: under dir=rtl a bar menu is the mirror of ltr\'s (from its bar item\'s right edge, flush at the viewport\'s left, flipped near the bottom); Left on an item with a submenu opens it to the left, Right closes it, and Right again goes to the previous bar menu', async () => {
+  await mirrored('a bar menu', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-menubar aria-label="App" style="position:fixed;${at}"><ui-menu-item id="file">File</ui-menu-item><ui-menu id="mf" for="file"><ui-menu-item>New document</ui-menu-item><ui-menu-item>Open</ui-menu-item></ui-menu></ui-menubar></div>`,
+    async () => { $('mf').open = true; return $('mf'); });
+  const w = await mount(bar(14, { dir: ' dir="rtl"' }));
+  $('file').focus();
+  await press('ArrowDown', 'ArrowDown');
+  await settle(w);
+  eq(document.activeElement.id, 'exp', 'on Export, which holds a submenu');
+  await press('ArrowLeft');
+  await settle(w);
+  await frames();
+  eq([openOnes(w), document.activeElement.id], [['mf', 'mx'], 'pdf'], 'Left opens the submenu, not the next bar menu');
+  near(r($('mx')).right, r($('mf')).left, 'the submenu to the left of its menu, against its border');
+  await press('ArrowRight');
+  await settle(w);
+  eq([openOnes(w), document.activeElement.id], [['mf'], 'exp'], 'Right closes the submenu, back on its item');
+  await press('ArrowRight');
+  await settle(w);
+  eq([openOnes(w), document.activeElement.id], [['mv'], 'zoom'], 'Right again: the previous bar menu, View (wrapping)');
   await press('Escape');
   await settle(w);
 });

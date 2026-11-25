@@ -155,3 +155,26 @@ await test('ui-context-menu: a contextmenu the browser makes from Shift+F10 in t
   eq(shown(m), false, 'prevented on the target first: shut');
 });
 
+
+// L-044: under rtl the menu runs to the left of its point, as a right-to-left platform's context menu does: a right click puts its right edge at the
+// pointer, Shift+F10 its right edge at the target's right (start) edge, both inside the viewport.
+await test('ui-context-menu: under dir=rtl a right click opens the menu with its right edge at the pointer, and Shift+F10 with its right edge at the target\'s start (right) edge and its top at its bottom', async () => {
+  const w = await mount(`<div dir="rtl">${ctx(14, 'margin:40px 300px;width:160px;height:60px')}</div>`);
+  const m = $('m'), t = $('t');
+  const at = [Math.round(r(t).left + 120), Math.round(r(t).top + 20)];
+  await drive([{ click: at }]);
+  menuEvent(t, at, 0);
+  await settle(w);
+  eq([shown(m), Math.round(r(m).top), inside(m)], [true, at[1], true], 'open at the pointer, inside the viewport');
+  near(r(m).right, at[0], 'its right edge at the pointer');
+  await press('Escape');
+  await settle(w);
+  t.focus();
+  await press('Shift+F10');
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [true, 'cut'], 'Shift+F10 opens it on Cut');
+  near(r(m).right, r(t).right, 'its right edge at the target\'s start edge');
+  near(r(m).top, r(t).bottom, 'its top at the target\'s bottom');
+  await press('Escape');
+  await settle(w);
+});

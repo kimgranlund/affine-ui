@@ -28,9 +28,10 @@
  * Every way a cell takes focus (a key, a click, Escape, focus coming back after its row went) reveals it inside each
  * scrolling box around it, then the page, on both axes, by the least that shows the whole cell; the ring is inside the
  * cell (a negative offset), so a revealed cell's ring is never clipped.
- * When the focused cell, or the cell holding the focused control, is hidden or removed, focus moves to the cell at the same
- * row and column of what is drawn now (clamped), so it never falls to the page; a focused cell taken out and put back (a sort
- * appends the rows again) gets the focus back.
+ * When the focused cell, the cell holding the focused control, or a focused row (a subclass's that takes focus, ui-treegrid's) is
+ * hidden or removed, focus moves to the cell at the same row and column of what is drawn now (clamped), so it never falls to the
+ * page: for a row, the row now at its place (the next drawn one), else the last (the one before); a focused cell or row taken out
+ * and put back (a sort appends the rows again) gets the focus back.
  * Rows and cells added, removed or hidden after connect take part at once (a MutationObserver on the grid: children, `hidden`,
  * and `style` and `class` on the table's parts; gridNav's own, for the tab stop, counts those two on the same parts). A hide from a stylesheet rule or a media query changes no attribute, so
  * it is unseen until the next key, focus or change of those: if it hides the row that holds the tab stop, Tab skips the grid till then. Colspan and
@@ -86,7 +87,7 @@ export class UIGrid extends UIElement {
 
   /** Bumped by the grid's MutationObserver: rows and cells added, removed or hidden, a tabindex or a name changed. */
   tick = signal(0);
-  /** The cell focus was last on or in, the control inside it that held focus (if any), and where the cell was among the drawn cells. @type {{ cell: HTMLElement, ctl: HTMLElement | null, r: number, c: number } | null} */
+  /** The cell focus was last on or in (or a row that took focus itself), the control inside it that held focus (if any), and where the cell was among the drawn cells. @type {{ cell: HTMLElement, ctl: HTMLElement | null, r: number, c: number } | null} */
   #was = null;
   /** Tables the grid names from its own attributes (they had no name of their own when it met them). */
   #named = new WeakSet();
@@ -151,7 +152,7 @@ export class UIGrid extends UIElement {
   /** Takes the observer's pending records now. */
   #drain() { const records = this.#observer?.takeRecords(); if (records?.length) this.#onRecords(records); }
 
-  /** Focus left with the cell it was on: put it on the drawn cell at the same row and column, clamped; a cell that was moved (taken out and put back) takes it again. */
+  /** Focus left with the cell (or focusable row) it was on: put it on the drawn cell at the same row and column, clamped; a cell that was moved (taken out and put back) takes it again. */
   #recover() {
     const was = this.#was;
     if (!was) return;
@@ -198,7 +199,9 @@ export class UIGrid extends UIElement {
     });
 
     this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => {
-      const cell = this.cellOf(event.target);
+      // A cell, or a row that takes focus itself (a tree grid's body row, which leads its cells): #where finds it among cells() or not at all.
+      const t = event.target, row = t instanceof HTMLElement && t.localName === 'tr' && t.closest('table') === this.table() ? t : null;
+      const cell = this.cellOf(t) ?? row;
       if (!cell) return;
       const [r, c] = this.#where(cell);
       this.#was = r < 0 ? null : { cell, ctl: event.target === cell ? null : /** @type {HTMLElement} */ (event.target), r, c };
@@ -210,6 +213,8 @@ export class UIGrid extends UIElement {
       if (to && this.contains(to)) return;
       // Focus left the grid: by a person (the cell is still drawn), or with its cell (hidden or removed), which #recover mends.
       queueMicrotask(() => {
+        // Focus is back inside already: the grid's recovery moved it before this ran (Chromium blurs a hidden focused element late), so #was is the new one's.
+        if (this.contains(document.activeElement)) return;
         const before = this.#was;
         this.#drain();
         if (this.#was !== before) return; // the pending records moved the focus already

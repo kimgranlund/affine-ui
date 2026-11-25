@@ -10,7 +10,8 @@
  *     point; a point outside the target (a key's contextmenu) opens it at the target instead. When the event comes while a button
  *     is still held (macOS fires it at the press), the menu opens a task after that pointer's release, at the press's point: an
  *     auto popover shown before the release is closed by the browser's light dismiss at the release when the pointer is not on it.
- *   - Shift+F10 on the target, prevented, opens it at the target: its start edge and its bottom, inside the viewport. A contextmenu
+ *   - Shift+F10 on the target, prevented, opens it at the target: its start edge and its bottom, inside the viewport. Under rtl the
+ *     menu runs to the left of its point (ui-menu's openAt), so the start edge is the target's right. A contextmenu
  *     the browser makes from that key in the same task is ignored.
  *   - Before opening, focus moves to the target (no scroll), so Escape, Tab and an item's click put focus back there (openAt's rule).
  *   - The target gets tabindex 0 unless the author wrote one, also a target added or replaced later. The target and the menu are
@@ -75,9 +76,11 @@ export class UIContextMenu extends UIElement {
     });
   }
 
-  /** Where a key opens it: the target's start edge and its bottom, clamped into the viewport (openAt then slides the menu inside). @param {HTMLElement} target @returns {[number, number]} */
+  /** Where a key opens it: the target's start edge (its right under the menu's :dir(rtl), where openAt puts the menu's right edge) and its bottom,
+   * clamped into the viewport (openAt then slides the menu inside). @param {HTMLElement} target @returns {[number, number]} */
   #at(target) {
     const r = target.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
-    return [Math.min(Math.max(r.left, 0), w), Math.min(Math.max(r.bottom, 0), h)];
+    const start = this.menu?.matches(':dir(rtl)') ? r.right : r.left;
+    return [Math.min(Math.max(start, 0), w), Math.min(Math.max(r.bottom, 0), h)];
   }
 }

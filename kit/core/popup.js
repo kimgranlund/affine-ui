@@ -37,9 +37,22 @@
  *     the browser's light dismiss of a popover="auto" (a press outside, Escape). off() stops it.
  *
  * What a popup's CSS carries (anchor features of Chrome 129, Firefox 147 and Safari 26 only; decision D29). One of two ways:
- * an area, as below (popover, tooltip, menu); or anchor() insets alone with no position-area, as the preview pattern does
- * (kit/patterns/preview: left: anchor(right) and its @position-try fallbacks, each with inset: auto first), because an area
- * reaches as far as its anchor and WebKit misplaces a fallback that sets position-area: none. Never both on one popup.
+ * an area, as below (popover, tooltip, menu), and only under :dir(ltr); or anchor() insets alone with no position-area, as the
+ * preview pattern does (kit/patterns/preview: left: anchor(right) and its @position-try fallbacks, each with inset: auto first),
+ * because an area reaches as far as its anchor and WebKit misplaces a fallback that sets position-area: none. Never both in one
+ * direction of one popup.
+ * Right to left (L-044): a popup that must work under dir="rtl" places itself there by anchor() insets, one per axis, mirrored by
+ * :dir() (right: anchor(right) where ltr has the area's span-right or left: anchor(left); right: anchor(left) for left: anchor(right)),
+ * and no position-area: under rtl Firefox puts an area's box, and a box bound by two anchor() insets on one axis, at or past the
+ * viewport's left edge, and Chromium and WebKit draw an area unmirrored. Its fallbacks are flip-block and flip-inline on such insets
+ * (right in the three engines), and @position-try rules written the same way where the area slid it: flush with the viewport's
+ * left edge (right: auto; left: 0), and ending at its bottom (top: auto; bottom: 0) when it fits neither below nor above. Unlike an
+ * area, an inset popup is flipped above at the end edge's bottom corner too, where an ltr area slides over its anchor instead.
+ * So each family writes its area rules under :dir(ltr) and its inset rules under :dir(rtl) (the static anchor line refuses
+ * position-area: none). :dir() reads the dir attribute, not a `direction` set by CSS alone; a family that computes a side in
+ * script reads the same :dir() (ui-menu's submenu keys and openAt). WebKit places a box anchored inside a popup that a fallback
+ * moved (a submenu in a menu flushed or flipped by its fallback; a panel nested in block-nav-menu's, which is why that one stays
+ * measured at its open) against where that popup would be before the fallback: a gap of the engine's, in both directions.
  * The area way:
  *   position-area: bottom span-right;         two physical keywords. Not `bottom` alone or with span-all: at the floor
  *                                             both let the popup overflow the viewport. No block-/inline- keywords.
@@ -61,8 +74,6 @@
  *                                             not a fix for a fraction: every step is a whole length at a whole F.
  * Not to be used, as later than the floor: anchor-scope, showPopover({ source }), popover="hint", position-visibility,
  * position-try-order, flip-x and flip-y, position-anchor: none or normal. Names are unique, so no anchor-scope is needed.
- * Right to left is not settled: under dir="rtl" the engines place the popup differently (one run), so a family that
- * supports RTL tests its own placement.
  * An anchor under a transform or zoom is placed as if untransformed in Firefox and below Chrome 144 and Safari 27.
  * The popup must be a popover (in the top layer), so any element of the document may be its anchor; it need not be a
  * child of it. Under an open modal dialog the popup must be inside the dialog, or it is inert.

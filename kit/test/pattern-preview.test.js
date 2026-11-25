@@ -1,6 +1,6 @@
 // Tests of the preview pattern (kit/patterns/preview), step L8 of docs/loops/pages/plan.md. A test loads its own CSS; every expected length
 // is a probe of its token, not a literal. The placement is the pattern's CSS alone, anchored to a table row by anchorPopup (kit/core/popup.js).
-import { eq, test, mount } from './harness.js';
+import { eq, test, mount, mirrored } from './harness.js';
 import { anchorPopup, showPopup, hidePopup } from '../core/popup.js';
 
 const load = (path) => new Promise((resolve, reject) => {
@@ -96,4 +96,18 @@ await test('pattern preview: with no room to the right or under the row, it sits
   await hidePopup(pv);
   release();
   w.remove();
+});
+
+// L-044: right to left, the popover mirrors: to the left of its anchor, else under or over it with its left edge on the anchor's (its end edge under rtl) or one
+// gap inside the viewport's left edge. Before, it was drawn as in ltr in every engine.
+await test('pattern preview: under dir=rtl the popover is the mirror of ltr\'s: left of its anchor; at the viewport\'s left edge under it with its left edge on the anchor\'s; near the bottom beside it, its bottom on the anchor\'s', async () => {
+  await mirrored('the preview', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><div id="row" style="position:fixed;width:100px;height:26px;${at}">Row</div><div class="preview" popover="manual" id="pv"><p style="margin:0">A live specimen of the row</p></div></div>`,
+    async (stage) => { const pv = stage.querySelector('#pv'); anchorPopup(pv, stage.querySelector('#row')); await showPopup(pv); await frames(); return pv; });
+});
+
+await test('pattern preview: under dir=rtl content taller than the room beside its anchor is capped under it, its left edge on the anchor\'s, the mirror of ltr\'s', async () => {
+  const vh = document.documentElement.clientHeight, top = Math.round(vh * 0.4);
+  await mirrored('the capped preview', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><div id="row" style="position:fixed;width:300px;height:26px;${at}">Row</div><div class="preview" popover="manual" id="pv"><div style="height:${Math.round(vh * 0.65)}px">Tall</div></div></div>`,
+    async (stage) => { const pv = stage.querySelector('#pv'); anchorPopup(pv, stage.querySelector('#row')); await showPopup(pv); await frames(); return pv; },
+    [[`top:${top}px;right:4px;`, `top:${top}px;left:4px;`, 'capped below, at the end edge'], [`top:${top}px;left:600px;`, `top:${top}px;right:600px;`, 'capped below, mid-row']]);
 });

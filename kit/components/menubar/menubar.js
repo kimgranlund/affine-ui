@@ -15,11 +15,12 @@
  *     are the menu's (first and last item).
  *   - Left and Right inside an open menu that no submenu took: the chain closes, focus moves to the previous or next enabled bar
  *     item, round the ends, and its menu opens on its first item (a bar item with no menu just takes focus). Left in a submenu
- *     closes the submenu and Right on an item with a submenu opens it: the menu's, as before.
+ *     closes the submenu and Right on an item with a submenu opens it (mirrored under rtl): the menu's, as before.
  *   - The focused bar item removed: focus moves to the enabled item now at its place, else the nearest one before.
  *   - A bar item added or replaced by a script: the bar sets `for` again on the menu whose `for` is its id, so the menu wires to it.
  * Under a computed direction rtl the bar's Left and Right are logical (roving's rule: Left is next), and so is the move between
- * open menus; the menus themselves are not built for right to left (menu.manifest.ts).
+ * open menus; the menus mirror too (menu.manifest.ts): in an open menu Left on an item with a submenu opens it and Right in the submenu
+ * closes it, before the bar's move (the menu's key handler prevents the key).
  */
 import { UIElement } from '../../core/element.js';
 import { roving } from '../../core/roving.js';

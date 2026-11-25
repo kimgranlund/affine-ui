@@ -3,7 +3,7 @@
 import '../components/menu/menu.define.js';
 import '../components/menu-item/menu-item.define.js';
 import { openDialog } from '../core/dialog.js';
-import { eq, test, mount, drive, mid, press, task, until } from './harness.js';
+import { eq, test, mount, drive, mid, press, task, until, mirrored } from './harness.js';
 
 const $ = (id) => document.getElementById(id);
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
@@ -510,3 +510,72 @@ for (const f of [10, 14, 22]) {
     m.open = false; await settle(w);
   });
 }
+
+// L-044: right to left. The menu mirrors ltr's placement (one anchor() inset per axis; under rtl Firefox put an area at or past the viewport's left edge),
+// a submenu opens to the left of its item, Left opens it and Right closes it, and a menu at a point runs to the left of the point.
+await test('ui-menu: under dir=rtl it is the mirror of ltr\'s: from its trigger\'s right edge, flush with the viewport\'s left edge where it would run past it, flipped above near the bottom; a submenu mirrors too', async () => {
+  const make = (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-button id="t" style="position:fixed;${at}">Edit</ui-button><ui-menu id="m" for="t"><ui-menu-item>Cut the selection</ui-menu-item><ui-menu-item id="send">Send to<ui-menu id="s"><ui-menu-item>Mail</ui-menu-item><ui-menu-item>Chat</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>`;
+  await mirrored('the menu', make, async () => { $('m').open = true; return $('m'); });
+  // A submenu from the start (beside its item, on the end side) and from the end edge (flipped to the start side). Near the bottom the ltr parent does not
+  // flip at the corner the rtl one is mirrored from (an area's own rule), so that case is left out here.
+  // At the end edge the rtl parent is flushed by a @position-try fallback, and WebKit places a popup anchored inside it (the submenu, flipped by its own
+  // fallback) against where the parent would be before its fallback, over the parent (measured; the same in ltr when the parent flips above), so that case
+  // runs in Chromium and Firefox only.
+  const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+  await mirrored('the submenu', make, async () => { $('m').open = true; await $('m').settled; await task(); $('s').open = true; return $('s'); }, [
+    ['top:200px;left:40px;', 'top:200px;right:40px;', 'from the start'], ...(webkit ? [] : [['top:200px;right:4px;', 'top:200px;left:4px;', 'at the end edge']])]);
+  const w = await mount(`<div dir="rtl">${make('rtl', 'top:60px;right:300px;')}</div>`);
+  $('m').open = true;
+  await settle(w);
+  $('s').open = true;
+  await settle(w);
+  await frames();
+  near(r($('s')).right, r($('m')).left, 'mid-page the submenu\'s border ends at the outside of the parent\'s left border');
+});
+
+await test('ui-menu: under dir=rtl Left on an item with a submenu opens it and Right closes it back to its item; Right opens nothing', async () => {
+  const w = await mount(menu().replace('<div class="scope"', '<div dir="rtl" class="scope"'));
+  const m = $('m'), s = $('s');
+  $('t').focus();
+  await press('ArrowUp');
+  await settle(w);
+  eq(document.activeElement.id, 'send', 'Up opens on the last item, Send to');
+  const glyph = $('send').querySelector(':scope > [data-part="chevron"] > svg');
+  eq(getComputedStyle(glyph).scale, '-1 1', 'the chevron points left, where the submenu opens');
+  w.dir = 'ltr';
+  eq(getComputedStyle(glyph).scale, 'none', 'under ltr it points right');
+  w.dir = 'rtl';
+  await settle(w);
+  await press('ArrowRight');
+  await settle(w);
+  eq([shown(s), document.activeElement.id], [false, 'send'], 'Right opens nothing under rtl');
+  await press('ArrowLeft');
+  await settle(w);
+  eq([shown(s), document.activeElement.id], [true, 'mail'], 'Left opens the submenu on its first item');
+  await press('ArrowLeft');
+  await settle(w);
+  eq([shown(s), document.activeElement.id], [true, 'mail'], 'Left inside it closes nothing');
+  await press('ArrowRight');
+  await settle(w);
+  eq([shown(s), shown(m), document.activeElement.id], [false, true, 'send'], 'Right closes the submenu only, focus on its item');
+  m.open = false;
+  await settle(w);
+});
+
+await test('ui-menu: under dir=rtl openAt puts its right edge at the point, slid inside the viewport at the left edge', async () => {
+  const w = await mount(menu().replace('<div class="scope"', '<div dir="rtl" class="scope"'));
+  const m = $('m');
+  m.openAt(400, 120);
+  await settle(w);
+  await frames();
+  eq([shown(m), m.matches(':state(point)'), Math.round(r(m).top)], [true, true, 120], 'open at the point');
+  near(r(m).right, 400, 'its right edge at the point');
+  m.close();
+  await settle(w);
+  m.openAt(2, 120);
+  await settle(w);
+  await frames();
+  near(r(m).left, 0, 'slid in from the left edge');
+  m.close();
+  await settle(w);
+});

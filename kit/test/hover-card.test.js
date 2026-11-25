@@ -2,7 +2,7 @@
 // A test loads its own CSS and define file. Every expected length is a probe of its token, not a literal. Input is trusted (drive).
 import '../components/hover-card/hover-card.define.js';
 import '../components/popover/popover.define.js';
-import { stage, eq, test, mount, drive, mid, press, until, wait } from './harness.js';
+import { stage, eq, test, mount, drive, mid, press, until, wait, mirrored, MIRROR_CASES } from './harness.js';
 
 for (const href of ['../components/hover-card/hover-card.css', '../components/popover/popover.css']) {
   await new Promise((resolve, reject) => {
@@ -429,4 +429,26 @@ await test('ui-hover-card: the focus a pointer press on the trigger gives waits 
   eq(shape(p), SHUT, 'a modal dialog opened during the wait: not opened under it');
   $('d').close();
   await away();
+});
+
+// L-044: right to left, every side mirrors ltr's placement, by one anchor() inset per axis (under rtl Firefox put an area at or past the viewport's left edge).
+await test('ui-hover-card: under dir=rtl each side is the mirror of ltr\'s: below and above from the trigger\'s right edge, flush at the viewport\'s left, flipped near the bottom; start opens right of the trigger, end left of it', async () => {
+  for (const side of ['', 'above', 'start', 'end']) {
+    // Beside the trigger, the bottom case is mid-row: at the start edge's bottom corner an ltr area slides over its trigger instead of flipping, which the
+    // rtl insets do not copy (core/popup.js).
+    const cases = side === 'start' || side === 'end' ? [MIRROR_CASES[0], MIRROR_CASES[1], ['bottom:20px;left:400px;', 'bottom:20px;right:400px;', 'near the bottom, mid-row']] : MIRROR_CASES;
+    await mirrored(`side ${side || 'below'}`, (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-button id="t" style="position:fixed;${at}">Ada</ui-button>`
+      + `<ui-hover-card id="p" for="t"${side ? ` side="${side}"` : ''}><p style="margin:0">Ada Lovelace the analyst</p></ui-hover-card></div>`, async () => { $('p').open = true; return $('p'); }, cases);
+  }
+});
+
+await test('ui-hover-card: under dir=rtl a card that fits neither below nor above slides into the viewport over its trigger, as in ltr', async () => {
+  const vh = document.documentElement.clientHeight;
+  await mount(`<div class="scope" dir="rtl" style="font-size:14px"><ui-button id="t" style="position:fixed;top:${Math.round(vh / 2 - 15)}px;right:40px">Ada</ui-button><ui-hover-card id="p" for="t"><div style="height:${Math.round(vh * 0.7)}px">Tall.</div></ui-hover-card></div>`);
+  const p = $('p'), t = $('t');
+  p.open = true;
+  await calm(p);
+  const pb = r(p), tb = r(t);
+  eq([isOpen(p), pb.top >= -0.5, pb.bottom <= vh + 0.5, pb.top < tb.bottom && pb.bottom > tb.top], [true, true, true, true], `inside the viewport and over the trigger (${pb.top}..${pb.bottom})`);
+  near(pb.right, tb.right, 'from the trigger\'s right edge');
 });

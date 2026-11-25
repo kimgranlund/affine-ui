@@ -70,6 +70,6 @@ export default defineComponent({
     "Shift+F10 on the target, prevented, opens the menu at the target's start edge and bottom, clamped into the viewport, on its first item. A contextmenu the browser makes from that key in the same task is ignored.",
     "Opening moves focus to the target first, without scrolling, so Escape, Tab, Shift+Tab and an item's click give focus back to the target (ui-menu's openAt), whatever held focus before the right click.",
     "The target and the menu are looked up at each event, so one added or replaced by a script is used at once; a new target gets tabindex 0 unless it has one. A contextmenu or Shift+F10 already prevented, by a context menu nested inside the target, is left alone. A right click inside the open menu is not the target's and does nothing.",
-    "The element draws nothing but the target's focus ring; the menu's look and keys are ui-menu's. Not built for right to left, as ui-menu.",
+    "The element draws nothing but the target's focus ring; the menu's look and keys are ui-menu's. Under dir=\"rtl\" the menu runs to the left of its point (ui-menu's openAt), and Shift+F10 opens it at the target's right (start) edge.",
   ],
 });

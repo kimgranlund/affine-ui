@@ -83,6 +83,6 @@ export default defineComponent({
     "Enter and Space on a bar item click it: with a menu, the menu opens on its first item, or closes when open; without one, the page's click listener acts. A held key clicks once.",
     "Left and Right inside an open menu that no submenu took close every open menu of that bar item and move focus to the previous or next enabled bar item, wrapping, whose menu then opens on its first item; a bar item with no menu only takes focus. In a submenu Left closes the submenu, and Right on an item with a submenu opens it, as in ui-menu.",
     "The pointer opens a bar item's menu with a click; moving over another bar item while one is open does not switch menus (no hover input is chosen). A press on another bar item closes the open menu and its click opens that item's.",
-    "Under a computed direction rtl, Left and Right on the bar and between open menus are logical, as core/roving.js reads them: Left is next. The menus are not built for right to left (their areas and their own Left and Right are physical; see menu.manifest.ts), so a right-to-left menubar is not supported.",
+    "Under a computed direction rtl, Left and Right on the bar and between open menus are logical, as core/roving.js reads them: Left is next. The menus are mirrored (menu.manifest.ts): each opens from its bar item's right edge, a submenu to the left, and in an open menu Left on an item with a submenu opens it and Right in the submenu closes it before the bar moves.",
   ],
 });

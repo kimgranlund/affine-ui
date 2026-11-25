@@ -45,6 +45,8 @@
   ui-menu-item[type="radio"] > [data-part="mark"]::before { content: ""; width: var(--_menu-item-dot-size); height: var(--_menu-item-dot-size); border-radius: var(--_menu-item-dot-radius); background: currentColor; visibility: hidden; }
   ui-menu-item[type="radio"]:state(checked) > [data-part="mark"]::before { visibility: visible; }
   ui-menu-item > [data-part="chevron"] { color: var(--_menu-item-chevron-fg); }
+  /* Under rtl a submenu opens to the left (L-044), so the chevron points there. */
+  ui-menu-item:dir(rtl) > [data-part="chevron"] > svg { scale: -1 1; }
   ui-menu-item:state(active), ui-menu-item:state(expanded) { background: var(--_menu-item-active-bg); }
   ui-menu-item:state(disabled) { color: var(--_menu-item-disabled-fg); cursor: default; }
 }

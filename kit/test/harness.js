@@ -179,3 +179,34 @@ export const ringCuts = (el, pseudo = null, slack = 0.01) => {
 /** Whether a drawn ring and a box overlap (more than `slack` px each way): a later neighbour's ground there paints over the ring. */
 export const ringOverlaps = (ring, box, slack = 0.01) => Math.min(ring.right, box.right) - Math.max(ring.left, box.left) > slack && Math.min(ring.bottom, box.bottom) - Math.max(ring.top, box.top) > slack;
 export const groundOf = ringBox;
+
+/**
+ * L-044: a popup under dir=rtl is the mirror image of the same popup under dir=ltr. `make(dir, at)` returns the markup with `at`, a
+ * fixed position for its trigger, written in; `open(stage)` opens it and returns the popup element. Each case mounts the ltr trigger at
+ * one place and the rtl trigger at its mirror (left and right swapped), and wants the rtl popup's box at the mirror of the ltr one's:
+ * left = viewport width - ltr right, right = viewport width - ltr left, the same top and bottom. The cases: from the start edge, flush at
+ * the end edge (a popup wider than the room from its trigger to the viewport's edge), and near the bottom (flipped above). Not the bottom corner
+ * at the end edge: there an ltr area slides over its trigger and does not flip, which the rtl insets do (docs/loops/stack/L-044-popups-under-rtl-logical-placement-in-th/result.md).
+ */
+export const MIRROR_CASES = Object.freeze([
+  ['top:200px;left:40px;', 'top:200px;right:40px;', 'from the start'],
+  ['top:200px;right:4px;', 'top:200px;left:4px;', 'at the end edge'],
+  ['bottom:20px;left:40px;', 'bottom:20px;right:40px;', 'near the bottom'],
+]);
+export async function mirrored(what, make, open, cases = MIRROR_CASES) {
+  const vw = document.documentElement.clientWidth;
+  const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const box = async (dir, at) => {
+    await mount(make(dir, at));
+    const popup = await open(stage);
+    const calm = async () => { await Promise.all([...stage.querySelectorAll('*')].map((e) => /** @type {any} */ (e).settled)); await settled(); };
+    await calm(); await frame(); await calm();
+    if (!popup.matches(':popover-open')) throw new Error(`${what}, ${dir} at ${at}: not open`);
+    return popup.getBoundingClientRect();
+  };
+  for (const [ltrAt, rtlAt, where] of cases) {
+    const a = await box('ltr', ltrAt), b = await box('rtl', rtlAt);
+    const want = [vw - a.right, vw - a.left, a.top, a.bottom], got = [b.left, b.right, b.top, b.bottom];
+    if (want.some((v, i) => !(Math.abs(v - got[i]) <= 0.05))) throw new Error(`${what}, ${where}: under rtl left, right, top, bottom ${got.map(r2)}, the mirror of ltr's is ${want.map(r2)}`);
+  }
+}

@@ -4,7 +4,7 @@ import '../components/combobox/combobox.define.js';
 import '../components/popover/popover.define.js';
 import '../components/field/field.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, wait, form, textOf } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, textOf, mirrored } from './harness.js';
 
 const CITIES = ['Amsterdam', 'Berlin', 'Bern', 'Brussels', 'Copenhagen'];
 const opts = (list) => list.map((c) => (Array.isArray(c) ? `<ui-option${c[1]}>${c[0]}</ui-option>` : `<ui-option>${c}</ui-option>`)).join('');
@@ -646,3 +646,9 @@ for (const f of [10, 14, 22]) {
     }
   });
 }
+
+// L-044: right to left, the list mirrors ltr's placement, by one anchor() inset per axis (under rtl Firefox put the list's area left of the box, past the viewport).
+await test('ui-combobox: under dir=rtl the list is the mirror of ltr\'s: under the box from its right edge, flush with the viewport\'s left edge where it would run past it, flipped above near the bottom', async () => {
+  await mirrored('the list', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-combobox id="c" aria-label="City" style="position:fixed;width:120px;${at}"><div data-part="list"><ui-option value="A">Amsterdam and Rotterdam</ui-option><ui-option value="B">Berlin</ui-option></div></ui-combobox></div>`,
+    async () => { document.getElementById('c').open = true; return document.getElementById('c').querySelector('[data-part="list"]'); });
+});

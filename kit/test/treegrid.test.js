@@ -346,3 +346,22 @@ await test('ui-treegrid: a parent\'s first cell with its own dir, in a table tha
   await keys('ArrowLeft'); eq([tg().expanded ?? '', at()], ['kit', 'kit'], 'Left goes back to the row');
   await keys('ArrowLeft'); eq([tg().expanded ?? '', at()], ['', 'kit'], 'and on the row closes it');
 });
+
+// L-044: ui-grid's focus recovery (#recover) knows a focused row too, not only a cell: a script that removes or hides the focused row leaves focus on the row
+// now at its place (the next drawn one), else on the one before; never on the page.
+await test('ui-treegrid: a focused row removed or hidden by a script (hidden, display or visibility by a style, a class) gives focus to the next drawn row, the last one to the row before', async () => {
+  await mount(around(`<style>.gone { display: none; }</style>${GRID('kit core docs')}`));
+  const step = async (id, act, want, what) => {
+    await focusOn(id);
+    eq(at(), id, `on ${id} first`);
+    act($(`#${id}`));
+    await settled(); await tg().settled; await new Promise((r) => setTimeout(r)); await tg().settled;
+    eq(at(), want, what);
+  };
+  await step('roving', (row) => row.remove(), 'signals', 'removed: the next drawn row');
+  await step('signals', (row) => { row.hidden = true; }, 'catalog', 'hidden: the next drawn row');
+  await step('catalog', (row) => { row.style.display = 'none'; }, 'docs', 'display: none by a style: the next drawn row');
+  await step('docs', (row) => { row.style.visibility = 'hidden'; }, 'model', 'visibility: hidden by a style: the next drawn row');
+  await step('model', (row) => { row.className = 'gone'; }, 'readme', 'display: none by a class: the next drawn row');
+  await step('readme', (row) => row.remove(), 'core', 'the last row removed: the drawn row before it (catalog, docs and model are hidden)');
+});

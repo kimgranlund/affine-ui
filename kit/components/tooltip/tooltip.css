@@ -22,14 +22,29 @@
   }
   /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
   ui-tooltip:not(:popover-open), ui-tooltip[hidden] { display: none !important; }
-  /* Above, at the trigger's start edge, flipped below when it does not fit. No inset or margin is auto (popup.js). */
-  ui-tooltip { box-sizing: border-box; display: block; position: fixed; position-area: top span-right; position-try-fallbacks: flip-block;
+  /* Above, at the trigger's start edge, flipped below when it does not fit. No inset or margin is auto (popup.js). Left to right by an area; right to left
+     by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area): from the trigger's right edge, flipped, else flush with the
+     viewport's left edge. */
+  ui-tooltip { box-sizing: border-box; display: block; position: fixed;
     inset: 0; margin: 0; margin-bottom: var(--_tooltip-offset); width: max-content; height: max-content; max-width: var(--_tooltip-max-width);
     font-size: var(--_tooltip-font-size); line-height: var(--_tooltip-line-height);
     padding: var(--_tooltip-padding-block) var(--_tooltip-padding-inline); border: var(--_tooltip-border-width) solid var(--_tooltip-border-color);
     border-radius: var(--_tooltip-radius); background: var(--_tooltip-bg); color: var(--_tooltip-fg); }
-  ui-tooltip[side="below"] { position-area: bottom span-right; margin-bottom: 0; margin-top: var(--_tooltip-offset); }
-  /* start and end are left and right: position-area takes physical keywords only at the floor, so right to left is not mirrored. */
-  ui-tooltip[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-bottom: 0; margin-right: var(--_tooltip-offset); }
-  ui-tooltip[side="end"] { position-area: right span-bottom; position-try-fallbacks: flip-inline; margin-bottom: 0; margin-left: var(--_tooltip-offset); }
+  ui-tooltip:dir(ltr) { position-area: top span-right; position-try-fallbacks: flip-block; }
+  ui-tooltip:dir(ltr)[side="below"] { position-area: bottom span-right; margin-bottom: 0; margin-top: var(--_tooltip-offset); }
+  /* start and end are the inline sides: left and right in ltr, right and left in rtl. */
+  ui-tooltip:dir(ltr)[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-bottom: 0; margin-right: var(--_tooltip-offset); }
+  ui-tooltip:dir(ltr)[side="end"] { position-area: right span-bottom; position-try-fallbacks: flip-inline; margin-bottom: 0; margin-left: var(--_tooltip-offset); }
+  ui-tooltip:dir(rtl) { inset: auto; bottom: anchor(top); right: anchor(right); position-try-fallbacks: flip-block, --ui-tooltip-flush, --ui-tooltip-flush flip-block, --ui-tooltip-slide, --ui-tooltip-slide-flush; }
+  ui-tooltip:dir(rtl)[side="below"] { bottom: auto; top: anchor(bottom); margin-bottom: 0; margin-top: var(--_tooltip-offset); }
+  /* Beside it, its top at the trigger's, flipped to the other side when it does not fit, and ending at the viewport's bottom when it runs past it. */
+  ui-tooltip:dir(rtl)[side="start"] { bottom: auto; right: auto; top: anchor(top); left: anchor(right); margin-bottom: 0; margin-left: var(--_tooltip-offset);
+    position-try-fallbacks: flip-inline, --ui-tooltip-up, --ui-tooltip-up flip-inline; }
+  ui-tooltip:dir(rtl)[side="end"] { bottom: auto; top: anchor(top); right: anchor(left); margin-bottom: 0; margin-right: var(--_tooltip-offset);
+    position-try-fallbacks: flip-inline, --ui-tooltip-up, --ui-tooltip-up flip-inline; }
+  @position-try --ui-tooltip-flush { right: auto; left: 0; }
+  /* Fitting neither below nor above (above nor below), it ends at the viewport's bottom, over its trigger, as the area slides it. */
+  @position-try --ui-tooltip-slide { top: auto; bottom: 0; }
+  @position-try --ui-tooltip-slide-flush { top: auto; bottom: 0; right: auto; left: 0; }
+  @position-try --ui-tooltip-up { top: auto; bottom: 0; }
 }

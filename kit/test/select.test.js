@@ -2,7 +2,7 @@ import { signal, settled } from '../core/signals.js';
 import { html, render, repeat } from '../core/html.js';
 import { place } from '../components/shared.js';
 import { icons } from './icons.js';
-import { stage, pageSheets, eq, test, mount, px, soon, drive, form, data, key, color, mid, listOf, press, selectKit, wait, until, shape, typed, task } from './harness.js';
+import { stage, pageSheets, eq, test, mount, px, soon, drive, form, data, key, color, mid, listOf, press, selectKit, wait, until, shape, typed, task, mirrored } from './harness.js';
 
 const frames2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
@@ -1341,3 +1341,10 @@ for (const f of [10, 14, 22]) {
     ic.open = false; await soon();
   });
 }
+
+// L-044: right to left, the list is the mirror of ltr's: place() (components/shared.js) already reads the popup's direction and writes the inline-start inset,
+// so this held before the layer; it stands beside the other popups' rtl tests.
+await test('ui-select: under dir=rtl the list is the mirror of ltr\'s: under the box from its right edge, slid inside the viewport at the left edge, flipped above near the bottom', async () => {
+  await mirrored('the list', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-select id="s" aria-label="Region" style="position:fixed;width:120px;${at}"><div data-part="list"><ui-option value="a">Europe and the rest</ui-option><ui-option value="b">Asia</ui-option></div></ui-select></div>`,
+    async () => { document.getElementById('s').open = true; return listOf(document.getElementById('s')); });
+});
