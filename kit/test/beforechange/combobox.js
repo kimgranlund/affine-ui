@@ -22,7 +22,7 @@ export default [
   { name: 'ui-combobox: Enter on the active option chooses it', markup: box(), key: 'value', state, gesture: keys('ArrowDown', 'ArrowDown', 'Enter'), changes: [to('Berlin', '', 'item-press', 'keyboard')], input: replaced('Berlin') },
   { name: "ui-combobox: Enter chooses an option's value, not its text", markup: box(), key: 'value', state, gesture: keys('ArrowUp', 'Enter'), changes: [to('bn', '', 'item-press', 'keyboard')], input: replaced('bn') },
   { name: 'ui-combobox: a real mouse click on an option chooses it', markup: box(), key: 'value', state, gesture: async (el) => { el.focus(); await drive([{ press: 'ArrowDown' }]); await el.settled; await drive([{ click: mid(at(el, 'Amsterdam')) }]); }, changes: [to('Amsterdam', '', 'item-press', 'mouse')], input: replaced('Amsterdam') },
-  { name: 'ui-combobox: Escape on a closed list clears the text', markup: box(' value="Bern"'), key: 'value', state, gesture: keys('Escape'), changes: [to('', 'Bern', 'input-change', 'keyboard')], input: cleared, events: ['beforechange', 'input'] },
+  { name: 'ui-combobox: Escape on a closed list changes nothing: the text stays', markup: box(' value="Bern"'), key: 'value', state, gesture: keys('Escape'), changes: [] },
   { name: 'ui-combobox: Escape on an open list only closes it', markup: box(' value="B"'), key: 'value', state, gesture: keys('ArrowDown', 'Escape'), changes: [] },
   { name: "ui-combobox: an agent's setValue", markup: box(), key: 'value', state, action: ['setValue', 'Oslo'], changes: [to('Oslo', '', 'imperative', 'agent')], input: replaced('Oslo') },
   { name: "ui-combobox: an agent's clear", markup: box(' value="Bern"'), key: 'value', state, action: ['clear'], changes: [to('', 'Bern', 'imperative', 'agent')], input: cleared },

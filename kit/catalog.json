@@ -5413,7 +5413,7 @@
       ],
       "base": "UITextElement",
       "status": "experimental",
-      "summary": "A text box with a list of suggestions: typing filters the ui-option rows the author wrote, which open under the box, and choosing one writes its value into the text. The value is the text, as in ui-input.",
+      "summary": "A text box with a list of suggestions and a chevron that opens it: typing filters the ui-option rows the author wrote to those that contain the text, which open under the box with the first active, and choosing one writes its value into the text. The value is the text, as in ui-input.",
       "use": "Free text with suggestions: a value the person may type or choose from a list that is too long to scan, filtered as they type.",
       "avoid": [
         {
@@ -5472,7 +5472,7 @@
           "type": "boolean",
           "default": false,
           "purpose": "state",
-          "note": "Not editable: the list still opens and the keys move in it, and a choice only closes it. Still focusable and submitted."
+          "note": "Not editable, and the list never opens: no key, press, chevron or open = true opens it. Still focusable and submitted."
         },
         {
           "name": "placeholder",
@@ -5512,6 +5512,12 @@
           "by": "element",
           "what": "The span that is typed into: contenteditable plaintext-only, role combobox with aria-autocomplete=\"list\", aria-expanded, aria-controls and aria-activedescendant, the name and every aria attribute. Created at the end.",
           "accepts": []
+        },
+        {
+          "part": "chevron",
+          "by": "element",
+          "what": "The open button, as the APG example's: a span with role button and tabindex=\"-1\" (out of the tab order), named as the element is (aria-labelledby or aria-label), with aria-expanded and aria-controls; it draws the kit's chevron (CARET_UP_DOWN, icon/marks.js) unless the author wrote their own part. A press opens or closes the list and keeps the focus in the text. Created at the end, after the text.",
+          "accepts": []
         }
       ],
       "effects": [
@@ -5523,13 +5529,13 @@
       "events": [
         {
           "name": "beforechange",
-          "when": "Before each new text, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition, Escape clearing a closed list), `item-press` (a click on an option, Enter on the active option) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the text stays; a refused choice leaves the list closed. A composition step cannot be cancelled. Never for a property write, a form reset or the list opening or closing.",
+          "when": "Before each new text, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition), `item-press` (a click on an option, Enter on the active option) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the text stays; a refused choice leaves the list closed. A composition step cannot be cancelled. Never for a property write, a form reset or the list opening or closing.",
           "detail": "{ key, value, previous, reason, source, event }",
           "value": "event.detail.value"
         },
         {
           "name": "input",
-          "when": "On each user edit, a choice, an Escape that clears, `setValue()` or `clear()`."
+          "when": "On each user edit, a choice, `setValue()` or `clear()`."
         },
         {
           "name": "change",
@@ -5560,18 +5566,18 @@
         {
           "name": "open",
           "means": "The list is showing under the box.",
-          "reach": "typing that leaves an option shown, Down, Up or Alt+Down, a press in the box, or the open property; closed by a choice, Escape, Alt+Up, a press outside, focus leaving, typing that leaves no option shown, or open = false"
+          "reach": "typing that leaves an option shown, Down, Up or Alt+Down, a press in the box or on the chevron, or the open property, never while disabled or readonly; closed by a choice, Enter, Escape, Alt+Up, a press on the chevron, a press outside, focus leaving, typing that leaves no option shown, or open = false"
         }
       ],
       "a11y": {
-        "role": "combobox (on the text part, with aria-autocomplete=\"list\", aria-expanded, aria-controls and aria-activedescendant); the list is a listbox named from the element's own name",
+        "role": "combobox (on the text part, with aria-autocomplete=\"list\", aria-expanded, aria-controls and aria-activedescendant); the list is a listbox and the chevron a button out of the tab order, each named from the element's own name",
         "name": "A ui-field around it, a label element for its id, or aria-label on the element.",
         "keys": [
-          "Typing filters the options to those whose text starts with the text, opens the list on them and leaves no option active",
+          "Typing filters the options to those whose text or value contains the text, ignoring case, opens the list on them and makes the first enabled one active",
           "Down and Up open the list on the first or the last shown option, then move the active option, wrapping; disabled options are skipped",
           "Alt+Down opens the list with no option active; Alt+Up closes it",
-          "Enter chooses the active option: its value becomes the text and the list closes",
-          "Escape closes an open list and keeps the text; on a closed list it clears the text",
+          "Enter chooses the active option: its value becomes the text and the list closes; with none active it only closes the list, and submits nothing",
+          "Escape closes an open list and keeps the text; on a closed list it does nothing",
           "Left, Right, Home and End move the caret and leave no option active"
         ],
         "apgPattern": {
@@ -5600,9 +5606,11 @@
       "joinable": false,
       "reads": [
         "--border",
+        "--slot",
         "--margin",
         "--inset",
         "--control-height",
+        "--icon-md",
         "--control-radius",
         "--color-paper",
         "--color-ink",
@@ -6081,8 +6089,9 @@
         "name": "A ui-field around it, a label element for its id, or aria-label on the element.",
         "keys": [
           "Typing fills the slots from the first, and stops at the last",
-          "Left and Right move the caret between the slots",
-          "Enter commits the code: change fires, and the form submits"
+          "Left and Right move the caret between the slots; right to left, Left moves on to the next slot",
+          "Enter commits the code: change fires, and the form submits",
+          "Typing in a filled slot replaces its character and moves on to the next slot"
         ],
         "apgPattern": null,
         "tabStops": 1
@@ -6181,7 +6190,7 @@
           "type": "boolean",
           "default": false,
           "purpose": "state",
-          "note": "Not editable: the calendar opens, disabled; focus stays in the text, and a press on a day or a key chooses nothing. Still focusable and submitted."
+          "note": "Not editable, and the calendar never opens: no key, press or open = true opens it. Still focusable and submitted."
         },
         {
           "name": "placeholder",
@@ -7276,6 +7285,7 @@
         "ui-menu-item",
         "ui-disclosure",
         "ui-carousel",
+        "ui-combobox",
         "ui-tree-item",
         "ui-treegrid",
         "ui-avatar",
@@ -7446,6 +7456,7 @@
         "ui-menu-item",
         "ui-disclosure",
         "ui-carousel",
+        "ui-combobox",
         "ui-calendar"
       ],
       "patterns": [],

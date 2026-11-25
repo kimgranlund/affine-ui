@@ -2,7 +2,8 @@
    Source of this component's look. Contract: combobox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules are in ../text/text.css, the rows' in ../option/option.css. The list is placed by CSS anchor positioning
    (../../core/popup.js states what it must carry): under the box at its start edge, at least as wide, above it when it does not fit below.
-   Its padding is one margin inside the border, so a row's text, one margin in, lines up with the box's text, two margins in. */
+   Its padding is one margin inside the border, so a row's text, one margin in, lines up with the box's text, two margins in.
+   The chevron part, created after the text, is one slot square at the end, one margin from the outer edge. */
 @layer kit {
   /* tokens */
   ui-combobox {
@@ -26,11 +27,18 @@
     --_combobox-list-radius: var(--combobox-list-radius, var(--control-radius, 0.625em));
     --_combobox-list-bg: var(--combobox-list-bg, var(--color-paper, whitesmoke));
     --_combobox-list-fg: var(--combobox-list-fg, var(--color-ink, black));
+    --_combobox-chevron-size: var(--combobox-chevron-size, var(--slot, 1.5em));
+    --_combobox-chevron-fg: var(--combobox-chevron-fg, var(--color-muted, dimgray));
+    --_combobox-chevron-glyph-size: var(--combobox-chevron-glyph-size, var(--icon-md, 1.25em));
   }
   ui-combobox { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: var(--_combobox-padding-inline);
     border: var(--_combobox-border-width) solid var(--_combobox-border-color); border-radius: var(--_combobox-radius); background: var(--_combobox-bg); color: var(--_combobox-fg); cursor: text; }
   ui-combobox[hidden], ui-combobox > [hidden] { display: none !important; }
   ui-combobox > [data-part="text"] { padding-inline: var(--_combobox-text-padding-inline); }
+  /* The chevron: one slot square at the end, one margin from the outer edge (the box's border and inset), as the select's. */
+  ui-combobox > [data-part="chevron"] { box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--_combobox-chevron-size); height: var(--_combobox-chevron-size);
+    color: var(--_combobox-chevron-fg); cursor: default; }
+  ui-combobox > [data-part="chevron"] > svg { width: var(--_combobox-chevron-glyph-size); height: var(--_combobox-chevron-glyph-size); fill: currentColor; }
   ui-combobox:state(empty) > [data-part="text"]::before { color: var(--_combobox-placeholder-fg); }
   ui-combobox:focus-within { outline: var(--_combobox-focus-ring); outline-offset: var(--_combobox-focus-offset); }
   ui-combobox:state(user-invalid) { border-color: var(--_combobox-user-invalid-border-color); }

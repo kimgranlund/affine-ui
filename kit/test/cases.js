@@ -51,6 +51,8 @@ const STATES = {
 };
 /** Components that are only seen in a state: an option is not drawn until its list is open. */
 const ALWAYS_IN_A_STATE = new Set(['option']);
+/** Controls a readonly attribute keeps shut: their list or calendar never opens (D69, L-040). */
+const READONLY_SHUT = new Set(['combobox', 'date-picker']);
 const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'active', 'selected']);
 
 /** Fixed markup the crossed cases do not reach, by component id: a part the example lacks, an unchecked box, a radio chosen and focused (which only its group makes). `state` as in STATES. */
@@ -95,6 +97,7 @@ export function cases(manifest) {
     for (const s of own) {
       if (disabled && (manifest.id === 'option' ? s !== 'open' : NEEDS_INTERACTION.has(s) || (driven[s] && 'keys' in driven[s]))) continue;
       if (readonly && s === 'user-invalid') continue; // a read-only control is never invalid
+      if (readonly && s === 'open' && READONLY_SHUT.has(manifest.id)) continue; // nor open, for these (D69)
       states.push(s);
     }
     for (const s of states) {

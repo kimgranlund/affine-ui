@@ -4,6 +4,7 @@
 import '../blocks/command/command.define.js';
 import { stage, eq, test, mount, drive, press, wait, mid, textOf, listOf, pageSheets, until } from './harness.js';
 import { settled } from '../core/signals.js';
+import { dismissable } from '../core/dismiss.js';
 
 for (const href of ['../components/combobox/combobox.css', '../components/option/option.css', '../components/button/button.css', '../patterns/dialog/dialog.css', '../patterns/drawer/drawer.css', '../blocks/command/command.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
@@ -111,19 +112,28 @@ await test('block-command: the command event carries the value, the label and th
   eq([f.dlg.open, f.cb.value, f.submits.length], [false, '', 0], 'closed, text untouched by the choice');
 });
 
-await test('block-command: Enter with no command active does nothing and submits nothing, typed or not; a command is run once one is active', async () => {
+await test('block-command: Enter with no command active does nothing and submits nothing; typing makes the first match active, so typing then Enter runs it', async () => {
   const f = await fixture({ trigger: '<button type="button" data-part="trigger" id="trg">Commands</button>', extra: '<button type="submit" id="go">Go</button>' });
   await open(f);
   await press('Enter');
   await settle(f);
-  eq([f.commands, f.submits.length, f.dlg.open], [[], 0, true], 'open, nothing active: Enter does nothing');
-  await type(f, 'q');
+  eq([f.commands, f.submits.length, f.dlg.open], [[], 0, true], 'open, nothing typed and nothing active: Enter does nothing');
+  await type(f, 'fil');
+  eq([shown(f), f.cb.querySelector('ui-option:state(active)')?.textContent], [['New file', 'Open file'], 'New file'], 'fil, inside two commands: both shown, the first active');
   await press('Enter');
   await settle(f);
-  eq([f.commands, f.submits.length, f.dlg.open, shown(f)], [[], 0, true, ['Quit']], 'typed, nothing active: still nothing');
-  await press('ArrowDown', 'Enter');
+  eq([f.commands, f.submits.length, f.dlg.open], [['new'], 0, false], 'typed, then Enter: the first match ran, nothing submitted');
+  await open(f);
+  await type(f, 'qu');
+  await press('ArrowUp', 'Enter');
   await settle(f);
-  eq([f.commands, f.submits.length, f.dlg.open], [['quit'], 0, false], 'Down, Enter: runs');
+  eq([f.commands, f.dlg.open], [['new', 'quit'], false], 'Up wraps from the first match, Enter runs');
+  await open(f);
+  await type(f, 'x');
+  await press('Enter');
+  await settle(f);
+  eq([f.commands.length, f.submits.length, f.dlg.open], [2, 0, true], 'nothing matches: Enter does nothing');
+  f.bc.close();
 });
 
 await test('block-command: a hidden command, a command in a hidden group and a disabled one are never active and never run', async () => {
@@ -161,47 +171,139 @@ await test('block-command: a held Enter runs one command and does not press the 
   f.bc.close();
 });
 
-await test('block-command: Escape closes the list, then the palette, and focus goes back; typed text is kept by the first and emptied at the next open', async () => {
+await test('block-command: Escape first clears the typed text and lists every command again, none active; with the text empty it closes the palette, and focus goes back', async () => {
   const f = await fixture();
-  await open(f);
-  await press('Escape');
-  await settle(f);
-  eq(state(f), [true, false, 'text'], 'the first Escape closes the list only');
-  await press('Escape');
-  await settle(f);
-  eq(state(f), [false, false, 'trg'], 'the second closes the palette, focus on the trigger');
+  const active = () => f.cb.querySelector('ui-option:state(active)')?.textContent ?? null;
+  const heard = [];
+  f.cb.addEventListener('input', () => heard.push('input'));
   await open(f);
   await type(f, 'zo');
+  eq([state(f), f.cb.value, shown(f), active()], [[true, true, 'text'], 'zo', ['Zoom in', 'Zoom out'], 'Zoom in'], 'typed: open, filtered, the first active');
+  heard.length = 0;
   await press('Escape');
   await settle(f);
-  eq([state(f), f.cb.value], [[true, false, 'text'], 'zo'], 'typed: the first Escape closes the list and keeps the text');
+  eq([state(f), f.cb.value, shown(f).length, active(), f.cb.matches(':state(empty)'), heard], [[true, true, 'text'], '', 5, null, true, []], 'the first Escape clears the text and lists every command again, none active, silently');
+  await press('Enter');
+  await settle(f);
+  eq([f.commands, f.dlg.open], [[], true], 'Enter then runs nothing');
   await press('Escape');
   await settle(f);
-  eq([state(f), f.commands.length], [[false, false, 'trg'], 0], 'the second closes the palette');
+  eq([state(f), f.commands.length], [[false, false, 'trg'], 0], 'the second, the text empty: closes the palette, focus on the trigger');
   await open(f);
-  eq([f.cb.value, shown(f).length], ['', 5], 'reopened empty');
+  await press('Escape');
+  await settle(f);
+  eq(state(f), [false, false, 'trg'], 'opened, nothing typed: one Escape closes it, the list open or not');
+  await open(f);
+  await type(f, 'zz');
+  eq([f.list.matches(':popover-open'), f.cb.value], [false, 'zz'], 'nothing matches: the list is shut, the text kept');
+  await press('Escape');
+  await settle(f);
+  eq([state(f), f.cb.value, shown(f).length], [[true, true, 'text'], '', 5], 'the list shut, with text: Escape clears it and lists every command again');
   await press('Alt+ArrowUp');
   await press('Escape');
   await settle(f);
-  eq(state(f), [false, false, 'trg'], 'the list closed by Alt+Up: one Escape closes the palette');
+  eq(state(f), [false, false, 'trg'], 'the list closed by Alt+Up, the text empty: one Escape closes the palette');
 });
 
-await test('block-command: inside another modal dialog Escape closes the list, then the palette, and the outer dialog stays open until the next', async () => {
+await test('block-command: an Escape another layer in the dialog took (an author\'s popup anchored on a control there) neither clears the text nor closes the palette', async () => {
+  const f = await fixture({ inside: '<button type="button" id="inner">Inner</button><div id="pop" tabindex="-1">pop</div>' });
+  await open(f);
+  await type(f, 'zo');
+  const inner = f.dlg.querySelector('#inner'), pop = f.dlg.querySelector('#pop'), took = [];
+  const undo = dismissable(pop, { anchor: inner, onDismiss: (reason) => took.push(reason) });
+  inner.focus();
+  await press('Escape');
+  await settle(f);
+  undo();
+  eq([took, f.dlg.open, f.cb.value], [['escape'], true, 'zo'], 'the layer took it; the palette is open and the text kept');
+  // The opposite: with no layer, the same Escape on that control is the palette's (the text is cleared).
+  inner.focus();
+  await press('Escape');
+  await settle(f);
+  eq([f.dlg.open, f.cb.value], [true, ''], 'with no layer: the palette clears the text');
+  f.bc.close();
+});
+
+await test('block-command: a held Escape clears the text once and closes nothing until it is released', async () => {
+  const f = await fixture();
+  await open(f);
+  await type(f, 'zo');
+  await drive([{ keydown: 'Escape' }, { keydown: 'Escape' }, { keydown: 'Escape' }]);
+  await settle(f);
+  eq([state(f), f.cb.value], [[true, true, 'text'], ''], 'three keydowns, two repeats: cleared once, the palette still open');
+  await drive([{ keyup: 'Escape' }]);
+  await press('Escape');
+  await settle(f);
+  eq(state(f), [false, false, 'trg'], 'after the release, the next Escape closes it');
+});
+
+await test('block-command: inside another modal dialog Escape clears the text, then closes the palette, and the outer dialog stays open until the next', async () => {
   const w = await mount(`<dialog id="outer" class="dialog" aria-label="Outer"><button id="o-first" type="button">First</button>${block()}</dialog>`);
   const outer = w, bc = w.querySelector('#bc'), cb = bc.querySelector('ui-combobox'), dlg = bc.querySelector('dialog'), trg = bc.querySelector('#trg');
   outer.showModal();
   trg.focus();
   await click(trg);
   await cb.settled; await wait(0);
-  eq([outer.open, dlg.open, listOf(cb).matches(':popover-open')], [true, true, true], 'both open, the list showing');
-  await press('Escape');
+  await drive([{ type: 'zo' }]);
   await cb.settled; await wait(0);
-  eq([outer.open, dlg.open, listOf(cb).matches(':popover-open')], [true, true, false], 'the first Escape: the list');
+  eq([outer.open, dlg.open, listOf(cb).matches(':popover-open'), cb.value], [true, true, true, 'zo'], 'both open, the list showing, text typed');
+  await press('Escape');
+  await cb.settled; await wait(0); await cb.settled;
+  eq([outer.open, dlg.open, listOf(cb).matches(':popover-open'), cb.value], [true, true, true, ''], 'the first Escape: the text, the list open on every command');
   await press('Escape');
   await cb.settled; await wait(0);
   eq([outer.open, dlg.open, document.activeElement === trg], [true, false, true], 'the second: the palette, focus on the trigger inside the outer dialog');
   await press('Escape');
   eq(outer.open, false, 'the third: the outer dialog');
+});
+
+await test('block-command: a read-only palette runs nothing: its list never opens, and neither Enter nor a press nor a script\'s click runs a command', async () => {
+  const f = await fixture({ extra: '<button type="submit" id="go">Go</button>' });
+  // The opposite first: editable, a script's click on a command runs it.
+  await open(f);
+  f.cb.querySelector('ui-option[value="quit"]').click();
+  await settle(f);
+  eq([f.commands, f.dlg.open], [['quit'], false], 'editable: a click runs');
+  f.cb.setAttribute('readonly', '');
+  await open(f);
+  eq([f.dlg.open, f.list.matches(':popover-open'), where()], [true, false, 'text'], 'readonly: the palette opens, its list does not');
+  await press('ArrowDown', 'Enter');
+  await settle(f);
+  eq([f.commands, f.dlg.open, f.submits.length], [['quit'], true, 0], 'Down and Enter run nothing, submit nothing');
+  // The combobox keeps its list shut; the block refuses on its own too: a script's click reaches the block without the list.
+  f.cb.querySelector('ui-option[value="new"]').click();
+  await settle(f);
+  eq([f.commands, f.dlg.open], [['quit'], true], 'a script\'s click on a command runs nothing');
+  await press('Escape');
+  await settle(f);
+  eq(state(f), [false, false, 'trg'], 'Escape closes it: the text cannot be cleared');
+});
+
+await test('block-command: the palette has a set height, 9H + 3M + 2P, at 10, 14 and 22px, and the list lies inside it at 8H + 2M, whether it shows every command, two or none', async () => {
+  const many = Array.from({ length: 14 }, (_, i) => `<ui-option value="c${i}">Command number ${i}</ui-option>`).join('') + '<ui-option value="x1">Exit one</ui-option><ui-option value="x2">Exit two</ui-option>';
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
+    const f = await fixture({ size: F, cmds: many });
+    const P = token(f.w, '--surface-padding'), top = token(f.w, '--page-margin'), whole = 9 * H + 3 * M + 2 * P, room = document.documentElement.clientHeight - 2 * top;
+    // A viewport too short for the set height caps the dialog at the viewport less a top on each side, and the list inside it.
+    const want = Math.min(whole, room), listWant = want - (H + M + 2 * P);
+    await open(f);
+    const sizes = [];
+    for (const typed of ['', 'exit', 'zzz']) {
+      if (typed) { await drive([{ press: 'Control+a' }, { press: 'Backspace' }]); await type(f, typed); }
+      const d = f.dlg.getBoundingClientRect(), l = f.list.getBoundingClientRect(), b = f.cb.getBoundingClientRect();
+      sizes.push(d.height);
+      if (!typed) eq(f.list.scrollHeight > f.list.clientHeight, true, `${F}px: with every command the list scrolls inside its height`);
+      near(d.height, want, `${F}px, "${typed}": the dialog is 9H + 3M + 2P${want < whole ? ', capped by the viewport' : ''}`);
+      if (typed !== 'zzz') {
+        near(l.height, listWant, `${F}px, "${typed}": the list is 8H + 2M${want < whole ? ', capped with the dialog' : ''}`);
+        near(l.top - b.bottom, M, `${F}px, "${typed}": one margin under the box`);
+        near(d.bottom - l.bottom, P, `${F}px, "${typed}": and ends one surface padding above the dialog's outer edge`);
+      } else eq(f.list.matches(':popover-open'), false, `${F}px: nothing matches, the list is shut and the dialog keeps its height`);
+    }
+    eq(shown(f).length, 0, `${F}px: zzz shows nothing`);
+    f.bc.close();
+  }
 });
 
 await test('block-command: commands, groups and a dialog added after connect work; the trigger of a block with no dialog opens nothing', async () => {
@@ -362,9 +464,9 @@ await test('block-command: two commands with one value: the one pressed, or the 
   eq(seen, ['Second twin'], 'a click on the second: the second');
   await open(f);
   await type(f, 'dup');
-  await press('ArrowDown', 'ArrowDown', 'Enter');
+  await press('ArrowDown', 'Enter');
   await settle(f);
-  eq(seen, ['Second twin', 'Second twin'], 'Down, Down, Enter: the second again');
+  eq(seen, ['Second twin', 'Second twin'], 'typed dup, the first twin active; Down, Enter: the second again');
 });
 
 await test('block-command: a click on a disabled command, or on the list\'s padding, runs nothing and leaves the palette open; Alt+Enter and Ctrl+Enter on an active command run nothing', async () => {

@@ -2,7 +2,7 @@
 // Typing, keys and presses are trusted, through drive(). Each group asserts the opposite state first, so a driver that does nothing fails.
 import '../components/otp/otp.define.js';
 import { settled } from '../core/signals.js';
-import { eq, test, mount, drive, mid, wait, form, textOf, data } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, textOf, data, ringOf, ringCuts } from './harness.js';
 
 const otp = (attrs = '') => `<ui-otp aria-label="Code" name="c" length="4"${attrs}></ui-otp>`;
 const cellsOf = (el) => [...el.querySelectorAll(':scope > [data-part="cells"] > [data-part="cell"]')];
@@ -27,11 +27,11 @@ await test('ui-otp: geometry at 10, 14 and 22px: each slot is H square, M apart;
     const root = await mount(`<div class="scope" style="font-size:${F}px">${otp(' value="1234" length="4"')}</div>`);
     const el = root.firstElementChild, b = el.getBoundingClientRect(), cells = cellsOf(el);
     near(b.height, H, `${F}px: the element is H tall`);
-    // The room past the last slot, as padding: the indent less a character, a gap and a border width. 1ch and --border are probed on the element.
+    // The caret's room past the last slot: the indent less a character, a gap and a border width. 1ch and --border are probed on the element.
     const probe = (v) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:${v}`; el.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
     const room = (H - probe('1ch')) / 2 + M + probe('var(--border)');
-    near(b.width, 4 * H + 3 * M + room, `${F}px: four slots, three gaps and the caret's room`);
-    near(cells[3].getBoundingClientRect().right + room, b.right, `${F}px: the room is past the last slot, inside the element`);
+    near(b.width, 4 * H + 3 * M, `${F}px: four slots and three gaps, and nothing more`);
+    near(cells[3].getBoundingClientRect().right, b.right, `${F}px: the element ends at the last slot`);
     cells.forEach((c, i) => {
       const r = c.getBoundingClientRect();
       near(r.width, H, `${F}px: slot ${i} wide`);
@@ -42,7 +42,7 @@ await test('ui-otp: geometry at 10, 14 and 22px: each slot is H square, M apart;
     });
     const part = textOf(el).getBoundingClientRect();
     near(part.left, b.left, `${F}px: the text starts at the first slot`);
-    near(part.width, b.width, `${F}px: the text is as wide as the element: over every slot and the caret's room, none of it outside`);
+    near(part.width, b.width + room, `${F}px: the text is as wide as the slots and the caret's room past them`);
     near(part.height, H, `${F}px: and is as tall`);
   }
 });
@@ -70,7 +70,7 @@ await test('ui-otp: the active slot follows the caret while the text has focus, 
   await keys('ArrowRight');
   eq(activeSlot(el), 1, 'Right: the second');
   await typed(el, '4');
-  eq([el.value, activeSlot(el)], ['1423', 2], 'typed at the caret, which moved on one');
+  eq([el.value, activeSlot(el)], ['143', 2], 'typed at the caret: it replaced the second slot\'s 2 and moved on one');
   textOf(el).blur();
   await settled();
   eq(activeSlot(el), -1, 'blur: none');
@@ -180,7 +180,7 @@ await test('ui-otp: full, with focus in the text, the text never scrolls and eac
     const steady = async (when) => {
       const cells = cellsOf(el);
       // Nothing of the element lies outside its border box: it does not scroll, and a parent that scrolls has nothing to scroll (WebKit rounds up by a pixel).
-      eq([el.scrollWidth - el.clientWidth <= 1, root.scrollWidth - root.clientWidth <= 1, root.scrollLeft, textOf(el).getBoundingClientRect().right <= el.getBoundingClientRect().right + 0.01], [true, true, 0, true], `${F}px, ${when}: the element's scrollWidth is its clientWidth, its overflow:auto parent does not scroll, and the text is inside its box`);
+      eq([root.scrollWidth - root.clientWidth <= 1, root.scrollLeft, getComputedStyle(el).contain.includes('paint')], [true, 0, true], `${F}px, ${when}: its overflow:auto parent does not scroll, and the element clips the caret's room`);
       // WebKit reports scrollWidth in whole pixels, a fraction up: a pixel of slack is that rounding; the old overflow was 15 to 18.
       eq([part.scrollLeft, part.scrollWidth - part.clientWidth <= 1], [0, true], `${F}px, ${when}: the text has not scrolled and nothing overflows it`);
       eq(el.value, '123456', `${F}px, ${when}: still full`);
@@ -203,6 +203,7 @@ await test('ui-otp: full, with focus in the text, the text never scrolls and eac
     caret.setStart(part.firstChild, 6); caret.collapse(true);
     const end = caret.getBoundingClientRect().right, box = part.getBoundingClientRect();
     eq(end <= box.right + 0.01, true, `${F}px: the caret at the end is inside the text part`);
+    eq(end > el.getBoundingClientRect().right, true, `${F}px: and past the element's end edge, in the clipped room, so it is not drawn`);
   }
 });
 
@@ -223,4 +224,106 @@ await test('ui-otp: a real paste drops white space before it is cut to length: "
   paste(textOf(el), ' 1 2\t3\r\n4 5 6 7 8 ');
   await settled();
   eq(el.value, '123456', 'white space everywhere, then cut to length');
+});
+
+await test('ui-otp: auto-advance: a character typed before a filled slot replaces it and the caret moves on; at the end it is added; full, it still replaces', async () => {
+  const f = await form(`${otp()}`);
+  const el = f.firstElementChild, seen = [];
+  el.addEventListener('beforechange', (e) => seen.push([e.detail.value, e.detail.reason]));
+  await typed(el, '123');
+  eq([el.value, activeSlot(el)], ['123', 3], 'three typed: the caret moved on to the fourth slot after each');
+  await keys('ArrowLeft', 'ArrowLeft', 'ArrowLeft');
+  await typed(el, '9');
+  eq([el.value, activeSlot(el), shownText(el), seen.at(-1)], ['923', 1, '9|2|3|', ['923', 'input-change']], 'at the first slot: 9 replaced the 1, through the change path, and the caret is on the second');
+  await typed(el, '8');
+  eq([el.value, activeSlot(el)], ['983', 2], 'then 8 replaced the 2');
+  await keys('ArrowRight');
+  await typed(el, '4');
+  eq([el.value, el.matches(':state(complete)')], ['9834', true], 'at the end a character is added');
+  await keys('ArrowLeft', 'ArrowLeft');
+  await typed(el, '0');
+  eq([el.value, activeSlot(el)], ['9804', 3], 'full: 0 typed at the third slot replaces its 3 instead of being refused');
+  await typed(el, '5');
+  eq([el.value, activeSlot(el)], ['9805', 3], 'then 5 replaces the last; the caret is at the end, the last slot active');
+  await typed(el, '6');
+  eq(el.value, '9805', 'at the end of a full code nothing more goes in');
+  // A selection is the browser's: typing over two selected characters replaces both, with one.
+  textOf(el).focus();
+  const t = textOf(el).firstChild;
+  getSelection().setBaseAndExtent(t, 0, t, 2);
+  await drive([{ type: '7' }]);
+  await settled();
+  eq(el.value, '705', 'a selection is replaced by what is typed, as the browser does');
+});
+
+await test('ui-otp: disabled or readonly, a key replaces nothing', async () => {
+  const ro = await mount(otp(' value="1234" readonly'));
+  textOf(ro).focus();
+  await keys('ArrowLeft', 'ArrowLeft');
+  await drive([{ type: '9' }]);
+  await settled();
+  eq(ro.value, '1234', 'readonly: unchanged');
+});
+
+await test('ui-otp: it follows the page\'s direction: right to left, the first slot is the rightmost, character i lies on slot i, and Left moves on to the next slot', async () => {
+  for (const where of ['an ancestor', 'its own dir']) {
+    for (const F of [10, 14, 22]) {
+      const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
+      const html = where === 'an ancestor' ? `<div dir="rtl" class="scope" style="font-size:${F}px">${otp(' value="1234"')}</div>` : `<div class="scope" style="font-size:${F}px">${otp(' value="1234" dir="rtl"')}</div>`;
+      const root = await mount(html);
+      const el = root.firstElementChild, b = el.getBoundingClientRect(), cells = cellsOf(el), part = textOf(el);
+      near(b.width, 4 * H + 3 * M, `${where}, ${F}px: four slots and three gaps`);
+      cells.forEach((c, i) => {
+        const r = c.getBoundingClientRect();
+        near(b.right - r.right, i * (H + M), `${where}, ${F}px: slot ${i} is ${i} slots and gaps from the right edge`);
+        eq(c.textContent, String(i + 1), `${where}, ${F}px: slot ${i} shows character ${i}`);
+        const ch = charBox(el, i);
+        // The text is mirrored: a range's box is its drawn box, the letter spacing now on its left.
+        const spacing = parseFloat(getComputedStyle(part).letterSpacing) || 0, glyph = { left: ch.left + spacing, width: ch.width };
+        near(glyph.left + glyph.width / 2, r.left + r.width / 2, `${where}, ${F}px: character ${i} is centred in slot ${i}, counted from the right`, 1);
+      });
+      // WebKit places a box set from its right edge on its 1/64px grid: its right edge is within half a pixel (0.33 measured at 14px).
+      near(part.getBoundingClientRect().right, b.right, `${where}, ${F}px: the text starts at the right edge`, 0.5);
+    }
+    const m = await mount(where === 'an ancestor' ? `<div dir="rtl">${otp()}</div>` : otp(' dir="rtl"')), el = m.matches('ui-otp') ? m : m.querySelector('ui-otp');
+    await typed(el, '123');
+    eq(activeSlot(el), 3, `${where}: three typed, the fourth slot active`);
+    await keys('ArrowRight');
+    eq(activeSlot(el), 2, `${where}: Right moves back to the third slot, which lies to the right`);
+    await keys('ArrowRight', 'ArrowRight');
+    eq(activeSlot(el), 0, `${where}: Right twice more: the first`);
+    await keys('ArrowLeft');
+    eq(activeSlot(el), 1, `${where}: Left moves on to the second`);
+    await drive([{ click: mid(cellsOf(el)[0]) }]);
+    await wait(60);
+    eq(activeSlot(el) === 0 || activeSlot(el) === 1, true, `${where}: a click on the rightmost slot puts the caret there`);
+  }
+  // Left to right, the keys are the browser's.
+  const ltr = await mount(otp());
+  await typed(ltr, '123');
+  await keys('ArrowLeft');
+  eq(activeSlot(ltr), 2, 'left to right: Left moves back');
+});
+
+await test('ui-otp: the focus ring is tight to the slots and whole on four sides at offset 0, at 10, 14 and 22px, left to right and right to left, with a full code, in a ui-field that stretches its children', async () => {
+  for (const dir of ['ltr', 'rtl']) {
+    for (const F of [10, 14, 22]) {
+      const H = 4 * F - 26;
+      // In a ui-field, whose column stretches its children: the box must not grow past the slots.
+      const root = await mount(`<div dir="${dir}" class="scope" style="font-size:${F}px; padding: 8px; overflow: auto; width: 40em"><ui-field label="Code"><ui-otp name="c" length="6"></ui-otp></ui-field></div>`);
+      const el = root.querySelector('ui-otp');
+      eq(ringOf(el), null, `${dir}, ${F}px: no ring before focus`);
+      await typed(el, '123456');
+      const ring = ringOf(el), cells = cellsOf(el), first = cells[0].getBoundingClientRect(), last = cells[5].getBoundingClientRect();
+      const w = parseFloat(getComputedStyle(el).outlineWidth);
+      eq(parseFloat(getComputedStyle(el).outlineOffset), 0, `${dir}, ${F}px: offset 0`);
+      const lo = Math.min(first.left, last.left), hi = Math.max(first.right, last.right);
+      near(ring.left, lo - w, `${dir}, ${F}px: the ring's left edge is one ring width outside the outer slot`, 0.02);
+      near(ring.right, hi + w, `${dir}, ${F}px: its right edge too: nothing past the last slot`, 0.02);
+      near(ring.top, first.top - w, `${dir}, ${F}px: top`, 0.02);
+      near(ring.bottom, first.top + H + w, `${dir}, ${F}px: bottom`, 0.02);
+      eq(ringCuts(el), [], `${dir}, ${F}px: nothing cuts the ring`);
+      eq(root.scrollWidth - root.clientWidth <= 1, true, `${dir}, ${F}px: an overflow:auto parent has nothing to scroll`);
+    }
+  }
 });

@@ -1,5 +1,5 @@
 {
-  "next": 41,
+  "next": 42,
   "green": 18,
   "layers": [
     {
@@ -1018,13 +1018,39 @@
         "scripts/check.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-25T05:20:43Z",
       "base": "1df1ceb",
       "started": "2026-11-25T05:20:43Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-25T07:17:50Z",
+      "checked": "static",
+      "commit": "415d01a"
+    },
+    {
+      "id": "L-041",
+      "slug": "colour-as-a-pass-through-the-nowind-sour",
+      "title": "Colour as a pass-through: the nowind source scales and a semantic layer per role",
+      "files": [
+        "tokens/color",
+        "tokens/CLAUDE.md",
+        "scripts/lib.mjs",
+        "scripts/build.mjs",
+        "scripts/check.mjs",
+        "scripts/token-schema.mjs",
+        "kit/components/spinner",
+        "kit/test",
+        "site",
+        "demo",
+        "docs/vocabulary.json"
+      ],
+      "after": [
+        "L-040"
+      ],
+      "state": "queued",
+      "asked": "2026-11-25T07:12:10Z"
     }
   ]
 }

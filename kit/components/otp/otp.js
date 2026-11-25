@@ -14,7 +14,11 @@
  * set (the property ignores a write; the attribute is not read). minlength, placeholder, required, readonly, disabled, name,
  * value and defaultValue are the base's. The placeholder shows in the empty slots: its character at the slot's place, or
  * the one character in every empty slot. Any character may be typed: set inputmode (numeric) and autocapitalize on the element, which are
- * copied to the part; no pattern is checked. Direction is always left to right.
+ * copied to the part; no pattern is checked.
+ * Auto-advance: a character typed with the caret before a filled slot replaces that slot's character, and the caret moves on to the next slot, as
+ * a row of one-character boxes does; at the end it is added, until `length`. No auto-submit.
+ * Direction follows the page's (:dir()): right to left, the first slot is the rightmost, the text over the slots is mirrored to match (otp.css),
+ * and Left and Right are mirrored with it, so Left moves on to the next slot.
  * Validity: valueMissing when required and empty; tooShort when the value has some but fewer than `length` characters (at once, not only after an edit);
  * tooLong when a script wrote more.
  * States: disabled, invalid, user-invalid, empty (the base's), and `complete`: the value has `length` characters.
@@ -111,6 +115,26 @@ export class UIOtp extends UITextElement {
       const cut = text.slice(0, Math.max(0, this.slots - (self.value.length - selected)));
       if (cut) document.execCommand('insertText', false, cut);
     }, { capture: true });
+    // Auto-advance, as a row of one-character boxes does: a character typed in a filled slot replaces that slot's character, and the caret moves on
+    // to the next slot. The keydown selects the character after the caret, so the browser's own insertion replaces it (undo, beforechange and
+    // input are the base's; the base's length check sees a selection and lets it in). A caret at the end, a selection, a key with Ctrl, Alt or
+    // Meta, and a composition are left to the browser.
+    // Right to left, the text is mirrored (otp.css), so Left and Right are mirrored here: Left moves on to the next slot, as it looks.
+    this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey || !this.editable) return;
+      const s = getSelection(), node = part.firstChild;
+      if (!s) return;
+      if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && this.matches(':dir(rtl)')) {
+        event.preventDefault();
+        s.modify(event.shiftKey ? 'extend' : 'move', event.key === 'ArrowLeft' ? 'forward' : 'backward', 'character');
+        caret();
+        return;
+      }
+      if (!s.isCollapsed || !node || node.nodeType !== Node.TEXT_NODE || s.anchorNode !== node) return;
+      const at = s.anchorOffset, text = node.textContent ?? '';
+      if ([...event.key].length !== 1 || at >= text.length) return;
+      s.setBaseAndExtent(node, at, node, at + 1);
+    });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       if (event.target === part) return;
       event.preventDefault();

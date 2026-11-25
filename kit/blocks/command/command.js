@@ -16,7 +16,8 @@
  *
  * A command palette: a modal dialog (the dialog pattern, opened by openDialog) holding a ui-combobox whose list is the commands. The author
  * writes the commands as ui-option elements, alone or in div[role=group][aria-label] groups; the combobox filters them (an option is shown
- * when its text or value starts with the text) and owns every key of the list. The block adds the palette around it:
+ * when its text or value contains the text, anywhere) and owns every key of the list. Typing makes the first match active, so typing then Enter runs
+ * it. The block adds the palette around it:
  *   open()      opens the dialog, empties the text, focuses the combobox and opens its list on every command. A click on the trigger
  *               calls it (preventDefault, so a trigger inside a form submits nothing). Focus goes back to what opened it when it closes.
  *   close()     closes it.
@@ -27,8 +28,11 @@
  *               detail.option is the element pressed or active, so two commands with one value are told apart.
  * A press on the dialog itself (its backdrop or padding) keeps the focus in the text. Enter with no command active does nothing and never submits a form around the block. A held Enter runs one command and, until its keyup,
  * every Enter keydown in the document is cancelled, so the trigger it returns focus to is not pressed again.
- * Escape: an open list takes it first (core/dismiss.js, in the combobox); with the list closed the block closes the dialog (the combobox's
- * own clearing of the text is not reached), so list, then dialog, in a modal dialog around the block too.
+ * Escape, the palette's own rule: with text typed it clears the text and lists every command again, none active (a held Escape clears once: its
+ * repeats do nothing until it is released); with the text empty it closes the palette, the list open or not. The combobox's list takes the key
+ * first (core/dismiss.js) and closes; the block hears it after on its text, though prevented, and reopens the list on the cleared text. An Escape
+ * another layer took on another control in the dialog is left alone. A modal dialog around the block stays open.
+ * Readonly (the combobox's readonly): it never opens its list, and no command runs, by Enter or a press. Escape closes the palette.
  * Groups: one with no command shown gets data-empty, which the stylesheet hides; its aria-label is drawn as its heading.
  * Parts are found when they are used, never kept, so commands, groups, the dialog and the trigger may arrive after connect, in any define order.
  * State `open` while the dialog is open, by open(), the trigger, or the author's own `open` attribute on it.
@@ -48,6 +52,8 @@ export class BlockCommand extends UIElement {
   #opener = null;
   /** An Enter ran a command and has not been released. */
   #enterHeld = false;
+  /** An Escape cleared the text and has not been released: its repeats do nothing. */
+  #escapeHeld = false;
 
   get #dialog() { return /** @type {HTMLDialogElement | null} */ (this.querySelector(':scope > dialog')); }
   get #combobox() { return /** @type {HTMLElement | null} */ (this.#dialog?.querySelector('ui-combobox') ?? null); }
@@ -83,8 +89,18 @@ export class BlockCommand extends UIElement {
     this.#finish();
   }
 
-  /** Whether a command cannot run: it is disabled, or the combobox is. @param {Element} option */
-  #refuses(option) { return option.matches('[disabled]') || !!(/** @type {any} */ (this.#combobox))?.isDisabled; }
+  /** Whether a command cannot run: it is disabled, or the combobox is disabled or readonly. @param {Element} option */
+  #refuses(option) { const c = /** @type {any} */ (this.#combobox); return option.matches('[disabled]') || !c || !!c.isDisabled || !!c.readonly; }
+
+  /** Escape with text: the text is emptied and the list opens on every command, none active, once the combobox has closed the old one. */
+  async #clear() {
+    const combobox = /** @type {any} */ (this.#combobox), dialog = this.#dialog;
+    if (!combobox) return;
+    combobox.open = false;
+    combobox.value = '';
+    await combobox.settled;
+    if (dialog?.open && combobox.isConnected) combobox.open = true;
+  }
 
   /** Runs a command: the palette closes, focus goes back, then `command` fires. @param {Element} option @param {boolean} byEnter */
   #run(option, byEnter) {
@@ -141,10 +157,23 @@ export class BlockCommand extends UIElement {
       if (dialog?.open && event.target instanceof Node && dialog.contains(event.target) && !this.#combobox?.contains(event.target)) event.preventDefault();
     }, { capture: true });
 
-    // Keys, before the combobox's own (capture): Enter never submits and never repeats a command; Escape closes the dialog once the list is shut.
+    // Keys, before the combobox's own (capture): Enter never submits and never repeats a command; Escape clears the text, then closes the dialog.
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       const dialog = this.#dialog;
-      if (!dialog?.open || !(event.target instanceof Node) || !dialog.contains(event.target) || event.isComposing || event.defaultPrevented) return;
+      if (!dialog?.open || !(event.target instanceof Node) || !dialog.contains(event.target) || event.isComposing) return;
+      // Escape on the text is heard even when prevented: the combobox's open list (a layer of core/dismiss.js) took it first and closed, and
+      // prevented it. On anything else in the dialog a prevented Escape was another layer's (an author's popup), and the palette leaves it.
+      if (event.key === 'Escape') {
+        if (event.defaultPrevented && event.target !== this.#text) return;
+        event.preventDefault();
+        const combobox = /** @type {any} */ (this.#combobox);
+        // A repeat of the Escape that cleared: the combobox's list took it and closed; it opens again on every command.
+        if (this.#escapeHeld) { if (combobox && combobox.value === '' && combobox.editable) combobox.open = true; return; }
+        if (combobox && combobox.value !== '' && combobox.editable) { this.#escapeHeld = true; this.#clear(); return; }
+        this.close();
+        return;
+      }
+      if (event.defaultPrevented) return;
       if (event.key === 'Enter') {
         const text = this.#text;
         if (event.target !== text || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -153,20 +182,17 @@ export class BlockCommand extends UIElement {
         event.preventDefault();
         if (!option || this.#refuses(option)) return;
         this.#run(option, true);
-      } else if (event.key === 'Escape') {
-        // Reached only when no layer took it: the list is shut.
-        event.preventDefault();
-        this.close();
       }
     }, { capture: true });
+
 
     // After a command by Enter, until its keyup, no Enter keydown does anything: focus is on the trigger by now, and a repeat would press it.
     const doc = this.ownerDocument;
     this.listen(doc, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (this.#enterHeld && event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); }
     }, { capture: true });
-    this.listen(doc, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === 'Enter') this.#enterHeld = false; }, { capture: true });
-    this.listen(doc.defaultView ?? window, 'blur', () => { this.#enterHeld = false; });
+    this.listen(doc, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === 'Enter') this.#enterHeld = false; if (event.key === 'Escape') this.#escapeHeld = false; }, { capture: true });
+    this.listen(doc.defaultView ?? window, 'blur', () => { this.#enterHeld = false; this.#escapeHeld = false; });
 
     // The browser closed it (Escape's close request, a form method=dialog): the close event does not bubble.
     this.listen(this, 'close', () => { if (this.#dialog?.open) return; const combobox = /** @type {any} */ (this.#combobox); if (combobox && 'open' in combobox) combobox.open = false; this.#finish(); }, { capture: true });
@@ -181,6 +207,7 @@ export class BlockCommand extends UIElement {
 
   disconnected() {
     this.#enterHeld = false;
+    this.#escapeHeld = false;
     this.#opened = false;
     this.#opener = null;
   }

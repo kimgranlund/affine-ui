@@ -280,32 +280,35 @@ await test('ui-date-picker: disabled never opens; open is a property that fires 
   eq([isOpen(el), olog], [false, []], 'open = false; no event');
 });
 
-await test('ui-date-picker: readonly, the calendar opens disabled: focus stays in the text, its keys and a press on a day do nothing; Escape, Alt+Up or a press outside closes it; Enter closes it and submits', async () => {
-  const f = await form(`<div lang="en"><span id="out" tabindex="0">out</span>${picker(' value="2026-11-18" readonly')}</div><button type="submit" hidden>go</button>`);
+await test('ui-date-picker: readonly, it never opens: no key, press or open = true opens it, one open when it becomes readonly closes, and Enter submits', async () => {
+  // The opposite first: the same picker, not readonly, opens by each way.
+  const f = await form(`<div lang="en"><span id="out" tabindex="0">out</span>${picker(' value="2026-11-18"')}</div><button type="submit" hidden>go</button>`);
   const ro = f.querySelector('ui-date-picker'), rlog = heard(ro), submits = [];
   f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(isOpen(ro)); });
   textOf(ro).focus();
   await keys('ArrowDown');
-  eq([isOpen(ro), calOf(ro).hasAttribute('disabled'), here()], [true, true, 'text'], 'Down: open, disabled, focus stays in the text');
-  await keys('ArrowRight', 'PageDown', 'Enter');
-  await wait(40);
-  eq([ro.value, calOf(ro).querySelector('[data-part="title"]').textContent, rlog, submits.length], ['2026-11-18', 'November 2026', [], 1], 'its keys moved nothing and chose nothing');
-  eq([isOpen(ro), submits], [false, [false]], 'Enter closed the calendar first, and then submitted');
-  submits.length = 0;
+  eq(isOpen(ro), true, 'editable: Down opens it');
+  ro.toggleAttribute('readonly', true);
+  await settled();
+  eq([isOpen(ro), ro.open, ro.matches(':state(open)')], [false, false, false], 'readonly while open: it closes');
+  textOf(ro).focus();
+  await keys('ArrowDown', 'Alt+ArrowDown');
+  eq([isOpen(ro), here()], [false, 'text'], 'readonly: Down and Alt+Down open nothing, focus stays in the text');
   await drive([{ click: mid(textOf(ro)) }]);
   await wait(40);
-  eq(isOpen(ro), true, 'a press in the box opens it');
-  await drive([{ click: mid(day(ro, '2026-11-24')) }]);
+  eq(isOpen(ro), false, 'a press in the box opens nothing');
+  ro.open = true;
+  await settled();
+  eq([isOpen(ro), ro.open], [false, false], 'open = true opens nothing');
+  textOf(ro).focus();
+  await keys('Enter');
   await wait(40);
-  eq([ro.value, isOpen(ro), here(), rlog], ['2026-11-18', true, 'text', []], 'a press on a day: nothing chosen, still open, focus still in the text');
-  await keys('Escape');
-  eq([isOpen(ro), here()], [false, 'text'], 'Escape closes it');
-  await keys('ArrowDown', 'Alt+ArrowUp');
-  eq([isOpen(ro), here()], [false, 'text'], 'Alt+Up closes it');
+  eq([ro.value, rlog, submits], ['2026-11-18', [], [false]], 'Enter submits, as a readonly input does, and nothing changed');
+  ro.removeAttribute('readonly');
+  await settled();
+  textOf(ro).focus();
   await keys('ArrowDown');
-  await drive([{ click: mid(f.querySelector('#out')) }]);
-  await wait(40);
-  eq([isOpen(ro), document.activeElement.id], [false, 'out'], 'a press outside closes it');
+  eq(isOpen(ro), true, 'editable again: Down opens it');
 });
 
 await test('ui-date-picker: a value set before the parts exist, and a date picker moved or removed while open', async () => {

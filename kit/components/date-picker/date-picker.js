@@ -27,7 +27,7 @@
  *   Space              types a space, except right after a day was chosen with the key held: the repeats type nothing.
  * Keys inside the calendar are the calendar's (the date grid); Escape and Alt+Up close it and return to the text. A press in the box opens the calendar and leaves the focus
  * in the text; Down then moves into it. A press outside, or focus leaving the box and the calendar, closes it and moves nothing.
- * Disabled, it never opens. Readonly, the calendar opens disabled: focus stays in the text, its keys and a press on a day do nothing, and Escape, Alt+Up or a press outside closes it.
+ * Disabled or readonly, it never opens: no key, press or open = true opens it, and one open when it becomes readonly closes.
  * Tab from the text with the calendar open goes into it: its two month controls and its day are three Tab stops before the next field.
  * `open` is a property and a state, not a change key: writing it opens or closes; it fires no event. The calendar follows the browser's live
  * :popover-open, never event.newState. The calendar leaves the tab order while closed (display: none).
@@ -71,9 +71,9 @@ export class UIDatePicker extends UITextElement {
     return cal;
   }
 
-  /** Whether the calendar is showing. Writing it opens (not while disabled) or closes; it fires no event. */
+  /** Whether the calendar is showing. Writing it opens (not while disabled or readonly) or closes; it fires no event. */
   get open() { return this.#open.value; }
-  set open(value) { if (!value) this.#open.value = false; else if (!this.isDisabled) this.#open.value = true; }
+  set open(value) { if (!value) this.#open.value = false; else if (this.editable) this.#open.value = true; }
 
   problem() {
     const found = super.problem();
@@ -96,7 +96,7 @@ export class UIDatePicker extends UITextElement {
 
   /** Opens the calendar, and moves focus into it when `into`. @param {boolean} into */
   #show(into) {
-    if (this.isDisabled) return;
+    if (!this.editable) return;
     this.#live();
     if (this.#open.peek()) { if (into) this.#focusCalendar(); return; }
     this.#into = into;
@@ -132,7 +132,7 @@ export class UIDatePicker extends UITextElement {
       put(cal, 'disabled', this.isDisabled || !this.editable ? '' : null);
     });
     this.effect(() => { put(part, 'aria-controls', cal.id); put(part, 'aria-expanded', String(this.#open.value)); this.state('open', this.#open.value); });
-    this.effect(() => { if (this.#open.value && this.isDisabled) this.#open.value = false; });
+    this.effect(() => { if (this.#open.value && !this.editable) this.#open.value = false; });
 
     // A day chosen in the calendar is refused there and proposed here: one change, heard from this element.
     this.listen(cal, 'beforechange', (/** @type {CustomEvent} */ event) => {

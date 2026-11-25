@@ -154,6 +154,7 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 | `ui-listbox` | form-control, control | (unmarked) | author | option, div | many |  |
 | `ui-combobox` | form-control, control | `list` | author | option, div | many |  |
 |  |  | `text` | element | nothing | many |  |
+|  |  | `chevron` | element | nothing | many |  |
 | `ui-toggle-group` | group | (unmarked) | author | action | many |  |
 | `ui-calendar` | control | `prev` | element | nothing | many |  |
 |  |  | `title` | element | nothing | many |  |
@@ -236,7 +237,7 @@ A component reads only roles, through its own properties; a page changes its neu
 For each token with guidance, the kit stylesheets that read it: components by tag, then patterns by id, blocks and shells by tag. GENERATED from the stylesheets (`readBy` in kit/catalog.json, which lists every token read).
 
 - `--control-height`: ui-button, ui-field, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-slider, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns skeleton, pagination, toast, story, preview; blocks block-trigger, block-index, block-command, block-nav-menu
-- `--slot`: ui-icon, ui-input, ui-select, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-carousel, ui-tree-item, ui-treegrid, ui-avatar, ui-spinner
+- `--slot`: ui-icon, ui-input, ui-select, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-carousel, ui-combobox, ui-tree-item, ui-treegrid, ui-avatar, ui-spinner
 - `--margin`: ui-button, ui-input, ui-select, ui-option, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tabs, ui-carousel, ui-combobox, ui-otp, ui-date-picker, ui-tree-item; patterns table, badge, kbd, item, toast, index, tag, count, preview; blocks block-trigger, block-index, block-command, block-nav-menu
 - `--gutter`: ui-button, ui-input, ui-select, ui-option, ui-number, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-tabs, ui-tree-item, ui-treegrid, ui-splitter; patterns table, alert, breadcrumb, pagination, item, toast, index
 - `--border`: ui-button, ui-field-group, ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-switch, ui-radio, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-tabs, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-splitter; patterns dialog, table, badge, kbd, separator, alert, pagination, item, empty, drawer, toast, sheet, index, tag, count, grid, story, specimens, preview; blocks block-trigger, block-command, block-nav-menu; shells shell-app
@@ -1635,7 +1636,7 @@ Options in groups:
 
 ### ui-combobox
 
-form-control, control; experimental. A text box with a list of suggestions: typing filters the ui-option rows the author wrote, which open under the box, and choosing one writes its value into the text. The value is the text, as in ui-input.
+form-control, control; experimental. A text box with a list of suggestions and a chevron that opens it: typing filters the ui-option rows the author wrote to those that contain the text, which open under the box with the first active, and choosing one writes its value into the text. The value is the text, as in ui-input.
 
 Use: Free text with suggestions: a value the person may type or choose from a list that is too long to scan, filtered as they type.
 Avoid when The person may pick only one of the listed options, and never type a value of their own: use `ui-select`. A combobox takes any text typed, so a value outside the list can be submitted.
@@ -1647,7 +1648,7 @@ Attributes:
 - `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean, state. Empty text is valueMissing.
 - `value` string, config. The value attribute: the text until value is written, and what a form reset returns to.
-- `readonly` boolean, state. Not editable: the list still opens and the keys move in it, and a choice only closes it. Still focusable and submitted.
+- `readonly` boolean, state. Not editable, and the list never opens: no key, press, chevron or open = true opens it. Still focusable and submitted.
 - `placeholder` string, content. Shown, muted, while the text is empty.
 - `maxlength` number, config, default `Infinity`. Typing and paste stop at it.
 - `minlength` number, config, default `0`. Too short only after the user has edited the text.
@@ -1655,13 +1656,14 @@ Attributes:
 Inside:
 - `data-part="list"`, by author: A div marked data-part="list" holding the ui-option elements, directly or in a div with role group. The element gives it role listbox, an id, the element's own name and popover="manual", and shows it under the box while open. It writes `hidden` on the options the filter leaves out and takes off only its own. Nothing is moved or copied.
 - `data-part="text"`, by element: The span that is typed into: contenteditable plaintext-only, role combobox with aria-autocomplete="list", aria-expanded, aria-controls and aria-activedescendant, the name and every aria attribute. Created at the end.
+- `data-part="chevron"`, by element: The open button, as the APG example's: a span with role button and tabindex="-1" (out of the tab order), named as the element is (aria-labelledby or aria-label), with aria-expanded and aria-controls; it draws the kit's chevron (CARET_UP_DOWN, icon/marks.js) unless the author wrote their own part. A press opens or closes the list and keeps the focus in the text. Created at the end, after the text.
 - On each option inside: Hides the options the filter leaves out, marks as selected the options whose value is the text, and names the active option with aria-activedescendant and :state(active) while the list is open.
 
-Events: `beforechange` Before each new text, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition, Escape clearing a closed list), `item-press` (a click on an option, Enter on the active option) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the text stays; a refused choice leaves the list closed. A composition step cannot be cancelled. Never for a property write, a form reset or the list opening or closing. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` On each user edit, a choice, an Escape that clears, `setValue()` or `clear()`. `change` A choice of an option changed the text; or the user commits (blur, Enter on a closed list) after editing, as in ui-input.
+Events: `beforechange` Before each new text, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition), `item-press` (a click on an option, Enter on the active option) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the text stays; a refused choice leaves the list closed. A composition step cannot be cancelled. Never for a property write, a form reset or the list opening or closing. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` On each user edit, a choice, `setValue()` or `clear()`. `change` A choice of an option changed the text; or the user commits (blur, Enter on a closed list) after editing, as in ui-input.
 
-States: `disabled` Takes no input, never opens and is dimmed. (the disabled attribute, or a disabled fieldset above); `invalid` The text breaks a constraint (required, minlength, maxlength), or a script set a custom message. (set by the element from its value, or by a script's setCustomValidity()); `user-invalid` Invalid and the person has been told: its border takes the critical colour. (set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()); `empty` The text is empty: the placeholder shows. (set by the element from its value); `open` The list is showing under the box. (typing that leaves an option shown, Down, Up or Alt+Down, a press in the box, or the open property; closed by a choice, Escape, Alt+Up, a press outside, focus leaving, typing that leaves no option shown, or open = false).
+States: `disabled` Takes no input, never opens and is dimmed. (the disabled attribute, or a disabled fieldset above); `invalid` The text breaks a constraint (required, minlength, maxlength), or a script set a custom message. (set by the element from its value, or by a script's setCustomValidity()); `user-invalid` Invalid and the person has been told: its border takes the critical colour. (set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()); `empty` The text is empty: the placeholder shows. (set by the element from its value); `open` The list is showing under the box. (typing that leaves an option shown, Down, Up or Alt+Down, a press in the box or on the chevron, or the open property, never while disabled or readonly; closed by a choice, Enter, Escape, Alt+Up, a press on the chevron, a press outside, focus leaving, typing that leaves no option shown, or open = false).
 
-Accessibility: role combobox (on the text part, with aria-autocomplete="list", aria-expanded, aria-controls and aria-activedescendant); the list is a listbox named from the element's own name. A ui-field around it, a label element for its id, or aria-label on the element. Keys: Typing filters the options to those whose text starts with the text, opens the list on them and leaves no option active; Down and Up open the list on the first or the last shown option, then move the active option, wrapping; disabled options are skipped; Alt+Down opens the list with no option active; Alt+Up closes it; Enter chooses the active option: its value becomes the text and the list closes; Escape closes an open list and keeps the text; on a closed list it clears the text; Left, Right, Home and End move the caret and leave no option active. APG pattern: [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
+Accessibility: role combobox (on the text part, with aria-autocomplete="list", aria-expanded, aria-controls and aria-activedescendant); the list is a listbox and the chevron a button out of the tab order, each named from the element's own name. A ui-field around it, a label element for its id, or aria-label on the element. Keys: Typing filters the options to those whose text or value contains the text, ignoring case, opens the list on them and makes the first enabled one active; Down and Up open the list on the first or the last shown option, then move the active option, wrapping; disabled options are skipped; Alt+Down opens the list with no option active; Alt+Up closes it; Enter chooses the active option: its value becomes the text and the list closes; with none active it only closes the list, and submits nothing; Escape closes an open list and keeps the text; on a closed list it does nothing; Left, Right, Home and End move the caret and leave no option active. APG pattern: [Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
 Rule `needs-name`: A combobox needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element.
 
 Example:
@@ -1790,7 +1792,7 @@ Events: `beforechange` Before each new value, before the input that announces it
 
 States: `disabled` Takes no input and is dimmed. (the disabled attribute, or a disabled fieldset above); `invalid` The code is missing, too short or too long, or a script set a custom message. (set by the element from its value, or by a script's setCustomValidity()); `user-invalid` Invalid and the person has been told: every slot's border takes the critical colour. (set by the element, after a commit that followed an edit, a failed submit or a script's checkValidity()); `empty` The value is empty. (set by the element from its value); `complete` The value has `length` characters. (typing as many characters as there are slots).
 
-Accessibility: role textbox (on the text part; the slots are aria-hidden). A ui-field around it, a label element for its id, or aria-label on the element. Keys: Typing fills the slots from the first, and stops at the last; Left and Right move the caret between the slots; Enter commits the code: change fires, and the form submits.
+Accessibility: role textbox (on the text part; the slots are aria-hidden). A ui-field around it, a label element for its id, or aria-label on the element. Keys: Typing fills the slots from the first, and stops at the last; Left and Right move the caret between the slots; right to left, Left moves on to the next slot; Enter commits the code: change fires, and the form submits; Typing in a filled slot replaces its character and moves on to the next slot.
 Rule `needs-name`: A code field needs a name: put it in a ui-field with a label, give it a label element for its id, or aria-label on the element.
 
 Example:
@@ -1818,7 +1820,7 @@ Attributes:
 - `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled.
 - `required` boolean, state. Empty text is valueMissing.
 - `value` string, config. The value attribute: the text until value is written, and what a form reset returns to.
-- `readonly` boolean, state. Not editable: the calendar opens, disabled; focus stays in the text, and a press on a day or a key chooses nothing. Still focusable and submitted.
+- `readonly` boolean, state. Not editable, and the calendar never opens: no key, press or open = true opens it. Still focusable and submitted.
 - `placeholder` string, content. Shown, muted, while the text is empty: write yyyy-mm-dd.
 - `maxlength` number, config, default `Infinity`. Typing and paste stop at it.
 - `minlength` number, config, default `0`. Too short only after the user has edited the text.

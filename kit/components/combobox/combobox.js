@@ -12,7 +12,7 @@
  *
  * The value is the text, as in ui-input: free text, submitted under `name`. Choosing an option writes the option's value into the text,
  * which is its text unless it has a value attribute, as a native <datalist> does; an option whose value is '' clears the text. An option is
- * :state(selected) while its value is the text. The filter: an option is shown when its text or its value starts with the text, ignoring
+ * :state(selected) while its value is the text. The filter: an option is shown when its text or its value contains the text anywhere, ignoring
  * case and the spaces around it; with no text every option is shown. The element writes `hidden` on the options the filter leaves out, and
  * takes off only what it wrote: an option the author hid, or one inside a hidden element in the list, stays hidden and is never active,
  * chosen by a key or listed by items(). While a composition runs the filter keeps the text it had at compositionstart.
@@ -21,16 +21,18 @@
  *   typing, paste, drop, composition, setValue(), clear()   as in ui-input (reason `input-change` or `imperative`).
  *   choosing an option     a click on it, or Enter while it is active: the list closes, then beforechange with reason `item-press` and the
  *                          event, then input and change. A refusal leaves the text; the list stays closed.
- *   Escape on a closed list with text   clears the text: reason `input-change`, the Escape keydown, then input (change at the commit).
  * Keys, on the text part (focus never leaves it; the active option is named by aria-activedescendant):
- *   typing                 filters, opens the list when an option is shown and closes it when none is, and leaves no option active.
+ *   typing                 filters, opens the list when an option is shown and closes it when none is, and makes the first shown enabled
+ *                          option active (none when the text is empty), so Enter then chooses it.
  *   Down, Up               closed: open on the first, or the last, shown enabled option. Open: the next, or the previous, wrapping.
  *   Alt+Down               opens with no option active. Alt+Up closes.
- *   Enter                  open with an active option: chooses it (the keydown is prevented, so no submit). Otherwise as in ui-input.
- *   Escape                 open: closes (dismissable, ../../core/dismiss.js, so it is taken before any layer outside). Closed: clears.
+ *   Enter                  open with an active option: chooses it. Open with none: only closes the list. Either way the keydown is prevented
+ *                          (no commit, no submit) and its repeats are swallowed until it is released. Closed: as in ui-input.
+ *   Escape                 open: closes (dismissable, ../../core/dismiss.js, so it is taken before any layer outside). Closed: nothing.
  *   Left, Right, Home, End move the caret, as in a text field, and leave no option active.
- * A press in the box opens the list; a press on an option chooses it and keeps the focus in the text. A press outside or focus leaving
- * closes it. Disabled, it never opens; readonly, it opens and the keys move, and a choice only closes the list. The active option is shown (:state(active)) only while the list is open; one that leaves,
+ * A press in the box opens the list; a press on the created chevron part (role button, out of the tab order, named and pointing at the list
+ * as the APG example's button) opens or closes it; a press on an option chooses it and keeps the focus in the text. A press outside or focus
+ * leaving closes it. Disabled or readonly, it never opens. The active option is shown (:state(active)) only while the list is open; one that leaves,
  * is hidden or becomes disabled is dropped. Each move scrolls the list, never the page, to show it.
  * `open` is a property and state, not a change key: writing it opens or closes the list (it opens only with a shown option). The list
  * follows the browser's live :popover-open: a list hidden by the page or by leaving the document is closed. items() lists the shown options.
@@ -40,13 +42,17 @@ import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { SelectContext } from '../option/context.js';
+import { CARET_UP_DOWN } from '../icon/marks.js';
 
 let serial = 0;
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
 export class UICombobox extends UITextElement {
-  static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox' } } };
+  static parts = {
+    text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox' } },
+    chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', tabindex: '-1' } },
+  };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. `open` is state. */
   static agent = Object.freeze({ component: 'combobox', key: 'value', state: Object.freeze(['open', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']), items: 'items' });
 
@@ -70,11 +76,11 @@ export class UICombobox extends UITextElement {
   /** The author's list part, or null. @returns {HTMLElement | null} */
   get list() { this.#tick.value; return this.querySelector(':scope > [data-part="list"]'); }
 
-  /** Whether the list is showing. Writing it opens (only with a shown option) or closes the list; it fires no event. */
+  /** Whether the list is showing. Writing it opens (only with a shown option, never disabled or readonly) or closes the list; it fires no event. */
   get open() { return this.#open.value; }
   set open(value) {
     if (!value) { this.#open.value = false; return; }
-    if (!this.isDisabled && this.options.length) this.#open.value = true;
+    if (this.editable && this.options.length) this.#open.value = true;
   }
 
   /** The text the filter reads: the value, or what it was at compositionstart while a composition runs. Reactive. */
@@ -87,7 +93,7 @@ export class UICombobox extends UITextElement {
   /** @param {HTMLElement} option */
   #off(option) { return /** @type {any} */ (option).disabled ?? option.hasAttribute('disabled'); }
   /** @param {HTMLElement} option @param {string} q */
-  #matches(option, q) { return !q || this.#labelOf(option).toLowerCase().startsWith(q) || this.#valueOf(option).toLowerCase().startsWith(q); }
+  #matches(option, q) { return !q || this.#labelOf(option).toLowerCase().includes(q) || this.#valueOf(option).toLowerCase().includes(q); }
   /** Hidden by the author: the option itself (not by this element), or an element between it and the list. @param {HTMLElement} option @param {HTMLElement} list */
   #hiddenByAuthor(option, list) {
     if (option.hidden && !this.#mine.has(option)) return true;
@@ -117,9 +123,9 @@ export class UICombobox extends UITextElement {
   /** The record follows the live state: a list hidden by the page or the browser (removed, hidePopover()) is closed here too. */
   #live() { if (this.#open.peek() && !this.list?.matches(':popover-open')) this.#open.value = false; }
 
-  /** Opens with `option` active, or none, when an option is shown. @param {HTMLElement | null} option */
+  /** Opens with `option` active, or none, when an option is shown; never disabled or readonly. @param {HTMLElement | null} option */
   #openAt(option) {
-    if (this.isDisabled || !this.options.length) return;
+    if (!this.editable || !this.options.length) return;
     this.#active.value = option;
     if (this.#open.peek()) { if (option) this.#reveal(option); return; }
     this.#open.value = true;
@@ -147,7 +153,8 @@ export class UICombobox extends UITextElement {
     this.proposeText(v, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: v } });
   }
 
-  /** Names the list from the element's own name, as the text part has it: aria-labelledby, else aria-label. A name the author wrote on the list stays. @param {HTMLElement} list */
+  /** Names the list, or the chevron, from the element's own name, as the text part has it: aria-labelledby, else aria-label (the APG example names
+   *  its button with the combobox's label). A name the author wrote on it stays. @param {HTMLElement} list */
   #nameList(list) {
     if (!this.#named.has(list) && (list.hasAttribute('aria-label') || list.hasAttribute('aria-labelledby'))) return;
     const part = this.textPart;
@@ -167,18 +174,24 @@ export class UICombobox extends UITextElement {
     return done;
   }
 
-  /** After a user edit or a composition: no option is active, and the list is open exactly when an option is shown. A refused edit changes nothing. @param {Event} event */
+  /** After a user edit or a composition: the first shown enabled option is active (none with empty text), and the list is open exactly when an
+   *  option is shown. A refused edit changes nothing. @param {Event} event */
   #edited(event) {
     if (event === this.#refused) { this.#refused = null; return; }
     if (!this.editable || this.#composing.peek()) return;
-    this.#active.value = null;
+    const first = this.#query() ? this.#enabled()[0] ?? null : null;
+    this.#active.value = first;
     this.#open.value = this.options.length > 0 && this.ownerDocument.activeElement === this.textPart;
+    if (first) this.#reveal(first);
   }
 
   connected() {
     const self = /** @type {any} */ (this);
     const part = this.textPart;
     put(part, 'aria-autocomplete', 'list');
+    const chevron = /** @type {HTMLElement} */ (this.ensurePart('chevron'));
+    if (!chevron.firstChild) chevron.innerHTML = `<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="${CARET_UP_DOWN}"></path></svg>`;
+    this.#nameList(chevron);
     const shown = this.computed(() => (this.#open.value && !this.isDisabled ? this.#active.value : null));
     this.provide(SelectContext, {
       isSelected: (option) => this.#valueOf(option) === self.value,
@@ -199,8 +212,9 @@ export class UICombobox extends UITextElement {
         this.#nameList(list);
       }
       put(part, 'aria-controls', list ? list.id : null);
+      put(chevron, 'aria-controls', list ? list.id : null);
     });
-    this.effect(() => { put(part, 'aria-expanded', String(this.#open.value)); this.state('open', this.#open.value); });
+    this.effect(() => { put(part, 'aria-expanded', String(this.#open.value)); put(chevron, 'aria-expanded', String(this.#open.value)); this.state('open', this.#open.value); });
     this.effect(() => { const a = shown.value; put(part, 'aria-activedescendant', a?.id ? a.id : null); });
 
     // The filter, written as `hidden` on the options it leaves out; only what this element hid is shown again.
@@ -215,8 +229,8 @@ export class UICombobox extends UITextElement {
     });
     this.effect(() => () => { for (const o of this.#all()) if (this.#mine.has(o)) { this.#mine.delete(o); o.hidden = false; } });
 
-    // Closed while disabled, or when no option is shown; an active option that left, was hidden or became disabled is dropped.
-    this.effect(() => { if (this.#open.value && (this.isDisabled || !this.options.length)) this.#open.value = false; });
+    // Closed while disabled or readonly, or when no option is shown; an active option that left, was hidden or became disabled is dropped.
+    this.effect(() => { if (this.#open.value && (!this.editable || !this.options.length)) this.#open.value = false; });
     this.effect(() => {
       const active = this.#active.value, options = this.options;
       if (active && (!options.includes(active) || this.#off(active))) this.#active.value = null;
@@ -224,7 +238,7 @@ export class UICombobox extends UITextElement {
 
     const observer = new MutationObserver((records) => { if (records.some((r) => r.target !== part && !part.contains(r.target))) this.#tick.value++; });
     observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'data-part'] });
-    const names = new MutationObserver(() => { const list = this.list; if (list) this.#nameList(list); });
+    const names = new MutationObserver(() => { const list = this.list; if (list) this.#nameList(list); this.#nameList(chevron); });
     names.observe(part, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
     this.effect(() => () => { observer.disconnect(); names.disconnect(); });
 
@@ -261,9 +275,11 @@ export class UICombobox extends UITextElement {
       if (this.isDisabled) return;
       if (target !== part) { event.preventDefault(); this.focus(); }
     });
+    // A press on the chevron opens or closes the list; anywhere else in the box it opens it.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       if (this.isDisabled || this.list?.contains(/** @type {Node} */ (event.target))) return;
       this.#live();
+      if (chevron.contains(/** @type {Node} */ (event.target)) && this.#open.peek()) { this.#open.value = false; return; }
       if (!this.#open.peek()) this.#openAt(null);
     });
 
@@ -280,6 +296,7 @@ export class UICombobox extends UITextElement {
       if (event.ctrlKey || event.metaKey) return;
       this.#live();
       const open = this.#open.peek(), key = event.key, active = this.#active.peek();
+      if (key === 'Enter' && this.#held) { event.preventDefault(); return; }
       if (event.altKey) {
         if (key === 'ArrowDown') { event.preventDefault(); if (!open) this.#openAt(null); }
         else if (key === 'ArrowUp' && open) { event.preventDefault(); this.#open.value = false; }
@@ -296,19 +313,15 @@ export class UICombobox extends UITextElement {
         return;
       }
       if (key === 'Enter') {
-        if (this.#held) { event.preventDefault(); return; }
         if (!open) return;
-        if (active) { event.preventDefault(); this.#held = true; this.#choose(active, event); return; }
-        this.#open.value = false; // no option active: the list closes and Enter commits and submits as in ui-input
-        return;
-      }
-      if (key === 'Escape') {
-        // An open list took the Escape already (dismissable, in the capture phase). Closed, with text: it clears the text.
-        if (open || self.value === '' || !this.editable) return;
+        // Open: Enter is the list's. It chooses the active option, or with none only closes the list: no commit, no submit, and its repeats are swallowed.
         event.preventDefault();
-        this.proposeText('', { reason: 'input-change', event, announce: 'input', input: { inputType: 'deleteContentBackward', data: null } });
+        this.#held = true;
+        if (active) this.#choose(active, event);
+        else this.#open.value = false;
         return;
       }
+      // Escape: an open list took it already (dismissable, in the capture phase). Closed, it is left alone: the text stays.
       if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Home' || key === 'End') this.#active.value = null;
     });
   }

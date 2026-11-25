@@ -38,6 +38,12 @@ await test('ui-combobox: geometry at 10, 14 and 22px: the box is H tall with its
     const b = el.getBoundingClientRect();
     near(b.height, H, `${F}px: the box is H`);
     near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, 2 * M, `${F}px: the text starts 2M from the outer edge`);
+    const S = 2 * F - 8, c = el.querySelector(':scope > [data-part="chevron"]').getBoundingClientRect();
+    near(c.width, S, `${F}px: the chevron is S wide`);
+    near(c.height, S, `${F}px: and S tall`);
+    near(b.right - c.right, M, `${F}px: the chevron sits M from the end edge`);
+    near(c.top - b.top, (H - S) / 2, `${F}px: and is centred in the box`);
+    near(c.left - part.getBoundingClientRect().right, 0, `${F}px: the text ends where the chevron starts`);
     el.focus();
     await keys('ArrowDown');
     await settle(el);
@@ -53,23 +59,30 @@ await test('ui-combobox: geometry at 10, 14 and 22px: the box is H tall with its
   }
 });
 
-await test('ui-combobox: typing filters by the start of the text, opens on the matches with nothing active, and closes when nothing matches', async () => {
+await test('ui-combobox: typing filters to the options that contain the text anywhere, opens on them with the first active, and closes when nothing matches', async () => {
   const el = await mount(box());
   const log = changes(el);
   eq([isOpen(el), shown(el), el.open, textOf(el).getAttribute('aria-expanded'), textOf(el).getAttribute('aria-autocomplete'), textOf(el).getAttribute('role')], [false, CITIES, false, 'false', 'list', 'combobox'], 'at first: closed, every option shown');
   el.focus();
   await drive([{ type: 'b' }]);
   await settle(el);
-  eq([el.value, isOpen(el), el.open, el.matches(':state(open)'), shown(el), active(el), descendant(el), textOf(el).getAttribute('aria-expanded')], ['b', true, true, true, ['Berlin', 'Bern', 'Brussels'], null, null, 'true'], 'b: open on the three that start with b, ignoring case, none active');
+  eq([el.value, isOpen(el), el.open, el.matches(':state(open)'), shown(el), active(el), descendant(el), textOf(el).getAttribute('aria-expanded')], ['b', true, true, true, ['Berlin', 'Bern', 'Brussels'], 'Berlin', 'Berlin', 'true'], 'b: open on the three that hold a b, ignoring case, the first active');
   await drive([{ type: 'er' }]);
   await settle(el);
-  eq(shown(el), ['Berlin', 'Bern'], 'ber');
+  eq([shown(el), active(el)], [['Berlin', 'Bern'], 'Berlin'], 'ber');
   await drive([{ type: 'x' }]);
   await settle(el);
   eq([shown(el), isOpen(el), el.open], [[], false, false], 'berx: nothing matches, and the list closes');
   await keys('Backspace', 'Backspace', 'Backspace', 'Backspace');
   await settle(el);
-  eq([el.value, shown(el), isOpen(el)], ['', CITIES, true], 'emptied by typing: every option shown, and open');
+  eq([el.value, shown(el), isOpen(el), active(el), descendant(el)], ['', CITIES, true, null, null], 'emptied by typing: every option shown, open, and none active');
+  await drive([{ type: 'RN' }]);
+  await settle(el);
+  eq([shown(el), active(el), descendant(el)], [['Bern'], 'Bern', 'Bern'], 'rn, in the middle of Bern and in capitals: Bern alone, active');
+  await keys('Backspace', 'Backspace');
+  await drive([{ type: 'hage' }]);
+  await settle(el);
+  eq([shown(el), active(el)], [['Copenhagen'], 'Copenhagen'], 'hage, inside Copenhagen');
   eq(log, [], 'typing fires no change before the commit');
 });
 
@@ -110,7 +123,7 @@ await test('ui-combobox: every move scrolls the list, never the page, to show th
   eq([active(el), list.scrollTop, row2.top >= list.getBoundingClientRect().top - 0.5], ['Aa', 0, true], 'Down wraps to the first, scrolled back to the top');
 });
 
-await test('ui-combobox: Enter chooses the active option, writing its value, and closes; with none active it closes and Enter submits as in ui-input', async () => {
+await test('ui-combobox: Enter chooses the active option, writing its value, and closes; typing then Enter chooses the first match; with none active it only closes the list, and on a closed list Enter submits as in ui-input', async () => {
   const f = await form(`<ui-combobox name="c" aria-label="City"><div data-part="list"><ui-option>Amsterdam</ui-option><ui-option value="be">Berlin</ui-option><ui-option value="">None</ui-option></div></ui-combobox>`);
   const el = f.firstElementChild, log = changes(el), submits = [];
   f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(new FormData(f).get('c')); });
@@ -132,12 +145,39 @@ await test('ui-combobox: Enter chooses the active option, writing its value, and
   await settle(el);
   await keys('ArrowUp', 'Enter');
   eq([el.value, isOpen(el), el.querySelector('ui-option[value=""]').matches(':state(selected)')], ['', false, true], 'the empty value: the text is empty and that option reads selected');
-  await keys('Alt+ArrowDown', 'Enter');
-  await wait(20);
-  eq([isOpen(el), submits], [false, ['']], 'open with nothing active: Enter closes and submits');
+  const before = log.length;
+  await keys('Alt+ArrowDown');
+  eq([isOpen(el), active(el)], [true, null], 'Alt+Down: open with nothing active');
   await keys('Enter');
   await wait(20);
-  eq(submits.length, 2, 'closed: Enter submits');
+  eq([isOpen(el), submits, log.length - before, el.value], [false, [], 0, ''], 'open with nothing active: Enter only closes the list, no change and no submit');
+  await keys('Enter');
+  await wait(20);
+  eq(submits, [''], 'closed: Enter submits');
+  await drive([{ type: 'erl' }]);
+  await settle(el);
+  eq([isOpen(el), active(el)], [true, 'Berlin'], 'typing erl: Berlin, the first match, active');
+  await keys('Enter');
+  await wait(20);
+  await settle(el);
+  eq([el.value, isOpen(el), submits.length, log.at(-1)], ['be', false, 1, 'be'], 'Enter chooses the first match: its value, one change, no submit');
+});
+
+await test('ui-combobox: a held Enter on an open list with none active closes it once and submits nothing until it is released', async () => {
+  const f = await form(`<ui-combobox name="c" aria-label="City"><div data-part="list">${opts(CITIES)}</div></ui-combobox>`);
+  const el = f.firstElementChild, submits = [], downs = [];
+  f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(new FormData(f).get('c')); });
+  textOf(el).addEventListener('keydown', (e) => { if (e.key === 'Enter') downs.push(e.repeat); }, { capture: true });
+  el.focus();
+  await keys('Alt+ArrowDown');
+  eq([isOpen(el), active(el), submits], [true, null, []], 'before: open, none active');
+  await drive([{ keydown: 'Enter' }, { keydown: 'Enter' }, { keydown: 'Enter' }, { keyup: 'Enter' }]);
+  await wait(50);
+  await settle(el);
+  eq([downs, isOpen(el), submits], [[false, true, true], false, []], 'three keydowns, two of them repeats: the list closed and nothing submitted');
+  await keys('Enter');
+  await wait(50);
+  eq(submits, [''], 'the next Enter, the list closed: it submits');
 });
 
 await test('ui-combobox: a click on an option chooses it and keeps the focus in the text; a press in the box opens the list', async () => {
@@ -166,7 +206,7 @@ await test('ui-combobox: a click on an option chooses it and keeps the focus in 
   eq([isOpen(el), document.activeElement?.id], [false, 'cb-after'], 'Tab: focus moves on and the list closes');
 });
 
-await test('ui-combobox: Escape closes an open list and keeps the text, then clears it; inside an open ui-popover the list takes the first Escape', async () => {
+await test('ui-combobox: Escape closes an open list and keeps the text; on a closed list it does nothing, and inside an open ui-popover the popover takes it', async () => {
   const root = await mount(`<div><ui-button id="cb-t">Open</ui-button><ui-popover for="cb-t" aria-label="Pick">${box(' value="B"')}</ui-popover></div>`);
   const pop = root.querySelector('ui-popover'), el = root.querySelector('ui-combobox');
   pop.open = true;
@@ -178,12 +218,20 @@ await test('ui-combobox: Escape closes an open list and keeps the text, then cle
   await keys('Escape');
   await settle(el);
   eq([pop.open, pop.matches(':popover-open'), isOpen(el), el.value], [true, true, false, 'B'], 'the first Escape closes the list only and keeps the text');
-  await keys('Escape');
-  await settle(el);
-  eq([pop.matches(':popover-open'), el.value, isOpen(el)], [true, '', false], 'the second clears the text, and the popover stays');
+  const seen = [];
+  el.addEventListener(BEFORECHANGE, (e) => seen.push(e.detail.value));
   await keys('Escape');
   await settle(pop);
-  eq(pop.matches(':popover-open'), false, 'with empty text the Escape is left to the popover');
+  await settle(el);
+  eq([pop.matches(':popover-open'), el.value, textOf(el).textContent, isOpen(el), seen], [false, 'B', 'B', false, []], 'the second, on the closed list: the text stays, nothing is proposed, and the popover takes it');
+  // Alone, an Escape on a closed list with text is not prevented: the page sees it as it was.
+  const lone = await mount(box(' value="Bern"'));
+  const prevented = [];
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') prevented.push(e.defaultPrevented); }, { signal: AbortSignal.timeout(5000) });
+  lone.focus();
+  await keys('Escape');
+  await settle(lone);
+  eq([lone.value, isOpen(lone), prevented], ['Bern', false, [false]], 'closed, alone: the text stays and the Escape is not prevented');
 });
 
 await test('ui-combobox: form value, required, validity and reset', async () => {
@@ -192,7 +240,7 @@ await test('ui-combobox: form value, required, validity and reset', async () => 
   f.addEventListener('submit', (e) => { e.preventDefault(); submits.push(new FormData(f).get('c')); });
   eq([new FormData(f).get('c'), el.checkValidity(), shown(el)], ['Bern', true, ['Bern']], 'the value attribute: submitted, valid, and the filter starts there');
   el.focus();
-  await keys('Escape');
+  await keys('Backspace', 'Backspace', 'Backspace', 'Backspace');
   await settle(el);
   eq([el.value, new FormData(f).get('c'), el.checkValidity(), el.validity.valueMissing], ['', '', false, true], 'cleared: required and missing');
   await drive([{ type: 'Ams' }]);
@@ -238,9 +286,10 @@ await test('ui-combobox: a refused beforechange leaves the text, and a refused c
   await drive([{ type: 'x' }]);
   await settle(el);
   eq([seen.at(-1), el.value, textOf(el).textContent, isOpen(el)], [['Bex', 'input-change'], 'Be', 'Be', false], 'a refused edit: the text is put back and the list stays closed');
+  const n = seen.length;
   await keys('Escape');
   await settle(el);
-  eq([seen.at(-1), el.value], [['', 'input-change'], 'Be'], 'a refused clear');
+  eq([seen.length, el.value], [n, 'Be'], 'Escape on the closed list proposes nothing');
 });
 
 await test('ui-combobox: options added, hidden and removed after connect; an option the author hid is never shown, active or listed', async () => {
@@ -266,7 +315,7 @@ await test('ui-combobox: options added, hidden and removed after connect; an opt
   eq([active(el), descendant(el), shown(el)], [null, null, ['Amsterdam', 'Bern']], 'the active option removed: dropped');
 });
 
-await test('ui-combobox: disabled, it never opens and takes no edit; readonly, it opens and chooses nothing; [hidden] hides it', async () => {
+await test('ui-combobox: disabled, it never opens and takes no edit; readonly, it never opens; [hidden] hides it', async () => {
   const el = await mount(box(' disabled value="B"'));
   textOf(el).focus();
   await keys('ArrowDown', 'Alt+ArrowDown', 'Escape');
@@ -281,18 +330,45 @@ await test('ui-combobox: disabled, it never opens and takes no edit; readonly, i
   el.disabled = true;
   await settle(el);
   eq(isOpen(el), false, 'disabled while open: it closes');
-  const r = await mount(box(' readonly value="B"'));
-  const rlog = changes(r);
+  // Readonly: the opposite first, the same box editable, opens by each way; then readonly, none opens it.
+  const r = await mount(box(' value="B"'));
+  const rlog = changes(r), chev = r.querySelector(':scope > [data-part="chevron"]');
   r.focus();
   await keys('ArrowDown');
-  eq([isOpen(r), active(r)], [true, 'Berlin'], 'readonly: Down opens it on the first shown option');
-  await keys('Enter');
+  eq(isOpen(r), true, 'editable: Down opens it');
+  r.readonly = true;
   await settle(r);
-  eq([isOpen(r), r.value, rlog], [false, 'B', []], 'readonly: Enter closes the list and chooses nothing');
+  eq([isOpen(r), r.open], [false, false], 'readonly while open: it closes');
+  await wait(20);
+  // Not even for a moment: a list shown and hidden again would fire toggle events.
+  const toggles = [];
+  listOf(r).addEventListener('toggle', (e) => toggles.push(e.newState));
+  r.focus();
+  await keys('ArrowDown');
+  await keys('ArrowUp');
+  await keys('Alt+ArrowDown');
+  await settle(r);
+  eq([isOpen(r), active(r)], [false, null], 'readonly: Down, Up and Alt+Down open nothing');
+  await drive([{ click: mid(textOf(r)) }]);
+  await settle(r);
+  eq(isOpen(r), false, 'readonly: a press in the box opens nothing');
+  await drive([{ click: mid(chev) }]);
+  await settle(r);
+  eq([isOpen(r), document.activeElement === textOf(r)], [false, true], 'readonly: a press on the chevron opens nothing, and the focus stays in the text');
+  r.open = true;
+  await settle(r);
+  eq([r.open, isOpen(r)], [false, false], 'readonly: open = true opens nothing');
+  await wait(20);
+  eq(toggles, [], 'readonly: the list was never shown, not even for a moment');
   await keys('Escape');
   await drive([{ type: 'x' }]);
   await settle(r);
-  eq([r.value, isOpen(r)], ['B', false], 'readonly: Escape clears nothing, and typing edits nothing');
+  eq([r.value, isOpen(r), rlog], ['B', false, []], 'readonly: Escape clears nothing, and typing edits nothing');
+  r.readonly = false;
+  await settle(r);
+  r.focus();
+  await keys('ArrowDown');
+  eq(isOpen(r), true, 'editable again: Down opens it');
   const h = await mount(`<div>${box(' hidden')}</div>`);
   eq(h.firstElementChild.getBoundingClientRect().height, 0, '[hidden] draws nothing');
 });
@@ -330,6 +406,37 @@ await test('ui-combobox: the box draws the focus ring, the text part none; the l
   eq([getComputedStyle(el).outlineStyle !== 'none', getComputedStyle(part).outlineStyle], [true, 'none'], 'focused: the box draws the ring, the part none');
   const by = part.getAttribute('aria-labelledby');
   eq([list.getAttribute('role'), part.getAttribute('aria-controls') === list.id && list.id !== '', !!by && list.getAttribute('aria-labelledby') === by, document.getElementById(by)?.textContent], ['listbox', true, true, 'Town'], 'the list is a listbox the part controls, named by the field\'s label');
+  const chev = el.querySelector(':scope > [data-part="chevron"]');
+  eq([chev.getAttribute('role'), chev.getAttribute('aria-labelledby') === by, chev.getAttribute('aria-controls') === list.id], ['button', true, true], 'the chevron is a button named by the field\'s label, controlling the list');
+});
+
+await test('ui-combobox: the chevron is the APG\'s open button: out of the tab order, named as the box, it opens and closes the list and keeps the focus in the text', async () => {
+  const root = await mount(`<div><span tabindex="0" id="cv-before"></span>${box()}<span tabindex="0" id="cv-after"></span></div>`);
+  const el = root.querySelector('ui-combobox'), list = listOf(el), chev = el.querySelector(':scope > [data-part="chevron"]');
+  await settle(el);
+  eq([chev.getAttribute('role'), chev.getAttribute('tabindex'), chev.getAttribute('aria-label'), chev.getAttribute('aria-controls') === list.id, chev.getAttribute('aria-expanded'), chev.hasAttribute('data-created'), !!chev.querySelector('svg path')],
+    ['button', '-1', 'City', true, 'false', true, true], 'a created button out of the tab order, named City, controlling the list, collapsed, drawing the glyph');
+  el.setAttribute('aria-label', 'Town');
+  await settle(el);
+  await wait(10);
+  eq(chev.getAttribute('aria-label'), 'Town', 'renamed with the box');
+  root.querySelector('#cv-before').focus();
+  await keys('Tab');
+  eq(document.activeElement === textOf(el), true, 'Tab: to the text');
+  await keys('Tab');
+  eq(document.activeElement?.id, 'cv-after', 'the next Tab passes the chevron by');
+  eq([isOpen(el), active(el)], [false, null], 'closed');
+  await drive([{ click: mid(chev) }]);
+  await settle(el);
+  eq([isOpen(el), active(el), document.activeElement === textOf(el), chev.getAttribute('aria-expanded'), textOf(el).getAttribute('aria-expanded')], [true, null, true, 'true', 'true'], 'a press on the chevron opens the list, none active, with the focus in the text');
+  await drive([{ click: mid(chev) }]);
+  await settle(el);
+  eq([isOpen(el), document.activeElement === textOf(el), chev.getAttribute('aria-expanded')], [false, true, 'false'], 'a second press closes it, and it stays closed');
+  el.disabled = true;
+  await settle(el);
+  await drive([{ click: mid(chev) }]);
+  await settle(el);
+  eq(isOpen(el), false, 'disabled: the chevron opens nothing');
 });
 
 await test('ui-combobox: a held Enter chooses once and submits nothing; the next Enter on the closed list submits; focus leaving ends the hold', async () => {

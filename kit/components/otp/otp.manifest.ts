@@ -3,11 +3,13 @@ import { defineComponent } from '../../manifest.ts';
 /** The lines of a11y.keys: each is the `says` of keymap rows, which npm run check drives in three engines. */
 const KEYS = [
   "Typing fills the slots from the first, and stops at the last",
-  "Left and Right move the caret between the slots",
+  "Left and Right move the caret between the slots; right to left, Left moves on to the next slot",
   "Enter commits the code: change fires, and the form submits",
+  "Typing in a filled slot replaces its character and moves on to the next slot",
 ];
 
 const otp = (extra = '') => `<ui-otp aria-label="Verification code" length="4"${extra}></ui-otp>`;
+const rtl = otp(' dir="rtl"');
 const text = '[data-part="text"]';
 const slot = (n: number) => `[data-part="cells"] > [data-part="cell"]:nth-child(${n})`;
 
@@ -75,7 +77,7 @@ export default defineComponent({
     { name: "--otp-font-size", default: "var(--text-body, 1em)" },
     { name: "--otp-placeholder-fg", default: "var(--color-muted, dimgray)" },
     { name: "--otp-user-invalid-border-color", default: "var(--color-critical, crimson)", note: "While the control is user-invalid: every slot's border." },
-    { name: "--otp-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "Drawn around all the slots while the text has focus." },
+    { name: "--otp-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "Drawn around all the slots while the text has focus, on the element, whose border box is the slots'." },
     { name: "--otp-focus-offset", default: "0px" },
     { name: "--otp-disabled-opacity", default: "0.45", note: "While disabled." },
   ],
@@ -87,7 +89,10 @@ export default defineComponent({
       { says: KEYS[0], markup: otp(), start: "tab", before: ["1", "2", "3"], keys: ["4", "5"], expect: { states: { complete: true }, attrs: { [slot(4)]: { "data-filled": "" } }, changes: 0 } },
       { says: KEYS[1], markup: otp(), start: "tab", before: ["1", "2", "3"], keys: ["ArrowLeft"], expect: { attrs: { [slot(3)]: { "data-active": "" }, [slot(4)]: { "data-active": null } }, changes: 0 } },
       { says: KEYS[1], markup: otp(), start: "tab", before: ["1", "2", "3", "ArrowLeft", "ArrowLeft"], keys: ["ArrowRight"], expect: { attrs: { [slot(3)]: { "data-active": "" } }, changes: 0 } },
+      { says: KEYS[1], markup: rtl, start: "tab", before: ["1", "2", "3", "ArrowRight", "ArrowRight", "ArrowRight"], keys: ["ArrowLeft"], expect: { attrs: { [slot(2)]: { "data-active": "" }, [slot(1)]: { "data-active": null } }, changes: 0 } },
       { says: KEYS[2], markup: otp(), start: "tab", before: ["1", "2", "3", "4"], keys: ["Enter"], expect: { focus: text, changes: 1 } },
+      { says: KEYS[3], markup: otp(), start: "tab", before: ["1", "2", "3", "ArrowLeft", "ArrowLeft"], keys: ["9"], expect: { states: { complete: false }, attrs: { [slot(3)]: { "data-active": "" }, [slot(4)]: { "data-filled": null } }, changes: 0 } },
+      { says: KEYS[3], markup: otp(), start: "tab", before: ["1", "2", "3", "4", "ArrowLeft", "ArrowLeft"], keys: ["9"], expect: { states: { complete: true }, attrs: { [slot(4)]: { "data-active": "" }, [slot(3)]: { "data-active": null } }, changes: 0 } },
     ],
   },
   example: "<ui-otp name=\"code\" aria-label=\"Verification code\" length=\"6\" inputmode=\"numeric\" required></ui-otp>",
@@ -101,11 +106,11 @@ export default defineComponent({
     { title: "A code field with no name", markup: "<ui-otp name=\"code\" length=\"6\"></ui-otp>", breaks: "needs-name", fix: "<ui-otp name=\"code\" length=\"6\" aria-label=\"Verification code\"></ui-otp>" },
   ],
   behaviour: [
-    "The value is the characters typed, up to `length`, submitted under `name`. Any character may be typed: the element checks no pattern, so set inputmode=\"numeric\" for digits (it is copied to the text part). Picked, not confirmed: no digits-only filter, no auto-advance or auto-submit when complete.",
+    "The value is the characters typed, up to `length`, submitted under `name`. Any character may be typed: the element checks no pattern, so set inputmode=\"numeric\" for digits (it is copied to the text part). Picked, not confirmed: no digits-only filter and no auto-submit when complete.",
     "Backspace and Delete edit the text where the caret is, as in any text box. No keymap row says so: the check runs each row again with the element disabled, where focus stays on the page, and WebKit treats Backspace there as Back.",
-    "One real textbox lies over the slots with its text transparent and its caret visible, so selection, undo, IME and the keys are the browser's. Paste is the element's own: every white space is dropped (\"123 456\" and a code over two lines are six characters), then it is cut to `length`, and goes in through the same path as typing (picked, not confirmed). The slots only show what the text holds: character i in slot i. A script that makes the text part's font or letter spacing differ from the element's moves the characters out of their slots. The element is wider than its slots by the room the caret needs after the last character (the indent less one character, a gap and a border width), as padding at its end, and the text part fills it, so the text never scrolls and nothing lies outside the element's border box; the focus ring surrounds that room too, so it extends past the last slot (picked, not confirmed). Limit: the slots line up for characters of the font's digit width; a character of another width (a wide glyph, an Arabic letter) shifts the later ones off their slots, since one text node cannot give each character a cell.",
+    "One real textbox lies over the slots with its text transparent and its caret visible, so selection, undo, IME and the keys are the browser's. Auto-advance (the user's word of 2026-11-24, D69: \"add auto-advance\"): typing already moves the caret on one slot; and a character typed with the caret before a filled slot replaces that slot's character instead of pushing the later ones on (or being refused when the code is full), as a row of one-character boxes does, by selecting that character at the keydown so the browser's own insertion replaces it. A composition, a paste and a selection are the browser's (picked, not confirmed). Paste is the element's own: every white space is dropped (\"123 456\" and a code over two lines are six characters), then it is cut to `length`, and goes in through the same path as typing (picked, not confirmed). The slots only show what the text holds: character i in slot i. A script that makes the text part's font or letter spacing differ from the element's moves the characters out of their slots. The text part is wider than the element by the room the caret needs after the last character (the indent less one character, a gap and a border width), past its end edge, so the text never scrolls; the element clips at its border box (paint containment), which is the slots', so its focus ring lies on the slots at offset 0, whole on four sides (the user's word, D69: \"Ring tight to the boxes\"), and nothing makes a page scroll sideways. The caret after a full code lies in that clipped room and is not drawn; the last slot shows the active border. Limit: the slots line up for characters of the font's digit width; a character of another width (a wide glyph, an Arabic letter) shifts the later ones off their slots, since one text node cannot give each character a cell.",
     "Validity: required and empty is valueMissing; a value of some characters fewer than `length` is tooShort, at once (not only after an edit); a script write of more is tooLong. A form reset returns the code to the value attribute.",
-    "Geometry: each slot is one control wide and tall (`--otp-cell-size`), a margin apart, with the control's corner and a border; nothing else is drawn around them but the focus ring while the text has focus. Direction is always left to right.",
+    "Geometry: each slot is one control wide and tall (`--otp-cell-size`), a margin apart, with the control's corner and a border; nothing else is drawn around them but the focus ring while the text has focus. The element is exactly as wide as its slots and does not shrink to its container. Direction follows the page's (the user's word, D69: \"Follow the page's direction\"): right to left the first slot is the rightmost, the text over the slots is mirrored to lie on them, and Left and Right are mirrored with it, so Left moves on to the next slot, as the slots read. The text itself is laid out left to right with its order kept (unicode-bidi: bidi-override), so a character typed is in its slot whatever its own direction.",
     "Picked, not confirmed: `maxlength` cannot be set (it is `length`); the `complete` state; a placeholder of one character fills every empty slot.",
   ],
 });
