@@ -1,0 +1,140 @@
+{
+ "status": "Status: record.",
+ "note": "match is by the rule as written when the trial ran: the answer names every expect entry. Answers are summaries; the full replies were not kept.",
+ "rows": [
+  {
+   "id": "click-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/catalog.md"
+   ],
+   "answer": "A native <a href>; ui-button is for something that happens on the page. Used kit/catalog.md#Which to use.",
+   "match": true
+  },
+  {
+   "id": "on-off-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/choices.ts",
+    "kit/components/switch/switch.manifest.ts",
+    "kit/components/checkbox/checkbox.manifest.ts"
+   ],
+   "answer": "ui-checkbox, its children the label, with name. Used kit/choices.ts and kit/components/checkbox/checkbox.manifest.ts.",
+   "match": false
+  },
+  {
+   "id": "number-3",
+   "opened": [
+    "CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/components/otp/otp.manifest.ts"
+   ],
+   "answer": "ui-otp in a ui-field, inputmode=\"numeric\". Used kit/components/otp/otp.manifest.ts.",
+   "match": false
+  },
+  {
+   "id": "label-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/catalog.md"
+   ],
+   "answer": "<ui-field label=\"Search\" layout=\"hidden\"> around a ui-input. Used kit/catalog.md#Which to use and kit/catalog.md#ui-field.",
+   "match": false
+  },
+  {
+   "id": "type-or-pick-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/choices.ts",
+    "kit/components/combobox/combobox.manifest.ts"
+   ],
+   "answer": "ui-combobox with ui-option children in div[data-part=\"list\"]. Used kit/choices.ts and kit/components/combobox/combobox.manifest.ts.",
+   "match": false
+  },
+  {
+   "id": "over-the-page-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/catalog.md"
+   ],
+   "answer": "ui-hover-card with for= the trigger id. Used kit/catalog.md#Which to use and kit/catalog.md#ui-hover-card.",
+   "match": false
+  },
+  {
+   "id": "rows-3",
+   "opened": [
+    "CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/catalog.md",
+    "kit/components/treegrid/treegrid.manifest.ts"
+   ],
+   "answer": "ui-treegrid around one native table, aria-level on rows. Used kit/catalog.md#Which to use and kit/components/treegrid/treegrid.manifest.ts.",
+   "match": false
+  },
+  {
+   "id": "date-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/CLAUDE.md",
+    "kit/components/registry.ts",
+    "kit/components/date-picker/date-picker.manifest.ts"
+   ],
+   "answer": "ui-date-picker in a ui-field, with ui-calendar registered. Used kit/components/date-picker/date-picker.manifest.ts.",
+   "match": false
+  },
+  {
+   "id": "author-tokens",
+   "opened": [
+    "CLAUDE.md",
+    "tokens/CLAUDE.md",
+    "tokens/radius/radius.css",
+    "tokens/radius/radius.manifest.ts",
+    "jig/CLAUDE.md"
+   ],
+   "answer": "Edit the constant in tokens/radius/radius.css and its default in tokens/radius/radius.manifest.ts together, check the jig dial, build, check. Used tokens/CLAUDE.md#Author.",
+   "match": true
+  },
+  {
+   "id": "author-patterns",
+   "opened": [
+    "CLAUDE.md",
+    "kit/patterns/CLAUDE.md",
+    "kit/patterns/registry.ts"
+   ],
+   "answer": "A folder with <id>.css and <id>.manifest.ts (definePattern from kit/manifest.ts), a line in kit/patterns/registry.ts, kit/test/pattern-<id>.test.js in kit/test/suite.js, build, check. Used kit/patterns/CLAUDE.md#Author a pattern.",
+   "match": true
+  },
+  {
+   "id": "author-blocks",
+   "opened": [
+    "CLAUDE.md",
+    "kit/blocks/CLAUDE.md",
+    "kit/blocks/registry.ts",
+    "kit/CLAUDE.md",
+    "kit/blocks/nav-menu/nav-menu.manifest.ts",
+    "kit/blocks/nav-menu/nav-menu.define.js"
+   ],
+   "answer": "Class, define file, CSS and manifest (defineBlock from kit/manifest.ts) in kit/blocks/<id>/, an entry in kit/blocks/registry.ts, a test in kit/test/suite.js, build, check. Used kit/blocks/CLAUDE.md#Author a block.",
+   "match": true
+  },
+  {
+   "id": "author-shells",
+   "opened": [
+    "CLAUDE.md",
+    "kit/shells/CLAUDE.md",
+    "kit/shells/registry.ts",
+    "kit/blocks/CLAUDE.md",
+    "tokens/CLAUDE.md",
+    "demo/CLAUDE.md"
+   ],
+   "answer": "Class, define file, CSS and manifest in kit/shells/<id>/, private components, an entry in kit/shells/registry.ts, a test in kit/test/suite.js, a demo page, build, check. Used kit/shells/CLAUDE.md#Author a shell and kit/blocks/CLAUDE.md#Author a block.",
+   "match": true
+  }
+ ]
+}
