@@ -1,6 +1,6 @@
 {
-  "next": 46,
-  "green": 23,
+  "next": 47,
+  "green": 24,
   "layers": [
     {
       "id": "L-001",
@@ -1226,7 +1226,38 @@
       ],
       "finished": "2026-11-25T16:46:56Z",
       "checked": "static",
-      "commit": "0cc6e7f"
+      "commit": "0cc6e7f",
+      "green": "green-24"
+    },
+    {
+      "id": "L-046",
+      "slug": "the-validator-reads-layers-a-pattern-by-",
+      "title": "The validator reads layers: a pattern by its element and class, inside blocks and shells; counter-examples where written",
+      "files": [
+        "scripts/validate.mjs",
+        "kit/manifest.ts",
+        "kit/patterns",
+        "kit/blocks",
+        "kit/shells",
+        "kit/components",
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md",
+        "kit/CLAUDE.md",
+        "site",
+        "demo",
+        "docs/loops/route-trial/tasks.json"
+      ],
+      "after": [
+        "L-045"
+      ],
+      "state": "active",
+      "asked": "2026-11-25T16:47:06Z",
+      "base": "779c835",
+      "started": "2026-11-25T16:47:19Z",
+      "before": [
+        ".env.example"
+      ]
     }
   ]
 }
