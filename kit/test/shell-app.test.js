@@ -213,3 +213,26 @@ await test('shell-app: a header\'s content is vertically centred in it', async (
   const m = main.getBoundingClientRect(), s = shell.getBoundingClientRect(), side = shell.querySelector('shell-app-sidebar').getBoundingClientRect();
   eq([h.left, h.right, m.left, m.right], [side.right, s.right, side.right, s.right], 'header and main share the second column');
 });
+
+await test('shell-app: landmarks: the sidebar is complementary where the shell is the page\'s frame, and has no role inside a page\'s own landmark; header and main stay native', async () => {
+  const sidebar = '<shell-app-sidebar><div data-part="head">Affine</div><nav data-part="body" aria-label="Sections">Home</nav><div data-part="foot">Help</div></shell-app-sidebar>';
+  const top = await mount(`<div><shell-app style="--shell-app-min-height:auto">${sidebar}<header>Overview</header><main>One</main></shell-app></div>`);
+  const side = top.querySelector('shell-app-sidebar');
+  eq([side.internals.role, side.hasAttribute('role'), top.querySelector('shell-app').internals.role ?? null], ['complementary', false, null], 'at the top: the sidebar is complementary through its internals; the shell has no role');
+  eq([top.querySelector('shell-app > header').localName, top.querySelector('shell-app > main').localName, !!top.querySelector('shell-app > header').closest('article, aside, main, nav, section')], ['header', 'main', false], 'the header is a header in no sectioning element, so the page\'s banner, and main is main');
+  for (const outer of ['main', 'article', 'section', 'nav', 'aside', 'div role="region" aria-label="R"', 'div role="main"']) {
+    const tag = outer.split(' ')[0];
+    const inside = await mount(`<${outer}><shell-app style="--shell-app-min-height:auto">${sidebar}<header>Overview</header><main>One</main></shell-app></${tag}>`);
+    eq(inside.querySelector('shell-app-sidebar').internals.role ?? null, null, `inside ${outer}: no role, as a header there is no banner`);
+  }
+  const own = await mount(`<div><shell-app style="--shell-app-min-height:auto">${sidebar.replace('<shell-app-sidebar>', '<shell-app-sidebar role="navigation" aria-label="App">')}<main>One</main></shell-app></div>`);
+  eq(own.querySelector('shell-app-sidebar').getAttribute('role'), 'navigation', 'an author\'s own role is the one exposed (an attribute beats the internals)');
+  // Moved into a main in one task, it drops the role; back at the top it takes it again.
+  const again = await mount(`<div><shell-app style="--shell-app-min-height:auto">${sidebar}<main>One</main></shell-app><main id="into"></main></div>`);
+  const into = again.querySelector('#into');
+  eq(again.querySelector('shell-app-sidebar').internals.role, 'complementary', 'first: at the top');
+  into.append(again.querySelector('shell-app')); await settled();
+  eq(into.querySelector('shell-app-sidebar').internals.role ?? null, null, 'moved into a main: no role');
+  again.prepend(into.querySelector('shell-app')); await settled();
+  eq(again.querySelector(':scope > shell-app > shell-app-sidebar').internals.role, 'complementary', 'moved back: complementary again');
+});

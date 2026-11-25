@@ -4,6 +4,7 @@ import '../components/progress/progress.define.js';
 import { eq, test, mount, stage, color } from './harness.js';
 
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const posX = (el) => { const v = getComputedStyle(el).backgroundPositionX; const px = [...v.matchAll(/(-?[\d.]+)px/g)].reduce((n, m) => n + Number(m[1]), 0); return /^-?[\d.]+%$/.test(v) ? 0 : px; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const fillOf = (el) => el.querySelector(':scope > [data-part="fill"]');
 const aria = (el) => [el.internals.ariaValueNow, el.internals.ariaValueMin, el.internals.ariaValueMax, el.internals.ariaValueText];
@@ -59,19 +60,44 @@ await test('ui-progress: role progressbar, its value text, held inside 0 and max
   eq([own.getAttribute('aria-valuetext'), own.internals.ariaValueText], ['Step 1 of 4', '25%'], 'an author\'s aria-valuetext is kept; it wins over the default');
 });
 
-await test('ui-progress: indeterminate, the fill spans the track in dashes, and nothing moves', async () => {
+await test('ui-progress: indeterminate, the fill spans the track in dashes that march to the inline end, a dash and a gap per period; no box moves', async () => {
   const wrap = await mount('<div class="scope" style="font-size:14px;width:300px"><ui-progress value="10" aria-label="a"></ui-progress></div>');
   const el = wrap.firstElementChild, fill = fillOf(el);
-  const look = () => [Math.round(fill.getBoundingClientRect().width), getComputedStyle(fill).backgroundImage.startsWith('repeating-linear-gradient')];
-  eq(look(), [30, false], 'first: a value of 10 fills a tenth, plain');
+  const look = () => [Math.round(fill.getBoundingClientRect().width), getComputedStyle(fill).backgroundImage.startsWith('linear-gradient')];
+  const anims = () => document.getAnimations().filter((a) => el.contains(a.effect?.target));
+  eq([look(), anims().length], [[30, false], 0], 'first: a value of 10 fills a tenth, plain, and nothing moves');
   el.removeAttribute('value');
   await el.settled;
   eq(look(), [300, true], 'indeterminate: the whole track, in dashes');
   const dash = token(wrap, '--range-thumb-width');
-  eq(getComputedStyle(fill).backgroundImage.includes(`${dash}px`), true, `each dash a handle wide (${dash}px): ${getComputedStyle(fill).backgroundImage}`);
-  await new Promise((r) => setTimeout(r, 50));
+  eq([getComputedStyle(fill).backgroundSize, getComputedStyle(fill).backgroundRepeat, /50%.*50%/.test(getComputedStyle(fill).backgroundImage)], [`${2 * dash}px 100%`, 'repeat-x', true], `one tile of a dash and a gap, each a handle wide (${dash}px), repeated across: ${getComputedStyle(fill).backgroundImage}`);
   const s = getComputedStyle(fill), e = getComputedStyle(el);
-  eq([document.getAnimations().filter((a) => el.contains(a.effect?.target)).length, s.animationName, e.animationName, s.transitionDuration, e.transitionDuration], [0, 'none', 'none', '0s', '0s'], 'no animation and no transition on the bar or its fill');
+  eq([s.animationName, s.animationIterationCount, s.animationTimingFunction, s.animationDuration, e.animationName, s.transitionDuration, e.transitionDuration], ['ui-progress-march', 'infinite', 'linear', '1s', 'none', '0s', '0s'], 'one endless march at an even pace, 1s a period by default, on the fill only; no transition');
+  const [anim] = anims();
+  eq([anims().length, anim?.effect.target === fill], [1, true], 'one animation, on the fill');
+  const box = () => { const r = fill.getBoundingClientRect(); return [r.left, r.width, r.height]; };
+  anim.pause(); anim.currentTime = 0;
+  const at0 = [posX(fill), box()];
+  anim.currentTime = 500;
+  const atHalf = [posX(fill), box()];
+  near(at0[0], 0, 'at the start the dashes are where the gradient puts them');
+  near(atHalf[0], dash, 'half a period on they have moved one dash to the inline end');
+  eq(atHalf[1], at0[1], 'the fill\'s box stays where it was');
+  el.style.setProperty('--progress-duration', '0.5s');
+  eq(getComputedStyle(fill).animationDuration, '0.5s', 'the period is the public property');
+  el.setAttribute('value', '50'); await el.settled;
+  eq(anims().length, 0, 'with a value again, nothing moves');
+});
+
+await test('ui-progress: under rtl the march runs leftward, to the inline end', async () => {
+  const wrap = await mount('<div class="scope" dir="rtl" style="font-size:14px;width:300px"><ui-progress aria-label="a"></ui-progress></div>');
+  const el = wrap.firstElementChild, fill = fillOf(el);
+  await el.settled;
+  eq(getComputedStyle(fill).animationDirection, 'reverse', 'reversed under rtl');
+  const [anim] = document.getAnimations().filter((a) => a.effect?.target === fill);
+  anim.pause(); anim.currentTime = 250;
+  const dash = token(wrap, '--range-thumb-width');
+  near(posX(fill), 1.5 * dash, 'a quarter period in, played backward: three quarters of the way, so the dashes move left');
 });
 
 await test('ui-progress: hidden hides the element, and a hidden fill stays hidden', async () => {
@@ -94,7 +120,7 @@ const frameOf = async (tokens) => {
   await w.customElements.whenDefined('ui-progress');
   const el = d.querySelector('ui-progress'); await el.settled;
   const r = el.getBoundingClientRect(), fr = el.querySelector('[data-part="fill"]').getBoundingClientRect();
-  const dashes = w.getComputedStyle(d.querySelectorAll('ui-progress')[1].querySelector('[data-part="fill"]')).backgroundImage;
+  const dashes = w.getComputedStyle(d.querySelectorAll('ui-progress')[1].querySelector('[data-part="fill"]')).backgroundSize;
   const out = [Math.round(r.height * 64) / 64, parseFloat(w.getComputedStyle(el).borderTopLeftRadius), fr.width, dashes.match(/[\d.]+px/g)];
   f.remove();
   return out;
@@ -102,6 +128,6 @@ const frameOf = async (tokens) => {
 await test('ui-progress: at 16px it measures the same with the token files and without', async () => {
   stage.replaceChildren();
   const withTokens = await frameOf(true), without = await frameOf(false);
-  eq([withTokens[2], withTokens[3]], [150, ['0px', '6px', '6px', '12px']], 'first: with the tokens, half filled, and the indeterminate dashes and gaps 6px (a handle\'s width at 16px)');
+  eq([withTokens[2], withTokens[3]], [150, ['12px']], 'first: with the tokens, half filled, and the indeterminate tile a dash and a gap of 6px each (a handle\'s width at 16px)');
   eq(without, withTokens, 'without the tokens: the same thickness, corner, fill and dash lengths (the colours are the named fallbacks)');
 });

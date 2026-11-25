@@ -5,8 +5,9 @@
  * draws: a previous and a next month control (spans with role button), a title (the month and year, aria-live polite) and a grid, each
  * created with ensurePart and marked data-created (the rows and cells inside the grid are marked data-part only: a created part of a created part). The grid (role grid, named by the title, or by the element's aria-label when it has one)
  * holds a row of seven column headers and six rows of seven cells, 42 spans that are made once and written again at each month.
- * A day of another month is an empty cell with aria-hidden: it is never drawn, never focused, never a tab stop. Each cell is
- * `--control-height` square (calendar.css).
+ * A day of another month (the month before, or after, filling the first and last weeks) shows its number, dimmed in the faint text
+ * role (calendar.css), with aria-hidden: it is never read, focused, chosen or a tab stop, and a press on it does nothing; the keys reach
+ * that day in its own month. Each cell is `--control-height` square (calendar.css).
  *
  * Props. value: an ISO date, yyyy-mm-dd, or '' (a property and the attribute; a write fires nothing). min, max: ISO dates, '' for none (a
  * day outside them is aria-disabled, and no key, click or action chooses it). week-start: the first column's weekday, 0 Sunday to 6
@@ -167,13 +168,15 @@ export class UICalendar extends UIElement {
       put(head, 'aria-label', long.format(d));
     }
     const lead = (weekday(view) - start + 7) % 7, length = monthLength(y, m);
+    const [py, pm] = fromDays(view - 1), before = monthLength(py, pm);
     const selected = parseISO(/** @type {any} */ (this).value), today = (() => { const t = new Date(); return toDays(t.getFullYear(), t.getMonth() + 1, t.getDate()); })();
     this.#days = [];
     for (let i = 0; i < 42; i++) {
       const cell = this.#cells[i], day = i - lead + 1, real = day >= 1 && day <= length;
       const n = real ? view + day - 1 : null;
       this.#days[i] = n;
-      const shown = real ? number.format(day) : '';
+      // A day of the month before or after shows its number, dimmed by the stylesheet, and is nothing else: no name, no date, no stop.
+      const shown = number.format(real ? day : day < 1 ? before + day : day - length);
       if (cell.textContent !== shown) cell.textContent = shown;
       put(cell, 'aria-hidden', real ? null : 'true');
       put(cell, 'aria-label', real ? full.format(utc(/** @type {number} */ (n))) : null);
@@ -181,10 +184,10 @@ export class UICalendar extends UIElement {
       put(cell, 'aria-disabled', real && (off || !this.#allowed(/** @type {number} */ (n))) ? 'true' : null);
       put(cell, 'data-today', real && n === today ? '' : null);
       put(cell, 'data-date', real ? isoOf(/** @type {number} */ (n)) : null);
-      // Every cell may be focused by script; the tab stop is the day that holds focus, and only while enabled.
+      // Every day of the month may be focused by script; the tab stop is the day that holds focus, and only while enabled. A day of
+      // another month has no tabindex, so a press does not focus it.
       const stop = real && n === focus && !off;
-      const want = stop ? '0' : '-1';
-      if (cell.getAttribute('tabindex') !== want) cell.setAttribute('tabindex', want);
+      put(cell, 'tabindex', stop ? '0' : real ? '-1' : null);
     }
     // The month controls: none while disabled, or when the month they lead to holds no allowed day.
     const lo = this.#lo, hi = this.#hi;

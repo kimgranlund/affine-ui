@@ -1,4 +1,5 @@
-/* <ui-progress>: the slider's track, with a fill in the accent as long as the value's share of max; indeterminate, still dashes.
+/* <ui-progress>: the slider's track, with a fill in the accent as long as the value's share of max; indeterminate, dashes that march to the inline end,
+   one dash and gap per busy cycle (the spinner's pace), slower under reduced motion. Only the fill's ground moves: no box does.
    Source of this component's look. Contract: progress.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* --pn is the value as a share of max; progress.js keeps it on the element, and removes it while indeterminate. */
@@ -10,9 +11,22 @@
     --_progress-track-bg: var(--progress-track-bg, var(--color-track, gainsboro));
     --_progress-fill: var(--progress-fill, var(--color-accent, skyblue));
     --_progress-dash: var(--progress-dash, var(--range-thumb-width, 0.375em));
+    --_progress-duration: var(--progress-duration, var(--motion-busy-duration, 1s));
+    --_progress-reduced-duration: var(--progress-reduced-duration, var(--motion-busy-reduced-duration, 3s));
   }
   ui-progress { box-sizing: border-box; display: block; overflow: hidden; height: var(--_progress-height); border-radius: var(--_progress-radius); background: var(--_progress-track-bg); }
   ui-progress > [data-part="fill"] { display: block; height: 100%; inline-size: calc(var(--pn, 0) * 100%); border-radius: inherit; background: var(--_progress-fill); }
-  ui-progress:state(indeterminate) > [data-part="fill"] { inline-size: 100%; background: repeating-linear-gradient(to right, var(--_progress-fill) 0, var(--_progress-fill) var(--_progress-dash), transparent var(--_progress-dash), transparent calc(2 * var(--_progress-dash))); }
+  /* One tile, a dash and a gap, repeated across: Firefox paints a repeating-linear-gradient's dashes far narrower than their stops (seen at L-043). */
+  ui-progress:state(indeterminate) > [data-part="fill"] { inline-size: 100%; background: linear-gradient(to right, var(--_progress-fill) 50%, transparent 50%) 0 0 / calc(2 * var(--_progress-dash)) 100% repeat-x;
+    animation: ui-progress-march var(--_progress-duration) linear infinite; }
+  /* The march runs to the inline end: leftward under rtl. */
+  ui-progress:state(indeterminate):dir(rtl) > [data-part="fill"] { animation-direction: reverse; }
+  /* Reduced motion slows the march and keeps it: still dashes would not say that work is going on. */
+  @media (prefers-reduced-motion: reduce) {
+    ui-progress:state(indeterminate) > [data-part="fill"] { animation-duration: var(--_progress-reduced-duration); }
+  }
+  @keyframes ui-progress-march {
+    to { background-position: calc(2 * var(--_progress-dash)) 0; }
+  }
   ui-progress[hidden], ui-progress > [data-part][hidden] { display: none !important; }
 }

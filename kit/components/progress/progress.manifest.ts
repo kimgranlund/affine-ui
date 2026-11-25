@@ -9,7 +9,7 @@ export default defineComponent({
   file: "progress.js",
   css: "progress.css",
   kinds: ["part"],
-  summary: "A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, still dashes across it.",
+  summary: "A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, dashes across it that march to the inline end.",
   use: "How much of a task is done, an upload, a step of a long job, when the share is known; with no value, that work is going on and its length is not known.",
   status: "experimental",
   props: [
@@ -17,16 +17,16 @@ export default defineComponent({
     { name: "max", type: "number", default: 100, note: "The value at which the bar is full. 0 or less, or not a number, reads as 100.", purpose: "config" },
   ],
   children: [
-    { part: "fill", by: "element", what: "The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes." },
+    { part: "fill", by: "element", what: "The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes that march to the inline end." },
   ],
   effects: [],
   events: [],
   states: [
-    { name: "indeterminate", means: "No value: the fill spans the track in dashes that do not move, and aria-valuenow and aria-valuetext are absent.", reach: "no value attribute, an empty one, or one that is not a number", drive: { attrs: { value: "" } } },
+    { name: "indeterminate", means: "No value: the fill spans the track in dashes that march to the inline end, one dash and gap per busy cycle (slower under reduced motion), and aria-valuenow and aria-valuetext are absent.", reach: "no value attribute, an empty one, or one that is not a number", drive: { attrs: { value: "" } } },
   ],
   provides: [],
   consumes: [],
-  tokens: ["--range-thumb-width", "--range-track-lg"],
+  tokens: ["--motion-busy-duration", "--motion-busy-reduced-duration", "--range-thumb-width", "--range-track-lg"],
   colors: ["--color-accent", "--color-track"],
   properties: [
     { name: "--progress-height", default: "var(--range-track-lg, calc(1em / 3))", note: "The bar's thickness: the slider's track at size lg, (S − 8px) / 3, at least one border." },
@@ -34,6 +34,8 @@ export default defineComponent({
     { name: "--progress-track-bg", default: "var(--color-track, gainsboro)", note: "The track, where it is not filled." },
     { name: "--progress-fill", default: "var(--color-accent, skyblue)", note: "The fill, and the dashes while indeterminate." },
     { name: "--progress-dash", default: "var(--range-thumb-width, 0.375em)", note: "Indeterminate: each dash and each gap, as wide as the slider's handle." },
+    { name: "--progress-duration", default: "var(--motion-busy-duration, 1s)", note: "Indeterminate: the dashes move one dash and one gap to the inline end in this time, evenly and endlessly: the busy cycle of tokens/motion, the spinner's turn, so the two keep one pace. An input (D69)." },
+    { name: "--progress-reduced-duration", default: "var(--motion-busy-reduced-duration, 3s)", note: "The same under prefers-reduced-motion: reduce: slower, not still, as the spinner turns slower there (the user's word on the spinner, picks review). The value is the builder's pick." },
   ],
   a11y: { role: "progressbar (on the element, with aria-valuemin 0, aria-valuemax, and while it has a value aria-valuenow and aria-valuetext)", name: "aria-label or aria-labelledby on the element: what is in progress.", keys: [] },
   example: "<ui-progress value=\"40\" aria-label=\"Upload\"></ui-progress>",
@@ -49,7 +51,7 @@ export default defineComponent({
   ],
   behaviour: [
     "aria-valuetext is the share of max as a whole percent (\"40%\"): the only rounding, of a text, not of a length. An author's aria-valuetext attribute wins.",
-    "Indeterminate shows no motion: no animation and no transition, at any setting of reduced motion.",
+    "Indeterminate, the dashes march to the inline end (leftward under rtl), one dash and gap per --progress-duration, at an even pace, for as long as it is drawn; under prefers-reduced-motion: reduce they march slower, one per --progress-reduced-duration. Only the fill's ground moves (its background-position): no box moves, and nothing has a transition.",
     "The fill starts at the inline start, so it fills from the right in a right-to-left page.",
     "It is a block and fills the width of its container.",
     "The class writes the share as --pn on the element and removes it while indeterminate.",

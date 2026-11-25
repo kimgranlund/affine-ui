@@ -1134,18 +1134,22 @@
         "demo",
         "site",
         "scripts/check.mjs",
-        "scripts/site-check.mjs"
+        "scripts/site-check.mjs",
+        "kit/CLAUDE.md"
       ],
       "after": [
         "L-042"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-25T11:12:34Z",
       "base": "ec7aad0",
       "started": "2026-11-25T11:12:36Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-25T13:35:34Z",
+      "checked": "static",
+      "commit": "fcc7a47"
     }
   ]
 }

@@ -83,6 +83,8 @@ await test('ui-date-picker: Down and Alt+Down open the calendar on the text\'s d
   eq([isOpen(el), el.open, here()], [false, false, 'text'], 'before');
   await keys('ArrowDown');
   eq([isOpen(el), el.open, el.matches(':state(open)'), here(), textOf(el).getAttribute('aria-expanded')], [true, true, true, '2026-11-18', 'true'], 'Down: open, focus on the 18th');
+  const outside = [...calOf(el).querySelectorAll('[data-part="day"][aria-hidden="true"]')];
+  eq([outside.map((c) => c.textContent).join(' '), outside.every((c) => c.checkVisibility() && !c.hasAttribute('tabindex'))], ['26 27 28 29 30 31 1 2 3 4 5 6', true], 'the popup calendar shows the days of October and December, drawn, with no tabindex');
   await keys('Alt+ArrowUp');
   eq([isOpen(el), here(), textOf(el).getAttribute('aria-expanded')], [false, 'text', 'false'], 'Alt+Up: closed, focus on the text');
   await keys('Alt+ArrowDown');

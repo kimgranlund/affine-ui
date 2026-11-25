@@ -7,7 +7,8 @@
  *
  * Role progressbar through ElementInternals, with no value: an indeterminate progress bar (so an author's own role or aria attribute wins).
  * It holds no value and takes no focus. Its name is the author's aria-label or aria-labelledby: what is going on.
- * The period of one turn is the property --spinner-turn-duration (spinner.css), an interim input. Under prefers-reduced-motion: reduce the ring holds still.
+ * The period of one turn is the property --spinner-turn-duration (spinner.css), an interim input. Under prefers-reduced-motion: reduce the ring
+ * turns slower, a turn per --spinner-reduced-turn-duration.
  */
 import { UIElement } from '../../core/element.js';
 

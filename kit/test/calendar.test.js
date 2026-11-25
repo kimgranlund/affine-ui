@@ -41,7 +41,9 @@ await test('ui-calendar: the month is drawn from the value: ragged first week, M
   eq([el.querySelector('[data-part="title"]').textContent, heads.map((h) => h.getAttribute('aria-label'))], ['November 2026', ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']], 'en: title and weekdays');
   eq([heads.map((h) => h.textContent).join(''), days(el).findIndex((c) => c.getAttribute('aria-hidden') !== 'true'), real(el).length, chosen(el)], ['MTWTFSS', 6, 30, ['2026-11-18']], 'the 1st is the seventh cell; thirty real days; the 18th chosen');
   eq([day(el, '2026-11-18').getAttribute('aria-label'), day(el, '2026-11-18').textContent, el.querySelector('[role="grid"]').getAttribute('aria-labelledby') === el.querySelector('[data-part="title"]').id], ['Wednesday, November 18, 2026', '18', true], 'a day is named by its full date; the grid by the title');
-  eq(days(el).filter((c) => c.getAttribute('aria-hidden') === 'true').map((c) => [c.textContent, getComputedStyle(c).visibility, c.tabIndex]), Array(12).fill(['', 'hidden', -1]), 'the twelve cells of other months: empty, not drawn, no stop');
+  const outside = days(el).filter((c) => c.getAttribute('aria-hidden') === 'true');
+  eq(outside.map((c) => c.textContent), ['26', '27', '28', '29', '30', '31', '1', '2', '3', '4', '5', '6'], 'the twelve cells of other months: the last days of October and the first of December');
+  eq(outside.map((c) => [getComputedStyle(c).visibility, c.hasAttribute('tabindex'), c.hasAttribute('aria-label'), c.hasAttribute('data-date'), c.hasAttribute('aria-selected')]), Array(12).fill(['visible', false, false, false, false]), 'drawn, with no tabindex, name, date or selection');
   el.setAttribute('week-start', '0');
   await el.settled;
   eq([[...el.querySelectorAll('[data-part="weekday"]')].map((h) => h.getAttribute('aria-label')[0]).join(''), days(el).findIndex((c) => c.getAttribute('aria-hidden') !== 'true')], ['SMTWTFS', 0], 'week-start 0: Sunday first, and the 1st in the first cell');
@@ -76,6 +78,29 @@ await test('ui-calendar: a value that is not a real date selects nothing; one se
   el.value = '2027-04-09';
   await el.settled;
   eq([el.querySelector('[data-part="title"]').textContent, chosen(el)], ['April 2027', ['2027-04-09']], 'a later write brings the grid to its month');
+});
+
+await test('ui-calendar: a day of another month is dimmed in the faint role, takes no hover, and a press on it neither focuses nor chooses it', async () => {
+  const root = await mount(`<div lang="en">${cal()}</div>`);
+  const el = root.querySelector('ui-calendar');
+  const probe = document.createElement('i'); probe.style.color = 'var(--color-faint, darkgray)'; root.append(probe);
+  const faint = getComputedStyle(probe).color, ink = getComputedStyle(real(el)[0]).color; probe.remove();
+  const oct31 = days(el).find((c) => c.getAttribute('aria-hidden') === 'true' && c.textContent === '31');
+  eq([getComputedStyle(oct31).color, faint === ink], [faint, false], 'the faint text role, not the ink of the month\'s days');
+  const changes = log(el);
+  await drive([{ move: mid(oct31) }]);
+  eq(getComputedStyle(oct31).backgroundColor, 'rgba(0, 0, 0, 0)', 'no hover ground under the pointer');
+  const was = document.activeElement;
+  await drive([{ click: mid(oct31) }]); await el.settled;
+  eq([document.activeElement === oct31, el.value, changes], [false, '2026-11-18', []], 'a press does not focus it or choose it');
+  eq(document.activeElement === was || document.activeElement === document.body, true, 'focus stays where it was');
+  day(el, '2026-11-02').focus();
+  await keys('Home');
+  eq(here(), '2026-11-02', 'Home on Monday the 2nd stays: the week starts there');
+  await keys('ArrowLeft');
+  eq([here(), el.querySelector('[data-part="title"]').textContent], ['2026-11-01', 'November 2026'], 'Left from the 2nd is the 1st, as before');
+  await keys('ArrowLeft');
+  eq([here(), el.querySelector('[data-part="title"]').textContent], ['2026-10-31', 'October 2026'], 'and Left again reaches the 31st in its own month');
 });
 
 await test('ui-calendar: Tab visits the previous control, the next control and one day; a day of another month is never a stop', async () => {

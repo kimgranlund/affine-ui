@@ -52,8 +52,14 @@
  *     Keys: Left and Right within a row, logical where the cell's parent (its row, which inherits the table's) computes rtl; Up and Down to the same column in the next row, clamped to its
  *     length; Home and End to the row's first and last cell; Ctrl+Home and Ctrl+End to the first cell of the first row and
  *     the last cell of the last row. Only a keydown whose target is a cell, with no Alt or Meta (Ctrl only with Home and End).
- *     Its tab stop is the cell last focused, else the first; it follows cells added and removed as roving's does.
- *     No disabled cells: a grid's cells are all focusable.
+ *     A row's first item may be the row itself (a `tr`, or role row: a treegrid's focusable row), its lead. A lead is in no column:
+ *     the columns count cells only. On a lead: Down and Up go to the next and previous row that has a lead (clamped), Home and End
+ *     (with or without Ctrl) to the first and last, Page Down and Page Up ten such rows; forward (Right, Left under rtl) to the row's
+ *     first cell; back, nowhere (the key is still prevented: a treegrid closes or climbs before it). From a row's first cell, back
+ *     goes to its lead. Up and Down from a cell go to that column's cell in the next row, or to its lead when it has no cell.
+ *     Its tab stop is the item last focused (a cell or a lead), else the first; it follows items added and removed as roving's does.
+ *     A re-run that finds the same items and the same stop writes no tabindex, so an outer grid that keeps this one's row at -1 is
+ *     not undone. No disabled cells: a grid's cells are all focusable.
  */
 import { signal, effect } from './signals.js';
 
@@ -81,9 +87,9 @@ const setTab = (el, n) => {
  * With `drawn`, also by a resize of root when the stop it holds cannot take focus: root gains a box when a closed dialog, details or
  * popup around it opens, which changes nothing under root. The test is one item's and root's while the stop can take focus. A drawn root in which no item can (inside [inert], every item
  * visibility: hidden) re-walks its items at each resize: about 1 ms per 2,000 items, measured.
- * @param {HTMLElement} root @param {() => HTMLElement[]} all @param {() => HTMLElement | null} stop @param {(el: Element) => boolean} [parts] @param {boolean} [drawn] @returns {() => void}
+ * @param {HTMLElement} root @param {() => HTMLElement[]} all @param {() => HTMLElement | null} stop @param {(el: Element) => boolean} [parts] @param {boolean} [drawn] @param {boolean} [still] @returns {() => void}
  */
-function tabStops(root, all, stop, parts, drawn = false) {
+function tabStops(root, all, stop, parts, drawn = false, still = false) {
   const tick = signal(0);
   const observer = new MutationObserver((records) => {
     if (records.some((r) => !parts || r.type !== 'attributes' || (r.attributeName !== 'style' && r.attributeName !== 'class') || parts(/** @type {Element} */ (r.target)))) tick.value++;
@@ -96,6 +102,9 @@ function tabStops(root, all, stop, parts, drawn = false) {
   const dispose = effect(() => {
     tick.value;
     const els = all(), s = stop(), now = new Set(els);
+    // With `still`, a re-run that finds the same items and the same stop writes nothing: a container around (an outer ui-grid that keeps
+    // a nested grid's row at -1) and this binding would otherwise undo each other's write for ever.
+    if (still && s === held && now.size === written.size && els.every((el) => written.has(el))) return;
     for (const el of written) if (!now.has(el) && root.contains(el)) setTab(el, -1);
     for (const el of els) setTab(el, el === s ? 0 : -1);
     written = now;
@@ -190,6 +199,9 @@ export function roving(root, options) {
  * @property {(cell: HTMLElement, event: KeyboardEvent) => void} [onMove]
  */
 
+/** Whether an item of a grid row is the row itself (a treegrid's focusable row), not a cell. @param {Element} el */
+const isRow = (el) => el.localName === 'tr' || el.getAttribute('role') === 'row';
+
 /** @param {HTMLElement} root @param {GridOptions} options @returns {() => void} */
 export function gridNav(root, options) {
   const { rows, wrap = false, page = 10, parts, onMove } = options;
@@ -198,6 +210,8 @@ export function gridNav(root, options) {
   const cells = () => rows().flat();
   /** @param {HTMLElement[][]} grid @param {HTMLElement} cell @returns {[number, number]} */
   const find = (grid, cell) => { for (let r = 0; r < grid.length; r++) { const c = grid[r].indexOf(cell); if (c >= 0) return [r, c]; } return [-1, -1]; };
+  /** A row's lead (the row itself, first) and its cells. @param {HTMLElement[]} row */
+  const split = (row) => (row.length && isRow(row[0]) ? { lead: row[0], cells: row.slice(1) } : { lead: null, cells: row });
 
   root.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.altKey || event.metaKey) return;
@@ -206,35 +220,55 @@ export function gridNav(root, options) {
     const grid = rows().filter((row) => row.length), target = /** @type {HTMLElement} */ (event.target);
     const [r, c] = find(grid, target);
     if (r < 0) return;
-    const row = grid[r], flip = rtl(target.parentElement ?? target) ? -1 : 1;
-    const at = (/** @type {number} */ rr, /** @type {number} */ cc) => { const g = grid[Math.max(0, Math.min(rr, grid.length - 1))]; return g[Math.max(0, Math.min(cc, g.length - 1))]; };
-    const across = (/** @type {number} */ d) => {
-      const cc = c + d;
-      if (cc >= 0 && cc < row.length) return row[cc];
-      if (!wrap) return target;
-      if (d > 0) return r + 1 < grid.length ? grid[r + 1][0] : target;
-      return r > 0 ? grid[r - 1][grid[r - 1].length - 1] : target;
-    };
-    /** @type {HTMLElement} */
+    const flip = rtl(target.parentElement ?? target) ? -1 : 1;
+    const parts = grid.map(split), here = parts[r];
+    /** @type {HTMLElement | null | undefined} */
     let to;
-    if (ctrl && k === 'Home') to = grid[0][0];
-    else if (ctrl && k === 'End') to = grid[grid.length - 1].at(-1) ?? target;
-    else if (k === 'ArrowRight') to = across(flip);
-    else if (k === 'ArrowLeft') to = across(-flip);
-    else if (k === 'ArrowDown') to = at(r + 1, c);
-    else if (k === 'ArrowUp') to = at(r - 1, c);
-    else if (k === 'Home') to = row[0];
-    else if (k === 'End') to = row[row.length - 1];
-    else if (page > 0 && k === 'PageDown') to = at(r + page, c);
-    else if (page > 0 && k === 'PageUp') to = at(r - page, c);
-    else return;
+    if (here.lead === target) {
+      // On a row: Up and Down to the next and previous row that is itself focusable, Home and End (with Ctrl too) to the first and last,
+      // Page Down and Page Up ten such rows, clamped; forward (Right, mirrored) to the row's first cell; back (Left) nowhere.
+      const leads = parts.map((p) => p.lead).filter((x) => !!x), at = leads.indexOf(target);
+      const lead = (/** @type {number} */ i) => leads[Math.max(0, Math.min(i, leads.length - 1))];
+      if (k === 'ArrowDown') to = lead(at + 1);
+      else if (k === 'ArrowUp') to = lead(at - 1);
+      else if (k === 'Home') to = leads[0];
+      else if (k === 'End') to = leads.at(-1);
+      else if (page > 0 && k === 'PageDown') to = lead(at + page);
+      else if (page > 0 && k === 'PageUp') to = lead(at - page);
+      else if (k === (flip > 0 ? 'ArrowRight' : 'ArrowLeft')) to = here.cells[0] ?? target;
+      else if (k === (flip > 0 ? 'ArrowLeft' : 'ArrowRight')) to = target;
+      else return;
+    } else {
+      const row = here.cells, col = c - (here.lead ? 1 : 0);
+      const at = (/** @type {number} */ rr, /** @type {number} */ cc) => { const g = parts[Math.max(0, Math.min(rr, parts.length - 1))]; const list = g.cells.length ? g.cells : [/** @type {HTMLElement} */ (g.lead)]; return list[Math.max(0, Math.min(cc, list.length - 1))]; };
+      const across = (/** @type {number} */ d) => {
+        const cc = col + d;
+        if (cc >= 0 && cc < row.length) return row[cc];
+        if (cc < 0 && here.lead) return here.lead; // back from a row's first cell: the row itself
+        if (!wrap) return target;
+        if (d > 0) return r + 1 < parts.length ? at(r + 1, 0) : target;
+        return r > 0 ? (parts[r - 1].cells.at(-1) ?? target) : target;
+      };
+      const lastRow = parts[parts.length - 1];
+      if (ctrl && k === 'Home') to = parts[0].cells[0] ?? parts[0].lead;
+      else if (ctrl && k === 'End') to = lastRow.cells.at(-1) ?? lastRow.lead ?? target;
+      else if (k === 'ArrowRight') to = across(flip);
+      else if (k === 'ArrowLeft') to = across(-flip);
+      else if (k === 'ArrowDown') to = at(r + 1, col);
+      else if (k === 'ArrowUp') to = at(r - 1, col);
+      else if (k === 'Home') to = row[0];
+      else if (k === 'End') to = row[row.length - 1];
+      else if (page > 0 && k === 'PageDown') to = at(r + page, col);
+      else if (page > 0 && k === 'PageUp') to = at(r - page, col);
+      else return;
+    }
     event.preventDefault();
-    if (to === target) return;
+    if (!to || to === target) return;
     last.value = to;
     to.focus();
     onMove?.(to, event);
   }, abort);
   root.addEventListener('focusin', (event) => { const t = /** @type {HTMLElement} */ (event.target); if (cells().includes(t)) last.value = t; }, abort);
-  const stops = tabStops(root, cells, () => { const all = cells(), s = last.value; return s && all.includes(s) ? s : all[0] ?? null; }, parts);
+  const stops = tabStops(root, cells, () => { const all = cells(), s = last.value; return s && all.includes(s) ? s : all[0] ?? null; }, parts, false, true);
   return () => { abort.abort(); stops(); };
 }

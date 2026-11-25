@@ -442,7 +442,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--color-ink`: ui-button, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns dialog, table, badge, alert, breadcrumb, pagination, item, empty, drawer, toast, sheet, index, tag, status, preview; blocks block-trigger, block-nav-menu
 - `--color-muted`: ui-field, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-card, ui-menu-item, ui-disclosure, ui-tab, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-treegrid; patterns dialog, kbd, alert, breadcrumb, pagination, item, empty, drawer, sheet, index, status, count, story, preview; blocks block-command
 - `--color-quiet`: patterns table, sheet, index, story, specimens
-- `--color-faint`: patterns sheet, index
+- `--color-faint`: ui-calendar; patterns sheet, index
 - `--color-line`: ui-input, ui-card, ui-menu, ui-tabs, ui-splitter; patterns table, badge, kbd, separator, alert, item, empty, index, grid, story, specimens; shells shell-app
 - `--color-edge`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker; patterns dialog, breadcrumb, pagination, drawer, toast, sheet, index, tag, count, story, preview; blocks block-trigger, block-nav-menu
 - `--color-accent`: ui-button, ui-slider, ui-checkbox, ui-switch, ui-radio, ui-carousel, ui-calendar, ui-otp, ui-progress, ui-spinner; patterns table, badge, status, story
@@ -458,6 +458,8 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--font-display`: nothing in the kit
 - `--motion-duration`: ui-switch, ui-disclosure
 - `--motion-easing`: ui-switch, ui-disclosure
+- `--motion-busy-duration`: ui-progress, ui-spinner
+- `--motion-busy-reduced-duration`: ui-progress, ui-spinner
 
 ## Components
 
@@ -1592,7 +1594,7 @@ Inside:
 - On each option inside: Selects one drawn, enabled tab (aria-selected, :state(selected)), gives it the one tab stop, and writes aria-controls on each tab with a panel; makes ids where there are none..
 - On each part inside: Shows the selected tab's panel and hides every other (their hidden attribute), and writes aria-labelledby on each panel, naming its tab..
 
-Events: `beforechange` Before each new value from a key, a click or an action. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `list-navigation` (Left, Right, Home, End), `item-press` (a click on a tab, or Enter or Space on one) or `imperative` (select, setValue). Cancel it to refuse: the selected tab, its panel and the tab stop stay; after a key, focus stays on the tab the key moved to. Never for a property write. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When a tab is selected by a person, select(), setValue() or an agent. `change` As input.
+Events: `beforechange` Before each new value from a key, a click or an action. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `list-navigation` (Left, Right, Home, End), `item-press` (a click on a tab, or Enter or Space on one) or `imperative` (select, setValue). Cancel it to refuse: the selected tab, its panel and the tab stop stay; after a key, focus stays on the tab the key moved to. Never for a property write. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When a tab is selected by a person, select(), setValue() or an agent; and when the selected tab is removed, hidden, disabled or given another value and another tab is selected (no beforechange: the tab is gone, so it cannot be refused). `change` As input, after it.
 
 States: `disabled` Takes no key or click; every tab reads as disabled. (the disabled attribute).
 
@@ -1865,10 +1867,10 @@ Inside:
 - `data-part="prev"`, by element: The previous month control: a span with role button, named "Previous month". Created first.
 - `data-part="title"`, by element: The month and year, in the document's language, aria-live polite; it names the grid.
 - `data-part="next"`, by element: The next month control: a span with role button, named "Next month".
-- `data-part="grid"`, by element: The date grid: role grid, a row of seven weekday headers and six rows of seven day cells. A day of another month is an empty cell with aria-hidden.
+- `data-part="grid"`, by element: The date grid: role grid, a row of seven weekday headers and six rows of seven day cells. The first and last weeks are filled with the days of the months before and after, dimmed, with aria-hidden.
 - `data-part="row"`, by element: A role row inside the grid: one of weekday headers, then six of days.
 - `data-part="weekday"`, by element: A column header of the grid: the narrow weekday name, with the long name as aria-label.
-- `data-part="day"`, by element: A gridcell: a day of the month shown (its number, with the full date as aria-label), or an empty aria-hidden cell of another month.
+- `data-part="day"`, by element: A gridcell: a day of the month shown (its number, with the full date as aria-label), or a day of the month before or after: its number in the faint text role, aria-hidden and with no tabindex.
 - On everything inside: Writes aria-selected on the chosen day, aria-disabled on a day outside min and max, data-today on today, an aria-label with the full date, and a tabindex: 0 on the day that holds focus, -1 on every other.
 
 Events: `beforechange` Before a new value, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `item-press` (a click, Enter or Space on a day) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse. Never for a property write, a key that only moves focus, or a month control. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` A day was chosen, or setValue() or clear() changed the value. `change` As input: a calendar has no edit to commit later.
@@ -2087,7 +2089,7 @@ Cells that hold links, on the index pattern:
 
 ### ui-treegrid
 
-control; experimental. The APG treegrid on the author's own table: ui-grid's cells and keys, with body rows in levels that open and close.
+control; experimental. The APG treegrid on the author's own table: body rows in levels that open and close, each row focusable, with ui-grid's cells and keys beside.
 
 Use: A table whose rows nest and open level by level, with columns beside the hierarchy: files with sizes, a budget by category.
 
@@ -2098,11 +2100,11 @@ Attributes:
 
 Inside:
 - unmarked, by author: One native <table>, drawn by a table pattern or the page. Each body row's aria-level gives its level (none is 1); a row is a parent when the next one is deeper. Its cells may hold links and kit controls, each reached by Enter.
-- On everything inside: As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), data-level (the level, at most 8, which the stylesheet indents by), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn.
+- On everything inside: As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), data-level (the level, at most 8, which the stylesheet indents by), aria-setsize, aria-posinset, aria-expanded on a parent, data-folded on a row under a closed parent, which is then not drawn, and a roving tabindex (-1, or 0 on the one stop) on each drawn body row, which takes focus.
 
 Events: `beforechange` Before `expanded` changes from a gesture or an action, with reason `press` (Right, Left, a click on a caret) or `imperative` (expand, collapse, toggle). Cancel it to refuse: the row stays as it was. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When a row opens or closes, from a person, an action or an agent. `change` As input.
 
-Accessibility: role treegrid (on the table; rows and cells take row, gridcell, columnheader and rowheader). aria-label or aria-labelledby on the element, copied onto the table when it has none of its own. Keys: Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell; Left on an open parent's first cell closes it; on any other row's first cell it moves to its parent row; Down and Up move to the cell in the same column of the next and previous shown row; Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid; Enter moves into the control a cell holds; Escape moves back to the cell. APG pattern: [Treegrid](https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/).
+Accessibility: role treegrid (on the table; rows and cells take row, gridcell, columnheader and rowheader). aria-label or aria-labelledby on the element, copied onto the table when it has none of its own. Keys: Right on a closed parent row opens it; on an open parent or a leaf row it moves to the row's first cell; Left on an open parent row closes it; on any other row it moves to its parent row; Enter on a parent row opens or closes it; Down and Up on a row move to the next and previous shown row; Home and End to the first and last; Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell; Left on a row's first cell moves to the row; Down and Up move to the cell in the same column of the next and previous shown row; Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid; Enter moves into the control a cell holds; Escape moves back to the cell. APG pattern: [Treegrid](https://www.w3.org/WAI/ARIA/apg/patterns/treegrid/).
 Rule `needs-name`: A treegrid has no name of its own: give it aria-label or aria-labelledby.
 
 Example:
@@ -2163,7 +2165,7 @@ Large, on its own at the head of a profile:
 
 ### ui-progress
 
-part; experimental. A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, still dashes across it.
+part; experimental. A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, dashes across it that march to the inline end.
 
 Use: How much of a task is done, an upload, a step of a long job, when the share is known; with no value, that work is going on and its length is not known.
 
@@ -2174,9 +2176,9 @@ Attributes:
 - `max` number, config, default `100`. The value at which the bar is full. 0 or less, or not a number, reads as 100.
 
 Inside:
-- `data-part="fill"`, by element: The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes.
+- `data-part="fill"`, by element: The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes that march to the inline end.
 
-States: `indeterminate` No value: the fill spans the track in dashes that do not move, and aria-valuenow and aria-valuetext are absent. (no value attribute, an empty one, or one that is not a number).
+States: `indeterminate` No value: the fill spans the track in dashes that march to the inline end, one dash and gap per busy cycle (slower under reduced motion), and aria-valuenow and aria-valuetext are absent. (no value attribute, an empty one, or one that is not a number).
 
 Accessibility: role progressbar (on the element, with aria-valuemin 0, aria-valuemax, and while it has a value aria-valuenow and aria-valuetext). aria-label or aria-labelledby on the element: what is in progress.
 Rule `needs-name`: A progress bar needs a name: give it aria-label or aria-labelledby saying what is in progress.

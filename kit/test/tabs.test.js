@@ -192,6 +192,48 @@ await test('ui-tabs: Enter and Space select a focused tab that is not selected, 
   eq(shape(el).selected, ['billing'], 'disabled: Enter and Space select nothing');
 });
 
+await test('ui-tabs: the selected tab removed, hidden, disabled or revalued fires input then change with the new value; nothing else that moves it does', async () => {
+  const heard = (el) => { const log = []; for (const t of ['input', 'change', BEFORECHANGE]) el.addEventListener(t, (e) => { if (e.target === el) log.push([t, el.value]); }); return log; };
+  for (const [how, go] of [
+    ['removed', (t) => t.remove()],
+    ['hidden', (t) => { t.hidden = true; }],
+    ['disabled', (t) => { t.disabled = true; }],
+    ['revalued', (t) => t.setAttribute('value', 'secret')],
+  ]) {
+    const el = await mount(tabs(' value="privacy"'));
+    const log = heard(el);
+    await el.settled;
+    eq(log, [], `${how}: nothing at connect`);
+    go(tabOf(el, 'privacy')); await el.settled;
+    eq([log, el.value, shape(el).selected], [[['input', 'general'], ['change', 'general']], 'general', ['general']], `${how}: input then change, once, with the new value, and no beforechange`);
+    eq(el.getAttribute('value'), 'general', `${how}: the written value now names the new tab`);
+  }
+  // The middle tab selected and removed: the first left is selected (a third tab tells this from a move to the next).
+  const el = await mount(tabs(' value="billing"'));
+  const log = heard(el);
+  tabOf(el, 'billing').remove(); await el.settled;
+  eq(log, [['input', 'general'], ['change', 'general']], 'the last tab removed: the first is announced');
+  log.length = 0;
+  el.value = 'privacy'; await el.settled;
+  eq(log, [], 'a property write fires nothing');
+  tabOf(el, 'privacy').focus();
+  await press('ArrowRight'); await el.settled;
+  eq(log.filter(([t]) => t === 'change').length, 1, 'a key move fires its one change, as before');
+  log.length = 0;
+  el.querySelector('[data-part="list"]').insertAdjacentHTML('afterbegin', '<ui-tab value="team">Team</ui-tab>');
+  await el.settled;
+  eq(log, [], 'a tab added fires nothing');
+  el.value = 'nobody'; await el.settled;
+  eq([log, el.value], [[], 'team'], 'a value no tab has fires nothing, and the first tab is selected');
+  el.querySelector('[data-part="list"]').insertAdjacentHTML('beforeend', '<ui-tab value="nobody">Nobody</ui-tab>');
+  await el.settled;
+  eq([log, el.value], [[], 'nobody'], 'its tab arriving later selects it, silently');
+  // A sort: every tab taken out and put back in one task keeps the selection, and fires nothing.
+  const list = el.querySelector('[data-part="list"]');
+  list.append(...[...list.children].reverse()); await el.settled;
+  eq([log, el.value], [[], 'nobody'], 'tabs reordered in one task fire nothing');
+});
+
 await test('ui-tabs: the actions, value with no match, and the value getter', async () => {
   const el = await mount(tabs());
   eq([el.value, shape(el).selected], ['general', ['general']], 'no value: the first tab is selected and value reads it');
@@ -350,7 +392,8 @@ await test('ui-tabs: a tab or panel disabled or given another value after connec
   tabOf(el, 'privacy').disabled = true; await el.settled;
   eq([shape(el).selected, shape(el).shown, shape(el).stop], [['general'], ['general'], ['general']], 'the selected tab disabled: the first enabled is selected, shown, the stop');
   tabOf(el, 'privacy').disabled = false; await el.settled;
-  eq(shape(el).selected, ['privacy'], 'enabled again: selected again');
+  eq(shape(el).selected, ['general'], 'enabled again: the value moved with the selection, so general stays');
+  el.value = 'privacy'; await el.settled;
   tabOf(el, 'privacy').setAttribute('value', 'secret'); await el.settled;
   eq([shape(el).selected, panelOf(el, 'privacy').getAttribute('aria-labelledby')], [['general'], null], 'the selected tab revalued: the selection moves, and its old panel has no tab');
   panelOf(el, 'privacy').setAttribute('value', 'secret'); await el.settled;

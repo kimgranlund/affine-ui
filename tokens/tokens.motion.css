@@ -5,4 +5,6 @@
 :root {
   --motion-duration: 0.12s;  /* the length of a state change */
   --motion-easing: ease;
+  --motion-busy-duration: 1s;  /* one cycle of a busy mark: a spinner's turn, an indeterminate bar's march */
+  --motion-busy-reduced-duration: 3s;  /* the same cycle under reduced motion: slower, not still */
 }

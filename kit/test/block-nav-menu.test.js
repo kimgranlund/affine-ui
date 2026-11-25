@@ -48,7 +48,7 @@ await test('block-nav-menu: geometry at 10, 14 and 22px: links are one control t
   }
 });
 
-await test('block-nav-menu: a closed panel is not drawn and its links are not Tab stops; Tab visits the links and the buttons, no arrows', async () => {
+await test('block-nav-menu: a closed panel is not drawn and its links are not Tab stops; Tab visits the links and the buttons', async () => {
   const f = await fixture();
   eq(stops(f), ['home', 's-prod', 's-co', 'last'], 'closed: the links and buttons of the bar only; the hidden item has none');
   f.w.querySelector('#before').focus();
@@ -57,9 +57,71 @@ await test('block-nav-menu: a closed panel is not drawn and its links are not Ta
   eq(seen, ['home', 's-prod', 's-co', 'last'], 'Tab order');
   await tab();
   eq(where(), 'after', 'then out');
+  eq([f.nm.querySelectorAll('[tabindex]').length], [0], 'no tabindex written: the arrow keys leave the Tab order alone');
+});
+
+await test('block-nav-menu: arrow keys move between the items of a list, stopping at the ends; Down on an open summary enters its panel; Home and End; under rtl Left is forward', async () => {
+  const f = await fixture();
+  f.w.querySelector('#home').focus();
+  const seen = [];
+  for (const k of ['ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowDown']) { await press(k); await settle(); seen.push(where()); }
+  eq([seen, f.open()], [['s-prod', 's-co', 'last', 'last'], []], 'Down and Right go on, past the hidden item, and stop at the end; a closed summary is not opened');
+  for (const k of ['ArrowUp', 'ArrowLeft']) { await press(k); await settle(); seen.push(where()); }
+  eq(seen.slice(4), ['s-co', 's-prod'], 'Up and Left go back');
+  await press('Home'); await settle();
+  eq(where(), 'home', 'Home: the first item');
+  await press('ArrowUp'); await settle();
+  eq(where(), 'home', 'Up at the first item stays');
+  await press('End'); await settle();
+  eq(where(), 'last', 'End: the last item');
   f.s('prod').focus();
-  await press('ArrowDown');
-  eq([where(), f.open()], ['s-prod', []], 'arrow keys do nothing (the APG makes them optional)');
+  await press('Enter'); await settle();
+  await press('ArrowDown'); await settle();
+  eq([where(), f.open()], ['a-prod-one', ['prod']], 'Down on the summary of an open panel: its first link, and the panel stays open');
+  await press('ArrowDown'); await press('ArrowDown'); await press('ArrowDown'); await settle();
+  eq([where(), f.open()], ['a-prod-three', ['prod']], 'Down through the panel\'s links, stopping at its last');
+  await press('Home'); await settle();
+  eq(where(), 'a-prod-one', 'Home in the panel: its first link');
+  await press('ArrowUp'); await settle();
+  eq([where(), f.open()], ['a-prod-one', ['prod']], 'Up at the first link stays: the panel\'s list is its own');
+  await press('Escape'); await settle();
+  eq([where(), f.open()], ['s-prod', []], 'Escape still closes it and puts focus on the summary');
+  f.s('prod').focus();
+  await press('Enter'); await settle();
+  await press('ArrowRight'); await settle();
+  eq(where(), 'a-prod-one', 'Right on an open summary enters it too');
+  const r = await mount(`<div class="scope" dir="rtl" style="font-size:14px">${menu()}</div>`);
+  r.querySelector('#home').focus();
+  await press('ArrowLeft'); await settle();
+  eq(where(), 's-prod', 'under rtl Left goes to the next item');
+  await press('ArrowRight'); await settle();
+  eq(where(), 'home', 'and Right back');
+});
+
+await test('block-nav-menu: a panel of the bar is a manual popover over an overflow that would clip it, moves with its summary on a resize, and gives the attribute back when the block leaves', async () => {
+  const w = await mount(`<div id="clip" style="overflow:hidden;height:3em;width:30em"><div class="scope" id="sc" style="font-size:14px;width:30em">${menu({ prod: { open: true } })}</div></div>`);
+  await settle();
+  const panel = w.querySelector('#d-prod > [data-part="panel"]'), summary = w.querySelector('#s-prod');
+  eq([panel.getAttribute('popover'), panel.matches(':popover-open')], ['manual', true], 'an open panel of the bar is a shown manual popover');
+  const clip = w.getBoundingClientRect(), r = panel.getBoundingClientRect();
+  eq([r.bottom > clip.bottom + 1, document.elementFromPoint(Math.round(r.left + r.width / 2), Math.round(r.bottom - 4)) !== null && panel.contains(document.elementFromPoint(Math.round(r.left + r.width / 2), Math.round(r.bottom - 4)))], [true, true], 'it reaches below the clipping box, and is what is drawn there');
+  const M = token(w.querySelector('#sc'), '--margin');
+  near(r.top - summary.getBoundingClientRect().bottom, M, 'one margin under its summary');
+  near(r.left, summary.getBoundingClientRect().left, 'from its summary\'s start edge');
+  // The bar reflows (the scope narrows, so the summary moves to another line): the panel follows with no script.
+  w.querySelector('#sc').style.width = '6em';
+  await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const s2 = summary.getBoundingClientRect(), r2 = panel.getBoundingClientRect();
+  eq(Math.abs(s2.top - summary.getBoundingClientRect().top) < 0.01 && s2.top !== r.top - M - summary.getBoundingClientRect().height, true, 'the summary moved');
+  near(r2.top - s2.bottom, M, 'after the reflow: still one margin under its summary');
+  w.querySelector('#d-prod').open = false; await settle();
+  eq([panel.matches(':popover-open'), panel.getAttribute('popover')], [false, 'manual'], 'closed: hidden, still a popover');
+  const nm = w.querySelector('#nm'); nm.remove(); await settle();
+  eq(panel.hasAttribute('popover'), false, 'the block left: the attribute it wrote is gone');
+  const own = await mount(`<div class="scope" style="font-size:14px">${menu().replace('<ul data-part="panel">', '<ul data-part="panel" popover="manual">')}</div>`);
+  const ownPanel = own.querySelector('#d-prod > [data-part="panel"]');
+  own.querySelector('#nm').remove(); await settle();
+  eq(ownPanel.getAttribute('popover'), 'manual', 'an author\'s own popover attribute stays');
 });
 
 await test('block-nav-menu: Enter and Space on a button open its panel and close any other; a click too; one at a time', async () => {
@@ -355,20 +417,45 @@ await test('block-nav-menu: at 380px, in both directions, long labels wrap and e
     await until(() => frame.contentWindow?.customElements?.get('block-nav-menu') && frame.contentDocument.querySelector('#d-Alpha')?.settled, 8000);
     const doc = frame.contentDocument, root = doc.documentElement;
     eq(root.scrollWidth <= root.clientWidth, true, `${dir}: the bar does not scroll sideways (${root.scrollWidth} of ${root.clientWidth})`);
-    let shifted = 0;
+    let flipped = 0;
     for (const n of ['Alpha', 'Gamma', 'Epsilon']) {
       const d = doc.querySelector(`#d-${n}`), panel = d.querySelector('[data-part="panel"]');
       d.open = true;
       await d.settled; await wait(30); await d.settled;
       const r = panel.getBoundingClientRect();
       eq([r.left >= 0, r.right <= root.clientWidth, root.scrollWidth <= root.clientWidth], [true, true, true], `${dir} ${n}: the panel lies inside the viewport (${Math.round(r.left)} to ${Math.round(r.right)} of ${root.clientWidth}), no sideways scroll (${root.scrollWidth})`);
-      shifted += panel.style.translate ? 1 : 0;
+      const s = d.querySelector('[data-part="summary"]').getBoundingClientRect();
+      flipped += Math.abs(dir === 'ltr' ? r.left - s.left : r.right - s.right) > 1 ? 1 : 0;
       const link = panel.querySelector('a');
       eq(link.getBoundingClientRect().height > parseFloat(getComputedStyle(link).minHeight), true, `${dir} ${n}: a long label wraps onto more than one line`);
       d.open = false;
       await d.settled; await wait(30);
     }
-    eq(shifted > 0, true, `${dir}: at least one panel needed the shift`);
+    eq(flipped > 0, true, `${dir}: at least one panel could not open from its summary's start edge and was flipped or slid by CSS`);
+    frame.remove();
+  }
+});
+
+await test('block-nav-menu: a panel opened in a wide window stays inside the viewport and under its summary when the window narrows, in both directions', async () => {
+  const kit = new URL('../blocks/nav-menu/nav-menu.define.js', import.meta.url).href;
+  const long = 'A rather long label that has to wrap somewhere, and then goes on past the width of a phone';
+  const many = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'].map((n) => `<li><ui-disclosure id="d-${n}"><button data-part="summary" type="button" id="s-${n}">${n}</button><ul data-part="panel"><li><a href="#${n}1">${long} (${n})</a></li></ul></ui-disclosure></li>`).join('');
+  for (const dir of ['ltr', 'rtl']) {
+    const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${pageSheets()}<script type="module" src="${kit}"></script><body style="margin:0"><div class="scope" dir="${dir}" style="font-size:14px"><block-nav-menu id="nm" aria-label="Main"><ul>${many}</ul></block-nav-menu></div>` });
+    frame.style.cssText = 'display:block;width:1200px;height:600px;border:0';
+    stage.replaceChildren(frame);
+    await until(() => frame.contentWindow?.customElements?.get('block-nav-menu') && frame.contentDocument.querySelector('#d-Epsilon')?.settled, 8000);
+    const doc = frame.contentDocument, root = doc.documentElement, d = doc.querySelector('#d-Epsilon'), panel = d.querySelector('[data-part="panel"]'), summary = d.querySelector('[data-part="summary"]');
+    d.open = true;
+    await d.settled; await wait(30); await d.settled;
+    const wide = panel.getBoundingClientRect(), s0 = summary.getBoundingClientRect();
+    eq([Math.abs((dir === 'ltr' ? wide.left - s0.left : wide.right - s0.right)) < 0.5, wide.right <= root.clientWidth], [true, true], `${dir}, 1200px: opened from its summary's start edge, inside the viewport`);
+    frame.style.width = '380px';
+    await new Promise((res) => frame.contentWindow.requestAnimationFrame(() => frame.contentWindow.requestAnimationFrame(res)));
+    await wait(30);
+    const r = panel.getBoundingClientRect(), s1 = summary.getBoundingClientRect(), M = token(doc.querySelector('.scope'), '--margin');
+    eq([d.hasAttribute('open'), r.left >= -0.5, r.right <= root.clientWidth + 0.5, root.scrollWidth <= root.clientWidth], [true, true, true, true], `${dir}, narrowed to 380px while open: the panel lies inside the viewport (${Math.round(r.left)} to ${Math.round(r.right)} of ${root.clientWidth}), no sideways scroll`);
+    near(r.top - s1.bottom, M, `${dir}, narrowed: still one margin under its summary, which moved (${Math.round(s0.top)} to ${Math.round(s1.top)})`);
     frame.remove();
   }
 });

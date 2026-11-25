@@ -31,7 +31,7 @@ export default definePrivateComponent({
     { name: "--shell-app-sidebar-border-color", default: "var(--color-line, gainsboro)" },
     { name: "--shell-app-sidebar-max-height", default: "100dvh", note: "At most the viewport's height; the body scrolls inside it." },
   ],
-  a11y: { role: null, name: "None. Put a nav in the body for the landmark.", keys: [] },
+  a11y: { role: "complementary (through ElementInternals; an author's own role wins) where the shell is the page's frame; none inside an article, aside, main, nav or section, or an element with their roles, as a native header there is no banner", name: "None by default: one complementary landmark on a page needs none. Give it aria-label when the page has another. Put a named nav in the body for the navigation landmark.", keys: [] },
   example: "<shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav><div data-part=\"foot\">Help</div></shell-app-sidebar>",
   notes: [
     "The sidebar pads nothing and each part pads itself: the body's box reaches the sidebar's edges and the parts beside it, and pads itself by the padding at the sidebar's edges and by the gap beside another part, so a control at its edge keeps its whole focus ring inside the scroll box. The content stays one padding from the sidebar's edge and one gap from the next part.",
@@ -40,5 +40,6 @@ export default definePrivateComponent({
     "The labels hide below 8em of the sidebar's own font size: a rail set to 8em or wider keeps its labels, and a docked width under 8em hides them.",
     "The rail does not clip: content not marked data-rail=\"hide\" that is wider than the rail reaches over main.",
     "It is as tall as the shell, so its ground and line run the full height; it is sticky at the top of the shell, so it stays in view as the page scrolls.",
+    "It is a complementary landmark where the shell is the page's frame, so the head (a title, a switcher) and the foot (an account) are inside a landmark, as the user asked of the shell's landmarks (picks review, shell-no-roles); the nav in its body is the navigation landmark inside it. Not navigation itself, which would double the nav. Inside an article, aside, main, nav or section it has no role, the rule a native header follows, so a shell shown inside a page's own landmark adds none. The rule is read each time it is connected. Picked by the builder, not asked.",
   ],
 });

@@ -64,17 +64,25 @@ await test('ui-treegrid: Right opens a closed parent, then moves right; Left clo
   await keys('ArrowDown', 'ArrowRight');
   eq([at(), heard.length], ['roving-1', 2], 'Right on a leaf\'s first cell moves right');
   await keys('ArrowLeft', 'ArrowLeft');
-  eq([at(), heard.length], ['core-0', 2], 'Left on a leaf\'s first cell climbs to its parent row, two levels down, not to the top');
+  eq([at(), heard.length], ['roving', 2], 'Left on a leaf\'s first cell goes back to its row');
   await keys('ArrowLeft');
-  eq([at(), tg().expanded, shown()], ['core-0', 'kit', ['kit', 'core', 'catalog', 'docs', 'readme']], 'Left closes an open parent');
+  eq([at(), heard.length], ['core', 2], 'Left on a leaf row climbs to its parent row, two levels down, not to the top');
   await keys('ArrowLeft');
-  eq(at(), 'kit-0', 'Left on a closed parent climbs');
+  eq([at(), tg().expanded, shown()], ['core', 'kit', ['kit', 'core', 'catalog', 'docs', 'readme']], 'Left on an open parent row closes it');
   await keys('ArrowLeft');
-  eq([at(), tg().expanded], ['kit-0', ''], 'Left closes the top one');
+  eq(at(), 'kit', 'Left on a closed parent row climbs');
   await keys('ArrowLeft');
-  eq([at(), tg().expanded], ['kit-0', ''], 'Left at level 1, closed, does nothing');
+  eq([at(), tg().expanded], ['kit', ''], 'Left closes the top one');
+  await keys('ArrowLeft');
+  eq([at(), tg().expanded], ['kit', ''], 'Left at level 1, closed, does nothing');
   await keys('ArrowDown');
-  eq(at(), 'docs-0', 'Down passes over the folded rows');
+  eq(at(), 'docs', 'Down from a row passes over the folded rows to the next row');
+  await keys('ArrowRight');
+  eq([at(), tg().expanded], ['docs', 'docs'], 'Right on a closed parent row opens it; focus stays on the row');
+  await keys('ArrowRight');
+  eq([at(), heard.length], ['docs-0', 5], 'Right on an open parent row moves to its first cell');
+  await keys('ArrowLeft', 'ArrowDown', 'ArrowRight');
+  eq([at(), tg().expanded], ['model-0', 'docs'], 'Right on a leaf row moves to its first cell');
 });
 
 await test('ui-treegrid: in a cell other than the first, Right and Left move as in a grid', async () => {
@@ -91,26 +99,98 @@ await test('ui-treegrid: under direction rtl, Left opens and Right closes; the i
   const caret = (id) => getComputedStyle($(`#${id}-0`), '::before').transform;
   eq(caret('kit').startsWith('matrix(-1'), true, 'the closed caret points to the left');
   await focusOn('kit-0');
-  await keys('ArrowRight'); eq([at(), tg().expanded], ['kit-0', ''], 'Right on a closed parent at level 1 does nothing: it is the closing key');
-  await keys('ArrowLeft'); eq([at(), tg().expanded], ['kit-0', 'kit'], 'Left opens');
-  await keys('ArrowLeft'); eq([at(), tg().expanded], ['kit-1', 'kit'], 'Left on an open parent moves to the next cell');
+  await keys('ArrowRight'); eq([at(), tg().expanded], ['kit', ''], 'Right on the first cell goes back to the row: it is the back key');
+  await keys('ArrowRight'); eq([at(), tg().expanded], ['kit', ''], 'Right on a closed parent row at level 1 does nothing: it is the closing key');
+  await keys('ArrowLeft'); eq([at(), tg().expanded], ['kit', 'kit'], 'Left on the row opens');
+  await keys('ArrowLeft'); eq([at(), tg().expanded], ['kit-0', 'kit'], 'Left on an open parent row moves to its first cell');
+  await keys('ArrowLeft'); eq([at(), tg().expanded], ['kit-1', 'kit'], 'Left on an open parent\'s first cell moves to the next cell');
   await keys('ArrowRight');
   eq(caret('kit').startsWith('matrix(-1'), false, 'the open caret points down');
   const text = (id) => { const r = document.createRange(); r.selectNodeContents($(`#${id}-0`)); return r.getBoundingClientRect().right; };
   eq(text('core') < text('kit') - 1, true, 'a child\'s text is indented from the right');
-  await keys('ArrowDown', 'ArrowRight'); eq(at(), 'kit-0', 'Right on a child\'s first cell climbs');
-  await keys('ArrowRight'); eq(tg().expanded, '', 'Right closes');
+  await keys('ArrowDown', 'ArrowRight'); eq(at(), 'core', 'Right on a child\'s first cell goes back to its row');
+  await keys('ArrowRight'); eq(at(), 'kit', 'Right on a closed child row climbs');
+  await keys('ArrowRight'); eq([at(), tg().expanded], ['kit', ''], 'Right on an open parent row closes it');
 });
 
 await test('ui-treegrid: a parent that closes while focus is under it takes the focus', async () => {
   await mount(around(GRID('kit core')));
   await focusOn('signals-2');
   tg().collapse('kit'); await tg().settled; await settled();
-  eq([at(), shown()], ['kit-0', ['kit', 'docs', 'readme']], 'collapse() moves focus to the parent\'s first cell');
+  eq([at(), shown()], ['kit', ['kit', 'docs', 'readme']], 'collapse() moves focus to the parent row');
   tg().expand('kit'); await tg().settled;
   await focusOn('roving-1');
-  tg().expanded = ''; await tg().settled; await settled();
-  eq([shown().includes('roving'), document.activeElement === document.body], [false, false], 'a silent write still leaves focus in the grid');
+  eq(at(), 'roving-1', 'first: focus in a cell two levels down');
+  tg().expanded = 'core'; await tg().settled; await settled();
+  eq([shown().includes('roving'), at()], [false, 'kit'], 'a property write that folds it moves focus to the nearest shown row above: kit, since core is folded too');
+  tg().expand('kit'); await tg().settled;
+  await focusOn('core');
+  eq(at(), 'core', 'focus on a row now');
+  await keys('ArrowLeft');
+  eq([at(), tg().expanded, shown().includes('roving')], ['core', 'kit', false], 'Left on an open row closes it; focus stays on the row');
+  await focusOn('kit-2');
+  tg().collapse('kit'); await tg().settled; await settled();
+  eq(at(), 'kit-2', 'focus in the parent\'s own row stays where it is');
+});
+
+await test('ui-treegrid: rows take focus: the ring on the row\'s edge, the tab stop on the row last focused, Enter toggles a parent once while held, Home and End go to the first and last rows', async () => {
+  await mount(around(GRID('kit')));
+  const row = $('#kit');
+  eq([row.tabIndex, row.hasAttribute('tabindex'), $('thead tr').hasAttribute('tabindex')], [-1, true, false], 'a body row is focusable, not a stop; the head row is no row of the tree');
+  await focusOn('before');
+  await keys('Tab');
+  eq(document.activeElement.localName, 'th', 'Tab enters on the header\'s first cell, the first item');
+  await keys('ArrowDown', 'ArrowLeft');
+  eq(at(), 'kit', 'Down to the first body cell, Left to its row');
+  const st = getComputedStyle(row);
+  eq([row.matches(':focus-visible'), st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) > 0, st.outlineOffset], [true, true, '0px'], 'the focused row draws the ring on its own edge');
+  eq([...stage.querySelectorAll('tr, td, th')].filter((c) => c.tabIndex === 0).map((c) => c.id), ['kit'], 'the row is the one tab stop now');
+  await keys('Tab');
+  eq(at(), 'after', 'Tab from the row leaves the grid');
+  await keys('Shift+Tab');
+  eq(at(), 'kit', 'and Shift+Tab comes back to the row');
+  const heard = []; tg().addEventListener('change', () => heard.push(tg().expanded));
+  await drive([{ keydown: 'Enter' }, { keydown: 'Enter' }, { keydown: 'Enter' }, { keyup: 'Enter' }]); await tg().settled;
+  eq([heard, at()], [[''], 'kit'], 'a held Enter closes the parent once; focus stays on the row');
+  await keys('Enter');
+  eq([heard, tg().expanded], [['', 'kit'], 'kit'], 'Enter again opens it');
+  await keys('End');
+  eq(at(), 'readme', 'End: the last row');
+  await keys('Home');
+  eq(at(), 'kit', 'Home: the first row');
+  await keys('Control+End');
+  eq(at(), 'readme', 'Ctrl+End on a row: the last row');
+  await keys('ArrowUp');
+  eq(at(), 'docs', 'Up: the previous shown row');
+  await focusOn('readme-1');
+  await keys('Enter');
+  eq([at(), heard.length], ['readme-1', 2], 'Enter on a cell opens nothing');
+  await focusOn('catalog');
+  await keys('Enter');
+  eq([at(), heard.length], ['catalog', 2], 'Enter on a leaf row does nothing');
+});
+
+await test('ui-treegrid: Up and Down from a header cell and the first body cell keep the column (a row in no column)', async () => {
+  await mount(GRID('kit'));
+  await focusOn('kit-1');
+  await keys('ArrowUp');
+  eq([document.activeElement.localName, document.activeElement.cellIndex], ['th', 1], 'Up from the second cell of the first body row: the second header cell');
+  await keys('ArrowDown');
+  eq(at(), 'kit-1', 'Down from it: back to the second cell, not the row');
+  await keys('ArrowDown');
+  eq(at(), 'core-1', 'Down again: the same column of the next row');
+});
+
+await test('ui-treegrid: a treegrid in a ui-grid\'s cell, with a row focused, settles: one tab stop in the outer grid, and the page does not hang', async () => {
+  await import('../components/grid/grid.define.js');
+  await mount(around(`<ui-grid aria-label="Outer"><table><tbody><tr><td id="o-0">outer</td><td id="o-1">${GRID('kit')}</td></tr></tbody></table></ui-grid>`));
+  const inner = tg();
+  inner.querySelector('#kit').focus(); await inner.settled; await settled();
+  for (let n = 0; n < 5; n++) await new Promise((r) => setTimeout(r, 0));
+  eq(document.activeElement.id, 'kit', 'the inner row holds focus');
+  const outer = $('ui-grid');
+  const stops = [...stage.querySelectorAll('ui-grid [tabindex]')].filter((e) => e.tabIndex === 0);
+  eq([stops.length, outer.contains(stops[0])], [1, true], 'one tab stop in the outer grid');
 });
 
 await test('ui-treegrid: a click in a parent\'s caret box opens and closes it; a click on its text does not', async () => {
@@ -245,10 +325,11 @@ await test('ui-treegrid: Right on the first cell of a parent with an empty key m
 
 await test('ui-treegrid: a dir on the table itself mirrors the keys', async () => {
   await mount(around(GRID('kit core').replace('<table class="index">', '<table class="index" dir="rtl">')));
-  await focusOn('kit-0');
-  await keys('ArrowRight'); eq([tg().expanded, at()], ['core', 'kit-0'], 'Right closes an open parent');
-  await keys('ArrowLeft'); eq([tg().expanded, at()], ['kit core', 'kit-0'], 'Left opens it');
-  await keys('ArrowLeft'); eq(at(), 'kit-1', 'Left on an open parent moves to the next cell, as the grid\'s does');
+  await focusOn('kit');
+  await keys('ArrowRight'); eq([tg().expanded, at()], ['core', 'kit'], 'Right closes an open parent row');
+  await keys('ArrowLeft'); eq([tg().expanded, at()], ['kit core', 'kit'], 'Left opens it');
+  await keys('ArrowLeft'); eq(at(), 'kit-0', 'Left on an open parent row moves to its first cell');
+  await keys('ArrowLeft'); eq(at(), 'kit-1', 'Left on an open parent\'s first cell moves to the next cell, as the grid\'s does');
 });
 
 await test('ui-treegrid: expand of a key opens the parent, not an earlier leaf with that key', async () => {
@@ -262,5 +343,6 @@ await test('ui-treegrid: a parent\'s first cell with its own dir, in a table tha
   await mount(around(GRID().replace('<td id="kit-0">', '<td id="kit-0" dir="rtl">')));
   await focusOn('kit-0');
   await keys('ArrowRight'); eq([tg().expanded, at()], ['kit', 'kit-0'], 'Right opens it');
-  await keys('ArrowLeft'); eq([tg().expanded ?? '', at()], ['', 'kit-0'], 'Left closes it');
+  await keys('ArrowLeft'); eq([tg().expanded ?? '', at()], ['kit', 'kit'], 'Left goes back to the row');
+  await keys('ArrowLeft'); eq([tg().expanded ?? '', at()], ['', 'kit'], 'and on the row closes it');
 });

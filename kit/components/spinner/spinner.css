@@ -1,4 +1,4 @@
-/* <ui-spinner>: a slot-square box, as an icon's, with a ring centred in it that turns: the mark size of `size` (md, the default, like every sized control), one range track thick, in the track colour with a quarter in the accent.
+/* <ui-spinner>: a slot-square box, as an icon's, with a ring centred in it that turns: the mark size of `size` (md, the default, like every sized control), one range track thick, in the track colour with a quarter in the accent; slower under reduced motion.
    Source of this component's look. Contract: spinner.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* The ring is the element's ::before, so the box the page lays out never moves; only the ring turns. It is a conic ground (the accent quarter at the block start, the track
@@ -15,7 +15,8 @@
     --_spinner-lg-ring-width: var(--spinner-lg-ring-width, var(--range-track-lg, calc(1em / 3)));
     --_spinner-track-color: var(--spinner-track-color, var(--color-track, gainsboro));
     --_spinner-arc-color: var(--spinner-arc-color, var(--color-accent, skyblue));
-    --_spinner-turn-duration: var(--spinner-turn-duration, 1s);
+    --_spinner-turn-duration: var(--spinner-turn-duration, var(--motion-busy-duration, 1s));
+    --_spinner-reduced-turn-duration: var(--spinner-reduced-turn-duration, var(--motion-busy-reduced-duration, 3s));
   }
   ui-spinner { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--_spinner-box-size); height: var(--_spinner-box-size); }
   ui-spinner::before {
@@ -27,8 +28,9 @@
   }
   ui-spinner[size="sm"]::before { width: var(--_spinner-sm-ring-size); height: var(--_spinner-sm-ring-size); mask: radial-gradient(closest-side, transparent calc(100% - var(--_spinner-sm-ring-width)), black calc(100% - var(--_spinner-sm-ring-width))); }
   ui-spinner[size="lg"]::before { width: var(--_spinner-lg-ring-size); height: var(--_spinner-lg-ring-size); mask: radial-gradient(closest-side, transparent calc(100% - var(--_spinner-lg-ring-width)), black calc(100% - var(--_spinner-lg-ring-width))); }
+  /* Reduced motion slows the turn and keeps it: a still ring would no longer say that work is going on. */
   @media (prefers-reduced-motion: reduce) {
-    ui-spinner::before { animation: none; }
+    ui-spinner::before { animation-duration: var(--_spinner-reduced-turn-duration); }
   }
   /* Under forced colours the browser drops a gradient ground, so the ring would vanish: keep the kit's own colours on it. */
   @media (forced-colors: active) {

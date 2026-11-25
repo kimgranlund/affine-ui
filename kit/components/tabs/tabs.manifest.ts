@@ -36,8 +36,8 @@ export default defineComponent({
   ],
   events: [
     { name: "beforechange", when: "Before each new value from a key, a click or an action. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `list-navigation` (Left, Right, Home, End), `item-press` (a click on a tab, or Enter or Space on one) or `imperative` (select, setValue). Cancel it to refuse: the selected tab, its panel and the tab stop stay; after a key, focus stays on the tab the key moved to. Never for a property write.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
-    { name: "input", when: "When a tab is selected by a person, select(), setValue() or an agent." },
-    { name: "change", when: "As input." },
+    { name: "input", when: "When a tab is selected by a person, select(), setValue() or an agent; and when the selected tab is removed, hidden, disabled or given another value and another tab is selected (no beforechange: the tab is gone, so it cannot be refused)." },
+    { name: "change", when: "As input, after it." },
   ],
   states: [
     { name: "disabled", means: "Takes no key or click; every tab reads as disabled.", reach: "the disabled attribute" },
@@ -95,7 +95,7 @@ export default defineComponent({
   behaviour: [
     "Automatic activation: a key that moves focus selects the tab it lands on. Enter and Space select a focused tab that is not selected (after a refused move, or a script's focus()), as a click does, reason `item-press`.",
     "Only drawn tabs are reached: a tab that is hidden, or inside a hidden element in the list, is never focused or selected, and its panel is not shown. A disabled tab is skipped by the keys and the actions, and a click on it neither focuses nor selects it.",
-    "Tabs and panels added, removed, hidden, disabled or given another value after connect move the selection by the same rule, silently, when the element's settled resolves; the tab stop follows.",
+    "Tabs and panels added, removed, hidden, disabled or given another value after connect move the selection by the same rule when the element's settled resolves; the tab stop follows. When the selected tab is the one that went, another is selected and input then change fire, as for a pick; where the value named the tab that went it now names the new one, so that tab coming back does not take the selection again. A tab added, and a value that names no tab (it waits until one has it), move the selection silently.",
     "Every way the selected tab changes (a key, a click, an action, a property write, a tab removed) scrolls it into view inside the list, by the least that shows it and room for its focus ring; the element itself never scrolls the page (a key move's focus() may, as the browser does for any focus). A pointer press focuses the tab without the browser's scroll.",
     "The list scrolls sideways when the tabs do not fit; the focus ring sits just inside the tab, so the scroll does not cut it.",
     "The APG pattern's optional Delete, and manual activation, are not built.",

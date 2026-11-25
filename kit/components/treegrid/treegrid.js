@@ -7,9 +7,9 @@
  *     <tr><td>README</td><td>1</td></tr>
  *   </tbody></table>
  * </ui-treegrid>
- * The APG treegrid, cell focus only: ui-grid (../grid/grid.js) with rows in levels that open and close. Everything ui-grid
- * says holds (roles, the name, one tab stop, the keys, controls in cells, reveal, focus kept when its row goes), with role
- * "treegrid" on the table.
+ * The APG treegrid, rows first, with cell focus too: ui-grid (../grid/grid.js) with rows in levels that open and close, and each
+ * body row itself focusable. Everything ui-grid says holds (roles, the name, one tab stop, the cell keys, controls in cells,
+ * reveal, focus kept when its cell's row goes), with role "treegrid" on the table.
  *
  * Levels. The body rows (not a thead's or a tfoot's) are the tree, in document order. A row's level is its aria-level, which
  * the author writes (none is level 1; the element writes aria-level="1" there). A row is a parent when the next row the
@@ -20,16 +20,22 @@
  * rows are added, removed or hidden, or expanded changes, the element writes on every body row the author has not hidden:
  * aria-level, data-level (the level, at most 8: the stylesheet indents by it, so a row deeper than 8 keeps level 8's indent), aria-setsize and aria-posinset (among the rows of the same parent, folded ones counted), and aria-expanded,
  * "true" or "false", on a parent only (an author's aria-expanded is overwritten).
- * Keys, beside ui-grid's, on the first drawn cell of a body row:
+ * Rows. Each drawn body row leads its cells in gridNav (../../core/roving.js): it takes focus (a roving tabindex, -1 until it is the
+ * one last focused, then the tab stop) and draws the ring on its own edge. Keys on a row:
+ *   Right (Left under rtl)   a closed parent opens; on an open parent or a leaf, focus moves to the row's first cell.
+ *   Left (Right under rtl)   an open parent closes; any other row moves to its parent row; at level 1, nothing.
+ *   Enter                    a parent opens or closes, once while the key is held; on a leaf, nothing.
+ *   Down, Up                 the next and previous shown body row.  Home, End (with Ctrl too)  the first and last body row.
+ *   Page Down, Page Up       ten shown body rows down and up, clamped.
+ * Keys on the first drawn cell of a body row, beside ui-grid's:
  *   Right (Left under rtl)   a closed parent opens. Otherwise it is ui-grid's: the next cell (also on a parent with an empty key).
- *                            The direction is the row's (which inherits the table's): a dir on a table or row counts, one on the cell alone does not.
- *   Left (Right under rtl)   an open parent closes; any other row moves to its parent row's first cell; at level 1, nothing.
+ *   Left (Right under rtl)   to the row. The direction is the row's (which inherits the table's): a dir on a table or row counts, one on the cell alone does not.
  * A pointer's click in the first cell's caret box (its ::before, at the start of its content) opens or closes a parent.
- * Each change of `expanded` goes through the change path (UIElement.proposeChange, ../../core/element.js): Right, Left and a
- * click on the caret with reason `press` and the event; expand(row), collapse(row) and toggle(row), the actions, with reason
- * `imperative`; each takes a key or a row element. When a parent closes through that path while focus is under it, focus
- * moves to the parent's first cell; a property write fires nothing, and focus then goes where ui-grid puts it when its
- * row goes.
+ * Each change of `expanded` goes through the change path (UIElement.proposeChange, ../../core/element.js): Right, Left, Enter
+ * and a click on the caret with reason `press` and the event; expand(row), collapse(row) and toggle(row), the actions, with
+ * reason `imperative`; each takes a key or a row element. A property write fires nothing. When a parent closes by any of
+ * these, a property write too, while focus is on a row under it or in one of its cells, focus moves to the parent row (the
+ * nearest row above that is still shown).
  */
 import { UIGrid, attr, drawn } from '../grid/grid.js';
 
@@ -78,6 +84,22 @@ export class UITreegrid extends UIGrid {
     return super.shownRows().filter((r) => !t.info.has(r) || !this.#folded(t, r, open));
   }
 
+  /** The drawn cells, row by row, each body row led by the row itself, which takes focus as a cell does (gridNav's lead). @returns {HTMLElement[][]} */
+  cells() {
+    return this.shownRows().map((r) => {
+      const cells = /** @type {HTMLElement[]} */ ([...r.cells]).filter(drawn);
+      return cells.length && r.parentElement?.localName === 'tbody' ? [r, ...cells] : cells;
+    }).filter((r) => r.length);
+  }
+
+  /** The body row an element is, or the row of the cell it is in, or null. @param {EventTarget | null} el @returns {HTMLTableRowElement | null} */
+  #rowOf(el) {
+    if (!(el instanceof Element)) return null;
+    const t = this.table();
+    const row = el.localName === 'tr' ? el : this.cellOf(el)?.parentElement ?? null;
+    return row && row.localName === 'tr' && row.parentElement?.localName === 'tbody' && row.closest('table') === t ? /** @type {HTMLTableRowElement} */ (row) : null;
+  }
+
   /** The parents, for an agent: [{ value, label }], value the key, label the first cell's text. */
   items() {
     const t = this.#tree();
@@ -101,15 +123,8 @@ export class UITreegrid extends UIGrid {
     const rest = [...keys].filter((x) => !next.includes(x));
     const value = [...next, ...rest].join(' ');
     if (this.#open().has(k) === open) return false;
-    // While a row under it holds focus, a parent that closes takes it.
-    const a = document.activeElement, cell = a ? this.cellOf(a) : null, under = cell && !open && this.#below(t, row, /** @type {HTMLTableRowElement} */ (cell.parentElement));
-    const done = this.proposeChange('expanded', value, { reason, event });
-    if (done && under) this.#firstCell(row)?.focus();
-    return done;
+    return this.proposeChange('expanded', value, { reason, event });
   }
-
-  /** Whether `row` is under `parent`. @param {{ info: Map<HTMLTableRowElement, { up: HTMLTableRowElement | null }> }} t @param {HTMLTableRowElement} parent @param {HTMLTableRowElement} row */
-  #below(t, parent, row) { for (let up = t.info.get(row)?.up; up; up = t.info.get(up)?.up ?? null) if (up === parent) return true; return false; }
 
   /** @param {HTMLTableRowElement} row */
   #firstCell(row) { return /** @type {HTMLElement | undefined} */ ([...row.cells].find(drawn)); }
@@ -131,22 +146,24 @@ export class UITreegrid extends UIGrid {
 
   connected() {
     const self = /** @type {any} */ (this);
-    // Before ui-grid's listeners and gridNav: Right and Left on a row's first cell open, close and climb.
+    // Before ui-grid's listeners and gridNav. On a row: Right opens a closed parent, Left closes an open one or climbs to the parent
+    // row, Enter opens or closes a parent; every other key, and Right on an open parent or a leaf, is gridNav's (the row's lead).
+    // On a row's first cell: Right opens a closed parent, as before; Left is gridNav's, back to the row.
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const cell = this.cellOf(event.target);
-      if (!cell || event.target !== cell) return;
-      const row = /** @type {HTMLTableRowElement} */ (cell.parentElement), t = this.#tree(), info = t.info.get(row);
-      if (!info || this.#firstCell(row) !== cell) return;
+      const row = this.#rowOf(event.target);
+      if (!row) return;
+      const t = this.#tree(), info = t.info.get(row);
+      if (!info) return;
+      const onRow = event.target === row;
+      if (!onRow && (this.cellOf(event.target) !== event.target || this.#firstCell(row) !== event.target)) return;
       const rtl = getComputedStyle(row).direction === 'rtl', k = event.key;
       const opening = k === (rtl ? 'ArrowLeft' : 'ArrowRight'), closing = k === (rtl ? 'ArrowRight' : 'ArrowLeft');
       const key = keyOf(row), open = this.#open().has(key), can = info.parent && key !== '';
       if (opening && can && !open) { event.preventDefault(); this.#set(row, true, 'press', event); }
-      else if (closing && can && open) { event.preventDefault(); this.#set(row, false, 'press', event); }
-      else if (closing) {
-        event.preventDefault();
-        if (info.up) this.#firstCell(info.up)?.focus();
-      }
+      else if (onRow && k === 'Enter' && can) { event.preventDefault(); if (!event.repeat) this.#set(row, !open, 'press', event); }
+      else if (onRow && closing && can && open) { event.preventDefault(); this.#set(row, false, 'press', event); }
+      else if (onRow && closing) { event.preventDefault(); if (info.up) info.up.focus(); }
     });
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       if (event.detail === 0) return;
@@ -177,6 +194,19 @@ export class UITreegrid extends UIGrid {
         attr(r, 'aria-expanded', info.parent ? String(open.has(keyOf(r))) : null);
         attr(r, 'data-folded', this.#folded(t, r, open) ? '' : null);
       }
+    });
+
+    // Focus under a parent that closed, by any path (a key, a click, an action, a property write): it moves to the nearest row above
+    // it that is still shown, the parent row, before the browser drops it from the folded row.
+    this.effect(() => {
+      self.expanded;
+      const a = document.activeElement, row = this.#rowOf(a);
+      if (!row) return;
+      const t = this.#tree(), open = this.#open();
+      if (!t.info.has(row) || !this.#folded(t, row, open)) return;
+      let up = t.info.get(row)?.up ?? null;
+      while (up && this.#folded(t, up, open)) up = t.info.get(up)?.up ?? null;
+      up?.focus();
     });
   }
 }

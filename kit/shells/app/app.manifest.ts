@@ -13,8 +13,8 @@ export default defineShell({
   props: [],
   children: [
     { part: "sidebar", by: "author", what: "A shell-app-sidebar, first child. Optional: without it the shell has one column and main spans its width." },
-    { part: "header", by: "author", what: "The author's header element, before main. Optional: at least a header height tall, its content centred, a line under it." },
-    { part: "main", by: "author", what: "The author's main element: padded one page margin, its children one page margin apart. Required." },
+    { part: "header", by: "author", what: "The author's header element, before main: the page's banner landmark. Optional: at least a header height tall, its content centred, a line under it." },
+    { part: "main", by: "author", what: "The author's main element, the page's main landmark: padded one page margin, its children one page margin apart. Required." },
   ],
   events: [
   ],
@@ -44,7 +44,7 @@ export default defineShell({
     { name: "--shell-app-header-border-width", default: "var(--border, 1px)", note: "The line under the header." },
     { name: "--shell-app-header-border-color", default: "var(--color-line, gainsboro)" },
   ],
-  a11y: { role: null, name: "None. The landmarks are the author's main and nav.", keys: [] },
+  a11y: { role: null, name: "None. The landmarks are the author's own elements and the sidebar's: the header is the page's banner and main its main, natively; the sidebar is complementary; a nav in it is the navigation.", keys: [] },
   example: "<shell-app style=\"--shell-app-min-height: auto\"><shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav></shell-app-sidebar><header><strong>Overview</strong></header><main><p>One</p><p>Two</p></main></shell-app>",
   examples: [
     { title: "Narrower than the dock width: the sidebar is the rail", markup: "<div style=\"inline-size: 20em\"><shell-app style=\"--shell-app-min-height: auto\"><shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav></shell-app-sidebar><header><strong>Overview</strong></header><main><p>One</p><p>Two</p></main></shell-app></div>" },
@@ -54,5 +54,6 @@ export default defineShell({
     "Docking is a clamp on the first column, not a query and not a script: above the breakpoint the column is the docked width, at the breakpoint and below it is the rail. The breakpoint is the shell's own width against --shell-dock-width, which follows the tier's page margin.",
     "In the rail the sidebar stays full height with no toggle and nothing off canvas; a descendant marked data-rail=\"hide\" is hidden visually and keeps its accessible name (shell-app-sidebar).",
     "The shell is a grid: without a sidebar it has one column; without a header main sits at the top of the one row, as tall as its content.",
+    "Landmarks, by native elements where HTML has them: the author's header is the page's banner and main the page's main, because the shell is no sectioning element; the sidebar is a complementary landmark (shell-app-sidebar), and a named nav in its body the navigation. Shown inside an article, aside, main, nav or section, the header is no banner, as HTML says, and the sidebar takes no role, so the shell doubles none of the page's own landmarks. The shell itself adds no role.",
   ],
 });

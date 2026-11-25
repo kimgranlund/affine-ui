@@ -25,14 +25,20 @@
  * `placed` (detail { place, previous, source: 'pointer' | 'keyboard' | 'avoid' }) fires each time where it shows changes by a
  * person's move or an avoidance. The class writes an inline translate while a drag is under way, and removes it at the release.
  *
- * The panel (the `panel` part, found at connect) is an auto popover anchored to the handle (core/popup.js); trigger.css places it
- * by the place it shows at, on the side away from the nearest edge. The handle opens and closes it on click (Enter, a Space tap,
- * a press that is no drag), with aria-expanded and aria-controls (core/disclosure.js); role dialog unless the author wrote a role.
+ * The panel (the `panel` part, found at connect) is a manual popover anchored to the handle (core/popup.js), so a modal dialog's
+ * showModal() does not close it; trigger.css places it by the place it shows at, on the side away from the nearest edge (under
+ * rtl the top and bottom middles run to the left). The handle opens and closes it on click (Enter, a Space tap, a press that is
+ * no drag), with aria-expanded and aria-controls (core/disclosure.js); role dialog unless the author wrote a role.
  * On open, focus goes to the first focusable element inside; with none it stays on the handle. It closes on a second click,
- * Escape (the browser's, so an open ui-select's list inside takes the first one), a press outside, focus leaving it and its
- * handle (dismissable, `escape: false`), and at the first move of a drag. When it closes and focus was inside, focus goes back to
- * the handle unless it has moved to an element outside; when it moved into an open modal dialog, it goes back to the handle when
- * that dialog closes and leaves focus nowhere, on the panel, or in the dialog. `:state(open)` is set while it is open.
+ * Escape that no one prevented and no open auto popover inside it takes first (an open ui-select's list inside takes the first
+ * Escape, as the browser closes the topmost auto popover; heard on the document, so focus on nothing counts too, and not while a
+ * modal dialog that does not hold the panel is open), a press outside, focus leaving it and its handle
+ * (dismissable, `escape: false`), and at the first move of a drag. When it closes and focus was inside, focus goes back to the
+ * handle unless it has moved to an element outside.
+ * A modal dialog that opens while it is open (from inside it or not) leaves it open beneath, inert by the browser's rule: the
+ * focus the dialog takes and the presses on it dismiss nothing. When that dialog closes, the panel's dismissal is back, and focus
+ * goes back into the panel, to the element that last had focus there, if focus is nowhere, on the panel or still in the dialog.
+ * `:state(open)` is set while it is open.
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
@@ -97,6 +103,10 @@ export class BlockTrigger extends UIElement {
   #held = false;
   /** @type {HTMLElement | null} The panel part found at connect. */
   #panelEl = null;
+  /** Bumped when a modal dialog the panel stayed open under closes: the dismissal is mounted again. */
+  #rest = signal(0);
+  /** @type {HTMLElement | null} The element inside the panel that last had focus: it takes focus back when a modal dialog over the panel closes. */
+  #lastIn = null;
 
   /** Where it shows: `place`, or the place it avoids to. @returns {Place} */
   get shown() { return this.#avoid ?? /** @type {Place} */ (this.place); }
@@ -163,7 +173,8 @@ export class BlockTrigger extends UIElement {
     const panel = this.#panel, handle = this.#handle;
     this.#panelEl = panel;
     if (!panel || !handle) return;
-    if (panel.getAttribute('popover') !== 'auto') panel.setAttribute('popover', 'auto');
+    // Manual, not auto: showModal() closes every auto popover that is not the dialog's ancestor, and the panel stays open under a modal.
+    if (panel.getAttribute('popover') !== 'manual') panel.setAttribute('popover', 'manual');
     if (!panel.hasAttribute('role')) panel.setAttribute('role', 'dialog');
     const wroteHaspopup = !handle.hasAttribute('aria-haspopup');
     if (wroteHaspopup) handle.setAttribute('aria-haspopup', 'dialog');
@@ -175,7 +186,7 @@ export class BlockTrigger extends UIElement {
     this.effect(() => {
       const want = this.#open.value;
       if (want === panel.matches(':popover-open')) {
-        // Closed already, with no toggle to come: WebKit hides it for a modal dialog's showModal() and fires none.
+        // Closed already, with no toggle to come (a move to another parent in one task hides it, and Firefox and WebKit fire none).
         if (!want) this.#refocus(panel, handle);
         return;
       }
@@ -194,14 +205,49 @@ export class BlockTrigger extends UIElement {
       if (this.#open.peek() !== open) this.#open.value = open;
       if (!open) this.#refocus(panel, handle);
     }));
-    this.listen(panel, 'focusin', () => { this.#held = true; });
+    this.listen(panel, 'focusin', (/** @type {FocusEvent} */ e) => { this.#held = true; this.#lastIn = /** @type {HTMLElement} */ (e.target); });
+    // Escape: the panel's own, since a manual popover has no light dismiss; heard on the document, as the browser's was, so it also
+    // closes the panel when focus is on nothing (a press on its text). A key someone prevented (a menu inside, a held-Space move) is
+    // theirs; an open auto popover inside (a ui-select's list) is the topmost layer: the browser closes it, and the next Escape is ours;
+    // under an open modal dialog that does not hold the panel the key is the dialog's.
+    this.listen(this.ownerDocument, 'keydown', (/** @type {KeyboardEvent} */ e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !this.#open.peek()) return;
+      if (panel.querySelector(':popover-open:not([popover="manual"])')) return;
+      const modal = this.ownerDocument.querySelector('dialog:modal');
+      if (modal && !modal.contains(panel)) return;
+      e.preventDefault();
+      this.#open.value = false;
+    });
     this.effect(() => { this.state('open', this.#open.value); });
     // A press outside, focus leaving: one layer of the document's stack while open. Escape is left to popover="auto", which closes
     // the topmost layer only and not when a control inside prevented the key (an open ui-select's list takes the first Escape).
+    // While a modal dialog that does not hold the panel is open, the panel stays open beneath it: the focus the dialog takes is no dismissal.
+    // The layer is mounted again when that dialog closes, and focus goes back into the panel.
     this.effect(() => {
+      this.#rest.value;
       if (!this.#open.value) return;
-      return dismissable(panel, { anchor: handle, escape: false, onDismiss: () => { this.#open.value = false; } });
+      return dismissable(panel, { anchor: handle, escape: false, onDismiss: () => {
+        const doc = this.ownerDocument, modal = /** @type {HTMLDialogElement | null} */ (doc.querySelector('dialog:modal'));
+        if (modal && !modal.contains(panel)) { this.#under(modal, panel); return; }
+        this.#open.value = false;
+      } });
     });
+  }
+
+  /** The panel stayed open under a modal dialog: when it closes, the dismissal comes back and focus goes back into the panel. @param {HTMLDialogElement} modal @param {HTMLElement} panel */
+  #under(modal, panel) {
+    const doc = this.ownerDocument;
+    this.listen(modal, 'close', () => {
+      // After the dialog's own focus return (a task later in WebKit), so that a return into the panel stands and only a lost focus is mended.
+      setTimeout(() => {
+        if (!this.isConnected || !this.#open.peek()) return;
+        const now = doc.activeElement, back = this.#lastIn;
+        if (lost(doc) || now === panel || modal.contains(now)) {
+          if (back && panel.contains(back) && (typeof back.checkVisibility !== 'function' || back.checkVisibility())) back.focus(); else this.#focusIn(panel);
+        }
+        this.#rest.value++;
+      });
+    }, { once: true });
   }
 
   /** A click on the handle: open or close. #open, not :popover-open: a press on the handle light-dismisses the panel before this click (its toggle comes after). */

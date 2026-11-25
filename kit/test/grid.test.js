@@ -344,7 +344,11 @@ await test('ui-grid: a grid or a treegrid in a cell settles, is one stop of the 
     for (let i = 0; i < 4 && at() !== 'after'; i++) { await keys('Tab'); seen.push(at() === 'after' ? 'after' : /^(td|th)$/.test(document.activeElement.localName) ? (document.activeElement.id.startsWith('i') ? 'inner' : 'cell') : 'other'); }
     eq(seen, ['cell', 'after'], `${tag} in a cell: Tab order is the outer first cell, then after`);
     await focusOn(cell(2, 1)); await keys('Enter');
-    eq(at(), 'i0', `${tag} in a cell: Enter goes into it, to its first cell`);
+    if (tag === 'ui-treegrid') {
+      // A treegrid's rows take focus (L-043), and its first focusable item is its first row: Enter lands there.
+      eq([document.activeElement.localName, document.activeElement.contains($('#i0'))], ['tr', true], `${tag} in a cell: Enter goes into it, to its first row`);
+      await keys('ArrowRight'); eq(at(), 'i0', `${tag} in a cell: Right from the row (a leaf) to its first cell`);
+    } else eq(at(), 'i0', `${tag} in a cell: Enter goes into it, to its first cell`);
     await keys('ArrowRight'); eq(at(), 'i1', `${tag} in a cell: the inner grid's own keys work`);
     await keys('Escape'); eq(at(), 'c2-1', `${tag} in a cell: Escape back to the outer cell`);
   }

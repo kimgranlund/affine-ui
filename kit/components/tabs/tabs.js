@@ -19,7 +19,10 @@
  * The selected tab: the drawn, enabled tab whose value is `value`, else the first drawn, enabled tab, else none. The `value`
  * property reads the selected tab's value (what was written when there is no such tab); a write is kept, so a tab that later
  * matches is selected. The panel of the selected tab is shown; every other panel of this element is `hidden`. A tab removed,
- * hidden or disabled, or a tab added, moves the selection by the same rule, silently.
+ * hidden or disabled, or a tab added, moves the selection by the same rule. When the selected tab is removed, hidden, disabled or
+ * given another value and another is selected, the element fires input then change (as a pick does; no beforechange, since the
+ * tab is gone), and where the written value named that tab it now names the new one. A tab added, a value that names no tab
+ * (it waits) and its tab arriving later move the selection silently.
  * Focus is roving() (../../core/roving.js) in focus mode: one tab stop, the selected tab; Left and Right (swapped under
  * `direction: rtl`) move to the previous and next enabled drawn tab, wrapping; Home and End to the first and last. A move
  * selects the tab it lands on (automatic activation); a refused move leaves focus on that tab and the selection, its panel and
@@ -32,12 +35,13 @@
  *   an arrow key, Home or End      beforechange with reason `list-navigation` and the key's event, then input and change;
  *   a click on a tab, or Enter or Space on one (ui-tab mounts `press`)   reason `item-press` and the event;
  *   select(value), setValue(value or label)   the actions a script or an agent calls: reason `imperative`, no event.
- * An action returns true if the value changed, false if disabled, unmatched, unchanged or refused. A property write fires nothing.
+ * An action returns true if the value changed, false if disabled, unmatched, unchanged or refused. A property write fires nothing;
+ * a selection that moves because its tab went fires input and change (above).
  * While disabled it has no tab stop among its tabs and nothing moves or selects; every tab reads as disabled.
  */
 import { UIElement } from '../../core/element.js';
 import { createContext } from '../../core/context.js';
-import { signal } from '../../core/signals.js';
+import { signal, untracked } from '../../core/signals.js';
 import { roving } from '../../core/roving.js';
 
 /**
@@ -191,6 +195,26 @@ export class UITabs extends UIElement {
         if (t && !t.id) t.id = `ui-tab-${++made}`;
         attr(p, 'aria-labelledby', t ? t.id : null);
       }
+    });
+
+    // The selection moved by itself: the selected tab was removed, hidden, disabled or given another value, and another is selected.
+    // It is announced as a pick is, input then change, with no beforechange (the tab is gone, so it cannot be refused). Where the
+    // written value named the tab that went, the new tab's value is written, so the old tab coming back does not take the selection
+    // again; a written value that named no tab keeps waiting. A tab added, a property write and a key or click move it otherwise.
+    /** @type {{ tab: HTMLElement, value: string } | null} */
+    let was = null;
+    this.effect(() => {
+      const s = selected.value, raw = this.prop('value').value;
+      const before = was;
+      was = s ? { tab: s, value: valueOf(s) } : null;
+      if (!before || !s || s === before.tab) return;
+      const on = this.#drawn().filter((t) => !disabledOf(t));
+      const gone = !on.includes(before.tab) || valueOf(before.tab) !== before.value;
+      if (!gone || valueOf(s) === before.value) return;
+      untracked(() => {
+        if (raw === before.value) this._write('value', valueOf(s));
+        this.announce('commit');
+      });
     });
 
     // Every way the selected tab changes shows it inside the list.

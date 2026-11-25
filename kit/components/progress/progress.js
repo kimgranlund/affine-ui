@@ -9,7 +9,8 @@
  * The class keeps --pn on the element, the share of max (absent while indeterminate), which the fill is drawn from.
  * ARIA, through ElementInternals (so an author's own attribute wins): aria-valuemin 0, aria-valuemax max, aria-valuenow the held
  * value and aria-valuetext the share as a whole percent ("40%"); while indeterminate valuenow and valuetext are absent.
- * Indeterminate: :state(indeterminate), and the fill spans the track as dashes, still: no animation and no transition.
+ * Indeterminate: :state(indeterminate), and the fill spans the track as dashes that march to the inline end (progress.css: an
+ * animation of the fill's ground, slower under reduced motion; no transition).
  */
 import { UIElement } from '../../core/element.js';
 

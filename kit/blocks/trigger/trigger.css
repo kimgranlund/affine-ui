@@ -1,6 +1,7 @@
 /* <block-trigger>: a manual popover in the top layer, its handle one control square, one inset from the viewport's edges at one of eight places.
-   Its panel is an auto popover anchored to the handle (kit/core/popup.js states what this file must carry), one margin from it, on the side
-   away from the nearest edge: each place names its own position-area, in physical keywords, so right to left is not mirrored.
+   Its panel is a manual popover anchored to the handle (kit/core/popup.js states what this file must carry), one margin from it, on the side
+   away from the nearest edge: each place names its own position-area, in physical keywords. Under rtl the top and bottom middles run to the left,
+   mirrored, and every place is written with anchor() insets (below).
    No shadow: an edge, a gap and the bench ground separate the handle and the panel. Contract: trigger.manifest.ts. */
 
 @layer kit {
@@ -39,17 +40,31 @@
   block-trigger > [data-part="panel"] { box-sizing: border-box; position: fixed; inset: 0; margin: 0; width: max-content; height: max-content;
     overflow: auto; padding: var(--_block-trigger-panel-padding); border: var(--_block-trigger-panel-border-width) solid var(--_block-trigger-panel-border-color);
     border-radius: var(--_block-trigger-panel-radius); background: var(--_block-trigger-panel-bg); color: var(--_block-trigger-panel-fg); box-shadow: none; }
-  /* At the top, below the handle; at the bottom, above it; at the left or right middle, beside it, running down. */
-  block-trigger:is(:state(top-left), :state(top)) > [data-part="panel"] { position-area: bottom span-right; margin-top: var(--_block-trigger-panel-gap);
+  /* Left to right. At the top, below the handle; at the bottom, above it; at the left or right middle, beside it, running down. */
+  block-trigger:dir(ltr):is(:state(top-left), :state(top)) > [data-part="panel"] { position-area: bottom span-right; margin-top: var(--_block-trigger-panel-gap);
     max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }
-  block-trigger:state(top-right) > [data-part="panel"] { position-area: bottom span-left; margin-top: var(--_block-trigger-panel-gap);
+  block-trigger:dir(ltr):state(top-right) > [data-part="panel"] { position-area: bottom span-left; margin-top: var(--_block-trigger-panel-gap);
     max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }
-  block-trigger:is(:state(bottom-left), :state(bottom)) > [data-part="panel"] { position-area: top span-right; margin-bottom: var(--_block-trigger-panel-gap);
+  block-trigger:dir(ltr):is(:state(bottom-left), :state(bottom)) > [data-part="panel"] { position-area: top span-right; margin-bottom: var(--_block-trigger-panel-gap);
     max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }
-  block-trigger:state(bottom-right) > [data-part="panel"] { position-area: top span-left; margin-bottom: var(--_block-trigger-panel-gap);
+  block-trigger:dir(ltr):state(bottom-right) > [data-part="panel"] { position-area: top span-left; margin-bottom: var(--_block-trigger-panel-gap);
     max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }
-  block-trigger:state(left) > [data-part="panel"] { position-area: right span-bottom; margin-left: var(--_block-trigger-panel-gap);
+  block-trigger:dir(ltr):state(left) > [data-part="panel"] { position-area: right span-bottom; margin-left: var(--_block-trigger-panel-gap);
     max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-inset)); }
-  block-trigger:state(right) > [data-part="panel"] { position-area: left span-bottom; margin-right: var(--_block-trigger-panel-gap);
+  block-trigger:dir(ltr):state(right) > [data-part="panel"] { position-area: left span-bottom; margin-right: var(--_block-trigger-panel-gap);
     max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-inset)); }
+
+  /* Right to left. The places are the viewport's own, where the person put the trigger, so a corner's panel still runs away from its side edge and a
+     middle's beside it runs down; the top and bottom middles, which ran to the right, run to the left: from the handle's right edge, leftward. Written
+     with one anchor() inset on each axis and no position-area: under rtl Firefox places a position-area box, or one bound by two insets, at or past
+     the viewport's left edge (seen at L-043, all eight places). The caps are the room from the handle to one inset from the far edges, from where
+     the place puts the handle (the viewport is the containing block, so 100% is its width or height), as the area's caps are in ltr. */
+  block-trigger:dir(rtl) > [data-part="panel"] { inset: auto; margin: 0; }
+  block-trigger:dir(rtl):is(:state(top-left), :state(top), :state(top-right)) > [data-part="panel"] { top: anchor(bottom); margin-top: var(--_block-trigger-panel-gap); max-height: calc(100% - 2 * var(--_block-trigger-inset) - var(--_block-trigger-size) - var(--_block-trigger-panel-gap)); }
+  block-trigger:dir(rtl):is(:state(bottom-left), :state(bottom), :state(bottom-right)) > [data-part="panel"] { bottom: anchor(top); margin-bottom: var(--_block-trigger-panel-gap); max-height: calc(100% - 2 * var(--_block-trigger-inset) - var(--_block-trigger-size) - var(--_block-trigger-panel-gap)); }
+  block-trigger:dir(rtl):is(:state(top-left), :state(bottom-left)) > [data-part="panel"] { left: anchor(left); max-width: min(var(--_block-trigger-panel-max-width), calc(100% - 2 * var(--_block-trigger-inset))); }
+  block-trigger:dir(rtl):is(:state(top-right), :state(bottom-right)) > [data-part="panel"] { right: anchor(right); max-width: min(var(--_block-trigger-panel-max-width), calc(100% - 2 * var(--_block-trigger-inset))); }
+  block-trigger:dir(rtl):is(:state(top), :state(bottom)) > [data-part="panel"] { right: anchor(right); max-width: min(var(--_block-trigger-panel-max-width), calc(50% + var(--_block-trigger-size) / 2 - var(--_block-trigger-inset))); }
+  block-trigger:dir(rtl):state(left) > [data-part="panel"] { top: anchor(top); left: anchor(right); margin-left: var(--_block-trigger-panel-gap); max-width: min(var(--_block-trigger-panel-max-width), calc(100% - 2 * var(--_block-trigger-inset) - var(--_block-trigger-size) - var(--_block-trigger-panel-gap))); max-height: calc(50% + var(--_block-trigger-size) / 2 - var(--_block-trigger-inset)); }
+  block-trigger:dir(rtl):state(right) > [data-part="panel"] { top: anchor(top); right: anchor(left); margin-right: var(--_block-trigger-panel-gap); max-width: min(var(--_block-trigger-panel-max-width), calc(100% - 2 * var(--_block-trigger-inset) - var(--_block-trigger-size) - var(--_block-trigger-panel-gap))); max-height: calc(50% + var(--_block-trigger-size) / 2 - var(--_block-trigger-inset)); }
 }

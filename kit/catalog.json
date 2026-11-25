@@ -5053,11 +5053,11 @@
         },
         {
           "name": "input",
-          "when": "When a tab is selected by a person, select(), setValue() or an agent."
+          "when": "When a tab is selected by a person, select(), setValue() or an agent; and when the selected tab is removed, hidden, disabled or given another value and another tab is selected (no beforechange: the tab is gone, so it cannot be refused)."
         },
         {
           "name": "change",
-          "when": "As input."
+          "when": "As input, after it."
         }
       ],
       "states": [
@@ -6028,7 +6028,7 @@
         {
           "part": "grid",
           "by": "element",
-          "what": "The date grid: role grid, a row of seven weekday headers and six rows of seven day cells. A day of another month is an empty cell with aria-hidden.",
+          "what": "The date grid: role grid, a row of seven weekday headers and six rows of seven day cells. The first and last weeks are filled with the days of the months before and after, dimmed, with aria-hidden.",
           "accepts": []
         },
         {
@@ -6046,7 +6046,7 @@
         {
           "part": "day",
           "by": "element",
-          "what": "A gridcell: a day of the month shown (its number, with the full date as aria-label), or an empty aria-hidden cell of another month.",
+          "what": "A gridcell: a day of the month shown (its number, with the full date as aria-label), or a day of the month before or after: its number in the faint text role, aria-hidden and with no tabindex.",
           "accepts": []
         }
       ],
@@ -6119,6 +6119,7 @@
         "--control-radius",
         "--color-ink",
         "--color-muted",
+        "--color-faint",
         "--color-edge",
         "--color-accent",
         "--color-on-accent",
@@ -6911,7 +6912,7 @@
       ],
       "base": "UIElement",
       "status": "experimental",
-      "summary": "The APG treegrid on the author's own table: ui-grid's cells and keys, with body rows in levels that open and close.",
+      "summary": "The APG treegrid on the author's own table: body rows in levels that open and close, each row focusable, with ui-grid's cells and keys beside.",
       "use": "A table whose rows nest and open level by level, with columns beside the hierarchy: files with sizes, a budget by category.",
       "load": {
         "css": [
@@ -6946,7 +6947,7 @@
       "effects": [
         {
           "on": "*",
-          "does": "As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), data-level (the level, at most 8, which the stylesheet indents by), aria-setsize, aria-posinset, aria-expanded on a parent, and data-folded on a row under a closed parent, which is then not drawn"
+          "does": "As ui-grid, with role treegrid on the table; on every body row writes aria-level (1 where there is none), data-level (the level, at most 8, which the stylesheet indents by), aria-setsize, aria-posinset, aria-expanded on a parent, data-folded on a row under a closed parent, which is then not drawn, and a roving tabindex (-1, or 0 on the one stop) on each drawn body row, which takes focus"
         }
       ],
       "events": [
@@ -6970,8 +6971,12 @@
         "role": "treegrid (on the table; rows and cells take row, gridcell, columnheader and rowheader)",
         "name": "aria-label or aria-labelledby on the element, copied onto the table when it has none of its own.",
         "keys": [
+          "Right on a closed parent row opens it; on an open parent or a leaf row it moves to the row's first cell",
+          "Left on an open parent row closes it; on any other row it moves to its parent row",
+          "Enter on a parent row opens or closes it",
+          "Down and Up on a row move to the next and previous shown row; Home and End to the first and last",
           "Right on a closed parent's first cell opens it; elsewhere Right moves to the next cell",
-          "Left on an open parent's first cell closes it; on any other row's first cell it moves to its parent row",
+          "Left on a row's first cell moves to the row",
           "Down and Up move to the cell in the same column of the next and previous shown row",
           "Home, End, Ctrl+Home, Ctrl+End, Page Down and Page Up move as in a grid",
           "Enter moves into the control a cell holds; Escape moves back to the cell"
@@ -7115,7 +7120,7 @@
       ],
       "base": "UIElement",
       "status": "experimental",
-      "summary": "A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, still dashes across it.",
+      "summary": "A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, dashes across it that march to the inline end.",
       "use": "How much of a task is done, an upload, a step of a long job, when the share is known; with no value, that work is going on and its length is not known.",
       "load": {
         "css": [
@@ -7143,7 +7148,7 @@
         {
           "part": "fill",
           "by": "element",
-          "what": "The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes."
+          "what": "The fill, at the end, aria-hidden: from the inline start, the value's share of the track; indeterminate, the whole track in dashes that march to the inline end."
         }
       ],
       "effects": [],
@@ -7151,7 +7156,7 @@
       "states": [
         {
           "name": "indeterminate",
-          "means": "No value: the fill spans the track in dashes that do not move, and aria-valuenow and aria-valuetext are absent.",
+          "means": "No value: the fill spans the track in dashes that march to the inline end, one dash and gap per busy cycle (slower under reduced motion), and aria-valuenow and aria-valuetext are absent.",
           "reach": "no value attribute, an empty one, or one that is not a number"
         }
       ],
@@ -7186,7 +7191,9 @@
         "--range-track-lg",
         "--range-thumb-width",
         "--color-accent",
-        "--color-track"
+        "--color-track",
+        "--motion-busy-duration",
+        "--motion-busy-reduced-duration"
       ]
     },
     {
@@ -7409,7 +7416,9 @@
         "--range-track-md",
         "--range-track-lg",
         "--color-accent",
-        "--color-track"
+        "--color-track",
+        "--motion-busy-duration",
+        "--motion-busy-reduced-duration"
       ]
     }
   ],
@@ -9498,7 +9507,9 @@
       "shells": []
     },
     "--color-faint": {
-      "components": [],
+      "components": [
+        "ui-calendar"
+      ],
       "patterns": [
         "sheet",
         "index"
@@ -9757,6 +9768,24 @@
       "components": [
         "ui-switch",
         "ui-disclosure"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--motion-busy-duration": {
+      "components": [
+        "ui-progress",
+        "ui-spinner"
+      ],
+      "patterns": [],
+      "blocks": [],
+      "shells": []
+    },
+    "--motion-busy-reduced-duration": {
+      "components": [
+        "ui-progress",
+        "ui-spinner"
       ],
       "patterns": [],
       "blocks": [],

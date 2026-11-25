@@ -3022,21 +3022,22 @@ if (!process.argv.includes('--static')) {
       check(!problems.length, `${name}: ${m.tag} examples run`, `${problems.join('; ')}. Each example, each examples[].markup and each counter-example's fix is mounted in a <form>, settled, parsed by both, and its upgraded markup validated (scripts/validate.mjs, upgraded mode): an attribute the element writes on itself that is no prop widens the global list in validate.mjs, never a manifest`);
     }
     if (named({ layer: 'components', id: 'spinner' })) {
-      // Reduced motion stays with each component: a spinner's ring turns, and with the preference on it holds still. "Turns" is read from the running animation, not from a name:
-      // one animation on the ring, running, whose keyframes rotate; "still" is no animation at all.
+      // Reduced motion stays with each component: a spinner's ring turns, and with the preference on it turns slower (the user's word: "A slower turn"). "Turns" is read from the running
+      // animation, not from a name: one animation on the ring, running, whose keyframes rotate, and its period.
       const ringMotion = () => page.evaluate(async (define) => {
         if (!customElements.get('ui-spinner')) await import(new URL('/' + define, location.href).href);
         const s = document.createElement('ui-spinner'); s.setAttribute('aria-label', 'Saving'); document.body.append(s);
         await s.settled;
         const anims = document.getAnimations().filter((a) => a.effect?.target === s && a.effect?.pseudoElement === '::before');
-        const out = { name: getComputedStyle(s, '::before').animationName, running: anims.filter((a) => a.playState === 'running').length, rotates: anims.some((a) => a.effect.getKeyframes().some((k) => /rotate|matrix/.test(String(k.transform)))) };
+        const out = { name: getComputedStyle(s, '::before').animationName, running: anims.filter((a) => a.playState === 'running').length, rotates: anims.some((a) => a.effect.getKeyframes().some((k) => /rotate|matrix/.test(String(k.transform)))), period: anims[0]?.effect.getComputedTiming().duration ?? null };
         s.remove(); return out;
       }, defineOf['ui-spinner']).catch((e) => ({ error: `threw ${first(e)}` }));
       const turning = await ringMotion();
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      const still = await ringMotion();
+      const slow = await ringMotion();
       await page.emulateMedia({ reducedMotion: null });
-      check(turning.running === 1 && turning.rotates === true && still.running === 0 && still.name === 'none', `${name}: ui-spinner: its ring turns, and holds still under prefers-reduced-motion`, `with no preference the ring has ${JSON.stringify(turning)}, with reduce ${JSON.stringify(still)}: one running animation whose keyframes rotate, and then none, are wanted. The @keyframes ui-spinner-turn or the @media (prefers-reduced-motion: reduce) rule in kit/components/spinner/spinner.css is lost, or the ring no longer turns`);
+      const turns = (m) => m.running === 1 && m.rotates === true;
+      check(turns(turning) && turning.period === 1000 && turns(slow) && slow.period === 3000, `${name}: ui-spinner: its ring turns, a turn a second, and slower under prefers-reduced-motion, a turn in three seconds`, `with no preference the ring has ${JSON.stringify(turning)}, with reduce ${JSON.stringify(slow)}: one running animation whose keyframes rotate, of 1000 and then 3000 ms, is wanted. The @keyframes ui-spinner-turn or the @media (prefers-reduced-motion: reduce) rule in kit/components/spinner/spinner.css is lost, or the ring no longer turns`);
       // The ring is drawn: a ring one track thick in the circle of its square, nothing in the centre, nothing in the corners of the square or outside it, at rest and at an eighth of a turn,
       // read from a screenshot of the page (a computed style cannot say what a mask paints). Also under forced colours, where a background-image may be dropped.
       const shotRing = async (size, turn, forced) => {
@@ -3090,6 +3091,47 @@ if (!process.argv.includes('--static')) {
         check(!rows.length, `${name}: ui-spinner: under forced colours the ring is still drawn`, `${rows.join('; ')}. kit/components/spinner/spinner.css needs a @media (forced-colors: active) rule that draws the ring in system colours`);
       } else console.log(`note  ${name}: forced colours cannot be emulated here, so the spinner's forced-colours ring is not tested`);
       await page.emulateMedia({ forcedColors: null }).catch(() => {});
+    }
+    if (named({ layer: 'components', id: 'progress' })) {
+      // An indeterminate bar marches (the user's word: "An animated indeterminate bar"): one running animation on the fill, of the busy cycle, slower under reduced motion. The march is
+      // read from the screenshot too: half a dash in is a dash and a dash and a half in a gap, and half a period on they have swapped (a computed background-position cannot say what is painted).
+      const march = (half) => page.evaluate(async ({ define, half }) => {
+        if (!customElements.get('ui-progress')) await import(new URL('/' + define, location.href).href);
+        document.getElementById('progress-shot')?.remove();
+        const wrap = document.createElement('div'); wrap.id = 'progress-shot';
+        wrap.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:100px;z-index:2147483647;background:white';
+        wrap.innerHTML = '<div class="scope" style="position:absolute;left:20px;top:20px;width:260px;font-size:54px"><ui-progress aria-label="Working"></ui-progress></div>';
+        document.body.append(wrap);
+        const el = wrap.querySelector('ui-progress'); await el.settled;
+        const fill = el.querySelector('[data-part="fill"]');
+        const anims = document.getAnimations().filter((a) => a.effect?.target === fill);
+        const period = anims[0]?.effect.getComputedTiming().duration ?? null;
+        if (anims[0]) { anims[0].pause(); anims[0].currentTime = half ? period / 2 : 0; }
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const box = el.getBoundingClientRect();
+        const dash = (() => { const i = document.createElement('i'); i.style.cssText = 'position:absolute;width:var(--_progress-dash)'; el.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; })();
+        return { running: anims.length, period, x: box.left + dash / 2, x2: box.left + 1.5 * dash, y: box.top + box.height / 2, dash };
+      }, { define: defineOf['ui-progress'], half }).catch((e) => ({ error: `threw ${first(e)}` }));
+      const painted = async (m) => {
+        const png = (await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 100 } })).toString('base64');
+        return page.evaluate(async ({ png, m }) => {
+          const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+          const cv = new OffscreenCanvas(300, 100), cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+          const at = (x) => { const p = cx.getImageData(Math.floor(x), Math.floor(m.y), 1, 1).data; return [p[0], p[1], p[2]]; };
+          return [at(m.x), at(m.x2)];
+        }, { png, m }).catch((e) => `threw ${first(e)}`);
+      };
+      const at0 = await march(false), px0 = await painted(at0);
+      const atHalf = await march(true), pxHalf = await painted(atHalf);
+      await page.evaluate(() => document.getElementById('progress-shot')?.remove());
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const slow = await march(false);
+      await page.evaluate(() => document.getElementById('progress-shot')?.remove());
+      await page.emulateMedia({ reducedMotion: null });
+      // Half a dash in and a dash and a half in: a dash and a gap at the start, and the other way round half a period on (the dashes moved one dash).
+      const far = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))) > 24;
+      const differ = Array.isArray(px0) && Array.isArray(pxHalf) && far(px0[0], px0[1]) && far(px0[0], pxHalf[0]) && far(px0[1], pxHalf[1]) && !far(px0[0], pxHalf[1]) && !far(px0[1], pxHalf[0]);
+      check(at0.running === 1 && at0.period === 1000 && slow.running === 1 && slow.period === 3000 && differ, `${name}: ui-progress: indeterminate, its dashes march, one dash and gap a second, slower under prefers-reduced-motion, and the paint moves`, `with no preference the fill has ${JSON.stringify(at0)}, with reduce ${JSON.stringify(slow)}; half a dash and a dash and a half in, the pixels are ${JSON.stringify(px0)} at the start and ${JSON.stringify(pxHalf)} half a period on. One animation of 1000 and then 3000 ms, and a dash and a gap that have swapped, are wanted: kit/components/progress/progress.css's ui-progress-march or its reduced-motion rule is lost`);
     }
     if (!partial) {
     // Reduced motion stays with each component: with the preference on, a switch's track has no transition.
@@ -3612,13 +3654,8 @@ if (!process.argv.includes('--static')) {
         const deps = x.layer === 'blocks' || x.layer === 'shells' ? [...(x.m.uses?.components ?? []).flatMap((id) => layerEls.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(x.m.uses?.patterns ?? []).flatMap((id) => layerPatterns.find((r) => r.id === id)?.css ?? []), ...layerEls.filter((p) => p.owner === `${x.layer}/${x.id}`).flatMap((p) => p.css)] : [];
         return { x, tag: x.tag ?? x.key, root: x.tag ?? x.m.selector, css: x.layer === 'components' ? [] : [...new Set([...deps, ...x.css])], own: x.css.at(-1) };
       });
-      for (const item of reachItems) {
-        const c = item.x.m;
-        const block = ((await read(item.own).catch(() => '')) ?? '').includes('/* tokens */');
-        const tagsIn = [...new Set([...(item.x.tag ? [item.x.tag] : []), ...[...[c.example ?? '', ...(c.examples ?? []).map((e) => e.markup)].join(' ').matchAll(/<((?:ui|block|shell)-[a-z-]+)/g)].map((m) => m[1])])].filter((t) => defineOf[t]);
-        let res;
-        const end = await bounded((async () => {
-          res = await rp.evaluate(async (c) => {
+      /** The page function of one item's reach: every case, each name set inline and on a wrapper. */
+      const reachPage = async (c) => {
             const now = () => performance.now();
             const paint = await import('/kit/test/cases.js'), icon = await import('/kit/components/icon/icon.js');
             // A layer item: its stylesheets linked (once, after the page's own) and the define files of its tag and of every tag in its example imported.
@@ -3677,7 +3714,14 @@ if (!process.argv.includes('--static')) {
               }
             }
             return out;
-          }, { id: c.id, tag: item.tag, root: item.root, props: c.props ?? [], example: c.example, examples: item.x.layer === 'components' && FROZEN.includes(c.id) ? [] : (c.examples ?? []), states: c.states ?? [], css: item.css, defines: tagsIn.filter((t) => item.x.layer !== 'components' || t !== item.x.tag).map((t) => defineOf[t]), names: c.properties.map((p) => ({ name: p.name, value: sentinel(p.name) })) }).catch((e) => ({ error: first(e) }));
+          };
+      const reachArgs = (item) => { const c = item.x.m; const tagsIn = [...new Set([...(item.x.tag ? [item.x.tag] : []), ...[...[c.example ?? '', ...(c.examples ?? []).map((e) => e.markup)].join(' ').matchAll(/<((?:ui|block|shell)-[a-z-]+)/g)].map((m) => m[1])])].filter((t) => defineOf[t]); return { id: c.id, tag: item.tag, root: item.root, props: c.props ?? [], example: c.example, examples: item.x.layer === 'components' && FROZEN.includes(c.id) ? [] : (c.examples ?? []), states: c.states ?? [], css: item.css, defines: tagsIn.filter((t) => item.x.layer !== 'components' || t !== item.x.tag).map((t) => defineOf[t]), names: c.properties.map((p) => ({ name: p.name, value: sentinel(p.name) })) }; };
+      for (const item of reachItems) {
+        const c = item.x.m;
+        const block = ((await read(item.own).catch(() => '')) ?? '').includes('/* tokens */');
+        let res;
+        const end = await bounded((async () => {
+          res = await rp.evaluate(reachPage, reachArgs(item)).catch((e) => ({ error: first(e) }));
         })(), REACH_BOUND_MS);
         if (end === TIMED_OUT || end?.error) {
           abandoned = true;
@@ -3685,7 +3729,24 @@ if (!process.argv.includes('--static')) {
           await closeBrowser(browser);
           break reach;
         }
-        reachOf.push({ c: { ...c, tag: item.tag }, block, res });
+        reachOf.push({ c: { ...c, tag: item.tag }, item, block, res });
+      }
+      // A property read only under a media feature (the slower periods of the busy marks under reduced motion) restyles nothing in the plain pass: each item with a name
+      // that reached nowhere is measured again, for those names only, under prefers-reduced-motion: reduce, and a name found there counts.
+      if (!abandoned) {
+        await rp.emulateMedia({ reducedMotion: 'reduce' });
+        for (const r of reachOf) {
+          if (r.res?.error) continue;
+          const left = new Set(Object.entries(r.res.inline).filter(([, ok]) => !ok).map(([n]) => n));
+          if (!left.size) continue;
+          const args = reachArgs(r.item);
+          args.names = args.names.filter((p) => left.has(p.name));
+          let again;
+          const end = await bounded((async () => { again = await rp.evaluate(reachPage, args).catch((e) => ({ error: first(e) })); })(), REACH_BOUND_MS);
+          if (end === TIMED_OUT || end?.error || again?.error) continue;
+          for (const mode of ['inline', 'wrap']) for (const [n, ok] of Object.entries(again[mode])) if (ok) r.res[mode][n] = true;
+        }
+        await rp.emulateMedia({ reducedMotion: null });
       }
       console.log(`time  ${name}: the reach lines measured ${reachItems.length} items in ${((Date.now() - reachStart) / 1000).toFixed(1)}s`);
       const said = (r) => (r.res.error ? `${r.c.tag}: ${r.res.error}` : null);
