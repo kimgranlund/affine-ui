@@ -1,6 +1,6 @@
 {
-  "next": 43,
-  "green": 20,
+  "next": 44,
+  "green": 21,
   "layers": [
     {
       "id": "L-001",
@@ -1108,7 +1108,44 @@
       ],
       "finished": "2026-11-25T11:12:20Z",
       "checked": "static",
-      "commit": "a45c0c3"
+      "commit": "a45c0c3",
+      "green": "green-21"
+    },
+    {
+      "id": "L-043",
+      "slug": "structures-tree-grid-rows-focus-and-ente",
+      "title": "Structures: tree grid rows focus and Enter toggles, tabs fire a change when the selection moves, nav menu arrows and repositioning, calendar's other-month days dimmed, an animated indeterminate bar, a slower spinner under reduced motion, shell landmarks, the trigger panel under a modal and in RTL",
+      "files": [
+        "kit/components/treegrid",
+        "kit/components/tabs",
+        "kit/components/tab",
+        "kit/components/tab-panel",
+        "kit/components/calendar",
+        "kit/components/date-picker",
+        "kit/components/progress",
+        "kit/components/spinner",
+        "kit/blocks/nav-menu",
+        "kit/blocks/trigger",
+        "kit/shells/app",
+        "kit/core/roving.js",
+        "kit/core/disclosure.js",
+        "kit/test",
+        "tokens/motion",
+        "demo",
+        "site",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs"
+      ],
+      "after": [
+        "L-042"
+      ],
+      "state": "active",
+      "asked": "2026-11-25T11:12:34Z",
+      "base": "ec7aad0",
+      "started": "2026-11-25T11:12:36Z",
+      "before": [
+        ".env.example"
+      ]
     }
   ]
 }
