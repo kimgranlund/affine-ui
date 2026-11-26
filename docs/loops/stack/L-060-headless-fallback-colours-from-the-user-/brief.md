@@ -26,3 +26,7 @@ Scope: every stylesheet under `kit/components`, `kit/patterns`, `kit/blocks`, `k
 ## Rules
 
 Root `CLAUDE.md` and the guides of the folders you touch. Never edit a generated file. Never open, read or grep `.env` or `.env.example`. Never write under `/Users/kimba/Projects/_shared`. Do not commit. Servers you start use neither port 3000 nor 8080. Write `result.md` beside this brief: what changed, the full list and each choice with its distances, picks not confirmed, what is now false in `docs/STATE.md`, what was not done.
+
+## Since L-059 (2026-11-26)
+
+The accent is Blue in both schemes (D79), so the accent's fallback `skyblue` and the focus ring's `deepskyblue` are now far from their roles: choose each from the Medium Chroma list by nearest to the role's new step (likely among steelblue, cornflowerblue, lightskyblue). A comment in `site/pages.mjs` (about line 194) still says "sky contrast": fix it if in scope, else say so.
