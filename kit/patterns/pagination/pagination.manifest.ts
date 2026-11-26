@@ -30,7 +30,7 @@ export default definePattern({
     { name: "--pattern-pagination-current-bg", default: "var(--color-track, gainsboro)" },
     { name: "--pattern-pagination-current-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-pagination-disabled-fg", default: "var(--color-muted, dimgray)" },
-    { name: "--pattern-pagination-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
+    { name: "--pattern-pagination-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
     { name: "--pattern-pagination-focus-offset", default: "0px" },
   ],
   a11y: { role: "navigation", name: "From aria-label on the nav (\"Pagination\").", keys: ["Tab (the browser's: each link or button is a stop)","Enter (the browser's: follows a link or presses a button)"] },

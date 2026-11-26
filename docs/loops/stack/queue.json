@@ -1683,13 +1683,22 @@
         "scripts/check.mjs",
         "scripts/token-schema.mjs",
         "kit/CLAUDE.md",
-        "kit/test"
+        "kit/test",
+        "kit/manifest.ts"
       ],
       "after": [
         "L-059"
       ],
-      "state": "queued",
-      "asked": "2026-11-26T16:35:22Z"
+      "state": "done",
+      "asked": "2026-11-26T16:35:22Z",
+      "base": "d3e5444",
+      "started": "2026-11-26T19:48:01Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-26T21:23:07Z",
+      "checked": "static",
+      "commit": "91dbd76"
     },
     {
       "id": "L-061",

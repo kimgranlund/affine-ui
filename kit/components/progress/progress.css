@@ -9,7 +9,7 @@
     --_progress-height: var(--progress-height, var(--range-track-lg, calc(1em / 3)));
     --_progress-radius: var(--progress-radius, calc(var(--_progress-height) / 2));
     --_progress-track-bg: var(--progress-track-bg, var(--color-track, gainsboro));
-    --_progress-fill: var(--progress-fill, var(--color-accent, skyblue));
+    --_progress-fill: var(--progress-fill, var(--color-accent, cornflowerblue));
     --_progress-dash: var(--progress-dash, var(--range-thumb-width, 0.375em));
     --_progress-duration: var(--progress-duration, var(--motion-busy-duration, 1s));
     --_progress-reduced-duration: var(--progress-reduced-duration, var(--motion-busy-reduced-duration, 3s));

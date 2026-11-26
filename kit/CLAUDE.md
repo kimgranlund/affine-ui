@@ -47,7 +47,7 @@ test/                 suite.js (FILES) runs each <name>.test.js over harness.js;
    A control whose `static agent` has a key also gets `test/beforechange/<id>.js` (rows as `test/beforechange.test.js` describes; it imports its define file). A sandboxed frame cannot load modules from the test server (no CORS): load `kit/test/kit.iife.js` and report by `postMessage`.
 6. While building, `npm run check:static` and `node scripts/check.mjs --only <id>`; then `npm run build && npm run check`.
 
-Rules:
+Rules (known gaps are in `docs/STATE.md`):
 - **No shadow root, no slot, no stylesheet in script** (`check` fails on `attachShadow`, `<slot>` or `var(--` in a component's `.js`). **Never move, wrap or remove a child the author wrote.** A part the element needs comes from `static parts` through `this.ensurePart(name)`: the author's if there is one, else created at the start or end, or inside the part its `in` names, marked `data-created`.
 - **A binding is one effect that writes one thing**, and writes only when the value differs: an observer that sees its own write loops forever. When a container takes over a `tabindex` another behaviour writes, test it nested in itself, because two observers that undo each other's write never settle and hang the page.
 - **CSS.** One file, every rule inside `@layer kit`, every selector starting at the tag. Children by `>` and `data-part`. A rule that sets `display` beats the UA's `[hidden]`: keep `<tag>[hidden] { display: none !important }`, and the same for each part whose `display` you set, and test a hidden one.
@@ -65,5 +65,4 @@ Rules:
 - **Tests of a guard.** When a guard makes a repeated call harmless or names a direction, use a fixture where the wrong path lands elsewhere (a second user, a third item), because a sole user or a two-item wrapping list passes without it. When a keydown handler changes the state its own branch tests, drive the key held in a form, because the repeat takes the other branch.
 - **Stubs and paint.** When a test stubs an environment answer (reduced motion, a timer), rerun each guard's mutation under the stub, because a test whose subject runs only off the stub passes with the guard deleted. When a drawing is a mask or a gradient, assert painted pixels inside and outside its shape, WebKit included, because a computed style passes while the shape is wrong.
 - **Observers in tests.** When a test waits for an observer to re-mark after a style change, let the element's first ResizeObserver delivery pass first (two frames after mount), because that delivery re-marks by itself and hides a missing trigger. When a fix replaces a test's fixture, rerun the mutation of each line the old fixture guarded, because the new fixture can pass with an old guard deleted.
-
-Known gaps are in `docs/STATE.md`.
+- **Headless colours.** Without the token files a colour falls back to a named colour from the user's "Medium chroma" (40) or "Neutral" (11) page of Named CSS Color Tonal Palettes, the one nearest its role's step by HCT hue, then tone (`result.md` of L-060 lists them). The lists are copied into `scripts/check.mjs`, which fails on any other name.

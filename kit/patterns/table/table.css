@@ -14,7 +14,7 @@
     --_pattern-table-head-fg: var(--pattern-table-head-fg, var(--color-quiet, gray));
     --_pattern-table-head-font-weight: var(--pattern-table-head-font-weight, 500);
     --_pattern-table-sorted-fg: var(--pattern-table-sorted-fg, var(--color-ink, black));
-    --_pattern-table-caret-fg: var(--pattern-table-caret-fg, var(--color-accent, skyblue));
+    --_pattern-table-caret-fg: var(--pattern-table-caret-fg, var(--color-accent, cornflowerblue));
     --_pattern-table-caret-gap: var(--pattern-table-caret-gap, var(--gutter, 0.4375em));
     --_pattern-table-caption-fg: var(--pattern-table-caption-fg, var(--color-quiet, gray));
     --_pattern-table-caption-gap: var(--pattern-table-caption-gap, var(--row-gap, 0.875em));

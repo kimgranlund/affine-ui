@@ -55,7 +55,7 @@ export default defineComponent({
     { name: "--disclosure-summary-fg", default: "var(--color-ink, black)" },
     { name: "--disclosure-summary-hover-bg", default: "var(--color-hover, gainsboro)", note: "The summary's ground under the pointer, where a pointer can hover; not while disabled." },
     { name: "--disclosure-summary-press-bg", default: "var(--color-press, silver)", note: "The summary's ground while a pointer holds it (`:active`); not while disabled." },
-    { name: "--disclosure-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "On the summary." },
+    { name: "--disclosure-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "On the summary." },
     { name: "--disclosure-focus-offset", default: "0px" },
     { name: "--disclosure-caret-size", default: "var(--slot, 1.5em)" },
     { name: "--disclosure-caret-margin-inline", default: "var(--margin, 0.4375em)", note: "From the start of the row to the caret's slot." },

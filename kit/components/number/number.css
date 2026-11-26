@@ -17,13 +17,13 @@
     --_number-radius: var(--number-radius, var(--control-radius, 0.625em));
     --_number-bg: var(--number-bg, var(--color-paper, whitesmoke));
     --_number-fg: var(--number-fg, var(--color-ink, black));
-    --_number-focus-ring: var(--number-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_number-focus-ring: var(--number-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_number-unit-font-size: var(--number-unit-font-size, var(--text-label, 0.875em));
     --_number-unit-fg: var(--number-unit-fg, var(--color-muted, dimgray));
     --_number-text-font: var(--number-text-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_number-placeholder-fg: var(--number-placeholder-fg, var(--color-muted, dimgray));
     --_number-icon-fg: var(--number-icon-fg, var(--color-muted, dimgray));
-    --_number-user-invalid-border-color: var(--number-user-invalid-border-color, var(--color-critical, crimson));
+    --_number-user-invalid-border-color: var(--number-user-invalid-border-color, var(--color-critical, indianred));
     --_number-focus-offset: var(--number-focus-offset, 0px);
     --_number-disabled-opacity: var(--number-disabled-opacity, 0.45);
   }

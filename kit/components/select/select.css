@@ -14,7 +14,7 @@
     --_select-hover-border-color: var(--select-hover-border-color, var(--color-edge-hover, darkgray));
     --_select-press-bg: var(--select-press-bg, var(--color-press, silver));
     --_select-fg: var(--select-fg, var(--color-ink, black));
-    --_select-focus-ring: var(--select-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_select-focus-ring: var(--select-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_select-value-padding-inline: var(--select-value-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)) calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em) - var(--border, 1px)));
     --_select-value-icon-padding-start: var(--select-value-icon-padding-start, calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em) - var(--border, 1px)));
     --_select-placeholder-fg: var(--select-placeholder-fg, var(--color-muted, dimgray));
@@ -33,7 +33,7 @@
     --_select-list-fg: var(--select-list-fg, var(--color-ink, black));
     --_select-list-step: var(--select-list-step, var(--popup-step, 2.375em));
     --_select-list-cap: var(--select-list-cap, var(--popup-cap, 28.5em));
-    --_select-user-invalid-border-color: var(--select-user-invalid-border-color, var(--color-critical, crimson));
+    --_select-user-invalid-border-color: var(--select-user-invalid-border-color, var(--color-critical, indianred));
     --_select-focus-offset: var(--select-focus-offset, 0px);
     --_select-disabled-opacity: var(--select-disabled-opacity, 0.45);
   }

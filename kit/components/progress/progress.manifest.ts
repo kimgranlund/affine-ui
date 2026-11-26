@@ -32,7 +32,7 @@ export default defineComponent({
     { name: "--progress-height", default: "var(--range-track-lg, calc(1em / 3))", note: "The bar's thickness: the slider's track at size lg, (S − 8px) / 3, at least one border." },
     { name: "--progress-radius", default: "calc(var(--_progress-height) / 2)", note: "Fully rounded: half the thickness. The fill takes the same corner." },
     { name: "--progress-track-bg", default: "var(--color-track, gainsboro)", note: "The track, where it is not filled." },
-    { name: "--progress-fill", default: "var(--color-accent, skyblue)", note: "The fill, and the dashes while indeterminate." },
+    { name: "--progress-fill", default: "var(--color-accent, cornflowerblue)", note: "The fill, and the dashes while indeterminate." },
     { name: "--progress-dash", default: "var(--range-thumb-width, 0.375em)", note: "Indeterminate: each dash and each gap, as wide as the slider's handle." },
     { name: "--progress-duration", default: "var(--motion-busy-duration, 1s)", note: "Indeterminate: the dashes move one dash and one gap to the inline end in this time, evenly and endlessly: the busy cycle of tokens/motion, the spinner's turn, so the two keep one pace. An input (D69)." },
     { name: "--progress-reduced-duration", default: "var(--motion-busy-reduced-duration, 3s)", note: "The same under prefers-reduced-motion: reduce: slower, not still, as the spinner turns slower there (the user's word on the spinner, picks review). The value is the builder's pick." },

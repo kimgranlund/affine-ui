@@ -42,7 +42,7 @@ export default defineComponent({
   tokens: [],
   colors: [],
   properties: [
-    { name: "--context-menu-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "On the target, while it has visible focus." },
+    { name: "--context-menu-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "On the target, while it has visible focus." },
     { name: "--context-menu-focus-offset", default: "0px" },
   ],
   a11y: { role: null, name: "None of its own: the target is the author's element, named as the author names it; the menu is a ui-menu with no trigger, so it has no name unless the author gives it aria-label.", keys: KEYS,

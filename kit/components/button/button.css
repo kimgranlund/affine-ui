@@ -17,11 +17,11 @@
     --_button-border-color: var(--button-border-color, var(--color-edge, lightgray));
     --_button-bg: var(--button-bg, var(--color-bench, white));
     --_button-fg: var(--button-fg, var(--color-ink, black));
-    --_button-focus-ring: var(--button-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_button-focus-ring: var(--button-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_button-sm-min-width: var(--button-sm-min-width, var(--nested-height, calc(24em / 14)));
     --_button-sm-font-size: var(--button-sm-font-size, var(--text-label, 0.875em));
-    --_button-primary-bg: var(--button-primary-bg, var(--color-accent, skyblue));
-    --_button-primary-border-color: var(--button-primary-border-color, var(--color-accent, skyblue));
+    --_button-primary-bg: var(--button-primary-bg, var(--color-accent, cornflowerblue));
+    --_button-primary-border-color: var(--button-primary-border-color, var(--color-accent, cornflowerblue));
     --_button-primary-fg: var(--button-primary-fg, var(--color-on-accent, black));
     --_button-quiet-bg: var(--button-quiet-bg, transparent);
     --_button-quiet-border-color: var(--button-quiet-border-color, transparent);

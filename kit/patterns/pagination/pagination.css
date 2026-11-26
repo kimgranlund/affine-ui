@@ -17,7 +17,7 @@
     --_pattern-pagination-current-bg: var(--pattern-pagination-current-bg, var(--color-track, gainsboro));
     --_pattern-pagination-current-border-color: var(--pattern-pagination-current-border-color, var(--color-edge, lightgray));
     --_pattern-pagination-disabled-fg: var(--pattern-pagination-disabled-fg, var(--color-muted, dimgray));
-    --_pattern-pagination-focus-ring: var(--pattern-pagination-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_pattern-pagination-focus-ring: var(--pattern-pagination-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_pattern-pagination-focus-offset: var(--pattern-pagination-focus-offset, 0px);
   }
   nav.pagination[hidden] { display: none !important; }

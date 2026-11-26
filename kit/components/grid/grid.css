@@ -4,7 +4,7 @@
 @layer kit {
   /* tokens */
   ui-grid {
-    --_grid-focus-ring: var(--grid-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_grid-focus-ring: var(--grid-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_grid-focus-offset: var(--grid-focus-offset, 0px);
   }
   ui-grid { display: block; }

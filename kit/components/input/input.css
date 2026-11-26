@@ -18,7 +18,7 @@
     --_input-radius: var(--input-radius, var(--control-radius, 0.625em));
     --_input-bg: var(--input-bg, var(--color-paper, whitesmoke));
     --_input-fg: var(--input-fg, var(--color-ink, black));
-    --_input-focus-ring: var(--input-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_input-focus-ring: var(--input-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_input-text-padding-inline: var(--input-text-padding-inline, var(--margin, 0.4375em));
     --_input-placeholder-fg: var(--input-placeholder-fg, var(--color-muted, dimgray));
     --_input-icon-fg: var(--input-icon-fg, var(--color-muted, dimgray));
@@ -31,7 +31,7 @@
     --_input-kbd-bg: var(--input-kbd-bg, var(--color-bench, white));
     --_input-kbd-fg: var(--input-kbd-fg, var(--color-muted, dimgray));
     --_input-kbd-font-size: var(--input-kbd-font-size, var(--text-label, 0.875em));
-    --_input-user-invalid-border-color: var(--input-user-invalid-border-color, var(--color-critical, crimson));
+    --_input-user-invalid-border-color: var(--input-user-invalid-border-color, var(--color-critical, indianred));
     --_input-affix-font-weight: var(--input-affix-font-weight, 500);
     --_input-focus-offset: var(--input-focus-offset, 0px);
     --_input-disabled-opacity: var(--input-disabled-opacity, 0.45);

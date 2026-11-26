@@ -148,7 +148,7 @@ export type ComponentManifest = {
   colors: string[];
   /**
    * Its own custom properties, public names `--<id>-<role>`. In a stylesheet with a token block (marked by a comment, tokens) the kit never declares one: the block reads each, with this default, into `--_<id>-<role>`, so a page sets it on the element or any ancestor.
-   * A default mostly reads a token with a fallback (`var(--field-gap, 0.4375em)`): a length in em at F = 16, a colour a named colour. Exceptions: `--border` falls back to `1px`, motion to seconds and `ease`, a focus ring to `2px solid deepskyblue`, and some read no token.
+   * A default mostly reads a token with a fallback (`var(--field-gap, 0.4375em)`): a length in em at F = 16, a colour a named colour. Exceptions: `--border` falls back to `1px`, motion to seconds and `ease`, a focus ring to `2px solid steelblue`, and some read no token.
    * `npm run check` compares the names and defaults with the stylesheet. An empty list means the stylesheet reads no token.
    */
   properties: { name: string; default: string; note?: string }[];

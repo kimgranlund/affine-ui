@@ -43,7 +43,7 @@ export default defineComponent({
     { name: "--tab-selected-bg", default: "var(--color-tint, paleturquoise)" },
     { name: "--tab-hover-bg", default: "var(--color-hover, gainsboro)", note: "The ground under the pointer, where a pointer can hover (`@media (hover: hover)`); not while selected or disabled." },
     { name: "--tab-press-bg", default: "var(--color-press, silver)", note: "The ground while a pointer holds it (`:active`); not while selected or disabled." },
-    { name: "--tab-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
+    { name: "--tab-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
     { name: "--tab-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--tab-disabled-opacity", default: "0.45" },
   ],

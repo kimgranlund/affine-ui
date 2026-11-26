@@ -19,7 +19,7 @@
     --_pattern-toast-radius: var(--pattern-toast-radius, var(--surface-radius, 1.0625em));
     --_pattern-toast-bg: var(--pattern-toast-bg, var(--color-paper, whitesmoke));
     --_pattern-toast-fg: var(--pattern-toast-fg, var(--color-ink, black));
-    --_pattern-toast-critical-border-color: var(--pattern-toast-critical-border-color, var(--color-critical, crimson));
+    --_pattern-toast-critical-border-color: var(--pattern-toast-critical-border-color, var(--color-critical, indianred));
     --_pattern-toast-warning-border-color: var(--pattern-toast-warning-border-color, var(--color-warning, darkgoldenrod));
     --_pattern-toast-success-border-color: var(--pattern-toast-success-border-color, var(--color-success, seagreen));
     --_pattern-toast-information-border-color: var(--pattern-toast-information-border-color, var(--color-information, steelblue));
@@ -30,7 +30,7 @@
     --_pattern-toast-button-bg: var(--pattern-toast-button-bg, transparent);
     --_pattern-toast-button-hover-bg: var(--pattern-toast-button-hover-bg, var(--color-hover, gainsboro));
     --_pattern-toast-button-press-bg: var(--pattern-toast-button-press-bg, var(--color-press, silver));
-    --_pattern-toast-focus-ring: var(--pattern-toast-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_pattern-toast-focus-ring: var(--pattern-toast-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_pattern-toast-focus-offset: var(--pattern-toast-focus-offset, 0px);
   }
   /* The region: in the corner, a popover or not. No inset or margin is auto, and the popover's own ground, border and padding are taken off. */

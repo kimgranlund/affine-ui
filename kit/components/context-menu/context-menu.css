@@ -4,7 +4,7 @@
 @layer kit {
   /* tokens */
   ui-context-menu {
-    --_context-menu-focus-ring: var(--context-menu-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_context-menu-focus-ring: var(--context-menu-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_context-menu-focus-offset: var(--context-menu-focus-offset, 0px);
   }
   ui-context-menu { display: block; }

@@ -15,8 +15,8 @@
     --_pattern-alert-heading-line-height: var(--pattern-alert-heading-line-height, var(--line-title, calc(26em / 18)));
     --_pattern-alert-heading-font-weight: var(--pattern-alert-heading-font-weight, 600);
     --_pattern-alert-description-fg: var(--pattern-alert-description-fg, var(--color-muted, dimgray));
-    --_pattern-alert-critical-border-color: var(--pattern-alert-critical-border-color, var(--color-critical, crimson));
-    --_pattern-alert-critical-fg: var(--pattern-alert-critical-fg, var(--color-critical, crimson));
+    --_pattern-alert-critical-border-color: var(--pattern-alert-critical-border-color, var(--color-critical, indianred));
+    --_pattern-alert-critical-fg: var(--pattern-alert-critical-fg, var(--color-critical, indianred));
     --_pattern-alert-warning-border-color: var(--pattern-alert-warning-border-color, var(--color-warning, darkgoldenrod));
     --_pattern-alert-warning-fg: var(--pattern-alert-warning-fg, var(--color-warning, darkgoldenrod));
     --_pattern-alert-success-border-color: var(--pattern-alert-success-border-color, var(--color-success, seagreen));

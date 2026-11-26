@@ -14,7 +14,7 @@
     --_spinner-lg-ring-size: var(--spinner-lg-ring-size, var(--mark-lg, 1.5em));
     --_spinner-lg-ring-width: var(--spinner-lg-ring-width, var(--range-track-lg, calc(1em / 3)));
     --_spinner-track-color: var(--spinner-track-color, var(--color-track, gainsboro));
-    --_spinner-arc-color: var(--spinner-arc-color, var(--color-accent, skyblue));
+    --_spinner-arc-color: var(--spinner-arc-color, var(--color-accent, cornflowerblue));
     --_spinner-turn-duration: var(--spinner-turn-duration, var(--motion-busy-duration, 1s));
     --_spinner-reduced-turn-duration: var(--spinner-reduced-turn-duration, var(--motion-busy-reduced-duration, 3s));
   }

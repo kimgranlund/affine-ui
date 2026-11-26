@@ -8,7 +8,7 @@
     --_pattern-status-fg: var(--pattern-status-fg, var(--color-muted, dimgray));
     --_pattern-status-mark-fg: var(--pattern-status-mark-fg, var(--color-muted, dimgray));
     --_pattern-status-experimental-fg: var(--pattern-status-experimental-fg, var(--color-ink, black));
-    --_pattern-status-experimental-mark-fg: var(--pattern-status-experimental-mark-fg, var(--color-accent, skyblue));
+    --_pattern-status-experimental-mark-fg: var(--pattern-status-experimental-mark-fg, var(--color-accent, cornflowerblue));
   }
   span.status { color: var(--_pattern-status-fg); white-space: nowrap; }
   span.status::before { content: "\25CF\A0" / ""; color: var(--_pattern-status-mark-fg); }

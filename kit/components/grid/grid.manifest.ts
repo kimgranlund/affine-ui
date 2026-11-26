@@ -36,7 +36,7 @@ export default defineComponent({
   tokens: [],
   colors: [],
   properties: [
-    { name: "--grid-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "Drawn on the focused cell while focus is visible." },
+    { name: "--grid-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "Drawn on the focused cell while focus is visible." },
     { name: "--grid-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
   ],
   a11y: {

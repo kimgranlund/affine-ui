@@ -9,7 +9,7 @@
     --_splitter-line-width: var(--splitter-line-width, var(--border, 1px));
     --_splitter-line-color: var(--splitter-line-color, var(--color-line, gainsboro));
     --_splitter-hover-line-color: var(--splitter-hover-line-color, var(--color-edge-hover, darkgray));
-    --_splitter-focus-ring: var(--splitter-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_splitter-focus-ring: var(--splitter-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_splitter-focus-offset: var(--splitter-focus-offset, 0px);
     --_splitter-ring-room: var(--splitter-ring-room, 2px);
   }

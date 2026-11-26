@@ -20,7 +20,7 @@ export default definePattern({
     { name: "--pattern-status-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-status-mark-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-status-experimental-fg", default: "var(--color-ink, black)" },
-    { name: "--pattern-status-experimental-mark-fg", default: "var(--color-accent, skyblue)" },
+    { name: "--pattern-status-experimental-mark-fg", default: "var(--color-accent, cornflowerblue)" },
   ],
   a11y: { role: null, name: "Its text. The circle is decoration with empty alternative text, so the word alone is read; a status is never carried by the circle's colour alone.", keys: [] },
   example: "<span class=\"status\" data-status=\"stable\">stable</span>",

@@ -7,7 +7,7 @@
     --_switch-gap: var(--switch-gap, var(--gutter, 0.4375em));
     --_switch-min-height: var(--switch-min-height, max(var(--slot, 1.5em), var(--_switch-track-height)));
     --_switch-radius: var(--switch-radius, var(--nested-radius, 0.1875em));
-    --_switch-focus-ring: var(--switch-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_switch-focus-ring: var(--switch-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_switch-track-width: var(--switch-track-width, var(--switch-width-md, 2.25em));
     --_switch-track-height: var(--switch-track-height, var(--mark-md, 1.25em));
     --_switch-track-margin: var(--switch-track-margin, calc((var(--_switch-min-height) - var(--_switch-track-height)) / 2));
@@ -34,7 +34,7 @@
     --_switch-lg-track-radius: var(--switch-lg-track-radius, calc(var(--_switch-lg-track-height) / 2));
     --_switch-lg-thumb-size: var(--switch-lg-thumb-size, var(--switch-thumb-lg, 1.25em));
     --_switch-lg-checked-shift: var(--switch-lg-checked-shift, calc(var(--_switch-lg-track-width) - var(--_switch-lg-thumb-size) - 2 * var(--_switch-track-padding)));
-    --_switch-checked-track-bg: var(--switch-checked-track-bg, var(--color-accent, skyblue));
+    --_switch-checked-track-bg: var(--switch-checked-track-bg, var(--color-accent, cornflowerblue));
     --_switch-hover-track-bg: var(--switch-hover-track-bg, var(--color-press, silver));
     --_switch-press-track-bg: var(--switch-press-track-bg, var(--color-press, silver));
     --_switch-checked-hover-track-bg: var(--switch-checked-hover-track-bg, var(--color-accent-hover, cadetblue));

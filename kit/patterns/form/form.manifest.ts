@@ -21,7 +21,7 @@ export default definePattern({
   properties: [
     { name: "--pattern-form-gap", default: "var(--group-gap, 1.1875em)" },
     { name: "--pattern-form-actions-gap", default: "var(--row-gap, 0.875em)" },
-    { name: "--pattern-form-error-fg", default: "var(--color-critical, crimson)" },
+    { name: "--pattern-form-error-fg", default: "var(--color-critical, indianred)" },
   ],
   a11y: { role: "form", name: "From aria-label or aria-labelledby; without one it is not a landmark.", keys: ["Enter (the browser's: submits from a text control)"] },
   example: "<form class=\"form\" aria-label=\"Sign in\"><ui-field label=\"Email\"><ui-input name=\"email\" type=\"email\"></ui-input></ui-field><div data-part=\"actions\"><ui-button type=\"submit\" variant=\"primary\">Sign in</ui-button></div></form>",

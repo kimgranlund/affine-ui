@@ -5,7 +5,7 @@
   /* tokens */
   ui-tab-panel {
     --_tab-panel-radius: var(--tab-panel-radius, var(--control-radius, 0.625em));
-    --_tab-panel-focus-ring: var(--tab-panel-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_tab-panel-focus-ring: var(--tab-panel-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_tab-panel-focus-offset: var(--tab-panel-focus-offset, 0px);
   }
   ui-tab-panel { display: block; min-width: 0; border-radius: var(--_tab-panel-radius); outline: none; }

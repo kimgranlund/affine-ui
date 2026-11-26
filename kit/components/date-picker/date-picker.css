@@ -14,11 +14,11 @@
     --_date-picker-radius: var(--date-picker-radius, var(--control-radius, 0.625em));
     --_date-picker-bg: var(--date-picker-bg, var(--color-paper, whitesmoke));
     --_date-picker-fg: var(--date-picker-fg, var(--color-ink, black));
-    --_date-picker-focus-ring: var(--date-picker-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_date-picker-focus-ring: var(--date-picker-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_date-picker-focus-offset: var(--date-picker-focus-offset, 0px);
     --_date-picker-text-padding-inline: var(--date-picker-text-padding-inline, var(--margin, 0.4375em));
     --_date-picker-placeholder-fg: var(--date-picker-placeholder-fg, var(--color-muted, dimgray));
-    --_date-picker-user-invalid-border-color: var(--date-picker-user-invalid-border-color, var(--color-critical, crimson));
+    --_date-picker-user-invalid-border-color: var(--date-picker-user-invalid-border-color, var(--color-critical, indianred));
     --_date-picker-disabled-opacity: var(--date-picker-disabled-opacity, 0.45);
     --_date-picker-popup-offset: var(--date-picker-popup-offset, var(--margin, 0.4375em));
     --_date-picker-popup-padding: var(--date-picker-popup-padding, var(--inset, 0.375em));

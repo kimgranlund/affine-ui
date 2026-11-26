@@ -15,7 +15,7 @@
     --_tab-selected-bg: var(--tab-selected-bg, var(--color-tint, paleturquoise));
     --_tab-hover-bg: var(--tab-hover-bg, var(--color-hover, gainsboro));
     --_tab-press-bg: var(--tab-press-bg, var(--color-press, silver));
-    --_tab-focus-ring: var(--tab-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_tab-focus-ring: var(--tab-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_tab-focus-offset: var(--tab-focus-offset, 0px);
     --_tab-disabled-opacity: var(--tab-disabled-opacity, 0.45);
   }

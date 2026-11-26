@@ -15,7 +15,7 @@
   /* tokens */
   block-index {
     --_block-index-gap: var(--block-index-gap, var(--row-gap, 0.875em));
-    --_block-index-focus-ring: var(--block-index-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_block-index-focus-ring: var(--block-index-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_block-index-focus-offset: var(--block-index-focus-offset, 0px);
     --_block-index-list-width: var(--block-index-list-width, var(--shell-sidebar-width, 17em));
     --_block-index-list-min: var(--block-index-list-min, 0px);

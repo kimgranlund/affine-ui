@@ -39,7 +39,7 @@ export default defineComponent({
   tokens: ["--gutter", "--icon-sm", "--slot"],
   colors: ["--color-muted"],
   properties: [
-    { name: "--treegrid-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "Drawn on the focused cell or row while focus is visible." },
+    { name: "--treegrid-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "Drawn on the focused cell or row while focus is visible." },
     { name: "--treegrid-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--treegrid-indent", default: "calc(var(--slot, 1.5em) + var(--gutter, 0.4375em))", note: "How far each level moves the first cell's content in." },
     { name: "--treegrid-toggle-size", default: "var(--slot, 1.5em)", note: "The box at the start of a body row's first cell that holds the caret." },

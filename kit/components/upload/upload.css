@@ -30,11 +30,11 @@
     --_upload-button-font-size: var(--upload-button-font-size, var(--text-label, 0.875em));
     --_upload-button-font-weight: var(--upload-button-font-weight, 500);
     --_upload-button-line-height: var(--upload-button-line-height, 1);
-    --_upload-focus-ring: var(--upload-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_upload-focus-ring: var(--upload-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_upload-focus-offset: var(--upload-focus-offset, 0px);
     --_upload-over-bg: var(--upload-over-bg, var(--color-tint, paleturquoise));
-    --_upload-over-border-color: var(--upload-over-border-color, var(--color-accent, skyblue));
-    --_upload-user-invalid-border-color: var(--upload-user-invalid-border-color, var(--color-critical, crimson));
+    --_upload-over-border-color: var(--upload-over-border-color, var(--color-accent, cornflowerblue));
+    --_upload-user-invalid-border-color: var(--upload-user-invalid-border-color, var(--color-critical, indianred));
     --_upload-disabled-opacity: var(--upload-disabled-opacity, 0.45);
   }
   ui-upload { box-sizing: border-box; display: flex; align-items: center; gap: var(--_upload-gap); min-width: 0; height: var(--_upload-height); padding-inline: var(--_upload-padding-inline);

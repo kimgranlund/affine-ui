@@ -16,12 +16,12 @@
     --_pattern-badge-border-color: var(--pattern-badge-border-color, var(--color-line, gainsboro));
     --_pattern-badge-bg: var(--pattern-badge-bg, var(--color-track, gainsboro));
     --_pattern-badge-fg: var(--pattern-badge-fg, var(--color-ink, black));
-    --_pattern-badge-accent-border-color: var(--pattern-badge-accent-border-color, var(--color-accent, skyblue));
+    --_pattern-badge-accent-border-color: var(--pattern-badge-accent-border-color, var(--color-accent, cornflowerblue));
     --_pattern-badge-accent-bg: var(--pattern-badge-accent-bg, var(--color-tint, paleturquoise));
     --_pattern-badge-accent-fg: var(--pattern-badge-accent-fg, var(--color-ink, black));
-    --_pattern-badge-critical-border-color: var(--pattern-badge-critical-border-color, var(--color-critical, crimson));
+    --_pattern-badge-critical-border-color: var(--pattern-badge-critical-border-color, var(--color-critical, indianred));
     --_pattern-badge-critical-bg: var(--pattern-badge-critical-bg, var(--color-bench, white));
-    --_pattern-badge-critical-fg: var(--pattern-badge-critical-fg, var(--color-critical, crimson));
+    --_pattern-badge-critical-fg: var(--pattern-badge-critical-fg, var(--color-critical, indianred));
     --_pattern-badge-warning-border-color: var(--pattern-badge-warning-border-color, var(--color-warning, darkgoldenrod));
     --_pattern-badge-warning-bg: var(--pattern-badge-warning-bg, var(--color-bench, white));
     --_pattern-badge-warning-fg: var(--pattern-badge-warning-fg, var(--color-warning, darkgoldenrod));

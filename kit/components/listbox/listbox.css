@@ -13,12 +13,12 @@
     --_listbox-max-height: var(--listbox-max-height, calc(8 * var(--control-height, 2.375em) + 2 * (var(--_listbox-border-width) + var(--_listbox-padding))));
     --_listbox-bg: var(--listbox-bg, var(--color-paper, whitesmoke));
     --_listbox-fg: var(--listbox-fg, var(--color-ink, black));
-    --_listbox-focus-ring: var(--listbox-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_listbox-focus-ring: var(--listbox-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_listbox-focus-offset: var(--listbox-focus-offset, 0px);
     --_listbox-selected-bg: var(--listbox-selected-bg, var(--color-tint, paleturquoise));
-    --_listbox-active-ring: var(--listbox-active-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_listbox-active-ring: var(--listbox-active-ring, var(--focus-ring, 2px solid steelblue));
     --_listbox-active-ring-offset: var(--listbox-active-ring-offset, 0px);
-    --_listbox-user-invalid-border-color: var(--listbox-user-invalid-border-color, var(--color-critical, crimson));
+    --_listbox-user-invalid-border-color: var(--listbox-user-invalid-border-color, var(--color-critical, indianred));
     --_listbox-disabled-opacity: var(--listbox-disabled-opacity, 0.45);
   }
   ui-listbox {

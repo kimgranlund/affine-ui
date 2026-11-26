@@ -36,7 +36,7 @@ export default defineComponent({
     { name: "--spinner-lg-ring-size", default: "var(--mark-lg, 1.5em)", note: "The ring across, size lg: the mark, which is the slot." },
     { name: "--spinner-lg-ring-width", default: "var(--range-track-lg, calc(1em / 3))", note: "The ring's thickness, size lg: the slider's track, as a progress bar's." },
     { name: "--spinner-track-color", default: "var(--color-track, gainsboro)", note: "Three quarters of the ring." },
-    { name: "--spinner-arc-color", default: "var(--color-accent, skyblue)", note: "The quarter that shows the turn." },
+    { name: "--spinner-arc-color", default: "var(--color-accent, cornflowerblue)", note: "The quarter that shows the turn." },
     { name: "--spinner-turn-duration", default: "var(--motion-busy-duration, 1s)", note: "The period of one full turn, at an even pace: the busy cycle of tokens/motion, 1s, an input kept until the user sets it (settled, D69), which ui-progress's march shares." },
     { name: "--spinner-reduced-turn-duration", default: "var(--motion-busy-reduced-duration, 3s)", note: "The period under prefers-reduced-motion: reduce. Slower, not still, by the user's word (picks review, spinner-reduced-motion: \"A slower turn\"): a ring that stops no longer says that work is going on. Three times the turn is the builder's pick, not the user's."},
   ],

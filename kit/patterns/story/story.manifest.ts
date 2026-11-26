@@ -34,7 +34,7 @@ export default definePattern({
     { name: "--pattern-story-formula-font-size", default: "var(--text-heading, 1.5em)" },
     { name: "--pattern-story-formula-padding", default: "var(--surface-padding, 1em)" },
     { name: "--pattern-story-formula-rule-width", default: "var(--border, 1px)" },
-    { name: "--pattern-story-formula-rule-color", default: "var(--color-accent, skyblue)" },
+    { name: "--pattern-story-formula-rule-color", default: "var(--color-accent, cornflowerblue)" },
     { name: "--pattern-story-code-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
     { name: "--pattern-story-code-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--pattern-story-code-padding", default: "var(--surface-padding, calc(24em / 14))" },

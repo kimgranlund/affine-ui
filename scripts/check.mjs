@@ -915,6 +915,61 @@ async function linkPages(fs) {
   check(!missed.length, `kit stylesheets: the no-offset rule bites (${cases.length} fixtures)`, missed.join(' | '));
 }
 
+// Named fallback colours (D23, D69, L-060): a kit stylesheet's fallback colour is a named colour from the user's pages "Medium chroma" (40 names) and "Neutral" (11), in
+// `/Users/kimba/Projects/_shared/CSS Colors (named)/Named CSS Color Tonal Palettes-project/` (`Medium.dc.html`, `Neutral.dc.html`), copied here so that the check reads no file outside the repo.
+// A name that is not on them (crimson, deepskyblue) fails wherever it stands in a declaration: a var() fallback, a shorthand, light-dark(). The "grey" spelling of a gray name is the same colour
+// and passes. The colour manifest's `fallback: <name>` notes are held to the same lists.
+{
+  const NAMED = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
+  const MEDIUM = 'aquamarine cadetblue cornflowerblue darkcyan darkgoldenrod darkkhaki darkolivegreen darksalmon darkseagreen darkslateblue darkturquoise goldenrod indianred khaki lightcoral lightpink lightsalmon lightseagreen lightskyblue mediumaquamarine mediumseagreen mediumturquoise midnightblue olive olivedrab palegoldenrod paleturquoise palevioletred peru pink plum saddlebrown salmon sandybrown seagreen sienna skyblue steelblue teal turquoise'.split(' ');
+  const NEUTRAL = 'black darkgray dimgray gainsboro gray lightgray seashell silver snow white whitesmoke'.split(' ');
+  const allowed = new Set([...MEDIUM, ...NEUTRAL].flatMap((n) => (n.includes('gray') ? [n, n.replace('gray', 'grey')] : [n])));
+  const named = (value) => {
+    const v = value.replace(/"[^"]*"|'[^']*'/g, ' ').replace(/url\([^)]*\)/gi, ' ').replace(/--[\w-]+/g, ' ');
+    return [...v.matchAll(/(?<![\w-])([a-z]+)(?![\w(-])/gi)].map((m) => m[1].toLowerCase()).filter((w) => NAMED.has(w));
+  };
+  const offList = (list) => {
+    const found = []; let seen = 0;
+    for (const it of list) for (const t of it.css) for (const r of cssRules(t.replace(/\/\*[\s\S]*?\*\//g, ''))) for (const [p, v] of r.decls) {
+      for (const w of named(v)) { seen++; if (!allowed.has(w)) found.push(`${it.name} { ${r.selector} }: ${p}: ${w}`); }
+    }
+    return { seen, found };
+  };
+  const notes = (group) => {
+    const found = []; let seen = 0;
+    for (const p of group.constants ?? []) for (const [field, text] of [['note', p.note ?? ''], ['default', p.default ?? '']]) {
+      for (const m of text.matchAll(/fallback: (?:[\d.]+px solid )?([a-z]+)/g)) { seen++; if (!allowed.has(m[1])) found.push(`${group.id} ${p.name} ${field}: ${m[1]}`); }
+    }
+    return { seen, found };
+  };
+  const items = await readItems();
+  const color = groups.find((x) => x.id === 'color');
+  const real = offList(items), realNotes = notes(color);
+  const where = 'a named fallback colour is one of the 40 of the user\'s "Medium chroma" page or the 11 of "Neutral" (Named CSS Color Tonal Palettes, Medium.dc.html and Neutral.dc.html, copied into scripts/check.mjs; D23, D69)';
+  check(real.seen > 0 && !real.found.length, `kit stylesheets: each of ${real.seen} named colours is on the user's Medium chroma or Neutral list (L-060)`, real.seen ? `${where}: ${[...new Set(real.found)].slice(0, 6).join('; ')}` : 'no named colour was read: the parser reads nothing');
+  check(realNotes.seen > 0 && !realNotes.found.length, `colour manifest: each of ${realNotes.seen} \`fallback:\` names is on the same lists (L-060)`, realNotes.seen ? `${where}: ${realNotes.found.slice(0, 6).join('; ')}` : 'no fallback note was read');
+  const button = items.find((x) => x.name === 'ui-button');
+  const withButton = (fn) => items.map((x) => (x === button ? { ...x, css: x.css.map(fn) } : x));
+  const ground = 'var(--color-ink, black)';
+  const hasGround = button.css.some((t) => t.includes('var(--color-ink, black)') || t.includes('var(--color-ink, black'));
+  const cases = [
+    ['a name off the lists in a var() fallback', offList(withButton((t) => t.replace('var(--color-ink, black)', 'var(--color-ink, crimson)'))), '--_button-fg: crimson'],
+    ['a name off the lists inside a shorthand', offList(withButton((t) => t.replace(/2px solid [a-z]+/, '2px solid deepskyblue'))), 'deepskyblue'],
+    ['a name off the lists inside light-dark()', offList(withButton((t) => t.replace('var(--color-ink, black)', 'light-dark(tomato, black)'))), '--_button-fg: tomato'],
+    ['a listed name in a shorthand', offList(withButton((t) => t.replace(/2px solid [a-z]+/, '2px solid steelblue'))), null],
+    ['a grey spelling of a listed gray', offList(withButton((t) => t.replace('var(--color-ink, black)', 'var(--color-ink, dimgrey)'))), null],
+    ['an off-list name only in a comment', offList(withButton((t) => t.replace('var(--color-ink, black)', 'var(--color-ink, black) /* crimson */'))), null],
+    ['an off-list name in a custom property\'s name, not its value', offList(withButton((t) => t.replace('var(--color-ink, black)', 'var(--color-crimson, black)'))), null],
+  ];
+  const missed = cases.filter(([, r, want]) => (want === null ? r.found.length !== real.found.length : !r.found.some((x) => x.includes(want)))).map(([what, r]) => `${what}: ${r.found.slice(0, 2).join('; ') || 'nothing'}`);
+  const noteCases = [
+    ['a note naming crimson', notes({ ...color, constants: [...color.constants, { name: '--x', note: 'fallback: crimson' }] }), 'crimson'],
+    ['a focus ring note naming deepskyblue', notes({ ...color, constants: [...color.constants, { name: '--y', default: '2px solid var(--accent-8)', note: 'fallback: 2px solid deepskyblue' }] }), 'deepskyblue'],
+    ['a note naming a listed colour', notes({ ...color, constants: [...color.constants, { name: '--z', note: 'fallback: salmon' }] }), null],
+  ].filter(([, r, want]) => (want === null ? r.found.length !== realNotes.found.length : !r.found.some((x) => x.includes(want)))).map(([what, r]) => `${what}: ${r.found.slice(0, 2).join('; ') || 'nothing'}`);
+  check(hasGround && !missed.length && !noteCases.length, `kit stylesheets: the named-colour rule bites (${cases.length + 3} fixtures)`, hasGround ? [...missed, ...noteCases].join(' | ') : `${ground} is not in the button's stylesheet: the fixtures need a new anchor`);
+}
+
 // Hover only where a pointer can hover (L-058): a touch fires :hover on a tap and leaves it on until the next tap elsewhere, so every :hover rule of a kit
 // stylesheet sits inside `@media (hover: hover)`. No engine here can be driven by touch or made to report `hover: none`, so this static line stands for that test.
 {
@@ -1014,7 +1069,7 @@ for (const c of list) {
     --_box-pad: var(--box-pad, calc(var(--margin, 0.4375em) + var(--_box-gap)));
     --_box-radius: var(--box-radius, var(--control-radius, 0.625em));
     --_box-bg: var(--box-bg, var(--color-bench, white));
-    --_box-ring: var(--box-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_box-ring: var(--box-ring, var(--focus-ring, 2px solid steelblue));
     --_box-weight: var(--box-weight, 500);
     --_box-dot-bg: var(--box-dot-bg, transparent);
     --_box-dot-radius: var(--box-dot-radius, 50%);
@@ -1029,7 +1084,7 @@ for (const c of list) {
   ui-box:state(disabled) { opacity: var(--_box-opacity); }
 }
 `;
-  const props = [['--box-gap', 'var(--gutter, 0.4375em)'], ['--box-pad', 'calc(var(--margin, 0.4375em) + var(--_box-gap))'], ['--box-radius', 'var(--control-radius, 0.625em)'], ['--box-bg', 'var(--color-bench, white)'], ['--box-ring', 'var(--focus-ring, 2px solid deepskyblue)'],
+  const props = [['--box-gap', 'var(--gutter, 0.4375em)'], ['--box-pad', 'calc(var(--margin, 0.4375em) + var(--_box-gap))'], ['--box-radius', 'var(--control-radius, 0.625em)'], ['--box-bg', 'var(--color-bench, white)'], ['--box-ring', 'var(--focus-ring, 2px solid steelblue)'],
     ['--box-weight', '500'], ['--box-dot-bg', 'transparent'], ['--box-dot-radius', '50%'], ['--box-rows', 'calc(var(--rows, 2) * 1.5em)'], ['--box-opacity', '0.45']].map(([name, def]) => ({ name, default: def }));
   const baseCss = '@layer kit { :is(ui-box, ui-crate) { box-sizing: border-box; display: inline-flex; cursor: pointer; } }';
   const sibling = { file: 'box-lid/box-lid.css', raw: '@layer kit {\n  /* tokens */\n  ui-box-lid {\n    --_box-lid-gap: var(--box-lid-gap, 1em);\n  }\n  ui-box-lid { gap: var(--_box-lid-gap); }\n}\n' };

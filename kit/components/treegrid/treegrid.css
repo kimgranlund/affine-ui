@@ -7,7 +7,7 @@
 @layer kit {
   /* tokens */
   ui-treegrid {
-    --_treegrid-focus-ring: var(--treegrid-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_treegrid-focus-ring: var(--treegrid-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_treegrid-focus-offset: var(--treegrid-focus-offset, 0px);
     --_treegrid-indent: var(--treegrid-indent, calc(var(--slot, 1.5em) + var(--gutter, 0.4375em)));
     --_treegrid-toggle-size: var(--treegrid-toggle-size, var(--slot, 1.5em));

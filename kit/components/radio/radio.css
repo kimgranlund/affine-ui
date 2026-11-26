@@ -8,7 +8,7 @@
     --_radio-gap: var(--radio-gap, var(--gutter, 0.4375em));
     --_radio-min-height: var(--radio-min-height, max(var(--slot, 1.5em), var(--_radio-mark-size)));
     --_radio-radius: var(--radio-radius, var(--nested-radius, 0.1875em));
-    --_radio-focus-ring: var(--radio-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_radio-focus-ring: var(--radio-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_radio-mark-size: var(--radio-mark-size, var(--mark-md, 1.25em));
     --_radio-mark-margin: var(--radio-mark-margin, calc((var(--_radio-min-height) - var(--_radio-mark-size)) / 2));
     --_radio-mark-border-width: var(--radio-mark-border-width, var(--border, 1px));
@@ -26,8 +26,8 @@
     --_radio-lg-mark-size: var(--radio-lg-mark-size, var(--mark-lg, 1.5em));
     --_radio-lg-mark-margin: var(--radio-lg-mark-margin, calc((var(--_radio-lg-min-height) - var(--_radio-lg-mark-size)) / 2));
     --_radio-lg-dot-size: var(--radio-lg-dot-size, calc(var(--_radio-lg-mark-size) / 2 - var(--_radio-mark-border-width)));
-    --_radio-checked-mark-bg: var(--radio-checked-mark-bg, var(--color-accent, skyblue));
-    --_radio-checked-mark-border-color: var(--radio-checked-mark-border-color, var(--color-accent, skyblue));
+    --_radio-checked-mark-bg: var(--radio-checked-mark-bg, var(--color-accent, cornflowerblue));
+    --_radio-checked-mark-border-color: var(--radio-checked-mark-border-color, var(--color-accent, cornflowerblue));
     --_radio-hover-mark-bg: var(--radio-hover-mark-bg, var(--color-hover, gainsboro));
     --_radio-press-mark-bg: var(--radio-press-mark-bg, var(--color-press, silver));
     --_radio-checked-hover-mark-bg: var(--radio-checked-hover-mark-bg, var(--color-accent-hover, cadetblue));

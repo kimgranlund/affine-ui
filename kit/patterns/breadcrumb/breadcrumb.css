@@ -9,7 +9,7 @@
     --_pattern-breadcrumb-current-fg: var(--pattern-breadcrumb-current-fg, var(--color-ink, black));
     --_pattern-breadcrumb-current-font-weight: var(--pattern-breadcrumb-current-font-weight, 600);
     --_pattern-breadcrumb-separator-fg: var(--pattern-breadcrumb-separator-fg, var(--color-edge, lightgray));
-    --_pattern-breadcrumb-focus-ring: var(--pattern-breadcrumb-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_pattern-breadcrumb-focus-ring: var(--pattern-breadcrumb-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_pattern-breadcrumb-focus-offset: var(--pattern-breadcrumb-focus-offset, 0px);
   }
   nav.breadcrumb[hidden] { display: none !important; }

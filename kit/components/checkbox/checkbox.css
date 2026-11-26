@@ -7,7 +7,7 @@
     --_checkbox-gap: var(--checkbox-gap, var(--gutter, 0.4375em));
     --_checkbox-min-height: var(--checkbox-min-height, max(var(--slot, 1.5em), var(--_checkbox-mark-size)));
     --_checkbox-radius: var(--checkbox-radius, var(--nested-radius, 0.1875em));
-    --_checkbox-focus-ring: var(--checkbox-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_checkbox-focus-ring: var(--checkbox-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_checkbox-mark-size: var(--checkbox-mark-size, var(--mark-md, 1.25em));
     --_checkbox-mark-margin: var(--checkbox-mark-margin, calc((var(--_checkbox-min-height) - var(--_checkbox-mark-size)) / 2));
     --_checkbox-mark-border-width: var(--checkbox-mark-border-width, var(--border, 1px));
@@ -27,8 +27,8 @@
     --_checkbox-lg-mark-radius: var(--checkbox-lg-mark-radius, var(--mark-radius-lg, 0.375em));
     --_checkbox-lg-glyph-size: var(--checkbox-lg-glyph-size, calc(var(--_checkbox-lg-mark-size) - 4 * var(--_checkbox-mark-border-width)));
     --_checkbox-checked-fg: var(--checkbox-checked-fg, var(--color-on-accent, black));
-    --_checkbox-checked-mark-bg: var(--checkbox-checked-mark-bg, var(--color-accent, skyblue));
-    --_checkbox-checked-mark-border-color: var(--checkbox-checked-mark-border-color, var(--color-accent, skyblue));
+    --_checkbox-checked-mark-bg: var(--checkbox-checked-mark-bg, var(--color-accent, cornflowerblue));
+    --_checkbox-checked-mark-border-color: var(--checkbox-checked-mark-border-color, var(--color-accent, cornflowerblue));
     --_checkbox-hover-mark-bg: var(--checkbox-hover-mark-bg, var(--color-hover, gainsboro));
     --_checkbox-press-mark-bg: var(--checkbox-press-mark-bg, var(--color-press, silver));
     --_checkbox-checked-hover-mark-bg: var(--checkbox-checked-hover-mark-bg, var(--color-accent-hover, cadetblue));

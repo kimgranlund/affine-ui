@@ -4,7 +4,7 @@
 @layer kit {
   /* tokens */
   ui-tree {
-    --_tree-focus-ring: var(--tree-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_tree-focus-ring: var(--tree-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_tree-focus-offset: var(--tree-focus-offset, 0px);
   }
   ui-tree { display: block; outline: none; }

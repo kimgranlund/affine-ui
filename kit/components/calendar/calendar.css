@@ -14,11 +14,11 @@
     --_calendar-today-border-color: var(--calendar-today-border-color, var(--color-edge, lightgray));
     --_calendar-hover-bg: var(--calendar-hover-bg, var(--color-hover, gainsboro));
     --_calendar-press-bg: var(--calendar-press-bg, var(--color-press, silver));
-    --_calendar-selected-bg: var(--calendar-selected-bg, var(--color-accent, skyblue));
+    --_calendar-selected-bg: var(--calendar-selected-bg, var(--color-accent, cornflowerblue));
     --_calendar-selected-fg: var(--calendar-selected-fg, var(--color-on-accent, black));
     --_calendar-title-font-weight: var(--calendar-title-font-weight, 600);
     --_calendar-glyph-size: var(--calendar-glyph-size, var(--icon-md, 1.25em));
-    --_calendar-focus-ring: var(--calendar-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_calendar-focus-ring: var(--calendar-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_calendar-focus-offset: var(--calendar-focus-offset, 0px);
     --_calendar-disabled-opacity: var(--calendar-disabled-opacity, 0.45);
   }

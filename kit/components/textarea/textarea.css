@@ -18,7 +18,7 @@
     --_textarea-radius: var(--textarea-radius, var(--control-radius, 0.625em));
     --_textarea-bg: var(--textarea-bg, var(--color-paper, whitesmoke));
     --_textarea-fg: var(--textarea-fg, var(--color-ink, black));
-    --_textarea-focus-ring: var(--textarea-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_textarea-focus-ring: var(--textarea-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_textarea-text-padding: var(--textarea-text-padding, var(--inset, 0.375em) calc(var(--text-edge, 0.875em) - var(--border, 1px)));
     --_textarea-placeholder-fg: var(--textarea-placeholder-fg, var(--color-muted, dimgray));
     --_textarea-mono-font: var(--textarea-mono-font, var(--font-mono, ui-monospace, Menlo, monospace));
@@ -27,7 +27,7 @@
     --_textarea-mono-min-height: var(--textarea-mono-min-height, max(calc(2 * var(--control-height, calc(38em / 14))), calc(var(--rows, 2) * var(--_textarea-mono-line-height) + 2 * var(--inset, calc(6em / 14)) + 2 * var(--border, 1px))));
     --_textarea-mono-radius: var(--textarea-mono-radius, var(--control-radius, calc(10em / 14)));
     --_textarea-mono-text-padding: var(--textarea-mono-text-padding, var(--inset, calc(6em / 14)) calc(var(--text-edge, 1em) - var(--border, 1px)));
-    --_textarea-user-invalid-border-color: var(--textarea-user-invalid-border-color, var(--color-critical, crimson));
+    --_textarea-user-invalid-border-color: var(--textarea-user-invalid-border-color, var(--color-critical, indianred));
     --_textarea-focus-offset: var(--textarea-focus-offset, 0px);
     --_textarea-disabled-opacity: var(--textarea-disabled-opacity, 0.45);
   }

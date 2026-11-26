@@ -29,7 +29,7 @@ export default definePattern({
     { name: "--pattern-table-head-fg", default: "var(--color-quiet, gray)" },
     { name: "--pattern-table-head-font-weight", default: "500" },
     { name: "--pattern-table-sorted-fg", default: "var(--color-ink, black)", note: "The sorted heading's text." },
-    { name: "--pattern-table-caret-fg", default: "var(--color-accent, skyblue)" },
+    { name: "--pattern-table-caret-fg", default: "var(--color-accent, cornflowerblue)" },
     { name: "--pattern-table-caret-gap", default: "var(--gutter, 0.4375em)", note: "Between the heading's text and its caret." },
     { name: "--pattern-table-caption-fg", default: "var(--color-quiet, gray)" },
     { name: "--pattern-table-caption-gap", default: "var(--row-gap, 0.875em)", note: "Between the caption and the table." },

@@ -14,7 +14,7 @@
     --_disclosure-summary-fg: var(--disclosure-summary-fg, var(--color-ink, black));
     --_disclosure-summary-hover-bg: var(--disclosure-summary-hover-bg, var(--color-hover, gainsboro));
     --_disclosure-summary-press-bg: var(--disclosure-summary-press-bg, var(--color-press, silver));
-    --_disclosure-focus-ring: var(--disclosure-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_disclosure-focus-ring: var(--disclosure-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_disclosure-focus-offset: var(--disclosure-focus-offset, 0px);
     --_disclosure-caret-size: var(--disclosure-caret-size, var(--slot, 1.5em));
     --_disclosure-caret-margin-inline: var(--disclosure-caret-margin-inline, var(--margin, 0.4375em));

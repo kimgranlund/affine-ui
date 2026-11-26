@@ -15,7 +15,7 @@
     --_pattern-story-formula-font-size: var(--pattern-story-formula-font-size, var(--text-heading, 1.5em));
     --_pattern-story-formula-padding: var(--pattern-story-formula-padding, var(--surface-padding, 1em));
     --_pattern-story-formula-rule-width: var(--pattern-story-formula-rule-width, var(--border, 1px));
-    --_pattern-story-formula-rule-color: var(--pattern-story-formula-rule-color, var(--color-accent, skyblue));
+    --_pattern-story-formula-rule-color: var(--pattern-story-formula-rule-color, var(--color-accent, cornflowerblue));
     --_pattern-story-code-font: var(--pattern-story-code-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_pattern-story-code-font-size: var(--pattern-story-code-font-size, var(--text-label, 0.875em));
     --_pattern-story-code-padding: var(--pattern-story-code-padding, var(--surface-padding, calc(24em / 14)));
