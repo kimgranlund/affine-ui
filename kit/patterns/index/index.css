@@ -1,6 +1,6 @@
 /* <table class="index">: the index pattern, a ruled list of what exists. Every row is one control tall (--control-height) wherever it holds text, a tag or a count: a cell is one body line between a margin above and a margin less a border below, its rule inside its box.
    Cells are padded one text edge at each side and the first and last of a row sit flush, so the text lines up with the sheet's; the head is muted at label size over a rule of the edge colour; a column marked data-figure is end-aligned and its
-   body cells are mono with tabular figures; a sorted heading (aria-sort) is ink with an arrow after it, in ink; a row that holds a link and is under the pointer is tinted; a row with none is not. A text cell wraps at word boundaries only, so a word longer than its column widens the table (put it in a box that scrolls: a sheet's body); a head cell and a figure cell never wrap; a column whose heading is marked data-prose is at least a sidebar wide. Parts: the caption, the head (thead) and the body (tbody).
+   body cells are mono with tabular figures; a sorted heading (aria-sort) is ink with an arrow after it, in ink; a row that holds a link takes the hover step under the pointer and the press step while held; a row with none does not. A text cell wraps at word boundaries only, so a word longer than its column widens the table (put it in a box that scrolls: a sheet's body); a head cell and a figure cell never wrap; a column whose heading is marked data-prose is at least a sidebar wide. Parts: the caption, the head (thead) and the body (tbody).
    The head cells set their own font size, so their fallbacks are over 14, the label at 16px (as badge.css). Source of this pattern's look. Contract: index.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
@@ -14,7 +14,8 @@
     --_pattern-index-edge-padding: var(--pattern-index-edge-padding, 0px);
     --_pattern-index-line-height: var(--pattern-index-line-height, var(--line-body, 1.5em));
     --_pattern-index-fg: var(--pattern-index-fg, var(--color-ink, black));
-    --_pattern-index-hover-bg: var(--pattern-index-hover-bg, var(--color-tint, paleturquoise));
+    --_pattern-index-hover-bg: var(--pattern-index-hover-bg, var(--color-hover, gainsboro));
+    --_pattern-index-press-bg: var(--pattern-index-press-bg, var(--color-press, silver));
     --_pattern-index-figure-font: var(--pattern-index-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_pattern-index-head-fg: var(--pattern-index-head-fg, var(--color-quiet, gray));
     --_pattern-index-text-fg: var(--pattern-index-text-fg, var(--color-muted, dimgray));
@@ -58,7 +59,9 @@
   table.index > thead > tr > th:is([aria-sort="ascending"], [aria-sort="descending"])::after { margin-inline-start: var(--_pattern-index-sort-mark-gap); color: var(--_pattern-index-sort-mark-fg); }
   table.index > thead > tr > th[aria-sort="ascending"]::after { content: "\2191" / ""; }
   table.index > thead > tr > th[aria-sort="descending"]::after { content: "\2193" / ""; }
-  table.index > tbody > tr:has(a[href]):hover > :is(th, td) { background-color: var(--_pattern-index-hover-bg); }
+  /* A row that links somewhere, under the pointer where one can hover and while held: the scale's hover and press steps, as every control's (L-058). */
+  @media (hover: hover) { table.index > tbody > tr:has(a[href]):hover > :is(th, td) { background-color: var(--_pattern-index-hover-bg); } }
+  table.index > tbody > tr:has(a[href]):active > :is(th, td) { background-color: var(--_pattern-index-press-bg); }
   /* On the grid (data-grid): the table is exactly as wide as the columns it spans, and each heading says how many columns its column takes (data-span, of --pattern-index-columns), so a column is a pure share of the table (N/columns) and a whole number of grid columns.
      Every cell, the first and the last too, pads itself by --grid-inset on each inline side, so its text begins one inset inside a column line. Layout is fixed, and a table narrower than two sidebars scrolls inside its box.
      The rule under a cell is a background over the cell's whole width, so a row's rule is one unbroken line across the table, from the text of its first cell to the end of its last less one inset (flush with the text, as the sheet's rules are); a cell's own border is gone. A text span (data-part="text") keeps to one measure. */

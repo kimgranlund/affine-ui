@@ -13,6 +13,8 @@
     --_tab-fg: var(--tab-fg, var(--color-muted, dimgray));
     --_tab-selected-fg: var(--tab-selected-fg, var(--color-ink, black));
     --_tab-selected-bg: var(--tab-selected-bg, var(--color-tint, paleturquoise));
+    --_tab-hover-bg: var(--tab-hover-bg, var(--color-hover, gainsboro));
+    --_tab-press-bg: var(--tab-press-bg, var(--color-press, silver));
     --_tab-focus-ring: var(--tab-focus-ring, var(--focus-ring, 2px solid deepskyblue));
     --_tab-focus-offset: var(--tab-focus-offset, 0px);
     --_tab-disabled-opacity: var(--tab-disabled-opacity, 0.45);
@@ -23,6 +25,9 @@
     border-radius: var(--_tab-radius); color: var(--_tab-fg); font-size: var(--_tab-font-size); line-height: var(--_tab-line-height);
     white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; outline: none; }
   ui-tab[hidden] { display: none !important; }
+  /* Under the pointer, where one can hover, and while held: the scale's hover and press steps. A selected tab keeps its tint, a disabled one draws neither. */
+  @media (hover: hover) { ui-tab:not(:state(selected), :state(disabled)):hover { background: var(--_tab-hover-bg); } }
+  ui-tab:not(:state(selected), :state(disabled)):active { background: var(--_tab-press-bg); }
   ui-tab:state(selected) { background: var(--_tab-selected-bg); color: var(--_tab-selected-fg); }
   ui-tab:focus-visible { outline: var(--_tab-focus-ring); outline-offset: var(--_tab-focus-offset); }
   ui-tab:state(disabled) { opacity: var(--_tab-disabled-opacity); cursor: default; }

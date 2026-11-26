@@ -3,7 +3,7 @@ import { definePattern } from '../../manifest.ts';
 /** <table class="index">. Authoring and consuming rules: ../CLAUDE.md */
 export default definePattern({
   id: "index",
-  summary: "A native table drawn as a ruled index: rows one control tall, a muted head over an edge rule, mono tabular figures, an arrow on the sorted heading, a tint under the pointer. The first and last cell of a row sit flush.",
+  summary: "A native table drawn as a ruled index: rows one control tall, a muted head over an edge rule, mono tabular figures, an arrow on the sorted heading, the scale's hover ground under the pointer. The first and last cell of a row sit flush.",
   use: "For a list of named entries a person scans and opens on a sheet's columns, one control tall a row: a layer's index, a token table.",
   avoid: [
     { when: "The list is long and each row should show a live preview of what it names", instead: "block-index", why: "The block filters the rows and draws each row's preview." },
@@ -18,7 +18,7 @@ export default definePattern({
     { part: "", by: "author", what: "An optional caption first (muted, label size), a thead of th cells (scope=\"col\"), a tbody of rows. Mark a numeric column's cells data-figure (th and td): end-aligned, and mono with tabular figures in the body. Mark the sorted heading aria-sort=\"ascending\" or \"descending\" (the pattern draws the arrow; the page does the sorting). A body th is a row header, drawn as a td. A cell may hold a span.tag, a span.count or a span.status. On the page's grid: mark the table data-grid and each heading data-span=\"N\" (1 to 10, summing to 10) and, inside a sheet, data-span-folded=\"M\" (1 to 12, summing to 12; the sheet pattern reads it); a cell's prose may sit in a span[data-part=text], kept to one measure." },
   ],
   tokens: ["--border", "--grid-inset", "--gutter", "--line-body", "--margin", "--row-gap", "--shell-measure", "--shell-sidebar-width", "--text-edge", "--text-label"],
-  colors: ["--color-edge", "--color-faint", "--color-ink", "--color-line", "--color-muted", "--color-quiet", "--color-tint"],
+  colors: ["--color-edge", "--color-faint", "--color-hover", "--color-ink", "--color-line", "--color-muted", "--color-press", "--color-quiet"],
   properties: [
     { name: "--pattern-index-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-index-line-color", default: "var(--color-line, gainsboro)", note: "Rule level 4, between rows: the line role, one step fainter than the rule under the head (the user, 2026-11-23: one step up from track, which was nearly invisible in dark)." },
@@ -28,7 +28,8 @@ export default definePattern({
     { name: "--pattern-index-edge-padding", default: "0px" },
     { name: "--pattern-index-line-height", default: "var(--line-body, 1.5em)" },
     { name: "--pattern-index-fg", default: "var(--color-ink, black)" },
-    { name: "--pattern-index-hover-bg", default: "var(--color-tint, paleturquoise)" },
+    { name: "--pattern-index-hover-bg", default: "var(--color-hover, gainsboro)", note: "A row that links somewhere, under the pointer where a pointer can hover: the scale's hover step, as every control's." },
+    { name: "--pattern-index-press-bg", default: "var(--color-press, silver)", note: "The same while a pointer holds the row (`:active`)." },
     { name: "--pattern-index-figure-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
     { name: "--pattern-index-head-fg", default: "var(--color-quiet, gray)" },
     { name: "--pattern-index-text-fg", default: "var(--color-muted, dimgray)", note: "A cell's prose, the span marked data-part=\"text\": muted." },
@@ -64,7 +65,7 @@ export default definePattern({
     "A row is one control tall: a cell is one body line (--line-body) between a margin above and a margin less a border below, so the rule is inside the box and the row is exactly --control-height. A tag, a count or a status is one body line tall too (their margin), so a row that holds one is as tall as a text row. A cell that wraps is taller by whole lines.",
     "Narrow behaviour, the same for every table on the grid: a table is a column grid while the box it is given (the body's columns, the sheet's twelfths) is at least --pattern-index-min-width (two sidebars: 32F + 32, which holds a word of seven mono characters in a column of two at 10, 14 and 22px text). Under that width it stops being a grid: it keeps that width and scrolls sideways inside its box, its columns the same shares of its own width, so its cells are no longer on the page's column lines. Cells never stack under the row's name. A sheet folds the shares: a heading's data-span-folded is the share of twelve when its part is folded (the sheet's container query), data-span the share of ten.",
     "A text cell wraps at word boundaries and never inside a word, so a word wider than its column (a long token name) widens the table: put the table in a box that scrolls sideways, as a sheet's body does. A head cell and a figure cell (data-figure) never wrap, so a figure is never broken and a heading stays one line. Mark the heading of a column of prose data-prose: it is never narrower than a sidebar, so in a narrow box the table scrolls rather than stacking one word a line.",
-    "The first and last cell of a row have no padding at the outer side (--pattern-index-edge-padding is 0), so the text lines up with the sheet's; the row's tint then ends where the text does. Give the property a length to inset it.",
+    "The first and last cell of a row have no padding at the outer side (--pattern-index-edge-padding is 0), so the text lines up with the sheet's; the row's hover ground then ends where the text does. Give the property a length to inset it.",
     "The head cells set their own font size, so the head's lengths have their own names: a page that changes one for the body changes the head's too, or not at all.",
     "aria-sort=\"none\" and a heading with no aria-sort show no arrow. The pattern sorts nothing.",
     "The sorted mark is ink: the accent on paper reads under Lc 30 in light, too low for a glyph that carries meaning.",

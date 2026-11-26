@@ -3,6 +3,8 @@
    neutral slate | sand, accent sky | blue, critical red, warning amber, success green, information blue. -contrast is the text on step 9: white in both modes.
    Every family of that source is in the optional tokens/tokens.palettes.css.
    A page remaps a step on :root with light-dark(). The roles point at steps.
+   Hover and press follow the scale's own rule (Radix Colors, "Understanding the scale"): step 4 a component's ground under the pointer, 5 pressed,
+   8 a hovered border, 10 a solid's hover; the rule names no pressed solid, so a pressed solid keeps step 10.
    Source of truth for this group. Manifest: color.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   color-scheme: light dark;
@@ -167,6 +169,10 @@
   --color-accent: var(--accent-9);
   --color-on-accent: var(--accent-contrast);
   --color-tint: var(--accent-5);
+  --color-hover: var(--neutral-4);
+  --color-press: var(--neutral-5);
+  --color-edge-hover: var(--neutral-8);
+  --color-accent-hover: var(--accent-10);
   --color-critical: var(--critical-11);
   --color-warning: var(--warning-11);
   --color-success: var(--success-11);

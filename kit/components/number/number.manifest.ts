@@ -52,7 +52,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--inset", "--text-edge", "--text-label"],
-  colors: ["--color-critical", "--color-edge", "--color-ink", "--color-muted", "--color-paper"],
+  colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-paper"],
   properties: [
     { name: "--number-height", default: "var(--control-height, 2.375em)" },
     { name: "--number-gap", default: "var(--gutter, 0.4375em)" },
@@ -60,6 +60,7 @@ export default defineComponent({
     { name: "--number-icon-padding-start", default: "var(--inset, 0.375em)" },
     { name: "--number-border-width", default: "var(--border, 1px)" },
     { name: "--number-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--number-hover-border-color", default: "var(--color-edge-hover, darkgray)", note: "The border under the pointer, where a pointer can hover (`@media (hover: hover)`), the scale's hovered border step; not while disabled or invalid after a submit." },
     { name: "--number-radius", default: "var(--control-radius, 0.625em)", note: "In a ui-join every corner reads --radius-start or --radius-end instead, so this has no effect there." },
     { name: "--number-bg", default: "var(--color-paper, whitesmoke)" },
     { name: "--number-fg", default: "var(--color-ink, black)" },

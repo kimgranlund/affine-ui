@@ -50,6 +50,14 @@ const lower = (t) => (/^(`|ui-)/.test(t) || /^[A-Z][A-Z]/.test(t) ? t : t.charAt
 
 /** The step a colour role names in a mode, read here a second time from the colour manifest: for a step of a scale (`var(--critical-11)`, `var(--accent-contrast)`, `var(--neutral-a3)`),
  *  that mode's family, from the note on the step itself or, for a contrast colour, on the scale's step 9, and the step ("red 11", "blue contrast"); else the value as written. */
+/** A colour swatch's label (L-058), derived a second time from the scale's rule, never from site/pages.mjs: 1 to 8 read step 12, 9 to 12 step 1, but Radix's bright scales carry the
+ *  dark end on their solids 9 and 10 (12 in light, 1 in dark); an alpha step reads as its number; a tonal step under 500 reads the ramp's 950, from 500 its 050. */
+const labelTwin = (fam, f, kind, k) => {
+  if (kind === 'tonal') return f.tonal[parseInt(k, 10) < 500 ? '950' : '050'].css;
+  const n = parseInt(String(k).replace('a', ''), 10), both = (x) => `light-dark(${x.light.css}, ${x.dark.css})`;
+  if (n > 8 && n < 11 && ['amber', 'lime', 'mint', 'sky', 'yellow'].includes(fam)) return `light-dark(${f.steps[12].light.css}, ${f.steps[1].dark.css})`;
+  return both(f.steps[n < 9 ? 12 : 1]);
+};
 const stepIn = (group, name, mode) => {
   const c = group.constants.find((x) => x.name === name), v = String(c?.default ?? '');
   const pick = v.startsWith('light-dark(') ? (() => { const inner = v.slice('light-dark('.length, -1); let d = 0; for (let i = 0; i < inner.length; i++) { if (inner[i] === '(') d++; else if (inner[i] === ')') d--; else if (inner[i] === ',' && d === 0) return (mode === 'light' ? inner.slice(0, i) : inner.slice(i + 1)).trim(); } return inner; })() : v.trim();
@@ -173,7 +181,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     let primRows = [], palRows = [], primitives = null;
     if (layer && g.id === 'color') {
       const ordered = (o) => Object.keys(o ?? {}).sort((a, z) => a.localeCompare(z, 'en', { numeric: true }));
-      const rowsOf = Object.keys(palettes).flatMap((fam) => [['steps', true], ['alpha', true], ['tonal', false]].map(([kind, two]) => { const o = palettes[fam][kind], ks = ordered(o); return ks.length ? { cells: [`--${fam}-${ks[0]} to ${ks[ks.length - 1]}`, ks.join(' ')], swatches: ks.map((k) => [k, two ? `light-dark(${o[k].light.css}, ${o[k].dark.css})` : o[k].css]) } : null; }).filter(Boolean));
+      const rowsOf = Object.keys(palettes).flatMap((fam) => [['steps', true], ['alpha', true], ['tonal', false]].map(([kind, two]) => { const o = palettes[fam][kind], ks = ordered(o); return ks.length ? { cells: [`--${fam}-${ks[0]} to ${ks[ks.length - 1]}`, ks.join(' ')], swatches: ks.map((k) => [k, two ? `light-dark(${o[k].light.css}, ${o[k].dark.css})` : o[k].css, labelTwin(fam, palettes[fam], kind, k)]) } : null; }).filter(Boolean));
       palRows = rowsOf.map((r) => r.cells);
       if (palRows.length) primitives = { lede: once('primitives', layer.what || ''), swatches: rowsOf.flatMap((r) => r.swatches) };
     } else if (layer) {
@@ -444,12 +452,12 @@ function pageProblems(r, w, out, routePaths, version) {
     if (JSON.stringify(got) !== JSON.stringify(want)) say(`Read by links ${JSON.stringify(got).slice(0, 140)}, expected ${JSON.stringify(want).slice(0, 140)}`);
   }
   if (w.primitives) {
-    // the primitive part (L-057): its lede is the layer's what, and each colour swatch is drawn by its source step's raw value, in order
+    // the primitive part (L-057): its lede is the layer's what, and each colour swatch is drawn by its source step's raw value, in order, its label in the colour the scale's rule gives it (L-058)
     const sec = partOf('primitives') ?? partOf('palettes');
     const lede = sec ? text(elementsIn(sec.children).find((n) => n.tag === 'p')) : null;
     if (!sec) say('no Primitives part');
     else if (lede !== squash(strip(w.primitives.lede))) say(`the Primitives lede "${(lede ?? '').slice(0, 80)}", expected "${squash(strip(w.primitives.lede)).slice(0, 80)}"`);
-    const got = sec ? elementsIn(sec.children).filter((n) => n.tag === 'span' && attr(n, 'class') === 'badge').map((n) => [text(n), unesc(/--pattern-badge-bg: ([^;]*);/.exec(attr(n, 'style') ?? '')?.[1] ?? '')]) : [];
+    const got = sec ? elementsIn(sec.children).filter((n) => n.tag === 'span' && attr(n, 'class') === 'badge').map((n) => [text(n), unesc(/--pattern-badge-bg: ([^;]*);/.exec(attr(n, 'style') ?? '')?.[1] ?? ''), unesc(/--pattern-badge-fg: ([^;]*);/.exec(attr(n, 'style') ?? '')?.[1] ?? '')]) : [];
     if (JSON.stringify(got) !== JSON.stringify(w.primitives.swatches)) { const at = got.findIndex((x, k) => JSON.stringify(x) !== JSON.stringify(w.primitives.swatches[k])), i = at < 0 ? got.length : at; say(`Primitives swatches: ${got.length}, expected ${w.primitives.swatches.length}; the first that differs, ${i + 1}, is ${JSON.stringify(got[i] ?? null).slice(0, 90)}, expected ${JSON.stringify(w.primitives.swatches[i] ?? null).slice(0, 90)}`); }
   } else if (partOf('primitives') || partOf('palettes')) say('a Primitives part no manifest calls for');
   for (const m of r.html.matchAll(/href="(#\/[^"]*)"/g)) if (!routePaths.includes(m[1].slice(1))) say(`a link to ${m[1]}, which no page answers`);
@@ -709,6 +717,7 @@ export async function siteStatic({ check }) {
     // L-057: the primitive layer (a row dropped, the part cut, a swatch drawn by another value) and the matrix's interaction rows (one no longer marked to operate, a variant row dropped)
     ['a primitive row dropped from a token sheet', swapIn('/tokens/control', (h) => h.replace(/(data-table="primitives"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/tokens/control primitives: '],
     ['the Primitives part cut from a token sheet', swapIn('/tokens/radius', (h) => h.replace(cut('primitives'), '')), data, 'parts', '/tokens/radius: no Primitives part'],
+    ['a palette swatch labelled in ink again', swapIn('/tokens/color', (h) => h.replace(/(data-table="palettes"[\s\S]*?<span class="badge" style="--pattern-badge-bg: [^;]*; --pattern-badge-fg: )[^;]*/, '$1var(--color-ink)')), data, 'parts', '/tokens/color: Primitives swatches'],
     ['a palette swatch drawn by another value', swapIn('/tokens/color', (h) => h.replace(/(data-table="palettes"[\s\S]*?<span class="badge" style="--pattern-badge-bg: )[^;]*/, '$1red')), data, 'parts', '/tokens/color: Primitives swatches'],
     ['an interaction row no longer marked to operate', swapIn('/stories/matrix', (h) => h.replace(' data-operate="press"', '')), data, 'parts', 'is marked to operate as nothing, expected press'],
     ['a variant row dropped from the matrix', swapIn('/stories/matrix', (h) => h.replace(/(?:<figure data-part="specimen"><figcaption>variant quiet, (?:10|14|22)px<\/figcaption>[\s\S]*?<!--\/specimen--><\/div><\/figure>){3}/, '')), data, 'parts', `/stories/matrix: ${matrixCount - 3} specimens, expected ${matrixCount}`],
@@ -764,7 +773,7 @@ export async function siteStatic({ check }) {
     const got = siteProblems(html, protoData)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, a variant row dropped and an interaction row unmarked, a primitive row dropped, the Primitives part cut and a palette swatch drawn by another value, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, a variant row dropped and an interaction row unmarked, a primitive row dropped, the Primitives part cut, a palette swatch drawn by another value and one labelled in ink again, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -2085,8 +2094,8 @@ async function siteWiring({ open, base, name, check }) {
     const count = await o.page.evaluate(() => document.querySelectorAll('#page figure[data-operate]').length);
     if (!count) bad.push('no specimen on #/stories/matrix is marked to operate');
     // the control: the specimen's first element; its centre and box, scrolled into view
-    const at = (i) => o.page.evaluate((k) => { const f = document.querySelectorAll('#page figure[data-operate]')[k], c = f.querySelector('[data-specimen] > *'); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return { how: f.dataset.operate, cap: f.querySelector('figcaption').textContent, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }, i);
-    const read = (i, x, y) => o.page.evaluate(([k, px, py]) => { const c = document.querySelectorAll('#page figure[data-operate]')[k].querySelector('[data-specimen] > *'), a = document.activeElement, r = c.getBoundingClientRect(), hit = document.elementFromPoint(px, py); return { hover: c.matches(':hover'), active: c.matches(':active') || !!c.querySelector(':active') || (!!a && c.contains(a) && a.isContentEditable && a.matches(':focus')), /* Firefox sets no :active on editable content: a press into a text part is that part taking focus */ focus: (a === c || c.contains(a)) && a.matches(':focus-visible'), under: !!hit && (hit === c || c.contains(hit)), w: r.width, h: r.height }; }, [i, x, y]);
+    const at = (i) => o.page.evaluate((k) => { const f = document.querySelectorAll('#page figure[data-operate]')[k], c = f.querySelector('[data-specimen] > *'); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(), p = (c.querySelector(':scope > ui-radio') ?? c).getBoundingClientRect(); /* a group is pointed at its first item: its centre may fall between two */ return { how: f.dataset.operate, cap: f.querySelector('figcaption').textContent, x: p.left + p.width / 2, y: p.top + p.height / 2, w: r.width, h: r.height }; }, i);
+    const read = (i, x, y) => o.page.evaluate(([k, px, py]) => { const c = document.querySelectorAll('#page figure[data-operate]')[k].querySelector('[data-specimen] > *'), a = document.activeElement, r = c.getBoundingClientRect(), hit = document.elementFromPoint(px, py); for (const t of c.getAnimations({ subtree: true })) t.finish(); const paint = [c, ...c.querySelectorAll('*')].flatMap((e) => [null, '::before'].map((ps) => { const st = getComputedStyle(e, ps); return [st.backgroundColor, st.backgroundImage, st.borderTopColor, st.borderBottomColor, st.outlineStyle, st.outlineColor].join(' '); })).join('|'); return { paint, hover: c.matches(':hover'), active: c.matches(':active') || !!c.querySelector(':active') || (!!a && c.contains(a) && a.isContentEditable && a.matches(':focus')), /* Firefox sets no :active on editable content: a press into a text part is that part taking focus */ focus: (a === c || c.contains(a)) && a.matches(':focus-visible'), under: !!hit && (hit === c || c.contains(hit)), w: r.width, h: r.height }; }, [i, x, y]);
     for (let i = 0; i < count; i++) {
       const s = await at(i);
       await o.page.mouse.move(1, 1); await settle(o.page);
@@ -2102,6 +2111,8 @@ async function siteWiring({ open, base, name, check }) {
       }
       const now = await read(i, s.x, s.y);
       if (!now[key]) bad.push(`${s.cap}: not ${s.how === 'press' ? ':active' : s.how === 'focus' ? 'focused with :focus-visible' : ':hover'} after a trusted ${s.how === 'focus' ? tab : s.how === 'press' ? 'press' : 'move'}`);
+      // L-058: the state is drawn: a ground, a border, a line or a ring of the control or a part of it differs from the rest it was driven from
+      if (now[key] && now.paint === was.paint) bad.push(`${s.cap}: ${s.how === 'press' ? 'held' : s.how === 'focus' ? 'focused' : 'hovered'}, it draws exactly as at rest (no ground, border, line or ring changed)`);
       if (s.how !== 'focus' && !now.under) bad.push(`${s.cap}: the pointer at its centre is over something else`);
       if (Math.abs(now.w - s.w) > 0.5 || Math.abs(now.h - s.h) > 0.5) bad.push(`${s.cap}: its box moves from ${s.w} x ${s.h} to ${now.w} x ${now.h} when ${s.how === 'press' ? 'pressed' : s.how === 'focus' ? 'focused' : 'hovered'}`);
       if (s.how === 'press') { await o.page.mouse.move(1, 1); await o.page.mouse.up(); await o.page.keyboard.press('Escape'); }
@@ -2109,7 +2120,7 @@ async function siteWiring({ open, base, name, check }) {
       await settle(o.page);
     }
     await done(o, bad);
-    check(!bad.length && count > 0, `${name}: site: on Size by state each of the ${count} specimens of a hover, press or focus row takes its state by a trusted pointer move, press or ${tab} from the state before it, under the pointer, its box unchanged`, `${bad.slice(0, 6).join(' | ')}. The rows are OPERATE in site/pages.mjs (stateMatrix); a specimen marked data-operate must be a live control nothing covers`);
+    check(!bad.length && count > 0, `${name}: site: on Size by state each of the ${count} specimens of a hover, press or focus row takes its state by a trusted pointer move, press or ${tab} from the state before it, under the pointer, its box unchanged, and draws something at rest it did not (a ground, a border, a line or a ring; L-058)`, `${bad.slice(0, 6).join(' | ')}. The rows are OPERATE in site/pages.mjs (stateMatrix); a specimen marked data-operate must be a live control nothing covers`);
   });
 
 }

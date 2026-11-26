@@ -45,11 +45,12 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--gutter"],
-  colors: ["--color-line"],
+  colors: ["--color-edge-hover", "--color-line"],
   properties: [
     { name: "--splitter-handle-size", default: "var(--gutter, 0.4375em)", note: "The handle's hit area across the split: one gutter." },
     { name: "--splitter-line-width", default: "var(--border, 1px)", note: "The line drawn down the middle of the handle." },
     { name: "--splitter-line-color", default: "var(--color-line, gainsboro)" },
+    { name: "--splitter-hover-line-color", default: "var(--color-edge-hover, darkgray)", note: "The handle's line under the pointer, where a pointer can hover, and while it is held or dragged (`:active`): the scale's hovered border step." },
     { name: "--splitter-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "On the handle." },
     { name: "--splitter-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--splitter-ring-room", default: "2px", note: "How far the handle stops short of the element's edges along it: the focus ring's width, so the handle's ring at no offset (D66) stays inside the element, and a parent that clips does not cut it. The panes do not move; the handle's line is that much shorter at each end. A pick of L-038, not a derived length." },

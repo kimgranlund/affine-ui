@@ -8,6 +8,7 @@
     --_splitter-handle-size: var(--splitter-handle-size, var(--gutter, 0.4375em));
     --_splitter-line-width: var(--splitter-line-width, var(--border, 1px));
     --_splitter-line-color: var(--splitter-line-color, var(--color-line, gainsboro));
+    --_splitter-hover-line-color: var(--splitter-hover-line-color, var(--color-edge-hover, darkgray));
     --_splitter-focus-ring: var(--splitter-focus-ring, var(--focus-ring, 2px solid deepskyblue));
     --_splitter-focus-offset: var(--splitter-focus-offset, 0px);
     --_splitter-ring-room: var(--splitter-ring-room, 2px);
@@ -23,6 +24,9 @@
     background: linear-gradient(var(--_splitter-line-color), var(--_splitter-line-color)) center / var(--_splitter-line-width) 100% no-repeat; }
   ui-splitter[orientation="vertical"] > [data-part="handle"] { grid-area: 2 / 1; margin-block: 0; margin-inline: var(--_splitter-ring-room); cursor: row-resize; touch-action: pan-x; background-size: 100% var(--_splitter-line-width); }
   ui-splitter[orientation="vertical"] > [data-part="end"] { grid-area: 3 / 1; }
+  /* The handle under the pointer, where one can hover, and while it is held or dragged: its line takes the scale's hovered border step. */
+  @media (hover: hover) { ui-splitter > [data-part="handle"]:hover { background-image: linear-gradient(var(--_splitter-hover-line-color), var(--_splitter-hover-line-color)); } }
+  ui-splitter > [data-part="handle"]:active { background-image: linear-gradient(var(--_splitter-hover-line-color), var(--_splitter-hover-line-color)); }
   ui-splitter > [data-part="handle"]:focus-visible { outline: var(--_splitter-focus-ring); outline-offset: var(--_splitter-focus-offset); }
   ui-splitter[hidden], ui-splitter > [data-part][hidden] { display: none !important; }
 }

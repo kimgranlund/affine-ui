@@ -9,9 +9,10 @@
 //                                        with the states that apply to it (STATES below). No cross product of two props. Then its fixed
 //                                        extra cases (EXTRA below): markup the example lacks, a part or a chosen, focused radio. The
 //                                        reach lines of scripts/check.mjs and `paint` both read them, so each is drawn by both.
-//   apply(case, root, { drive, host })   puts the root in the case's state with trusted keys (never the mouse: WebKit's screen-lock gap),
+//   apply(case, root, { drive, host })   puts the root in the case's state with trusted keys (the mouse only for hover and press, which only it makes),
 //                                        then checks the state is there, and throws when a driver did not produce it. `drive` is the
 //                                        suite page's `window.drive(steps)`.
+//   letGo(host, drive)                   lets up the button a press case holds, away from the host, before the host goes.
 //   snapshot(host)                       every element under the host: its box relative to the host and every computed longhand
 //                                        (custom properties left out), and the same for each ::before and ::after that generates a box.
 //   standIns(manifests)                  extra, beside the three (it scans the extras' markup too): { name: pathData } for every icon name in a manifest example, to hand
@@ -24,37 +25,40 @@ const attrOf = (p) => (typeof p.attribute === 'string' ? p.attribute : kebab(p.n
 
 /** States a driver can produce, by component id. A disabled root is crossed only with the states that need no interaction (see allowed). */
 const STATES = {
-  button: ['pressed', 'focus-visible'],
+  button: ['pressed', 'focus-visible', 'hover', 'press'],
   field: ['invalid'],
-  input: ['user-invalid', 'focus-visible'],
-  number: ['user-invalid', 'focus-visible'],
-  textarea: ['user-invalid', 'focus-visible'],
-  select: ['open', 'user-invalid', 'focus-visible'],
+  input: ['user-invalid', 'focus-visible', 'hover'],
+  number: ['user-invalid', 'focus-visible', 'hover'],
+  textarea: ['user-invalid', 'focus-visible', 'hover'],
+  select: ['open', 'user-invalid', 'focus-visible', 'hover', 'press'],
   option: ['open', 'active', 'selected'],
-  slider: ['focus-visible'],
-  checkbox: ['focus-visible'],
-  switch: ['focus-visible'],
+  slider: ['focus-visible', 'hover', 'press'],
+  checkbox: ['focus-visible', 'hover', 'press'],
+  switch: ['focus-visible', 'hover', 'press'],
   'radio-group': ['focus-visible'],
+  radio: ['hover', 'press'],
   tree: ['focus-visible'],
   grid: ['focus-visible'],
   treegrid: ['focus-visible'],
-  disclosure: ['focus-visible'],
+  disclosure: ['focus-visible', 'hover', 'press'],
   tab: ['focus-visible'],
-  carousel: ['focus-visible'],
+  carousel: ['focus-visible', 'hover', 'press'],
   listbox: ['focus-visible', 'user-invalid'],
   'context-menu': ['focus-visible'],
-  splitter: ['focus-visible'],
-  combobox: ['open', 'user-invalid', 'focus-visible'],
-  calendar: ['hover', 'focus-visible'],
-  otp: ['user-invalid', 'focus-visible'],
-  'date-picker': ['open', 'user-invalid', 'focus-visible'],
-  upload: ['focus-visible', 'user-invalid', 'over'],
+  splitter: ['focus-visible', 'hover', 'press'],
+  combobox: ['open', 'user-invalid', 'focus-visible', 'hover'],
+  calendar: ['hover', 'focus-visible', 'press'],
+  otp: ['user-invalid', 'focus-visible', 'hover'],
+  'date-picker': ['open', 'user-invalid', 'focus-visible', 'hover'],
+  upload: ['focus-visible', 'user-invalid', 'over', 'hover', 'press'],
 };
+/** Where a hover or press case of a component points, by id, when it is not the first drawn link or button or the root (L-058): a part the component draws, one that takes the look. */
+const POINT = { calendar: '[data-part="day"]:not([aria-selected="true"], [aria-hidden="true"])', carousel: '[data-part="next"]', splitter: '[data-part="handle"]', upload: '[data-part="button"]', disclosure: '[data-part="summary"]' };
 /** Components that are only seen in a state: an option is not drawn until its list is open. */
 const ALWAYS_IN_A_STATE = new Set(['option']);
 /** Controls a readonly attribute keeps shut: their list or calendar never opens (D69, L-040). */
 const READONLY_SHUT = new Set(['combobox', 'date-picker']);
-const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'active', 'selected', 'over']);
+const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'active', 'selected', 'over', 'hover', 'press']);
 
 /** Fixed markup the crossed cases do not reach, by component id: a part the example lacks, an unchecked box, a radio chosen and focused (which only its group makes). `state` as in STATES. */
 const EXTRA = {
@@ -76,8 +80,20 @@ const EXTRA = {
   select: [{ name: 'extra · a list wider than its box', state: 'open', html: '<ui-select aria-label="Region" style="width:4em"><div data-part="list"><ui-option value="emea">Europe, the Middle East and Africa</ui-option></div></ui-select>' }],
   combobox: [{ name: 'extra · a list wider than its box', state: 'open', html: '<ui-combobox aria-label="Region" style="width:4em"><div data-part="list"><ui-option>Europe, Middle East and Africa</ui-option></div></ui-combobox>' }],
   // A size crossed with checked, which the cases do not cross: each size's on thumb has its own travel.
-  switch: [{ name: 'extra · sm, checked', html: '<ui-switch name="public" size="sm" checked>Public profile</ui-switch>' }, { name: 'extra · lg, checked', html: '<ui-switch name="public" size="lg" checked>Public profile</ui-switch>' }],
+  switch: [{ name: 'extra · sm, checked', html: '<ui-switch name="public" size="sm" checked>Public profile</ui-switch>' }, { name: 'extra · lg, checked', html: '<ui-switch name="public" size="lg" checked>Public profile</ui-switch>' },
+    // A checked switch under the pointer and held (L-058): the example is unchecked.
+    { name: 'extra · checked, hover', state: 'hover', html: '<ui-switch name="public" checked>Public profile</ui-switch>' }, { name: 'extra · checked, press', state: 'press', html: '<ui-switch name="public" checked>Public profile</ui-switch>' }],
 };
+// L-058: the look under the pointer and held where the example shows none: an unchecked box (the example is checked), a chosen radio, a tab and a tree item that are not selected
+// (the examples' first is), a carousel's dot that is not selected. `point` is where the pointer goes.
+const POINTED = {
+  checkbox: ['hover', 'press'].map((state) => ({ name: `extra · unchecked, ${state}`, state, html: '<ui-checkbox name="updates">Email me updates</ui-checkbox>' })),
+  radio: ['hover', 'press'].map((state) => ({ name: `extra · chosen, ${state}`, state, html: '<ui-radio-group value="team" aria-label="Plan"><ui-radio value="team">Team</ui-radio></ui-radio-group>' })),
+  tab: ['hover', 'press'].map((state) => ({ name: `extra · a tab not selected, ${state}`, state, root: 'ui-tab:not([value="general"])', ex: true })),
+  'tree-item': ['hover', 'press'].map((state) => ({ name: `extra · a row not selected, ${state}`, state, root: 'ui-tree-item[value="readme"]', ex: true })),
+  carousel: ['hover', 'press'].map((state) => ({ name: `extra · a dot not selected, ${state}`, state, point: '[data-part="picker"] > [role="tab"]:not([aria-selected="true"])', ex: true })),
+};
+for (const [id, list] of Object.entries(POINTED)) EXTRA[id] = [...(EXTRA[id] ?? []), ...list];
 
 const optionList = (example) => `<ui-option value="us">United States</ui-option>${example}`;
 
@@ -115,9 +131,14 @@ export function cases(manifest) {
       out.push(c);
     }
   }
-  for (const e of (component && EXTRA[manifest.id]) || []) out.push({ id: manifest.id, tag: manifest.tag, attrs: {}, state: null, root, ...e });
+  for (const { ex, ...e } of (component && EXTRA[manifest.id]) || []) out.push({ id: manifest.id, tag: manifest.tag, attrs: {}, state: null, root, ...(ex ? { html: manifest.example } : {}), ...e });
+  if (component) for (const c of out) if (!c.point && POINT[manifest.id] && (c.state === 'hover' || c.state === 'press')) c.point = POINT[manifest.id];
   // A layer item's other examples are its variants and states: each is a case, driven into `state` (hover, focus-visible) when it names one.
-  if (!component || !FROZEN.includes(manifest.id)) for (const e of manifest.examples ?? []) out.push({ id: manifest.id, tag: manifest.tag ?? root, attrs: {}, state: e.state ?? null, root, name: `example · ${e.title}${e.state ? ` · ${e.state}` : ''}`, html: e.markup });
+  if (!component || !FROZEN.includes(manifest.id)) for (const e of manifest.examples ?? []) {
+    out.push({ id: manifest.id, tag: manifest.tag ?? root, attrs: {}, state: e.state ?? null, root, name: `example · ${e.title}${e.state ? ` · ${e.state}` : ''}`, html: e.markup });
+    // What is under the pointer can be held down too (L-058): a hover example is also a press case, on the same target.
+    if (e.state === 'hover') out.push({ id: manifest.id, tag: manifest.tag ?? root, attrs: {}, state: 'press', root, name: `example · ${e.title} · press`, html: e.markup });
+  }
   return out;
 }
 
@@ -158,15 +179,21 @@ async function failSubmit(host, root, clear) {
 }
 
 let hovered = false; // the pointer rests where a hover case left it: the next case moves it away first
+let held = false; // the button is held where a press case left it: the next case moves away and lets it up first
+/** What a pointer case points at: its `point` in the host, else the first drawn link or button that can be pressed (a hidden submit part has no box), else the root. */
+let pointed = null;
+const pointAt = (c, root, host) => {
+  const t = (c.point && host.querySelector(c.point)) || [...host.querySelectorAll('a[href]:not([aria-disabled="true"]):not([aria-current]), button:not([disabled])')].find((e) => e.getBoundingClientRect().width > 0) || root;
+  pointed = t;
+  t.scrollIntoView({ block: 'center' });
+  const r = t.getBoundingClientRect();
+  return [r.x + r.width / 2, r.y + r.height / 2];
+};
 const drivers = {
   // The pointer over the first link or button that can be pressed, or over the root.
-  hover: async (c, root, host, drive) => {
-    const t = host.querySelector('a[href]:not([aria-disabled="true"]):not([aria-current]), button:not([disabled])') ?? root;
-    t.scrollIntoView({ block: 'center' });
-    const r = t.getBoundingClientRect();
-    hovered = true;
-    await drive([{ move: [r.x + r.width / 2, r.y + r.height / 2] }]);
-  },
+  hover: async (c, root, host, drive) => { const at = pointAt(c, root, host); hovered = true; await drive([{ move: at }]); },
+  // The mouse button held down there (:active), let up only by the next case, away from it, so nothing is clicked.
+  press: async (c, root, host, drive) => { const at = pointAt(c, root, host); held = true; hovered = true; await drive([{ down: at }]); },
   pressed: async (c, root) => { root.setAttribute('aria-pressed', 'true'); },
   'user-invalid': (c, root, host) => failSubmit(host, root, true),
   invalid: (c, root, host) => failSubmit(host, root, false),
@@ -185,7 +212,8 @@ const drivers = {
 
 /** What each state says about itself. Independent of the drivers: a driver that does nothing fails here. */
 const claims = {
-  hover: (root) => root.matches(':hover') || !!root.querySelector(':hover'),
+  hover: (root) => root.matches(':hover') || !!root.querySelector(':hover') || !!pointed?.matches(':hover'),
+  press: (root) => root.matches(':active') || !!root.querySelector(':active') || !!pointed?.matches(':active'),
   pressed: (root) => root.matches('[aria-pressed="true"]'),
   'user-invalid': (root) => root.matches(':state(user-invalid)'),
   invalid: (root) => root.matches(':state(invalid)'),
@@ -203,9 +231,21 @@ async function driveState(d, root, host, drive) {
   await drive(d.keys.map((k) => ({ press: k })));
 }
 
+/** A point of the viewport outside the host, where a pointer let go of the last case rests: a corner the new mount does not cover (at [0, 0] it may, and then draws its hover). */
+const away = (host) => {
+  const win = host.ownerDocument.defaultView, w = win.innerWidth - 1, h = win.innerHeight - 1;
+  return [[0, 0], [w, h], [w, 0], [0, h]].find(([x, y]) => { const e = host.ownerDocument.elementFromPoint(x, y); return !e || !host.contains(e); }) ?? [0, 0];
+};
+/** Lets up a button a press case holds, away from the host, while the host is still mounted: WebKit leaves the next mount :active when the pressed element goes first. */
+export async function letGo(host, drive) {
+  if (!held) return;
+  held = false; hovered = false;
+  await drive([{ move: away(host) }, { release: true }]);
+}
 export async function apply(c, root, { drive, host = root.parentElement }) {
   if (c.state === 'open' && c.id === 'option') root = root.closest('ui-select');
-  if (hovered && c.state !== 'hover') { hovered = false; await drive([{ move: [0, 0] }]); }
+  if (held) { held = false; hovered = false; await drive([{ move: away(host) }, { release: true }]); }
+  if (hovered && c.state !== 'hover') { hovered = false; await drive([{ move: away(host) }]); }
   if (c.state) {
     if (c.drive) await driveState(c.drive, root, host, drive);
     else await drivers[c.state]?.(c, root, host, drive);

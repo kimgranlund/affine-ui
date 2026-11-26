@@ -12,6 +12,8 @@
     --_disclosure-summary-padding-inline: var(--disclosure-summary-padding-inline, calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em)) var(--text-edge, 0.875em));
     --_disclosure-summary-radius: var(--disclosure-summary-radius, var(--control-radius, 0.625em));
     --_disclosure-summary-fg: var(--disclosure-summary-fg, var(--color-ink, black));
+    --_disclosure-summary-hover-bg: var(--disclosure-summary-hover-bg, var(--color-hover, gainsboro));
+    --_disclosure-summary-press-bg: var(--disclosure-summary-press-bg, var(--color-press, silver));
     --_disclosure-focus-ring: var(--disclosure-focus-ring, var(--focus-ring, 2px solid deepskyblue));
     --_disclosure-focus-offset: var(--disclosure-focus-offset, 0px);
     --_disclosure-caret-size: var(--disclosure-caret-size, var(--slot, 1.5em));
@@ -37,6 +39,11 @@
     font: inherit; font-size: var(--_disclosure-summary-font-size); line-height: var(--_disclosure-summary-line-height); text-align: start; appearance: none; cursor: pointer; -webkit-user-select: none; user-select: none; }
   ui-disclosure > [data-part="summary"]:focus-visible, ui-disclosure > :is(h1, h2, h3, h4, h5, h6) > [data-part="summary"]:focus-visible {
     outline: var(--_disclosure-focus-ring); outline-offset: var(--_disclosure-focus-offset); }
+  /* The summary under the pointer, where one can hover, and while held: the scale's hover and press steps; a disabled one draws neither. */
+  @media (hover: hover) {
+    ui-disclosure:not(:state(disabled)) > [data-part="summary"]:hover, ui-disclosure:not(:state(disabled)) > :is(h1, h2, h3, h4, h5, h6) > [data-part="summary"]:hover { background: var(--_disclosure-summary-hover-bg); }
+  }
+  ui-disclosure:not(:state(disabled)) > [data-part="summary"]:active, ui-disclosure:not(:state(disabled)) > :is(h1, h2, h3, h4, h5, h6) > [data-part="summary"]:active { background: var(--_disclosure-summary-press-bg); }
   ui-disclosure > [data-part="caret"] { grid-row: 1; grid-column: 1; z-index: 1; align-self: start; justify-self: start; display: grid; place-items: center;
     width: var(--_disclosure-caret-size); height: var(--_disclosure-caret-size); margin-block: var(--_disclosure-caret-margin-block); margin-inline: var(--_disclosure-caret-margin-inline);
     color: var(--_disclosure-caret-fg); rotate: var(--_disclosure-caret-rotate); transition: rotate var(--_disclosure-duration) var(--_disclosure-easing); pointer-events: none; }

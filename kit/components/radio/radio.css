@@ -28,6 +28,12 @@
     --_radio-lg-dot-size: var(--radio-lg-dot-size, calc(var(--_radio-lg-mark-size) / 2 - var(--_radio-mark-border-width)));
     --_radio-checked-mark-bg: var(--radio-checked-mark-bg, var(--color-accent, skyblue));
     --_radio-checked-mark-border-color: var(--radio-checked-mark-border-color, var(--color-accent, skyblue));
+    --_radio-hover-mark-bg: var(--radio-hover-mark-bg, var(--color-hover, gainsboro));
+    --_radio-press-mark-bg: var(--radio-press-mark-bg, var(--color-press, silver));
+    --_radio-checked-hover-mark-bg: var(--radio-checked-hover-mark-bg, var(--color-accent-hover, cadetblue));
+    --_radio-checked-hover-mark-border-color: var(--radio-checked-hover-mark-border-color, var(--color-accent-hover, cadetblue));
+    --_radio-checked-press-mark-bg: var(--radio-checked-press-mark-bg, var(--color-accent-hover, cadetblue));
+    --_radio-checked-press-mark-border-color: var(--radio-checked-press-mark-border-color, var(--color-accent-hover, cadetblue));
     --_radio-checked-dot-bg: var(--radio-checked-dot-bg, var(--color-on-accent, black));
     --_radio-focus-offset: var(--radio-focus-offset, 0px);
     --_radio-disabled-opacity: var(--radio-disabled-opacity, 0.45);
@@ -46,6 +52,14 @@
   ui-radio:is([size="lg"], ui-radio-group[size="lg"] ui-radio:not(:state(sized))) > [data-part="mark"] { width: var(--_radio-lg-mark-size); height: var(--_radio-lg-mark-size); margin: var(--_radio-lg-mark-margin); }
   ui-radio:is([size="lg"], ui-radio-group[size="lg"] ui-radio:not(:state(sized))) > [data-part="mark"]::before { width: var(--_radio-lg-dot-size); height: var(--_radio-lg-dot-size); }
   ui-radio:state(checked) > [data-part="mark"] { background: var(--_radio-checked-mark-bg); border-color: var(--_radio-checked-mark-border-color); }
+  /* Under the pointer, where one can hover, and while held: the mark takes the scale's hover and press steps, a checked one the accent's hover step
+     (the scale names no pressed solid). A disabled one draws neither. */
+  @media (hover: hover) {
+    ui-radio:not([disabled], :state(disabled)):hover > [data-part="mark"] { background: var(--_radio-hover-mark-bg); }
+    ui-radio:state(checked):not([disabled], :state(disabled)):hover > [data-part="mark"] { background: var(--_radio-checked-hover-mark-bg); border-color: var(--_radio-checked-hover-mark-border-color); }
+  }
+  ui-radio:not([disabled], :state(disabled)):active > [data-part="mark"] { background: var(--_radio-press-mark-bg); }
+  ui-radio:state(checked):not([disabled], :state(disabled)):active > [data-part="mark"] { background: var(--_radio-checked-press-mark-bg); border-color: var(--_radio-checked-press-mark-border-color); }
   ui-radio:state(checked) > [data-part="mark"]::before { background: var(--_radio-checked-dot-bg); }
   ui-radio:focus-visible { outline: var(--_radio-focus-ring); outline-offset: var(--_radio-focus-offset); }
   ui-radio:is([disabled], :state(disabled)) { opacity: var(--_radio-disabled-opacity); cursor: default; pointer-events: none; }

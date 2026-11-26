@@ -10,6 +10,7 @@
     --_date-picker-padding-inline: var(--date-picker-padding-inline, var(--inset, 0.375em));
     --_date-picker-border-width: var(--date-picker-border-width, var(--border, 1px));
     --_date-picker-border-color: var(--date-picker-border-color, var(--color-edge, lightgray));
+    --_date-picker-hover-border-color: var(--date-picker-hover-border-color, var(--color-edge-hover, darkgray));
     --_date-picker-radius: var(--date-picker-radius, var(--control-radius, 0.625em));
     --_date-picker-bg: var(--date-picker-bg, var(--color-paper, whitesmoke));
     --_date-picker-fg: var(--date-picker-fg, var(--color-ink, black));
@@ -33,6 +34,8 @@
   ui-date-picker:state(empty) > [data-part="text"]::before { color: var(--_date-picker-placeholder-fg); }
   /* The ring is the text's (the manifest: drawn while the text has focus), not :focus-within: Firefox matches that while a day in the top-layer calendar has focus, Chromium and WebKit do not. */
   ui-date-picker:has(> [data-part="text"]:focus) { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
+  /* Under the pointer, where one can hover: the scale's hovered border; a disabled or invalid box keeps its own. */
+  @media (hover: hover) { ui-date-picker:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_date-picker-hover-border-color); } }
   ui-date-picker:state(user-invalid) { border-color: var(--_date-picker-user-invalid-border-color); }
   ui-date-picker:state(disabled) { opacity: var(--_date-picker-disabled-opacity); cursor: default; }
 

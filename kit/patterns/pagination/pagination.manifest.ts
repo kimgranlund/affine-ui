@@ -15,7 +15,7 @@ export default definePattern({
     { part: "", by: "author", what: "A ul of li, each holding an a or a button (or a span for a gap marker); the current one has aria-current=\"page\", a disabled one aria-disabled=\"true\"." },
   ],
   tokens: ["--gutter","--control-height","--text-edge","--border","--control-radius"],
-  colors: ["--color-ink","--color-track","--color-edge","--color-muted"],
+  colors: ["--color-ink", "--color-track", "--color-edge", "--color-muted", "--color-hover", "--color-press"],
   properties: [
     { name: "--pattern-pagination-gap", default: "var(--gutter, 0.4375em)" },
     { name: "--pattern-pagination-height", default: "var(--control-height, 2.375em)" },
@@ -25,7 +25,8 @@ export default definePattern({
     { name: "--pattern-pagination-border-color", default: "transparent" },
     { name: "--pattern-pagination-bg", default: "transparent" },
     { name: "--pattern-pagination-fg", default: "var(--color-ink, black)" },
-    { name: "--pattern-pagination-hover-bg", default: "var(--color-track, gainsboro)" },
+    { name: "--pattern-pagination-hover-bg", default: "var(--color-hover, gainsboro)", note: "A page link or button under the pointer, where a pointer can hover; not the current page or a disabled one." },
+    { name: "--pattern-pagination-press-bg", default: "var(--color-press, silver)", note: "The same while a pointer holds it (`:active`)." },
     { name: "--pattern-pagination-current-bg", default: "var(--color-track, gainsboro)" },
     { name: "--pattern-pagination-current-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-pagination-disabled-fg", default: "var(--color-muted, dimgray)" },

@@ -18,6 +18,9 @@
     --_carousel-dot-radius: var(--carousel-dot-radius, 50%);
     --_carousel-dot-bg: var(--carousel-dot-bg, var(--color-track, gainsboro));
     --_carousel-selected-dot-bg: var(--carousel-selected-dot-bg, var(--color-accent, skyblue));
+    --_carousel-control-hover-bg: var(--carousel-control-hover-bg, var(--color-hover, gainsboro));
+    --_carousel-control-press-bg: var(--carousel-control-press-bg, var(--color-press, silver));
+    --_carousel-hover-dot-bg: var(--carousel-hover-dot-bg, var(--color-press, silver));
     --_carousel-focus-ring: var(--carousel-focus-ring, var(--focus-ring, 2px solid deepskyblue));
     --_carousel-focus-offset: var(--carousel-focus-offset, 0px);
     --_carousel-disabled-opacity: var(--carousel-disabled-opacity, 0.45);
@@ -49,5 +52,13 @@
   ui-carousel > [data-part="picker"] > [role="tab"]::before { content: ""; width: var(--_carousel-dot-size); height: var(--_carousel-dot-size); border-radius: var(--_carousel-dot-radius); background: var(--_carousel-dot-bg); }
   ui-carousel > [data-part="picker"] > [role="tab"][aria-selected="true"]::before { background: var(--_carousel-selected-dot-bg); }
   ui-carousel > [data-part="picker"] > [role="tab"][aria-disabled="true"] { opacity: var(--_carousel-disabled-opacity); cursor: default; }
+  /* Under the pointer, where one can hover, and while held: the previous or next control's ground takes the scale's hover and press steps; a dot, which rests on the
+     track role (step 4, the hover step), takes the next, the press step. The selected dot keeps its accent; a disabled control or carousel draws neither. */
+  @media (hover: hover) {
+    ui-carousel:not(:state(disabled)) > :is([data-part="prev"], [data-part="next"]):not([aria-disabled="true"]):hover { background: var(--_carousel-control-hover-bg); }
+    ui-carousel:not(:state(disabled)) > [data-part="picker"] > [role="tab"]:not([aria-selected="true"], [aria-disabled="true"]):hover::before { background: var(--_carousel-hover-dot-bg); }
+  }
+  ui-carousel:not(:state(disabled)) > :is([data-part="prev"], [data-part="next"]):not([aria-disabled="true"]):active { background: var(--_carousel-control-press-bg); }
+  ui-carousel:not(:state(disabled)) > [data-part="picker"] > [role="tab"]:not([aria-selected="true"], [aria-disabled="true"]):active::before { background: var(--_carousel-hover-dot-bg); }
   ui-carousel > :is([data-part="prev"], [data-part="next"]):focus-visible, ui-carousel > [data-part="picker"] > [role="tab"]:focus-visible { outline: var(--_carousel-focus-ring); outline-offset: var(--_carousel-focus-offset); }
 }

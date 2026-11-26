@@ -40,7 +40,7 @@ export default defineComponent({
   provides: [],
   consumes: ["TreeContext"],
   tokens: ["--control-height", "--control-radius", "--gutter", "--icon-sm", "--margin", "--slot"],
-  colors: ["--color-ink", "--color-muted", "--color-tint"],
+  colors: ["--color-hover", "--color-ink", "--color-muted", "--color-press", "--color-tint"],
   properties: [
     { name: "--tree-item-min-height", default: "var(--control-height, 2.375em)", note: "The row's height; its ground is this less two --tree-item-ground-inset." },
     { name: "--tree-item-line-height", default: "var(--_tree-item-min-height)", note: "The label's one line, as tall as the row, so the text is centred in it." },
@@ -55,6 +55,8 @@ export default defineComponent({
     { name: "--tree-item-caret-size", default: "var(--icon-sm, 1em)" },
     { name: "--tree-item-caret-color", default: "var(--color-muted, dimgray)" },
     { name: "--tree-item-expanded-caret-rotate", default: "90deg" },
+    { name: "--tree-item-hover-bg", default: "var(--color-hover, gainsboro)", note: "The row's ground under the pointer, where a pointer can hover; not a parent's row while one of its items is under the pointer, and not while selected or disabled." },
+    { name: "--tree-item-press-bg", default: "var(--color-press, silver)", note: "The row's ground while a pointer holds it (`:active`); not while selected or disabled." },
     { name: "--tree-item-selected-bg", default: "var(--color-tint, paleturquoise)" },
     { name: "--tree-item-selected-fg", default: "var(--color-ink, black)" },
     { name: "--tree-item-disabled-fg", default: "var(--color-muted, dimgray)" },

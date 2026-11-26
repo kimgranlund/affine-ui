@@ -51,7 +51,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--icon-md", "--margin", "--slot"],
-  colors: ["--color-accent", "--color-edge", "--color-ink", "--color-track"],
+  colors: ["--color-accent", "--color-edge", "--color-hover", "--color-ink", "--color-press", "--color-track"],
   properties: [
     { name: "--carousel-gap", default: "var(--margin, 0.4375em)", note: "Between the slides and the row of controls, and between the controls and the picker." },
     { name: "--carousel-control-size", default: "var(--control-height, 2.375em)", note: "The previous and next controls, square." },
@@ -65,6 +65,9 @@ export default defineComponent({
     { name: "--carousel-dot-radius", default: "50%" },
     { name: "--carousel-dot-bg", default: "var(--color-track, gainsboro)" },
     { name: "--carousel-selected-dot-bg", default: "var(--color-accent, skyblue)" },
+    { name: "--carousel-control-hover-bg", default: "var(--color-hover, gainsboro)", note: "The previous and next controls' ground under the pointer, where a pointer can hover; not while disabled." },
+    { name: "--carousel-control-press-bg", default: "var(--color-press, silver)", note: "The same while a pointer holds one (`:active`)." },
+    { name: "--carousel-hover-dot-bg", default: "var(--color-press, silver)", note: "A dot that is not selected, under the pointer and while held: it rests on the track role, step 4, the scale's hover step, so it takes the next, the press step." },
     { name: "--carousel-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
     { name: "--carousel-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--carousel-disabled-opacity", default: "0.45" },

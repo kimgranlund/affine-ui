@@ -29,6 +29,12 @@
     --_checkbox-checked-fg: var(--checkbox-checked-fg, var(--color-on-accent, black));
     --_checkbox-checked-mark-bg: var(--checkbox-checked-mark-bg, var(--color-accent, skyblue));
     --_checkbox-checked-mark-border-color: var(--checkbox-checked-mark-border-color, var(--color-accent, skyblue));
+    --_checkbox-hover-mark-bg: var(--checkbox-hover-mark-bg, var(--color-hover, gainsboro));
+    --_checkbox-press-mark-bg: var(--checkbox-press-mark-bg, var(--color-press, silver));
+    --_checkbox-checked-hover-mark-bg: var(--checkbox-checked-hover-mark-bg, var(--color-accent-hover, cadetblue));
+    --_checkbox-checked-hover-mark-border-color: var(--checkbox-checked-hover-mark-border-color, var(--color-accent-hover, cadetblue));
+    --_checkbox-checked-press-mark-bg: var(--checkbox-checked-press-mark-bg, var(--color-accent-hover, cadetblue));
+    --_checkbox-checked-press-mark-border-color: var(--checkbox-checked-press-mark-border-color, var(--color-accent-hover, cadetblue));
     --_checkbox-focus-offset: var(--checkbox-focus-offset, 0px);
     --_checkbox-disabled-opacity: var(--checkbox-disabled-opacity, 0.45);
   }
@@ -46,4 +52,12 @@
   ui-checkbox[size="lg"] > [data-part="mark"] { width: var(--_checkbox-lg-mark-size); height: var(--_checkbox-lg-mark-size); margin: var(--_checkbox-lg-mark-margin); border-radius: var(--_checkbox-lg-mark-radius); }
   ui-checkbox[size="lg"] > [data-part="mark"] > svg { width: var(--_checkbox-lg-glyph-size); height: var(--_checkbox-lg-glyph-size); }
   ui-checkbox:state(checked) > [data-part="mark"] { background: var(--_checkbox-checked-mark-bg); border-color: var(--_checkbox-checked-mark-border-color); color: var(--_checkbox-checked-fg); }
+  /* Under the pointer, where one can hover, and while held: the mark takes the scale's hover and press steps, a checked one the accent's hover step
+     (the scale names no pressed solid). A disabled one draws neither. */
+  @media (hover: hover) {
+    ui-checkbox:not(:state(disabled)):hover > [data-part="mark"] { background: var(--_checkbox-hover-mark-bg); }
+    ui-checkbox:state(checked):not(:state(disabled)):hover > [data-part="mark"] { background: var(--_checkbox-checked-hover-mark-bg); border-color: var(--_checkbox-checked-hover-mark-border-color); }
+  }
+  ui-checkbox:not(:state(disabled)):active > [data-part="mark"] { background: var(--_checkbox-press-mark-bg); }
+  ui-checkbox:state(checked):not(:state(disabled)):active > [data-part="mark"] { background: var(--_checkbox-checked-press-mark-bg); border-color: var(--_checkbox-checked-press-mark-border-color); }
 }

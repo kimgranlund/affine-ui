@@ -53,7 +53,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--inset", "--margin", "--nested-height", "--nested-radius", "--text-label"],
-  colors: ["--color-accent", "--color-bench", "--color-critical", "--color-edge", "--color-ink", "--color-muted", "--color-paper", "--color-tint"],
+  colors: ["--color-accent", "--color-bench", "--color-critical", "--color-edge", "--color-hover", "--color-ink", "--color-muted", "--color-paper", "--color-press", "--color-tint"],
   properties: [
     { name: "--upload-height", default: "var(--control-height, 2.375em)", note: "The box: one control tall." },
     { name: "--upload-gap", default: "var(--gutter, 0.4375em)" },
@@ -71,6 +71,8 @@ export default defineComponent({
     { name: "--upload-button-radius", default: "var(--nested-radius, calc(3em / 14))" },
     { name: "--upload-button-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--upload-button-bg", default: "var(--color-bench, white)" },
+    { name: "--upload-button-hover-bg", default: "var(--color-hover, gainsboro)", note: "The button's and the clear button's ground under the pointer, where a pointer can hover; not while disabled." },
+    { name: "--upload-button-press-bg", default: "var(--color-press, silver)", note: "The same while a pointer holds one (`:active`)." },
     { name: "--upload-button-fg", default: "var(--color-ink, black)" },
     { name: "--upload-button-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--upload-button-font-weight", default: "500" },

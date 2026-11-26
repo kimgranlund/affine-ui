@@ -31,7 +31,7 @@ export default defineComponent({
   provides: [],
   consumes: ["TabsContext"],
   tokens: ["--control-height", "--control-radius", "--line-body", "--text-body", "--text-edge"],
-  colors: ["--color-ink", "--color-muted", "--color-tint"],
+  colors: ["--color-hover", "--color-ink", "--color-muted", "--color-press", "--color-tint"],
   properties: [
     { name: "--tab-min-height", default: "var(--control-height, 2.375em)" },
     { name: "--tab-font-size", default: "var(--text-body, 1em)", note: "Its text size, its own, so the context around the tabs gives no size to it." },
@@ -41,6 +41,8 @@ export default defineComponent({
     { name: "--tab-fg", default: "var(--color-muted, dimgray)", note: "A tab that is not selected." },
     { name: "--tab-selected-fg", default: "var(--color-ink, black)" },
     { name: "--tab-selected-bg", default: "var(--color-tint, paleturquoise)" },
+    { name: "--tab-hover-bg", default: "var(--color-hover, gainsboro)", note: "The ground under the pointer, where a pointer can hover (`@media (hover: hover)`); not while selected or disabled." },
+    { name: "--tab-press-bg", default: "var(--color-press, silver)", note: "The ground while a pointer holds it (`:active`); not while selected or disabled." },
     { name: "--tab-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
     { name: "--tab-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--tab-disabled-opacity", default: "0.45" },

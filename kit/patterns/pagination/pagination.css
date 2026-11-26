@@ -12,7 +12,8 @@
     --_pattern-pagination-border-color: var(--pattern-pagination-border-color, transparent);
     --_pattern-pagination-bg: var(--pattern-pagination-bg, transparent);
     --_pattern-pagination-fg: var(--pattern-pagination-fg, var(--color-ink, black));
-    --_pattern-pagination-hover-bg: var(--pattern-pagination-hover-bg, var(--color-track, gainsboro));
+    --_pattern-pagination-hover-bg: var(--pattern-pagination-hover-bg, var(--color-hover, gainsboro));
+    --_pattern-pagination-press-bg: var(--pattern-pagination-press-bg, var(--color-press, silver));
     --_pattern-pagination-current-bg: var(--pattern-pagination-current-bg, var(--color-track, gainsboro));
     --_pattern-pagination-current-border-color: var(--pattern-pagination-current-border-color, var(--color-edge, lightgray));
     --_pattern-pagination-disabled-fg: var(--pattern-pagination-disabled-fg, var(--color-muted, dimgray));
@@ -24,9 +25,10 @@
   nav.pagination li > :is(a, button, span) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: var(--_pattern-pagination-height); height: var(--_pattern-pagination-height);
     margin: 0; padding: 0 var(--_pattern-pagination-padding); border: var(--_pattern-pagination-border-width) solid var(--_pattern-pagination-border-color); border-radius: var(--_pattern-pagination-radius);
     background: var(--_pattern-pagination-bg); color: var(--_pattern-pagination-fg); font: inherit; text-decoration: none; cursor: pointer; }
-  nav.pagination li > :is(a, button):hover { background: var(--_pattern-pagination-hover-bg); }
+  /* A page link or button under the pointer, where one can hover, and while held: the scale's hover and press steps; the current page and a disabled one draw neither. */
+  @media (hover: hover) { nav.pagination li > :is(a, button):not([aria-disabled="true"], [aria-current="page"]):hover { background: var(--_pattern-pagination-hover-bg); } }
+  nav.pagination li > :is(a, button):not([aria-disabled="true"], [aria-current="page"]):active { background: var(--_pattern-pagination-press-bg); }
   nav.pagination li > :is(a, button):focus-visible { outline: var(--_pattern-pagination-focus-ring); outline-offset: var(--_pattern-pagination-focus-offset); }
   nav.pagination li > [aria-current="page"] { border-color: var(--_pattern-pagination-current-border-color); background: var(--_pattern-pagination-current-bg); }
   nav.pagination li > [aria-disabled="true"], nav.pagination li > span { color: var(--_pattern-pagination-disabled-fg); cursor: default; }
-  nav.pagination li > [aria-disabled="true"]:hover { background: var(--_pattern-pagination-bg); }
 }

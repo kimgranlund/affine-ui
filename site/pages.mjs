@@ -292,14 +292,26 @@ function guidanceTable(g, seen) {
  * A group's primitive layer (L-057, D69: the user's "a way of showing the raw primitives"), the part after Read by, which lists only what a kit stylesheet reads. Its lede is the layer's `what`.
  * A geometry or type group: each token its guidance puts in the primitive layer, in the sheet's order (derived, then constants), its raw value (the constant's default, the derived token's formula) and what it feeds: every derived token, of any group, whose formula reads it. A blank Feeds is a primitive no formula reads.
  * The colour group, whose primitive layer is no token of its manifest: the source families of `tokens/color/source/radix/` (`palettes`, scripts/lib.mjs colorSource), three rows a family (steps 1 to 12, a1 to a12, the tonal ramp 050 to 950), each step a swatch drawn by its raw value as tokens/tokens.palettes.css writes it.
+ * Each swatch's label reads on it by the scale's own rule (L-058; Radix Colors, "Understanding the scale"; nothing is measured, D74): on steps 1 to 8 the family's step 12, on 11 and 12 its
+ * step 1, and on the solids 9 and 10 its step 1 too (the source has no contrast step), but on the scales the guide names bright (sky, mint, lime, yellow, amber), which carry dark
+ * text on 9, the dark end in both schemes (step 12 in light, step 1 in dark); an alpha step as its number's. A tonal ramp has one value per step and no scheme: a step under 500
+ * takes its 950, 500 and up its 050.
  */
+export const BRIGHT = ['sky', 'mint', 'lime', 'yellow', 'amber'];
+export const swatchLabel = (fam, f, kind, k) => {
+  if (kind === 'tonal') return (Number(k) < 500 ? f.tonal['950'] : f.tonal['050'])?.css ?? 'var(--color-ink)';
+  const n = Number(String(k).replace(/^a/, '')), pair = (s) => `light-dark(${s.light.css}, ${s.dark.css})`;
+  if (n <= 8) return pair(f.steps['12']);
+  if (n <= 10 && BRIGHT.includes(fam)) return `light-dark(${f.steps['12'].light.css}, ${f.steps['1'].dark.css})`;
+  return pair(f.steps['1']);
+};
 export const paletteRows = (palettes) => Object.entries(palettes ?? {}).flatMap(([fam, f]) => {
   const keys = (o, num) => Object.keys(o ?? {}).sort((a, b) => num(a) - num(b));
   const pair = (s) => `light-dark(${s.light.css}, ${s.dark.css})`;
   return [
-    { scale: `--${fam}-1 to 12`, steps: keys(f.steps, Number).map((k) => [k, pair(f.steps[k])]) },
-    { scale: `--${fam}-a1 to a12`, steps: keys(f.alpha, (a) => Number(a.slice(1))).map((k) => [k, pair(f.alpha[k])]) },
-    { scale: `--${fam}-050 to 950`, steps: keys(f.tonal, Number).map((k) => [k, f.tonal[k].css]) },
+    { scale: `--${fam}-1 to 12`, steps: keys(f.steps, Number).map((k) => [k, pair(f.steps[k]), swatchLabel(fam, f, 'steps', k)]) },
+    { scale: `--${fam}-a1 to a12`, steps: keys(f.alpha, (a) => Number(a.slice(1))).map((k) => [k, pair(f.alpha[k]), swatchLabel(fam, f, 'alpha', k)]) },
+    { scale: `--${fam}-050 to 950`, steps: keys(f.tonal, Number).map((k) => [k, f.tonal[k].css, swatchLabel(fam, f, 'tonal', k)]) },
   ].filter((r) => r.steps.length);
 });
 function primitivesTable(g, derived, palettes, seen) {
@@ -309,7 +321,7 @@ function primitivesTable(g, derived, palettes, seen) {
     const rows = paletteRows(palettes);
     if (!rows.length) return null;
     const tb = table('palettes', rows.map((r) => [r.scale, r.steps.map(([k]) => k).join(' ')]));
-    tb.cells = rows.map((r) => [undefined, `<td>${r.steps.map(([k, v]) => `<span class="badge" style="--pattern-badge-bg: ${esc(v)}; --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(--color-line)"><code>${esc(k)}</code></span>`).join(' ')}</td>`]);
+    tb.cells = rows.map((r) => [undefined, `<td>${r.steps.map(([k, v, fg]) => `<span class="badge" style="--pattern-badge-bg: ${esc(v)}; --pattern-badge-fg: ${esc(fg)}; --pattern-badge-border-color: var(--color-line)"><code>${esc(k)}</code></span>`).join(' ')}</td>`]);
     tb.lede = seen.take('primitives', layer.what ?? '');
     return tb;
   }

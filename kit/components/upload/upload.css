@@ -24,6 +24,8 @@
     --_upload-button-radius: var(--upload-button-radius, var(--nested-radius, calc(3em / 14)));
     --_upload-button-border-color: var(--upload-button-border-color, var(--color-edge, lightgray));
     --_upload-button-bg: var(--upload-button-bg, var(--color-bench, white));
+    --_upload-button-hover-bg: var(--upload-button-hover-bg, var(--color-hover, gainsboro));
+    --_upload-button-press-bg: var(--upload-button-press-bg, var(--color-press, silver));
     --_upload-button-fg: var(--upload-button-fg, var(--color-ink, black));
     --_upload-button-font-size: var(--upload-button-font-size, var(--text-label, 0.875em));
     --_upload-button-font-weight: var(--upload-button-font-weight, 500);
@@ -45,6 +47,9 @@
     height: var(--_upload-button-height); padding-inline: var(--_upload-button-padding-inline); border: var(--_upload-border-width) solid var(--_upload-button-border-color); border-radius: var(--_upload-button-radius);
     background: var(--_upload-button-bg); color: var(--_upload-button-fg); font-size: var(--_upload-button-font-size); font-weight: var(--_upload-button-font-weight); line-height: var(--_upload-button-line-height);
     cursor: pointer; -webkit-user-select: none; user-select: none; }
+  /* The button and the clear button under the pointer, where one can hover, and while held: the scale's hover and press steps; not while disabled. */
+  @media (hover: hover) { ui-upload:not(:state(disabled)) > :is([data-part="button"], [data-part="clear"]):hover { background: var(--_upload-button-hover-bg); } }
+  ui-upload:not(:state(disabled)) > :is([data-part="button"], [data-part="clear"]):active { background: var(--_upload-button-press-bg); }
   ui-upload > :is([data-part="button"], [data-part="clear"]):focus-visible { outline: var(--_upload-focus-ring); outline-offset: var(--_upload-focus-offset); }
   ui-upload:state(over) { background: var(--_upload-over-bg); border-color: var(--_upload-over-border-color); }
   ui-upload:state(user-invalid) { border-color: var(--_upload-user-invalid-border-color); }

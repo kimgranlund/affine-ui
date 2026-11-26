@@ -1,5 +1,5 @@
 {
-  "next": 58,
+  "next": 65,
   "green": 31,
   "layers": [
     {
@@ -1601,6 +1601,170 @@
       "checked": "static",
       "commit": "846bc02",
       "green": "green-31"
+    },
+    {
+      "id": "L-058",
+      "slug": "hover-and-press-looks-from-the-scales-ow",
+      "title": "Hover and press looks from the scales' own rule (Radix steps 3-4-5 and 9-10), drawn by every interactive component; swatch labels readable on every step",
+      "files": [
+        "kit/components",
+        "kit/patterns",
+        "kit/blocks",
+        "tokens/color",
+        "site",
+        "scripts/site-check.mjs",
+        "scripts/check.mjs",
+        "scripts/token-schema.mjs",
+        "kit/test",
+        "demo",
+        "docs/vocabulary.json"
+      ],
+      "after": [
+        "L-057"
+      ],
+      "state": "done",
+      "asked": "2026-11-26T16:30:59Z",
+      "base": "4cadb47",
+      "started": "2026-11-26T16:31:18Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-26T18:30:51Z",
+      "checked": "static",
+      "commit": "125b4a0"
+    },
+    {
+      "id": "L-059",
+      "slug": "wide-gamut-by-default-the-scales-display",
+      "title": "Wide gamut by default: the scales' Display P3 values from the user's HCT export, with an sRGB companion file",
+      "files": [
+        "tokens/color",
+        "tokens/CLAUDE.md",
+        "tokens/registry.ts",
+        "scripts/lib.mjs",
+        "scripts/build.mjs",
+        "scripts/check.mjs",
+        "scripts/token-schema.mjs",
+        "scripts/CLAUDE.md",
+        "package.json",
+        ".gitignore",
+        "site",
+        "demo",
+        "jig",
+        "kit/CLAUDE.md"
+      ],
+      "after": [
+        "L-058"
+      ],
+      "state": "queued",
+      "asked": "2026-11-26T16:34:39Z"
+    },
+    {
+      "id": "L-060",
+      "slug": "headless-fallback-colours-from-the-user-",
+      "title": "Headless fallback colours from the user's Medium Chroma named colours",
+      "files": [
+        "kit/components",
+        "kit/patterns",
+        "kit/blocks",
+        "kit/shells",
+        "tokens",
+        "scripts/check.mjs",
+        "scripts/token-schema.mjs",
+        "kit/CLAUDE.md",
+        "kit/test"
+      ],
+      "after": [
+        "L-059"
+      ],
+      "state": "queued",
+      "asked": "2026-11-26T16:35:22Z"
+    },
+    {
+      "id": "L-061",
+      "slug": "elevation-a-token-group-of-generated-sha",
+      "title": "Elevation: a token group of generated shadows, every length a line in F",
+      "files": [
+        "tokens",
+        "scripts/lib.mjs",
+        "scripts/build.mjs",
+        "scripts/check.mjs",
+        "scripts/token-schema.mjs",
+        "scripts/CLAUDE.md",
+        "site",
+        "docs/vocabulary.json"
+      ],
+      "after": [
+        "L-060"
+      ],
+      "state": "queued",
+      "asked": "2026-11-26T17:42:55Z"
+    },
+    {
+      "id": "L-062",
+      "slug": "materials-paint-and-relief-roles-the-fiv",
+      "title": "Materials: paint and relief roles, the five materials as scopes, surfaces read the relief roles",
+      "files": [
+        "tokens",
+        "kit",
+        "scripts/lib.mjs",
+        "scripts/build.mjs",
+        "scripts/check.mjs",
+        "scripts/token-schema.mjs",
+        "scripts/site-check.mjs",
+        "scripts/CLAUDE.md",
+        "site",
+        "demo",
+        "jig",
+        "docs/vocabulary.json"
+      ],
+      "after": [
+        "L-061"
+      ],
+      "state": "queued",
+      "asked": "2026-11-26T17:42:55Z"
+    },
+    {
+      "id": "L-063",
+      "slug": "themes-a-registry-of-theme-files-inputs-",
+      "title": "Themes: a registry of theme files (inputs only), built per theme, Affine and colour-only family swaps",
+      "files": [
+        "tokens",
+        "scripts/lib.mjs",
+        "scripts/build.mjs",
+        "scripts/check.mjs",
+        "scripts/token-schema.mjs",
+        "scripts/CLAUDE.md",
+        "package.json",
+        ".gitignore",
+        "kit/CLAUDE.md",
+        "CLAUDE.md",
+        "docs/vocabulary.json"
+      ],
+      "after": [
+        "L-062"
+      ],
+      "state": "queued",
+      "asked": "2026-11-26T17:42:55Z"
+    },
+    {
+      "id": "L-064",
+      "slug": "the-materials-and-themes-tabs-and-theme-",
+      "title": "The Materials and Themes tabs, and Theme and Material in Settings",
+      "files": [
+        "site",
+        "scripts/site-check.mjs",
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "kit/patterns",
+        "kit/blocks/index",
+        "demo"
+      ],
+      "after": [
+        "L-063"
+      ],
+      "state": "queued",
+      "asked": "2026-11-26T17:42:55Z"
     }
   ]
 }

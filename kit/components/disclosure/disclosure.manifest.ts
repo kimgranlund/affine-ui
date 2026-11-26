@@ -45,7 +45,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--control-height", "--control-radius", "--gutter", "--icon-md", "--line-body", "--margin", "--motion-duration", "--motion-easing", "--slot", "--text-body", "--text-edge"],
-  colors: ["--color-ink", "--color-muted"],
+  colors: ["--color-hover", "--color-ink", "--color-muted", "--color-press"],
   properties: [
     { name: "--disclosure-summary-min-height", default: "var(--control-height, 2.375em)" },
     { name: "--disclosure-summary-font-size", default: "var(--text-body, 1em)", note: "Also on a heading around the summary. Give it a type role (var(--text-title)) to set the summary larger." },
@@ -53,6 +53,8 @@ export default defineComponent({
     { name: "--disclosure-summary-padding-inline", default: "calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em)) var(--text-edge, 0.875em)", note: "Two values, start then end: the text starts a margin, the caret's slot and a gutter in, and stops two margins from the end." },
     { name: "--disclosure-summary-radius", default: "var(--control-radius, 0.625em)", note: "The focus ring's corner." },
     { name: "--disclosure-summary-fg", default: "var(--color-ink, black)" },
+    { name: "--disclosure-summary-hover-bg", default: "var(--color-hover, gainsboro)", note: "The summary's ground under the pointer, where a pointer can hover; not while disabled." },
+    { name: "--disclosure-summary-press-bg", default: "var(--color-press, silver)", note: "The summary's ground while a pointer holds it (`:active`); not while disabled." },
     { name: "--disclosure-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "On the summary." },
     { name: "--disclosure-focus-offset", default: "0px" },
     { name: "--disclosure-caret-size", default: "var(--slot, 1.5em)" },

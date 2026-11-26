@@ -24,7 +24,7 @@ export default definePattern({
     { part: "dismiss", by: "author", what: "Inside a toast: a button type=\"button\" marked data-part=\"dismiss\", last." },
   ],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--margin", "--page-margin", "--surface-radius", "--text-edge"],
-  colors: ["--color-critical", "--color-edge", "--color-information", "--color-ink", "--color-paper", "--color-success", "--color-track", "--color-warning"],
+  colors: ["--color-critical", "--color-edge", "--color-hover", "--color-information", "--color-ink", "--color-paper", "--color-press", "--color-success", "--color-warning"],
   properties: [
     { name: "--pattern-toast-offset", default: "var(--page-margin, 2.375em)", note: "From the block-end and inline-end edges of the viewport to the region." },
     { name: "--pattern-toast-gap", default: "var(--gutter, 0.4375em)", note: "Between two toasts, and between the parts of one." },
@@ -46,7 +46,8 @@ export default definePattern({
     { name: "--pattern-toast-button-radius", default: "var(--control-radius, 0.625em)" },
     { name: "--pattern-toast-button-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-toast-button-bg", default: "transparent" },
-    { name: "--pattern-toast-button-hover-bg", default: "var(--color-track, gainsboro)" },
+    { name: "--pattern-toast-button-hover-bg", default: "var(--color-hover, gainsboro)", note: "A toast's button under the pointer, where a pointer can hover." },
+    { name: "--pattern-toast-button-press-bg", default: "var(--color-press, silver)", note: "The same while a pointer holds it (`:active`)." },
     { name: "--pattern-toast-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
     { name: "--pattern-toast-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
   ],

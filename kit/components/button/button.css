@@ -29,6 +29,14 @@
     --_button-pressed-border-color: var(--button-pressed-border-color, var(--color-ink, black));
     --_button-quiet-pressed-bg: var(--button-quiet-pressed-bg, transparent);
     --_button-quiet-pressed-fg: var(--button-quiet-pressed-fg, var(--color-ink, black));
+    --_button-hover-bg: var(--button-hover-bg, var(--color-hover, gainsboro));
+    --_button-press-bg: var(--button-press-bg, var(--color-press, silver));
+    --_button-primary-hover-bg: var(--button-primary-hover-bg, var(--color-accent-hover, cadetblue));
+    --_button-primary-hover-border-color: var(--button-primary-hover-border-color, var(--color-accent-hover, cadetblue));
+    --_button-primary-press-bg: var(--button-primary-press-bg, var(--color-accent-hover, cadetblue));
+    --_button-primary-press-border-color: var(--button-primary-press-border-color, var(--color-accent-hover, cadetblue));
+    --_button-quiet-hover-bg: var(--button-quiet-hover-bg, var(--color-hover, gainsboro));
+    --_button-quiet-press-bg: var(--button-quiet-press-bg, var(--color-press, silver));
     --_button-sm-height: var(--button-sm-height, var(--nested-height, calc(24em / 14)));
     --_button-sm-padding-inline: var(--button-sm-padding-inline, var(--margin, 0.5em));
     --_button-sm-gap: var(--button-sm-gap, calc(var(--gutter, 0.5em) / 2));
@@ -52,6 +60,16 @@
   ui-button:state(icon-end) { padding-inline-end: var(--_button-icon-padding-inline); }
   ui-button[variant="primary"] { background: var(--_button-primary-bg); border-color: var(--_button-primary-border-color); color: var(--_button-primary-fg); }
   ui-button[variant="quiet"] { background: var(--_button-quiet-bg); border-color: var(--_button-quiet-border-color); }
+  /* Under the pointer (only where a pointer can hover, so a touch leaves nothing behind) and while held: the scale's hover and press steps.
+     A disabled button draws neither, and a toggle that is on (aria-pressed) keeps its tint. */
+  @media (hover: hover) {
+    ui-button:not(:state(disabled), [aria-pressed="true"]):hover { background: var(--_button-hover-bg); }
+    ui-button[variant="primary"]:not(:state(disabled), [aria-pressed="true"]):hover { background: var(--_button-primary-hover-bg); border-color: var(--_button-primary-hover-border-color); }
+    ui-button[variant="quiet"]:not(:state(disabled), [aria-pressed="true"]):hover { background: var(--_button-quiet-hover-bg); }
+  }
+  ui-button:not(:state(disabled), [aria-pressed="true"]):active { background: var(--_button-press-bg); }
+  ui-button[variant="primary"]:not(:state(disabled), [aria-pressed="true"]):active { background: var(--_button-primary-press-bg); border-color: var(--_button-primary-press-border-color); }
+  ui-button[variant="quiet"]:not(:state(disabled), [aria-pressed="true"]):active { background: var(--_button-quiet-press-bg); }
   ui-button[aria-pressed="true"] { background: var(--_button-pressed-bg); border-color: var(--_button-pressed-border-color); }
   ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); color: var(--_button-quiet-pressed-fg); }
   ui-button[size="sm"] { height: var(--_button-sm-height); padding-inline: var(--_button-sm-padding-inline); gap: var(--_button-sm-gap);

@@ -7,7 +7,7 @@ export default {
     { id: 'how', label: 'How', blocks: [
       { lede: 'A row adds one attribute to the first example: the one a state\'s entry in the manifest names, or a value of its variant setting.' },
       { p: 'A state the element sets from its value, or one a person reaches by a pointer or the keyboard, has no attribute, so it is listed under No row of its own with how its manifest says it happens. The example may already be in one: the button\'s has its icon at the start, the input\'s is empty.' },
-      { p: 'The last three rows of each control are live: at rest they look as the first row does. Point at a specimen in the hover row, hold the button down on one in the press row, or Tab to one in the focus row to see that state.' },
+      { p: 'The last three rows of each control are live: at rest they look as the first row does. Point at a specimen in the hover row, hold the button down on one in the press row, or Tab to one in the focus row to see that state: under the pointer a ground takes the colour scale\'s hover step and a border its hovered border step, held a ground takes the press step and a solid the accent\'s hover step.' },
     ] },
     { matrix: true, blocks: [] },
     { id: 'unshown', label: 'No row of its own', blocks: [{ unshown: true }] },

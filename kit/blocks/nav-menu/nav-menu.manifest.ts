@@ -28,7 +28,7 @@ export default defineBlock({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--inset", "--line-body", "--margin", "--text-edge"],
-  colors: ["--color-bench", "--color-edge", "--color-ink", "--color-tint", "--color-track"],
+  colors: ["--color-bench", "--color-edge", "--color-hover", "--color-ink", "--color-press", "--color-tint"],
   properties: [
     { name: "--block-nav-menu-gap", default: "var(--margin, 0.4375em)", note: "Between the top-level items." },
     { name: "--block-nav-menu-link-height", default: "var(--control-height, 2.375em)" },
@@ -36,7 +36,8 @@ export default defineBlock({
     { name: "--block-nav-menu-link-padding-inline", default: "var(--text-edge, 0.875em)" },
     { name: "--block-nav-menu-link-radius", default: "var(--control-radius, 0.625em)" },
     { name: "--block-nav-menu-link-fg", default: "var(--color-ink, black)" },
-    { name: "--block-nav-menu-hover-bg", default: "var(--color-track, gainsboro)", note: "A link or a summary under the pointer." },
+    { name: "--block-nav-menu-hover-bg", default: "var(--color-hover, gainsboro)", note: "A link or a summary under the pointer, where a pointer can hover." },
+    { name: "--block-nav-menu-press-bg", default: "var(--color-press, silver)", note: "A link or a summary while a pointer holds it (`:active`); the current page keeps its tint." },
     { name: "--block-nav-menu-current-bg", default: "var(--color-tint, paleturquoise)", note: "The link with aria-current=\"page\"." },
     { name: "--block-nav-menu-current-font-weight", default: "600", note: "The current link, and the summary of a disclosure that holds it." },
     { name: "--block-nav-menu-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },

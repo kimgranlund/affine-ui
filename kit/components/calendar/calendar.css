@@ -12,7 +12,8 @@
     --_calendar-muted-fg: var(--calendar-muted-fg, var(--color-muted, dimgray));
     --_calendar-outside-fg: var(--calendar-outside-fg, var(--color-faint, darkgray));
     --_calendar-today-border-color: var(--calendar-today-border-color, var(--color-edge, lightgray));
-    --_calendar-hover-bg: var(--calendar-hover-bg, var(--color-tint, paleturquoise));
+    --_calendar-hover-bg: var(--calendar-hover-bg, var(--color-hover, gainsboro));
+    --_calendar-press-bg: var(--calendar-press-bg, var(--color-press, silver));
     --_calendar-selected-bg: var(--calendar-selected-bg, var(--color-accent, skyblue));
     --_calendar-selected-fg: var(--calendar-selected-fg, var(--color-on-accent, black));
     --_calendar-title-font-weight: var(--calendar-title-font-weight, 600);
@@ -33,7 +34,6 @@
   ui-calendar > [data-part="prev"] > svg { rotate: 180deg; }
   ui-calendar:dir(rtl) > [data-part="prev"] > svg { rotate: 0deg; }
   ui-calendar:dir(rtl) > [data-part="next"] > svg { rotate: 180deg; }
-  ui-calendar > [data-part="prev"]:hover, ui-calendar > [data-part="next"]:hover { background: var(--_calendar-hover-bg); }
   ui-calendar > [data-part="prev"][aria-disabled="true"], ui-calendar > [data-part="next"][aria-disabled="true"] { opacity: var(--_calendar-disabled-opacity); cursor: default; background: none; }
   ui-calendar > [data-part="grid"] { grid-row: 2; grid-column: 1 / -1; display: block; }
   ui-calendar > [data-part="grid"][hidden] { display: none !important; }
@@ -44,9 +44,15 @@
   ui-calendar [data-part="day"] { cursor: pointer; }
   /* A day of another month: its number in the faint text role, and no hover, cursor or border of a day that can be chosen. */
   ui-calendar [data-part="day"][aria-hidden="true"] { color: var(--_calendar-outside-fg); cursor: default; }
-  ui-calendar [data-part="day"][aria-hidden="true"]:hover { background: none; }
   ui-calendar [data-part="day"][data-today] { border-color: var(--_calendar-today-border-color); }
-  ui-calendar [data-part="day"]:hover { background: var(--_calendar-hover-bg); }
+  /* A month control or a day that can be chosen, under the pointer where one can hover and while held: the scale's hover and press steps. The chosen day keeps
+     its accent; a day of another month, a disabled day or control and a disabled calendar draw neither. */
+  @media (hover: hover) {
+    ui-calendar:not(:state(disabled)) > :is([data-part="prev"], [data-part="next"]):not([aria-disabled="true"]):hover,
+    ui-calendar:not(:state(disabled)) [data-part="day"]:not([aria-hidden="true"], [aria-disabled="true"], [aria-selected="true"]):hover { background: var(--_calendar-hover-bg); }
+  }
+  ui-calendar:not(:state(disabled)) > :is([data-part="prev"], [data-part="next"]):not([aria-disabled="true"]):active,
+  ui-calendar:not(:state(disabled)) [data-part="day"]:not([aria-hidden="true"], [aria-disabled="true"], [aria-selected="true"]):active { background: var(--_calendar-press-bg); }
   ui-calendar [data-part="day"][aria-selected="true"] { background: var(--_calendar-selected-bg); color: var(--_calendar-selected-fg); }
   ui-calendar [data-part="day"][aria-disabled="true"] { opacity: var(--_calendar-disabled-opacity); cursor: default; background: none; }
   ui-calendar [data-part="day"][aria-disabled="true"][aria-selected="true"] { background: var(--_calendar-selected-bg); }

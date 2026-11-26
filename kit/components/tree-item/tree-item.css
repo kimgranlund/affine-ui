@@ -20,6 +20,8 @@
     --_tree-item-caret-size: var(--tree-item-caret-size, var(--icon-sm, 1em));
     --_tree-item-caret-color: var(--tree-item-caret-color, var(--color-muted, dimgray));
     --_tree-item-expanded-caret-rotate: var(--tree-item-expanded-caret-rotate, 90deg);
+    --_tree-item-hover-bg: var(--tree-item-hover-bg, var(--color-hover, gainsboro));
+    --_tree-item-press-bg: var(--tree-item-press-bg, var(--color-press, silver));
     --_tree-item-selected-bg: var(--tree-item-selected-bg, var(--color-tint, paleturquoise));
     --_tree-item-selected-fg: var(--tree-item-selected-fg, var(--color-ink, black));
     --_tree-item-disabled-fg: var(--tree-item-disabled-fg, var(--color-muted, dimgray));
@@ -40,6 +42,10 @@
   ui-tree-item:state(expanded) > [data-part="toggle"]::before { transform: rotate(var(--_tree-item-expanded-caret-rotate)); }
   ui-tree-item > [data-part="group"] { display: block; margin-inline-start: calc(var(--_tree-item-indent) - var(--_tree-item-toggle-margin)); }
   ui-tree-item > [data-part="group"][hidden], ui-tree-item:not(:state(expanded)) > [data-part="group"] { display: none; }
+  /* The row under the pointer, where one can hover, and while held: the scale's hover and press steps on its ground, never a parent's row while a child is under the
+     pointer. A selected row keeps its tint, a disabled one draws neither. */
+  @media (hover: hover) { ui-tree-item:not(:state(selected), :state(disabled), :has(ui-tree-item:hover)):hover::before { background: var(--_tree-item-hover-bg); } }
+  ui-tree-item:not(:state(selected), :state(disabled), :has(ui-tree-item:active)):active::before { background: var(--_tree-item-press-bg); }
   ui-tree-item:state(selected) { color: var(--_tree-item-selected-fg); }
   ui-tree-item:state(selected)::before { background: var(--_tree-item-selected-bg); }
   ui-tree-item:state(disabled) { color: var(--_tree-item-disabled-fg); }

@@ -35,6 +35,10 @@
     --_switch-lg-thumb-size: var(--switch-lg-thumb-size, var(--switch-thumb-lg, 1.25em));
     --_switch-lg-checked-shift: var(--switch-lg-checked-shift, calc(var(--_switch-lg-track-width) - var(--_switch-lg-thumb-size) - 2 * var(--_switch-track-padding)));
     --_switch-checked-track-bg: var(--switch-checked-track-bg, var(--color-accent, skyblue));
+    --_switch-hover-track-bg: var(--switch-hover-track-bg, var(--color-press, silver));
+    --_switch-press-track-bg: var(--switch-press-track-bg, var(--color-press, silver));
+    --_switch-checked-hover-track-bg: var(--switch-checked-hover-track-bg, var(--color-accent-hover, cadetblue));
+    --_switch-checked-press-track-bg: var(--switch-checked-press-track-bg, var(--color-accent-hover, cadetblue));
     --_switch-focus-offset: var(--switch-focus-offset, 0px);
     --_switch-disabled-opacity: var(--switch-disabled-opacity, 0.45);
   }
@@ -46,6 +50,14 @@
     border-radius: var(--_switch-track-radius); background: var(--_switch-track-bg); transition: background var(--_switch-duration) var(--_switch-easing); }
   ui-switch > [data-part="track"]::before { content: ""; width: var(--_switch-thumb-size); height: var(--_switch-thumb-size); border-radius: var(--_switch-thumb-radius); background: var(--_switch-thumb-bg); transition: translate var(--_switch-duration) var(--_switch-easing); }
   ui-switch:state(checked) > [data-part="track"] { background: var(--_switch-checked-track-bg); }
+  /* Under the pointer, where one can hover, and while held: the track rests on the track role, step 4, the scale's hover step already, so both take the
+     next, the press step; a checked track the accent's hover step (the scale names no pressed solid). A disabled switch draws neither. */
+  @media (hover: hover) {
+    ui-switch:not(:state(disabled)):hover > [data-part="track"] { background: var(--_switch-hover-track-bg); }
+    ui-switch:state(checked):not(:state(disabled)):hover > [data-part="track"] { background: var(--_switch-checked-hover-track-bg); }
+  }
+  ui-switch:not(:state(disabled)):active > [data-part="track"] { background: var(--_switch-press-track-bg); }
+  ui-switch:state(checked):not(:state(disabled)):active > [data-part="track"] { background: var(--_switch-checked-press-track-bg); }
   ui-switch:state(checked) > [data-part="track"]::before { translate: var(--_switch-checked-shift) 0; }
   ui-switch[size="sm"] { min-height: var(--_switch-sm-min-height); }
   ui-switch[size="sm"] > [data-part="track"] { width: var(--_switch-sm-track-width); height: var(--_switch-sm-track-height); margin-block: var(--_switch-sm-track-margin); border-radius: var(--_switch-sm-track-radius); }

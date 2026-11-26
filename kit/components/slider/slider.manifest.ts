@@ -45,7 +45,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--control-height", "--control-radius", "--range-thumb-lg", "--range-thumb-md", "--range-thumb-sm", "--range-thumb-width", "--range-track-lg", "--range-track-md", "--range-track-sm"],
-  colors: ["--color-accent", "--color-track"],
+  colors: ["--color-accent", "--color-accent-hover", "--color-track"],
   properties: [
     { name: "--slider-width", default: "12em", note: "No token: the width the stylesheet always had." },
     { name: "--slider-height", default: "var(--control-height, 2.375em)" },
@@ -56,6 +56,8 @@ export default defineComponent({
     { name: "--slider-thumb-height", default: "var(--range-thumb-md, 0.625em)", note: "At the default size, md." },
     { name: "--slider-thumb-radius", default: "calc(var(--_slider-thumb-width) / 2)", note: "A full pill: half the handle's width." },
     { name: "--slider-thumb-bg", default: "var(--color-accent, skyblue)" },
+    { name: "--slider-hover-thumb-bg", default: "var(--color-accent-hover, cadetblue)", note: "The handle under the pointer, where a pointer can hover, the accent's hover step; not while disabled." },
+    { name: "--slider-press-thumb-bg", default: "var(--color-accent-hover, cadetblue)", note: "The handle while a pointer holds or drags the slider (`:active`); the scale names no pressed solid, so it keeps the hover step." },
     { name: "--slider-sm-thumb-height", default: "var(--range-thumb-sm, 0.5em)", note: "Size sm: the handle." },
     { name: "--slider-sm-track-height", default: "var(--range-track-sm, calc(1em / 6))", note: "Size sm: the track; its corner is half of it." },
     { name: "--slider-lg-thumb-height", default: "var(--range-thumb-lg, 0.75em)", note: "Size lg: the handle." },

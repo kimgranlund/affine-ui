@@ -1,0 +1,148 @@
+// Hover and press (L-058): every interactive component draws the scale's hover step under a real pointer and its press step while the button is held,
+// a disabled one neither, each read through the colour role the component's property defaults to (tokens/color: --color-hover, --color-press,
+// --color-edge-hover, --color-accent-hover). One row a component; the pointer is trusted (window.drive), released away from the control so nothing is clicked.
+// A touch cannot be driven (drive has no touch step, and no engine here emulates `hover: none`): that hover sits only under `@media (hover: hover)` is
+// a static line of scripts/check.mjs instead.
+import { eq, test, mount, drive, mid } from './harness.js';
+import '../components/tab/tab.define.js';
+import '../components/tabs/tabs.define.js';
+import '../components/tab-panel/tab-panel.define.js';
+import '../components/tree/tree.define.js';
+import '../components/tree-item/tree-item.define.js';
+import '../components/disclosure/disclosure.define.js';
+import '../components/calendar/calendar.define.js';
+import '../components/combobox/combobox.define.js';
+import '../components/otp/otp.define.js';
+import '../components/date-picker/date-picker.define.js';
+import '../components/upload/upload.define.js';
+import '../components/toggle-group/toggle-group.define.js';
+import '../components/carousel/carousel.define.js';
+import '../components/splitter/splitter.define.js';
+import '../blocks/nav-menu/nav-menu.define.js';
+
+/** Each stylesheet a row needs beyond kit/test/index.html's (a pattern's or a block's), loaded once. */
+const sheets = new Set();
+const link = (href) => sheets.has(href) ? null : new Promise((resolve, reject) => {
+  sheets.add(href);
+  const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
+  l.addEventListener('load', resolve, { once: true });
+  l.addEventListener('error', () => reject(new Error(`${href} did not load`)), { once: true });
+  document.head.append(l);
+});
+
+/** A role's colour where `at` sits, as the computed value of `prop` (background-color, border-top-color, or background-image as the splitter's line draws it). */
+const roleAt = (at, name, prop) => {
+  const i = document.createElement('i');
+  i.style.cssText = prop === 'background-image' ? `background-image: linear-gradient(var(${name}), var(${name}))` : prop === 'background-color' ? `background-color: var(${name})` : `border: 1px solid var(${name})`;
+  at.append(i);
+  const c = getComputedStyle(i).getPropertyValue(prop);
+  i.remove();
+  return c;
+};
+const finish = (el) => { for (const a of el.getAnimations({ subtree: true })) a.finish(); };
+/** The value a row reads: `prop` of `read` (an element, or [element, '::before']). */
+const look = ([el, pseudo], prop) => { finish(el); return getComputedStyle(el, pseudo ?? null).getPropertyValue(prop); };
+const away = [1, 1];
+/** Lets the button up so that nothing is clicked: away from the control, or, on a link (which Firefox starts to drag when a held pointer leaves it, and keeps :active), in place with the click cancelled. */
+const letGo = async (root, el) => {
+  if (!el.closest('a[href]')) { await drive([{ move: away }, { up: away }]); return; }
+  const stop = (e) => e.preventDefault();
+  root.addEventListener('click', stop, true);
+  await drive([{ up: mid(el) }]);
+  root.removeEventListener('click', stop, true);
+};
+
+/**
+ * A row: `markup` (the mount, light scheme at 14px), `at` the element the pointer goes to, `read` what is read ([element] or [element, pseudo]), `prop` the property,
+ * `hover` and `press` the roles drawn (null: that look is not drawn by this component), `off` the markup disabled (null: it has no disabled state).
+ */
+const q = (sel) => (root) => root.querySelector(sel);
+const before = (sel) => (root) => [root.querySelector(sel), '::before'];
+const H = '--color-hover', P = '--color-press', E = '--color-edge-hover', A = '--color-accent-hover';
+const TABS = (extra = '') => `<ui-tabs aria-label="Settings" value="general"><div data-part="list"><ui-tab value="general">General</ui-tab><ui-tab value="privacy"${extra}>Privacy</ui-tab></div><ui-tab-panel value="general"><p>Name.</p></ui-tab-panel><ui-tab-panel value="privacy"><p>Who.</p></ui-tab-panel></ui-tabs>`;
+const TREE = (extra = '') => `<ui-tree aria-label="Files" value="docs"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme"${extra}>Readme</ui-tree-item></ui-tree>`;
+const CAL = (extra = '') => `<div lang="en"><ui-calendar aria-label="Departure" value="2026-11-18"${extra}></ui-calendar></div>`;
+const RADIOS = (extra = '') => `<ui-radio-group aria-label="Plan" value="a"${extra}><ui-radio value="a">A</ui-radio><ui-radio value="b">B</ui-radio></ui-radio-group>`;
+const SLIDES = (extra = '') => `<ui-carousel aria-label="Photos" value="a"${extra}><div data-part="slides"><figure value="a"><p>One.</p></figure><figure value="b"><p>Two.</p></figure></div></ui-carousel>`;
+const PAGES = '<nav class="pagination" aria-label="Pagination"><ul><li><a href="#p1" aria-label="Previous page" aria-disabled="true">&lt;</a></li><li><a href="#p1" aria-current="page">1</a></li><li><a href="#p2">2</a></li></ul></nav>';
+const ROW = '<table class="index"><tbody><tr><td><a href="#x">Alpha</a></td><td>One</td></tr></tbody></table>';
+const NAV = '<block-nav-menu aria-label="Main"><ul><li><a href="#home" aria-current="page">Home</a></li><li><a href="#about">About</a></li><li><ui-disclosure><button data-part="summary" type="button">Products</button><ul data-part="panel"><li><a href="#alpha">Alpha</a></li></ul></ui-disclosure></li></ul></block-nav-menu>';
+const escape = async () => { await drive([{ press: 'Escape' }]); };
+
+/**
+ * A row: `markup` (the mount, light scheme at 14px), `at` the element the pointer goes to (default the first element), `read` what is read ([element] or [element, pseudo]), `prop`
+ * the property (default background-color), `hover` and `press` the roles drawn (null: not drawn by this row), `off` the markup disabled (null: none), `offAt` where the pointer goes then,
+ * `css` stylesheets to load first, `after` what closes what a press opened.
+ */
+export const ROWS = [
+  { id: 'ui-button', markup: '<ui-button>Save</ui-button>', hover: H, press: P, off: '<ui-button disabled>Save</ui-button>' },
+  { id: 'ui-button variant=primary', markup: '<ui-button variant="primary">Save</ui-button>', hover: A, press: A, off: '<ui-button variant="primary" disabled>Save</ui-button>' },
+  { id: 'ui-button variant=primary, its border', markup: '<ui-button variant="primary">Save</ui-button>', prop: 'border-top-color', hover: A, press: A, off: '<ui-button variant="primary" disabled>Save</ui-button>' },
+  { id: 'ui-button variant=quiet', markup: '<ui-button variant="quiet">Save</ui-button>', hover: H, press: P, off: '<ui-button variant="quiet" disabled>Save</ui-button>' },
+  { id: 'ui-button in a ui-toggle-group', markup: '<ui-toggle-group aria-label="Align" value="left"><ui-button value="left">Left</ui-button><ui-button value="right">Right</ui-button></ui-toggle-group>', at: q('ui-button[value="right"]'), hover: H, press: P, off: '<ui-toggle-group aria-label="Align" value="left" disabled><ui-button value="left">Left</ui-button><ui-button value="right">Right</ui-button></ui-toggle-group>' },
+  { id: 'ui-tab', markup: TABS(), at: q('ui-tab[value="privacy"]'), hover: H, press: P, off: TABS(' disabled') },
+  { id: 'ui-tree-item', markup: TREE(), at: q('ui-tree-item[value="readme"]'), read: before('ui-tree-item[value="readme"]'), hover: H, press: P, off: TREE(' disabled') },
+  { id: 'ui-tree-item, a parent while its child is under the pointer', markup: TREE(), at: q('ui-tree-item[value="guide"]'), read: before('ui-tree-item[value="docs"]'), hover: null, press: null, still: true },
+  { id: 'ui-disclosure', markup: '<ui-disclosure><span data-part="summary">Shipping</span><div data-part="panel"><p>Two days.</p></div></ui-disclosure>', at: q('[data-part="summary"]'), hover: H, press: P, off: '<ui-disclosure disabled><span data-part="summary">Shipping</span><div data-part="panel"><p>Two days.</p></div></ui-disclosure>' },
+  { id: 'ui-calendar, a day', markup: CAL(), at: q('[data-part="day"][data-date="2026-11-10"]'), hover: H, press: P, off: CAL(' disabled') },
+  { id: 'ui-calendar, the next month', markup: CAL(), at: q('[data-part="next"]'), hover: H, press: P, off: CAL(' disabled') },
+  { id: 'ui-select, its border', markup: '<ui-select aria-label="Region"><div data-part="list"><ui-option value="eu">Europe</ui-option></div></ui-select>', prop: 'border-top-color', hover: E, press: null, off: '<ui-select aria-label="Region" disabled><div data-part="list"><ui-option value="eu">Europe</ui-option></div></ui-select>' },
+  { id: 'ui-select, its ground', markup: '<ui-select aria-label="Region"><div data-part="list"><ui-option value="eu">Europe</ui-option></div></ui-select>', hover: null, press: P, after: escape, off: '<ui-select aria-label="Region" disabled><div data-part="list"><ui-option value="eu">Europe</ui-option></div></ui-select>' },
+  { id: 'ui-combobox', markup: '<ui-combobox aria-label="City"><div data-part="list"><ui-option>Bern</ui-option></div></ui-combobox>', prop: 'border-top-color', hover: E, press: null, after: escape, off: '<ui-combobox aria-label="City" disabled><div data-part="list"><ui-option>Bern</ui-option></div></ui-combobox>' },
+  { id: 'ui-input', markup: '<ui-input aria-label="Email"></ui-input>', prop: 'border-top-color', hover: E, press: null, off: '<ui-input aria-label="Email" disabled></ui-input>' },
+  { id: 'ui-number', markup: '<ui-number aria-label="Slope" value="2"></ui-number>', prop: 'border-top-color', hover: E, press: null, off: '<ui-number aria-label="Slope" value="2" disabled></ui-number>' },
+  { id: 'ui-textarea', markup: '<ui-textarea aria-label="Note"></ui-textarea>', prop: 'border-top-color', hover: E, press: null, off: '<ui-textarea aria-label="Note" disabled></ui-textarea>' },
+  { id: 'ui-otp', markup: '<ui-otp aria-label="Code" length="4"></ui-otp>', read: (root) => [root.querySelector('[data-part="cell"]:last-child')], prop: 'border-top-color', hover: E, press: null, off: '<ui-otp aria-label="Code" length="4" disabled></ui-otp>' },
+  { id: 'ui-date-picker', markup: '<ui-date-picker aria-label="Departure"></ui-date-picker>', prop: 'border-top-color', hover: E, press: null, after: escape, off: '<ui-date-picker aria-label="Departure" disabled></ui-date-picker>' },
+  { id: 'ui-slider', markup: '<ui-slider aria-label="Size" min="10" max="22" value="14"></ui-slider>', read: (root) => [root.querySelector('[data-part="thumb"]')], hover: A, press: A, off: '<ui-slider aria-label="Size" min="10" max="22" value="14" disabled></ui-slider>' },
+  { id: 'ui-checkbox', markup: '<ui-checkbox>Updates</ui-checkbox>', read: (root) => [root.querySelector('[data-part="mark"]')], hover: H, press: P, off: '<ui-checkbox disabled>Updates</ui-checkbox>' },
+  { id: 'ui-checkbox, checked', markup: '<ui-checkbox checked>Updates</ui-checkbox>', read: (root) => [root.querySelector('[data-part="mark"]')], hover: A, press: A, off: '<ui-checkbox checked disabled>Updates</ui-checkbox>' },
+  { id: 'ui-radio', markup: RADIOS(), at: q('ui-radio[value="b"]'), read: (root) => [root.querySelector('ui-radio[value="b"] > [data-part="mark"]')], hover: H, press: P, off: RADIOS(' disabled') },
+  { id: 'ui-radio, checked', markup: RADIOS(), at: q('ui-radio[value="a"]'), read: (root) => [root.querySelector('ui-radio[value="a"] > [data-part="mark"]')], hover: A, press: A, off: RADIOS(' disabled') },
+  { id: 'ui-switch', markup: '<ui-switch>Public</ui-switch>', read: (root) => [root.querySelector('[data-part="track"]')], hover: P, press: P, off: '<ui-switch disabled>Public</ui-switch>' },
+  { id: 'ui-switch, checked', markup: '<ui-switch checked>Public</ui-switch>', read: (root) => [root.querySelector('[data-part="track"]')], hover: A, press: A, off: '<ui-switch checked disabled>Public</ui-switch>' },
+  { id: 'ui-upload, its button', markup: '<ui-upload aria-label="Files"></ui-upload>', at: q('[data-part="button"]'), hover: H, press: P, off: '<ui-upload aria-label="Files" disabled></ui-upload>' },
+  { id: 'ui-carousel, its next control', markup: SLIDES(), at: q('[data-part="next"]'), hover: H, press: P, off: SLIDES(' disabled') },
+  { id: 'ui-carousel, a dot', markup: SLIDES(), at: q('[data-part="picker"] > [role="tab"]:nth-child(2)'), read: before('[data-part="picker"] > [role="tab"]:nth-child(2)'), hover: P, press: P, off: SLIDES(' disabled') },
+  { id: 'ui-splitter, its handle', markup: '<ui-splitter aria-label="Sidebar" style="height:60px"><div data-part="start">A</div><div data-part="end">B</div></ui-splitter>', at: q('[data-part="handle"]'), prop: 'background-image', hover: E, press: E, off: null },
+  { id: 'nav.pagination', css: ['../patterns/pagination/pagination.css'], markup: PAGES, at: q('a[href="#p2"]'), hover: H, press: P, off: PAGES, offAt: q('a[aria-disabled="true"]') },
+  { id: 'section.toasts', css: ['../patterns/toast/toast.css'], markup: '<section class="toasts" aria-label="Notifications"><div data-part="toast"><div data-part="content">Saved.</div><button type="button" data-part="action">Undo</button></div></section>', at: q('button'), hover: H, press: P, off: null },
+  { id: 'table.index, a row that links', css: ['../patterns/index/index.css'], markup: ROW, at: q('td:last-child'), hover: H, press: P, off: null },
+  { id: 'block-nav-menu, a link', css: ['../blocks/nav-menu/nav-menu.css', '../components/disclosure/disclosure.css'], markup: NAV, at: q('a[href="#about"]'), hover: H, press: P, off: null },
+  { id: 'block-nav-menu, a summary', css: ['../blocks/nav-menu/nav-menu.css'], markup: NAV, at: q('[data-part="summary"]'), hover: H, press: P, off: null },
+];
+
+const wrap = (inner) => `<div class="scope" style="font-size:14px;color-scheme:light;padding:40px">${inner}</div>`;
+
+for (const row of ROWS) {
+  await test(`${row.id}: under a trusted pointer it draws ${row.still ? 'nothing' : `the ${[row.hover && `hover role (${row.hover})`, row.press && `press role (${row.press})`].filter(Boolean).join(' and held the ')}`}${row.off ? ', disabled neither' : ''}`, async () => {
+    for (const s of row.css ?? []) await link(s);
+    const prop = row.prop ?? 'background-color';
+    const at = (root, off) => (off && row.offAt ? row.offAt(root) : row.at ? row.at(root) : root.firstElementChild);
+    const read = (root, off) => (row.read ? row.read(root) : [at(root, off)]);
+    await drive([{ move: away }]);
+    const root = await mount(wrap(row.markup));
+    const rest = look(read(root), prop);
+    const want = (name) => roleAt(read(root)[0].parentElement ?? root, name, prop);
+    for (const name of [row.hover, row.press].filter(Boolean)) eq(rest === want(name), false, `at rest it is not already ${name}`);
+    await drive([{ move: mid(at(root)) }]);
+    eq(look(read(root), prop), row.hover ? want(row.hover) : rest, row.hover ? `under the pointer: ${row.hover}` : 'under the pointer: unchanged');
+    await drive([{ down: mid(at(root)) }]);
+    eq(look(read(root), prop), row.press ? want(row.press) : row.hover && !row.still ? want(row.hover) : rest, row.press ? `held: ${row.press}` : 'held: no press look');
+    await letGo(root, at(root));
+    await row.after?.();
+    await drive([{ move: away }]);
+    document.activeElement?.blur?.(); // a press focuses what it lands on; a focused code box marks its active box
+    eq(look(read(root), prop), rest, 'the pointer gone, it is back at rest');
+    if (row.off) {
+      const off = await mount(wrap(row.off));
+      const still = look(read(off, true), prop);
+      await drive([{ move: mid(at(off, true)) }]);
+      eq(look(read(off, true), prop), still, 'disabled, under the pointer: no hover');
+      await drive([{ down: mid(at(off, true)) }]);
+      eq(look(read(off, true), prop), still, 'disabled, held: no press');
+      await letGo(off, at(off, true));
+      await row.after?.();
+    }
+  });
+}

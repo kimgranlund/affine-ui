@@ -60,7 +60,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--icon-md"],
-  colors: ["--color-accent", "--color-edge", "--color-faint", "--color-ink", "--color-muted", "--color-on-accent", "--color-tint"],
+  colors: ["--color-accent", "--color-edge", "--color-faint", "--color-hover", "--color-ink", "--color-muted", "--color-on-accent", "--color-press"],
   properties: [
     { name: "--calendar-cell-size", default: "var(--control-height, 2.375em)", note: "A day's width and height, a weekday header's, and each month control's." },
     { name: "--calendar-radius", default: "var(--control-radius, 0.625em)" },
@@ -69,7 +69,8 @@ export default defineComponent({
     { name: "--calendar-muted-fg", default: "var(--color-muted, dimgray)", note: "The weekday headers and the month controls." },
     { name: "--calendar-outside-fg", default: "var(--color-faint, darkgray)", note: "The days of the months before and after, which fill the first and last weeks: the faint text role, dimmer than the weekday names." },
     { name: "--calendar-today-border-color", default: "var(--color-edge, lightgray)" },
-    { name: "--calendar-hover-bg", default: "var(--color-tint, paleturquoise)" },
+    { name: "--calendar-hover-bg", default: "var(--color-hover, gainsboro)", note: "A month control's or a day's ground under the pointer, where a pointer can hover; not the chosen day, a day of another month or anything disabled." },
+    { name: "--calendar-press-bg", default: "var(--color-press, silver)", note: "The same while a pointer holds it (`:active`)." },
     { name: "--calendar-selected-bg", default: "var(--color-accent, skyblue)", note: "The chosen day's ground." },
     { name: "--calendar-selected-fg", default: "var(--color-on-accent, black)" },
     { name: "--calendar-title-font-weight", default: "600" },

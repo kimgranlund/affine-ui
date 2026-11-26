@@ -905,6 +905,50 @@ async function linkPages(fs) {
   check(!missed.length, `kit stylesheets: the no-offset rule bites (${cases.length} fixtures)`, missed.join(' | '));
 }
 
+// Hover only where a pointer can hover (L-058): a touch fires :hover on a tap and leaves it on until the next tap elsewhere, so every :hover rule of a kit
+// stylesheet sits inside `@media (hover: hover)`. No engine here can be driven by touch or made to report `hover: none`, so this static line stands for that test.
+{
+  const items = await readItems();
+  const outside = (css) => {
+    const found = []; let seen = 0;
+    const walk = (text, inHover) => {
+      let depthP = 0, start = 0, k = 0;
+      while (k < text.length) {
+        const ch = text[k];
+        if (ch === '(') depthP++; else if (ch === ')') depthP--;
+        if (ch === '{' && !depthP) {
+          const prelude = squash(text.slice(start, k).replace(/^[\s;}]+/, ''));
+          let depth = 1, j = k + 1;
+          while (j < text.length && depth) { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; j++; }
+          const here = inHover || /^@media\b.*\(\s*hover\s*:\s*hover\s*\)/i.test(prelude);
+          if (!prelude.startsWith('@') && /:hover\b/i.test(prelude)) { seen++; if (!here) found.push(prelude); }
+          walk(text.slice(k + 1, j - 1), here);
+          k = j; start = j; continue;
+        }
+        if (ch === ';' || ch === '}') start = k + 1;
+        k++;
+      }
+    };
+    walk(stripComments(css), false);
+    return { seen, found };
+  };
+  const scan = (list) => { let seen = 0; const problems = []; for (const it of list) for (const t of it.css) { const r = outside(t); seen += r.seen; for (const sel of r.found) problems.push(`${it.name} { ${sel} }`); } return { seen, problems }; };
+  const real = scan(items);
+  check(real.seen > 0 && !real.problems.length, `kit stylesheets: every :hover rule (${real.seen}) sits inside @media (hover: hover), so a touch leaves no hover behind (L-058)`, real.seen ? `${real.problems.slice(0, 6).join('; ')}: move each into \`@media (hover: hover) { … }\`` : 'no :hover rule was read: the parser reads nothing');
+  const button = items.find((x) => x.name === 'ui-button');
+  const withButton = (fn) => items.map((x) => (x === button ? { ...x, css: x.css.map(fn) } : x));
+  const extra = (rule) => withButton((t) => t.replace(/\}\s*$/, `${rule}\n}`));
+  const cases = [
+    ['a hover rule outside the media query', scan(extra('ui-button:hover { opacity: 0.5; }')), 'ui-button:hover'],
+    ['the same in upper case', scan(extra('ui-button:HOVER { opacity: 0.5; }')), 'ui-button:HOVER'],
+    ['inside another media query', scan(extra('@media (min-width: 1px) { ui-button.x:hover { opacity: 0.5; } }')), 'ui-button.x:hover'],
+    ['inside the media query, spaced and upper case', scan(extra('@MEDIA ( HOVER : HOVER ) { ui-button.y:hover { opacity: 0.5; } }')), null],
+    ['only in a comment', scan(extra('/* ui-button.z:hover { opacity: 0.5; } */')), null],
+  ];
+  const missed = cases.filter(([, r, want]) => (want === null ? r.problems.length !== real.problems.length : !r.problems.some((x) => x.includes(want)))).map(([what, r]) => `${what}: ${r.problems.slice(0, 2).join('; ') || 'nothing'}`);
+  check(!missed.length, `kit stylesheets: the hover-media rule bites (${cases.length} fixtures)`, missed.join(' | '));
+}
+
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
 const list = await components();
@@ -4292,10 +4336,12 @@ if (!process.argv.includes('--static')) {
                 out.tried.push(k.name);
                 for (const mode of ['inline', 'wrap']) for (const n of found[mode]) out[mode][n] = true;
               } finally {
+                await paint.letGo(host, window.drive); // a press case's button, let up while its host is mounted (L-058)
                 host.remove(); document.querySelectorAll('span[data-paint]').forEach((s) => s.remove());
                 out.ms.inline += spent.inline; out.ms.wrap += spent.wrap; out.ms.waits += now() - start - spent.inline - spent.wrap;
               }
             }
+            await window.drive([{ move: [0, 0] }, { release: true }]); // a press case holds the button until the next case: let it up before the next item
             return out;
           };
       const reachArgs = (item) => { const c = item.x.m; const tagsIn = [...new Set([...(item.x.tag ? [item.x.tag] : []), ...[...[c.example ?? '', ...(c.examples ?? []).map((e) => e.markup)].join(' ').matchAll(/<((?:ui|block|shell)-[a-z-]+)/g)].map((m) => m[1])])].filter((t) => defineOf[t]); return { id: c.id, tag: item.tag, root: item.root, props: c.props ?? [], example: c.example, examples: item.x.layer === 'components' && FROZEN.includes(c.id) ? [] : (c.examples ?? []), states: c.states ?? [], css: item.css, defines: tagsIn.filter((t) => item.x.layer !== 'components' || t !== item.x.tag).map((t) => defineOf[t]), names: c.properties.map((p) => ({ name: p.name, value: sentinel(p.name) })) }; };

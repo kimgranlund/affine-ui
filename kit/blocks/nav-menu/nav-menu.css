@@ -3,7 +3,7 @@
    positioning on its summary (kit/core/popup.js states what this file must carry): under it from its start edge, run from its end edge when it
    does not fit, flush with the viewport's edge when neither does, and kept there through a resize, with no script; no ancestor's
    overflow clips it, and inside a modal dialog it is the dialog's descendant, so it stays usable. A panel nested in a panel is a box under its item.
-   The current link (aria-current="page") has the tint ground and a heavier weight. Hover is the track ground.
+   The current link (aria-current="page") has the tint ground and a heavier weight. Under the pointer and while held, the scale's hover and press steps.
    No shadow: an edge, a gap and the ground. Contract: nav-menu.manifest.ts. */
 
 @layer kit {
@@ -15,7 +15,8 @@
     --_block-nav-menu-link-padding-inline: var(--block-nav-menu-link-padding-inline, var(--text-edge, 0.875em));
     --_block-nav-menu-link-radius: var(--block-nav-menu-link-radius, var(--control-radius, 0.625em));
     --_block-nav-menu-link-fg: var(--block-nav-menu-link-fg, var(--color-ink, black));
-    --_block-nav-menu-hover-bg: var(--block-nav-menu-hover-bg, var(--color-track, gainsboro));
+    --_block-nav-menu-hover-bg: var(--block-nav-menu-hover-bg, var(--color-hover, gainsboro));
+    --_block-nav-menu-press-bg: var(--block-nav-menu-press-bg, var(--color-press, silver));
     --_block-nav-menu-current-bg: var(--block-nav-menu-current-bg, var(--color-tint, paleturquoise));
     --_block-nav-menu-current-font-weight: var(--block-nav-menu-current-font-weight, 600);
     --_block-nav-menu-focus-ring: var(--block-nav-menu-focus-ring, var(--focus-ring, 2px solid deepskyblue));
@@ -37,7 +38,9 @@
   block-nav-menu :is(li, a[href], ul, ol)[hidden] { display: none !important; }
   block-nav-menu a[href] { box-sizing: border-box; display: flex; align-items: center; min-height: var(--_block-nav-menu-link-height); line-height: var(--_block-nav-menu-link-line-height); padding-inline: var(--_block-nav-menu-link-padding-inline);
     border-radius: var(--_block-nav-menu-link-radius); color: var(--_block-nav-menu-link-fg); text-decoration: none; overflow-wrap: anywhere; }
-  block-nav-menu a[href]:hover, block-nav-menu ui-disclosure > [data-part="summary"]:hover { background: var(--_block-nav-menu-hover-bg); }
+  /* A link or a summary under the pointer, where one can hover, and while held: the scale's hover and press steps; the current page keeps its tint. */
+  @media (hover: hover) { block-nav-menu a[href]:hover, block-nav-menu ui-disclosure:not(:state(disabled)) > [data-part="summary"]:hover { background: var(--_block-nav-menu-hover-bg); } }
+  block-nav-menu a[href]:active, block-nav-menu ui-disclosure:not(:state(disabled)) > [data-part="summary"]:active { background: var(--_block-nav-menu-press-bg); }
   block-nav-menu a[href]:focus-visible { outline: var(--_block-nav-menu-focus-ring); outline-offset: var(--_block-nav-menu-focus-offset); }
   block-nav-menu a[href][aria-current="page"] { background: var(--_block-nav-menu-current-bg); font-weight: var(--_block-nav-menu-current-font-weight); }
   block-nav-menu ui-disclosure > [data-part="summary"]:focus-visible { outline-offset: var(--_block-nav-menu-focus-offset); }
