@@ -1,6 +1,6 @@
 {
-  "next": 55,
-  "green": 28,
+  "next": 56,
+  "green": 29,
   "layers": [
     {
       "id": "L-001",
@@ -1382,7 +1382,8 @@
       ],
       "finished": "2026-11-26T00:11:29Z",
       "checked": "static",
-      "commit": "9781e1a"
+      "commit": "9781e1a",
+      "green": "green-29"
     },
     {
       "id": "L-051",
@@ -1413,7 +1414,8 @@
       ],
       "finished": "2026-11-26T01:31:54Z",
       "checked": "static",
-      "commit": "a49fe6c"
+      "commit": "a49fe6c",
+      "green": "green-29"
     },
     {
       "id": "L-052",
@@ -1462,8 +1464,13 @@
       "after": [
         "L-051"
       ],
-      "state": "queued",
-      "asked": "2026-11-25T23:13:21Z"
+      "state": "active",
+      "asked": "2026-11-25T23:13:21Z",
+      "base": "e129d8a",
+      "started": "2026-11-26T01:32:02Z",
+      "before": [
+        ".env.example"
+      ]
     },
     {
       "id": "L-054",
@@ -1488,7 +1495,42 @@
       ],
       "finished": "2026-11-26T01:26:58Z",
       "checked": "static",
-      "commit": "3255dfa"
+      "commit": "3255dfa",
+      "green": "green-29"
+    },
+    {
+      "id": "L-055",
+      "slug": "generated-files-out-of-git-built-when-ne",
+      "title": "Generated files out of git: built when needed, the batch keeps the green pages, publish from them",
+      "files": [
+        ".gitignore",
+        "package.json",
+        "scripts",
+        "CLAUDE.md",
+        ".claude/CLAUDE.md",
+        ".claude/skills/build-loop",
+        "docs/loops/README.md",
+        "docs/registry.ts",
+        "site/CLAUDE.md",
+        "demo/CLAUDE.md",
+        "jig/CLAUDE.md",
+        "kit/CLAUDE.md",
+        "tokens/CLAUDE.md",
+        "tokens/tokens.geometry.css",
+        "tokens/tokens.color.css",
+        "tokens/tokens.motion.css",
+        "tokens/tokens.palettes.css",
+        "kit/catalog.json",
+        "kit/catalog.md",
+        "jig/dist",
+        "demo/dist",
+        "site/dist"
+      ],
+      "after": [
+        "L-053"
+      ],
+      "state": "queued",
+      "asked": "2026-11-26T01:32:22Z"
     }
   ]
 }
