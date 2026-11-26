@@ -1,6 +1,6 @@
 {
   "next": 65,
-  "green": 31,
+  "green": 32,
   "layers": [
     {
       "id": "L-001",
@@ -1631,7 +1631,8 @@
       ],
       "finished": "2026-11-26T18:30:51Z",
       "checked": "static",
-      "commit": "125b4a0"
+      "commit": "125b4a0",
+      "green": "green-32"
     },
     {
       "id": "L-059",
@@ -1651,13 +1652,19 @@
         "site",
         "demo",
         "jig",
-        "kit/CLAUDE.md"
+        "kit/CLAUDE.md",
+        "kit/test/tokens.test.js"
       ],
       "after": [
         "L-058"
       ],
-      "state": "queued",
-      "asked": "2026-11-26T16:34:39Z"
+      "state": "active",
+      "asked": "2026-11-26T16:34:39Z",
+      "base": "c9c38d4",
+      "started": "2026-11-26T18:30:52Z",
+      "before": [
+        ".env.example"
+      ]
     },
     {
       "id": "L-060",
