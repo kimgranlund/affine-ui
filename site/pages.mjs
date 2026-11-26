@@ -1,9 +1,10 @@
 // The site's pages, from the registries and manifests: pure, so build, check and the heavy fixture all call it the same way (site/CLAUDE.md).
-// sitePagesFrom({ index, catalog, components, patterns, blocks, shells, tokens, version, news, stories }) → { routes: [{ path, title, kind, id, sheet, tables: [{ id, columns, rows }], specimens: [markup], html }] }
+// sitePagesFrom({ index, catalog, components, patterns, blocks, shells, tokens, version, news, stories, prototypes, palettes }) → { routes: [{ path, title, kind, id, sheet, tables: [{ id, columns, rows }], specimens: [markup], html }] }
 //   catalog     kit/catalog.json's shape (lib.mjs catalog()): a component's settings, parts, events, states, accessibility, rules and examples
 //   components  the component manifests: their properties, which the catalog leaves out on purpose
 //   patterns, blocks, shells, tokens  their manifests, from the registries
 //   news, stories  site/news.mjs and site/stories/registry.mjs; the words that are inputs are in site/copy.mjs
+//   palettes   the colour source's families (scripts/lib.mjs colorSource), the colour group's primitive layer
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
 
 import { formatMarkup, isMarkup } from './format.mjs';
@@ -43,26 +44,56 @@ export const COLUMNS = {
   'rule-levels': ['Level', 'Property', 'Role', 'Where'],
   tiers: ['Token', 'Product', 'Content', 'Brand'],
   unshown: ['Component', 'State', 'How it happens'],
+  primitives: ['Token', 'Value', 'Feeds'],
+  palettes: ['Scale', 'Steps'],
 };
 /** The columns printed as figures: `th[data-figure]` and `td[data-figure]`, which the index pattern end-aligns, sets mono and never wraps. */
 export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], 'rule-levels': ['Level'], tiers: ['Product', 'Content', 'Brand'] };
-/** The whole grid columns each column takes, in both layouts of a sheet's body, the same on every sheet for the same role (twin: SPAN_TWIN in scripts/site-check.mjs). Beside a label the body is ten columns (`beside`: the name two, a type, a default and a role one each, the note the rest); folded under it the body is all twelve (`folded`: no column under two, so a word of seven mono characters fits the narrowest grid, `--pattern-index-min-width`, at any text size). A table whose column is empty on every row does not draw it, and the last column takes what it had, in both sets. */
-export const SPANS = {
-  settings: { beside: [2, 1, 1, 6], folded: [2, 2, 2, 6] }, parts: { beside: [2, 1, 1, 1, 1, 4], folded: [2, 2, 2, 2, 2, 2] }, events: { beside: [2, 8], folded: [3, 9] }, states: { beside: [2, 4, 4], folded: [3, 4, 5] },
-  keys: { beside: [3, 7], folded: [4, 8] }, properties: { beside: [3, 3, 4], folded: [4, 3, 5] }, exports: { beside: [2, 4, 4], folded: [3, 4, 5] },
-  regions: { beside: [2, 1, 7], folded: [3, 2, 7] }, uses: { beside: [5, 5], folded: [6, 6] }, constants: { beside: [3, 2, 5], folded: [4, 2, 6] }, derived: { beside: [2, 2, 1, 1, 1, 3], folded: [2, 2, 2, 2, 2, 2] },
-  index: { beside: [3, 5, 2], folded: [3, 6, 3] }, 'index-lite': { beside: [3, 7], folded: [3, 9] }, stories: { beside: [3, 7], folded: [3, 9] }, prototypes: { beside: [3, 5, 2], folded: [3, 6, 3] }, news: { beside: [1, 9], folded: [2, 10] },
-  readout: { beside: [4, 4, 2], folded: [4, 4, 4] }, layers: { beside: [2, 6, 2], folded: [2, 8, 2] }, readers: { beside: [2, 4, 2, 2], folded: [3, 3, 3, 3] }, guidance: { beside: [3, 1, 3, 3], folded: [4, 2, 3, 3] },
-  roles: { beside: [3, 1, 1, 5], folded: [4, 2, 2, 4] }, pairs: { beside: [4, 6], folded: [6, 6] }, 'rule-levels': { beside: [1, 4, 2, 3], folded: [2, 4, 4, 2] }, tiers: { beside: [4, 2, 2, 2], folded: [6, 2, 2, 2] },
-  unshown: { beside: [2, 2, 6], folded: [3, 3, 6] },
+/** The column modes (L-057; D69, the user's "hug", "fill", "wide", "wider", "widest" …): a table is declared by the mode of each column, never by numbers (twin: MODE_TWIN in scripts/site-check.mjs).
+ *  Each is the whole grid columns it takes beside a label (the body's ten) and folded under it (all twelve):
+ *  hug 1 / 2, a figure or one short word (folded, the floor lifts it to two);
+ *  wide 2 / 2, a short value in code;
+ *  name 2 / 3, a name in code that folded needs one more for a long name at the narrowest grid;
+ *  wider 3 / 3, an index's name (block-index's list is these three columns);
+ *  token 3 / 4, a token's name;
+ *  widest 4 / 4;
+ *  fill, what the others leave, shared evenly, the columns over going one each to the last fills.
+ *  A table has a fill; a fill is at least one column beside and two folded, so no folded column is under two (a word of seven mono characters fits the narrowest grid, `--pattern-index-min-width`, at any text size). */
+export const MODES = { hug: [1, 2], wide: [2, 2], name: [2, 3], wider: [3, 3], token: [3, 4], widest: [4, 4] };
+/** Each table's columns by mode, in the order of COLUMNS. */
+export const SIZES_OF = {
+  settings: ['wide', 'hug', 'hug', 'fill'], parts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], events: ['name', 'fill'], states: ['name', 'fill', 'fill'],
+  keys: ['token', 'fill'], properties: ['token', 'wider', 'fill'], exports: ['name', 'fill', 'fill'],
+  regions: ['name', 'hug', 'fill'], uses: ['fill', 'fill'], constants: ['token', 'wide', 'fill'], derived: ['wide', 'wide', 'hug', 'hug', 'hug', 'fill'],
+  index: ['wider', 'fill', 'name'], 'index-lite': ['wider', 'fill'], stories: ['wider', 'fill'], prototypes: ['wider', 'fill', 'name'], news: ['hug', 'fill'],
+  readout: ['widest', 'widest', 'fill'], layers: ['wide', 'fill', 'wide'], readers: ['name', 'fill', 'name', 'name'], guidance: ['token', 'hug', 'fill', 'fill'],
+  roles: ['token', 'hug', 'hug', 'fill'], pairs: ['widest', 'fill'], 'rule-levels': ['hug', 'widest', 'wide', 'fill'], tiers: ['fill', 'wide', 'wide', 'wide'],
+  unshown: ['name', 'name', 'fill'], primitives: ['token', 'wide', 'fill'], palettes: ['name', 'fill'],
 };
+/** A table's modes as spans, `{ beside, folded }`; throws on a mode it does not know, a table with no fill, and a fill under one column beside or two folded. */
+export function spansOf(modes) {
+  const at = (k, total, least) => {
+    for (const m of modes) if (m !== 'fill' && !(m in MODES)) throw new Error(`site/pages.mjs: no column mode ${m}`);
+    const fills = modes.filter((m) => m === 'fill').length;
+    if (!fills) throw new Error(`site/pages.mjs: the modes ${modes.join(' ')} have no fill`);
+    const rest = total - modes.filter((m) => m !== 'fill').reduce((s, m) => s + MODES[m][k], 0);
+    const each = Math.floor(rest / fills);
+    if (each < least) throw new Error(`site/pages.mjs: the modes ${modes.join(' ')} leave a fill ${rest / fills} of ${total}, under ${least}`);
+    // the columns over go to the last fills, one each
+    const fillAt = modes.flatMap((m, i) => (m === 'fill' ? [i] : [])), more = new Set(fillAt.slice(fills - (rest - each * fills)));
+    return modes.map((m, i) => (m === 'fill' ? each + (more.has(i) ? 1 : 0) : MODES[m][k]));
+  };
+  return { beside: at(0, 10, 1), folded: at(1, 12, 2) };
+}
+/** The spans of every table, from its modes. A table whose column is empty on every row does not draw it, and the last column takes what it had, in both sets. */
+export const SPANS = Object.fromEntries(Object.entries(SIZES_OF).map(([id, modes]) => [id, spansOf(modes)]));
 /** The tables that drop a column no row fills. */
 export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'constants', 'readers'];
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
 export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], news: ['What'], roles: ['Use'], unshown: ['How it happens'], guidance: ['Use'] };
 /** The text columns that keep to one measure: their cells hold the words in a span[data-part=text]. */
 const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], roles: ['Use'], pairs: ['Drawn as'], 'rule-levels': ['Where'], unshown: ['How it happens'], guidance: ['What', 'Use'] };
-const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', prototypes: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by', guidance: 'Guidance' };
+const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', prototypes: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by', guidance: 'Guidance', primitives: 'Primitives', palettes: 'Primitives' };
 
 /** Text as printed in a cell or a paragraph: escaped first, then each `backtick pair` becomes <code>. The cell's text content is the text without the backticks. */
 export const rich = (text) => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -206,16 +237,16 @@ export const figure = (v) => (Number.isFinite(v) ? String(Number(v.toFixed(4))) 
 
 /** A table as data: its columns with their spans, in the order of COLUMNS; a column that is empty on every row of a table in DROPS is left out and its span goes to the last column that is left. An empty cell stays empty: nothing is printed for it. */
 export function table(id, rows) {
-  let cols = COLUMNS[id].map((name, i) => ({ name, span: SPANS[id].beside[i], folded: SPANS[id].folded[i], i }));
+  let cols = COLUMNS[id].map((name, i) => ({ name, mode: SIZES_OF[id][i], span: SPANS[id].beside[i], folded: SPANS[id].folded[i], i }));
   if (DROPS.includes(id) && rows.length) {
     const empty = cols.filter((c) => rows.every((r) => r[c.i] === ''));
-    if (empty.length < cols.length) for (const e of empty) { cols = cols.filter((c) => c !== e); cols[cols.length - 1].span += e.span; cols[cols.length - 1].folded += e.folded; }
+    if (empty.length < cols.length) for (const e of empty) { cols = cols.filter((c) => c !== e); cols[cols.length - 1].span += e.span; cols[cols.length - 1].folded += e.folded; cols[cols.length - 1].mode = 'fill'; } // the last column holds what the others leave: its mode is fill
   }
-  return { id, columns: cols.map((c) => c.name), spans: cols.map((c) => c.span), folded: cols.map((c) => c.folded), rows: rows.map((r) => cols.map((c) => r[c.i])) };
+  return { id, columns: cols.map((c) => c.name), modes: cols.map((c) => c.mode), spans: cols.map((c) => c.span), folded: cols.map((c) => c.folded), rows: rows.map((r) => cols.map((c) => r[c.i])) };
 }
 
 /** What a manifest's page holds below its specimens, in the order it is printed: `tables` (each a table() with its own cells), `a11y` (the role and name lines, and the key sentences as a list where no key row exists: `list`), `rules` (the rules no counter-example shows). `seen` is the sheet's `once()`, which the caller has already given the parts above. */
-export function tables(kind, x, { manifest, values, seen = once(), readers = null } = {}) {
+export function tables(kind, x, { manifest, values, seen = once(), readers = null, derived = [], palettes = null } = {}) {
   const t = (id, rows) => table(id, rows);
   const ev = (list) => Object.assign(t('events', list.map((e) => eventRow(e, seen)).map((r) => r.slice(0, 2))), { details: list.map((e) => e.detail ?? '') });
   const settings = (props) => { const rows = props.map((p) => settingRow(p, seen)), tb = t('settings', rows); if (tb.columns.at(-1) === 'Note') tb.cells = rows.map((r) => tb.columns.map((c, j) => (j === tb.columns.length - 1 ? noteCell(r.note, r.lines) : undefined))); return tb; };
@@ -229,10 +260,12 @@ export function tables(kind, x, { manifest, values, seen = once(), readers = nul
   if (kind === 'block' || kind === 'shell') { const s = settings(x.props), e = ev(x.events), k = a11y(x.a11y); return { tables: [s, e, ...(k.table ? [k.table] : []), t('regions', x.regions.map((r) => [r.part || 'Its children', r.required ? 'yes' : 'no', seen.take('regions', r.what)])), t('uses', [[x.uses.components.join(', '), x.uses.patterns.join(', ')]]), t('states', x.states.map((c) => stateRow(c, seen))), t('properties', x.properties.map((p) => propertyRow(p, seen)))], a11y: k, rules: ruleItems(x.rules, covered, seen) }; }
   if (kind === 'tokens') {
     const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(values(n, F)); } catch { return ''; } };
-    const derived = t('derived', x.derived.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula]));
+    const derivedTb = t('derived', x.derived.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula]));
+    for (const d of x.derived) seen.take('derived', d.formula); // the sheet's once() knows each formula the Derived table prints, so a later part does not print it again
     // the guidance (L-052): a geometry or motion group's entries after the derived table, before the constants' notes, so a sentence prints in the part a reader meets first
     const guides = ['geometry', 'motion'].includes(x.system) ? guidanceTable(x, seen) : null;
-    return { tables: [derived, ...(guides ? [guides] : []), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')])), ...(readers ? [readersTable(x, readers)] : [])], a11y: null, rules: ruleItems(x.rules, covered, seen) };
+    const prim = primitivesTable(x, derived, palettes, seen);
+    return { tables: [derivedTb, ...(guides ? [guides] : []), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')])), ...(readers ? [readersTable(x, readers)] : []), ...(prim ? [prim] : [])], a11y: null, rules: ruleItems(x.rules, covered, seen) };
   }
   return { tables: [], a11y: null, rules: [] };
 }
@@ -252,6 +285,43 @@ function guidanceTable(g, seen) {
   const rows = list.map((e) => [e.tokens.join(', '), SCALES_SAID[e.scales] ?? e.scales ?? '', seen.take('guidance', e.what ?? ''), useOf(e)]);
   const tb = table('guidance', rows);
   tb.cells = list.map((e) => [`<td data-tokens><code>${e.tokens.map((n, k) => `<span data-token>${esc(n)}${k < e.tokens.length - 1 ? ',' : ''}</span>`).join(' ')}</code></td>`]);
+  return tb;
+}
+
+/**
+ * A group's primitive layer (L-057, D69: the user's "a way of showing the raw primitives"), the part after Read by, which lists only what a kit stylesheet reads. Its lede is the layer's `what`.
+ * A geometry or type group: each token its guidance puts in the primitive layer, in the sheet's order (derived, then constants), its raw value (the constant's default, the derived token's formula) and what it feeds: every derived token, of any group, whose formula reads it. A blank Feeds is a primitive no formula reads.
+ * The colour group, whose primitive layer is no token of its manifest: the source families of `tokens/color/source/radix/` (`palettes`, scripts/lib.mjs colorSource), three rows a family (steps 1 to 12, a1 to a12, the tonal ramp 050 to 950), each step a swatch drawn by its raw value as tokens/tokens.palettes.css writes it.
+ */
+export const paletteRows = (palettes) => Object.entries(palettes ?? {}).flatMap(([fam, f]) => {
+  const keys = (o, num) => Object.keys(o ?? {}).sort((a, b) => num(a) - num(b));
+  const pair = (s) => `light-dark(${s.light.css}, ${s.dark.css})`;
+  return [
+    { scale: `--${fam}-1 to 12`, steps: keys(f.steps, Number).map((k) => [k, pair(f.steps[k])]) },
+    { scale: `--${fam}-a1 to a12`, steps: keys(f.alpha, (a) => Number(a.slice(1))).map((k) => [k, pair(f.alpha[k])]) },
+    { scale: `--${fam}-050 to 950`, steps: keys(f.tonal, Number).map((k) => [k, f.tonal[k].css]) },
+  ].filter((r) => r.steps.length);
+});
+function primitivesTable(g, derived, palettes, seen) {
+  const layer = (g.layers ?? []).find((l) => l.id === 'primitive');
+  if (!layer) return null;
+  if (g.system === 'colour' || g.id === 'color') {
+    const rows = paletteRows(palettes);
+    if (!rows.length) return null;
+    const tb = table('palettes', rows.map((r) => [r.scale, r.steps.map(([k]) => k).join(' ')]));
+    tb.cells = rows.map((r) => [undefined, `<td>${r.steps.map(([k, v]) => `<span class="badge" style="--pattern-badge-bg: ${esc(v)}; --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(--color-line)"><code>${esc(k)}</code></span>`).join(' ')}</td>`]);
+    tb.lede = seen.take('primitives', layer.what ?? '');
+    return tb;
+  }
+  const mine = new Set((g.guidance ?? []).filter((e) => e.layer === 'primitive').flatMap((e) => e.tokens));
+  const list = [...g.derived.map((d) => ({ name: d.name, value: d.formula })), ...g.constants.map((c) => ({ name: c.name, value: String(c.default) }))].filter((x) => mine.has(x.name));
+  if (!list.length) return null;
+  const feeds = (n) => derived.filter((d) => new RegExp(`var\\(\\s*${n.replace(/[-]/g, '\\-')}\\s*[,)]`).test(String(d.formula))).map((d) => d.name);
+  const rows = list.map((x) => ({ ...x, feeds: feeds(x.name) }));
+  // a value is printed once on the sheet (once): a derived primitive's formula the Derived table printed first is blank here
+  const tb = table('primitives', rows.map((r) => [r.name, seen.take('primitives', r.value), r.feeds.join(', ')]));
+  tb.cells = rows.map((r) => [undefined, undefined, r.feeds.length ? `<td data-tokens><code>${r.feeds.map((n, k) => `<span data-token>${esc(n)}${k < r.feeds.length - 1 ? ',' : ''}</span>`).join(' ')}</code></td>` : '<td></td>']);
+  tb.lede = seen.take('primitives', layer.what ?? '');
   return tb;
 }
 
@@ -276,15 +346,22 @@ const attrsOf = (m, s) => {
   const hit = [...String(s.reach ?? '').matchAll(/\bthe ([a-z][\w-]*) attribute\b/g)].map((x) => x[1]).find((n) => flags.has(n));
   return hit ? { [hit]: '' } : null;
 };
-/** Each stable form control (status and kinds, nothing else) with its first example: `rows` is the example with every such attribute removed, then once per state with that state's attributes set; `unshown` the states no attribute sets, with their own `reach`. A control with no state an attribute sets is left out. */
+/** The states a person reaches by a pointer or the keyboard, which no markup holds (L-057, D69: the user's "Also show hover, press and focus"): each is a row of live specimens to operate, as the base row is at rest; `check` drives each for real (site-check.mjs, the matrix's interaction line). */
+export const OPERATE = ['hover', 'press', 'focus'];
+/** Each stable form control (status and kinds, nothing else) with its first example: `rows` is the example with every such attribute removed, then once per state with that state's attributes set,
+ *  then once per other value of a `variant` setting (the user's "or one row per variant", D69: the attribute removed for its default, set for any other; a value the example already shows is the base row), then once per interaction of OPERATE (`operate`, the base markup);
+ *  `unshown` the states no attribute sets, with their own `reach`. A control with no state an attribute sets is left out. */
 export function stateMatrix(components) {
   return components.filter((m) => m.status === 'stable' && (m.kinds ?? []).includes('form-control')).map((m) => {
     const states = (m.states ?? []).filter((s) => typeof s !== 'string').map((s) => ({ s, attrs: attrsOf(m, s) }));
     const shown = states.filter((x) => x.attrs);
     const base = shown.reduce((mk, x) => Object.keys(x.attrs).reduce((k, n) => withAttr(k, n, null), mk), m.example);
     const rows = [{ state: '', markup: base }, ...shown.map((x) => ({ state: x.s.name, markup: Object.entries(x.attrs).reduce((k, [n, v]) => withAttr(k, n, v), base) }))];
-    return { id: m.id, tag: m.tag, rows, unshown: states.filter((x) => !x.attrs).map((x) => ({ state: x.s.name, reach: x.s.reach })) };
-  }).filter((c) => c.rows.length > 1);
+    const variant = m.props.find((p) => p.name === 'variant' && p.type === 'enum' && p.attribute !== false);
+    const showing = variant && (new RegExp(`^<[\\w-]+[^>]*\\s${variant.attribute || 'variant'}="([^"]*)"`).exec(base)?.[1] ?? variant.default);
+    const variants = variant ? variant.values.filter((v) => v !== showing).map((v) => ({ state: `variant ${v}`, markup: withAttr(base, variant.attribute || 'variant', v === variant.default ? null : v) })) : [];
+    return { id: m.id, tag: m.tag, rows, all: [...rows, ...variants, ...OPERATE.map((o) => ({ state: o, markup: base, operate: o }))], unshown: states.filter((x) => !x.attrs).map((x) => ({ state: x.s.name, reach: x.s.reach })) };
+  }).filter((c) => c.rows.length > 1).map(({ rows, all, ...c }) => ({ ...c, rows: all }));
 }
 
 // ---- markup ----
@@ -298,7 +375,7 @@ export function suffixIds(markup, suffix) {
 
 const cell = (text, isFigure, isText) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isFigure ? `<td data-figure>${rich(text)}</td>` : isText ? `<td><span data-part="text">${rich(text)}</span></td>` : `<td>${rich(text)}</td>`);
 /** A name, a value or a formula is code: the first column of every table but the prose ones, and these columns by name. */
-const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-levels': ['Property'], tiers: ['Token'], unshown: ['Component', 'State'] };
+const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-levels': ['Property'], tiers: ['Token'], unshown: ['Component', 'State'], primitives: ['Token', 'Value'], palettes: ['Scale'] };
 /** A default is words and tokens: each run between spaces is one box that does not break inside (a name, a call), so a line breaks only after a space, and a token wider than its cell scrolls in the cell. The text is the same. */
 const tokenSpans = (text) => esc(text).split(' ').map((w) => `<span data-token>${w}</span>`).join(' ');
 const codeCell = (text, isFigure, isDefault) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isDefault ? `<td data-tokens><code>${tokenSpans(text)}</code></td>` : `<td${isFigure ? ' data-figure' : ''}><code>${esc(text)}</code></td>`);
@@ -308,10 +385,10 @@ function tableHtml(tb, label, cells, { part: isPart = false, groups = null } = {
   const figs = FIGURES[tb.id] ?? [];
   const mono = MONO[tb.id] ?? [];
   const texts = TEXT[tb.id] ?? [];
-  const head = tb.columns.map((c, j) => `<th scope="col" data-span="${tb.spans[j]}" data-span-folded="${tb.folded[j]}"${figs.includes(c) ? ' data-figure' : ''}${(PROSE[tb.id] ?? []).includes(c) ? ' data-prose' : ''}>${esc(c)}</th>`).join('');
+  const head = tb.columns.map((c, j) => `<th scope="col" data-size="${tb.modes[j]}" data-span="${tb.spans[j]}" data-span-folded="${tb.folded[j]}"${figs.includes(c) ? ' data-figure' : ''}${(PROSE[tb.id] ?? []).includes(c) ? ' data-prose' : ''}>${esc(c)}</th>`).join('');
   const detail = (i, v) => { const d = tb.details?.[i]; if (!d) return null; const text = v.endsWith(d) ? v.slice(0, v.length - d.length).trim() : v; return `<td>${text ? `<span data-part="text">${rich(text)}</span> ` : ''}<code data-part="detail">${esc(d)}</code></td>`; };
   const plain = (j, v) => j === 0 && v === 'Its children';
-  const rowsHtml = tb.rows.map((r, i) => `<tr>${r.map((v, j) => (cells?.[i]?.[j] ?? (tb.id === 'events' && j === 1 ? detail(i, v) : null) ?? (plain(j, v) ? cell(v, false, false) : mono.includes(tb.columns[j]) ? codeCell(v, figs.includes(tb.columns[j]), tb.columns[j] === 'Default') : cell(v, figs.includes(tb.columns[j]), texts.includes(tb.columns[j]))))).join('')}</tr>`);
+  const rowsHtml = tb.rows.map((r, i) => `<tr>${r.map((v, j) => (cells?.[i]?.[j] ?? (tb.id === 'events' && j === 1 ? detail(i, v) : null) ?? (plain(j, v) ? cell(v, false, false) : mono.includes(tb.columns[j]) ? codeCell(v, figs.includes(tb.columns[j]), ['Default', 'Value'].includes(tb.columns[j])) : cell(v, figs.includes(tb.columns[j]), texts.includes(tb.columns[j]))))).join('')}</tr>`);
   // A grouped table: a tbody per group, a heading row (th[scope=rowgroup]) first in each; block-index reads it (kit/blocks/index).
   let at = 0;
   const body = groups ? groups.map((g) => { const rows = rowsHtml.slice(at, at + g.rows); at += g.rows; return `<tbody>${g.head}${rows.join('')}</tbody>`; }).join('') : `<tbody>${rowsHtml.join('')}</tbody>`;
@@ -320,7 +397,7 @@ function tableHtml(tb, label, cells, { part: isPart = false, groups = null } = {
 /** A sheet part: a label (with a bare mono count after it when `count` is given, which only an index does) beside a body. */
 const part = (id, label, body, { count } = {}) => `<section data-part="part" aria-labelledby="site-${id}"><h2 data-part="label" class="ty t-label t-kicker" id="site-${id}">${esc(label)}${count === undefined ? '' : ` <code data-count>${count}</code>`}</h2><div data-part="body">${body}</div></section>`;
 /** A table's part, labelled by its title; no count. */
-const tablePart = (tb, cells) => (tb.rows.length ? part(tb.id, TITLES[tb.id], tableHtml(tb, `site-${tb.id}`, tb.cells ?? cells)) : '');
+const tablePart = (tb, cells) => (tb.rows.length ? part(tb.id, TITLES[tb.id], (tb.lede ? `<p>${rich(tb.lede)}</p>` : '') + tableHtml(tb, `site-${tb.id}`, tb.cells ?? cells)) : '');
 /** The accessibility part: the role and the name rule as two lines, then the keys: a table where the manifest's keymap says which keys, else the sentences as a list. */
 const a11yPart = (k) => {
   if (!k?.lines) return '';
@@ -341,7 +418,7 @@ const codes = (name, list) => `<section class="story" data-ruled aria-label="${e
 /** Specimens of one example at each size, or each example at one size: `div.specimens > figure[data-part=specimen] > figcaption + div.scope`. Returns the html and the markup of each specimen as written. */
 function specimens(list) {
   const out = [];
-  const figures = list.map(({ markup, size, caption, suffix }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"><figcaption>${esc(caption)}</figcaption><div class="scope" style="font-size: ${size}px" data-specimen>${m}<!--/specimen--></div></figure>`; });
+  const figures = list.map(({ markup, size, caption, suffix, operate }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"${operate ? ` data-operate="${esc(operate)}"` : ''}><figcaption>${esc(caption)}</figcaption><div class="scope" style="font-size: ${size}px" data-specimen>${m}<!--/specimen--></div></figure>`; });
   return { html: `<div class="specimens">${figures.join('')}</div>`, markup: out };
 }
 /** A block live in a frame (FRAMED): one specimen the whole line wide (data-wide), its exhibit an iframe named by its tag; site/site.js gives it its document, held once in the file under [data-frame-doc="<id>"]. */
@@ -391,7 +468,7 @@ function storyBody(story, ctx) {
   const tbs = [], spec = [], codeList = [];
   // a part `{ matrix: true }` is a part per control of the size-by-state matrix: its tag the label, its rows one specimens block at 10, 14 and 22px
   let k = 0;
-  const expand = (p) => (!p.matrix ? [p] : ctx.matrix.map((c) => ({ id: `matrix-${c.id}`, label: c.tag, blocks: [{ specimens: c.rows.flatMap((r) => { k++; return SIZES.map((size) => ({ markup: r.markup, size, caption: r.state ? `${r.state}, ${size}px` : `${size}px`, suffix: `m${k}s${size}` })); }) }] })));
+  const expand = (p) => (!p.matrix ? [p] : ctx.matrix.map((c) => ({ id: `matrix-${c.id}`, label: c.tag, blocks: [{ specimens: c.rows.flatMap((r) => { k++; return SIZES.map((size) => ({ markup: r.markup, size, caption: r.state ? `${r.state}, ${size}px` : `${size}px`, suffix: `m${k}s${size}`, operate: r.operate })); }) }] })));
   const parts = story.parts.flatMap(expand).map((p) => {
     const inner = p.blocks.map((b) => {
       if (b.lede) return `<p data-part="lede">${rich(b.lede)}</p>`;
@@ -463,7 +540,7 @@ function storyBody(story, ctx) {
   return { html: parts.join(''), tables: tbs, specimens: spec, codes: codeList };
 }
 
-export function sitePagesFrom({ index: registryIndex, catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [] }) {
+export function sitePagesFrom({ index: registryIndex, catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {} }) {
   if (!registryIndex?.items) throw new Error('sitePagesFrom needs the index (scripts/lib.mjs indexFrom): the entries the indexes list come from its items');
   const values = tokenValues(tokens);
   const byTag = new Map(catalog.components.map((c) => [c.tag, c]));
@@ -524,7 +601,7 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
   tokens.forEach((g, n) => {
     const seen = once();
     seen.take('head', g.summary);
-    const sheet = tables('tokens', g, { values, seen, readers: catalog.readBy ? { readBy: catalog.readBy, pages: readerPages } : null });
+    const sheet = tables('tokens', g, { values, seen, readers: catalog.readBy ? { readBy: catalog.readBy, pages: readerPages } : null, derived: tokens.flatMap((x) => x.derived), palettes });
     const tbs = sheet.tables;
     const body = head(g.title, g.summary) + tablesHtml(sheet);
     routes.push(page(`/tokens/${g.id}`, g.title, 'tokens', g.id, body, tbs, []));

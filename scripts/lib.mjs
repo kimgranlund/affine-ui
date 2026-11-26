@@ -615,7 +615,7 @@ export async function demoHtml({ registered = false } = {}) {
 export async function siteData() {
   const { news } = await import('../site/news.mjs');
   const { stories } = await import('../site/stories/registry.mjs');
-  return { index: await index(), catalog: await catalog(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes() };
+  return { index: await index(), catalog: await catalog(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes(), palettes: await colorSource() };
 }
 /** The site's pages as data and HTML: `{ routes }` (site/pages.mjs). */
 export async function sitePages(data) {

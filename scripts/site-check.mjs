@@ -19,7 +19,7 @@ export const HEADS = {
   constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
   stories: ['Name', 'What it does'], prototypes: ['Name', 'What it tries', 'Status'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'], guidance: ['Token', 'Scales', 'What', 'Use'],
   roles: ['Role', 'Light', 'Dark', 'Use'], pairs: ['Pair', 'Drawn as'], 'rule-levels': ['Level', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
-  unshown: ['Component', 'State', 'How it happens'],
+  unshown: ['Component', 'State', 'How it happens'], primitives: ['Token', 'Value', 'Feeds'], palettes: ['Scale', 'Steps'],
 };
 
 /** A line such as `4F - 26` or `F - 9` at a text size F, read by a pattern of its own (the page's evaluator reads the formulas). */
@@ -78,14 +78,18 @@ export const matrixOf = (components) => {
     if (!set.length) continue;
     let base = m.example;
     for (const s of set) for (const n of Object.keys(setBy(s))) base = off(base, n);
-    out.push({ tag: m.tag, id: m.id, rows: [['', base], ...set.map((s) => [s.name, Object.entries(setBy(s)).reduce((x, [n, v]) => on(x, n, v), base)])], unshown: objects.filter((s) => !setBy(s)).map((s) => [s.name, s.reach]) });
+    // L-057: then a row per value of a variant setting other than the one the base shows (its default by removing the attribute), then hover, press and focus on the base, each to operate (the fourth field)
+    const variant = m.props.find((p) => p.name === 'variant' && p.type === 'enum' && p.attribute !== false), vname = variant && (typeof variant.attribute === 'string' ? variant.attribute : 'variant');
+    const has = variant && root(base)[0].match(new RegExp(`\\s${vname}="([^"]*)"`));
+    const variants = variant ? variant.values.filter((v) => v !== (has ? has[1] : variant.default)).map((v) => [`variant ${v}`, v === variant.default ? off(base, vname) : on(base, vname, v)]) : [];
+    out.push({ tag: m.tag, id: m.id, rows: [['', base], ...set.map((s) => [s.name, Object.entries(setBy(s)).reduce((x, [n, v]) => on(x, n, v), base)]), ...variants, ...['hover', 'press', 'focus'].map((o) => [o, base, o])], unshown: objects.filter((s) => !setBy(s)).map((s) => [s.name, s.reach]) });
   }
   return out;
 };
 
 /** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens.
  *  It never reads `data.index` (L-020): every index row's name, summary, status, layer and path, and each head's summary, come from the manifests and registries. It does read `data.catalog`, which is built from the index's `m`; `check` holds each item's `m` to the registry's own (L-022). */
-export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [] }) {
+export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {} }) {
   const out = {};
   const keep = (o) => Object.fromEntries(Object.entries(o).filter(([, rows]) => rows.length).map(([id, rows]) => {
     const from = DROP.includes(id) ? HEADS[id].map((_, j) => j).filter((j) => !rows.every((r) => r[j] === '')) : HEADS[id].map((_, j) => j);
@@ -155,6 +159,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   tokens.forEach((g, n) => {
     once = printOnce(); once('head', g.summary);
     const derivedRows = g.derived.map((d) => [d.name, minus(d.line), null, null, null, d.formula]);
+    for (const d of g.derived) once('derived', d.formula);
     // the guidance (L-052): a geometry or motion group's every entry, in manifest order, printed before the constants' notes; the avoids follow the use, each "Not for <when>: <instead>; <why>."
     const SAID = { F: 'scales with F', viewport: 'scales with the viewport', fixed: 'fixed', none: 'not a length' };
     const guideRows = ['geometry', 'motion'].includes(g.system) ? (g.guidance ?? []).map((e) => { const what = once('guidance', e.what || ''); const use = [e.use || '', ...(e.avoid ?? []).map((a) => `Not for ${a.when}: ${a.instead}${a.why ? `; ${a.why}` : ''}.`)].map((x) => once('guidance', x)).filter((x) => x.trim()).join(' '); return [e.tokens.join(', '), SAID[e.scales] ?? '', what, use]; }) : [];
@@ -163,7 +168,22 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     const cols = (t) => readerCols.map((ls) => ls.flatMap((l) => by[t][l].map((x) => pageOf[l](x) ?? [x, null])));
     const readerRows = read.map((t) => [t, ...cols(t).map((list) => list.map(([name]) => name).join(', '))]);
     const readLinks = read.flatMap((t) => cols(t).flat());
-    out[`/tokens/${g.id}`] = { page: info(g.title, g.title, g.summary, { rules: rules(g.rules, []), readLinks }), tables: keep({ derived: derivedRows, guidance: guideRows, constants: constantRows, readers: readerRows }) };
+    // the primitive layer (L-057): a part after Read by, its lede the layer's what; a geometry or type group's primitive tokens with their raw values and every derived token whose formula reads one, the colour group's source families as swatches
+    const layer = (g.layers ?? []).find((l) => l.id === 'primitive');
+    let primRows = [], palRows = [], primitives = null;
+    if (layer && g.id === 'color') {
+      const ordered = (o) => Object.keys(o ?? {}).sort((a, z) => a.localeCompare(z, 'en', { numeric: true }));
+      const rowsOf = Object.keys(palettes).flatMap((fam) => [['steps', true], ['alpha', true], ['tonal', false]].map(([kind, two]) => { const o = palettes[fam][kind], ks = ordered(o); return ks.length ? { cells: [`--${fam}-${ks[0]} to ${ks[ks.length - 1]}`, ks.join(' ')], swatches: ks.map((k) => [k, two ? `light-dark(${o[k].light.css}, ${o[k].dark.css})` : o[k].css]) } : null; }).filter(Boolean));
+      palRows = rowsOf.map((r) => r.cells);
+      if (palRows.length) primitives = { lede: once('primitives', layer.what || ''), swatches: rowsOf.flatMap((r) => r.swatches) };
+    } else if (layer) {
+      const prim = new Set((g.guidance ?? []).filter((e) => e.layer === 'primitive').flatMap((e) => e.tokens));
+      const formulas = tokens.flatMap((x) => x.derived);
+      const reads = (formula) => [...String(formula).matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
+      primRows = [...g.derived.map((d) => [d.name, d.formula]), ...g.constants.map((c) => [c.name, `${c.default}`])].filter(([n]) => prim.has(n)).map(([n, v]) => [n, once('primitives', v), formulas.filter((d) => reads(d.formula).includes(n)).map((d) => d.name).join(', ')]);
+      if (primRows.length) primitives = { lede: once('primitives', layer.what || ''), swatches: [] };
+    }
+    out[`/tokens/${g.id}`] = { page: info(g.title, g.title, g.summary, { rules: rules(g.rules, []), readLinks, primitives }), tables: keep({ derived: derivedRows, guidance: guideRows, constants: constantRows, readers: readerRows, primitives: primRows, palettes: palRows }) };
     index.push({ name: g.title, summary: g.summary, kind: 'token group', status: '', path: `/tokens/${g.id}`, layer: 'tokens', preview: null });
   });
   const storyEntries = stories.map((st, n) => ({ name: st.title, summary: st.summary, kind: 'story', status: '', path: `/stories/${st.slug}`, layer: 'stories', preview: null }));
@@ -201,7 +221,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
       if (b.tiers) tbs.tiers = b.tiers.tokens.map((t) => [t, ...tierIds.map(() => null)]);
       if (b.unshown) tbs.unshown = matrix.flatMap((c) => c.unshown.map(([state, reach]) => [c.tag, state, reach]));
     }
-    const specimens = inOrder.flatMap((b) => [...(b.matrix ? b.matrix.rows.flatMap(([state, markup]) => atSizes(markup).map((x) => ({ ...x, caption: state ? `${state}, ${x.size}px` : `${x.size}px` }))) : []), ...(b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup })), ...(b.tiers ? tierIds.map((id) => ({ size: b.tiers.size, markup: b.tiers.markup.split('{tier}').join(id) })) : [])]);
+    const specimens = inOrder.flatMap((b) => [...(b.matrix ? b.matrix.rows.flatMap(([state, markup, operate]) => atSizes(markup).map((x) => ({ ...x, caption: state ? `${state}, ${x.size}px` : `${x.size}px`, operate: operate ?? null }))) : []), ...(b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup })), ...(b.tiers ? tierIds.map((id) => ({ size: b.tiers.size, markup: b.tiers.markup.split('{tier}').join(id) })) : [])]);
     out[`/stories/${st.slug}`] = { page: info(st.title, st.title, st.summary, { specimens, codes: blocks.flatMap((b) => (b.code ? [b.code.text] : b.pair ? [b.pair.dont.text, b.pair.do.text] : [])) }), tables: keep(tbs) };
   });
   out['/stories'] = { page: info('Stories', 'Stories', LAYERS.stories), tables: { stories: stories.map((st) => [st.title, sentence(st.summary)]) } };
@@ -343,7 +363,7 @@ function pageProblems(r, w, out, routePaths, version) {
     if (!got) say('no Rules part');
     else if (JSON.stringify(got) !== JSON.stringify(w.rules.map((x) => squash(strip(x))))) say(`rules ${JSON.stringify(got).slice(0, 140)}, expected ${JSON.stringify(w.rules.map((x) => squash(strip(x)))).slice(0, 140)}`);
   } else if (rulesPart) say('a Rules part no manifest calls for (a rule a counter-example shows is not listed again)');
-  const figures = [...r.html.matchAll(/(?:<figcaption>([^<]*)<\/figcaption>)?<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ caption: m[1], size: Number(m[2]), markup: m[3].replace(SUFFIX, '') }));
+  const figures = [...r.html.matchAll(/(?:<figure data-part="specimen"([^>]*)>)?(?:<figcaption>([^<]*)<\/figcaption>)?<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ operate: /data-operate="([^"]*)"/.exec(m[1] ?? '')?.[1] ?? null, caption: m[2], size: Number(m[3]), markup: m[4].replace(SUFFIX, '') }));
   if (figures.length !== w.specimens.length) say(`${figures.length} specimens, expected ${w.specimens.length}`);
   // a block live in a frame (FRAMED, L-056): its one frame, named by its tag, inside a specimen; the document it shows is held by the file (frameDocProblems)
   const iframes = els.filter((n) => n.tag === 'iframe');
@@ -353,6 +373,8 @@ function pageProblems(r, w, out, routePaths, version) {
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && (g.size !== s.size || g.markup !== s.markup)) say(`specimen ${i + 1} shows ${g.markup.slice(0, 70)} at ${g.size}px, expected ${s.markup.slice(0, 70)} at ${s.size}px`); });
   // a matrix specimen's caption names its row's state and its size (L-026); the other pages' captions are held by their generator only
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && s.caption !== undefined && g.caption !== s.caption) say(`specimen ${i + 1} captioned "${g.caption ?? ''}", expected "${s.caption}"`); });
+  // an interaction row's specimen (L-057) is marked to operate, data-operate="hover", "press" or "focus", which the browser line drives; no other specimen is
+  w.specimens.forEach((s, i) => { const g = figures[i]; if (g && s.operate !== undefined && g.operate !== s.operate) say(`specimen ${i + 1} (${g.caption ?? ''}) is marked to operate as ${g.operate ?? 'nothing'}, expected ${s.operate ?? 'nothing'}`); });
   // the code shown on the page is the markup the manifest or the story holds, character for character
   const bareNodes = parse(r.html.replace(/<div class="scope" style="font-size: [\d.]+px" data-specimen>[\s\S]*?<!--\/specimen--><\/div>/g, '')).nodes;
   const shown = elementsIn(bareNodes).filter((n) => n.tag === 'pre' && attr(n, 'data-part') === 'code').map((n) => textOf(n));
@@ -421,6 +443,15 @@ function pageProblems(r, w, out, routePaths, version) {
     const want = w.readLinks.map(([name, p]) => [name, p ? `#${p}` : undefined]);
     if (JSON.stringify(got) !== JSON.stringify(want)) say(`Read by links ${JSON.stringify(got).slice(0, 140)}, expected ${JSON.stringify(want).slice(0, 140)}`);
   }
+  if (w.primitives) {
+    // the primitive part (L-057): its lede is the layer's what, and each colour swatch is drawn by its source step's raw value, in order
+    const sec = partOf('primitives') ?? partOf('palettes');
+    const lede = sec ? text(elementsIn(sec.children).find((n) => n.tag === 'p')) : null;
+    if (!sec) say('no Primitives part');
+    else if (lede !== squash(strip(w.primitives.lede))) say(`the Primitives lede "${(lede ?? '').slice(0, 80)}", expected "${squash(strip(w.primitives.lede)).slice(0, 80)}"`);
+    const got = sec ? elementsIn(sec.children).filter((n) => n.tag === 'span' && attr(n, 'class') === 'badge').map((n) => [text(n), unesc(/--pattern-badge-bg: ([^;]*);/.exec(attr(n, 'style') ?? '')?.[1] ?? '')]) : [];
+    if (JSON.stringify(got) !== JSON.stringify(w.primitives.swatches)) { const at = got.findIndex((x, k) => JSON.stringify(x) !== JSON.stringify(w.primitives.swatches[k])), i = at < 0 ? got.length : at; say(`Primitives swatches: ${got.length}, expected ${w.primitives.swatches.length}; the first that differs, ${i + 1}, is ${JSON.stringify(got[i] ?? null).slice(0, 90)}, expected ${JSON.stringify(w.primitives.swatches[i] ?? null).slice(0, 90)}`); }
+  } else if (partOf('primitives') || partOf('palettes')) say('a Primitives part no manifest calls for');
   for (const m of r.html.matchAll(/href="(#\/[^"]*)"/g)) if (!routePaths.includes(m[1].slice(1))) say(`a link to ${m[1]}, which no page answers`);
 }
 
@@ -517,6 +548,17 @@ export async function siteStatic({ check }) {
   check(!p.routes.length, `site: every registry entry has a page (${routesOf(built).length} pages)`, `${p.routes.join('; ')}: the generator is site/pages.mjs; a registry entry it skips has no page. Run \`npm run build\``);
   check(!p.tables.length, "site: each page's tables equal their manifests", `${p.tables.slice(0, 6).join('; ')}${p.tables.length > 6 ? `; and ${p.tables.length - 6} more` : ''}. The rows come from the manifests (kit/catalog.json for components); look at tables() in site/pages.mjs, then run \`npm run build\``);
   check(!p.parts.length, "site: each page's title, h1, summary, Use, Notes, specimens, index links and row previews equal their manifests, and every # link names a page", `${p.parts.slice(0, 6).join('; ')}${p.parts.length > 6 ? `; and ${p.parts.length - 6} more` : ''}. Look at the page's own function in site/pages.mjs (sitePagesFrom), then run \`npm run build\``);
+  // the column modes (L-057): every heading names its mode and carries its spans; the rule resolves every table, and refuses a table with no fill, a fill under the folded floor and a mode it does not know
+  const spanBad = spanProblems(built), unresolved = Object.entries(SPAN_TWIN).filter(([, v]) => typeof v === 'string').map(([id, v]) => `${id}: ${v}`);
+  check(!spanBad.length && !unresolved.length, `site: every table heading names its column's mode (data-size: ${Object.keys(MODE_TWIN).join(', ')} or fill) and carries that mode's spans, beside and folded, the spans summing to ten and twelve with no folded column under two`, `${[...unresolved, ...spanBad].slice(0, 6).join('; ')}${spanBad.length > 6 ? `; and ${spanBad.length - 6} more` : ''}. A table's modes are SIZES_OF in site/pages.mjs, twinned by SIZE_TWIN in scripts/site-check.mjs`);
+  {
+    const { spansOf } = await import('../site/pages.mjs');
+    const refuses = (modes) => { try { spansOf(modes); return false; } catch { return true; } };
+    const bad = [['hug', 'wide'], ['wide', 'hug', 'hug', 'hug', 'hug', 'hug', 'fill'], ['huge', 'fill']].filter((m) => !refuses(m) || typeof spansTwin(m) !== 'string').map((m) => m.join(' '));
+    const wrong = [['name', 'fill', 'fill'], ['wider', 'fill', 'name']].filter((m) => { try { return JSON.stringify(spansOf(m)) !== JSON.stringify({ beside: spansTwin(m)[0], folded: spansTwin(m)[1] }); } catch { return true; } }).map((m) => m.join(' '));
+    const fixed = spanProblems(built.replace(/(<th scope="col") data-size="[a-z]+"/, '$1 data-size="widest"')).length > 0 && spanProblems(built.replace(/(<th scope="col" data-size="[a-z]+" data-span=")\d+/, '$19')).length > 0;
+    check(!bad.length && !wrong.length && fixed, 'site: the mode rule refuses, in pages.mjs and in its twin, a table with no fill, one whose fill folds under two columns and an unknown mode; the two agree on a split fill; and the heading line catches another mode and another span', `${bad.length ? `not refused by both: ${bad.join('; ')}. ` : ''}${wrong.length ? `the two disagree on: ${wrong.join('; ')}. ` : ''}${fixed ? '' : 'spanProblems no longer sees a changed data-size or data-span. '}spansOf in site/pages.mjs, spansTwin in scripts/site-check.mjs`);
+  }
   check(!assets.length, `site: every registered stylesheet and define file is in the file (${items.length} items)`, `${assets.slice(0, 6).join('; ')}. siteAssets in scripts/lib.mjs builds them from the registries; run \`npm run build\``);
   check(!p.specimens.length, 'site: every specimen passes validate and no id repeats on a page', `${p.specimens.slice(0, 6).join('; ')}: a specimen is a manifest example with its ids suffixed (suffixIds in site/pages.mjs); fix the example in its manifest, or the suffix`);
   const gridFiles = {};
@@ -664,6 +706,12 @@ export async function siteStatic({ check }) {
     ['a matrix caption naming another size', swapIn('/stories/matrix', (h) => h.replace('<figcaption>disabled, 10px</figcaption>', '<figcaption>disabled, 22px</figcaption>')), data, 'parts', 'captioned "disabled, 22px", expected "disabled, 10px"'],
     ['a control added to the matrix by hand', swapIn('/stories/matrix', (h) => h.replace('<section data-part="part" aria-labelledby="site-unshown">', '<section data-part="part" aria-labelledby="site-matrix-icon"><h2 data-part="label" class="ty t-label t-kicker" id="site-matrix-icon">ui-icon</h2><div data-part="body"><div class="specimens"><figure data-part="specimen"><figcaption>14px</figcaption><div class="scope" style="font-size: 14px" data-specimen><ui-icon name="user"></ui-icon><!--/specimen--></div></figure></div></div></section><section data-part="part" aria-labelledby="site-unshown">')), data, 'parts', `/stories/matrix: ${matrixCount + 1} specimens, expected ${matrixCount}`],
     ['every title X', built.replace(/data-title="[^"]*"/g, 'data-title="X"').replace(/(<h1[^>]*>)[^<]*/g, '$1X'), data, 'parts', '/components/button: title "X"'],
+    // L-057: the primitive layer (a row dropped, the part cut, a swatch drawn by another value) and the matrix's interaction rows (one no longer marked to operate, a variant row dropped)
+    ['a primitive row dropped from a token sheet', swapIn('/tokens/control', (h) => h.replace(/(data-table="primitives"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/tokens/control primitives: '],
+    ['the Primitives part cut from a token sheet', swapIn('/tokens/radius', (h) => h.replace(cut('primitives'), '')), data, 'parts', '/tokens/radius: no Primitives part'],
+    ['a palette swatch drawn by another value', swapIn('/tokens/color', (h) => h.replace(/(data-table="palettes"[\s\S]*?<span class="badge" style="--pattern-badge-bg: )[^;]*/, '$1red')), data, 'parts', '/tokens/color: Primitives swatches'],
+    ['an interaction row no longer marked to operate', swapIn('/stories/matrix', (h) => h.replace(' data-operate="press"', '')), data, 'parts', 'is marked to operate as nothing, expected press'],
+    ['a variant row dropped from the matrix', swapIn('/stories/matrix', (h) => h.replace(/(?:<figure data-part="specimen"><figcaption>variant quiet, (?:10|14|22)px<\/figcaption>[\s\S]*?<!--\/specimen--><\/div><\/figure>){3}/, '')), data, 'parts', `/stories/matrix: ${matrixCount - 3} specimens, expected ${matrixCount}`],
   ];
   const brokenAsset = (edit) => assetProblems(edit(built), items);
   const buttonCss = items.find((i) => i.name === 'ui-button').css.at(-1);
@@ -716,7 +764,7 @@ export async function siteStatic({ check }) {
     const got = siteProblems(html, protoData)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, a variant row dropped and an interaction row unmarked, a primitive row dropped, the Primitives part cut and a palette swatch drawn by another value, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -803,13 +851,53 @@ const walk = (opts) => async ({ paths, probe, size }) => {
 };
 
 
-/** The spans of each table's columns in both layouts of a sheet's body, written out here a second time (site/pages.mjs's SPANS is the first): beside a label the body is ten columns, folded under it twelve. Every folded span is two or more: a column of one is 40px at the narrowest grid, too narrow for a word. */
-export const SPAN_TWIN = {
-  settings: [[2, 1, 1, 6], [2, 2, 2, 6]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], keys: [[3, 7], [4, 8]],
-  properties: [[3, 3, 4], [4, 3, 5]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
-  derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 5, 2], [3, 6, 3]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], prototypes: [[3, 5, 2], [3, 6, 3]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
-  readers: [[2, 4, 2, 2], [3, 3, 3, 3]], guidance: [[3, 1, 3, 3], [4, 2, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], pairs: [[4, 6], [6, 6]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]], unshown: [[2, 2, 6], [3, 3, 6]],
+/** The column modes (L-057, the user's "hug", "fill", "wide", "wider", "widest" of D69), written out here a second time (site/pages.mjs's MODES is the first): the whole grid columns each takes beside a label (of ten) and folded under it (of twelve).
+ *  `fill` is not here: it takes what the others leave, shared out evenly, the columns over going one each to the last fills. A table has at least one fill, and a fill is at least one column beside and two folded (the folded floor: a column of one is 40px at the narrowest grid, too narrow for a word). */
+export const MODE_TWIN = { hug: [1, 2], wide: [2, 2], name: [2, 3], wider: [3, 3], token: [3, 4], widest: [4, 4] };
+/** Each table's columns by mode, in the order of HEADS, written out here a second time (site/pages.mjs's SIZES_OF is the first). */
+export const SIZE_TWIN = {
+  settings: ['wide', 'hug', 'hug', 'fill'], parts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], events: ['name', 'fill'], states: ['name', 'fill', 'fill'], keys: ['token', 'fill'],
+  properties: ['token', 'wider', 'fill'], exports: ['name', 'fill', 'fill'], regions: ['name', 'hug', 'fill'], uses: ['fill', 'fill'], constants: ['token', 'wide', 'fill'],
+  derived: ['wide', 'wide', 'hug', 'hug', 'hug', 'fill'], index: ['wider', 'fill', 'name'], 'index-lite': ['wider', 'fill'], stories: ['wider', 'fill'], prototypes: ['wider', 'fill', 'name'], news: ['hug', 'fill'], readout: ['widest', 'widest', 'fill'], layers: ['wide', 'fill', 'wide'],
+  readers: ['name', 'fill', 'name', 'name'], guidance: ['token', 'hug', 'fill', 'fill'], roles: ['token', 'hug', 'hug', 'fill'], pairs: ['widest', 'fill'], 'rule-levels': ['hug', 'widest', 'wide', 'fill'], tiers: ['fill', 'wide', 'wide', 'wide'], unshown: ['name', 'name', 'fill'],
+  primitives: ['token', 'wide', 'fill'], palettes: ['name', 'fill'],
 };
+/** A table's modes as spans, `[beside, folded]`, by the rule written a second time; a list it cannot resolve gives its problem as a string instead. */
+export const spansTwin = (modes) => {
+  const out = [];
+  for (const [k, total, least] of [[0, 10, 1], [1, 12, 2]]) {
+    const unknown = modes.find((m) => m !== 'fill' && !(m in MODE_TWIN));
+    if (unknown) return `the mode ${unknown} is none of ${Object.keys(MODE_TWIN).join(', ')} or fill`;
+    const fills = modes.filter((m) => m === 'fill').length;
+    if (!fills) return `${modes.join(' ')}: no fill, so the columns cannot sum to ${total}`;
+    const left = total - modes.reduce((s, m) => s + (m === 'fill' ? 0 : MODE_TWIN[m][k]), 0), each = Math.floor(left / fills);
+    if (each < least) return `${modes.join(' ')}: a fill is ${left / fills} of ${total} ${k ? 'folded' : 'beside'}, under ${least}`;
+    let over = left - each * fills, seen = 0;
+    const spans = modes.map((m) => (m === 'fill' ? each + (++seen > fills - over ? 1 : 0) : MODE_TWIN[m][k]));
+    out.push(spans);
+  }
+  return out;
+};
+/** The spans of each table's columns in both layouts of a sheet's body, from its modes: beside a label the body is ten columns, folded under it twelve. */
+export const SPAN_TWIN = Object.fromEntries(Object.entries(SIZE_TWIN).map(([id, modes]) => [id, spansTwin(modes)]));
+/** Every table heading of the file names its column's mode (data-size) and carries that mode's spans (data-span, data-span-folded), after a column no row fills has given its spans to the last (DROP), which then reads fill: it holds what the others leave. */
+export function spanProblems(html) {
+  const out = [];
+  for (const r of routesOf(html)) for (const t of elementsIn(parse(r.html).nodes).filter((n) => n.tag === 'table' && attr(n, 'data-table'))) {
+    const id = attr(t, 'data-table'), H = HEADS[id], modes = SIZE_TWIN[id], pair = SPAN_TWIN[id];
+    if (!H || !modes || typeof pair === 'string') { out.push(`${r.path}: a ${id} table with ${typeof pair === 'string' ? `modes that do not resolve (${pair})` : 'no modes in SIZE_TWIN'}`); continue; }
+    const thead = elementsIn(t.children).find((n) => n.tag === 'thead');
+    const ths = thead ? elementsIn(thead.children).filter((n) => n.tag === 'th') : [];
+    const idx = ths.map((th) => H.indexOf(squash(textOf(th))));
+    const take = (full) => { const o = idx.map((j) => full[j]); H.forEach((_, j) => { if (!idx.includes(j)) o[o.length - 1] += full[j]; }); return o; };
+    const [b, f] = [take(pair[0]), take(pair[1])];
+    ths.forEach((th, j) => {
+      const got = [attr(th, 'data-size'), attr(th, 'data-span'), attr(th, 'data-span-folded')], want = [idx.length < H.length && j === ths.length - 1 ? 'fill' : modes[idx[j]], String(b[j]), String(f[j])];
+      if (JSON.stringify(got) !== JSON.stringify(want)) out.push(`${r.path} ${id} "${squash(textOf(th))}": mode ${got[0] ?? '(none)'}, spans ${got[1]} / ${got[2]}; expected ${want[0]}, ${want[1]} / ${want[2]}`);
+    });
+  }
+  return out;
+}
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
 export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix', '/prototypes'];
 export const GRID_WIDTHS = [320, 380, 600, 768, 820, 1024, 1280, 1600, 2000];
@@ -1987,6 +2075,41 @@ async function siteWiring({ open, base, name, check }) {
     }
     await done(o, bad);
     check(!bad.length, `${name}: site: a code sample's Copy button, an icon button named Copy, puts the raw source (not the formatted text) on the clipboard and says Copied and what${name === 'chromium' ? ' (the system clipboard read back)' : ''}, says Copy failed where the clipboard is refused, and throws nothing`, `${bad.join(' | ')}. The button is made by code() in site/pages.mjs and wired by the click listener in site/site.js`);
+  });
+
+  // L-057: the size-by-state matrix's interaction rows are live: each specimen marked to operate takes the state its row names by a trusted pointer or key, from the opposite state, without its box moving
+  await line('the matrix\'s interaction rows', async () => {
+    const o = await fresh('#/stories/matrix'); const bad = [];
+    await o.page.setViewportSize({ width: 1280, height: 900 });
+    const tab = name === 'webkit' ? 'Alt+Tab' : 'Tab'; // Safari's default Tab skips buttons; Option+Tab reaches every control
+    const count = await o.page.evaluate(() => document.querySelectorAll('#page figure[data-operate]').length);
+    if (!count) bad.push('no specimen on #/stories/matrix is marked to operate');
+    // the control: the specimen's first element; its centre and box, scrolled into view
+    const at = (i) => o.page.evaluate((k) => { const f = document.querySelectorAll('#page figure[data-operate]')[k], c = f.querySelector('[data-specimen] > *'); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return { how: f.dataset.operate, cap: f.querySelector('figcaption').textContent, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }, i);
+    const read = (i, x, y) => o.page.evaluate(([k, px, py]) => { const c = document.querySelectorAll('#page figure[data-operate]')[k].querySelector('[data-specimen] > *'), a = document.activeElement, r = c.getBoundingClientRect(), hit = document.elementFromPoint(px, py); return { hover: c.matches(':hover'), active: c.matches(':active') || !!c.querySelector(':active') || (!!a && c.contains(a) && a.isContentEditable && a.matches(':focus')), /* Firefox sets no :active on editable content: a press into a text part is that part taking focus */ focus: (a === c || c.contains(a)) && a.matches(':focus-visible'), under: !!hit && (hit === c || c.contains(hit)), w: r.width, h: r.height }; }, [i, x, y]);
+    for (let i = 0; i < count; i++) {
+      const s = await at(i);
+      await o.page.mouse.move(1, 1); await settle(o.page);
+      const was = await read(i, s.x, s.y);
+      const key = { hover: 'hover', press: 'active', focus: 'focus' }[s.how];
+      if (was[key]) { bad.push(`${s.cap}: already ${s.how === 'press' ? 'pressed' : s.how === 'focus' ? 'focused' : 'hovered'} before it is driven`); continue; }
+      if (s.how === 'hover') { await o.page.mouse.move(s.x, s.y); await settle(o.page); }
+      if (s.how === 'press') { await o.page.mouse.move(s.x, s.y); await o.page.mouse.down(); await settle(o.page); }
+      if (s.how === 'focus') {
+        // from the caption just before it, made focusable for the move alone: the next Tab stop is the specimen's
+        await o.page.evaluate((k) => { const cap = document.querySelectorAll('#page figure[data-operate]')[k].querySelector('figcaption'); cap.tabIndex = -1; cap.focus(); cap.removeAttribute('tabindex'); }, i);
+        await o.page.keyboard.press(tab); await settle(o.page);
+      }
+      const now = await read(i, s.x, s.y);
+      if (!now[key]) bad.push(`${s.cap}: not ${s.how === 'press' ? ':active' : s.how === 'focus' ? 'focused with :focus-visible' : ':hover'} after a trusted ${s.how === 'focus' ? tab : s.how === 'press' ? 'press' : 'move'}`);
+      if (s.how !== 'focus' && !now.under) bad.push(`${s.cap}: the pointer at its centre is over something else`);
+      if (Math.abs(now.w - s.w) > 0.5 || Math.abs(now.h - s.h) > 0.5) bad.push(`${s.cap}: its box moves from ${s.w} x ${s.h} to ${now.w} x ${now.h} when ${s.how === 'press' ? 'pressed' : s.how === 'focus' ? 'focused' : 'hovered'}`);
+      if (s.how === 'press') { await o.page.mouse.move(1, 1); await o.page.mouse.up(); await o.page.keyboard.press('Escape'); }
+      if (s.how === 'focus') await o.page.evaluate(() => document.activeElement?.blur());
+      await settle(o.page);
+    }
+    await done(o, bad);
+    check(!bad.length && count > 0, `${name}: site: on Size by state each of the ${count} specimens of a hover, press or focus row takes its state by a trusted pointer move, press or ${tab} from the state before it, under the pointer, its box unchanged`, `${bad.slice(0, 6).join(' | ')}. The rows are OPERATE in site/pages.mjs (stateMatrix); a specimen marked data-operate must be a live control nothing covers`);
   });
 
 }
