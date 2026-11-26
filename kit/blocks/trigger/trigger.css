@@ -15,7 +15,7 @@
     --_block-trigger-panel-border-width: var(--block-trigger-panel-border-width, var(--border, 1px));
     --_block-trigger-panel-border-color: var(--block-trigger-panel-border-color, var(--color-edge, lightgray));
     --_block-trigger-panel-radius: var(--block-trigger-panel-radius, var(--surface-radius, 1.0625em));
-    --_block-trigger-panel-bg: var(--block-trigger-panel-bg, var(--color-bench, white));
+    --_block-trigger-panel-bg: var(--block-trigger-panel-bg, var(--color-over-2, white));
     --_block-trigger-panel-fg: var(--block-trigger-panel-fg, var(--color-ink, black));
   }
   /* The browser's popover look is undone: no inset, margin, border, padding, ground or scroll box of its own. */
@@ -40,6 +40,8 @@
   block-trigger > [data-part="panel"] { box-sizing: border-box; position: fixed; inset: 0; margin: 0; width: max-content; height: max-content;
     overflow: auto; padding: var(--_block-trigger-panel-padding); border: var(--_block-trigger-panel-border-width) solid var(--_block-trigger-panel-border-color);
     border-radius: var(--_block-trigger-panel-radius); background: var(--_block-trigger-panel-bg); color: var(--_block-trigger-panel-fg); box-shadow: none; }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  block-trigger > [data-part="panel"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* Left to right. At the top, below the handle; at the bottom, above it; at the left or right middle, beside it, running down. */
   block-trigger:dir(ltr):is(:state(top-left), :state(top)) > [data-part="panel"] { position-area: bottom span-right; margin-top: var(--_block-trigger-panel-gap);
     max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }

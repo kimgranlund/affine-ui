@@ -10,7 +10,7 @@
 export type TokenConstant = {
   /** The custom property, with its leading dashes. */
   name: string;
-  /** The value in the stylesheet. A constant is a literal: a number, a px length, a time or an easing keyword. In the colour group also `light-dark(a, b)` of two literals or of two aliases, or a `var()` of one alias. */
+  /** The value in the stylesheet. A constant is a literal: a number, a px length, a time or an easing keyword. In the colour group also `light-dark(a, b)` of two literals or of two aliases, or a `var()` of one alias, or of one role (a fill, or a role kept as another's alias). */
   default: string;
   /** For an input (D27), the reason it has its value; otherwise a short remark. A colour's named fallback is written here as `fallback: <name>`. Not guidance: that is `what`, `use` and `avoid` in `guidance`. */
   note?: string;
@@ -61,9 +61,48 @@ export type TokenLayer = {
   readBy: ('tokens' | 'components' | 'pages')[];
 };
 
-/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack. Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a time or an easing. */
-export const TOKEN_KINDS = ['scale-step', 'alias', 'role', 'ring', 'face', 'input', 'helper', 'size', 'line-height', 'length', 'factor', 'time', 'easing'] as const;
+/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack, a fill (a surface's own rung and the rungs one up and one down, which a surface sets for what sits in it, D80). Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a time or an easing. */
+export const TOKEN_KINDS = ['scale-step', 'alias', 'role', 'ring', 'face', 'fill', 'input', 'helper', 'size', 'line-height', 'length', 'factor', 'time', 'easing'] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
+
+/*
+ * The six closed axes of the taxonomy (D80, D81; docs/loops/q29-theme/taxonomy.md). Each is a list here, so a manifest names a value and `check` holds it to the list.
+ * Role family, surface rung and container level are used now; relief, elevation and material are declared only, and the materials layers (L-061, L-062) fill them.
+ */
+
+/** A colour role's family: what it is drawn as. A ground (a rung of the surface ladder, a rail), text, a line, the accent and what sits on it, a status, a passing state (hover, press, the selected tint, the focus ring). Every role and the ring name one (`TokenGuide.family`). */
+export const ROLE_FAMILIES = ['ground', 'text', 'line', 'accent', 'status', 'state'] as const;
+export type RoleFamily = (typeof ROLE_FAMILIES)[number];
+
+/** The surface ladder (D81): five signed rungs, under darker and over lighter than the middle in both schemes; each is a colour role `--color-<rung>` of family ground, a neutral step per scheme. */
+export const SURFACE_RUNGS = ['under-2', 'under-1', 'mid', 'over-1', 'over-2'] as const;
+export type SurfaceRung = (typeof SURFACE_RUNGS)[number];
+
+/** The container levels, by spacing (`docs/model.md`, "Levels"): the word "level" means one of these and nothing else. Surface and dialog are two levels: a dialog pads by H, a surface by S. */
+export const CONTAINER_LEVELS = ['part', 'control', 'field', 'group', 'surface', 'dialog', 'region', 'page'] as const;
+export type ContainerLevel = (typeof CONTAINER_LEVELS)[number];
+
+/** A container level's tie (the levels manifest's `containers`): the rung its surface paints and the role of its border, or null where the level paints no ground (it shows its host's) or draws no border. `check` holds each surface of the kit to the tie of its level. */
+export type ContainerTie = {
+  level: ContainerLevel;
+  rung: SurfaceRung | null;
+  /** A colour role of family line, or null. */
+  edge: string | null;
+  /** Why the level takes that rung and edge. */
+  note: string;
+};
+
+/** How a part sits on its host (declared only; L-062 ties each to a fill step): lifted one step up, flush on the host's own fill, recessed one step down, floating on a rung of its own. Not `ground` or `field`, which other axes use. */
+export const RELIEFS = ['lifted', 'flush', 'recessed', 'floating'] as const;
+export type Relief = (typeof RELIEFS)[number];
+
+/** A shadow's height (declared only; L-061 fills it): h0 casts none, each step a higher cast. Named by height, never "level", which is the container level's word. A shadow is a theme's choice (D75). */
+export const ELEVATIONS = ['h0', 'h1', 'h2', 'h3', 'h4'] as const;
+export type Elevation = (typeof ELEVATIONS)[number];
+
+/** The five materials a theme picks one of (D77; declared only, L-062 fills them). A material never changes a rung or a length. */
+export const MATERIALS = ['flat', 'physical', 'liquid-glass', 'frosted-glass', 'outline'] as const;
+export type Material = (typeof MATERIALS)[number];
 
 /** When not to use a token, a role or a modifier, and what instead. Optional everywhere: a token with none has no when-not-to written (the list is in docs/loops/schema-fix/result.md); `check` does not require one. `instead` is a token of the same system (a role's or modifier's: another role's or modifier's id). */
 export type TokenAvoid = { when: string; instead: string; why?: string };
@@ -88,6 +127,12 @@ export type TokenGuide = {
   on?: string[];
   /** Colour: every entry of `contrast` it takes part in, as fg or as ground, each written `<fg> on <ground>`. `check` holds both directions: each listed pair exists, and each pair is listed by its fg and its ground. */
   pairs?: string[];
+  /** Colour: the role's family (`ROLE_FAMILIES`). Required on every role, ring and fill; `check` holds it. */
+  family?: RoleFamily;
+  /** Colour: the rung of the surface ladder this ground role is (`SURFACE_RUNGS`), on the five rung roles only, each named `--color-<rung>`. */
+  rung?: SurfaceRung;
+  /** Colour: a role kept under its old name as another role's alias until the 0.34.0 bump (D71): its value is exactly `var(<aliasOf>)`, it has no pair of its own, and no kit stylesheet reads it. */
+  aliasOf?: string;
   /** For an input: the decision (`D35`) that set it, when one did. Its reason stays in `note`. */
   decision?: string;
   /** For an input picked and not confirmed: the open question (`Q14`) that holds it. */
@@ -192,6 +237,8 @@ export type TokenGroup = {
   modifiers?: TypeModifier[];
   /** Type group only: the faces, and where each comes from. */
   faces?: TypeFace[];
+  /** Levels group only: each container level once, in `CONTAINER_LEVELS` order, with its rung and its edge role. */
+  containers?: ContainerTie[];
 };
 
 export const defineTokens = (group: TokenGroup): TokenGroup => group;

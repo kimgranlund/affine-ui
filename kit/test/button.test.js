@@ -28,7 +28,7 @@ await test('ui-button: a public button name set on an ancestor, on the tag or in
   let root = await mount(`<style>.toolbar { --button-bg: gold }</style><div class="toolbar">${row}</div>`);
   eq(read(stage.querySelector('.toolbar')), [gold, accent, tint], 'an ancestor sets the default button, and a primary or pressed one keeps its own colour');
   root = await mount(`<style>.toolbar { --button-primary-bg: gold }</style><div class="toolbar">${row}</div>`);
-  eq(read(stage.querySelector('.toolbar')), [color('var(--color-bench)'), gold, tint], 'an ancestor sets the primary alone');
+  eq(read(stage.querySelector('.toolbar')), [color('var(--color-over-1)'), gold, tint], 'an ancestor sets the primary alone');
   await mount(`<style>ui-button { --button-bg: gold }</style><div>${row}</div>`);
   eq(read(stage.querySelector('div')), [gold, accent, tint], 'a rule on the tag sets the default and leaves the others');
   await mount(`<div>${row.replace(/<ui-button /g, '<ui-button style="--button-bg: gold" ')}</div>`);

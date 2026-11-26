@@ -48,7 +48,7 @@
 .host .hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--surface-padding); min-width: 0; }
 .host .hero > .textblock { gap: var(--row-gap); }
 .host .feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(12em, 1fr)); gap: var(--surface-padding); min-width: 0; }
-.host .pgx { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--page-margin); background-color: var(--color-bench); border-radius: 8px; min-width: 0; }
+.host .pgx { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--page-margin); background-color: var(--color-over-1); border-radius: 8px; min-width: 0; }
 /* On the children: .pgx is also a scope, and an element that declares --F cannot take its line height from a token (Firefox voids the tokens). */
 .host .pgx > * { line-height: var(--line-body); }
 .host .pg { line-height: var(--line-body); }
@@ -79,7 +79,7 @@
 /* Sidebar: margin, icon rail, gutter, nav list, margin. The three bands are all the region padding. */
 .host .side { flex: none; display: grid; grid-template-columns: var(--control-height) minmax(11em, auto); column-gap: var(--region-padding); row-gap: var(--surface-padding); align-content: start;
   padding: var(--region-padding); padding-right: calc(var(--region-padding) - var(--border)); border-right: var(--border) solid var(--color-line); min-width: 0;
-  background-color: var(--color-bench); }
+  background-color: var(--color-over-1); }
 .host .side-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--gutter); height: var(--control-height); }
 .host .side-title { font-size: var(--slot); font-weight: 600; line-height: 1; }
 .host .rail { display: flex; flex-direction: column; gap: 0; }  /* rail buttons and nav rows share one pitch: the control height */
@@ -98,9 +98,9 @@
     linear-gradient(var(--band), var(--band)) 0 0 / var(--region-padding) 100% no-repeat,
     linear-gradient(var(--band), var(--band)) calc(var(--region-padding) + var(--control-height)) 0 / var(--region-padding) 100% no-repeat,
     linear-gradient(var(--band), var(--band)) 100% 0 / calc(var(--region-padding) - var(--border)) 100% no-repeat;
-  background-color: var(--color-bench); }
+  background-color: var(--color-over-1); }
 /* The content area next to the sidebar is the page: it takes the page margin and gutter. */
-.host .rg.main { flex: 1 1 22em; padding: var(--page-margin); gap: var(--page-margin); background-color: var(--color-bench); }
+.host .rg.main { flex: 1 1 22em; padding: var(--page-margin); gap: var(--page-margin); background-color: var(--color-over-1); }
 /* An app shell: the sidebar and the content area sit flush against each other and the frame. */
 .host .pg { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border: var(--border) dashed var(--color-line); border-radius: 8px; }
 </style>
@@ -123,7 +123,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
        font-kerning: normal; font-optical-sizing: auto; font-synthesis: none; }
 .mono, output, .num, pre, .go, .viewing, tbody th { font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0; }
 strong { font-weight: 600; }
-body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--body); line-height: 1.5; display: grid; grid-template-columns: 404px minmax(0, 1fr); }
+body { margin: 0; background: var(--color-mid); color: var(--color-ink); font-family: var(--body); line-height: 1.5; display: grid; grid-template-columns: 404px minmax(0, 1fr); }
 .mono { font-family: var(--mono); font-size: 0.9em; }
 h1 { font-family: var(--display); font-weight: 500; font-size: 1.35rem; line-height: 1.2; margin: 0; }
 h2 { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); margin: 0; }
@@ -138,7 +138,7 @@ h3 { font-family: var(--display); font-weight: 500; font-size: 1.1rem; margin: 0
    The panel is a region (level 4). A section is a group of fields; a row is a field; every box in it is a control. */
 /*TOKENS:panel*/
 .jig, .tool { --text-pad: calc(var(--text-edge) - var(--border)); }  /* text padding measured from the outer edge */
-.jig { overflow-y: auto; border-right: var(--border) solid var(--color-line); background: var(--color-bench); padding: var(--region-padding); padding-right: calc(var(--region-padding) - var(--border));
+.jig { overflow-y: auto; border-right: var(--border) solid var(--color-line); background: var(--color-over-1); padding: var(--region-padding); padding-right: calc(var(--region-padding) - var(--border));
        display: flex; flex-direction: column; gap: var(--region-padding); min-width: 0; line-height: 1.5; }
 .jig h1 { font-family: var(--body); font-weight: 600; font-size: var(--slot); line-height: var(--control-height); }
 .jig h2 { font-size: var(--text-label); font-weight: 600; letter-spacing: 0.14em; }
@@ -216,7 +216,7 @@ details.tune > .kgroup:first-of-type { border-top: 0; margin-top: 0; }
 .status { font-size: var(--text-label); color: var(--color-muted); min-height: 1.5em; }
 .menu-wrap { position: relative; }
 /* The menu is a surface (level 3): card padding, card radius. Its rows are controls. */
-.menu { position: absolute; left: 0; bottom: calc(100% + var(--field-gap)); z-index: 5; min-width: calc(8 * var(--control-height)); padding: calc(var(--surface-padding) - var(--border)); border: var(--border) solid var(--color-line); border-radius: var(--surface-radius); background: var(--color-bench); display: flex; flex-direction: column; }
+.menu { position: absolute; left: 0; bottom: calc(100% + var(--field-gap)); z-index: 5; min-width: calc(8 * var(--control-height)); padding: calc(var(--surface-padding) - var(--border)); border: var(--border) solid var(--color-line); border-radius: var(--surface-radius); background: var(--color-over-1); display: flex; flex-direction: column; }
 .menu[hidden] { display: none; }
 .menu button { text-align: left; font: 1em var(--body); height: var(--control-height); padding: 0 var(--text-edge); border: 0; border-radius: var(--control-radius); background: none; color: var(--color-ink); cursor: pointer; }
 .menu button:hover, .menu button:focus-visible { background: var(--color-tint); }
@@ -224,7 +224,7 @@ details.tune > .kgroup:first-of-type { border-top: 0; margin-top: 0; }
 .imp[hidden] { display: none; }
 .imp ul { margin: 0; padding-left: var(--slot); color: var(--color-critical); font-size: var(--text-label); }
 .jig details > summary { cursor: pointer; font-size: var(--text-label); color: var(--color-muted); }
-pre.json { margin: var(--field-gap) 0 0; padding: var(--inset) var(--text-pad); max-height: calc(9 * var(--control-height)); overflow: auto; border: var(--border) solid var(--color-line); border-radius: var(--control-radius); background: var(--color-paper); font: var(--text-label)/1.5 var(--mono); user-select: all; }
+pre.json { margin: var(--field-gap) 0 0; padding: var(--inset) var(--text-pad); max-height: calc(9 * var(--control-height)); overflow: auto; border: var(--border) solid var(--color-line); border-radius: var(--control-radius); background: var(--color-mid); font: var(--text-label)/1.5 var(--mono); user-select: all; }
 
 /* ---------- canvas ---------- */
 .stage { overflow: auto; padding: 22px 26px 60px; display: flex; flex-direction: column; gap: 30px; min-width: 0; }
@@ -252,7 +252,7 @@ figure.tier figcaption .mono { font-size: 0.78rem; color: var(--color-muted); }
 .showrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 18px; border: 1px dashed var(--color-line); border-radius: 8px; }
 .stage p.lede { margin: 0; font-size: 0.86rem; color: var(--color-muted); max-width: 70ch; }
 .viewing { font: 0.8rem var(--mono); color: var(--accent-11); }
-.sheet { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-bench); padding: 6px; }
+.sheet { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-over-1); padding: 6px; }
 .sheet svg { display: block; margin: 0 auto; shape-rendering: geometricPrecision; }
 /* Straight hairlines snap to the pixel grid; curves and glyphs stay smooth. */
 .sheet .dim, .sheet .ext, .sheet .guide, .sheet .em, .sheet .band { shape-rendering: crispEdges; }
@@ -260,7 +260,7 @@ figure.tier figcaption .mono { font-size: 0.78rem; color: var(--color-muted); }
 .sheet text { text-rendering: geometricPrecision; }
 .sheet .glyph { shape-rendering: geometricPrecision; }
 .sheet .edge { fill: var(--color-ink); }
-.sheet .body { fill: var(--color-bench); }
+.sheet .body { fill: var(--color-over-1); }
 .sheet .band { fill: var(--color-tint); }
 .sheet .guide { stroke: var(--accent-11); stroke-width: 1; stroke-dasharray: 4 3; fill: none; }
 .sheet .em { stroke: var(--color-muted); stroke-width: 1; stroke-dasharray: 2 3; fill: none; }
@@ -276,7 +276,7 @@ table.lv th[scope="row"] { font: 500 0.86rem var(--body); }
 table.lv tbody tr { cursor: default; }
 .jig-probe { position: absolute; visibility: hidden; height: 0; pointer-events: none; }
 
-.scroll { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-bench); }
+.scroll { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-over-1); }
 table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 16px; }
 th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--color-line); vertical-align: middle; }
 tbody tr:last-child > * { border-bottom: 0; }

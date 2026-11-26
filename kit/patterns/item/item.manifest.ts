@@ -22,7 +22,7 @@ export default definePattern({
     { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional." },
   ],
   tokens: ["--margin","--border","--text-edge","--gutter","--control-radius","--text-label","--line-label","--row-gap", "--line-body"],
-  colors: ["--color-line","--color-bench","--color-ink","--color-muted"],
+  colors: ["--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2", "--color-mid"],
   properties: [
     { name: "--pattern-item-padding-block", default: "calc(var(--margin, 0.4375em) - var(--border, 1px))" },
     { name: "--pattern-item-padding-inline", default: "calc(var(--text-edge, 0.875em) - var(--border, 1px))" },
@@ -30,7 +30,7 @@ export default definePattern({
     { name: "--pattern-item-radius", default: "var(--control-radius, 0.625em)" },
     { name: "--pattern-item-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-item-border-color", default: "var(--color-line, gainsboro)" },
-    { name: "--pattern-item-bg", default: "var(--color-bench, white)" },
+    { name: "--pattern-item-bg", default: "var(--color-over-1, white)" },
     { name: "--pattern-item-fg", default: "var(--color-ink, black)" },
     { name: "--pattern-item-title-line-height", default: "var(--line-body, 1.5em)" },
     { name: "--pattern-item-title-font-weight", default: "600" },

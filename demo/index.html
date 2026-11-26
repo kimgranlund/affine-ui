@@ -72,7 +72,7 @@
   header p, main > section > p { margin: 0; color: var(--color-muted); max-width: 44em; }
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: var(--surface-padding); align-items: start; }
   pre { margin: 0; padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-line); border-radius: var(--control-radius);
-        background: var(--color-bench); font: var(--text-label)/1.5 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre; }
+        background: var(--color-over-1); font: var(--text-label)/1.5 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre; }
   .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: var(--surface-padding); align-items: start; }
   .col { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
   .how { color: var(--color-muted); }
@@ -421,7 +421,7 @@
 
   <section id="status">
     <h2 class="ty t-subheading">Status</h2>
-    <p>Four status tones beside neutral: critical for a failure, warning for a risk, success for a thing done and information for a notice. Each is a role of the colour group, drawn as text and an edge on paper or bench, never as a fill; the word says it too.</p>
+    <p>Four status tones beside neutral: critical for a failure, warning for a risk, success for a thing done and information for a notice. Each is a role of the colour group, drawn as text and an edge on a ground of the surface ladder, never as a fill; the word says it too.</p>
     <ui-card heading="Badges and toasts">
       <div data-part="head"><p data-part="description">A badge in each tone. The button shows a toast in each tone, newest last; only the critical one is read out at once, the others politely.</p></div>
       <div class="bar"><span class="badge">Draft</span><span class="badge" data-tone="critical">Failed</span><span class="badge" data-tone="warning">Expiring</span><span class="badge" data-tone="success">Passed</span><span class="badge" data-tone="information">Beta</span></div>

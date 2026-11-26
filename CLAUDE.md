@@ -42,8 +42,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 
 To find what exists, read a registry, not the folders:
 
-- `tokens/registry.ts`: every token group. Each group has `<id>/<id>.manifest.ts`.
-- `kit/components/registry.ts`: every component. Each has `<id>/<id>.manifest.ts`.
+- `tokens/registry.ts`, `kit/components/registry.ts`: every token group and every component. Each has `<id>/<id>.manifest.ts`.
 - `kit/patterns/registry.ts`, `kit/blocks/registry.ts`, `kit/shells/registry.ts`: every pattern, block and shell, the same way.
 
 A manifest is the contract. To choose between elements, read `kit/choices.ts` (also the head of `kit/catalog.md`); to use a component or a token, read its manifest, not its source. To generate markup, read `kit/catalog.md` and check it with `npm run validate`.
@@ -55,6 +54,7 @@ A manifest is the contract. To choose between elements, read `kit/choices.ts` (a
 - **No length literals in a component, except a token's fallback in `em` (its value at F = 16) and a listed property's default.** Read derived tokens (`--control-height`, `--slot`, `--margin`, …). `check` fails on any `px` value above 2 and on any other `em`.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.
 - **Manifest, class and stylesheet change together.** `check` compares them: props, defaults, tokens, tag.
+- **One meaning per word** (`docs/vocabulary.json`, D80): "level" is a container level, "tier" a space tier, and "layer" always takes its compound (token, kit, cascade, top, shadow; the work stack's under `docs/loops/stack/`). `check` holds what it can find.
 - **Add to the registry** when you add a component, a pattern, a block, a shell or a token group.
 - **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. A fallback is an exact ratio, never truncated digits. Only a count may round: popup widths take whole steps of a token (D75). See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.

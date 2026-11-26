@@ -20,7 +20,7 @@ export default definePattern({
     { part: "card", by: "author", what: "Optional, after the caption: a div holding the specimen, with the preview's edge, radius, ground and padding. block-index makes it on its stage around a row's template." },
   ],
   tokens: ["--border", "--control-height", "--margin", "--grid-inset", "--surface-radius", "--text-label", "--line-label"],
-  colors: ["--color-bench", "--color-edge", "--color-ink", "--color-muted"],
+  colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-muted", "--color-over-2"],
   properties: [
     { name: "--pattern-preview-width", default: "calc(9 * var(--control-height, 2.375em))", note: "9H: 126, 270 and 558px at F = 10, 14 and 22. A starting value of the pages plan." },
     { name: "--pattern-preview-max-width", default: "calc(100vw - 2 * var(--margin, 0.4375em))", note: "The viewport less a margin at each side." },
@@ -30,7 +30,7 @@ export default definePattern({
     { name: "--pattern-preview-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-preview-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-preview-radius", default: "var(--surface-radius, 1.0625em)" },
-    { name: "--pattern-preview-bg", default: "var(--color-bench, white)" },
+    { name: "--pattern-preview-bg", default: "var(--color-over-2, white)" },
     { name: "--pattern-preview-fg", default: "var(--color-ink, black)" },
     { name: "--pattern-preview-caption-fg", default: "var(--color-muted, dimgray)", note: "The caption's first line, a sentence that is read: muted." },
     { name: "--pattern-preview-caption-note-fg", default: "var(--color-muted, dimgray)", note: "The caption's other lines (a status, a value): muted, a table's secondary column's role; not quiet, which the colour manifest keeps from values." },

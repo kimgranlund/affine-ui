@@ -29,6 +29,7 @@ export default defineTokens({
     "Spacing never shrinks going outward: field <= group <= surface <= region <= page",
     "Every level grows 1, 2 or 4px per px of text",
     "No gutter exceeds the padding of the surface it sits in",
+    "Each container level names the rung of the surface ladder it paints and the role of its border (`containers`, D80): a surface and a region paint over-1 with a line, a dialog over-2 with an edge, the page mid with none; part, control, field and group paint none and show their host's. `npm run check` holds every surface of the kit to its level's rung, edge and fills",
   ],
   system: "geometry",
   layers: [
@@ -67,5 +68,15 @@ export default defineTokens({
     { tokens: ["--region-padding"], layer: "semantic", kind: "length", scales: "F",
       what: "A region's padding: S, 2F − 8.",
       use: "The App Shell's sidebar padding and its rail-to-list gutter, and the floating trigger's distance from the viewport's edge." },
+  ],
+  containers: [
+    { level: "part", rung: null, edge: null, note: "A part of a component sits on its component's ground." },
+    { level: "control", rung: null, edge: null, note: "A control paints its own face (a button over-1, a text box mid); as a container it paints none." },
+    { level: "field", rung: null, edge: null, note: "A label, a control and its help sit on their host." },
+    { level: "group", rung: null, edge: null, note: "Fields together sit on their host; a group's rule is a line, not an edge." },
+    { level: "surface", rung: "over-1", edge: "--color-line", note: "A card, an alert, an empty, an item: one rung over the page, ruled off it by a line (today's bench)." },
+    { level: "dialog", rung: "over-2", edge: "--color-edge", note: "A dialog, a drawer and every popup float over the page and over surfaces: the top rung, with a control's edge." },
+    { level: "region", rung: "over-1", edge: "--color-line", note: "A sidebar or a stage beside the page's content: one rung over the page, as a surface." },
+    { level: "page", rung: "mid", edge: null, note: "The page's ground, the middle rung (today's paper); nothing borders it." },
   ],
 });

@@ -38,17 +38,33 @@ nested r − M (3px, constant) · control r · card r + M · dialog r + 2M. At 1
 
 ## Levels
 
-| Level | Example | Padding | Gap between children | At 14px |
-|---|---|---|---|---|
-| 0 Control | button, input | M | G inside; row gap 2M between controls, at least 4px | 5, 5, 10 |
-| 1 Field | control + help | — | field gap, M | 5 |
-| 2 Group | fields together | — | group gap, H/2 | 15 |
-| 3 Surface | card | S | S | 20 |
-| 3 Dialog | dialog | H | S | 30 |
-| 4 Region | sidebar | S | S | 20 |
-| 5 Page | content area | H | H | 30 |
+The container levels (`CONTAINER_LEVELS` in `tokens/manifest.ts`; "level" means one of these and nothing else). Each names the rung of the surface ladder it paints and its border's role (`containers` in the levels manifest, D80); part, control, field and group paint none and show their host's.
 
-An app shell is flush: the sidebar and the content area touch. Spacing never shrinks going outward.
+| Level | Example | Padding | Gap between children | At 14px | Ground | Edge |
+|---|---|---|---|---|---|---|
+| Control | button, input | M | G inside; row gap 2M between controls, at least 4px | 5, 5, 10 | its own face | its own |
+| Field | control + help | — | field gap, M | 5 | its host's | none |
+| Group | fields together | — | group gap, H/2 | 15 | its host's | none |
+| Surface | card, alert, empty, item | S | S | 20 | over-1 | line |
+| Dialog | dialog, drawer, every popup | H | S | 30 | over-2 | edge |
+| Region | sidebar, the index's stage | S | S | 20 | over-1 | line |
+| Page | content area | H | H | 30 | mid | none |
+
+An app shell is flush: the sidebar and the content area touch. Spacing never shrinks going outward from control to page; a dialog is its own level, padded by H, not a step of that chain.
+
+## Surface ladder
+
+Five rungs, under darker and over lighter than the middle in both schemes (D81), each a neutral step per scheme from the step table's grounds:
+
+| Rung | Light | Dark | Painted by |
+|---|---|---|---|
+| under-2 | 4 | 1 | nothing in the kit |
+| under-1 | 3 | 1 | nothing in the kit; the page's `--fill-down` |
+| mid | 2 | 1 | the page (paper until the 0.34.0 bump) |
+| over-1 | 1 | 2 | a surface, a region (bench until the bump) |
+| over-2 | 1 | 3 | a dialog, every popup |
+
+The source has no step lighter than 1 in light nor darker than 1 in dark, so over-2 equals over-1 in light and under-1 and under-2 equal mid in dark: the page and the surfaces keep their grounds. Each surface sets `--fill`, `--fill-up` and `--fill-down` on itself: its rung and the rungs one up and one down, held at the ends.
 
 ## Type
 

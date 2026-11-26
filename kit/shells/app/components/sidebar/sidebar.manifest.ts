@@ -24,11 +24,11 @@ export default definePrivateComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--region-padding"],
-  colors: ["--color-bench", "--color-line"],
+  colors: ["--color-over-1", "--color-line", "--color-over-2", "--color-mid"],
   properties: [
     { name: "--shell-app-sidebar-padding", default: "var(--region-padding, 1.5em)", note: "Inside the border; the end side is less the border width, so every part is this far from the outer edge." },
     { name: "--shell-app-sidebar-gap", default: "var(--region-padding, 1.5em)", note: "The space between the parts." },
-    { name: "--shell-app-sidebar-bg", default: "var(--color-bench, white)" },
+    { name: "--shell-app-sidebar-bg", default: "var(--color-over-1, white)" },
     { name: "--shell-app-sidebar-border-width", default: "var(--border, 1px)", note: "The line on its end edge." },
     { name: "--shell-app-sidebar-border-color", default: "var(--color-line, gainsboro)" },
     { name: "--shell-app-sidebar-max-height", default: "100dvh", note: "At most the viewport's height; the body scrolls inside it." },

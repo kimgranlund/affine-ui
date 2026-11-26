@@ -10,7 +10,7 @@
     --_pattern-dialog-gap: var(--pattern-dialog-gap, var(--surface-padding, 1.5em));
     --_pattern-dialog-border-width: var(--pattern-dialog-border-width, var(--border, 1px));
     --_pattern-dialog-border-color: var(--pattern-dialog-border-color, var(--color-edge, lightgray));
-    --_pattern-dialog-bg: var(--pattern-dialog-bg, var(--color-bench, white));
+    --_pattern-dialog-bg: var(--pattern-dialog-bg, var(--color-over-2, white));
     --_pattern-dialog-fg: var(--pattern-dialog-fg, var(--color-ink, black));
     --_pattern-dialog-heading-font-size: var(--pattern-dialog-heading-font-size, var(--text-title, 1.125em));
     --_pattern-dialog-heading-line-height: var(--pattern-dialog-heading-line-height, var(--line-title, calc(26em / 18)));
@@ -19,6 +19,8 @@
     --_pattern-dialog-actions-gap: var(--pattern-dialog-actions-gap, var(--row-gap, 0.875em));
     --_pattern-dialog-inset: var(--pattern-dialog-inset, var(--page-margin, 2.375em));
   }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  dialog.dialog { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   dialog.dialog { box-sizing: border-box; min-width: 0; overflow: auto;
     max-width: calc(100% - 2 * var(--_pattern-dialog-inset)); max-height: calc(100% - 2 * var(--_pattern-dialog-inset));
     padding: var(--_pattern-dialog-padding); border: var(--_pattern-dialog-border-width) solid var(--_pattern-dialog-border-color);

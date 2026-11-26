@@ -12,7 +12,7 @@
     --_menu-border-width: var(--menu-border-width, var(--border, 1px));
     --_menu-border-color: var(--menu-border-color, var(--color-edge, lightgray));
     --_menu-radius: var(--menu-radius, var(--control-radius, 0.625em));
-    --_menu-bg: var(--menu-bg, var(--color-paper, whitesmoke));
+    --_menu-bg: var(--menu-bg, var(--color-over-2, white));
     --_menu-fg: var(--menu-fg, var(--color-ink, black));
     --_menu-max-width: var(--menu-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
     --_menu-max-height: var(--menu-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
@@ -20,6 +20,8 @@
     --_menu-step: var(--menu-step, var(--popup-step, 2.375em));
     --_menu-cap: var(--menu-cap, var(--popup-cap, 28.5em));
   }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  ui-menu { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   ui-menu:not(:popover-open), ui-menu[hidden], ui-menu > [hidden] { display: none !important; }
   ui-menu {
     position: fixed; position-try-fallbacks: flip-block; inset: 0; margin: 0; margin-top: var(--_menu-offset);

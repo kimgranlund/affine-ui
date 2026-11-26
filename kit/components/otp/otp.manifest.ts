@@ -62,7 +62,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--margin", "--text-body"],
-  colors: ["--color-accent", "--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-paper"],
+  colors: ["--color-accent", "--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid"],
   properties: [
     { name: "--otp-cell-size", default: "var(--control-height, 2.375em)", note: "A slot's width and height, and the line height of the text over them." },
     { name: "--otp-gap", default: "var(--margin, 0.4375em)", note: "Between slots. The text's letter spacing is a slot and this gap less one character, so keep both here." },
@@ -71,7 +71,7 @@ export default defineComponent({
     { name: "--otp-hover-border-color", default: "var(--color-edge-hover, darkgray)", note: "Each box's border while the pointer is over the code, where a pointer can hover; not the active box, and not while disabled or invalid after a submit." },
     { name: "--otp-active-border-color", default: "var(--color-accent, cornflowerblue)", note: "The slot the caret is in, while the text has focus." },
     { name: "--otp-radius", default: "var(--control-radius, 0.625em)" },
-    { name: "--otp-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--otp-bg", default: "var(--color-mid, whitesmoke)" },
     { name: "--otp-fg", default: "var(--color-ink, black)", note: "The characters and the caret." },
     { name: "--otp-text-color", default: "transparent", note: "The text part over the slots: transparent, so the slots show through. The caret is --otp-fg." },
     { name: "--otp-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)", note: "Monospace: a character is one `ch`, which is how it is centred in its slot." },

@@ -13,7 +13,7 @@ The build (`scripts/build.mjs`) fills these, five rows for eight marks:
 | Placeholder | With |
 |---|---|
 | `/*TOKENS:host*/` | The geometry groups from `tokens/`, scoped to `.host`. The dials write inline styles on `.host`, which override these. |
-| `/*TOKENS:color*/` | `tokens/tokens.color.css`: the page's colours are the kit's roles (`--color-paper`, `--color-ink` …), so it follows the palette and the scheme. |
+| `/*TOKENS:color*/` | `tokens/tokens.color.css`: the page's colours are the kit's roles (`--color-mid`, `--color-ink` …), so it follows the palette and the scheme. |
 | `/*TOKENS:panel*/` | The same tokens scoped to `.jig, .tool`, so the panel is built from the system but the dials never move it. |
 | `/*KIT*/`, `/*KITCSS*/` | `jig/kit.js` bundled in memory (`window.AffineUI`), and the stylesheets of the components and the block it imports |
 | `__TOKENS_SHA__`, `__VERSION__`, `/*HOMES*/{}` | The hash of the host tokens and the package version (the block's `sha256` and `version`), and which file declares each constant (its `homes` part) |

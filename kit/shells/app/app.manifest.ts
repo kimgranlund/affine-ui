@@ -24,7 +24,7 @@ export default defineShell({
   provides: [],
   consumes: [],
   tokens: ["--border", "--page-margin", "--row-gap", "--shell-dock-width", "--shell-header-height", "--shell-rail-width", "--shell-sidebar-width"],
-  colors: ["--color-line", "--color-paper"],
+  colors: ["--color-line", "--color-mid", "--color-over-1", "--color-under-1"],
   regions: [
     { part: "sidebar", required: false, what: "A shell-app-sidebar, first child of the shell." },
     { part: "header", required: false, what: "The page's header element, before main." },
@@ -33,7 +33,7 @@ export default defineShell({
   uses: { components: [], patterns: [] },
   private: ["sidebar"],
   properties: [
-    { name: "--shell-app-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--shell-app-bg", default: "var(--color-mid, whitesmoke)" },
     { name: "--shell-app-min-height", default: "100dvh", note: "At least the height of the viewport." },
     { name: "--shell-app-main-padding", default: "var(--page-margin, 2.375em)", note: "Main's padding on every side." },
     { name: "--shell-app-main-gap", default: "var(--page-margin, 2.375em)", note: "The space between main's children." },

@@ -22,7 +22,7 @@ export default definePattern({
     { part: "code", by: "author", what: "Many. A pre, or an element with white-space preserved, on the bench: a line of the edge colour, the surface radius, scrolling sideways. Give a scrolling one tabindex=\"0\" and a name." },
   ],
   tokens: ["--border", "--control-height", "--grid-inset", "--margin", "--shell-measure", "--shell-sidebar-width", "--surface-padding", "--surface-radius", "--text-heading", "--text-label", "--text-title"],
-  colors: ["--color-accent", "--color-bench", "--color-edge", "--color-line", "--color-muted", "--color-quiet"],
+  colors: ["--color-accent", "--color-over-1", "--color-edge", "--color-line", "--color-muted", "--color-quiet"],
   properties: [
     { name: "--pattern-story-gap", default: "var(--surface-padding, 1.5em)" },
     { name: "--pattern-story-lede-font-size", default: "var(--text-title, 1.125em)" },
@@ -41,7 +41,7 @@ export default definePattern({
     { name: "--pattern-story-code-radius", default: "var(--surface-radius, calc(17em / 14))" },
     { name: "--pattern-story-code-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-story-code-border-color", default: "var(--color-edge, lightgray)" },
-    { name: "--pattern-story-code-bg", default: "var(--color-bench, white)" },
+    { name: "--pattern-story-code-bg", default: "var(--color-over-1, white)" },
     { name: "--pattern-story-ruled-bg", default: "transparent", note: "The ground of the ruled variant's code: none." },
     { name: "--pattern-story-ruled-color", default: "var(--color-line, gainsboro)", note: "The two rules of the ruled variant's code (data-ruled on the section)." },
     { name: "--pattern-story-copy-size", default: "var(--control-height, calc(38em / 14))", note: "The room a sample keeps free for its copy button at the code's first line: a float this tall and three times as wide." },

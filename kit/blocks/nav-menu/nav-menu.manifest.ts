@@ -28,7 +28,7 @@ export default defineBlock({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--inset", "--line-body", "--margin", "--text-edge"],
-  colors: ["--color-bench", "--color-edge", "--color-hover", "--color-ink", "--color-press", "--color-tint"],
+  colors: ["--color-over-1", "--color-edge", "--color-hover", "--color-ink", "--color-press", "--color-tint", "--color-over-2"],
   properties: [
     { name: "--block-nav-menu-gap", default: "var(--margin, 0.4375em)", note: "Between the top-level items." },
     { name: "--block-nav-menu-link-height", default: "var(--control-height, 2.375em)" },
@@ -47,7 +47,7 @@ export default defineBlock({
     { name: "--block-nav-menu-panel-border-width", default: "var(--border, 1px)" },
     { name: "--block-nav-menu-panel-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--block-nav-menu-panel-radius", default: "var(--control-radius, 0.625em)" },
-    { name: "--block-nav-menu-panel-bg", default: "var(--color-bench, white)", note: "The ground: no shadow separates the panel, only the edge and the gap." },
+    { name: "--block-nav-menu-panel-bg", default: "var(--color-over-2, white)", note: "The ground: no shadow separates the panel, only the edge and the gap." },
     { name: "--block-nav-menu-panel-fg", default: "var(--color-ink, black)" },
     { name: "--block-nav-menu-panel-max-width", default: "100vw", note: "A panel of the bar is never wider than this: the viewport, so it can always slide inside it. Long labels wrap." },
   ],

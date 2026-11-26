@@ -9,7 +9,7 @@
     --_pattern-alert-gap: var(--pattern-alert-gap, var(--gutter, 0.4375em));
     --_pattern-alert-border-width: var(--pattern-alert-border-width, var(--border, 1px));
     --_pattern-alert-border-color: var(--pattern-alert-border-color, var(--color-line, gainsboro));
-    --_pattern-alert-bg: var(--pattern-alert-bg, var(--color-bench, white));
+    --_pattern-alert-bg: var(--pattern-alert-bg, var(--color-over-1, white));
     --_pattern-alert-fg: var(--pattern-alert-fg, var(--color-ink, black));
     --_pattern-alert-heading-font-size: var(--pattern-alert-heading-font-size, var(--text-title, 1.125em));
     --_pattern-alert-heading-line-height: var(--pattern-alert-heading-line-height, var(--line-title, calc(26em / 18)));
@@ -24,6 +24,8 @@
     --_pattern-alert-information-border-color: var(--pattern-alert-information-border-color, var(--color-information, steelblue));
     --_pattern-alert-information-fg: var(--pattern-alert-information-fg, var(--color-information, steelblue));
   }
+  /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
+  div.alert { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }
   div.alert { box-sizing: border-box; display: flex; align-items: flex-start; column-gap: var(--_pattern-alert-gap); min-width: 0;
     padding: var(--_pattern-alert-padding); border: var(--_pattern-alert-border-width) solid var(--_pattern-alert-border-color);
     border-radius: var(--_pattern-alert-radius); background: var(--_pattern-alert-bg); color: var(--_pattern-alert-fg); }

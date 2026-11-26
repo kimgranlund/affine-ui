@@ -18,7 +18,7 @@ const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnima
 const box = (el) => el.getBoundingClientRect();
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern preview at ${f}px: 9H wide, the grid inset with the border inside it, the surface radius, a 1px edge on the bench ground, no shadow`, async () => {
+  await test(`pattern preview at ${f}px: 9H wide, the grid inset with the border inside it, the surface radius, a 1px edge on the over-2 ground (the dialog level), no shadow`, async () => {
     const w = await mount(`<div class="scope" style="font-size:${f}px"><div class="preview" id="pv"><p style="margin:0">Specimen</p></div></div>`);
     const pv = w.querySelector('#pv'), cs = getComputedStyle(pv);
     near(box(pv).width, 9 * token(w, '--control-height'), 'width is 9H');
@@ -26,7 +26,7 @@ for (const f of [10, 14, 22]) {
     near(parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth), token(w, '--grid-inset'), 'padding and border are the grid inset');
     near(parseFloat(cs.borderTopWidth), token(w, '--border'), 'border width');
     near(parseFloat(cs.borderTopLeftRadius), token(w, '--surface-radius'), 'radius');
-    eq([cs.backgroundColor, cs.borderTopColor, cs.color, cs.boxShadow], [role(w, '--color-bench'), role(w, '--color-edge'), role(w, '--color-ink'), 'none'], 'bench ground, edge line, ink, no shadow');
+    eq([cs.backgroundColor, cs.borderTopColor, cs.color, cs.boxShadow], [role(w, '--color-over-2'), role(w, '--color-edge'), role(w, '--color-ink'), 'none'], 'over-2 ground, edge line, ink, no shadow');
   });
 }
 
@@ -37,7 +37,7 @@ await test('pattern preview: with a caption and a card it is a bare group, the c
   const cs = getComputedStyle(pv), cc = getComputedStyle(card);
   eq([cs.borderTopWidth, cs.paddingTop, cs.backgroundColor], ['0px', '0px', 'rgba(0, 0, 0, 0)'], 'the group draws no edge, padding or ground of its own');
   near(parseFloat(cc.paddingTop) + parseFloat(cc.borderTopWidth), token(w, '--grid-inset'), 'the card pads by the grid inset, its border inside it');
-  eq([cc.backgroundColor, cc.borderTopColor], [role(w, '--color-bench'), role(w, '--color-edge')], 'the card: bench ground, edge line');
+  eq([cc.backgroundColor, cc.borderTopColor], [role(w, '--color-over-2'), role(w, '--color-edge')], 'the card: over-2 ground, edge line');
   near(parseFloat(cc.borderTopLeftRadius), token(w, '--surface-radius'), 'the card: the surface radius');
   near(box(card).top - box(cap).bottom, token(w, '--margin'), 'one gap between the caption and the card');
   near(box(pv).width, 200 + 2 * token(w, '--grid-inset'), 'max-content: the card\'s content and its inset, not the caption\'s line');

@@ -43,7 +43,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-radius", "--line-label", "--margin", "--page-margin", "--text-edge", "--text-label"],
-  colors: ["--color-edge", "--color-ink", "--color-paper"],
+  colors: ["--color-edge", "--color-ink", "--color-over-2", "--color-over-1"],
   properties: [
     { name: "--tooltip-font-size", default: "var(--text-label, 0.875em)", note: "The label role, one step under the body text around it. The other lengths stay the scope's." },
     { name: "--tooltip-line-height", default: "var(--line-label, calc(22em / 14))" },
@@ -52,7 +52,7 @@ export default defineComponent({
     { name: "--tooltip-border-width", default: "var(--border, 1px)" },
     { name: "--tooltip-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--tooltip-radius", default: "var(--control-radius, calc(10em / 14))" },
-    { name: "--tooltip-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--tooltip-bg", default: "var(--color-over-2, white)" },
     { name: "--tooltip-fg", default: "var(--color-ink, black)" },
     { name: "--tooltip-offset", default: "var(--margin, calc(7em / 14))", note: "The space between the trigger and the tooltip, on the side it opens; the hover bridge is as wide." },
     { name: "--tooltip-max-width", default: "calc(100vw - 2 * var(--page-margin, calc(38em / 14)))", note: "Past it the text wraps. An interim cap: the width of a popup is the user's to choose." },

@@ -45,7 +45,7 @@ for (const f of [10, 14, 22]) {
     near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--surface-radius)'), 'radius');
     near(parseFloat(s.maxWidth), token(w, 'calc(100vw - 2 * var(--page-margin))'), 'max width');
     const paint = (v) => { const i = document.createElement('i'); i.style.color = v; w.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-    eq([s.boxShadow, s.backgroundColor, s.borderTopColor, s.color], ['none', paint('var(--color-paper)'), paint('var(--color-edge)'), paint('var(--color-ink)')], 'paper, edge, ink, no shadow');
+    eq([s.boxShadow, s.backgroundColor, s.borderTopColor, s.color], ['none', paint('var(--color-over-2)'), paint('var(--color-edge)'), paint('var(--color-ink)')], 'over-2, the dialog level rung; edge, ink, no shadow');
   });
 }
 

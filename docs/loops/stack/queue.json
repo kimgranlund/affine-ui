@@ -1810,13 +1810,16 @@
       "after": [
         "L-060"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-26T19:22:50Z",
       "base": "ba01c52",
       "started": "2026-11-26T21:23:14Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-26T23:04:39Z",
+      "checked": "static",
+      "commit": "f9d725d"
     }
   ]
 }

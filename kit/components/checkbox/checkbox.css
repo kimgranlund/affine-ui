@@ -13,7 +13,7 @@
     --_checkbox-mark-border-width: var(--checkbox-mark-border-width, var(--border, 1px));
     --_checkbox-mark-border-color: var(--checkbox-mark-border-color, var(--color-ink, black));
     --_checkbox-mark-radius: var(--checkbox-mark-radius, var(--mark-radius-md, 0.3125em));
-    --_checkbox-mark-bg: var(--checkbox-mark-bg, var(--color-paper, whitesmoke));
+    --_checkbox-mark-bg: var(--checkbox-mark-bg, var(--color-mid, whitesmoke));
     --_checkbox-mark-fg: var(--checkbox-mark-fg, transparent);
     --_checkbox-glyph-size: var(--checkbox-glyph-size, calc(var(--_checkbox-mark-size) - 4 * var(--_checkbox-mark-border-width)));
     --_checkbox-sm-min-height: var(--checkbox-sm-min-height, max(var(--slot, 1.5em), var(--_checkbox-sm-mark-size)));

@@ -5,7 +5,7 @@
 @layer kit {
   /* tokens */
   shell-app {
-    --_shell-app-bg: var(--shell-app-bg, var(--color-paper, whitesmoke));
+    --_shell-app-bg: var(--shell-app-bg, var(--color-mid, whitesmoke));
     --_shell-app-min-height: var(--shell-app-min-height, 100dvh);
     --_shell-app-main-padding: var(--shell-app-main-padding, var(--page-margin, 2.375em));
     --_shell-app-main-gap: var(--shell-app-main-gap, var(--page-margin, 2.375em));
@@ -18,6 +18,8 @@
     --_shell-app-header-border-width: var(--shell-app-header-border-width, var(--border, 1px));
     --_shell-app-header-border-color: var(--shell-app-header-border-color, var(--color-line, gainsboro));
   }
+  /* Its fills, for what sits on it (D80): the page level's rung, mid, and the rungs one up and one down. */
+  shell-app { --fill: var(--color-mid); --fill-up: var(--color-over-1); --fill-down: var(--color-under-1); }
   shell-app { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: var(--_shell-app-min-height); background: var(--_shell-app-bg); }
   /* Above the breakpoint the second term is at least 999 times a pixel over the rail, so the column is the docked width; at the breakpoint and below it is the rail. */
   shell-app:has(> shell-app-sidebar:not([hidden])) { grid-template-columns: clamp(var(--_shell-app-rail-width), calc(var(--_shell-app-rail-width) + (100% - var(--_shell-app-breakpoint)) * 999), var(--_shell-app-dock-width)) minmax(0, 1fr); }

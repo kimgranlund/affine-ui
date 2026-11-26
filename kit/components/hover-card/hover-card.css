@@ -10,12 +10,14 @@
     --_hover-card-border-width: var(--hover-card-border-width, var(--border, 1px));
     --_hover-card-border-color: var(--hover-card-border-color, var(--color-edge, lightgray));
     --_hover-card-radius: var(--hover-card-radius, var(--surface-radius, 1.0625em));
-    --_hover-card-bg: var(--hover-card-bg, var(--color-paper, whitesmoke));
+    --_hover-card-bg: var(--hover-card-bg, var(--color-over-2, white));
     --_hover-card-fg: var(--hover-card-fg, var(--color-ink, black));
     --_hover-card-offset: var(--hover-card-offset, var(--margin, 0.4375em));
     --_hover-card-max-width: var(--hover-card-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
     --_hover-card-max-height: var(--hover-card-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
   }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  ui-hover-card { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
   ui-hover-card:not(:popover-open), ui-hover-card[hidden] { display: none !important; }
   /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). Left to right by an area; right to left

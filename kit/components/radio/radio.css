@@ -14,7 +14,7 @@
     --_radio-mark-border-width: var(--radio-mark-border-width, var(--border, 1px));
     --_radio-mark-border-color: var(--radio-mark-border-color, var(--color-ink, black));
     --_radio-mark-radius: var(--radio-mark-radius, 50%);
-    --_radio-mark-bg: var(--radio-mark-bg, var(--color-paper, whitesmoke));
+    --_radio-mark-bg: var(--radio-mark-bg, var(--color-mid, whitesmoke));
     --_radio-dot-size: var(--radio-dot-size, calc(var(--_radio-mark-size) / 2 - var(--_radio-mark-border-width)));
     --_radio-dot-radius: var(--radio-dot-radius, 50%);
     --_radio-dot-bg: var(--radio-dot-bg, transparent);

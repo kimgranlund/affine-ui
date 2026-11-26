@@ -22,8 +22,8 @@
     --_block-index-stage-min: var(--block-index-stage-min, calc(9 * var(--control-height, 2.375em)));
     --_block-index-stage-block-size: var(--block-index-stage-block-size, 100vh);
     --_block-index-stage-padding: var(--block-index-stage-padding, var(--margin, 0.4375em));
-    --_block-index-stage-bg: var(--block-index-stage-bg, var(--color-bench, white));
-    --_block-index-card-bg: var(--block-index-card-bg, var(--color-paper, whitesmoke));
+    --_block-index-stage-bg: var(--block-index-stage-bg, var(--color-over-1, white));
+    --_block-index-card-bg: var(--block-index-card-bg, var(--color-over-2, white));
     --_block-index-current-bg: var(--block-index-current-bg, var(--color-tint, paleturquoise));
   }
   /* The stage's track: the rest (100% less the list) where the rest holds the stage's least width and the list its own, else 0. The list's track takes what the stage leaves. */
@@ -44,6 +44,8 @@
   /* The stage: no padding (its track may be 0, and its width tells the block whether it is drawn); what it shows keeps one stage padding from its edges. */
   block-index > [data-part="stage"] { grid-column: 2; position: sticky; top: 0; align-self: start; box-sizing: border-box; min-width: 0;
     block-size: min(var(--_block-index-stage-block-size), 100%); display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; background: var(--_block-index-stage-bg); }
+  /* Its fills, for what sits on it (D80): the region level's rung, over-1, and the rungs one up and one down. */
+  block-index > [data-part="stage"] { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }
   /* On the stage the preview is in flow (the block takes its popover attribute off while it shows): centred, as wide as what it holds wants, at least the
      preview's least width and never past the stage less its padding. It is sticky too, one stage padding inside the view: where the stage's top is low in the
      view (Home, whose index comes last) it rises to the view's bottom, and at the list's end it stays under the view's top, inside the stage either way;
@@ -52,6 +54,8 @@
     inline-size: max-content; min-inline-size: min(var(--_block-index-stage-min), 100% - 2 * var(--_block-index-stage-padding)); max-inline-size: calc(100% - 2 * var(--_block-index-stage-padding));
     max-block-size: calc(100% - 2 * var(--_block-index-stage-padding)); }
   block-index > [data-part="stage"] > .preview:not([popover]) > [data-part="card"] { background-color: var(--_block-index-card-bg); }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  block-index > [data-part="stage"] > .preview:not([popover]) > [data-part="card"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* The row whose preview is open, and the focused row (one with no preview too), are filled: every cell (:nth-child(n) matches each, and outweighs the grid table's first and last cell rule, whose background shorthand resets the colour). */
   block-index > table[data-part="table"] > tbody > tr:is([data-previewed], :focus-within) > :is(th, td):nth-child(n) { background-color: var(--_block-index-current-bg); }
   block-index > table > tbody > tr:has(:focus-visible) { outline: var(--_block-index-focus-ring); outline-offset: var(--_block-index-focus-offset); }

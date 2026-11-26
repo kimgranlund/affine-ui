@@ -57,7 +57,7 @@ await test('pattern drawer: content wider than the viewport stops --page-margin 
   } finally { d.close(); await within(done); }
 });
 
-await test('pattern drawer: bench, edge, ink and muted in both colour schemes', async () => {
+await test('pattern drawer: over-2, edge, ink and muted in both colour schemes', async () => {
   const seen = [];
   for (const scheme of ['light', 'dark']) {
     await mount(markup(14, { scheme }));
@@ -65,7 +65,7 @@ await test('pattern drawer: bench, edge, ink and muted in both colour schemes', 
     await settled();
     try {
       const st = getComputedStyle(d);
-      eq([st.backgroundColor, st.borderLeftColor, st.color, getComputedStyle($('s')).color], [colorIn(scope, 'var(--color-bench)'), colorIn(scope, 'var(--color-edge)'), colorIn(scope, 'var(--color-ink)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: bench, edge, ink, muted`);
+      eq([st.backgroundColor, st.borderLeftColor, st.color, getComputedStyle($('s')).color], [colorIn(scope, 'var(--color-over-2)'), colorIn(scope, 'var(--color-edge)'), colorIn(scope, 'var(--color-ink)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: over-2, edge, ink, muted`);
       seen.push(st.backgroundColor + st.color);
     } finally { d.close(); await within(done); }
   }

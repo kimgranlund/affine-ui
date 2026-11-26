@@ -3,7 +3,7 @@
     "The words of Affine UI that mean more than one thing, and the label each meaning takes. Maintained by hand (first written by the type-roles lane, docs/loops/type-roles/result.md, whose query counted each rename); `npm run check` holds its shape (the \"vocabulary\" section).",
     "Shape: the context-system skill's vocabulary template (schemes, concepts with id, prefLabel, altLabel, hiddenLabel, definition, scopeNote, broader, narrower, related, scheme, evidence), with three additions:",
     "`status` (the document status, as docs/registry.ts states it); on a concept, `schema` (the fields or closed values of tokens/manifest.ts or kit/manifest.ts it names, which check finds there) and `rename` (a label in use and to be renamed, with every place the rename touches, counted by the query it names; or, with status \"done\", the counts before and after the rename, which nothing recounts: the retired label stays in the history the rename left alone).",
-    "hiddenLabel holds retired or ambiguous labels: never deleted, flagged in new text. A bare \"role\", \"layer\", \"kind\" or \"status\" is ambiguous: write the accepted label."
+    "hiddenLabel holds retired or ambiguous labels: never deleted, flagged in new text. A bare \"role\", \"layer\", \"kind\" or \"status\" is ambiguous: write the accepted label. One meaning per word (D80): \"layer\" always with its compound (token layer, kit layer, cascade layer, top layer, shadow layer; the work stack's layer only under docs/loops/stack/), \"level\" only for a container level, \"tier\" only for a space tier; `npm run check` holds the patterns it can find (the \"vocabulary\" section) and says what it cannot."
   ],
   "title": "Affine UI vocabulary",
   "status": "Status: maintained.",
@@ -18,7 +18,7 @@
       "scheme": "affine-ui",
       "id": "token-layer",
       "prefLabel": "token layer",
-      "definition": "One of the three tiers of the token stack, from raw values to what a component declares for itself: primitive, semantic, implementation.",
+      "definition": "One of the three layers of the token stack, from raw values to what a component declares for itself: primitive, semantic, implementation.",
       "scopeNote": "A layer of tokens, not of the kit and not of the cascade. A group lists its layers in `layers`; a token names its own in `guidance`.",
       "hiddenLabel": [
         "layer"
@@ -30,7 +30,10 @@
       ],
       "related": [
         "kit-layer",
-        "cascade-layer"
+        "cascade-layer",
+        "top-layer",
+        "shadow-layer",
+        "stack-layer"
       ],
       "schema": [
         {
@@ -213,13 +216,15 @@
       "hiddenLabel": [
         "role"
       ],
-      "definition": "One of the colours named for their job (today paper, bench, ink, muted, quiet, faint, line, edge, accent, on-accent, tint, critical, warning, success, information, track), each pointing at a step of an alias, except on-accent and the four status roles, which are literals; components read roles and nothing else of the colour group, besides the focus ring.",
+      "definition": "One of the colours named for their job (today the five rungs under-2, under-1, mid, over-1 and over-2, with paper and bench, the old names of mid and over-1; ink, muted, quiet, faint, line, edge, accent, on-accent, tint, hover, press, edge-hover, accent-hover, critical, warning, success, information, track), each pointing at a step of a semantic scale: on-accent at the accent's contrast colour, the four status roles at step 11 of their own scales; components read roles and nothing else of the colour group, besides the focus ring and the fills.",
       "broader": [
         "semantic-layer"
       ],
       "related": [
         "type-role",
-        "aria-role"
+        "aria-role",
+        "role-family",
+        "surface-rung"
       ],
       "schema": [
         {
@@ -232,8 +237,185 @@
         }
       ],
       "evidence": [
-        "tokens/color/color.manifest.ts:7",
-        "tokens/color/color.css:4"
+        "tokens/color/color.manifest.ts",
+        "tokens/color/color.css"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "role-family",
+      "prefLabel": "role family",
+      "hiddenLabel": [
+        "family"
+      ],
+      "definition": "What a colour role is drawn as: ground, text, line, accent, status or state. Every role and the focus ring name one.",
+      "broader": [
+        "colour-role"
+      ],
+      "schema": [
+        {
+          "file": "tokens/manifest.ts",
+          "field": "TokenGuide.family",
+          "values": [
+            "ground",
+            "text",
+            "line",
+            "accent",
+            "status",
+            "state"
+          ]
+        }
+      ],
+      "evidence": [
+        "tokens/manifest.ts",
+        "tokens/color/color.manifest.ts"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "surface-rung",
+      "prefLabel": "surface rung",
+      "altLabel": [
+        "rung",
+        "surface ladder"
+      ],
+      "definition": "One of the five grounds of the surface ladder (D81): under-2, under-1, mid, over-1, over-2, under darker and over lighter in both schemes, each a colour role of family ground; a container level names the one it paints.",
+      "scopeNote": "mid is the page (paper until the 0.34.0 bump), over-1 a surface (bench), over-2 a dialog and every popup. Not \"depth\" and not \"elevation\": a rung is a ground, an elevation a shadow.",
+      "related": [
+        "colour-role",
+        "container-level",
+        "fill"
+      ],
+      "schema": [
+        {
+          "file": "tokens/manifest.ts",
+          "field": "TokenGuide.rung",
+          "values": [
+            "under-2",
+            "under-1",
+            "mid",
+            "over-1",
+            "over-2"
+          ]
+        }
+      ],
+      "evidence": [
+        "tokens/manifest.ts",
+        "tokens/color/color.css"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "fill",
+      "prefLabel": "fill",
+      "altLabel": [
+        "--fill",
+        "--fill-up",
+        "--fill-down"
+      ],
+      "definition": "The three tokens a surface sets for what sits in it: its own rung (`--fill`), the rung one up and the rung one down, held at the ladder's ends (D80, massimo-v4's shape).",
+      "scopeNote": "Declared on each surface itself, since a var() resolves where it is declared; the root's are the page's. A token kind of its own (`fill`).",
+      "related": [
+        "surface-rung",
+        "relief"
+      ],
+      "schema": [
+        {
+          "file": "tokens/manifest.ts",
+          "field": "TokenGuide.kind",
+          "values": [
+            "fill"
+          ]
+        }
+      ],
+      "evidence": [
+        "tokens/color/color.css",
+        "kit/components/card/card.css"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "relief",
+      "prefLabel": "relief",
+      "definition": "How a part sits on its host: lifted (one rung up), flush (the host's fill), recessed (one rung down) or floating (a rung of its own). Declared only; the materials layers (L-062) tie each to a fill.",
+      "scopeNote": "No relief is called \"ground\" or \"field\", which other axes use.",
+      "related": [
+        "fill",
+        "material"
+      ],
+      "schema": [
+        {
+          "file": "tokens/manifest.ts",
+          "field": "Relief",
+          "values": [
+            "lifted",
+            "flush",
+            "recessed",
+            "floating"
+          ]
+        }
+      ],
+      "evidence": [
+        "tokens/manifest.ts"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "elevation",
+      "prefLabel": "elevation",
+      "hiddenLabel": [
+        "shadow level",
+        "elevation level"
+      ],
+      "definition": "A shadow's height, h0 (none) to h4, which a material that casts draws (D75: a theme's choice). Declared only; L-061 fills it.",
+      "scopeNote": "Named by height, never \"level\", which is the container level's word.",
+      "related": [
+        "shadow-layer",
+        "material",
+        "container-level"
+      ],
+      "schema": [
+        {
+          "file": "tokens/manifest.ts",
+          "field": "Elevation",
+          "values": [
+            "h0",
+            "h1",
+            "h2",
+            "h3",
+            "h4"
+          ]
+        }
+      ],
+      "evidence": [
+        "tokens/manifest.ts"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "material",
+      "prefLabel": "material",
+      "definition": "How a theme draws its surfaces (D77): flat, physical, liquid glass, frosted glass or outline. It never changes a rung or a length. Declared only; L-062 fills it.",
+      "related": [
+        "relief",
+        "elevation"
+      ],
+      "schema": [
+        {
+          "file": "tokens/manifest.ts",
+          "field": "Material",
+          "values": [
+            "flat",
+            "physical",
+            "liquid-glass",
+            "frosted-glass",
+            "outline"
+          ]
+        }
+      ],
+      "evidence": [
+        "tokens/manifest.ts",
+        "docs/decisions.md"
       ]
     },
     {
@@ -279,6 +461,7 @@
             "role",
             "ring",
             "face",
+            "fill",
             "input",
             "helper",
             "size",
@@ -354,7 +537,10 @@
       "definition": "One rank of the import order of the code, lowest first: tokens, kit/core, kit/components, kit/patterns and kit/blocks, kit/shells, then the pages; a file may import only from its own rank or below.",
       "related": [
         "token-layer",
-        "cascade-layer"
+        "cascade-layer",
+        "top-layer",
+        "shadow-layer",
+        "stack-layer"
       ],
       "evidence": [
         "kit/manifest.ts:203",
@@ -374,11 +560,80 @@
       "definition": "A CSS `@layer`: every kit stylesheet puts its rules in `@layer kit`, so a page's unlayered rule wins over it.",
       "related": [
         "token-layer",
-        "kit-layer"
+        "kit-layer",
+        "top-layer",
+        "shadow-layer",
+        "stack-layer"
       ],
       "evidence": [
         "kit/components/button/button.css:7",
         "docs/decisions.md:33"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "top-layer",
+      "prefLabel": "top layer",
+      "hiddenLabel": [
+        "layer"
+      ],
+      "definition": "The browser's top layer, above the page: where a popover, a modal dialog and every kit popup are drawn once open.",
+      "scopeNote": "A browser term, written \"top layer\" or \"top-layer popup\"; not a cascade layer and not a level.",
+      "related": [
+        "token-layer",
+        "kit-layer",
+        "cascade-layer",
+        "shadow-layer",
+        "stack-layer"
+      ],
+      "evidence": [
+        "kit/CLAUDE.md",
+        "kit/blocks/CLAUDE.md"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "shadow-layer",
+      "prefLabel": "shadow layer",
+      "hiddenLabel": [
+        "layer"
+      ],
+      "definition": "One of the stacked casts of a shadow (a near and a far one), which a material that casts draws at an elevation; none in today's theme (D75).",
+      "scopeNote": "Named by the materials layers (L-061, L-062), not built. Not a cascade layer.",
+      "related": [
+        "token-layer",
+        "kit-layer",
+        "cascade-layer",
+        "top-layer",
+        "stack-layer",
+        "elevation"
+      ],
+      "evidence": [
+        "docs/loops/q29-theme/taxonomy.md"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "stack-layer",
+      "prefLabel": "stack layer",
+      "altLabel": [
+        "work layer"
+      ],
+      "hiddenLabel": [
+        "layer"
+      ],
+      "definition": "One unit of the work stack (D48): a brief, a scope, a log, a result and one commit, in a folder under docs/loops/stack/.",
+      "scopeNote": "Under docs/loops/stack/ it is written \"layer\" (L-065); elsewhere write \"stack layer\". The entry files of .claude/, docs/loops/README.md, scripts/CLAUDE.md and prototypes/CLAUDE.md still write a bare \"layer\" for it, outside L-065's scope.",
+      "related": [
+        "token-layer",
+        "kit-layer",
+        "cascade-layer",
+        "top-layer",
+        "shadow-layer"
+      ],
+      "evidence": [
+        "docs/loops/stack/queue.json",
+        "scripts/stack.mjs"
       ]
     },
     {
@@ -715,31 +970,38 @@
       "altLabel": [
         "level"
       ],
-      "definition": "How far out from a control a box sits, which sets its padding, its gaps and its corner: part, control, field, group, surface (and dialog), region, page.",
-      "scopeNote": "The levels token group spaces them; the radius group adds a corner step per level out; a block's or shell's `level` says which one it is. Not `aria-level`.",
+      "definition": "How far out from a control a box sits, which sets its padding, its gaps and its corner, and which rung of the surface ladder it paints: part, control, field, group, surface, dialog, region, page.",
+      "scopeNote": "The levels token group spaces them and ties each to a rung and an edge role (`containers`); the radius group adds a corner step per level out; a block's or shell's `level` says which one it is. Surface and dialog are two levels (S and H). Not `aria-level`, and never a shadow's height (that is an elevation).",
       "related": [
-        "aria-level"
+        "aria-level",
+        "surface-rung",
+        "elevation"
       ],
       "schema": [
         {
-          "file": "kit/manifest.ts",
-          "field": "LayerManifest.level",
+          "file": "tokens/manifest.ts",
+          "field": "ContainerTie.level",
           "values": [
             "part",
             "control",
             "field",
             "group",
             "surface",
+            "dialog",
             "region",
             "page"
           ]
+        },
+        {
+          "file": "kit/manifest.ts",
+          "field": "LayerManifest.level"
         }
       ],
       "evidence": [
-        "docs/model.md:39",
-        "tokens/levels/levels.manifest.ts:3",
-        "tokens/radius/radius.manifest.ts:7",
-        "kit/manifest.ts:210"
+        "docs/model.md",
+        "tokens/levels/levels.manifest.ts",
+        "tokens/radius/radius.manifest.ts",
+        "tokens/manifest.ts"
       ]
     },
     {
@@ -762,7 +1024,7 @@
         "space tier"
       ],
       "definition": "The kind of page a region is, which sets its text size and multiplies the space around its content: Product, Content or Brand.",
-      "scopeNote": "The first tier is named \"Product\" in every file (`tier=\"product\"`, `.tier-product`, the tiers manifest, `docs/model.md`); it is also written \"tier 1\" (`docs/model.md:116`) and described as \"application screens\" (the jig) and \"An app screen\" (`ui-tier`). No second proper name was found in the repo; none is picked here.",
+      "scopeNote": "The first tier is named \"Product\" in every file (`tier=\"product\"`, `.tier-product`, the tiers manifest, `docs/model.md`); it is also written \"tier 1\" (`docs/model.md:116`) and described as \"application screens\" (the jig) and \"An app screen\" (`ui-tier`). No second proper name was found in the repo; none is picked here. \"Tier\" means only this: the token stack has layers, not tiers, and a shadow has elevations (L-065).",
       "evidence": [
         "docs/model.md:70",
         "docs/model.md:116",

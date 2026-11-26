@@ -24,7 +24,7 @@ export default definePattern({
     { part: "dismiss", by: "author", what: "Inside a toast: a button type=\"button\" marked data-part=\"dismiss\", last." },
   ],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--margin", "--page-margin", "--surface-radius", "--text-edge"],
-  colors: ["--color-critical", "--color-edge", "--color-hover", "--color-information", "--color-ink", "--color-paper", "--color-press", "--color-success", "--color-warning"],
+  colors: ["--color-critical", "--color-edge", "--color-hover", "--color-information", "--color-ink", "--color-press", "--color-success", "--color-warning", "--color-over-2", "--color-over-1"],
   properties: [
     { name: "--pattern-toast-offset", default: "var(--page-margin, 2.375em)", note: "From the block-end and inline-end edges of the viewport to the region." },
     { name: "--pattern-toast-gap", default: "var(--gutter, 0.4375em)", note: "Between two toasts, and between the parts of one." },
@@ -35,7 +35,7 @@ export default definePattern({
     { name: "--pattern-toast-border-width", default: "var(--border, 1px)", note: "The toast's and its buttons'." },
     { name: "--pattern-toast-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-toast-radius", default: "var(--surface-radius, 1.0625em)" },
-    { name: "--pattern-toast-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--pattern-toast-bg", default: "var(--color-over-2, white)" },
     { name: "--pattern-toast-fg", default: "var(--color-ink, black)" },
     { name: "--pattern-toast-critical-border-color", default: "var(--color-critical, indianred)", note: "data-tone=\"critical\": the toast's edge." },
     { name: "--pattern-toast-warning-border-color", default: "var(--color-warning, darkgoldenrod)", note: "data-tone=\"warning\": the toast's edge." },

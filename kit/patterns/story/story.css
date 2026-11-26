@@ -22,7 +22,7 @@
     --_pattern-story-code-radius: var(--pattern-story-code-radius, var(--surface-radius, calc(17em / 14)));
     --_pattern-story-code-border-width: var(--pattern-story-code-border-width, var(--border, 1px));
     --_pattern-story-code-border-color: var(--pattern-story-code-border-color, var(--color-edge, lightgray));
-    --_pattern-story-code-bg: var(--pattern-story-code-bg, var(--color-bench, white));
+    --_pattern-story-code-bg: var(--pattern-story-code-bg, var(--color-over-1, white));
     --_pattern-story-ruled-bg: var(--pattern-story-ruled-bg, transparent);
     --_pattern-story-ruled-color: var(--pattern-story-ruled-color, var(--color-line, gainsboro));
     --_pattern-story-copy-size: var(--pattern-story-copy-size, var(--control-height, calc(38em / 14)));

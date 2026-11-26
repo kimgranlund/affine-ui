@@ -61,6 +61,8 @@ const labelTwin = (fam, f, kind, k) => {
 const stepIn = (group, name, mode) => {
   const c = group.constants.find((x) => x.name === name), v = String(c?.default ?? '');
   const pick = v.startsWith('light-dark(') ? (() => { const inner = v.slice('light-dark('.length, -1); let d = 0; for (let i = 0; i < inner.length; i++) { if (inner[i] === '(') d++; else if (inner[i] === ')') d--; else if (inner[i] === ',' && d === 0) return (mode === 'light' ? inner.slice(0, i) : inner.slice(i + 1)).trim(); } return inner; })() : v.trim();
+  const to = pick.match(/^var\((--color-[a-z0-9-]+)\)$/); // a role that names another (paper is mid until the bump, L-065) reads that role's step
+  if (to && to[1] !== name) return stepIn(group, to[1], mode);
   const m = pick.match(/^var\(--([a-z]+)-(a?\d+|contrast)\)$/);
   if (!m) return pick;
   const own = group.constants.find((x) => x.name === `--${m[1]}-${m[2] === 'contrast' ? '9' : m[2]}`);
@@ -702,7 +704,7 @@ export async function siteStatic({ check }) {
     ['one sentence printed in two parts', swapIn('/components/button', (h) => h.replace('<div class="specimens">', '<p>An action on this page: submit, reset, open, toggle, delete.</p><div class="specimens">')), data, 'parts', 'is printed in site-use and again in site-specimens'],
     ['a sample letter in the Key column', swapIn('/components/select', (h) => h.replace('a letter</code>', 'c</code>')), data, 'parts', 'the Key column holds the single character "c"'],
     ['a Rules part for a rule a counter-example shows', swapIn('/components/button', (h) => h.replace('<section data-part="part" aria-labelledby="site-counter">', '<section data-part="part" aria-labelledby="site-rules"><h2 data-part="label" id="site-rules">Rules</h2><div data-part="body"><ul><li>An icon and no text makes an icon button: give it aria-label. icon-only-needs-name</li></ul></div></section><section data-part="part" aria-labelledby="site-counter">')), data, 'parts', 'a Rules part no manifest calls for'],
-    ['a reader dropped from a Read by cell', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?)<span data-token><a href="[^"]*">[^<]*<\/a>,<\/span> /, '$1')), data, 'tables', '/tokens/color readers row 1'],
+    ['a reader dropped from a Read by cell', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?)<span data-token><a href="[^"]*">[^<]*<\/a>,<\/span> /, '$1')), data, 'tables', '/tokens/color readers row '], // the first row with two readers or more (L-065: the first rung has one)
     ['a Read by link to another page', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?<span data-token>)<a href="#\/components\/[^"]*">/, '$1<a href="#/components/card">')), data, 'parts', '/tokens/color: Read by links'],
     // the guidance (L-052): an entry's row dropped from a token sheet, and a sheet's whole Guidance part cut, each fail against the second derivation
     ['a guidance row dropped from a token sheet', swapIn('/tokens/grid', (h) => h.replace(/(data-table="guidance"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/tokens/grid guidance: '],

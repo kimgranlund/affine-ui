@@ -39,7 +39,7 @@ for (const f of [10, 14, 22]) {
     const s = css('c0');
     near(parseFloat(s.paddingTop), pad, 'padding above'); near(parseFloat(s.paddingLeft), pad, 'padding at the start'); near(parseFloat(s.paddingBottom), pad, 'padding below'); near(parseFloat(s.paddingRight), pad, 'padding at the end');
     near(box('p0').top - box('a0').bottom, token(w, '--field-gap'), 'content gap');
-    eq(s.backgroundColor, role(w, '--color-paper'), 'on paper');
+    eq(s.backgroundColor, role(w, '--color-mid'), 'on paper');
     eq(css('g').boxShadow, 'none', 'no shadow');
   });
 
@@ -59,12 +59,12 @@ for (const f of [10, 14, 22]) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  await test(`pattern grid in ${scheme}: cells on --color-paper, rules --color-line`, async () => {
+  await test(`pattern grid in ${scheme}: cells on --color-mid, rules --color-line`, async () => {
     await mount(markup(14, '900px', { extra: `color-scheme:${scheme}` }));
     const w = $('w'), own = css('c0').backgroundColor;
-    eq([css('c0').backgroundColor, css('c0').borderBottomColor], [role(w, '--color-paper'), role(w, '--color-line')], 'colours');
+    eq([css('c0').backgroundColor, css('c0').borderBottomColor], [role(w, '--color-mid'), role(w, '--color-line')], 'colours');
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
-    eq(role(w, '--color-paper') !== own, true, 'the other scheme has another paper, so this one was read in its own scheme');
+    eq(role(w, '--color-mid') !== own, true, 'the other scheme has another paper, so this one was read in its own scheme');
   });
 }
 

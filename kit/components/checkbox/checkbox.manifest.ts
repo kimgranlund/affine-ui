@@ -46,7 +46,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--gutter", "--mark-lg", "--mark-md", "--mark-radius-lg", "--mark-radius-md", "--mark-radius-sm", "--mark-sm", "--nested-radius", "--slot"],
-  colors: ["--color-accent", "--color-accent-hover", "--color-hover", "--color-ink", "--color-on-accent", "--color-paper", "--color-press"],
+  colors: ["--color-accent", "--color-accent-hover", "--color-hover", "--color-ink", "--color-on-accent", "--color-mid", "--color-press"],
   properties: [
     { name: "--checkbox-gap", default: "var(--gutter, 0.4375em)" },
     { name: "--checkbox-min-height", default: "max(var(--slot, 1.5em), var(--_checkbox-mark-size))" },
@@ -57,7 +57,7 @@ export default defineComponent({
     { name: "--checkbox-mark-border-width", default: "var(--border, 1px)" },
     { name: "--checkbox-mark-border-color", default: "var(--color-ink, black)" },
     { name: "--checkbox-mark-radius", default: "var(--mark-radius-md, 0.3125em)" },
-    { name: "--checkbox-mark-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--checkbox-mark-bg", default: "var(--color-mid, whitesmoke)" },
     { name: "--checkbox-mark-fg", default: "transparent" },
     { name: "--checkbox-glyph-size", default: "calc(var(--_checkbox-mark-size) - 4 * var(--_checkbox-mark-border-width))" },
     { name: "--checkbox-sm-min-height", default: "max(var(--slot, 1.5em), var(--_checkbox-sm-mark-size))", note: "Size sm: the row, as the root's." },

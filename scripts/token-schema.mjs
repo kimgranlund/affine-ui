@@ -102,7 +102,7 @@ export function colourPairProblems(group, css) {
   const guide = guideOf(group);
   if (css !== undefined) {
     const declared = [...new Set([...stripComments(css).matchAll(/(?:^|[;{}\s])(--[\w-]+)\s*:/g)].map((m) => m[1]))];
-    const kindOf = (n) => (/^--color-/.test(n) ? 'role' : n === '--focus-ring' ? 'ring' : SCALE_STEP.test(n) ? 'alias' : /^--font-/.test(n) ? 'face' : null);
+    const kindOf = (n) => (/^--color-/.test(n) ? 'role' : n === '--focus-ring' ? 'ring' : SCALE_STEP.test(n) ? 'alias' : /^--font-/.test(n) ? 'face' : /^--fill(-up|-down)?$/.test(n) ? 'fill' : null);
     for (const n of declared) {
       const g = guide.get(n), want = kindOf(n);
       if (!g) out.push(`${n}: color.css declares it and the manifest has no guidance for it`);
@@ -120,14 +120,78 @@ export function colourPairProblems(group, css) {
       else if (p.fg === t && !(g.on ?? []).includes(p.ground)) out.push(`${t}: sits on ${p.ground} in "${k}", which its on does not list`);
     }
     for (const o of g.on ?? []) if (!pairs.has(`${t} on ${o}`)) out.push(`${t}: its on lists ${o}, and contrast has no pair "${t} on ${o}"`);
-    if (['role', 'ring'].includes(g.kind) && !(g.pairs ?? []).length) out.push(`${t}: a ${g.kind} with no pair of contrast`);
+    if (['role', 'ring'].includes(g.kind) && !g.aliasOf && !(g.pairs ?? []).length) out.push(`${t}: a ${g.kind} with no pair of contrast`);
   }
   for (const [k, p] of pairs) for (const side of ['fg', 'ground']) {
     const g = guide.get(p[side]);
-    if (!g || !['role', 'ring'].includes(g.kind)) out.push(`contrast "${k}": its ${side} ${p[side]} is not a role or the ring`);
+    if (g?.aliasOf) out.push(`contrast "${k}": its ${side} ${p[side]} is an old name of ${g.aliasOf}, kept until the bump: pair ${g.aliasOf}`);
+    else if (!g || !['role', 'ring'].includes(g.kind)) out.push(`contrast "${k}": its ${side} ${p[side]} is not a role or the ring`);
     else if (!(g.pairs ?? []).includes(k)) out.push(`contrast "${k}": the pairs of ${p[side]} do not list it`);
   }
   return out;
+}
+
+/** The neutral steps of a rung's value, `light-dark(var(--neutral-L), var(--neutral-D))`: [L, D], or null for any other shape. */
+const rungSteps = (v) => { const m = /^light-dark\(\s*var\(--neutral-(\d+)\)\s*,\s*var\(--neutral-(\d+)\)\s*\)$/.exec((v ?? '').trim()); return m ? [Number(m[1]), Number(m[2])] : null; };
+
+/**
+ * The taxonomy (D80, D81): role families, the surface ladder, the old names kept as aliases, the fills and the container levels' ties.
+ * `groups` every token group; `schema` tokens/manifest.ts (ROLE_FAMILIES, SURFACE_RUNGS, CONTAINER_LEVELS).
+ * Colour: every role, ring and fill names a family of the list, and nothing else does; each rung of SURFACE_RUNGS is the `rung` of exactly one role, `--color-<rung>`, of family ground,
+ * whose value is two neutral steps, the light step never darker and the dark step never lighter going up the ladder (a tie is allowed: the source has nothing past step 1);
+ * an `aliasOf` names a role that is no alias itself, and the alias's value is exactly `var(<aliasOf>)`; the fills are `--fill`, `--fill-up` and `--fill-down`, the page level's rung and the rungs one up and one down.
+ * Levels: `containers` names each container level once, in the list's order, its rung one of the ladder or null, its edge a colour role of family line or null.
+ */
+export function taxonomyProblems(groups, { ROLE_FAMILIES, SURFACE_RUNGS, CONTAINER_LEVELS }) {
+  const out = [];
+  const color = groups.find((g) => g.id === 'color'), levels = groups.find((g) => g.id === 'levels');
+  if (!color || !levels) return ['the colour or the levels group is missing'];
+  const guide = guideOf(color), value = new Map(color.constants.map((c) => [c.name, c.default]));
+  for (const g of color.guidance ?? []) {
+    const label = g.tokens.join(', ');
+    const needs = ['role', 'ring', 'fill'].includes(g.kind);
+    if (needs && !ROLE_FAMILIES.includes(g.family)) out.push(`${label}: a ${g.kind} needs a family, one of ${ROLE_FAMILIES.join(', ')} (it has ${g.family ?? 'none'})`);
+    if (!needs && g.family !== undefined) out.push(`${label}: only a role, the ring or a fill has a family`);
+    if (g.rung !== undefined && !(SURFACE_RUNGS.includes(g.rung) && g.kind === 'role' && g.family === 'ground' && g.tokens.length === 1 && g.tokens[0] === `--color-${g.rung}`)) out.push(`${label}: rung ${g.rung} is a role of family ground named --color-<rung>, one of ${SURFACE_RUNGS.join(', ')}`);
+    if (g.aliasOf !== undefined) {
+      const target = guide.get(g.aliasOf);
+      if (!target || target.kind !== 'role' || target.aliasOf) out.push(`${label}: aliasOf names ${g.aliasOf}, which is no role, or is an alias itself`);
+      for (const t of g.tokens) if (value.get(t) !== `var(${g.aliasOf})`) out.push(`${t}: an alias of ${g.aliasOf} is exactly var(${g.aliasOf}), not ${value.get(t)}`);
+      if ((g.pairs ?? []).length || (g.on ?? []).length) out.push(`${label}: an alias kept until the bump has no pairs or on of its own: ${g.aliasOf} has them`);
+    }
+  }
+  let prev = null;
+  for (const r of SURFACE_RUNGS) {
+    const owners = (color.guidance ?? []).filter((g) => g.rung === r);
+    if (owners.length !== 1) { out.push(`rung ${r}: ${owners.length} roles name it, the ladder needs exactly one (--color-${r})`); prev = null; continue; }
+    const steps = rungSteps(value.get(`--color-${r}`));
+    if (!steps) { out.push(`--color-${r}: a rung is light-dark(var(--neutral-L), var(--neutral-D)), not ${value.get(`--color-${r}`)}`); prev = null; continue; }
+    if (prev && (steps[0] > prev[1][0] || steps[1] < prev[1][1])) out.push(`--color-${r} (light ${steps[0]}, dark ${steps[1]}) is darker than ${prev[0]} (light ${prev[1][0]}, dark ${prev[1][1]}): over is lighter in both schemes (D81)`);
+    prev = [r, steps];
+  }
+  const fills = (color.guidance ?? []).filter((g) => g.kind === 'fill').flatMap((g) => g.tokens);
+  if (fills.join() !== '--fill,--fill-up,--fill-down') out.push(`the fills are --fill, --fill-up and --fill-down, of kind fill (found ${fills.join(', ') || 'none'})`);
+  const ties = levels.containers ?? [];
+  if (ties.map((t) => t.level).join() !== CONTAINER_LEVELS.join()) out.push(`tokens/levels: containers names ${ties.map((t) => t.level).join(', ') || 'nothing'}; it names each container level once, in order: ${CONTAINER_LEVELS.join(', ')}`);
+  for (const t of ties) {
+    if (t.rung !== null && !SURFACE_RUNGS.includes(t.rung)) out.push(`tokens/levels: ${t.level}'s rung ${t.rung} is not a rung of the ladder`);
+    if (t.edge !== null && guide.get(t.edge)?.family !== 'line') out.push(`tokens/levels: ${t.level}'s edge ${t.edge} is not a colour role of family line`);
+    if (!t.note?.trim()) out.push(`tokens/levels: ${t.level} needs a note saying why`);
+  }
+  const page = ties.find((t) => t.level === 'page')?.rung, at = SURFACE_RUNGS.indexOf(page);
+  if (at >= 0) {
+    const want = { '--fill': page, '--fill-up': SURFACE_RUNGS[Math.min(at + 1, SURFACE_RUNGS.length - 1)], '--fill-down': SURFACE_RUNGS[Math.max(at - 1, 0)] };
+    for (const [n, r] of Object.entries(want)) if (value.has(n) && value.get(n) !== `var(--color-${r})`) out.push(`${n} is ${value.get(n)} on the root; the page paints ${page}, so it is var(--color-${r})`);
+  } else out.push('tokens/levels: the page level names no rung of the ladder');
+  return out;
+}
+
+/** The surface rung a level paints, and the fills it sets for what sits in it: { fill, up, down } as role names, the ladder's ends held. Null for a level with no rung. */
+export function fillsFor(level, levels, SURFACE_RUNGS) {
+  const r = (levels.containers ?? []).find((t) => t.level === level)?.rung;
+  const i = SURFACE_RUNGS.indexOf(r);
+  if (i < 0) return null;
+  return { fill: `--color-${r}`, up: `--color-${SURFACE_RUNGS[Math.min(i + 1, SURFACE_RUNGS.length - 1)]}`, down: `--color-${SURFACE_RUNGS[Math.max(i - 1, 0)]}` };
 }
 
 /** The declarations of each `.t-<id>` class in a stylesheet, merged in order: class → { property: value }. A selector list gives each class the block. */
@@ -369,6 +433,33 @@ export function vocabularyClosure(doc, texts) {
     if (field && !new RegExp(`\\b${field}\\??:`).test(body)) out.push(`${c.id}: ${s.file} ${type} has no field ${field}`);
     for (const v of s.values ?? []) if (!text.includes(`'${v}'`)) out.push(`${c.id}: ${s.file} has no value '${v}' (${s.field})`);
   }
+  return out;
+}
+
+/**
+ * The word rules (D80, docs/vocabulary.json's comment), where a word can be found mechanically. `texts` is [[where, text]]: entry files and manifests' `what` sentences.
+ * A phrase that gives "tier" to the token stack, "level" to a shadow's height, or "layer" to a ground or a height fails; so does a value shared by two of the six closed axes,
+ * or a relief or an elevation that takes a word another axis or the kit uses (ground, field, level, layer, raised, overlay, popup). It cannot read meaning: a bare "layer",
+ * "level" or "tier" in prose passes, and so does the work stack's bare "layer" outside docs/loops/stack/, and the component kinds that share a word with the container levels.
+ */
+export const WORD_RULES = [
+  [/\btiers? of the token stack\b|\btoken tiers?\b/i, '"tier" is a space tier only: the token stack has layers'],
+  [/\b(?:elevation|shadow|depth|z)[ -]levels?\b|\blevels? of (?:elevation|shadow|depth)\b/i, '"level" is a container level only: a shadow\'s height is an elevation'],
+  [/\b(?:surface|depth|elevation|ground)[ -]layers?\b|\blayer-0\d\b/i, '"layer" never names a ground or a height: a ground is a surface rung, a height an elevation'],
+];
+export function wordRuleProblems(texts, { ROLE_FAMILIES, SURFACE_RUNGS, CONTAINER_LEVELS, RELIEFS, ELEVATIONS, MATERIALS }) {
+  const out = [];
+  for (const [where, text] of texts) for (const [re, why] of WORD_RULES) {
+    const m = re.exec(text ?? '');
+    if (m) out.push(`${where}: "${m[0]}": ${why}`);
+  }
+  const axes = { 'role family': ROLE_FAMILIES, 'surface rung': SURFACE_RUNGS, 'container level': CONTAINER_LEVELS, relief: RELIEFS, elevation: ELEVATIONS, material: MATERIALS };
+  const owner = new Map();
+  for (const [axis, list] of Object.entries(axes)) for (const value of list ?? []) {
+    if (owner.has(value)) out.push(`"${value}" is a value of both ${owner.get(value)} and ${axis}: one meaning per word`);
+    else owner.set(value, axis);
+  }
+  for (const [axis, list] of [['relief', RELIEFS], ['elevation', ELEVATIONS]]) for (const value of list ?? []) if (['ground', 'field', 'level', 'layer', 'raised', 'overlay', 'popup'].includes(value)) out.push(`the ${axis} "${value}" takes a word another axis or the kit uses`);
   return out;
 }
 

@@ -20,16 +20,16 @@
     --_pattern-badge-accent-bg: var(--pattern-badge-accent-bg, var(--color-tint, paleturquoise));
     --_pattern-badge-accent-fg: var(--pattern-badge-accent-fg, var(--color-ink, black));
     --_pattern-badge-critical-border-color: var(--pattern-badge-critical-border-color, var(--color-critical, indianred));
-    --_pattern-badge-critical-bg: var(--pattern-badge-critical-bg, var(--color-bench, white));
+    --_pattern-badge-critical-bg: var(--pattern-badge-critical-bg, var(--color-over-1, white));
     --_pattern-badge-critical-fg: var(--pattern-badge-critical-fg, var(--color-critical, indianred));
     --_pattern-badge-warning-border-color: var(--pattern-badge-warning-border-color, var(--color-warning, darkgoldenrod));
-    --_pattern-badge-warning-bg: var(--pattern-badge-warning-bg, var(--color-bench, white));
+    --_pattern-badge-warning-bg: var(--pattern-badge-warning-bg, var(--color-over-1, white));
     --_pattern-badge-warning-fg: var(--pattern-badge-warning-fg, var(--color-warning, darkgoldenrod));
     --_pattern-badge-success-border-color: var(--pattern-badge-success-border-color, var(--color-success, seagreen));
-    --_pattern-badge-success-bg: var(--pattern-badge-success-bg, var(--color-bench, white));
+    --_pattern-badge-success-bg: var(--pattern-badge-success-bg, var(--color-over-1, white));
     --_pattern-badge-success-fg: var(--pattern-badge-success-fg, var(--color-success, seagreen));
     --_pattern-badge-information-border-color: var(--pattern-badge-information-border-color, var(--color-information, steelblue));
-    --_pattern-badge-information-bg: var(--pattern-badge-information-bg, var(--color-bench, white));
+    --_pattern-badge-information-bg: var(--pattern-badge-information-bg, var(--color-over-1, white));
     --_pattern-badge-information-fg: var(--pattern-badge-information-fg, var(--color-information, steelblue));
   }
   span.badge { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: top; white-space: nowrap;

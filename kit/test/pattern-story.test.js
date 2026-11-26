@@ -47,7 +47,7 @@ for (const f of [10, 14, 22]) {
   await test(`pattern story at ${f}px: the code is on the bench, ruled --color-edge, --surface-radius, padded one --surface-padding, mono at --text-label, and scrolls sideways`, async () => {
     await mount(markup(f, '300px', '', `<span id="wide" style="display:inline-block;width:900px">a wide line</span>`));
     const w = $('w'), s = css('code'), pad = token(w, '--surface-padding');
-    eq([s.backgroundColor, s.borderTopColor, s.fontFamily, s.overflowX, s.whiteSpace], [role(w, '--color-bench'), role(w, '--color-edge'), mono(w), 'auto', 'pre'], 'colours, face, overflow');
+    eq([s.backgroundColor, s.borderTopColor, s.fontFamily, s.overflowX, s.whiteSpace], [role(w, '--color-over-1'), role(w, '--color-edge'), mono(w), 'auto', 'pre'], 'colours, face, overflow');
     near(parseFloat(s.borderTopWidth), token(w, '--border'), 'border'); near(parseFloat(s.borderTopLeftRadius), token(w, '--surface-radius'), 'radius'); near(parseFloat(s.fontSize), token(w, '--text-label'), 'size');
     for (const side of ['Top', 'Right', 'Bottom', 'Left']) near(parseFloat(s[`padding${side}`]), pad, `padding ${side}`);
     eq([$('code').scrollWidth > $('code').clientWidth, box('code').right <= box('s').right + 0.02, document.documentElement.scrollWidth <= document.documentElement.clientWidth], [true, true, true], 'it scrolls inside itself and not the page');
@@ -71,9 +71,9 @@ for (const scheme of ['light', 'dark']) {
     await mount(markup(14, '900px', `color-scheme:${scheme}`));
     const w = $('w'), own = css('code').backgroundColor;
     eq([css('code').backgroundColor, css('code').borderTopColor, css('fm').borderLeftColor, css('fig').color],
-      [role(w, '--color-bench'), role(w, '--color-edge'), role(w, '--color-accent'), role(w, '--color-quiet')], 'colours');
+      [role(w, '--color-over-1'), role(w, '--color-edge'), role(w, '--color-accent'), role(w, '--color-quiet')], 'colours');
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
-    eq(role(w, '--color-bench') !== own, true, 'the other scheme has another bench, so this one was read in its own scheme');
+    eq(role(w, '--color-over-1') !== own, true, 'the other scheme has another bench, so this one was read in its own scheme');
   });
 }
 

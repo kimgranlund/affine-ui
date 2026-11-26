@@ -59,7 +59,7 @@ export default defineComponent({
   provides: ["SelectContext"],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--inset"],
-  colors: ["--color-critical", "--color-edge", "--color-ink", "--color-paper", "--color-tint"],
+  colors: ["--color-critical", "--color-edge", "--color-ink", "--color-mid", "--color-tint"],
   properties: [
     { name: "--listbox-border-width", default: "var(--border, 1px)" },
     { name: "--listbox-border-color", default: "var(--color-edge, lightgray)", note: "The default state; user-invalid has --listbox-user-invalid-border-color." },
@@ -67,7 +67,7 @@ export default defineComponent({
     { name: "--listbox-ring-room", default: "2px", note: "The least padding: the focus ring's width, so the active option's ring at no offset (D66) is whole inside the list, which scrolls; it raises the padding where the inset is smaller (below about 12px text). A pick of L-038, not a derived length." },
     { name: "--listbox-padding", default: "max(var(--inset, 0.375em), var(--_listbox-ring-room))", note: "Inside the border, so a row's text, one margin in, sits one margin plus one margin from the outer edge, as in a select's list; never under --listbox-ring-room." },
     { name: "--listbox-max-height", default: "calc(8 * var(--control-height, 2.375em) + 2 * (var(--_listbox-border-width) + var(--_listbox-padding)))", note: "Eight rows and the padding and border round them (one margin each side, more at 10px text where --listbox-ring-room is the padding), the select's list's cap: past it the listbox scrolls." },
-    { name: "--listbox-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--listbox-bg", default: "var(--color-mid, whitesmoke)" },
     { name: "--listbox-fg", default: "var(--color-ink, black)" },
     { name: "--listbox-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
     { name: "--listbox-focus-offset", default: "0px" },

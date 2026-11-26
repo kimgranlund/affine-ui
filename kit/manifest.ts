@@ -5,6 +5,7 @@
  * look is the CSS file beside it.
  * `npm run check` fails if a manifest disagrees with its class or its stylesheet on props, defaults, tokens, properties or the tag.
  */
+import type { ContainerLevel } from '../tokens/manifest.ts';
 /**
  * The schema (docs/decisions.md D30, docs/loops/manifest-schema/plan.md). Every component manifest holds `kinds`, `use`, `status`, `behaviour`, `effects`, `rules`, `examples`,
  * at least one counter-example, a `purpose` on every prop and object `states`; `level`, `notes` and any key not in this file fail `npm run check`.
@@ -232,9 +233,9 @@ export type LayerManifest = Omit<ComponentManifest, 'tag' | 'kinds' | 'avoid' | 
   examples: { title: string; markup: string; state?: 'hover' | 'focus-visible' }[];
   /** Custom states, as names or as a component's. */
   states: (string | State)[];
-  /** A layer manifest keeps its level and its notes. The validator looks inside a block or a shell (D55): its props as a component's, a data-part directly in it one of `children`, its `rules`, each with a counter-example; none is required. */
+  /** A layer manifest keeps its container level (`CONTAINER_LEVELS` of tokens/manifest.ts, `check` holds it) and its notes. The validator looks inside a block or a shell (D55): its props as a component's, a data-part directly in it one of `children`, its `rules`, each with a counter-example; none is required. */
   notes: string[];
-  level: 'part' | 'control' | 'field' | 'group' | 'surface' | 'region' | 'page';
+  level: ContainerLevel;
   /** The data-part children a page fills. */
   regions: { part: string; required: boolean; what: string }[];
   /** The components (by id, kit/components) and patterns (by id, kit/patterns) inside it. `npm run check` compares them with what its define file bundles. */

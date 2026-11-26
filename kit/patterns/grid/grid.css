@@ -10,7 +10,7 @@
     --_pattern-grid-gap: var(--pattern-grid-gap, var(--field-gap, 0.4375em));
     --_pattern-grid-rule-width: var(--pattern-grid-rule-width, var(--border, 1px));
     --_pattern-grid-rule-color: var(--pattern-grid-rule-color, var(--color-line, gainsboro));
-    --_pattern-grid-bg: var(--pattern-grid-bg, var(--color-paper, whitesmoke));
+    --_pattern-grid-bg: var(--pattern-grid-bg, var(--color-mid, whitesmoke));
   }
   ul.grid { box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--_pattern-grid-cell-width), 100%), 1fr)); margin: 0; padding: 0; list-style: none; min-width: 0;
     border: 0 solid var(--_pattern-grid-rule-color); border-top-width: var(--_pattern-grid-rule-width); border-inline-start-width: var(--_pattern-grid-rule-width); }

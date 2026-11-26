@@ -48,10 +48,10 @@ for (const scheme of ['light', 'dark']) {
     const want = {
       n: ['--color-track', '--color-ink', '--color-line'],
       a: ['--color-tint', '--color-ink', '--color-accent'],
-      x: ['--color-bench', '--color-critical', '--color-critical'],
-      wn: ['--color-bench', '--color-warning', '--color-warning'],
-      sc: ['--color-bench', '--color-success', '--color-success'],
-      in: ['--color-bench', '--color-information', '--color-information'],
+      x: ['--color-over-1', '--color-critical', '--color-critical'],
+      wn: ['--color-over-1', '--color-warning', '--color-warning'],
+      sc: ['--color-over-1', '--color-success', '--color-success'],
+      in: ['--color-over-1', '--color-information', '--color-information'],
     };
     for (const id of Object.keys(want)) eq(s(id), want[id].map((r) => role(w, r)), `${id}: background, text, edge`);
     eq(new Set(['x', 'wn', 'sc', 'in'].map((id) => s(id)[1])).size, 4, 'the four status tones are four colours');
@@ -64,7 +64,7 @@ for (const scheme of ['light', 'dark']) {
 await test('pattern badge: a public --pattern-badge-* property on an ancestor reaches it, a tone one only its tone', async () => {
   await mount(markup(14, '--pattern-badge-bg:rgb(1, 2, 3);--pattern-badge-height:40px;--pattern-badge-accent-bg:rgb(4, 5, 6)'));
   eq([getComputedStyle($('n')).backgroundColor, $('n').getBoundingClientRect().height, getComputedStyle($('a')).backgroundColor, getComputedStyle($('x')).backgroundColor],
-    ['rgb(1, 2, 3)', 40, 'rgb(4, 5, 6)', role($('w'), '--color-bench')], 'properties');
+    ['rgb(1, 2, 3)', 40, 'rgb(4, 5, 6)', role($('w'), '--color-over-1')], 'properties');
 });
 
 stage.replaceChildren();

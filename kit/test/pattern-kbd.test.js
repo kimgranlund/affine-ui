@@ -46,9 +46,9 @@ for (const scheme of ['light', 'dark']) {
     await mount(markup(14, `color-scheme:${scheme}`));
     const w = $('w'), c = getComputedStyle($('k'));
     const got = [c.backgroundColor, c.borderTopColor, c.color];
-    eq(got, ['--color-bench', '--color-line', '--color-muted'].map((r) => role(w, r)), 'background, edge, text');
+    eq(got, ['--color-over-1', '--color-line', '--color-muted'].map((r) => role(w, r)), 'background, edge, text');
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
-    eq(role(w, '--color-bench') !== got[0], true, 'the other scheme has another bench, so this one was read in its own scheme');
+    eq(role(w, '--color-over-1') !== got[0], true, 'the other scheme has another bench, so this one was read in its own scheme');
   });
 }
 

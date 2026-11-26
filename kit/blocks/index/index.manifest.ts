@@ -42,7 +42,7 @@ export default defineBlock({
   provides: [],
   consumes: [],
   tokens: ["--row-gap", "--shell-sidebar-width", "--margin", "--control-height"],
-  colors: ["--color-bench", "--color-paper", "--color-tint"],
+  colors: ["--color-over-1", "--color-mid", "--color-tint", "--color-over-2"],
   properties: [
     { name: "--block-index-gap", default: "var(--row-gap, 0.875em)", note: "Between the search and the table." },
     { name: "--block-index-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "Drawn on the focused row." },
@@ -52,8 +52,8 @@ export default defineBlock({
     { name: "--block-index-stage-min", default: "calc(9 * var(--control-height, 2.375em))", note: "The least stage: the preview pattern's width, 9H. Under it the stage's track is 0 and the preview floats (a clamp, no query). The card on the stage is at least this wide." },
     { name: "--block-index-stage-block-size", default: "100vh", note: "How tall the sticky stage is at most: the view the list scrolls in. Where the block scrolls inside a box (a dialog), that box's height (the site: 100cqb on a size container)." },
     { name: "--block-index-stage-padding", default: "var(--margin, 0.4375em)", note: "The least room between what the stage shows (the caption and the card) and the stage's edges." },
-    { name: "--block-index-stage-bg", default: "var(--color-bench, white)", note: "The stage's ground: the other ground from the list's (the page's paper). In a box on the bench (a dialog), set the paper." },
-    { name: "--block-index-card-bg", default: "var(--color-paper, whitesmoke)", note: "The preview card's ground on the stage: the list's, so it stands apart from the stage by its ground and its edge." },
+    { name: "--block-index-stage-bg", default: "var(--color-over-1, white)", note: "The stage's ground: the other ground from the list's (the page's paper). In a box on the bench (a dialog), set the paper." },
+    { name: "--block-index-card-bg", default: "var(--color-over-2, white)", note: "The preview card's ground on the stage: the list's, so it stands apart from the stage by its ground and its edge." },
     { name: "--block-index-current-bg", default: "var(--color-tint, paleturquoise)", note: "The fill of the row whose preview is open (data-previewed), as the index pattern fills a row under the pointer." },
   ],
   a11y: {

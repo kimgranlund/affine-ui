@@ -403,7 +403,7 @@ await test('block-index on a stage (1000px at 14px: the rest past a sidebar hold
   await drive([{ move: away() }]);
   await wait(200);
   eq(open(f), shownLive('slider'), 'the pointer left the rows: the stage keeps the last row shown');
-  eq([getComputedStyle(f.stage).backgroundColor, getComputedStyle(cardOf(f.pv)).backgroundColor], [role(f.w, '--color-bench'), role(f.w, '--color-paper')], 'the stage on the bench, the card on the list\'s paper');
+  eq([getComputedStyle(f.stage).backgroundColor, getComputedStyle(cardOf(f.pv)).backgroundColor], [role(f.w, '--color-over-1'), role(f.w, '--color-over-2')], 'the stage on over-1 (the region level), the card one rung up, on over-2');
   eq([getComputedStyle(f.pv).boxShadow, getComputedStyle(f.stage).boxShadow, getComputedStyle(f.bi).boxShadow], ['none', 'none', 'none'], 'no shadow');
   const sw = f.pv.querySelector('#bi-sw-slider');
   await drive([{ click: mid(sw) }]);

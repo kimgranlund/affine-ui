@@ -10,7 +10,7 @@
     --_select-border-width: var(--select-border-width, var(--border, 1px));
     --_select-border-color: var(--select-border-color, var(--color-edge, lightgray));
     --_select-radius: var(--select-radius, var(--control-radius, 0.625em));
-    --_select-bg: var(--select-bg, var(--color-paper, whitesmoke));
+    --_select-bg: var(--select-bg, var(--color-mid, whitesmoke));
     --_select-hover-border-color: var(--select-hover-border-color, var(--color-edge-hover, darkgray));
     --_select-press-bg: var(--select-press-bg, var(--color-press, silver));
     --_select-fg: var(--select-fg, var(--color-ink, black));
@@ -29,7 +29,7 @@
     --_select-list-max-height: var(--select-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));
     --_select-list-border-color: var(--select-list-border-color, var(--color-edge, lightgray));
     --_select-list-radius: var(--select-list-radius, var(--control-radius, 0.625em));
-    --_select-list-bg: var(--select-list-bg, var(--color-paper, whitesmoke));
+    --_select-list-bg: var(--select-list-bg, var(--color-over-2, white));
     --_select-list-fg: var(--select-list-fg, var(--color-ink, black));
     --_select-list-step: var(--select-list-step, var(--popup-step, 2.375em));
     --_select-list-cap: var(--select-list-cap, var(--popup-cap, 28.5em));
@@ -65,4 +65,6 @@
     padding: var(--_select-list-padding); width: min(round(up, var(--popup-content, 0px), var(--_select-list-step)), var(--_select-list-cap)); min-width: var(--popup-width); max-width: 100vw; max-height: min(var(--_select-list-max-height), var(--popup-space));
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_select-list-padding); border: var(--_select-border-width) solid var(--_select-list-border-color); border-radius: var(--_select-list-radius);
     background: var(--_select-list-bg); color: var(--_select-list-fg); cursor: default; }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  ui-select > [data-part="list"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
 }

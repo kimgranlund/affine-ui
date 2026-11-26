@@ -35,7 +35,7 @@ export default defineComponent({
   provides: [],
   consumes: ["RadioContext"],
   tokens: ["--border", "--gutter", "--mark-lg", "--mark-md", "--mark-sm", "--nested-radius", "--slot"],
-  colors: ["--color-accent", "--color-accent-hover", "--color-hover", "--color-ink", "--color-on-accent", "--color-paper", "--color-press"],
+  colors: ["--color-accent", "--color-accent-hover", "--color-hover", "--color-ink", "--color-on-accent", "--color-mid", "--color-press"],
   properties: [
     { name: "--radio-gap", default: "var(--gutter, 0.4375em)" },
     { name: "--radio-min-height", default: "max(var(--slot, 1.5em), var(--_radio-mark-size))" },
@@ -46,7 +46,7 @@ export default defineComponent({
     { name: "--radio-mark-border-width", default: "var(--border, 1px)" },
     { name: "--radio-mark-border-color", default: "var(--color-ink, black)" },
     { name: "--radio-mark-radius", default: "50%" },
-    { name: "--radio-mark-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--radio-mark-bg", default: "var(--color-mid, whitesmoke)" },
     { name: "--radio-dot-size", default: "calc(var(--_radio-mark-size) / 2 - var(--_radio-mark-border-width))" },
     { name: "--radio-dot-radius", default: "50%" },
     { name: "--radio-dot-bg", default: "transparent" },

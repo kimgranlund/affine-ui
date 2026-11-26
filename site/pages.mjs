@@ -192,12 +192,14 @@ export function tokenValues(groups) {
 // ---- the colour and tier stories' read-outs (site/stories/colour-by-role.mjs, three-tiers.mjs): every figure and step from a manifest ----
 /** The step a colour role points at in a mode, named by the source family of that mode: `var(--neutral-2)` is "slate 2" in light and "sand 2" in dark, `var(--critical-11)` "red 11",
  *  `var(--accent-contrast)` "blue contrast" in both modes (D79), `var(--neutral-a3)` "slate a3". The family is the source the colour manifest's note gives for the scale's step 1
- *  ("source: light slate 1 | dark sand 1"). Any other value is printed as written ("white"). */
+ *  ("source: light slate 1 | dark sand 1"). A role that is `var()` of another role reads that role's step. Any other value is printed as written ("white"). */
 export function stepOf(group, name, mode) {
   const c = group.constants.find((x) => x.name === name);
   let v = String(c?.default ?? '').trim();
   const ld = /^light-dark\(([\s\S]*)\)$/.exec(v);
   if (ld) { let depth = 0, cut = -1; for (let i = 0; i < ld[1].length && cut < 0; i++) { const ch = ld[1][i]; if (ch === '(') depth++; else if (ch === ')') depth--; else if (ch === ',' && !depth) cut = i; } v = (mode === 'light' ? ld[1].slice(0, cut) : ld[1].slice(cut + 1)).trim(); }
+  const role = /^var\((--color-[\w-]+)\)$/.exec(v);
+  if (role && role[1] !== name) return stepOf(group, role[1], mode); // a role that names another (paper is mid until the bump): that role's step
   const step = /^var\(--(neutral|accent|critical|warning|success|information)-(a?\d+|contrast)\)$/.exec(v);
   if (!step) return v;
   const note = group.constants.find((x) => x.name === `--${step[1]}-1`)?.note ?? '';
@@ -212,11 +214,13 @@ export function swatchStyle(group, name, ground = null) {
     ? `--pattern-badge-bg: var(${p.ground}); --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(${p.fg})`
     : `--pattern-badge-bg: var(${p.ground}); --pattern-badge-fg: var(${p.fg}); --pattern-badge-border-color: var(--color-line)`);
   if (ground) { const p = list.find((x) => x.fg === name && x.ground === ground); return p ? draw(p) : null; }
+  const alias = (group.guidance ?? []).find((x) => x.tokens.includes(name))?.aliasOf; // an old name has no pairs: it is drawn as the role it names, by its own token
+  if (alias) return swatchStyle(group, alias)?.replace(`var(${alias})`, `var(${name})`) ?? null;
   if (list.some((x) => x.ground === name)) { const on = list.find((x) => x.ground === name && TEXT_KINDS.includes(x.kind)); return `--pattern-badge-bg: var(${name}); --pattern-badge-fg: var(${on?.fg ?? '--color-ink'}); --pattern-badge-border-color: var(--color-edge)`; }
   const p = list.find((x) => x.fg === name);
   return p ? draw(p) : null;
 }
-/** A colour token's name without its stem: `--color-paper` is "paper", `--focus-ring` "focus-ring". */
+/** A colour token's name without its stem: `--color-mid` is "mid", `--focus-ring` "focus-ring". */
 export const shortName = (n) => n.replace(/^--(color-)?/, '');
 /** What a pair's foreground is drawn as, in words, by its kind (D62: a kind sets no threshold, since nothing is measured). */
 export const DRAWN_AS = { body: 'Body text', text: 'Other text', large: 'Minor text', border: 'A line, a rail or a fill', focus: 'The focus ring' };
@@ -472,7 +476,7 @@ export const tabsHtml = () => `<ul>${tabItems()}<li data-site="menu"><ui-disclos
 
 /** A colour drawn by its own token in a `span.badge`, through the badge's public properties (swatchStyle): `ground` picks the pair, `rule` draws the colour as the border alone. The text is the name, in code; a pair's cell writes "on" and the ground after it, outside the badge, so the cell can wrap. */
 const swatch = (g, name, ground, text, rule = false) => {
-  const style = rule ? `--pattern-badge-bg: var(--color-paper); --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(${name})` : swatchStyle(g, name, ground);
+  const style = rule ? `--pattern-badge-bg: var(--color-mid); --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(${name})` : swatchStyle(g, name, ground);
   return style ? `<span class="badge" style="${style}"><code>${esc(text)}</code></span>` : `<code>${esc(text)}</code>`;
 };
 /** A story's blocks as markup in a `section.story`, with the tables, specimens and codes it holds. */

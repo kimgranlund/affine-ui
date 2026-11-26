@@ -40,7 +40,7 @@ export default defineBlock({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--margin", "--region-padding", "--surface-padding", "--surface-radius"],
-  colors: ["--color-bench", "--color-edge", "--color-ink"],
+  colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-over-2"],
   properties: [
     { name: "--block-trigger-inset", default: "var(--region-padding, 1.5em)", note: "From the viewport's edges: S at the Product tier." },
     { name: "--block-trigger-size", default: "var(--control-height, 2.375em)", note: "The handle's side: H." },
@@ -50,7 +50,7 @@ export default defineBlock({
     { name: "--block-trigger-panel-border-width", default: "var(--border, 1px)" },
     { name: "--block-trigger-panel-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--block-trigger-panel-radius", default: "var(--surface-radius, 1.0625em)" },
-    { name: "--block-trigger-panel-bg", default: "var(--color-bench, white)", note: "The ground: no shadow separates the panel, only the edge and the gap." },
+    { name: "--block-trigger-panel-bg", default: "var(--color-over-2, white)", note: "The ground: no shadow separates the panel, only the edge and the gap." },
     { name: "--block-trigger-panel-fg", default: "var(--color-ink, black)" },
   ],
   a11y: { role: null, name: "None: the handle is the button, named by its aria-label.", keys: ["Enter, or Space tapped, activates the handle: it opens the panel and focus goes to the first focusable element inside, or closes it", "Escape closes the panel and focus goes back to the handle; a control inside that takes Escape (an open ui-select) keeps the first one", "Space held and an arrow moves one place, over the centre", "Escape while Space is held puts the place back"], keymap: [

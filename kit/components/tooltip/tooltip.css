@@ -15,11 +15,13 @@
     --_tooltip-border-width: var(--tooltip-border-width, var(--border, 1px));
     --_tooltip-border-color: var(--tooltip-border-color, var(--color-edge, lightgray));
     --_tooltip-radius: var(--tooltip-radius, var(--control-radius, calc(10em / 14)));
-    --_tooltip-bg: var(--tooltip-bg, var(--color-paper, whitesmoke));
+    --_tooltip-bg: var(--tooltip-bg, var(--color-over-2, white));
     --_tooltip-fg: var(--tooltip-fg, var(--color-ink, black));
     --_tooltip-offset: var(--tooltip-offset, var(--margin, calc(7em / 14)));
     --_tooltip-max-width: var(--tooltip-max-width, calc(100vw - 2 * var(--page-margin, calc(38em / 14))));
   }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  ui-tooltip { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
   ui-tooltip:not(:popover-open), ui-tooltip[hidden] { display: none !important; }
   /* Above, at the trigger's start edge, flipped below when it does not fit. No inset or margin is auto (popup.js). Left to right by an area; right to left

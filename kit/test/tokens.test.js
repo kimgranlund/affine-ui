@@ -28,7 +28,7 @@ await test('tokens: each token file loads alone, at 16px: geometry, colour, moti
 });
 
 await test('tokens: the roles are the confirmed steps of the source in each mode, a page remaps an alias per mode, and a dark subtree reads the dark scale', async () => {
-  const names = ['paper', 'bench', 'ink', 'muted', 'line', 'edge', 'accent', 'on-accent', 'tint', 'critical', 'warning', 'success', 'information', 'track'];
+  const names = ['under-2', 'under-1', 'mid', 'over-1', 'over-2', 'paper', 'bench', 'ink', 'muted', 'line', 'edge', 'accent', 'on-accent', 'tint', 'critical', 'warning', 'success', 'information', 'track'];
   const show = async (theme, head, tail = '', extra = () => null) => {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
@@ -43,10 +43,12 @@ await test('tokens: the roles are the confirmed steps of the source in each mode
     } finally { frame.remove(); }
   };
   // The confirmed role-to-step table (D26) over the source: neutral is slate in light and sand in dark, accent blue in both (D79), the status roles step 11 of red (critical), amber (warning), green (success) and blue (information) in each mode; on-accent is the accent's contrast, white in both (picked).
-  const roles = (mode, n, a) => Object.fromEntries(Object.entries({ paper: step(mode, n, mode === 'light' ? 2 : 1), bench: step(mode, n, mode === 'light' ? 1 : 2), ink: step(mode, n, 12), muted: step(mode, n, 11), line: step(mode, n, 6), edge: step(mode, n, 7), accent: step(mode, a, 9), 'on-accent': 'white', tint: step(mode, a, 5), critical: step(mode, 'red', 11), warning: step(mode, 'amber', 11), success: step(mode, 'green', 11), information: step(mode, 'blue', 11), track: step(mode, n, 4), ring: step(mode, a, 8) }).map(([k, v]) => [k, color(v)]));
+  // The surface ladder (D81): light 4, 3, 2, 1, 1 and dark 1, 1, 1, 2, 3; paper and bench are mid and over-1 under their old names (L-065).
+  const ladder = (mode, n) => Object.fromEntries(['under-2', 'under-1', 'mid', 'over-1', 'over-2'].map((r, i) => [r, step(mode, n, mode === 'light' ? [4, 3, 2, 1, 1][i] : [1, 1, 1, 2, 3][i])]));
+  const roles = (mode, n, a) => Object.fromEntries(Object.entries({ ...ladder(mode, n), paper: step(mode, n, mode === 'light' ? 2 : 1), bench: step(mode, n, mode === 'light' ? 1 : 2), ink: step(mode, n, 12), muted: step(mode, n, 11), line: step(mode, n, 6), edge: step(mode, n, 7), accent: step(mode, a, 9), 'on-accent': 'white', tint: step(mode, a, 5), critical: step(mode, 'red', 11), warning: step(mode, 'amber', 11), success: step(mode, 'green', 11), information: step(mode, 'blue', 11), track: step(mode, n, 4), ring: step(mode, a, 8) }).map(([k, v]) => [k, color(v)]));
   const light = roles('light', 'slate', 'blue'), dark = roles('dark', 'sand', 'blue');
-  eq((await show('light', '')).roles, light, 'the roles in light: slate and blue, from the source');
-  eq((await show('dark', '')).roles, dark, 'the roles in dark: sand and blue, from the source');
+  eq((await show('light', '')).roles, light, 'the roles in light: slate and blue, from the source; the ladder\'s rungs 4, 3, 2, 1, 1');
+  eq((await show('dark', '')).roles, dark, 'the roles in dark: sand and blue, from the source; the ladder\'s rungs 1, 1, 1, 2, 3');
   eq((await show('light', '', '', (d, w) => w.getComputedStyle(d.documentElement).getPropertyValue('--color-bad'))).extra, '', 'the red role is --color-critical, and no --color-bad is left beside it (D66)');
   const remap = '<style>:root { --accent-9: light-dark(#ff0000, #00ff00); --neutral-12: light-dark(#0000ff, #ffff00); }</style>';
   eq((await show('light', remap)).roles, { ...light, accent: 'rgb(255, 0, 0)', ink: 'rgb(0, 0, 255)' }, 'a remap on :root moves the accent and the ink in light and nothing else');
@@ -54,7 +56,7 @@ await test('tokens: the roles are the confirmed steps of the source in each mode
   const pal = `<link rel="stylesheet" href="${new URL('../../tokens/tokens.palettes.css', import.meta.url).href}"><style>:root { --accent-9: var(--violet-9); }</style>`;
   eq((await show('light', pal)).roles, { ...light, accent: color(step('light', 'violet', 9)) }, 'with tokens.palettes.css, --accent-9: var(--violet-9) makes the accent violet 9 in light');
   eq((await show('dark', pal)).roles, { ...dark, accent: color(step('dark', 'violet', 9)) }, 'and in dark');
-  const sub = await show('light', '', '<div id="sub" style="color-scheme:dark;background:var(--color-paper)"></div>', (d, w) => w.getComputedStyle(d.getElementById('sub')).backgroundColor);
+  const sub = await show('light', '', '<div id="sub" style="color-scheme:dark;background:var(--color-mid)"></div>', (d, w) => w.getComputedStyle(d.getElementById('sub')).backgroundColor);
   eq(sub.extra, dark.paper, 'a subtree with color-scheme dark in a light page reads the sand paper');
 });
 
@@ -153,7 +155,7 @@ await test('tokens: the page base paints the body over a host reset that set its
     f.style.cssText = 'width:300px;height:100px;border:0;display:block';
     await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
     const w = f.contentWindow, d = f.contentDocument, cs = (e) => w.getComputedStyle(e);
-    const probe = d.createElement('i'); probe.style.cssText = 'background: var(--color-paper); color: var(--color-ink)'; d.body.append(probe);
+    const probe = d.createElement('i'); probe.style.cssText = 'background: var(--color-mid); color: var(--color-ink)'; d.body.append(probe);
     eq([cs(d.body).backgroundColor, cs(d.body).color, cs(d.getElementById('h')).color], [cs(probe).backgroundColor, cs(probe).color, cs(probe).color], `${theme}: the body's ground is the paper, and its text and a heading's are the ink`);
     f.remove();
   }
@@ -195,4 +197,21 @@ await test('tokens: the scope\'s line loses to a later @layer and to an unlayere
   const lh = (id) => f.contentWindow.getComputedStyle(f.contentDocument.getElementById(id)).lineHeight;
   eq([lh('a'), lh('b'), lh('c')], ['7px', '9px', LINE[22]], 'a rule in a later layer and an unlayered one win; an untouched paragraph takes the scope\'s line');
   f.remove();
+});
+
+await test('tokens: each surface sets the fills of its level on itself, so a part inside a card or a dialog reads its host\'s rungs, not the page\'s (D80)', async () => {
+  for (const scheme of ['light', 'dark']) {
+    await mount(`<div class="scope" style="font-size:14px;color-scheme:${scheme}"><i id="p" style="display:block;color:var(--fill);background:var(--fill-up);border-color:var(--fill-down)"></i>`
+      + `<ui-card><i id="c" style="display:block;color:var(--fill);background:var(--fill-up);border-color:var(--fill-down)"></i></ui-card>`
+      + `<ui-card level="dialog"><i id="d" style="display:block;color:var(--fill);background:var(--fill-up);border-color:var(--fill-down)"></i></ui-card></div>`);
+    const scope = document.querySelector('.scope');
+    const at = (value) => { const i = document.createElement('i'); i.style.color = value; scope.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+    const read = (id) => { const st = getComputedStyle(document.getElementById(id)); return [st.color, st.backgroundColor, st.borderTopColor]; };
+    const r = (...names) => names.map((n) => at(`var(--color-${n})`));
+    eq(read('p'), r('mid', 'over-1', 'under-1'), `${scheme}: on the page, the fills are mid, over-1 and under-1`);
+    eq(read('c'), r('over-1', 'over-2', 'mid'), `${scheme}: in a card (the surface level), over-1, over-2 and mid`);
+    eq(read('d'), r('over-2', 'over-2', 'over-1'), `${scheme}: in a card at level dialog, over-2 (held at the top), over-2 and over-1`);
+    eq([getComputedStyle(document.querySelector('ui-card')).backgroundColor, getComputedStyle(document.querySelector('ui-card[level="dialog"]')).backgroundColor], r('over-1', 'over-2'), `${scheme}: the card paints over-1, at level dialog over-2`);
+  }
+  eq(getComputedStyle(document.getElementById('c')).backgroundColor !== getComputedStyle(document.getElementById('p')).backgroundColor, true, 'dark: a card\'s --fill-up is not the page\'s, so the card declares its own');
 });

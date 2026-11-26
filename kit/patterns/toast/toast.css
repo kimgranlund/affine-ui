@@ -17,7 +17,7 @@
     --_pattern-toast-border-width: var(--pattern-toast-border-width, var(--border, 1px));
     --_pattern-toast-border-color: var(--pattern-toast-border-color, var(--color-edge, lightgray));
     --_pattern-toast-radius: var(--pattern-toast-radius, var(--surface-radius, 1.0625em));
-    --_pattern-toast-bg: var(--pattern-toast-bg, var(--color-paper, whitesmoke));
+    --_pattern-toast-bg: var(--pattern-toast-bg, var(--color-over-2, white));
     --_pattern-toast-fg: var(--pattern-toast-fg, var(--color-ink, black));
     --_pattern-toast-critical-border-color: var(--pattern-toast-critical-border-color, var(--color-critical, indianred));
     --_pattern-toast-warning-border-color: var(--pattern-toast-warning-border-color, var(--color-warning, darkgoldenrod));
@@ -41,6 +41,8 @@
   section.toasts > [data-part="toast"] { box-sizing: border-box; display: flex; align-items: center; gap: var(--_pattern-toast-gap); max-width: 100%;
     padding: var(--_pattern-toast-padding); border: var(--_pattern-toast-border-width) solid var(--_pattern-toast-border-color);
     border-radius: var(--_pattern-toast-radius); background: var(--_pattern-toast-bg); color: var(--_pattern-toast-fg); }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  section.toasts > [data-part="toast"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   section.toasts > [data-part="toast"][data-tone="critical"] { border-color: var(--_pattern-toast-critical-border-color); }
   section.toasts > [data-part="toast"][data-tone="warning"] { border-color: var(--_pattern-toast-warning-border-color); }
   section.toasts > [data-part="toast"][data-tone="success"] { border-color: var(--_pattern-toast-success-border-color); }

@@ -20,7 +20,7 @@
     --_otp-hover-border-color: var(--otp-hover-border-color, var(--color-edge-hover, darkgray));
     --_otp-active-border-color: var(--otp-active-border-color, var(--color-accent, cornflowerblue));
     --_otp-radius: var(--otp-radius, var(--control-radius, 0.625em));
-    --_otp-bg: var(--otp-bg, var(--color-paper, whitesmoke));
+    --_otp-bg: var(--otp-bg, var(--color-mid, whitesmoke));
     --_otp-fg: var(--otp-fg, var(--color-ink, black));
     --_otp-text-color: var(--otp-text-color, transparent);
     --_otp-font: var(--otp-font, var(--font-mono, ui-monospace, Menlo, monospace));

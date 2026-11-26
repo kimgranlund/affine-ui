@@ -44,7 +44,7 @@ for (const f of [10, 14, 22]) {
       near(parseFloat(hs.fontSize), token(scope, '--text-title'), 'heading size');
       near(parseFloat(hs.lineHeight), token(scope, '--line-title'), 'heading line height');
       eq(hs.fontWeight, '600', 'heading weight');
-      eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('s')).color], [color('var(--color-bench)'), color('var(--color-edge)'), color('var(--color-ink)'), color('var(--color-muted)')], 'bench, edge, ink, muted');
+      eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('s')).color], [color('var(--color-over-2)'), color('var(--color-edge)'), color('var(--color-ink)'), color('var(--color-muted)')], 'over-2, edge, ink, muted');
     } finally { d.close(); await within(done); }
   });
 }

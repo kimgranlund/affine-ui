@@ -51,7 +51,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--margin", "--nested-height", "--nested-radius", "--text-edge", "--text-label"],
-  colors: ["--color-accent", "--color-accent-hover", "--color-bench", "--color-edge", "--color-hover", "--color-ink", "--color-on-accent", "--color-press", "--color-tint"],
+  colors: ["--color-accent", "--color-accent-hover", "--color-over-1", "--color-edge", "--color-hover", "--color-ink", "--color-on-accent", "--color-press", "--color-tint"],
   properties: [
     { name: "--button-height", default: "var(--control-height, 2.375em)" },
     { name: "--button-padding-inline", default: "calc(var(--text-edge, 0.875em) - var(--border, 1px))" },
@@ -60,7 +60,7 @@ export default defineComponent({
     { name: "--button-radius", default: "var(--control-radius, 0.625em)", note: "In a ui-join an md button takes every corner from --radius-start and --radius-end, so this has no effect at any corner there; a small button reads --button-sm-radius, which a join does not override." },
     { name: "--button-border-width", default: "var(--border, 1px)" },
     { name: "--button-border-color", default: "var(--color-edge, lightgray)" },
-    { name: "--button-bg", default: "var(--color-bench, white)" },
+    { name: "--button-bg", default: "var(--color-over-1, white)" },
     { name: "--button-fg", default: "var(--color-ink, black)" },
     { name: "--button-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
     { name: "--button-sm-min-width", default: "var(--nested-height, calc(24em / 14))", note: "The least width of size sm." },

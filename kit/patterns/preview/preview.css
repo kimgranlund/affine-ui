@@ -19,13 +19,15 @@
     --_pattern-preview-border-width: var(--pattern-preview-border-width, var(--border, 1px));
     --_pattern-preview-border-color: var(--pattern-preview-border-color, var(--color-edge, lightgray));
     --_pattern-preview-radius: var(--pattern-preview-radius, var(--surface-radius, 1.0625em));
-    --_pattern-preview-bg: var(--pattern-preview-bg, var(--color-bench, white));
+    --_pattern-preview-bg: var(--pattern-preview-bg, var(--color-over-2, white));
     --_pattern-preview-fg: var(--pattern-preview-fg, var(--color-ink, black));
     --_pattern-preview-caption-fg: var(--pattern-preview-caption-fg, var(--color-muted, dimgray));
     --_pattern-preview-caption-note-fg: var(--pattern-preview-caption-note-fg, var(--color-muted, dimgray));
     --_pattern-preview-caption-note-font-size: var(--pattern-preview-caption-note-font-size, var(--text-label, 0.875em));
     --_pattern-preview-caption-note-line-height: var(--pattern-preview-caption-note-line-height, var(--line-label, calc(22em / 14)));
   }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  div.preview { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* In flow it stands one gap under what it belongs to, and scrolls inside itself past its cap, as the popover does. */
   div.preview { box-sizing: border-box; width: var(--_pattern-preview-width); max-width: var(--_pattern-preview-max-width);
     margin: var(--_pattern-preview-gap) 0 0; max-height: var(--_pattern-preview-max-height); overflow: auto;

@@ -6,6 +6,11 @@
    A page remaps a step on :root with light-dark(). The roles point at steps.
    Hover and press follow the scale's own rule (Radix Colors, "Understanding the scale"): step 4 a component's ground under the pointer, 5 pressed,
    8 a hovered border, 10 a solid's hover; the rule names no pressed solid, so a pressed solid keeps step 10.
+   The surface ladder (D80, D81): five rungs under-2, under-1, mid, over-1, over-2, under darker and over lighter, each a neutral step per scheme from the
+   step table's grounds (1 and 2 backgrounds, 3 to 5 component grounds). mid is the page (today's paper) and over-1 a surface (today's bench); the source has
+   no step lighter than 1 in light nor darker than 1 in dark, so over-2 equals over-1 in light and under-1 and under-2 equal mid in dark.
+   --fill, --fill-up and --fill-down are the page's: its rung and the rungs one up and one down; each surface declares its own on itself.
+   --color-paper and --color-bench are mid and over-1 under their old names until the 0.34.0 bump (D71); no kit stylesheet reads them.
    Source of truth for this group. Manifest: color.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   color-scheme: light dark;
@@ -159,8 +164,16 @@
   --information-a11: light-dark(color(srgb 0 0.2699 0.5505 / 1), color(srgb 0.5736 0.7848 1 / 1));
   --information-a12: light-dark(color(srgb 0 0.0659 0.1853 / 1), color(srgb 0.8317 0.9145 1 / 1));
   --information-contrast: light-dark(white, white);
-  --color-paper: light-dark(var(--neutral-2), var(--neutral-1));
-  --color-bench: light-dark(var(--neutral-1), var(--neutral-2));
+  --color-under-2: light-dark(var(--neutral-4), var(--neutral-1));
+  --color-under-1: light-dark(var(--neutral-3), var(--neutral-1));
+  --color-mid: light-dark(var(--neutral-2), var(--neutral-1));
+  --color-over-1: light-dark(var(--neutral-1), var(--neutral-2));
+  --color-over-2: light-dark(var(--neutral-1), var(--neutral-3));
+  --fill: var(--color-mid);
+  --fill-up: var(--color-over-1);
+  --fill-down: var(--color-under-1);
+  --color-paper: var(--color-mid);
+  --color-bench: var(--color-over-1);
   --color-ink: var(--neutral-12);
   --color-muted: var(--neutral-11);
   --color-quiet: var(--neutral-10);
