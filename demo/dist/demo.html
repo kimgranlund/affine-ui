@@ -2776,12 +2776,9 @@ body { line-height: var(--line-body, 1.5em); }
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
       <ui-card heading="Upload">
-        <div data-part="head"><p data-part="description">A file control: its button opens the browser's picker through a hidden native file input, the one exception to "no native control" (D57), and the box takes a drop. The chosen names are listed, with Clear; the form submits each file under the name.</p></div>
+        <div data-part="head"><p data-part="description">A file control: its button opens the browser's picker through a hidden native file input, the one exception to "no native control" (D57), and the box takes a drop. The chosen names are listed, with Clear; the form submits each file under the name. It is in the form under "A real form".</p></div>
         <span class="ty t-label how">25 Nov 2026 · 0.33.0</span>
-        <form id="logs-form" onsubmit="event.preventDefault()">
-          <ui-upload name="logs" aria-label="Build logs" multiple accept=".txt,.log" placeholder="Logs, or drop them here"></ui-upload>
-        </form>
-        <span class="ty t-label"><a href="#form">The other form controls</a></span>
+        <span class="ty t-label"><a href="#logs-field">The upload, in the form below</a></span>
       </ui-card>
       <ui-card heading="Sizes and weights">
         <div data-part="head"><p data-part="description">A checkbox, a radio, a switch and a range take <code>size</code> as an icon does, and with none written they are medium: the mark is <code>--icon-md</code>, as tall as the md icon in a button. <code>lg</code> fills the slot. Nested in a text box a switch or checkbox keeps the default. An icon's weight follows its size: sm bold, md regular, lg light. An avatar may be large: a control and a slot.</p></div>
@@ -2833,6 +2830,9 @@ body { line-height: var(--line-body, 1.5em); }
             </ui-field>
             <ui-field label="Note" layout="hidden" help="Optional. It goes at the top of the email.">
               <ui-textarea name="note" rows="3" placeholder="Add a note"></ui-textarea>
+            </ui-field>
+            <ui-field label="Build logs" layout="hidden" id="logs-field" help="Optional. Text or log files; drop them on the box.">
+              <ui-upload name="logs" aria-label="Build logs" multiple accept=".txt,.log" placeholder="Logs, or drop them here"></ui-upload>
             </ui-field>
             <ui-radio-group name="role" value="member" aria-label="Role">
               <ui-radio value="member">Member</ui-radio>
@@ -2890,6 +2890,9 @@ body { line-height: var(--line-body, 1.5em); }
             <ui-field label="Street address"><ui-input name="street" placeholder="Street address" value="Hornsgatan 24"></ui-input></ui-field>
             <ui-field label="Postcode"><ui-input name="postcode" placeholder="Postcode"></ui-input></ui-field>
             <ui-field label="City"><ui-input name="city" placeholder="City" value="Stockholm"></ui-input></ui-field>
+          </ui-field-group>
+          <ui-field-group heading="Sign in" layout="hidden">
+            <ui-field label="Username"><ui-input name="username" placeholder="Username"></ui-input></ui-field>
           </ui-field-group>
           <ui-field-group layout="hidden">
             <ui-field><div class="bar"><ui-button variant="primary" type="submit">Continue</ui-button><ui-button type="reset">Back</ui-button></div></ui-field>

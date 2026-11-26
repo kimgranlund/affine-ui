@@ -1,5 +1,5 @@
 {
-  "next": 54,
+  "next": 55,
   "green": 28,
   "layers": [
     {
@@ -1404,8 +1404,13 @@
       "after": [
         "L-050"
       ],
-      "state": "queued",
-      "asked": "2026-11-25T19:29:09Z"
+      "state": "active",
+      "asked": "2026-11-25T19:29:09Z",
+      "base": "4fcbc21",
+      "started": "2026-11-26T00:11:57Z",
+      "before": [
+        ".env.example"
+      ]
     },
     {
       "id": "L-052",
@@ -1456,6 +1461,31 @@
       ],
       "state": "queued",
       "asked": "2026-11-25T23:13:21Z"
+    },
+    {
+      "id": "L-054",
+      "slug": "the-agent-bridge-takes-a-limit-the-demo-",
+      "title": "The agent bridge takes a limit; the demo test reads the whole page; the Sign in group back and the upload in the form",
+      "files": [
+        "kit/core/agent.js",
+        "kit/test/agent-demo.test.js",
+        "kit/test/agent.test.js",
+        "demo",
+        "kit/CLAUDE.md"
+      ],
+      "after": [
+        "L-050"
+      ],
+      "state": "done",
+      "asked": "2026-11-26T00:11:45Z",
+      "base": "4fcbc21",
+      "started": "2026-11-26T00:11:57Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-26T01:26:58Z",
+      "checked": "static",
+      "commit": "3255dfa"
     }
   ]
 }

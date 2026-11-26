@@ -4,7 +4,7 @@
  * Its shapes, tool names and input schemas are UI SDK's `@stable` ones (vercel-labs/ui at 8060d16, page/agent/agent.ts and
  * page/observe/registry.ts); the code and the tool descriptions are the kit's own.
  *
- *   createAgent({ allow?, timeout = 300000, root = document }) → { snapshot, act, query, subscribe }
+ *   createAgent({ allow?, timeout = 300000, root = document, limit = 100 }) → { snapshot, act, query, subscribe }
  *   agentTools        [snapshot, act, query]: { name, description, inputSchema }, UI SDK's names and schemas.
  *   registerTools(agent, { allow }) → unregister   hands the three to document.modelContext.registerTool (WebMCP).
  *
@@ -41,6 +41,10 @@
  *       data-agent-confirm   with or without text: `confirm` shows it trimmed, cut at 200, "This needs a person." when
  *                            empty, and the distinct marks over the element and its buttons joined by "; " (UI SDK's
  *                            marks.ts); see act.
+ *
+ * `limit` is one number for three bounds: the most components snapshot and query return, and the most fields act's values hold
+ * (the 100 below are its default). A positive integer or Infinity; anything else throws a TypeError naming it. registerTools reads it
+ * from the agent it is given, so a page chooses once.
  *
  * snapshot() → AgentComponent[]: at most 100; past that, the open ones (`open: true`) are kept, the rest fill up in order,
  *   and the list ends with { ref: 'more', component: 'more', more: <left out>, use: 'query', actions: [] }.
@@ -95,7 +99,7 @@ import { BEFORECHANGE, withSource } from './change.js';
  * @typedef {{ ref: string, component: string, id: string, key: string, value: unknown, previous: unknown, reason: string, source: string, label?: string }} ObservedChange
  */
 
-/** The most components snapshot and query return, and the most fields act's values hold. */
+/** The default `limit`: the most components snapshot and query return, and the most fields act's values hold. */
 const LIMIT = 100;
 /** The most items query's within returns. */
 const ITEMS = 50;
@@ -340,9 +344,10 @@ async function ask(/** @type {Allow[]} */ checks, /** @type {AgentAction} */ ste
 const allowing = new WeakMap();
 
 /**
- * @param {{ allow?: Allow, timeout?: number, root?: Document | Element }} [options]
+ * @param {{ allow?: Allow, timeout?: number, root?: Document | Element, limit?: number }} [options]
  */
-export function createAgent({ allow, timeout = 300000, root = document } = {}) {
+export function createAgent({ allow, timeout = 300000, root = document, limit = LIMIT } = {}) {
+  if (limit !== Infinity && !(Number.isInteger(limit) && limit > 0)) throw new TypeError(`createAgent: limit must be a positive integer or Infinity, not ${typeof limit === 'symbol' ? String(limit) : JSON.stringify(limit) ?? String(limit)}.`);
   const listed = () => scan(root);
   const onPage = (/** @type {Element} */ el) => el.isConnected && root.contains(el) && !isHidden(el) && isShown(el);
 
@@ -498,7 +503,7 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
       fields.push({ name: `${ref} ${nameOf(el) || d.component}`, value: shown(el, d.key, state[d.key]), first: touched.has(ref) || !was || differs(was.state[d.key], state[d.key]) });
     }
     const kept = new Set(fields.filter((f) => f.first));
-    for (const f of fields) if (kept.size < LIMIT) kept.add(f);
+    for (const f of fields) if (kept.size < limit) kept.add(f);
     /** @type {Record<string, unknown>} */
     const out = {};
     for (const f of fields) if (kept.has(f)) out[f.name] = f.value;
@@ -568,14 +573,14 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
         if (items.length) found.push(withItems(c, items));
       }
     }
-    return found.length > LIMIT ? [...found.slice(0, LIMIT), moreOf(found.length - LIMIT)] : found;
+    return found.length > limit ? [...found.slice(0, limit), moreOf(found.length - limit)] : found;
   };
 
   const snapshot = () => {
     const all = listed().map(describe);
-    if (all.length <= LIMIT) return all;
+    if (all.length <= limit) return all;
     const open = new Set(all.filter((c) => c.open === true));
-    const rest = all.filter((c) => !open.has(c)).slice(0, Math.max(0, LIMIT - open.size));
+    const rest = all.filter((c) => !open.has(c)).slice(0, Math.max(0, limit - open.size));
     const kept = new Set([...open, ...rest]);
     return [...all.filter((c) => kept.has(c)), moreOf(all.length - kept.size)];
   };

@@ -128,6 +128,27 @@ await test('agent: past 100 components snapshot keeps the open ones, fills up in
   eq([s[98].label, s[99].label], ['F98', 'Late'], 'the open list kept, in its place');
 });
 
+await test('agent: a limit option bounds snapshot, query and act\'s values; Infinity lists all; a bad one throws a TypeError naming it', async () => {
+  const host = await mount(`<div>${Array.from({ length: 5 }, (_, i) => field(`G${i}`)).join('')}<test-agent-list aria-label="Open" open items="A"></test-agent-list></div>`);
+  const agent = createAgent({ limit: 3 });
+  const s = agent.snapshot();
+  eq(s.map((c) => c.label ?? c.component), ['G0', 'G1', 'Open', 'more'], 'the open one kept, the rest in order');
+  eq(s.at(-1), { ref: 'more', component: 'more', more: 3, use: 'query', actions: [] }, 'the more entry counts the rest');
+  const q = await agent.query({ kind: 'input' });
+  eq([q.length, q.at(-1).component, q.at(-1).more], [4, 'more', 2], 'query: three and the more entry');
+  const r = await agent.act({ steps: [{ ref: 'G0', action: 'setValue', args: ['x'] }] });
+  eq([Object.keys(r.values).length, r.values.more], [4, 2], 'values: three and more');
+  const all = createAgent({ limit: Infinity });
+  eq([all.snapshot().length, (await all.query({ kind: 'input' })).length], [6, 5], 'Infinity lists all');
+  eq(createAgent().snapshot().length, 6, 'the default is unchanged');
+  for (const bad of [0, -1, 1.5, NaN, '3', null, 'Infinity']) {
+    let thrown;
+    try { createAgent({ limit: bad }); } catch (e) { thrown = e; }
+    eq([thrown instanceof TypeError, String(thrown?.message).includes('limit')], [true, true], `limit ${String(bad)} throws`);
+  }
+  host.remove();
+});
+
 await test('agent: data-agent-hidden is never listed, queried, acted on or reported', async () => {
   const host = await mount(`<div>${field('Shown')}<section data-agent-hidden>${field('Secret plan')}<test-agent-list aria-label="Inner" items="Zed"></test-agent-list></section></div>`);
   const inner = host.querySelector('section test-agent-field');

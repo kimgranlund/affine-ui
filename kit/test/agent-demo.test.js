@@ -43,7 +43,8 @@ const later = (ms = 0) => new Promise((r) => win.setTimeout(r, ms));
 for (const tag of ['ui-input', 'ui-select', 'ui-slider', 'ui-radio-group', 'ui-button']) await win.customElements.whenDefined(tag);
 for (let n = 0; n < 3; n++) await later();
 const { createAgent } = await win.eval(`import(${JSON.stringify(new URL('/kit/core/agent.js', location.href).href)})`);
-const agent = createAgent({ root: doc });
+// The whole page: the default limit of 100 would cut it, and this test reads every control. The default's own behaviour is the last test.
+const agent = createAgent({ root: doc, limit: Infinity });
 
 /** The node that carries the role, and the role. */
 const roleNode = (el) => {
@@ -115,11 +116,15 @@ await test('agent-demo: snapshot lists every operable kit control, in document o
   eq(exactly({ snap, els, entry }), [], 'snapshot against the operable controls');
   eq(snap.some((c) => c.label === 'Delete'), false, 'the closed dialog\'s Delete is not listed');
   eq(inDialog.every((b) => !els.includes(b)), true, 'none of the closed dialog\'s buttons is a rendered element');
-  // The bridge lists 100 at most (LIMIT in kit/core/agent.js; a constant, not a parameter of createAgent): the 101st makes a "more" entry and this test fails by the line
-  // above. The dialog's two buttons join the list while it is open, so the closed page must leave room for them.
-  eq(snap.length + inDialog.length <= 100, true, `${snap.length} entries closed and ${snap.length + inDialog.length} with the dialog open: past 100 the bridge cuts the list; split the page or hold fewer`);
   eq(els.filter((el) => el.closest('[hidden]')).length, 0, 'nothing listed sits inside [hidden]');
   eq(els.some((el) => el.closest('demo-rating, demo-tier-note')), false, 'the page\'s own elements are not listed');
+});
+
+await test('agent-demo: the default limit of 100 still ends the list in a more entry past 100, or lists all', async () => {
+  const cut = createAgent({ root: doc }).snapshot();
+  const count = els.length;
+  if (count > 100) eq([cut.length, cut.at(-1).component, cut.at(-1).more], [101, 'more', count - 100], `${count} controls: the default cuts at 100 and counts the rest`);
+  else eq([cut.length, cut.some((c) => c.ref === 'more')], [count, false], `${count} controls: the default lists all`);
 });
 
 await test('agent-demo: every listed component has a non-empty label equal to its accessible name', async () => {
