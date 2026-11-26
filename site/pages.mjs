@@ -191,7 +191,7 @@ export function tokenValues(groups) {
 
 // ---- the colour and tier stories' read-outs (site/stories/colour-by-role.mjs, three-tiers.mjs): every figure and step from a manifest ----
 /** The step a colour role points at in a mode, named by the source family of that mode: `var(--neutral-2)` is "slate 2" in light and "sand 2" in dark, `var(--critical-11)` "red 11",
- *  `var(--accent-contrast)` "sky contrast" in light and "blue contrast" in dark, `var(--neutral-a3)` "slate a3". The family is the source the colour manifest's note gives for the scale's step 1
+ *  `var(--accent-contrast)` "blue contrast" in both modes (D79), `var(--neutral-a3)` "slate a3". The family is the source the colour manifest's note gives for the scale's step 1
  *  ("source: light slate 1 | dark sand 1"). Any other value is printed as written ("white"). */
 export function stepOf(group, name, mode) {
   const c = group.constants.find((x) => x.name === name);

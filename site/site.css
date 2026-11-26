@@ -86,6 +86,9 @@
   shell-app > header { border-block-end: 0; }
   /* The bar stays in view while the page scrolls (the user, 2026-11-26: "make sticky"): the header sticks to the top on the paper ground, over the page and under the top layer, and the page keeps a heading or a focused element clear of it. */
   shell-app > header { position: sticky; inset-block-start: 0; z-index: 1; background: var(--color-paper); }
+  /* The bar and Settings are chrome: each a scope at the product tier (index.html) at the tokens' default text size (site.js writes --site-chrome-size before a stored size), so the Text size setting zooms the page and not them (the user, 2026-11-26). The header's height is read in its own scope, since the shell's resolves at the page's size. */
+  :is(shell-app > header, .site-settings) { font-size: var(--site-chrome-size, 1rem); }
+  shell-app > header { block-size: var(--shell-header-height); min-block-size: 0; }
   html { scroll-padding-block-start: var(--shell-header-height); }
   /* The bar (L-010): one row of the shell's header height less its rule, on one line while the wordmark, the tabs and the end group fit side by side (site.js measures it and sets [data-fold] when they do not). Nothing is indented: the wordmark's first letter, the tabs and the version's last character are on the sheet's text edges; the gaps between items are one slot.
      The rule under it is the line role; the current tab's underline is ink, 2 borders thick, drawn inside the tab's own bottom edge, which is the row's: it sits on the rule. */

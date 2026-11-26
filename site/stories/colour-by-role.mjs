@@ -22,8 +22,8 @@ export default {
     { id: 'do', label: 'Do and do not', blocks: [
       { pair: {
         lede: '`npm run check` fails on a kit stylesheet that reads a colour alias or a scale step.',
-        dont: { kind: 'css', title: 'A primary button\'s ground, do not', text: '--_button-primary-bg: var(--button-primary-bg, var(--accent-9, skyblue));' },
-        do: { kind: 'css', title: 'A primary button\'s ground, do', from: 'kit/components/button/button.css', text: '--_button-primary-bg: var(--button-primary-bg, var(--color-accent, skyblue));' },
+        dont: { kind: 'css', title: 'A primary button\'s ground, do not', text: '--_button-primary-bg: var(--button-primary-bg, var(--accent-9, cornflowerblue));' },
+        do: { kind: 'css', title: 'A primary button\'s ground, do', from: 'kit/components/button/button.css', text: '--_button-primary-bg: var(--button-primary-bg, var(--color-accent, cornflowerblue));' },
       } },
     ] },
   ],

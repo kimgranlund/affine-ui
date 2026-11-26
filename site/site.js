@@ -234,6 +234,8 @@ const within = (v, lo, hi, by) => { const n = Number(v); return Number.isFinite(
 /** @param {number} v */
 // The tokens' own root size (tokens/control: 14px), read before any stored size is written: the slider's default and the size that writes no style.
 const BASE = Math.round(parseFloat(getComputedStyle(root).fontSize)) || 14;
+// The bar and Settings stay at that size and the product tier while the reader zooms the page (the user, 2026-11-26): site.css reads it.
+root.style.setProperty('--site-chrome-size', `${BASE}px`);
 const size = (v) => { if (v === BASE) root.style.removeProperty('font-size'); else root.style.fontSize = `${v}px`; const f = el('size')?.closest('ui-field'); f?.setAttribute('help', `${v}px`); fold(); return v; };
 
 const saved = stored();
