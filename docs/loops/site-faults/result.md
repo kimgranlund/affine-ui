@@ -1,6 +1,6 @@
 # site-faults: result
 
-Status: built, partly. Items 1 to 7 are built and held by check lines; item 5 is built for six of the eight places; items 8, 9, 10 and the gutterless grid are not started. The builder was told to stop and hand over; this is the list the orchestrator continues from.
+Status: closed on 2026-11-26. The branch `loop/site-faults` (tip 17849fb) reached main by merge 689de45 from checkpoint commits, not through a gate; its log's last gate was red (4 FAIL). Items 1 to 7 were built here; the gutterless grid and the items below that were not started in this lane were built later by the layers L-001 to L-011 (`docs/STATE.md`), which this closing did not re-verify. Everything below is the lane's own handover, as written then: "built, partly. Items 1 to 7 are built and held by check lines; item 5 is built for six of the eight places; items 8, 9, 10 and the gutterless grid are not started. The builder was told to stop and hand over; this is the list the orchestrator continues from."
 
 ## The user's decision of 2026-11-23, recorded, not built
 

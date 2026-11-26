@@ -4,7 +4,7 @@ Status: record.
 
 On 2026-11-24 the user judged, on the published page "Affine UI Picks Review", the 148 choices made while building that change what a person sees or what a control does and had never been confirmed (collected from the register's entries Q4 to Q28 and the records they point at). The answers came back as JSON, pasted in chat at 22:05 UTC. The user's words are quoted as written. The 49 picks that are names, internal mechanisms or test details were not on the page and stand as built.
 
-Counts: 93 keep (4 of them with a note that asks for something), 54 change, 1 unsure.
+Counts: 93 keep (4 of them with a note that asks for something), 54 change, 1 unsure. `hash-routes` was withdrawn the same day, so D69 counts it as kept: 94 kept, 53 changed.
 
 ## To change (54)
 

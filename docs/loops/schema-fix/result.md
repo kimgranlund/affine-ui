@@ -1,5 +1,7 @@
 # schema-fix: the result
 
+Status: closed on 2026-11-26. The branch `loop/schema-fix` (tip 55248dc) reached main by merge 6209001, and a later merge, 252b623, fixed its fallout in the vocabulary check; its log had no gate row.
+
 A fix lane for the reviewer's findings on `type-roles` (the vocabulary and the token schema). No token value changed.
 
 ## What changed
