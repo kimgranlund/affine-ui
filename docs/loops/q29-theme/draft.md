@@ -2,7 +2,7 @@
 
 Status: record.
 
-Drafted by the orchestrator on 2026-11-26 at the user's request ("Draft a definition"), for the user to react to. Nothing here is decided or built. The user's words, 2026-11-26: "A theme is Colors, Geometry, Typography, Materials, Motion, etc. We may need to define this more first."
+Drafted by the orchestrator on 2026-11-26 at the user's request ("Draft a definition"), for the user to react to. Answered in part on 2026-11-26 (D75): question 1, inputs only; on materials, a shadow is a theme's choice (elevation an input, none by default). The rest is open; nothing is built. The user's words, 2026-11-26: "A theme is Colors, Geometry, Typography, Materials, Motion, etc. We may need to define this more first."
 
 ## The definition
 

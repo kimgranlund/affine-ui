@@ -56,7 +56,7 @@ A manifest is the contract. To choose between elements, read `kit/choices.ts` (a
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.
 - **Manifest, class and stylesheet change together.** `check` compares them: props, defaults, tokens, tag.
 - **Add to the registry** when you add a component, a pattern, a block, a shell or a token group.
-- **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. A fallback is an exact ratio, never truncated digits. See `docs/model.md`.
+- **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. A fallback is an exact ratio, never truncated digits. Only a count may round: popup widths take whole steps of a token (D75). See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.
 - **Record a decision of the user's by committing it.** A change that only records it in `docs/` may be committed without asking: add files by path and say so in the report.
 
