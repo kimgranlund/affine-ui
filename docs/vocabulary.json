@@ -1028,6 +1028,21 @@
     },
     {
       "scheme": "affine-ui",
+      "id": "prototype",
+      "prefLabel": "prototype",
+      "definition": "A trial of an idea on the kit, before it is decided: a page and a registry entry in the prototypes folder, never part of the system. Nothing depends on it, and the catalog and the index never list it.",
+      "scopeNote": "Not a component, pattern, block or shell, and not the demo, which uses the kit as an app would. Its status is one of example, trial, promoted and dropped, a closed list of its own registry, neither a component status nor a document status. A promoted prototype names the registry item it became.",
+      "related": [
+        "pattern",
+        "component-status"
+      ],
+      "evidence": [
+        "prototypes/CLAUDE.md:3",
+        "prototypes/registry.ts:1"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
       "id": "example",
       "prefLabel": "example",
       "definition": "Markup in a manifest (`example`, `examples`) that the validator checks and the check mounts in three engines.",

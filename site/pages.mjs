@@ -7,7 +7,7 @@
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
 
 import { formatMarkup, isMarkup } from './format.mjs';
-import { LEDE, LAYERS, TABS, NOT_LIVE } from './copy.mjs';
+import { LEDE, LAYERS, TABS, NOT_LIVE, PROTOTYPES_NOTE } from './copy.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -32,6 +32,7 @@ export const COLUMNS = {
   index: ['Name', 'What it does', 'Status'],
   'index-lite': ['Name', 'What it does'],
   stories: ['Name', 'What it does'],
+  prototypes: ['Name', 'What it tries', 'Status'],
   news: ['Version', 'What'],
   readout: ['Token', 'Line', 'Pixels'],
   layers: ['Layer', 'What it is', 'Count'],
@@ -50,7 +51,7 @@ export const SPANS = {
   settings: { beside: [2, 1, 1, 6], folded: [3, 2, 2, 5] }, parts: { beside: [2, 1, 1, 1, 1, 4], folded: [2, 2, 2, 2, 2, 2] }, events: { beside: [2, 8], folded: [3, 9] }, states: { beside: [2, 4, 4], folded: [3, 4, 5] },
   keys: { beside: [3, 7], folded: [4, 8] }, properties: { beside: [3, 3, 4], folded: [4, 3, 5] }, exports: { beside: [2, 4, 4], folded: [3, 4, 5] },
   regions: { beside: [2, 1, 7], folded: [3, 2, 7] }, uses: { beside: [5, 5], folded: [6, 6] }, constants: { beside: [3, 2, 5], folded: [4, 2, 6] }, derived: { beside: [2, 2, 1, 1, 1, 3], folded: [2, 2, 2, 2, 2, 2] },
-  index: { beside: [3, 5, 2], folded: [3, 6, 3] }, 'index-lite': { beside: [3, 7], folded: [3, 9] }, stories: { beside: [3, 7], folded: [3, 9] }, news: { beside: [1, 9], folded: [2, 10] },
+  index: { beside: [3, 5, 2], folded: [3, 6, 3] }, 'index-lite': { beside: [3, 7], folded: [3, 9] }, stories: { beside: [3, 7], folded: [3, 9] }, prototypes: { beside: [3, 5, 2], folded: [3, 6, 3] }, news: { beside: [1, 9], folded: [2, 10] },
   readout: { beside: [4, 4, 2], folded: [4, 4, 4] }, layers: { beside: [2, 6, 2], folded: [2, 8, 2] }, readers: { beside: [2, 4, 2, 2], folded: [3, 3, 3, 3] }, guidance: { beside: [3, 1, 3, 3], folded: [4, 2, 3, 3] },
   roles: { beside: [3, 1, 1, 5], folded: [4, 2, 2, 4] }, pairs: { beside: [4, 6], folded: [6, 6] }, 'rule-levels': { beside: [1, 4, 2, 3], folded: [2, 4, 4, 2] }, tiers: { beside: [4, 2, 2, 2], folded: [6, 2, 2, 2] },
   unshown: { beside: [2, 2, 6], folded: [3, 3, 6] },
@@ -58,10 +59,10 @@ export const SPANS = {
 /** The tables that drop a column no row fills. */
 export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'constants', 'readers'];
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
-export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], news: ['What'], roles: ['Use'], unshown: ['How it happens'], guidance: ['Use'] };
+export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], news: ['What'], roles: ['Use'], unshown: ['How it happens'], guidance: ['Use'] };
 /** The text columns that keep to one measure: their cells hold the words in a span[data-part=text]. */
-const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], roles: ['Use'], pairs: ['Drawn as'], 'rule-levels': ['Where'], unshown: ['How it happens'], guidance: ['What', 'Use'] };
-const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by', guidance: 'Guidance' };
+const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], roles: ['Use'], pairs: ['Drawn as'], 'rule-levels': ['Where'], unshown: ['How it happens'], guidance: ['What', 'Use'] };
+const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', prototypes: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by', guidance: 'Guidance' };
 
 /** Text as printed in a cell or a paragraph: escaped first, then each `backtick pair` becomes <code>. The cell's text content is the text without the backticks. */
 export const rich = (text) => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -457,7 +458,7 @@ function storyBody(story, ctx) {
   return { html: parts.join(''), tables: tbs, specimens: spec, codes: codeList };
 }
 
-export function sitePagesFrom({ index: registryIndex, catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [] }) {
+export function sitePagesFrom({ index: registryIndex, catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [] }) {
   if (!registryIndex?.items) throw new Error('sitePagesFrom needs the index (scripts/lib.mjs indexFrom): the entries the indexes list come from its items');
   const values = tokenValues(tokens);
   const byTag = new Map(catalog.components.map((c) => [c.tag, c]));
@@ -543,6 +544,10 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
   layerPage('/blocks', 'Blocks and shells', LAYERS.blocks, idx.blocks);
   layerPage('/tokens', 'Tokens', LAYERS.tokens, idx.tokens);
   routes.push(page('/stories', 'Stories', 'grid', '', head('Stories', LAYERS.stories) + part('index', 'Index', tableHtml(storyRows, 'site-index', storyCells), { count: stories.length }), [storyRows], []));
+  // Prototypes (D60): the registry as a list, each name a link to the prototype's own page at the address scripts/lib.mjs gives it (served beside the site, never a route of it); in no other index, and not in the catalog
+  const protoRows = table('prototypes', prototypes.map((p) => [p.name, firstSentence(p.summary), p.status]));
+  const protoCells = prototypes.map((p) => [`<td><a href="${esc(p.href)}">${esc(p.name)}</a></td>`]);
+  routes.push(page('/prototypes', 'Prototypes', 'grid', '', head('Prototypes', LAYERS.prototypes) + part('index', 'Index', `<p>${rich(PROTOTYPES_NOTE)}</p>${tableHtml(protoRows, 'site-index', protoCells)}`, { count: prototypes.length }), [protoRows], []));
 
   // Home: the rule, the layers, the start, the news and the index of everything.
   // Home's index is one filterable table grouped by layer, each group under a heading that links to the layer's page: Components, Patterns, Blocks and shells, Tokens, Stories; each in sheet order within its layer (blocks, then shells).

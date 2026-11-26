@@ -8,11 +8,12 @@ import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve } from './serve.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
+import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
@@ -2684,6 +2685,128 @@ try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHt
 // site: site/dist/site.html is current, every registry entry has a page, its tables equal the manifests, its specimens validate (scripts/site-check.mjs)
 section('site');
 await siteStatic({ check });
+
+// ---- prototypes (D60, prototypes/CLAUDE.md): a light check. The registry is well formed and matches its folders; a prototype links only the kit and the tokens (and its own files) by relative paths that exist;
+// and nothing in the system names the folder, so that it can move. Pure functions over a file source, so the disk and the fixtures go through the same code.
+section('prototypes');
+{
+  const STATUSES = ['example', 'trial', 'promoted', 'dropped'];
+  /** A text with its comments gone: HTML's and CSS's block comments everywhere, a `//` line comment only in a script file (in HTML and CSS it starts a protocol-relative address). */
+  const stripCode = (path, text) => { const t = text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, ''); return /\.(m?js|ts)$/i.test(path) ? t.replace(/(^|[^:'"\w])\/\/[^\n]*/g, '$1') : t; };
+  const KEYS = ['id', 'name', 'summary', 'status', 'date', 'became'];
+  /** The places a text links or imports: html href and src, JS import and from, CSS @import and url(). Comments are stripped first: a comment loads nothing. Any case, spaces around `=` and inside `import (`. */
+  const refsIn = (path, text) => {
+    // a line comment only in a script file: in HTML and CSS `//` starts a protocol-relative address, which must be seen
+    const bare = stripCode(path, text);
+    const out = [];
+    if (/\.html?$/i.test(path)) for (const m of bare.matchAll(/\b(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi)) out.push(m[1] ?? m[2] ?? m[3]);
+    for (const m of bare.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"'\n]+)["']/gi)) out.push(m[1]);
+    for (const m of bare.matchAll(/(?:@import\s+(?:url\(\s*)?|\burl\(\s*)["']?([^"')\s;]+)/gi)) out.push(m[1]);
+    return out.filter((r) => r !== '' && !r.startsWith('#'));
+  };
+  /** `src`: { entries (the registry's default export, or anything), files: { path: text } under the folder, exists(path) for the rest of the repo, dir }. Returns problems. */
+  const prototypeProblems = ({ entries, files, exists, dir }) => {
+    const out = [];
+    if (!Array.isArray(entries)) return [`${dir}/registry.ts has no list as its default export`];
+    const ids = entries.map((e) => e?.id);
+    entries.forEach((e, i) => {
+      const at = `${dir}/registry.ts entry ${i + 1} (${e?.id ?? 'no id'})`;
+      for (const k of Object.keys(e ?? {})) if (!KEYS.includes(k)) out.push(`${at}: unknown field ${k}; an entry holds ${KEYS.join(', ')}`);
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e?.id ?? '')) out.push(`${at}: the id is lowercase words joined by hyphens`);
+      if (ids.filter((x) => x === e?.id).length > 1) out.push(`${at}: the id is used twice`);
+      if (!String(e?.name ?? '').trim()) out.push(`${at}: needs a name`);
+      if (!/^[^\n]*[.!?]$/.test(String(e?.summary ?? '').trim()) || /[.!?]\s+[A-Z]/.test(String(e?.summary ?? ''))) out.push(`${at}: the summary is one sentence`);
+      if (!STATUSES.includes(e?.status)) out.push(`${at}: status ${JSON.stringify(e?.status)} is none of ${STATUSES.join(', ')}`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(e?.date ?? '')) out.push(`${at}: the date is YYYY-MM-DD`);
+      if ((e?.status === 'promoted') !== (e?.became !== undefined)) out.push(`${at}: \`became\` is written for a promoted prototype, and only for one`);
+      else if (e?.became !== undefined && !(/^kit\/(components|patterns|blocks|shells)\/[a-z0-9-]+$/.test(e.became) && exists(e.became))) out.push(`${at}: became ${e.became}, which is no item folder of a layer (kit/components/<id>, …)`);
+      if (e?.id && files[`${dir}/${e.id}/index.html`] === undefined) out.push(`${at}: no ${dir}/${e.id}/index.html`);
+    });
+    const folders = [...new Set(Object.keys(files).map((f) => f.slice(dir.length + 1).split('/')).filter((p) => p.length > 1).map((p) => p[0]))];
+    for (const f of folders) if (!ids.includes(f)) out.push(`${dir}/${f}/ has no entry in ${dir}/registry.ts`);
+    for (const [path, text] of Object.entries(files)) {
+      const own = path.slice(dir.length + 1).split('/');
+      if (own.length < 2 || !/\.(html?|m?js|css)$/i.test(path)) continue;
+      const home = `${dir}/${own[0]}/`;
+      for (const ref of refsIn(path, text)) {
+        if (/^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('/')) { out.push(`${path} links ${ref}: only a relative path into kit/, tokens/ or its own folder`); continue; }
+        const to = posix.normalize(posix.join(posix.dirname(path), ref.split(/[?#]/)[0]));
+        const inside = to.startsWith(home) || /^(kit|tokens)\//.test(to);
+        if (!inside) out.push(`${path} links ${ref}, which is ${to}: only kit/, tokens/ and its own folder`);
+        else if (!(to.startsWith(home) ? files[to] !== undefined : exists(to))) out.push(`${path} links ${ref}, which is ${to}: not in the tree`);
+      }
+    }
+    return out;
+  };
+  /** `files`: { path: text } of the system's folders. Every file but a built one (under a dist folder) and the two that must name the folder (the check, scripts/check.mjs, and lib.mjs's PROTOTYPES) may not name a path under it: code with its comments stripped, prose as written. */
+  const REVERSE = ['kit', 'tokens', 'site', 'demo', 'jig', 'scripts'];
+  const EXEMPT = ['scripts/check.mjs', 'scripts/lib.mjs'];
+  const reverseProblems = (files, dir) => {
+    const name = new RegExp(`(^|[^\\w-])${dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`, 'i');
+    const out = [];
+    for (const [path, text] of Object.entries(files)) {
+      if (EXEMPT.includes(path) || path.split('/').includes('dist')) continue;
+      const bare = /\.(m?js|ts|css|html?)$/i.test(path) ? stripCode(path, text) : text;
+      const m = name.exec(bare);
+      if (m) out.push(`${path} names ${bare.slice(m.index, m.index + 60).split('\n')[0].trim()}: nothing in ${REVERSE.join(', ')} imports, links or names a file of ${dir}/, so that it can move`);
+    }
+    return out;
+  };
+  const walkAll = async (d) => { const out = []; for (const e of await readdir(at(d), { withFileTypes: true }).catch(() => [])) { const p = `${d}/${e.name}`; if (e.isDirectory()) { if (!['node_modules', '.git'].includes(e.name)) out.push(...await walkAll(p)); } else out.push(p); } return out; };
+  const textOf = async (list) => Object.fromEntries(await Promise.all(list.map(async (f) => [f, await read(f).catch(() => '')])));
+  const existsSync = (await import('node:fs')).existsSync;
+  const exists = (p) => existsSync(at(p));
+  const here = existsSync(at(PROTOTYPES, 'registry.ts'));
+  const protoFiles = here ? await textOf(await walkAll(PROTOTYPES)) : {};
+  const entries = here ? (await import(at(PROTOTYPES, 'registry.ts'))).default : [];
+  const real = { entries, files: protoFiles, exists, dir: PROTOTYPES };
+  const problems = here ? prototypeProblems(real) : [];
+  check(!problems.length, here ? `${PROTOTYPES}/: the registry is well formed (id, name, one sentence, a status of ${STATUSES.join(', ')}, a date, \`became\` only when promoted), each entry has its folder and index.html and each folder its entry, and every page links only kit/, tokens/ or its own files by relative paths that exist (${entries.length} prototypes)` : `${PROTOTYPES}/ is not in the tree: nothing to hold (the folder may move, D60)`, `${problems.slice(0, 6).join('; ')}. ${PROTOTYPES}/CLAUDE.md says how a prototype is made`);
+  const sysFiles = await textOf((await Promise.all(REVERSE.map(walkAll))).flat().filter((f) => !/\.(png|jpe?g|gif|webp|woff2?|ico)$/i.test(f)));
+  const rev = reverseProblems(sysFiles, PROTOTYPES);
+  check(!rev.length, `nothing in ${REVERSE.join(', ')} imports, links or names a file of ${PROTOTYPES}/ (${Object.keys(sysFiles).length} files; built files and ${EXEMPT.join(' and ')} aside), so the folder can move`, `${rev.slice(0, 6).join('; ')}. Only the site's list reads the registry, through PROTOTYPES and prototypes() in scripts/lib.mjs`);
+  // fixtures: each rule on a tree of its own (the real registry and files, one thing changed), red where it should be, and the comment form passing
+  const base = { entries: [{ id: 'x', name: 'X', summary: 'Tries x.', status: 'trial', date: '2026-01-01' }], files: { [`${PROTOTYPES}/registry.ts`]: '', [`${PROTOTYPES}/x/index.html`]: '<link rel="stylesheet" href="../../tokens/reset.css"><script type="module" src="../../kit/components/button/button.define.js"></script><script type="module" src="./x.js"></script>', [`${PROTOTYPES}/x/x.js`]: "import '../../kit/core/element.js';" }, exists, dir: PROTOTYPES };
+  const withEntry = (edit) => ({ ...base, entries: [edit({ ...base.entries[0] })] });
+  const withPage = (html) => ({ ...base, files: { ...base.files, [`${PROTOTYPES}/x/index.html`]: html } });
+  const cases = [
+    ['a well-formed prototype', base, null],
+    ['a status off the list', withEntry((e) => ({ ...e, status: 'wip' })), 'is none of'],
+    ['a summary of two sentences', withEntry((e) => ({ ...e, summary: 'Tries x. And y.' })), 'one sentence'],
+    ['a date in another form', withEntry((e) => ({ ...e, date: '1 Jan 2026' })), 'YYYY-MM-DD'],
+    ['a promoted prototype with no became', withEntry((e) => ({ ...e, status: 'promoted' })), '`became` is written'],
+    ['a promoted prototype that became nothing that exists', withEntry((e) => ({ ...e, status: 'promoted', became: 'kit/components/nothing-here' })), 'no item folder'],
+    ['a promoted prototype that became a real component', withEntry((e) => ({ ...e, status: 'promoted', became: 'kit/components/button' })), null],
+    ['an unknown field', withEntry((e) => ({ ...e, owner: 'me' })), 'unknown field owner'],
+    ['an entry with no folder', withEntry((e) => ({ ...e, id: 'y' })), `no ${PROTOTYPES}/y/index.html`],
+    ['a folder with no entry', { ...base, files: { ...base.files, [`${PROTOTYPES}/z/index.html`]: '' } }, `${PROTOTYPES}/z/ has no entry`],
+    ['a link to a URL', withPage('<link rel="stylesheet" href="https://cdn.example/x.css">'), 'only a relative path'],
+    ['an absolute path', withPage('<script type="module" src="/kit/components/button/button.define.js"></script>'), 'only a relative path'],
+    ['a link into the demo', withPage('<link rel="stylesheet" href="../../demo/index.html">'), 'only kit/, tokens/ and its own folder'],
+    ['a link into another prototype', withPage('<script type="module" src="../y/y.js"></script>'), 'only kit/, tokens/ and its own folder'],
+    ['a kit file that does not exist', withPage('<link rel="stylesheet" href="../../kit/components/nothing/nothing.css">'), 'not in the tree'],
+    ['a spaced, upper-case link', withPage('<LINK REL="stylesheet" HREF = "https://cdn.example/x.css">'), 'only a relative path'],
+    ['a spaced import in an inline script', withPage("<script type=\"module\">import ( 'https://cdn.example/x.js' );</script>"), 'only a relative path'],
+    ['a CSS url() out of bounds', withPage('<style>@import url("../../site/site.css");</style>'), 'only kit/, tokens/ and its own folder'],
+    ['a protocol-relative stylesheet', withPage('<link rel="stylesheet" href=//cdn.example/x.css>'), 'only a relative path'],
+    ['a protocol-relative url() in a style', withPage('<style>a { background: url(//cdn.example/x.png); }</style>'), 'only a relative path'],
+    ['a link only in a comment', withPage('<!-- <link rel="stylesheet" href="https://cdn.example/x.css"> -->'), null],
+  ];
+  const missed = cases.filter(([, src, want]) => { const got = prototypeProblems(src); return want === null ? got.length : !got.some((p) => p.includes(want)); }).map(([what, src]) => `${what}: ${prototypeProblems(src).slice(0, 2).join('; ') || 'nothing'}`);
+  const named = (path, text) => reverseProblems({ [path]: text }, PROTOTYPES);
+  const revCases = [
+    ['a kit import', named('kit/core/x.js', `import '../../${PROTOTYPES}/x/x.js';`), true],
+    ['a spaced dynamic import in the site', named('site/x.js', `await import ( '../${PROTOTYPES}/registry.ts' );`), true],
+    ['an upper-case link in the demo', named('demo/x.html', `<a HREF="../${PROTOTYPES.toUpperCase()}/x/">x</a>`), true],
+    ['a guide that names a file', named('jig/CLAUDE.md', `See \`${PROTOTYPES}/x/index.html\`.`), true],
+    ['a name only in a comment', named('tokens/x.css', `/* ${PROTOTYPES}/x */ a { color: red; }`), false],
+    ['the site route, which is no file', named('site/copy.mjs', `{ path: '/${PROTOTYPES}' }`), false],
+    ['a built file', named('site/dist/site.html', `<a href="/${PROTOTYPES}/x/">x</a>`), false],
+    ['the exempt generator', named('scripts/lib.mjs', `'${PROTOTYPES}/registry.ts'`), false],
+  ];
+  const revMissed = revCases.filter(([, got, red]) => (got.length > 0) !== red).map(([what, got]) => `${what}: ${got[0] ?? 'nothing'}`);
+  check(!missed.length && !revMissed.length, `${PROTOTYPES}: both rules bite (${cases.length} fixtures of the registry and links, ${revCases.length} of the reverse), and a link only in a comment passes`, [...missed, ...revMissed].join(' | '));
+}
 
 section('agents');
 {

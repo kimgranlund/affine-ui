@@ -1404,13 +1404,16 @@
       "after": [
         "L-050"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-25T19:29:09Z",
       "base": "4fcbc21",
       "started": "2026-11-26T00:11:57Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-26T01:31:54Z",
+      "checked": "static",
+      "commit": "a49fe6c"
     },
     {
       "id": "L-052",

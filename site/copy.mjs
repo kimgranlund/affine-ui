@@ -11,7 +11,11 @@ export const LAYERS = {
   patterns: 'Markup and a stylesheet on a native element: a dialog, a table, a sheet.',
   blocks: 'Elements and frames that compose the components: an index, a navigation menu, the App Shell.',
   stories: 'Short arguments with live specimens.',
+  prototypes: 'Trials of an idea on the kit, before it is decided: none is part of the system, and nothing here depends on one.',
 };
+
+/** What the Prototypes page says of its links (D60): a prototype's page is its own file, served by `npm run serve` at its folder, and the published single file cannot carry it. Written for this site. */
+export const PROTOTYPES_NOTE = 'Each name opens the prototype\'s own page, which `npm run serve` serves beside this site. On the published single-file site the page is not there: the list is what was tried and where it stands, and the findings are in the repo.';
 
 /** The tabs of the bar, in order: the label, the route and the route's first segments that mark it current (`/shells/…` is under Blocks). Home has no tab: the wordmark is its link (L-010). */
 export const TABS = [
@@ -20,6 +24,7 @@ export const TABS = [
   { label: 'Blocks', path: '/blocks', under: ['blocks', 'shells'] },
   { label: 'Tokens', path: '/tokens', under: ['tokens'] },
   { label: 'Stories', path: '/stories', under: ['stories'] },
+  { label: 'Prototypes', path: '/prototypes', under: ['prototypes'] },
 ];
 
 /** The page widths Settings offers besides Full (L-029), in px, widest first: a phone, a tablet and a laptop, each one of the widths check's grid walk visits (GRID_WIDTHS in scripts/site-check.mjs), so every width a visitor can pick is one the check holds the page to.

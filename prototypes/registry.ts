@@ -1,0 +1,35 @@
+/** Every prototype (prototypes/CLAUDE.md): a trial of an idea on the kit, never part of the system. Add an entry when you add its folder; `npm run check` fails on an entry with no `<id>/index.html` and on a folder with no entry.
+ *  The type is declared here and imports nothing, so the folder can move outside the repo with no edit. */
+
+/** Where a prototype stands. A closed list:
+ *  - `example`: shows the shape of a prototype and tries no idea; the seed, so that the folder is never empty and never pretends.
+ *  - `trial`: an idea being tried, not decided.
+ *  - `promoted`: the idea became a registry item of a layer; `became` names that item's folder.
+ *  - `dropped`: tried and not taken; kept for its findings. */
+export type PrototypeStatus = 'example' | 'trial' | 'promoted' | 'dropped';
+
+export type Prototype = {
+  /** The folder's name, lowercase words joined by hyphens. */
+  id: string;
+  /** What a reader calls it. */
+  name: string;
+  /** One sentence: what it tries. */
+  summary: string;
+  status: PrototypeStatus;
+  /** The day it was made or last changed status, YYYY-MM-DD. */
+  date: string;
+  /** For `promoted` only: the folder of the registry item it became, from the repo root (`kit/components/<id>`). */
+  became?: string;
+};
+
+export const prototypes: Prototype[] = [
+  {
+    id: 'example',
+    name: 'Invite card',
+    summary: 'An example of the shape: one kit card with a button on a page of its own, linking the kit by relative paths and trying no idea.',
+    status: 'example',
+    date: '2026-11-26',
+  },
+];
+
+export default prototypes;

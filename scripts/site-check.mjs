@@ -2,7 +2,7 @@
 // The static lines read site/dist/site.html as built and hold it to the manifests by a second derivation written here, not by site/pages.mjs, so a fault in the generator cannot pass for its own expectation.
 // Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a pattern's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on "is current" alone.
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
-import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems } from './lib.mjs';
+import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems, PROTOTYPES } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
 import { LEDE, LAYERS, TABS, NOT_LIVE, WIDTHS } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
@@ -17,7 +17,7 @@ export const HEADS = {
   settings: ['Attribute', 'Type', 'Default', 'Note'], parts: ['Part', 'Who writes it', 'Accepts', 'Count', 'Order', 'What'], events: ['Name', 'When'], states: ['Name', 'Means', 'How it happens'],
   keys: ['Key', 'Does'], properties: ['Name', 'Default', 'Note'], exports: ['Name', 'Signature', 'What'], regions: ['Part', 'Required', 'What'], uses: ['Components', 'Patterns'],
   constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
-  stories: ['Name', 'What it does'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'], guidance: ['Token', 'Scales', 'What', 'Use'],
+  stories: ['Name', 'What it does'], prototypes: ['Name', 'What it tries', 'Status'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'], guidance: ['Token', 'Scales', 'What', 'Use'],
   roles: ['Role', 'Light', 'Dark', 'Use'], pairs: ['Pair', 'Drawn as'], 'rule-levels': ['Level', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
   unshown: ['Component', 'State', 'How it happens'],
 };
@@ -85,7 +85,7 @@ export const matrixOf = (components) => {
 
 /** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens.
  *  It never reads `data.index` (L-020): every index row's name, summary, status, layer and path, and each head's summary, come from the manifests and registries. It does read `data.catalog`, which is built from the index's `m`; `check` holds each item's `m` to the registry's own (L-022). */
-export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [] }) {
+export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [] }) {
   const out = {};
   const keep = (o) => Object.fromEntries(Object.entries(o).filter(([, rows]) => rows.length).map(([id, rows]) => {
     const from = DROP.includes(id) ? HEADS[id].map((_, j) => j).filter((j) => !rows.every((r) => r[j] === '')) : HEADS[id].map((_, j) => j);
@@ -205,6 +205,8 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     out[`/stories/${st.slug}`] = { page: info(st.title, st.title, st.summary, { specimens, codes: blocks.flatMap((b) => (b.code ? [b.code.text] : b.pair ? [b.pair.dont.text, b.pair.do.text] : [])) }), tables: keep(tbs) };
   });
   out['/stories'] = { page: info('Stories', 'Stories', LAYERS.stories), tables: { stories: stories.map((st) => [st.title, sentence(st.summary)]) } };
+  // prototypes (D60): the registry's entries, each name a link to its own page, the folder's address derived here a second time from PROTOTYPES (scripts/lib.mjs) and the id, never read from the generator's href
+  out['/prototypes'] = { page: info('Prototypes', 'Prototypes', LAYERS.prototypes, { hrefs: prototypes.map((p) => [p.name, `/${PROTOTYPES}/${p.id}/`]) }), tables: { prototypes: prototypes.map((p) => [p.name, sentence(p.summary), p.status]) } };
   // home
   const height = tokens.find((g) => g.id === 'control')?.derived.find((d) => d.name === '--control-height');
   const button = catalog.components.find((c) => c.tag === 'ui-button');
@@ -386,6 +388,11 @@ function pageProblems(r, w, out, routePaths, version) {
     const rows = els.filter((n) => n.tag === 'table' && attr(n, 'data-part') === 'table').flatMap((t) => elementsIn(t.children).filter((n) => n.tag === 'tr')).map((tr) => elementsIn(tr.children).find((c) => c.tag === 'a')).filter(Boolean).map((a) => [text(a), attr(a, 'href')]);
     if (JSON.stringify(rows) !== JSON.stringify(w.links.map(([n, p]) => [n, `#${p}`]))) say(`index links ${JSON.stringify(rows).slice(0, 140)}, expected ${JSON.stringify(w.links.map(([n, p]) => [n, `#${p}`])).slice(0, 140)}`);
   }
+  if (w.hrefs) {
+    // a list whose rows link outside the site (the prototypes): each row's first link, its name and its address as written
+    const rows = els.filter((n) => n.tag === 'table' && attr(n, 'data-table') === 'prototypes').flatMap((t) => elementsIn(t.children).filter((n) => n.tag === 'tr')).map((tr) => elementsIn(tr.children).find((c) => c.tag === 'a')).filter(Boolean).map((a) => [text(a), attr(a, 'href')]);
+    if (JSON.stringify(rows) !== JSON.stringify(w.hrefs)) say(`prototype links ${JSON.stringify(rows).slice(0, 140)}, expected ${JSON.stringify(w.hrefs).slice(0, 140)}`);
+  }
   if (w.previews) {
     // each row's preview is its entry's first example at 14px with ids suffixed per row, and a Preview button follows it; a row with no example has neither
     const got = previewsIn(r.html);
@@ -499,7 +506,7 @@ export async function siteStatic({ check }) {
   const chromeHtml = built.replace(/<template[\s\S]*<\/template><!--\/route-->/g, '');
   const bar = (html) => ({ tabs: [...(/<block-nav-menu aria-label="Site">([\s\S]*?)<\/block-nav-menu>/.exec(html)?.[1] ?? '').matchAll(/<li><a href="(#[^"]*)">([^<]*)<\/a><\/li>/g)].map((m) => [m[2], m[1]]), version: />([\d.]+)<\/span>\s*<\/div>\s*<\/div>\s*<\/header>/.exec(html)?.[1] });
   const barProblems = (html) => { const b = bar(html), out = [], want = TABS.map((t) => [t.label, `#${t.path}`]); if (JSON.stringify(b.tabs) !== JSON.stringify(want)) out.push(`tabs ${JSON.stringify(b.tabs)}, expected ${JSON.stringify(want)}`); if (b.version !== data.version) out.push(`the bar's version is ${b.version}, package.json says ${data.version}`); return out; };
-  check(!barProblems(chromeHtml).length, 'site: the bar is a navigation menu of the five tabs and the version', `${barProblems(chromeHtml).join('; ')}. The tabs are TABS in site/copy.mjs, written into site/index.html's <!--TABS--> by siteHtml`);
+  check(!barProblems(chromeHtml).length, `site: the bar is a navigation menu of the ${TABS.length} tabs and the version`, `${barProblems(chromeHtml).join('; ')}. The tabs are TABS in site/copy.mjs, written into site/index.html's <!--TABS--> by siteHtml`);
   // Settings' Width (L-029): Full, then one option per width of WIDTHS, each a width the grid walk visits
   const widthProblems = (html, widths = WIDTHS) => {
     const sel = /<ui-select\b[^>]*data-site="width"[^>]*>([\s\S]*?)<\/ui-select>/.exec(html)?.[1];
@@ -653,6 +660,20 @@ export async function siteStatic({ check }) {
     const got = siteProblems(html, data)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
+  // the Prototypes list (D60), on a registry of its own, so the fixtures bite whatever the folder holds or wherever it has gone: a row dropped, a link to another address, and a generator that writes the address its own way (the expectation derives it from PROTOTYPES and the id)
+  const protoData = { ...data, prototypes: [{ id: 'x', name: 'X', summary: 'Tries x.', status: 'trial', date: '2026-01-01', href: `/${PROTOTYPES}/x/` }] };
+  const protoBuilt = await siteHtml({ pages: sitePagesFrom(protoData), assets: siteParts });
+  const protoCases = [
+    ['a prototype row dropped', protoBuilt.replace(/(data-table="prototypes"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1'), 'tables', '/prototypes prototypes: '],
+    ['a prototype linked to another address', protoBuilt.replace(/(data-table="prototypes"[\s\S]*?<tbody><tr><td><a href=")[^"]*/, '$1/elsewhere/x/'), 'parts', '/prototypes: prototype links'],
+    ['a generator that writes another address', await siteHtml({ pages: sitePagesFrom({ ...protoData, prototypes: [{ ...protoData.prototypes[0], href: '/x/' }] }), assets: siteParts }), 'parts', '/prototypes: prototype links'],
+  ];
+  if (siteProblems(protoBuilt, protoData).tables.some((x) => x.startsWith('/prototypes')) || siteProblems(protoBuilt, protoData).parts.some((x) => x.startsWith('/prototypes'))) faults.push('a well-formed prototype list fails its own rules');
+  for (const [what, html, kind, wantText] of protoCases) {
+    if (html === protoBuilt) { faults.push(`${what}: the fixture edit changed nothing`); continue; }
+    const got = siteProblems(html, protoData)[kind];
+    if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
+  }
   check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
@@ -744,11 +765,11 @@ const walk = (opts) => async ({ paths, probe, size }) => {
 export const SPAN_TWIN = {
   settings: [[2, 1, 1, 6], [3, 2, 2, 5]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], keys: [[3, 7], [4, 8]],
   properties: [[3, 3, 4], [4, 3, 5]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
-  derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 5, 2], [3, 6, 3]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
+  derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 5, 2], [3, 6, 3]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], prototypes: [[3, 5, 2], [3, 6, 3]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
   readers: [[2, 4, 2, 2], [3, 3, 3, 3]], guidance: [[3, 1, 3, 3], [4, 2, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], pairs: [[4, 6], [6, 6]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]], unshown: [[2, 2, 6], [3, 3, 6]],
 };
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
-export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix'];
+export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix', '/prototypes'];
 export const GRID_WIDTHS = [320, 380, 600, 768, 820, 1024, 1280, 1600, 2000];
 
 /** The page's twelve columns, computed from the live sheet and checked against what a person sees: in the page. For every route it returns `{ path, bad, n, parts }`: the places where something does not start or end where the grid says (tolerance 1/16px), how many elements it measured and in how many parts.
@@ -1017,7 +1038,7 @@ export const fitWalk = async ({ paths }) => {
 /** The bar and the head at one width (L-010), in the page: for each route the bar is one line where its parts fit side by side (their natural widths and gaps against the bar's own width: `fits`) and two where they do not, every tab's box is inside the viewport and drawn
  *  (nothing clipped, nothing scrolls), the wordmark's first letter, the head's first letter and the first part's first text share the page's left text edge, the version's last character is on the right one, and the current tab's underline sits on the bar's rule.
  *  Returns `{ path, bad }` for each route. */
-export const barWalk = async ({ paths }) => {
+export const barWalk = async ({ paths, tabCount }) => {
   const TOL = 1 / 16;
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const out = [];
@@ -1035,8 +1056,8 @@ export const barWalk = async ({ paths }) => {
     if (!bar || !mark || !nav || !ver) { out.push({ path, bad: ['the bar, its wordmark, tabs or version is missing'] }); continue; }
     const H = parseFloat(getComputedStyle(document.documentElement).fontSize), one = (a, b) => Math.abs(a - b) <= TOL;
     const box = (e) => e.getBoundingClientRect();
-    // tabs: all five, each inside the viewport, none cut off; the bar scrolls nowhere
-    if (tabs.length !== 5) say(`the bar holds ${tabs.length} tabs, not five`);
+    // tabs: all of TABS, each inside the viewport, none cut off; the bar scrolls nowhere
+    if (tabs.length !== tabCount) say(`the bar holds ${tabs.length} tabs, not ${tabCount}`);
     for (const t of tabs) { const r = box(t); if (!(r.width > 0) || r.left < x0 - TOL || r.right > vw + TOL) say(`the tab "${t.textContent.trim()}" is at ${r.left}..${r.right} in a page of ${x0}..${vw}px`); }
     if (bar.scrollWidth > bar.clientWidth + 1 || nav.scrollWidth > nav.clientWidth + 1 || document.documentElement.scrollWidth > win) say(`something scrolls sideways: the bar ${bar.scrollWidth}/${bar.clientWidth}, the tabs ${nav.scrollWidth}/${nav.clientWidth}, the page ${document.documentElement.scrollWidth}/${win}`);
     if (['auto', 'scroll'].includes(getComputedStyle(nav).overflowX)) say('the tab list is a scroller');
@@ -1234,13 +1255,13 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
     }
   }
   check(!gridBad.length, `${name}: at ${GRID_WIDTHS.join(', ')}px every label, paragraph, list item, code block, table cell and specimen of a part sits on the column line its layout gives it (a label on line 1, a body block on line 3 beside or line 1 folded, a table's columns by their spans in that layout, a figure by its columns), a table or figure box is on two lines, none passes column 12, a table that cannot hold its columns scrolls in its body, and the bar and every part share the sheet's edges (${tally.n} elements in ${tally.parts} parts, ${tally.pages} page views)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 6).join(' | ')}. The grid is tokens/grid and the sheet pattern's columns; a table's columns are data-span and data-span-folded on its headings (kit/patterns/index, SPANS in site/pages.mjs)`);
-  // 3b2. the bar and the head (L-010) at 320, 380, 850 and 1340px, on Home, the components page and a component's sheet: one line where the parts fit, all five tabs drawn, one left text edge, the underline on the rule
+  // 3b2. the bar and the head (L-010) at 320, 380, 850 and 1340px, on Home, the components page and a component's sheet: one line where the parts fit, every tab drawn, one left text edge, the underline on the rule
   const barBad = [];
   for (const width of [320, 380, 850, 1340]) {
     await site.page.setViewportSize({ width, height: 900 });
-    for (const r of await site.page.evaluate(barWalk, { paths: ['/', '/components', '/components/button', '/shells/app'].filter((p) => paths.includes(p)) })) for (const m of r.bad) barBad.push(`${r.path} at ${width}px: ${m}`);
+    for (const r of await site.page.evaluate(barWalk, { paths: ['/', '/components', '/components/button', '/shells/app', '/prototypes'].filter((p) => paths.includes(p)), tabCount: TABS.length })) for (const m of r.bad) barBad.push(`${r.path} at ${width}px: ${m}`);
   }
-  check(!barBad.length, `${name}: at 320, 380, 850 and 1340px the bar is one line where its parts fit and two where they do not, all five tabs are inside the viewport and nothing scrolls, the wordmark, the head and the first part start on one left text edge, the version ends on the right one, and the current tab's underline sits on the bar's rule`, `${barBad.slice(0, 8).join(' | ')}. The bar is .site-bar in site/site.css; the fold is measured in site/site.js`);
+  check(!barBad.length, `${name}: at 320, 380, 850 and 1340px the bar is one line where its parts fit and two where they do not, all ${TABS.length} tabs are inside the viewport and nothing scrolls, the wordmark, the head and the first part start on one left text edge, the version ends on the right one, and the current tab's underline sits on the bar's rule`, `${barBad.slice(0, 8).join(' | ')}. The bar is .site-bar in site/site.css; the fold is measured in site/site.js`);
   // 3d. specimens fit their rows at 380, 768, 1280 and 2000px: nothing clipped, an exhibit wider than its span alone on a row, one rule per row of specimens
   const fitBad = [], fitTight = [];
   for (const width of [380, 768, 1280, 2000]) {
@@ -1278,7 +1299,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
       for (const r of await site.page.evaluate(gridWalk, { paths: [p], twin: SPAN_TWIN, heads: HEADS })) { wtally.n += r.n; wtally.pages++; for (const m of r.bad) widthBad.push(`${r.path} at Width ${w}px: ${m}`); }
       beat(`the grid walk, ${p} at Width ${w}px`);
     }
-    for (const r of await site.page.evaluate(barWalk, { paths: ['/', '/components', '/components/button', '/shells/app'].filter((p) => paths.includes(p)) })) for (const m of r.bad) widthBad.push(`${r.path} at Width ${w}px: the bar: ${m}`);
+    for (const r of await site.page.evaluate(barWalk, { paths: ['/', '/components', '/components/button', '/shells/app', '/prototypes'].filter((p) => paths.includes(p)), tabCount: TABS.length })) for (const m of r.bad) widthBad.push(`${r.path} at Width ${w}px: the bar: ${m}`);
   }
   await site.page.evaluate(() => localStorage.removeItem('affine-ui-site'));
   check(!widthBad.length, `${name}: with Settings' Width at ${WIDTHS.join(', ')}px in a 2000px window, the root is that wide and every page of GRID_PAGES passes the grid walk and the bar walk as a window of that width does (${wtally.n} elements, ${wtally.pages} page views)`, `${widthBad.length} wrong, first: ${widthBad.slice(0, 6).join(' | ')}. The width is html[data-width] in site/site.css, set by site/site.js; the walks are gridWalk and barWalk`);

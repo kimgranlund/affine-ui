@@ -129,6 +129,12 @@ export const patterns = () => registry('kit/patterns/registry.ts');
 export const blocks = () => registry('kit/blocks/registry.ts');
 export const shells = () => registry('kit/shells/registry.ts');
 
+// ---- prototypes (D60): trials of an idea on the kit, never part of the system; read only here (for the site's list) and by check's prototypes line, so the folder can move ----
+/** The one place outside check.mjs that names the folder: from the repo root, or, once it moves, wherever it is. */
+export const PROTOTYPES = 'prototypes';
+/** The registry's entries, each with the address its page is served at by `npm run serve` (its folder, with a trailing slash, which the server answers with its index.html); [] when the folder is not here. */
+export const prototypes = async () => (await registry(`${PROTOTYPES}/registry.ts`)).map((p) => ({ ...p, href: `/${PROTOTYPES}/${p.id}/` }));
+
 /** The private components of every block and shell folder that has a components/registry.ts: `{ layer, owner, dir, list }`, dir from the root (kit/shells/app/components). Folders, not manifests, so a folder its owner forgot is found. */
 export async function privateComponents() {
   const out = [];
@@ -599,7 +605,7 @@ export async function demoHtml() {
 export async function siteData() {
   const { news } = await import('../site/news.mjs');
   const { stories } = await import('../site/stories/registry.mjs');
-  return { index: await index(), catalog: await catalog(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories };
+  return { index: await index(), catalog: await catalog(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes() };
 }
 /** The site's pages as data and HTML: `{ routes }` (site/pages.mjs). */
 export async function sitePages(data) {
