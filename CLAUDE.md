@@ -50,7 +50,7 @@ A manifest is the contract. To choose between elements, read `kit/choices.ts` (a
 
 ## Rules that always apply
 
-- **Never edit a generated file**: `tokens/tokens.*.css`, `kit/catalog.json`, `kit/catalog.md`, `jig/dist/**`, `demo/dist/**`, `site/dist/**`. Edit the source and run `npm run build`.
+- **Never edit a generated file**: `tokens/tokens.*.css`, `kit/catalog.json`, `kit/catalog.md`, `jig/dist/**`, `demo/dist/**`, `site/dist/**`. None is in git (D63): a clone runs `npm run build` (`check` and `serve` build first). Edit the source and build.
 - **No shadow roots.** A component is a light-DOM element styled by the CSS file beside it; see `kit/CLAUDE.md`.
 - **No length literals in a component, except a token's fallback in `em` (its value at F = 16) and a listed property's default.** Read derived tokens (`--control-height`, `--slot`, `--margin`, …). `check` fails on any `px` value above 2 and on any other `em`.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.

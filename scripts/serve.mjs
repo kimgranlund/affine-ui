@@ -1,26 +1,31 @@
 // A static file server for the demo and the browser tests, node scripts/serve.mjs [port]. It also builds the test kit, /kit/test/kit.iife.js, once per server.
+// The generated files are not in git (D63): run as a command, it builds every one first, then answers the site, the built demo and the jig from the source at each request.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { testKit } from './lib.mjs';
+import { testKit, build } from './lib.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
-/** The site, generated from the source as it is on disk now. A child process, because this process has the manifests and `site/` modules cached from its first import: a reload must show an edit without a build or a restart. */
-const freshSite = () => new Promise((resolve, reject) => execFile(process.execPath, ['--input-type=module', '-e', "import { siteHtml } from './scripts/lib.mjs'; process.stdout.write(await siteHtml());"],
+/** A page generated from the source as it is on disk now (`siteHtml`, `demoHtml`, `jigHtml` of lib.mjs). A child process, because this process has the manifests and `site/` modules cached from its first import: a reload must show an edit without a build or a restart. */
+export const freshPage = (fn) => new Promise((resolve, reject) => execFile(process.execPath, ['--input-type=module', '-e', `import { ${fn} } from './scripts/lib.mjs'; process.stdout.write(await ${fn}());`],
   { cwd: root, maxBuffer: 256 * 1024 * 1024 }, (error, out, err) => (error ? reject(new Error(err || error.message)) : resolve(out))));
+/** The built pages a live server answers from the source at each request, by path. The root is always live; `check`'s server reads the demo and the jig from what its build wrote, since a child process per request is too slow for its bounds. */
+export const LIVE = { '/demo/dist/demo.html': 'demoHtml', '/jig/dist/jig.html': 'jigHtml' };
 
-export function serve(port = 0) {
+/** `live`: answer LIVE's pages from the source too (the command does). `fresh(fn)` makes one; a fixture passes its own. */
+export function serve(port = 0, { live = false, fresh = freshPage } = {}) {
   let kit; // built once per server, on the first request
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
     // The root is the site, live: what `npm run build` would write to site/dist/site.html, from the source as it is now. A failure is shown, not hidden behind the last build.
-    if (path === '/') {
-      try { const body = await freshSite(); res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(body); }
-      catch (error) { res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`the site did not build from the source:\n\n${error.message}`); }
+    const made = path === '/' ? 'siteHtml' : live ? LIVE[path] : undefined;
+    if (made) {
+      try { const body = await fresh(made); res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(body); }
+      catch (error) { res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`${path === '/' ? 'the site' : path} did not build from the source:\n\n${error.message}`); }
       return;
     }
     if (path === '/kit/test/kit.iife.js') {
@@ -38,7 +43,10 @@ export function serve(port = 0) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const server = await serve(Number(process.argv[2]) || Number(process.env.PORT) || 8080);
+  // A clone has no generated file: build them all (the token files the pages link, the catalog), writing only those that changed.
+  const failed = Object.entries(await build()).filter(([, r]) => r.error);
+  for (const [path, r] of failed) console.error(`${path} does not build: ${r.error.message.split('\n')[0]}`);
+  const server = await serve(Number(process.argv[2]) || Number(process.env.PORT) || 8080, { live: true });
   const at = `http://127.0.0.1:${server.address().port}`;
-  console.log(`${at}/  the site, live from the source\n${at}/demo/  the demo\n${at}/jig/dist/jig.html  the jig, as built`);
+  console.log(`${at}/  the site, live from the source\n${at}/demo/  the demo\n${at}/demo/dist/demo.html and ${at}/jig/dist/jig.html  the demo and the jig as built, from the source at each request\nthe token files and the catalog are as built at start: rerun npm run build after editing a token stylesheet or a manifest`);
 }

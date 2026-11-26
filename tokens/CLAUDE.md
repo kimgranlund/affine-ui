@@ -7,7 +7,7 @@ registry.ts                every group, in load order
 manifest.ts                the shape of a group manifest
 <group>/<group>.css        SOURCE: the group's constants and derived tokens
 <group>/<group>.manifest.ts   the group's contract: each token, its formula, its line in F, its rules
-tokens.geometry.css        GENERATED: every group but color and motion. Never edit.
+tokens.geometry.css        GENERATED, not in git (D63; npm run build): every group but color and motion. Never edit.
 tokens.color.css           GENERATED: the color group. Never edit.
 tokens.motion.css          GENERATED: the motion group. Never edit.
 reset.css                  SOURCE: the page base (font, background, colour, the body's line height and a scope's); loads alone

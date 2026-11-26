@@ -1,6 +1,6 @@
 // The site's check lines (site/CLAUDE.md), called from check.mjs: `siteStatic` in the static sections, `siteBrowser` once per engine inside its own bound.
 // The static lines read site/dist/site.html as built and hold it to the manifests by a second derivation written here, not by site/pages.mjs, so a fault in the generator cannot pass for its own expectation.
-// Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a pattern's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on "is current" alone.
+// Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a pattern's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on its generator alone (the build section holds it deterministic, D63).
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
 import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems, PROTOTYPES } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
@@ -346,7 +346,7 @@ function pageProblems(r, w, out, routePaths, version) {
   const figures = [...r.html.matchAll(/(?:<figcaption>([^<]*)<\/figcaption>)?<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ caption: m[1], size: Number(m[2]), markup: m[3].replace(SUFFIX, '') }));
   if (figures.length !== w.specimens.length) say(`${figures.length} specimens, expected ${w.specimens.length}`);
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && (g.size !== s.size || g.markup !== s.markup)) say(`specimen ${i + 1} shows ${g.markup.slice(0, 70)} at ${g.size}px, expected ${s.markup.slice(0, 70)} at ${s.size}px`); });
-  // a matrix specimen's caption names its row's state and its size (L-026); the other pages' captions are held by "is current" only
+  // a matrix specimen's caption names its row's state and its size (L-026); the other pages' captions are held by their generator only
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && s.caption !== undefined && g.caption !== s.caption) say(`specimen ${i + 1} captioned "${g.caption ?? ''}", expected "${s.caption}"`); });
   // the code shown on the page is the markup the manifest or the story holds, character for character
   const bareNodes = parse(r.html.replace(/<div class="scope" style="font-size: [\d.]+px" data-specimen>[\s\S]*?<!--\/specimen--><\/div>/g, '')).nodes;
@@ -471,7 +471,7 @@ export function assetProblems(html, items) {
   return out;
 }
 
-/** The static lines: the file is current, and the rules hold on it and bite on each fixture. */
+/** The static lines: the rules hold on the built file and bite on each fixture. */
 /** The grid is gutterless (tokens/grid, L-001): no stylesheet sets a gap from a gutter token on the sheet's grid, a specimens row, an index or the overlay, and each pattern that places elements on the sheet reads --grid-inset. `files` maps a path to its text. */
 export const gridProblems = (files) => {
   const out = [];
@@ -484,10 +484,10 @@ export const gridProblems = (files) => {
 };
 
 export async function siteStatic({ check }) {
-  let data, built, fresh;
-  try { data = await siteData(); fresh = await siteHtml(); } catch (error) { check(false, 'site/dist/site.html builds', error.message); return; }
+  // site/dist/site.html is what check's build section wrote and held deterministic (D63); a site that does not build is a FAIL there.
+  let data, built;
+  try { data = await siteData(); } catch (error) { check(false, 'the site\'s data reads', error.message); return; }
   built = await read('site/dist/site.html').catch(() => '');
-  check(built === fresh, 'site/dist/site.html is current', 'run `npm run build`');
   const p = siteProblems(built, data);
   const items = [];
   for (const e of await elements()) items.push({ name: e.key, tag: e.tag, css: await Promise.all(e.css.map(async (f) => (await read(f)).trimEnd())) });

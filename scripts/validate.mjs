@@ -2,7 +2,7 @@
 // Pure ES, no dependency: `parse` and `validate` import nothing; check.mjs runs them on every example and counter-example, and the CLI below runs them by hand.
 //
 // npm run validate -- [--fragment] [--fresh] <file|->
-//   reads the file (or stdin for -) and kit/catalog.json, or with --fresh the manifests in memory. Prints one `error <id>` or `advice <id>` line each, with a `fix:` line
+//   reads the file (or stdin for -) and kit/catalog.json, or with --fresh, or when it is not built, the manifests in memory. Prints one `error <id>` or `advice <id>` line each, with a `fix:` line
 //   from the catalog's corrections when a counter-example of that tag broke the same rule. Exit 0: no error. 1: an error. 2: it could not run (no input, no catalog).
 //
 // parse(markup) → { nodes, errors, notes }: a fragment parser for the HTML the kit is written in, read as a <template> reads it. Tags and attribute names in lower case (in an svg, the
@@ -584,17 +584,18 @@ if (isMain) {
   const { readFile } = await import('node:fs/promises');
   const usage = 'usage: npm run validate -- [--fragment] [--fresh] <file|->';
   if (!file) { console.log(usage); process.exit(2); }
-  let markup, catalog;
+  let markup, catalog, missing = false;
   try {
     if (file === '-') { const chunks = []; for await (const c of process.stdin) chunks.push(c); markup = Buffer.concat(chunks).toString('utf8'); }
     else markup = await readFile(file, 'utf8');
   } catch (e) { console.log(`cannot read ${file}: ${e.message}`); process.exit(2); }
   try {
-    if (fresh) catalog = await (await import('./lib.mjs')).catalog();
-    else catalog = JSON.parse(await readFile(new URL('../kit/catalog.json', import.meta.url), 'utf8'));
+    // kit/catalog.json is generated and not in git (D63): a clone that has not built reads the manifests, as --fresh does.
+    const text = fresh ? null : await readFile(new URL('../kit/catalog.json', import.meta.url), 'utf8').catch((e) => { if (e.code === 'ENOENT') { missing = true; return null; } throw e; });
+    catalog = text === null ? await (await import('./lib.mjs')).catalog() : JSON.parse(text);
   } catch (e) { console.log(`cannot read the catalog: ${e.message.split('\n')[0]}. Run npm run build, or pass --fresh to read the manifests.`); process.exit(2); }
   const result = validate(markup, catalog, { fragment });
   for (const line of report(result, catalog)) console.log(line);
-  console.log(`(${fragment ? 'as a fragment' : 'as a document'}, ${fresh ? 'the manifests' : 'kit/catalog.json'})`);
+  console.log(`(${fragment ? 'as a fragment' : 'as a document'}, ${fresh ? 'the manifests' : missing ? 'the manifests: kit/catalog.json is not built (npm run build)' : 'kit/catalog.json'})`);
   process.exitCode = result.errors.length ? 1 : 0; // not process.exit(): a piped stdout is flushed before the process ends
 }

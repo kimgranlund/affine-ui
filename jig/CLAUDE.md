@@ -5,7 +5,7 @@ A live panel that tunes the system's constants against the real components, and 
 ```
 kit.js           SOURCE. The block's define file, which brings every ui-* tag the jig uses, and `registerIcons`.
 jig.src.html     SOURCE. The head, palette, faces and panel CSS, and the body: `<block-jig>` with its regions `panel`, `stage` and `homes`. Seven marks the build fills.
-dist/jig.html    GENERATED single file: this is what gets published. Never edit.
+dist/jig.html    GENERATED single file, not in git (D63; npm run build): a green batch's copy is what gets published. Never edit.
 ```
 
 The build (`scripts/build.mjs`) fills these, four rows for seven marks:

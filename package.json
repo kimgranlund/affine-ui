@@ -21,12 +21,31 @@
     "./tokens.palettes.css": "./tokens/tokens.palettes.css",
     "./catalog.json": "./kit/catalog.json"
   },
+  "files": [
+    "kit",
+    "tokens",
+    "demo",
+    "jig",
+    "site",
+    "prototypes",
+    "scripts",
+    "kit/catalog.json",
+    "kit/catalog.md",
+    "tokens/tokens.geometry.css",
+    "tokens/tokens.color.css",
+    "tokens/tokens.motion.css",
+    "tokens/tokens.palettes.css",
+    "demo/dist",
+    "jig/dist",
+    "site/dist"
+  ],
   "sideEffects": [
     "./kit/**/*.define.js",
     "./demo/icons.js",
     "**/*.css"
   ],
   "scripts": {
+    "prepare": "node scripts/build.mjs",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
     "check:static": "node scripts/check.mjs --static",

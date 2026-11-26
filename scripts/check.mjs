@@ -10,10 +10,11 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join, posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, tokenFile, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigHtml, demoHtml, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
-import { serve } from './serve.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
+import { serve, LIVE } from './serve.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
+import { build, buildDiffers, GENERATED, pageHash, keepPages } from './lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
@@ -28,7 +29,46 @@ const check = (ok, what, detail = '') => { console.log(`${ok ? 'pass' : 'FAIL'} 
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 const diff = (a, b) => `only in the first: ${[...a].filter((x) => !b.includes(x)).join(', ') || 'none'}; only in the second: ${[...b].filter((x) => !a.includes(x)).join(', ') || 'none'}`;
 
-// ---- tokens: each manifest matches its stylesheet, the registry is complete, the generated file is current ----
+// ---- build: the generated files are not in git (D63), so the check builds them first, then holds the build to be deterministic ----
+section('build');
+{
+  const first = await build(); // writes each file whose bytes differ; every later section reads what it wrote
+  for (const [path, r] of Object.entries(first)) if (r.error) check(false, `${path} builds`, r.error.message.split('\n')[0]);
+  const again = await build({ write: async () => {} }); // a second build, in memory
+  const differs = await buildDiffers((path) => read(path).catch(() => null), again);
+  check(!differs.length, `the build is deterministic: each of the ${GENERATED.length} generated files it wrote equals a second build in memory`, `${differs.join(', ')}: a generator in scripts/lib.mjs reads something besides the source (the clock, a directory's order, a random number), or build() did not write it`);
+  // Fixtures: a generator that answers differently on its second call, and a writer that skips a file, are each caught; two equal builds are not.
+  const memory = (store, skip) => async (path, text) => { if (path !== skip) store[path] = text; };
+  let calls = 0;
+  const make = () => [['a.txt', async () => 'a'], ['b.txt', async () => `b${calls++ ? ' at another time' : ''}`]];
+  const fixBad = [];
+  const store1 = {}; await build({ make: make(), write: memory(store1) });
+  if ((await buildDiffers((p) => store1[p] ?? null, await build({ make: make(), write: memory({}) }))).join() !== 'b.txt') fixBad.push('a generator that differs on its second call is not caught');
+  calls = 0; const store2 = {}; await build({ make: make(), write: memory(store2, 'a.txt') });
+  calls = 0; if ((await buildDiffers((p) => store2[p] ?? null, await build({ make: make(), write: memory({}) }))).join() !== 'a.txt') fixBad.push('a skipped write is not caught');
+  calls = 0; const store3 = {}; await build({ make: make(), write: memory(store3) });
+  calls = 0; if ((await buildDiffers((p) => store3[p] ?? null, await build({ make: make(), write: memory({}) }))).length) fixBad.push('two equal builds differ');
+  const thrown = await build({ make: [['c.txt', async () => { throw new Error('no'); }]], write: memory({}) });
+  if (!thrown['c.txt']?.error || !(await buildDiffers(() => null, thrown)).includes('c.txt')) fixBad.push('a generator that throws is not reported');
+  check(!fixBad.length, 'the build: a generator that differs on its second call, a skipped write and a throw are each caught, and two equal builds are not, on fixtures', fixBad.join('; '));
+
+  // Every generated path is ignored by git, so no commit carries one again (git check-ignore --no-index reads .gitignore even for a file still in the index).
+  const ignored = (cwd, paths) => spawnSync('git', ['check-ignore', '--no-index', '--', ...paths], { cwd, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
+  const notIgnored = GENERATED.filter((p) => !ignored(root, GENERATED).includes(p));
+  const fixDir = await mkdtemp(join(tmpdir(), 'affine-ignore-'));
+  let fixtureMissed = 'git could not run';
+  try {
+    const { writeFile } = await import('node:fs/promises');
+    if (!spawnSync('git', ['init', '-q'], { cwd: fixDir }).status) {
+      const full = await read('.gitignore');
+      await writeFile(join(fixDir, '.gitignore'), full.split('\n').filter((l) => l.trim() !== 'site/dist/').join('\n'));
+      fixtureMissed = GENERATED.filter((p) => !ignored(fixDir, GENERATED).includes(p)).join();
+    }
+  } finally { rmSync(fixDir, { recursive: true, force: true }); }
+  check(!notIgnored.length && fixtureMissed === 'site/dist/site.html', `.gitignore ignores every generated file (${GENERATED.length}), and a fixture without its site/dist/ line leaves site/dist/site.html out`, notIgnored.length ? `not ignored: ${notIgnored.join(', ')}: add each to .gitignore` : `the fixture found "${fixtureMissed}" unignored, not site/dist/site.html`);
+}
+
+// ---- tokens: each manifest matches its stylesheet, the registry is complete ----
 section('tokens');
 const groups = await tokenGroups();
 const groupFolders = await manifestFolders('tokens');
@@ -49,7 +89,6 @@ for (const g of groups) {
   check(cOk && dOk && values && formulas, `tokens/${g.id}: the manifest matches ${g.files[0]}`,
     !cOk ? 'constants: ' + diff(constants.map(([n]) => n), g.constants.map((c) => c.name)) : !dOk ? 'derived: ' + diff(derived.map(([n]) => n), g.derived.map((d) => d.name)) : !values ? 'a constant\'s default differs from the stylesheet' : 'a derived formula differs from the stylesheet');
 }
-for (const kind of ['geometry', 'color', 'motion']) check((await read(`tokens/tokens.${kind}.css`).catch(() => '')) === await tokenFile(kind), `tokens/tokens.${kind}.css is current`, 'run `npm run build`');
 
 // Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
 const colorGroup = groups.find((g) => g.id === 'color');
@@ -82,7 +121,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
 {
   let built = null, why = '';
   try { built = await paletteFile(); } catch (e) { why = e.message; }
-  check(built !== null && (await read('tokens/tokens.palettes.css').catch(() => '')) === built, 'tokens/tokens.palettes.css is current', why ? `it does not build: ${why}` : 'run `npm run build`');
+  if (why) check(false, 'tokens/tokens.palettes.css builds', why);
   if (built !== null) {
     const src = await colorSource();
     const scales = Object.keys(src), names = [...built.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
@@ -2348,15 +2387,11 @@ const stripJsComments = (js) => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|
   }
   check(!faults.length, 'conformance: the static lines catch each fault in their fixtures', faults.join('; '));
 }
-// ---- generated files are current ----
+// ---- generated files: built and held deterministic in the build section; here what they hold ----
 section('generated');
-try { check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(), 'jig/dist/jig.html is current', 'run `npm run build`'); } catch (error) { check(false, 'jig/dist/jig.html builds', error.message); }
-try { check((await read('demo/dist/demo.html').catch(() => '')) === await demoHtml(), 'demo/dist/demo.html is current', 'run `npm run build`'); } catch (error) { check(false, 'demo/dist/demo.html builds', error.message); }
 {
-  // The catalog (scripts/lib.mjs catalog()): both files current, and neither holds what it leaves out. Tested by the manifests' own values, so a word in prose cannot pass for one.
+  // The catalog (scripts/lib.mjs catalog()): neither file holds what it leaves out. Tested by the manifests' own values, so a word in prose cannot pass for one.
   const json = await catalogJson(kitCatalog), md = await catalogText(kitCatalog);
-  check((await read('kit/catalog.json').catch(() => '')) === json, 'kit/catalog.json is current', 'run `npm run build`');
-  check((await read('kit/catalog.md').catch(() => '')) === md, 'kit/catalog.md is current', 'run `npm run build`');
   const leaks = [];
   // The layers (L-045): their notes, behaviour, file and class, against the catalog's prose: every example's markup is cut first. Not their property names: a child's or region's `what` names one a page may set (dialog.dialog's --pattern-dialog-gap); the `properties` key itself stays banned below.
   const layerManifests = [...layerData.patterns, ...layerData.blocks, ...layerData.shells, ...layerData.private.flatMap((x) => x.list ?? [])];
@@ -2920,7 +2955,7 @@ section('records');
     if (p.kind !== 'generated') continue;
     const bytes = await readFile(at(p.source ?? '')).catch(() => null);
     if (!bytes) { pageBad.push(`${p.title}: its source ${p.source} does not exist`); continue; }
-    const now = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    const now = pageHash(bytes); // the hash a green batch prints for its kept page (keepPages in scripts/lib.mjs)
     if (now !== p.published) console.log(`stale  ${p.title}: ${p.source} is not what was published (${p.published || 'never recorded'}); republish it, then set published: "${now}" in docs/registry.ts`);
   }
   check(!pageBad.length, 'docs/registry.ts: every published page has a url and a kind, a snapshot its date, a generated page its source', pageBad.join('; '));
@@ -3335,7 +3370,24 @@ if (!process.argv.includes('--static')) {
     const root = await fetch(`${base}/`).then(async (r) => ({ status: r.status, type: r.headers.get('content-type') ?? '', body: await r.text() })).catch((error) => ({ status: 0, type: '', body: String(error) }));
     const built = (await diskFs.read('site/dist/site.html')) ?? '';
     check(root.status === 200 && /^text\/html/.test(root.type) && root.body === built, 'serve: the root answers with the site, generated from the source',
-      root.status !== 200 ? `GET / answered ${root.status}: ${root.body.slice(0, 300)}` : root.body === built ? `its content type is "${root.type}"` : 'GET / differs from site/dist/site.html: run `npm run build`, or freshSite() in scripts/serve.mjs no longer calls what the build calls');
+      root.status !== 200 ? `GET / answered ${root.status}: ${root.body.slice(0, 300)}` : root.body === built ? `its content type is "${root.type}"` : 'GET / differs from site/dist/site.html: freshPage() in scripts/serve.mjs no longer calls what the build calls');
+  }
+  // `npm run serve` (live) answers the built demo and jig from the source at each request, as the build would write them (D63); check's own server reads what its build wrote. A fixture's generator shows which answers.
+  {
+    const get = (b, path) => fetch(`${b}${path}`).then(async (r) => ({ status: r.status, body: await r.text() })).catch((error) => ({ status: 0, body: String(error) }));
+    const liveBad = [];
+    const live = await serve(0, { live: true }), liveBase = `http://127.0.0.1:${live.address().port}`;
+    for (const path of Object.keys(LIVE)) { const got = await get(liveBase, path), want = (await diskFs.read(path.slice(1))) ?? ''; if (got.status !== 200 || got.body !== want) liveBad.push(`the live server's ${path} (${got.status}) is not what the build wrote${got.status !== 200 ? `: ${got.body.slice(0, 200)}` : ''}`); }
+    live.close();
+    const fake = (fn) => Promise.resolve(`made by ${fn}`);
+    const liveFix = await serve(0, { live: true, fresh: fake }), plainFix = await serve(0, { fresh: fake });
+    for (const [path, fn] of Object.entries(LIVE)) {
+      if ((await get(`http://127.0.0.1:${liveFix.address().port}`, path)).body !== `made by ${fn}`) liveBad.push(`a live server with a fixture generator does not answer ${path} from it`);
+      if ((await get(`http://127.0.0.1:${plainFix.address().port}`, path)).body === `made by ${fn}`) liveBad.push(`check's server answers ${path} from a generator, not from its build`);
+    }
+    if ((await get(`http://127.0.0.1:${plainFix.address().port}`, '/')).body !== 'made by siteHtml') liveBad.push('the root is not generated at each request');
+    liveFix.close(); plainFix.close();
+    check(!liveBad.length, `serve: run as npm run serve, ${Object.keys(LIVE).join(' and ')} answer from the source at each request, as the build writes them; check's server reads its build; fixtures`, liveBad.join('; '));
   }
   let ran = 0;
   const report = check;

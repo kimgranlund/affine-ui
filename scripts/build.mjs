@@ -1,17 +1,10 @@
-// Writes every generated file: tokens/tokens.geometry.css, tokens/tokens.color.css, tokens/tokens.motion.css, tokens/tokens.palettes.css (optional), jig/dist/jig.html, demo/dist/demo.html, kit/catalog.json, kit/catalog.md, site/dist/site.html.
+// Writes every generated file (outputs() in lib.mjs): tokens/tokens.geometry.css, tokens/tokens.color.css, tokens/tokens.motion.css, tokens/tokens.palettes.css (optional), jig/dist/jig.html, demo/dist/demo.html, kit/catalog.json, kit/catalog.md, site/dist/site.html.
+// None is in git (D63): a clone builds before anything opens. A file whose bytes would not change is not written.
 // node scripts/build.mjs
-import { mkdir, writeFile } from 'node:fs/promises';
-import { at, tokenFile, paletteFile, jigHtml, demoHtml, catalog, catalogJson, catalogText, siteHtml } from './lib.mjs';
+import { build } from './lib.mjs';
 
-for (const kind of ['geometry', 'color', 'motion']) await writeFile(at(`tokens/tokens.${kind}.css`), await tokenFile(kind));
-await writeFile(at('tokens/tokens.palettes.css'), await paletteFile());
-await mkdir(at('jig/dist'), { recursive: true });
-await writeFile(at('jig/dist/jig.html'), await jigHtml());
-await mkdir(at('demo/dist'), { recursive: true });
-await writeFile(at('demo/dist/demo.html'), await demoHtml());
-const kitCatalog = await catalog();
-await writeFile(at('kit/catalog.json'), await catalogJson(kitCatalog));
-await writeFile(at('kit/catalog.md'), await catalogText(kitCatalog));
-await mkdir(at('site/dist'), { recursive: true });
-await writeFile(at('site/dist/site.html'), await siteHtml());
-console.log(`built  tokens/tokens.geometry.css  tokens/tokens.color.css  tokens/tokens.motion.css  tokens/tokens.palettes.css  jig/dist/jig.html  demo/dist/demo.html  kit/catalog.json  kit/catalog.md  site/dist/site.html`);
+const built = await build();
+const failed = Object.entries(built).filter(([, r]) => r.error);
+for (const [path, r] of failed) console.error(`${path} does not build: ${r.error.message}`);
+if (failed.length) process.exit(1);
+console.log(`built  ${Object.keys(built).join('  ')}`);

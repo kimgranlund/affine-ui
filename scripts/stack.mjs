@@ -2,16 +2,17 @@
 // A layer is one small change with one purpose. It has a folder, docs/loops/stack/<id>-<slug>/ (its brief, in the words it was asked in, and its log),
 // a declared scope (the paths it may touch) and, when done, one commit. The queue, docs/loops/stack/queue.json, holds every layer in order.
 // New work is always a new layer: nothing is added to a layer that is active. A change to a base goes in as its own layer, and `redo` marks what rests on it.
-// Two layers are active together only when their scopes do not overlap. Generated files belong to no layer: `done` rebuilds them and commits them with the layer.
+// Two layers are active together only when their scopes do not overlap. Generated files are not in git (D63): `done` builds them for its checks and commits none.
 //   node scripts/stack.mjs add "<title>" --files a,b [--after L-001,L-002] [--say "<the words it was asked in>"]
 //   node scripts/stack.mjs start <id>                 refuses when an active layer's scope overlaps, or a layer it comes after is not done
-//   node scripts/stack.mjs done <id> [--only a,b]     build, static check, the tests named; commits the layer's own paths and the generated files
+//   node scripts/stack.mjs done <id> [--only a,b]     build, static check, the tests named; commits the layer's own paths
 //   node scripts/stack.mjs redo <id> "<why>"          a done layer whose base moved: back to queued, its commit kept
 //   node scripts/stack.mjs undo <id>                  revert a done layer's commit; the layer goes back to queued
 //   node scripts/stack.mjs drop <id> "<why>"
-//   node scripts/stack.mjs batch                      the full check on a clean snapshot of HEAD; green tags it `green-<n>`; red lists the layers since the last tag
+//   node scripts/stack.mjs batch                      the full check on a clean snapshot of HEAD (the check builds first); green tags it `green-<n>` and keeps its built pages
+//                                                     in .green/green-<n>/ with the hashes the stale line compares; red lists the layers since the last tag
 //   node scripts/stack.mjs status
-// Publish only from a green tag. Exit 1: refused, and why.
+// Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -20,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 const root = process.env.STACK_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'docs/loops/stack');
 const queueFile = join(dir, 'queue.json');
+// The generated paths (GENERATED in lib.mjs) are ignored; one still in the index is removed by `git rm --cached`, which stages its deletion: `done` commits that and never adds one.
 const GENERATED = [/^tokens\/tokens\.[a-z]+\.css$/, /^kit\/catalog\.(json|md)$/, /^(jig|demo|site)\/dist\//];
 const [cmd, ...rest] = process.argv.slice(2);
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -39,6 +41,12 @@ const find = (q, id) => q.layers.find((l) => l.id === id) ?? die(`no layer ${id}
 const under = (a, b) => a === b || a.startsWith(b.endsWith('/') ? b : `${b}/`);
 export const overlap = (a, b) => a.some((x) => b.some((y) => under(x, y) || under(y, x)));
 const inScope = (path, files) => files.some((f) => under(path, f));
+/** A green batch keeps the generated pages it checked: each docs/registry.ts page of kind generated, from the snapshot `from` into .green/<tag>/, with its hash (keepPages in lib.mjs, the hash the stale line compares). */
+export async function keep(from, tag, to = join(root, '.green', tag)) {
+  const { keepPages } = await import('./lib.mjs');
+  const rows = (await import(join(from, 'docs/registry.ts'))).default.pages;
+  return keepPages(from, to, rows);
+}
 const changed = () => git(['status', '--porcelain', '-uall']).stdout.split('\n').filter(Boolean).map((line) => line.slice(3).replace(/^.* -> /, ''));
 
 if (cmd === 'add') {
@@ -78,13 +86,14 @@ if (cmd === 'add') {
   for (const path of changed()) {
     if ((l.before ?? []).includes(path) && !inScope(path, l.files)) continue;
     // The stack's own records (the queue, every layer's brief and log) go in with whichever layer finishes next.
-    if (under(path, 'docs/loops/stack') || inScope(path, l.files) || GENERATED.some((g) => g.test(path))) mine.push(path);
+    if (GENERATED.some((g) => g.test(path))) continue; // ignored: a staged deletion is in the index already, and `git add` of an ignored path fails the whole add
+    if (under(path, 'docs/loops/stack') || inScope(path, l.files)) mine.push(path);
     else if (others.some((o) => inScope(path, o.files))) continue;
     else stray.push(path);
   }
   if (stray.length) die(`changed outside ${l.id}'s scope: ${stray.slice(0, 8).join(', ')}${stray.length > 8 ? ` and ${stray.length - 8} more` : ''}. Widen the scope with a new layer, or put them back`);
   l.state = 'done'; l.finished = now(); l.checked = only ? `static, ${only}` : 'static'; write(q); log(l, `done: ${l.checked}`);
-  git(['add', '--', ...mine]);
+  const added = git(['add', '--', ...mine]); if (added.status) { l.state = 'active'; write(q); die(`git add failed, nothing was committed: ${added.stderr.trim()}`); }
   const commit = git(['commit', '-m', `${l.id}: ${l.title}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
   if (commit.status) { process.stderr.write(commit.stdout + commit.stderr); die('nothing was committed'); }
   l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); write(q);
@@ -107,16 +116,21 @@ if (cmd === 'add') {
   if (existsSync(at)) git(['worktree', 'remove', '--force', at]);
   const add = git(['worktree', 'add', '--detach', at, 'HEAD']); if (add.status) die(add.stderr.trim());
   try { symlinkSync(join(root, 'node_modules'), join(at, 'node_modules')); } catch { /* there already */ }
+  // The snapshot has no generated file (D63): the check builds them first, and the pages it checked are the ones kept below.
   const started = Date.now(); const check = run('npm', ['run', 'check'], at); const out = check.stdout + check.stderr;
   const passes = (out.match(/^pass/gm) ?? []).length, fails = out.split('\n').filter((line) => /^FAIL/.test(line));
-  git(['worktree', 'remove', '--force', at]);
   const since = q.layers.filter((l) => l.state === 'done' && !l.green).map((l) => l.id);
-  if (check.status || fails.length) { console.error(fails.slice(0, 20).join('\n')); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Layers since the last green: ${since.join(', ') || 'none'}`); }
+  if (check.status || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(fails.slice(0, 20).join('\n')); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Layers since the last green: ${since.join(', ') || 'none'}`); }
   // The check takes minutes and the queue may have moved meanwhile (a layer started): read it again, and mark only the layers that were done when the snapshot was taken.
-  const fresh = read(); fresh.green = (fresh.green ?? 0) + 1; const tag = `green-${fresh.green}`; git(['tag', tag, head]);
+  const fresh = read(); fresh.green = (fresh.green ?? 0) + 1; const tag = `green-${fresh.green}`;
+  let kept;
+  try { kept = await keep(at, tag); } catch (error) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} is green, but its pages could not be kept: ${error.message}. Nothing was tagged`); }
+  git(['worktree', 'remove', '--force', at]);
+  git(['tag', tag, head]);
   for (const l of fresh.layers) if (since.includes(l.id)) { l.green = tag; log(l, `in ${tag}`); }
   write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
   console.log(`${tag} at ${head}: ${passes} passes, 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; layers ${since.join(', ') || 'none'}`);
+  console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
 } else if (cmd === 'status') {
   const q = read();
   for (const l of q.layers) if (l.state !== 'dropped') console.log(`${l.id}  ${l.state.padEnd(7)} ${(l.green ?? (l.commit ? 'not green' : '')).padEnd(10)} ${l.title}${l.note ? `  (${l.note})` : ''}`);
