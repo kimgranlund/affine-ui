@@ -2,7 +2,7 @@
 
 Status: record.
 
-Drafted by the orchestrator on 2026-11-26 at the user's request ("Draft a definition"), for the user to react to. Answered on 2026-11-26 but for question 6 (D75, D76): inputs only; a shadow is a theme's choice; both schemes always; materials are edge, ground, blur and elevation; faces per theme; first themes "Affine" and colour-only family swaps. Question 6 (tiers) is open; nothing is built. The user's words, 2026-11-26: "A theme is Colors, Geometry, Typography, Materials, Motion, etc. We may need to define this more first."
+Drafted by the orchestrator on 2026-11-26 at the user's request ("Draft a definition"), for the user to react to. Answered on 2026-11-26 but for question 6 (D75, D76): inputs only; a shadow is a theme's choice; both schemes always; materials are edge, ground, blur and elevation, set by one of five materials (Flat, Physical, Liquid Glass, Frosted Glass, Outline; D77); faces per theme; first themes "Affine" and colour-only family swaps. Question 6 (tiers) is open; nothing is built. The user's words, 2026-11-26: "A theme is Colors, Geometry, Typography, Materials, Motion, etc. We may need to define this more first."
 
 ## The definition
 
