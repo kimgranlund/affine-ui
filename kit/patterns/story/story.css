@@ -26,6 +26,7 @@
     --_pattern-story-ruled-bg: var(--pattern-story-ruled-bg, transparent);
     --_pattern-story-ruled-color: var(--pattern-story-ruled-color, var(--color-line, gainsboro));
     --_pattern-story-copy-size: var(--pattern-story-copy-size, var(--control-height, calc(38em / 14)));
+    --_pattern-story-copy-inset: var(--pattern-story-copy-inset, var(--margin, 0.4375em));
     --_pattern-story-side-min: var(--pattern-story-side-min, var(--shell-sidebar-width, 17em));
     --_pattern-story-pair-inset: var(--pattern-story-pair-inset, var(--grid-inset, 0.4375em));
   }
@@ -47,8 +48,8 @@
   /* A sample holds a code part and its Copy button: the button sits in the code's top end corner, and the code keeps a button's room free at its first line (a float no text runs under). A sample is at most one measure wide, so the corner is near the code. */
   section.story [data-part="sample"] > [data-part="code"] { margin: 0; }
   section.story [data-part="sample"] { position: relative; max-inline-size: var(--_pattern-story-lede-measure); }
-  section.story [data-part="sample"] > [data-part="copy"] { position: absolute; inset-block-start: var(--_pattern-story-code-border-width); inset-inline-end: 0; }
-  section.story [data-part="sample"] > [data-part="code"]::before { content: ""; float: inline-end; inline-size: calc(3 * var(--_pattern-story-copy-size)); block-size: var(--_pattern-story-copy-size); }
+  section.story [data-part="sample"] > [data-part="copy"] { position: absolute; inset-block-start: calc(var(--_pattern-story-code-border-width) + var(--_pattern-story-copy-inset)); inset-inline-end: var(--_pattern-story-copy-inset); }
+  section.story [data-part="sample"] > [data-part="code"]::before { content: ""; float: inline-end; inline-size: calc(3 * var(--_pattern-story-copy-size)); block-size: calc(var(--_pattern-story-copy-size) + var(--_pattern-story-copy-inset)); }
   /* The Copy button of a code part with no sample sits under it, at the inline end. */
   section.story > [data-part="copy"] { justify-self: end; }
   /* A pair (Do not, Do) is two sides, each a figure and a sample, each at least a sidebar wide: side by side while two of them fit the pair's width, else one under the other (the clamp is a switch, not a media query). Each side pads itself one inset (the pair is one of the sheet body's whole-column kinds and spans it box to box), so its text starts one inset inside a column line. The label is not cut from its code by a rule. */
