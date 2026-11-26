@@ -23,3 +23,7 @@ Root `CLAUDE.md` and the guides of the folders you touch. Read `docs/loops/q29-t
 
 - Each new check line has a fixture that fails first; say which.
 - `npm run build`, `npm run check:static` and the targeted `--only` run exit 0 (see How to finish); quote the pass counts and any `skip` or `stale`. (If WebKit fails at once saying the session is locked, say so.)
+
+## After the taxonomy (D80, L-065)
+
+This layer builds on L-065's closed axes and word rules: use its relief and elevation type names and lists, its surface ladder and `--fill-up`/`--fill-down`, and its role families; where this brief's names (elevation "levels", relief kinds `ground`, `field`) collide with them, the taxonomy's win.
