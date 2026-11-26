@@ -3389,9 +3389,16 @@ if (!process.argv.includes('--static')) {
     liveFix.close(); plainFix.close();
     check(!liveBad.length, `serve: run as npm run serve, ${Object.keys(LIVE).join(' and ')} answer from the source at each request, as the build writes them; check's server reads its build; fixtures`, liveBad.join('; '));
   }
+  // WebKit's test mouse lands far off its coordinates while the macOS session is locked, and its suite then hangs (docs/STATE.md, Not verified):
+  // the lock is read from the session's own record and that engine fails at once, saying why, instead of a timeout that names a test.
+  const screenLocked = (plist) => /<key>CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(plist);
+  check(screenLocked('<key>CGSSessionScreenIsLocked</key>\n\t\t\t<true/>') && !screenLocked('<key>CGSSessionScreenIsLocked</key>\n\t\t\t<false/>') && !screenLocked('<key>CGSSessionOnConsoleKey</key>\n\t\t\t<true/>'),
+    'browser: the locked-screen reading tells a locked session from an unlocked one and from another true key (fixtures)', 'screenLocked() in scripts/check.mjs misreads its fixtures');
+  const locked = process.platform === 'darwin' && screenLocked(spawnSync('ioreg', ['-n', 'Root', '-d1', '-a'], { encoding: 'utf8' }).stdout ?? '');
   let ran = 0;
   const report = check;
   for (const name of ['chromium', 'firefox', 'webkit']) {
+    if (name === 'webkit' && locked) { report(false, 'webkit: the screen is unlocked, so its test mouse lands where it is sent', 'the macOS session is locked (CGSSessionScreenIsLocked): WebKit was not run. Unlock the screen and run the check again'); continue; }
     // A part that timed out is left running on a closed browser: once it is abandoned its late lines are dropped, so they cannot read as failures of their own.
     let abandoned = false;
     const check = (...args) => { if (!abandoned) report(...args); };
