@@ -124,7 +124,9 @@ await test('pattern story: a sample keeps its Copy button inside the code box, i
   eq([c.left >= p.left - 0.02, c.right <= p.right + 0.02, c.top >= p.top - 0.02, c.bottom <= p.bottom + 0.02], [true, true, true, true], `Copy ${c.left}..${c.right} x ${c.top}..${c.bottom} lies inside the code ${p.left}..${p.right} x ${p.top}..${p.bottom}`);
   eq([c.top - p.top <= p.bottom - c.bottom, p.right - c.right <= c.left - p.left], [true, true], 'in the top end corner');
   near(box('sm').width, token(w, '--shell-measure'), 'a sample is one measure wide in a wider story');
-  near(parseFloat(getComputedStyle($('code'), '::before').height), token(w, '--control-height'), 'the room kept for the button at the first line is one control tall');
+  near(parseFloat(getComputedStyle($('code'), '::before').height), token(w, '--control-height') + token(w, '--margin'), 'the room kept for the button at the first line is one control and one margin tall');
+  near(c.top - p.top, token(w, '--border') + token(w, '--margin'), 'Copy sits one margin under the code\'s rule');
+  near(p.right - c.right, token(w, '--margin'), 'and one margin in from its end edge');
   $('s').style.width = '300px';
   near(box('sm').width, 300, 'a sample fits a narrower story');
   eq($('code').scrollWidth <= $('code').clientWidth + 0.02, true, 'the ruled code wraps, it does not scroll');
