@@ -3134,7 +3134,7 @@ Inside:
 - `data-part="lede"`, by author: Optional. The opening sentence or two, at title size, at most one measure wide.
 - `data-part="figure"`, by author: Many. A caption for what is beside it: muted, label size.
 - `data-part="sample"`, by author: Optional. Holds a code part and its copy part. At most one measure wide; the copy button sits in the code's top end corner.
-- `data-part="copy"`, by author: Optional, directly after a code part: a button that copies that code's text. In a sample it sits in the code's top end corner; with no sample, under the code at the inline end. A page wires it; the pattern only places it.
+- `data-part="copy"`, by author: Optional, directly after a code part: a button that copies that code's text, or the source it was printed from (the site's copies the raw markup a manifest holds). In a sample it sits in the code's top end corner; with no sample, under the code at the inline end. A page wires it; the pattern only places it.
 - `data-part="pair"`, by author: Optional. Two sides, each a figure and a sample, such as Do not and Do: side by side while two of them are each a sidebar wide, else one under the other. Spans the box it is in, edge to edge, and pads each side by --grid-inset.
 - `data-part="side"`, by author: One half of a pair: a figure above a sample.
 - `data-part="formula"`, by author: Many. A formula or an equation in the mono face at heading size, a rule of the accent at its start.

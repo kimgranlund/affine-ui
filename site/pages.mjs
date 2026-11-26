@@ -48,7 +48,7 @@ export const COLUMNS = {
 export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], 'rule-levels': ['Level'], tiers: ['Product', 'Content', 'Brand'] };
 /** The whole grid columns each column takes, in both layouts of a sheet's body, the same on every sheet for the same role (twin: SPAN_TWIN in scripts/site-check.mjs). Beside a label the body is ten columns (`beside`: the name two, a type, a default and a role one each, the note the rest); folded under it the body is all twelve (`folded`: no column under two, so a word of seven mono characters fits the narrowest grid, `--pattern-index-min-width`, at any text size). A table whose column is empty on every row does not draw it, and the last column takes what it had, in both sets. */
 export const SPANS = {
-  settings: { beside: [2, 1, 1, 6], folded: [3, 2, 2, 5] }, parts: { beside: [2, 1, 1, 1, 1, 4], folded: [2, 2, 2, 2, 2, 2] }, events: { beside: [2, 8], folded: [3, 9] }, states: { beside: [2, 4, 4], folded: [3, 4, 5] },
+  settings: { beside: [2, 1, 1, 6], folded: [2, 2, 2, 6] }, parts: { beside: [2, 1, 1, 1, 1, 4], folded: [2, 2, 2, 2, 2, 2] }, events: { beside: [2, 8], folded: [3, 9] }, states: { beside: [2, 4, 4], folded: [3, 4, 5] },
   keys: { beside: [3, 7], folded: [4, 8] }, properties: { beside: [3, 3, 4], folded: [4, 3, 5] }, exports: { beside: [2, 4, 4], folded: [3, 4, 5] },
   regions: { beside: [2, 1, 7], folded: [3, 2, 7] }, uses: { beside: [5, 5], folded: [6, 6] }, constants: { beside: [3, 2, 5], folded: [4, 2, 6] }, derived: { beside: [2, 2, 1, 1, 1, 3], folded: [2, 2, 2, 2, 2, 2] },
   index: { beside: [3, 5, 2], folded: [3, 6, 3] }, 'index-lite': { beside: [3, 7], folded: [3, 9] }, stories: { beside: [3, 7], folded: [3, 9] }, prototypes: { beside: [3, 5, 2], folded: [3, 6, 3] }, news: { beside: [1, 9], folded: [2, 10] },
@@ -333,8 +333,9 @@ const tablesHtml = (sheet) => { let out = '', done = false; const a = a11yPart(s
 const rulesPart = (list) => (list.length ? part('rules', 'Rules', `<ul>${list.map((r) => `<li>${rich(r.text)}${r.id ? ` <code>${esc(r.id)}</code>` : ''}</li>`).join('')}</ul>`) : '');
 /** The head of a sheet: the name in the display role and one sentence under it, in a wrapper that holds neither a label nor a body, so the sheet pattern pads it by the inset and both start on the sheet's left text edge at every width (L-010). */
 const head = (name, summary, tier = '') => `<header data-part="head"><div class="site-head${tier ? ` scope tier-${tier}` : ''}"><h1 class="ty t-display" id="site-title" tabindex="-1">${esc(name)}</h1><p data-part="summary" class="ty t-title">${rich(summary)}</p></div></header>`;
-/** Markup shown as code, in the story pattern's code part: a pre that keeps its lines, focusable and named, and its Copy button after it, both in a sample whose top end corner the button sits in. Markup is printed formatted (site/format.mjs), anything else as written; Copy copies what is printed (site.js). */
-const code = (text, name) => `<div data-part="sample"><pre data-part="code" tabindex="0" aria-label="${esc(name)}">${esc(isMarkup(text) ? formatMarkup(text) : text)}</pre><ui-button data-part="copy" size="sm" aria-label="Copy ${esc(name)}">Copy</ui-button></div>`;
+/** Markup shown as code, in the story pattern's code part: a pre that keeps its lines, focusable and named, and its Copy button after it, both in a sample whose top end corner the button sits in. Markup is printed formatted (site/format.mjs), anything else as written.
+ *  Copy is an icon button named "Copy" that copies the raw source, the text as the manifest or the story holds it, carried in its data-source (site.js), not the formatted text (L-053, the user's word, D69). */
+const code = (text, name) => `<div data-part="sample"><pre data-part="code" tabindex="0" aria-label="${esc(name)}">${esc(isMarkup(text) ? formatMarkup(text) : text)}</pre><ui-button data-part="copy" size="sm" aria-label="Copy" data-source="${esc(text)}"><ui-icon name="copy" size="sm"></ui-icon></ui-button></div>`;
 const codes = (name, list) => `<section class="story" data-ruled aria-label="${esc(name)}">${list.map((c) => code(c.markup, c.title)).join('')}</section>`;
 
 /** Specimens of one example at each size, or each example at one size: `div.specimens > figure[data-part=specimen] > figcaption + div.scope`. Returns the html and the markup of each specimen as written. */
@@ -356,7 +357,7 @@ export const counterCodes = (list) => (list ?? []).flatMap((x) => [x.markup, x.f
 export const PREVIEW_SIZE = 14;
 const previewHtml = (markup, suffix) => (markup == null ? '' : `<template data-part="preview"><div class="scope" data-specimen data-preview style="font-size: ${PREVIEW_SIZE}px">${suffixIds(markup, suffix)}</div></template><ui-button data-part="preview-button" tabindex="-1" size="sm">Preview</ui-button>`);
 /** The index of entries inside block-index, with its search: each row's first cell is its link and its preview. A table with no status among its rows has no Status column.
- *  With `groups` (`[{ label, path, entries }]`) the rows are grouped: a tbody each, headed by a row (th[scope=rowgroup]) with a link to the layer's page and the count (tabindex -1: block-index moves over the rows only). A group with no status at all leaves no empty cells: its text takes the status column too. */
+ *  With `groups` (`[{ label, path, entries }]`) the rows are grouped: a tbody each, headed by a row (th[scope=rowgroup]) with a link to the layer's page and the count; the link is a Tab stop of its own (L-053, the user's "Leave it in the Tab order"), and block-index's arrows move over the rows only. A group with no status at all leaves no empty cells: its text takes the status column too. */
 function indexHtml(entries, label, { search = 'Filter', groups = null } = {}) {
   const lite = entries.every((e) => !e.status);
   const id = lite ? 'index-lite' : 'index';
@@ -367,14 +368,16 @@ function indexHtml(entries, label, { search = 'Filter', groups = null } = {}) {
     !lite && bare.has(e) ? `<td colspan="2"><span data-part="text">${rich(firstSentence(e.summary))}</span></td>` : undefined,
     ...(lite ? [] : [bare.has(e) ? '' : `<td>${e.status ? esc(e.status) : ''}</td>`]),
   ]);
-  const head = (g) => `<tr><th scope="rowgroup" colspan="${tb.columns.length}"><a href="#${g.path}" tabindex="-1"><code>${esc(g.label)}</code></a> <code data-count>${g.entries.length}</code></th></tr>`;
+  const head = (g) => `<tr><th scope="rowgroup" colspan="${tb.columns.length}"><a href="#${g.path}"><code>${esc(g.label)}</code></a> <code data-count>${g.entries.length}</code></th></tr>`;
   return { table: tb, html: `<block-index><ui-input data-part="search" type="search" aria-label="${esc(search)}" placeholder="Filter by name or summary"></ui-input>${tableHtml(tb, label, cells, { part: true, groups: groups ? groups.map((g) => ({ head: head(g), rows: g.entries.length })) : null })}<div data-part="stage"><div class="preview" data-part="preview" popover="manual"></div></div></block-index>` };
 }
 
 const page = (path, title, kind, id, body, tbs, spec, codeList = []) => ({ path, title: `${title} · Affine UI`, kind, id, tables: tbs, specimens: spec, codes: codeList, html: `<article class="sheet" aria-labelledby="site-title">${body}</article>` });
 
-/** The bar's tabs: a list of links for block-nav-menu, none current (site.js marks the one the route is under). */
-export const tabsHtml = () => `<ul>${TABS.map((t) => `<li><a href="#${t.path}">${esc(t.label)}</a></li>`).join('')}</ul>`;
+/** The bar's tabs: a list of links for block-nav-menu, none current (site.js marks the one the route is under), and after them one more item, a menu button (the block's disclosure item, "Menu") whose panel lists the same tabs (L-053, the user's "A menu button").
+ *  site.js draws the one or the other: the tabs in the row where they fit beside the wordmark and the end group, else the menu button (site.css, [data-fold]). One list, TABS, written twice. */
+const tabItems = () => TABS.map((t) => `<li><a href="#${t.path}">${esc(t.label)}</a></li>`).join('');
+export const tabsHtml = () => `<ul>${tabItems()}<li data-site="menu"><ui-disclosure><button data-part="summary" type="button">Menu</button><ul data-part="panel">${tabItems()}</ul></ui-disclosure></li></ul>`;
 
 /** A colour drawn by its own token in a `span.badge`, through the badge's public properties (swatchStyle): `ground` picks the pair, `rule` draws the colour as the border alone. The text is the name, in code; a pair's cell writes "on" and the ground after it, outside the badge, so the cell can wrap. */
 const swatch = (g, name, ground, text, rule = false) => {

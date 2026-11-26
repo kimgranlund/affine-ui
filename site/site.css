@@ -6,8 +6,11 @@
   body { margin: 0; }
   /* The shell paints the paper; it takes the ink with it. reset.css colours :root, and a published artifact's frame sets `body { color: #000 }`, which every page would inherit: in dark, ink-less text on the dark paper. */
   shell-app { color: var(--color-ink); }
-  /* A link is ink and underlined: the browser's own blue and purple belong to no scheme of the kit, and the sheet keeps its one accent for marks (no colour role is measured for link text). Not inside a specimen: `@layer site` beats `@layer kit`, and a pattern colours its own links (breadcrumb). */
-  shell-app a:any-link:not([data-specimen] *), dialog.site-everything a:any-link:not([data-specimen] *) { color: inherit; }
+  /* A link in the bar is the bar's own colour (the wordmark ink, the tabs below): the browser's blue and purple belong to no scheme of the kit. */
+  shell-app > header a:any-link { color: inherit; }
+  /* A link in the content is the accent's text step, underlined as the browser draws it (L-053, the user's "Links in the accent colour"): step 11 of the accent scale, the step the demo's links read and the one a scale keeps for text; --color-accent is step 9, a fill, too light for text on paper in light.
+     A name in code inside it takes it too. Not inside a specimen: `@layer site` beats `@layer kit`, and a pattern colours its own links (breadcrumb). */
+  :is(main#page, dialog.site-everything) a:any-link:not([data-specimen] *), :is(main#page, dialog.site-everything) a:any-link:not([data-specimen] *) code { color: var(--accent-11); }
   /* A word longer than its line (shell-app-sidebar at 22px text, ACCESSIBILITY in a folded label) breaks rather than widening the page at 380px. Inherited, so it sets no pattern's rule. */
   main#page { overflow-wrap: anywhere; }
   /* A specimen wraps as the component does in an app: the page's rule above does not reach it. */
@@ -26,7 +29,7 @@
   ui-popover.site-settings ui-slider { --slider-width: 100%; }
   /* The fields are inline (D67) in a label column of two control heights, narrower than the field's four; site.js stacks them where even that does not fit. */
   ui-popover.site-settings { --field-label-column: calc(2 * var(--control-height)); }
-  /* Folded, the tabs are a row under Settings, which the popover would cover (L-029): it opens under the bar's last line instead. The bar is a named anchor; the area stays the one under Settings, and its top inset is the distance from there down to the bar's bottom (an inset's anchor() is measured in the area), so the inline side is placed as before.
+  /* Folded, the bar may take a second line where even the menu button does not fit beside the wordmark and Settings (L-029, L-053): the popover opens under the bar's last line. The bar is a named anchor; the area stays the one under Settings, and its top inset is the distance from there down to the bar's bottom (an inset's anchor() is measured in the area), so the inline side is placed as before.
      The inset takes that room from the area, so the popover's cap gives up the bar's height (a percentage of the area, less the bar's height that site.js measures with the fold): with large text it scrolls inside itself rather than run past the window (WebKit, Chromium) or slide back over the tabs (Firefox). */
   .site-bar { anchor-name: --site-bar; }
   html:has(.site-bar[data-fold]) ui-popover.site-settings { top: anchor(--site-bar bottom); --popover-max-height: calc(100% - var(--site-bar-block-size, 0px)); }
@@ -86,20 +89,22 @@
   /* The wordmark carries `.ty`, which the tokens file sets unlayered to a block and which no layered rule beats: it is centred on the row by the bar's own alignment. */
   .site-bar > a { align-self: center; text-decoration: none; white-space: nowrap; }
   /* The tabs are plain words: no corner, no ground, no padding, one slot between them; the others are quiet, the current one ink, 600, underlined by an inset line (not a text decoration). */
-  .site-bar { --block-nav-menu-link-radius: 0px; --block-nav-menu-current-bg: transparent; --block-nav-menu-hover-bg: transparent; --block-nav-menu-gap: var(--slot); --block-nav-menu-link-padding-inline: 0px; --block-nav-menu-link-height: var(--site-bar-row); }
+  .site-bar:not([data-fold]) { --block-nav-menu-link-radius: 0px; --block-nav-menu-current-bg: transparent; --block-nav-menu-hover-bg: transparent; --block-nav-menu-gap: var(--slot); --block-nav-menu-link-padding-inline: 0px; --block-nav-menu-link-height: var(--site-bar-row); }
   .site-bar > block-nav-menu { flex: 0 0 auto; }
   .site-bar block-nav-menu > ul { flex-wrap: nowrap; align-items: stretch; }
   .site-bar block-nav-menu a[href] { white-space: nowrap; }
-  .site-bar block-nav-menu a[href]:not([aria-current="page"]) { color: var(--color-quiet); }
-  .site-bar block-nav-menu a[href]:hover { color: var(--color-ink); }
-  .site-bar block-nav-menu a[href][aria-current="page"] { box-shadow: inset 0 calc(-2 * var(--border)) 0 var(--color-ink); }
+  .site-bar block-nav-menu > ul > li > a[href]:not([aria-current="page"]) { color: var(--color-quiet); }
+  .site-bar block-nav-menu > ul > li > a[href]:hover { color: var(--color-ink); }
+  .site-bar block-nav-menu > ul > li > a[href][aria-current="page"] { box-shadow: inset 0 calc(-2 * var(--border)) 0 var(--color-ink); }
   /* The end group: Settings, then the version in the faint role and the mono face, the last thing on the line. */
   .site-bar > .site-end { margin-inline-start: auto; display: flex; align-items: center; column-gap: var(--slot); min-block-size: var(--site-bar-row); white-space: nowrap; }
   .site-bar > .site-end > .site-version { color: var(--color-faint); font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
-  /* Folded: the tabs are a line of their own under the wordmark and the end group, from the left edge, and wrap onto whole lines there when even one line cannot hold them. */
-  .site-bar[data-fold] > block-nav-menu { order: 3; flex: 1 0 100%; }
-  .site-bar[data-fold] { --block-nav-menu-link-height: var(--control-height); }
-  .site-bar[data-fold] block-nav-menu > ul { flex-wrap: wrap; }
+  /* Folded (L-053, the user's "A menu button"): the tabs are not drawn in the row; one menu button stands for them after the wordmark, block-nav-menu's disclosure item, whose panel lists them one a line under it in the top layer, each a link of the block's own look (the bar's overrides above are for the row only).
+     Unfolded, the menu item is not drawn. The button is the disclosure's summary, its caret at the start, in the quiet role as the tabs are. */
+  .site-bar:not([data-fold]) block-nav-menu > ul > li[data-site="menu"], .site-bar[data-fold] block-nav-menu > ul > li:not([data-site="menu"]) { display: none; }
+  .site-bar li[data-site="menu"] > ui-disclosure { --disclosure-summary-fg: var(--color-quiet); }
+  .site-bar li[data-site="menu"] > ui-disclosure > [data-part="summary"] { white-space: nowrap; }
+  .site-bar li[data-site="menu"] [data-part="panel"] > li > a[href] { white-space: nowrap; }
   /* The twelve columns, over the page when "Show grid" is on: the page margin each side, no gap, each column a share of what is left (tokens/grid), drawn as one hairline of the edge role at each of the thirteen column lines. */
   .site-grid { display: none; }
   html[data-grid] .site-grid { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: 0; padding-left: calc(var(--site-left) - var(--grid-inset)); padding-right: calc(var(--site-right) - var(--grid-inset)); pointer-events: none; }
@@ -107,6 +112,8 @@
   .site-grid > span:last-child { border-inline-end: var(--border) solid var(--color-edge); }
   /* A sheet's label is mono capitals: the kicker role. A count is bare mono text after its label. */
   main#page [data-part="label"] code { font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
+  /* Folded under its label, a sheet part shows one specimen a row, all twelve columns (L-053, the user's "One specimen per row when folded"): the specimens pattern's least figure width is the whole box there, so its clamp gives every figure the line. Beside the label, three a row as before. */
+  @container sheet-part (width < 72em) { main#page > article > section[data-part="part"] > [data-part="body"] { --pattern-specimens-figure-min: 100%; } }
   /* The live scope of the geometry story: a region at the slider's size, ruled like a specimen. */
   [data-live="scope"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); padding-block: var(--surface-padding); }
 }

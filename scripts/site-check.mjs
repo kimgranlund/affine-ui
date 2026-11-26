@@ -353,8 +353,14 @@ function pageProblems(r, w, out, routePaths, version) {
   const shown = elementsIn(bareNodes).filter((n) => n.tag === 'pre' && attr(n, 'data-part') === 'code').map((n) => textOf(n));
   const wantCodes = w.codes.map(printed);
   if (JSON.stringify(shown) !== JSON.stringify(wantCodes)) say(`${shown.length} code samples ${JSON.stringify(shown.map((c) => c.slice(0, 40)))}, expected ${wantCodes.length} ${JSON.stringify(wantCodes.map((c) => c.slice(0, 40)))}`);
-  const copies = elementsIn(bareNodes).filter((n) => n.tag === 'ui-button' && attr(n, 'data-part') === 'copy').length;
+  const copyEls = elementsIn(bareNodes).filter((n) => n.tag === 'ui-button' && attr(n, 'data-part') === 'copy'), copies = copyEls.length;
   if (copies !== shown.length) say(`${shown.length} code samples and ${copies} Copy buttons: each sample has one, after it`);
+  // L-053: Copy is an icon button named "Copy" that copies the raw source, the markup as the manifest or the story holds it, not the formatted text the code part prints
+  const sources = copyEls.map((n) => attr(n, 'data-source'));
+  if (copies === w.codes.length && JSON.stringify(sources) !== JSON.stringify(w.codes)) say(`the Copy buttons copy ${JSON.stringify(sources.map((c) => (c ?? '(nothing)').slice(0, 40)))}, expected the raw sources ${JSON.stringify(w.codes.map((c) => c.slice(0, 40)))}`);
+  for (const n of copyEls) if (attr(n, 'aria-label') !== 'Copy' || squash(textOf(n)) || !elementsIn(n.children).some((c) => c.tag === 'ui-icon' && attr(c, 'name') === 'copy')) { say(`a Copy button is not an icon button named "Copy" (aria-label "${attr(n, 'aria-label')}", text "${squash(textOf(n))}")`); break; }
+  // L-053: a group heading's link in an index is in the Tab order (the user's word, D69): no tabindex
+  if (/<th scope="rowgroup"[^>]*><a [^>]*tabindex=/.test(r.html)) say('a group heading\'s link has a tabindex: it leaves the Tab order');
   // L-011: nothing is printed that tells the reader nothing, and a fact appears once on a screen
   for (const td of elementsIn(bareNodes).filter((n) => n.tag === 'td')) if (/^[–—-]$/.test(squash(textOf(td)))) { say('a cell prints a lone dash: an empty cell is blank'); break; }
   for (const sec of elementsIn(bareNodes).filter((n) => n.tag === 'section' && attr(n, 'data-part') === 'part')) {
@@ -504,9 +510,24 @@ export async function siteStatic({ check }) {
 
   // The bar: the shell's chrome holds the tabs, in order, as links to pages, in a navigation menu named "Site", and the version.
   const chromeHtml = built.replace(/<template[\s\S]*<\/template><!--\/route-->/g, '');
-  const bar = (html) => ({ tabs: [...(/<block-nav-menu aria-label="Site">([\s\S]*?)<\/block-nav-menu>/.exec(html)?.[1] ?? '').matchAll(/<li><a href="(#[^"]*)">([^<]*)<\/a><\/li>/g)].map((m) => [m[2], m[1]]), version: />([\d.]+)<\/span>\s*<\/div>\s*<\/div>\s*<\/header>/.exec(html)?.[1] });
-  const barProblems = (html) => { const b = bar(html), out = [], want = TABS.map((t) => [t.label, `#${t.path}`]); if (JSON.stringify(b.tabs) !== JSON.stringify(want)) out.push(`tabs ${JSON.stringify(b.tabs)}, expected ${JSON.stringify(want)}`); if (b.version !== data.version) out.push(`the bar's version is ${b.version}, package.json says ${data.version}`); return out; };
-  check(!barProblems(chromeHtml).length, `site: the bar is a navigation menu of the ${TABS.length} tabs and the version`, `${barProblems(chromeHtml).join('; ')}. The tabs are TABS in site/copy.mjs, written into site/index.html's <!--TABS--> by siteHtml`);
+  // L-053: the tabs twice, from one list: the bar's own row, and a menu button's panel (block-nav-menu's disclosure item) that stands for them where they do not fit; Settings is an icon button, a gear, named "Settings"
+  const linksIn = (s) => [...s.matchAll(/<li><a href="(#[^"]*)">([^<]*)<\/a><\/li>/g)].map((m) => [m[2], m[1]]);
+  const bar = (html) => {
+    const nav = /<block-nav-menu aria-label="Site">([\s\S]*?)<\/block-nav-menu>/.exec(html)?.[1] ?? '';
+    const menu = /<li data-site="menu"><ui-disclosure><button data-part="summary" type="button">Menu<\/button><ul data-part="panel">([\s\S]*?)<\/ul><\/ui-disclosure><\/li>/.exec(nav);
+    const settings = /<ui-button id="site-bar-settings"([^>]*)>([\s\S]*?)<\/ui-button>/.exec(html);
+    return { tabs: linksIn(menu ? nav.replace(menu[0], '') : nav), menu: menu ? linksIn(menu[1]) : null, settings: settings ? { attrs: settings[1], inner: settings[2] } : null, version: />([\d.]+)<\/span>\s*<\/div>\s*<\/div>\s*<\/header>/.exec(html)?.[1] };
+  };
+  const barProblems = (html) => {
+    const b = bar(html), out = [], want = TABS.map((t) => [t.label, `#${t.path}`]);
+    if (JSON.stringify(b.tabs) !== JSON.stringify(want)) out.push(`tabs ${JSON.stringify(b.tabs)}, expected ${JSON.stringify(want)}`);
+    if (!b.menu) out.push('no menu button: an li[data-site="menu"] holding a ui-disclosure with a native button "Menu" and a panel of the tabs');
+    else if (JSON.stringify(b.menu) !== JSON.stringify(want)) out.push(`the menu's tabs ${JSON.stringify(b.menu)}, expected ${JSON.stringify(want)}`);
+    if (!b.settings || !/\baria-label="Settings"/.test(b.settings.attrs) || b.settings.inner !== '<ui-icon data-site="gear"></ui-icon>') out.push(`Settings is ${b.settings ? `${b.settings.attrs} holding ${b.settings.inner}` : 'missing'}, not an icon button holding the gear (named by site.js once its icons are registered) and named "Settings"`);
+    if (b.version !== data.version) out.push(`the bar's version is ${b.version}, package.json says ${data.version}`);
+    return out;
+  };
+  check(!barProblems(chromeHtml).length, `site: the bar is a navigation menu of the ${TABS.length} tabs, with a menu button whose panel holds them, a gear named Settings and the version`, `${barProblems(chromeHtml).join('; ')}. The tabs are TABS in site/copy.mjs, written into site/index.html's <!--TABS--> by siteHtml`);
   // Settings' Width (L-029): Full, then one option per width of WIDTHS, each a width the grid walk visits
   const widthProblems = (html, widths = WIDTHS) => {
     const sel = /<ui-select\b[^>]*data-site="width"[^>]*>([\s\S]*?)<\/ui-select>/.exec(html)?.[1];
@@ -518,7 +539,7 @@ export async function siteStatic({ check }) {
   };
   check(!widthProblems(chromeHtml).length, `site: Settings' Width offers Full and ${WIDTHS.join(', ')}px (WIDTHS in site/copy.mjs), each a width the grid walk visits`, `${widthProblems(chromeHtml).join('; ')}. The options are written in site/index.html; the widths are WIDTHS in site/copy.mjs`);
   check(widthProblems(chromeHtml, [...WIDTHS, 1000]).length > 0 && widthProblems(chromeHtml.replace('data-site="width"', 'data-site="x"')).length > 0, 'site: the Width line catches a width with no option, a width the grid walk does not visit and a missing select', 'widthProblems in scripts/site-check.mjs no longer sees one');
-  check(barProblems(chromeHtml.replace('>Stories</a>', '>Story</a>')).length > 0 && barProblems(chromeHtml.replace(/>[\d.]+<\/span>(\s*<\/div>\s*<\/div>\s*<\/header>)/, '>9.9.9</span>$1')).length > 0, 'site: the bar rule names a tab that is renamed and a version that is not the package\'s', 'barProblems in scripts/site-check.mjs no longer sees a change of a tab or of the version');
+  check(barProblems(chromeHtml.replace('<ui-icon data-site="gear"></ui-icon></ui-button>', 'Settings</ui-button>')).length > 0 && barProblems(chromeHtml.replace(/<li data-site="menu">[\s\S]*?<\/ui-disclosure><\/li>/, '')).length > 0 && barProblems(chromeHtml.replace('>Stories</a>', '>Story</a>')).length > 0 && barProblems(chromeHtml.replace(/>[\d.]+<\/span>(\s*<\/div>\s*<\/div>\s*<\/header>)/, '>9.9.9</span>$1')).length > 0, 'site: the bar rule names a tab that is renamed, a version that is not the package\'s, a missing menu button and Settings as a word', 'barProblems in scripts/site-check.mjs no longer sees a change of a tab or of the version');
 
   // The words: a news entry for the version in package.json first, the versions falling, each with a sentence; every constant of every token group says why it is what it is (D27).
   const newsBad = [];
@@ -763,7 +784,7 @@ const walk = (opts) => async ({ paths, probe, size }) => {
 
 /** The spans of each table's columns in both layouts of a sheet's body, written out here a second time (site/pages.mjs's SPANS is the first): beside a label the body is ten columns, folded under it twelve. Every folded span is two or more: a column of one is 40px at the narrowest grid, too narrow for a word. */
 export const SPAN_TWIN = {
-  settings: [[2, 1, 1, 6], [3, 2, 2, 5]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], keys: [[3, 7], [4, 8]],
+  settings: [[2, 1, 1, 6], [2, 2, 2, 6]], parts: [[2, 1, 1, 1, 1, 4], [2, 2, 2, 2, 2, 2]], events: [[2, 8], [3, 9]], states: [[2, 4, 4], [3, 4, 5]], keys: [[3, 7], [4, 8]],
   properties: [[3, 3, 4], [4, 3, 5]], exports: [[2, 4, 4], [3, 4, 5]], regions: [[2, 1, 7], [3, 2, 7]], uses: [[5, 5], [6, 6]], constants: [[3, 2, 5], [4, 2, 6]],
   derived: [[2, 2, 1, 1, 1, 3], [2, 2, 2, 2, 2, 2]], index: [[3, 5, 2], [3, 6, 3]], 'index-lite': [[3, 7], [3, 9]], stories: [[3, 7], [3, 9]], prototypes: [[3, 5, 2], [3, 6, 3]], news: [[1, 9], [2, 10]], readout: [[4, 4, 2], [4, 4, 4]], layers: [[2, 6, 2], [2, 8, 2]],
   readers: [[2, 4, 2, 2], [3, 3, 3, 3]], guidance: [[3, 1, 3, 3], [4, 2, 3, 3]], roles: [[3, 1, 1, 5], [4, 2, 2, 4]], pairs: [[4, 6], [6, 6]], 'rule-levels': [[1, 4, 2, 3], [2, 4, 4, 2]], tiers: [[4, 2, 2, 2], [6, 2, 2, 2]], unshown: [[2, 2, 6], [3, 3, 6]],
@@ -917,7 +938,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
           }
         }
       }
-      // every row of specimens: whole columns, 3 + 3 + 4 of ten beside and 4 + 4 + 4 of twelve folded while a figure is at least the least width, else one a row
+      // every row of specimens: whole columns, 3 + 3 + 4 of ten beside while a figure is at least the least width, else one a row; folded, one a row, all twelve (L-053, the user's word: "One specimen per row when folded")
       for (const sp of body.querySelectorAll('div.specimens')) {
         if (sp.closest('[data-specimen], [data-preview]')) continue;
         const figs = [...sp.children].filter((f) => f.matches('[data-part="specimen"]') && f.getClientRects().length);
@@ -926,7 +947,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
           const fr = f.getBoundingClientRect(), cap = name(f.querySelector('figcaption, [data-part="caption"]') ?? f);
           if (rowTop === null || Math.abs(fr.top - rowTop) > 1) { rowTop = fr.top; used = 0; }
           const per = stacked ? 4 : (i % 3 === 2 ? 4 : 3);
-          const whole = f.hasAttribute('data-wide') || f.hasAttribute('data-whole') || per * colw < figmin - 1;
+          const whole = stacked || f.hasAttribute('data-wide') || f.hasAttribute('data-whole') || per * colw < figmin - 1;
           const take = whole ? bodyCols : per;
           const first = b + used; used += take;
           const at = `the specimen "${cap}" (${stacked ? 'folded' : 'beside'}, ${whole ? 'the whole line' : `${take} columns`})`;
@@ -1035,9 +1056,10 @@ export const fitWalk = async ({ paths }) => {
   return out;
 };
 
-/** The bar and the head at one width (L-010), in the page: for each route the bar is one line where its parts fit side by side (their natural widths and gaps against the bar's own width: `fits`) and two where they do not, every tab's box is inside the viewport and drawn
- *  (nothing clipped, nothing scrolls), the wordmark's first letter, the head's first letter and the first part's first text share the page's left text edge, the version's last character is on the right one, and the current tab's underline sits on the bar's rule.
- *  Returns `{ path, bad }` for each route. */
+/** The bar and the head at one width (L-010, L-053), in the page: for each route the bar's tabs are a row of the bar where its parts fit side by side (their natural widths and gaps against the bar's own width: `fits`),
+ *  and where they do not, one menu button (block-nav-menu's disclosure item, "Menu") stands for them and its panel holds the six, drawn inside the viewport when it opens: no tab wraps onto a line of its own.
+ *  The bar is one line while what it draws fits; nothing is clipped and nothing scrolls. Settings is an icon button, a gear, one control tall, named "Settings". The wordmark's first letter, the head's first letter and the first part's
+ *  first text share the page's left text edge, the version's last character is on the right one, and the current tab's underline sits on the bar's rule. Returns `{ path, bad }` for each route. */
 export const barWalk = async ({ paths, tabCount }) => {
   const TOL = 1 / 16;
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -1047,48 +1069,74 @@ export const barWalk = async ({ paths, tabCount }) => {
     for (let t = w.nextNode(); t; t = w.nextNode()) { if (!t.data.trim() || t.parentElement.closest('template, [hidden]')) continue; const r = document.createRange(); r.selectNodeContents(t); const rs = [...r.getClientRects()].filter((x) => x.width > 0); if (!rs.length) continue; found = last ? rs[rs.length - 1] : rs[0]; if (!last) break; }
     return found;
   };
+  const drawn = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   for (const path of paths) {
     location.hash = `#${path}`;
     await frame(); await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled)); await frame(); await frame();
     const bad = [], say = (m) => bad.push(m);
     const pageBox = document.documentElement.getBoundingClientRect(), x0 = pageBox.left, vw = pageBox.right, win = document.documentElement.clientWidth; // the page's edges: the window's, or the width Settings sets (L-029)
-    const bar = document.querySelector('.site-bar'), mark = bar?.querySelector(':scope > a'), nav = bar?.querySelector('block-nav-menu'), end = bar?.querySelector('.site-end'), ver = bar?.querySelector('.site-version'), tabs = [...(nav?.querySelectorAll('a[href]') ?? [])];
-    if (!bar || !mark || !nav || !ver) { out.push({ path, bad: ['the bar, its wordmark, tabs or version is missing'] }); continue; }
+    const bar = document.querySelector('.site-bar'), mark = bar?.querySelector(':scope > a'), nav = bar?.querySelector('block-nav-menu'), end = bar?.querySelector('.site-end'), ver = bar?.querySelector('.site-version');
+    const ul = nav?.querySelector(':scope > ul'), menuLi = ul?.querySelector(':scope > li[data-site="menu"]'), menu = menuLi?.querySelector('ui-disclosure'), summary = menu?.querySelector(':scope > [data-part="summary"]'), panel = menu?.querySelector(':scope > [data-part="panel"]');
+    const tabs = ul ? [...ul.querySelectorAll(':scope > li:not([data-site="menu"]) > a[href]')] : [], inMenu = panel ? [...panel.querySelectorAll(':scope > li > a[href]')] : [];
+    if (!bar || !mark || !nav || !ver || !ul) { out.push({ path, bad: ['the bar, its wordmark, tabs or version is missing'] }); continue; }
+    if (!menu || !summary || !panel) { out.push({ path, bad: ['the bar has no menu button (li[data-site="menu"] > ui-disclosure with a summary and a panel) to fold its tabs behind'] }); continue; }
     const H = parseFloat(getComputedStyle(document.documentElement).fontSize), one = (a, b) => Math.abs(a - b) <= TOL;
     const box = (e) => e.getBoundingClientRect();
-    // tabs: all of TABS, each inside the viewport, none cut off; the bar scrolls nowhere
-    if (tabs.length !== tabCount) say(`the bar holds ${tabs.length} tabs, not ${tabCount}`);
-    for (const t of tabs) { const r = box(t); if (!(r.width > 0) || r.left < x0 - TOL || r.right > vw + TOL) say(`the tab "${t.textContent.trim()}" is at ${r.left}..${r.right} in a page of ${x0}..${vw}px`); }
+    if (tabs.length !== tabCount || inMenu.length !== tabCount) say(`the bar holds ${tabs.length} tabs and its menu ${inMenu.length}, not ${tabCount} each`);
     if (bar.scrollWidth > bar.clientWidth + 1 || nav.scrollWidth > nav.clientWidth + 1 || document.documentElement.scrollWidth > win) say(`something scrolls sideways: the bar ${bar.scrollWidth}/${bar.clientWidth}, the tabs ${nav.scrollWidth}/${nav.clientWidth}, the page ${document.documentElement.scrollWidth}/${win}`);
     if (['auto', 'scroll'].includes(getComputedStyle(nav).overflowX)) say('the tab list is a scroller');
-    // one line where it fits: the natural widths of the parts and the gaps between them against the bar's content width
+    // fits: the natural widths of the wordmark, the six tabs in a row and the end group, and the gaps between them, against the bar's content width, measured with the tabs drawn in the row (the fold taken off for the measure and put back)
     const cs = getComputedStyle(bar), avail = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 0;
-    const ul = nav.querySelector(':scope > ul'), natural = (() => { const was = ul.style.flexWrap; ul.style.flexWrap = 'nowrap'; nav.style.flex = '0 0 auto'; const w = ul.scrollWidth; nav.style.flex = ''; ul.style.flexWrap = was; return w; })();
+    const folded = bar.hasAttribute('data-fold');
+    const natural = (() => { bar.removeAttribute('data-fold'); const was = ul.style.flexWrap; ul.style.flexWrap = 'nowrap'; nav.style.flex = '0 0 auto'; const w = tabs.reduce((sum, t) => sum + box(t.parentElement).width, 0) + (tabs.length - 1) * (parseFloat(getComputedStyle(ul).columnGap) || 0); nav.style.flex = ''; ul.style.flexWrap = was; if (folded) bar.setAttribute('data-fold', ''); return w; })();
     const need = box(mark).width + natural + (end ? box(end).width : box(ver).width) + 2 * gap, fits = need <= avail + 0.5;
-    const tops = [mark, ...tabs, ...(end ? [end] : [ver])].map((e) => box(e).top + box(e).height / 2), lines = Math.max(...tops) - Math.min(...tops) > box(mark).height / 2 ? 2 : 1;
-    if (fits && lines !== 1) say(`the parts fit on one line (${Math.round(need)}px of ${Math.round(avail)}px) and the bar has two`);
-    if (!fits && lines === 1 && vw > 0) say(`the parts need ${Math.round(need)}px of ${Math.round(avail)}px and the bar is still on one line`);
+    if (fits) {
+      if (tabs.some((t) => !drawn(t)) || drawn(summary)) say(`the parts fit (${Math.round(need)}px of ${Math.round(avail)}px) and the tabs are not the bar's row: ${tabs.filter(drawn).length} drawn, the menu button ${drawn(summary) ? 'drawn' : 'not drawn'}`);
+      for (const t of tabs) { const r = box(t); if (!(r.width > 0) || r.left < x0 - TOL || r.right > vw + TOL) say(`the tab "${t.textContent.trim()}" is at ${r.left}..${r.right} in a page of ${x0}..${vw}px`); }
+    } else {
+      if (tabs.some(drawn) || !drawn(summary)) say(`the parts need ${Math.round(need)}px of ${Math.round(avail)}px and the tabs are not folded behind one menu button: ${tabs.filter(drawn).length} tabs drawn in the bar, the menu button ${drawn(summary) ? 'drawn' : 'not drawn'}`);
+      if (summary.localName !== 'button' || summary.textContent.trim() !== 'Menu' || summary.getAttribute('aria-expanded') !== 'false') say(`the menu button is a ${summary.localName} "${summary.textContent.trim()}", aria-expanded ${summary.getAttribute('aria-expanded')}: expected a native button "Menu", closed`);
+      else {
+        summary.click(); await frame(); await frame();
+        const pr = box(panel);
+        if (summary.getAttribute('aria-expanded') !== 'true' || !drawn(panel)) say('a press on the menu button does not open its panel');
+        else {
+          if (pr.left < x0 - TOL || pr.right > vw + TOL || pr.top < box(summary).bottom - TOL) say(`the open menu runs ${pr.left}..${pr.right} x ${pr.top}..${pr.bottom}: not under its button inside the page ${x0}..${vw}`);
+          for (const t of inMenu) { const r = box(t); if (!drawn(t) || r.left < pr.left - TOL || r.right > pr.right + TOL) say(`in the open menu the tab "${t.textContent.trim()}" is at ${r.left}..${r.right}, its panel ${pr.left}..${pr.right}`); }
+          const tops = inMenu.map((t) => box(t).top); if (tops.some((y, i) => i && y < tops[i - 1] + 1)) say('the open menu\'s tabs are not one under another');
+        }
+        summary.click(); await frame(); await frame();
+        if (drawn(panel)) say('a second press on the menu button does not close its panel');
+      }
+    }
+    // one line: everything the bar draws is centred on one row, as long as the wordmark, what stands for the tabs and the end group fit side by side
+    const shown = [mark, ...(fits ? tabs : [summary]), end ?? ver], drawnNeed = fits ? need : box(mark).width + box(menuLi).width + box(end ?? ver).width + 2 * gap;
+    const tops = shown.map((e) => box(e).top + box(e).height / 2), lines = Math.max(...tops) - Math.min(...tops) > box(mark).height / 2 ? 2 : 1;
+    if (drawnNeed <= avail + 0.5 && lines !== 1) say(`what the bar draws fits on one line (${Math.round(drawnNeed)}px of ${Math.round(avail)}px) and it takes two`);
+    // Settings: an icon button, a gear, one control tall, named "Settings", with no text
+    const settings = bar.querySelector('#site-bar-settings'), probe = document.createElement('i'); probe.style.cssText = 'position:absolute;display:block;height:var(--control-height)'; bar.append(probe); const ch = box(probe).height; probe.remove();
+    if (!settings || settings.getAttribute('aria-label') !== 'Settings' || settings.textContent.trim() || !settings.querySelector('ui-icon[name="gear"]') || !one(box(settings).height, ch)) say(`Settings is not an icon button with a gear, named Settings, one control tall: label "${settings?.getAttribute('aria-label')}", text "${settings?.textContent.trim()}", ${settings?.querySelector('ui-icon[name="gear"]') ? 'a gear' : 'no gear'}, ${settings ? box(settings).height : 0}px of ${ch}px`);
     // edges: the wordmark's first letter, the head's, the first part's: one left text edge; the version's last character and the bar's rule: one right edge
     const sheet = document.querySelector('#page article.sheet'), h1 = sheet?.querySelector('h1'), first = sheet?.querySelector(':scope > section[data-part="part"]');
     const m = text(mark), h = h1 && text(h1), f = first && text(first.querySelector(':scope > [data-part="label"]') ?? first);
     if (m && h && !one(m.left, h.left)) say(`the wordmark's first letter is at ${m.left}, the head's at ${h.left}`);
     if (m && f && !one(m.left, f.left)) say(`the wordmark's first letter is at ${m.left}, the first part's text at ${f.left}`);
-    const bcs = cs, rr = box(bar).right - parseFloat(bcs.paddingRight), v = text(ver, true);
+    const rr = box(bar).right - parseFloat(cs.paddingRight), v = text(ver, true);
     if (v && !one(v.right, rr)) say(`the version's last character is at ${v.right}, the bar's right text edge at ${rr}`);
-    if (tabs.length && lines === 2) { const t = text(tabs[0]); if (t && m && !one(t.left, m.left)) say(`on the second line the first tab's first letter is at ${t.left}, the wordmark's at ${m.left}`); }
-    // the current tab: weight 600, an ink underline that is not a text decoration, its bottom on the rule's top
-    const cur = nav.querySelector('a[aria-current="page"]');
+    // the current tab in the bar's row: weight 600, an ink underline that is not a text decoration, its bottom on the rule's top
+    const cur = fits ? tabs.find((t) => t.getAttribute('aria-current') === 'page') : null;
     if (cur) {
       const c = getComputedStyle(cur), r = box(cur), ruleTop = box(bar).bottom - parseFloat(cs.paddingBottom);
       if (c.fontWeight !== '600') say(`the current tab's weight is ${c.fontWeight}, not 600`);
       if (c.textDecorationLine !== 'none' || c.boxShadow === 'none') say(`the current tab is underlined by ${c.textDecorationLine !== 'none' ? 'a text decoration' : 'nothing'}: it needs an inset shadow of its own`);
-      const last = box(bar).bottom - r.bottom < parseFloat(cs.paddingBottom) + 1 + 0.5;
-      if (last && Math.abs(r.bottom - ruleTop) > 1) say(`the current tab ends at ${r.bottom}, the bar's rule begins at ${ruleTop}`);
+      if (Math.abs(r.bottom - ruleTop) > 1) say(`the current tab ends at ${r.bottom}, the bar's rule begins at ${ruleTop}`);
     }
-    { // aria-current follows the route: a tab for a layer or a page under it (the shells under Blocks), the wordmark on Home
+    { // aria-current follows the route, in the row and in the menu: a tab for a layer or a page under it (the shells under Blocks), the wordmark on Home
       const seg = path === '/' ? null : ({ shells: 'blocks' }[path.split('/')[1]] ?? path.split('/')[1]);
-      const marked = tabs.filter((t) => t.getAttribute('aria-current') === 'page').map((t) => t.getAttribute('href'));
-      if (JSON.stringify(marked) !== JSON.stringify(seg ? [`#/${seg}`] : [])) say(`the tabs marked current are ${JSON.stringify(marked)}, expected ${seg ? `#/${seg}` : 'none'}`);
+      for (const [where, list] of [['row', tabs], ['menu', inMenu]]) {
+        const marked = list.filter((t) => t.getAttribute('aria-current') === 'page').map((t) => t.getAttribute('href'));
+        if (JSON.stringify(marked) !== JSON.stringify(seg ? [`#/${seg}`] : [])) say(`the tabs of the ${where} marked current are ${JSON.stringify(marked)}, expected ${seg ? `#/${seg}` : 'none'}`);
+      }
       if ((mark.getAttribute('aria-current') === 'page') !== (path === '/')) say(`the wordmark's aria-current is ${mark.getAttribute('aria-current')} on ${path}`);
     }
     if (nav.getAttribute('aria-label') !== 'Site' || nav.querySelectorAll('a[href][tabindex]').length) say('the tabs are not a nav named "Site" with one tab stop each');
@@ -1099,8 +1147,6 @@ export const barWalk = async ({ paths, tabCount }) => {
   return out;
 };
 
-/** The first colour in a computed value (a colour, or a gradient that holds one), as the engine serialised it: rgb(), rgba(), and since the colour is passed through (D74)
- *  oklch(), oklab(), lab(), lch(), hsl(), hwb() and color(); none is converted, so it compares with another computed colour of the same engine. null when the value holds none. */
 export const COLOUR_IN = String.raw`\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)`;
 export const firstColour = (v, source = COLOUR_IN) => (String(v).match(new RegExp(source)) ?? [])[0] ?? null;
 /** The reader's cases: computed values seen in Chromium, Firefox and WebKit, each with the colour it must read. Before L-041 the reader took rgb() alone and read null for the OKLCH rows. */
@@ -1139,6 +1185,8 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
       ['a table head', 'table.index thead th', '--color-quiet'], ['a row name', 'table.index tbody td > code', '--color-ink'], ['prose in a cell', 'table.index tbody td > [data-part="text"]', '--color-muted'],
       ['a part label', 'article.sheet > section[data-part="part"] > [data-part="label"]', '--color-quiet'],
       ['a specimen caption', 'figure[data-part="specimen"] > figcaption', '--color-quiet'], ['a paragraph of a body', 'section[data-part="part"] > [data-part="body"] > p', '--color-muted'],
+      // L-053: a link in the content is the accent's text step (step 11, as the demo's links), underlined, the user's "Links in the accent colour"; a link's code takes it too
+      ['a link in a part', 'section[data-part="part"] a:any-link:not([data-specimen] *)', '--accent-11'],
     ];
     for (const [what, sel, role] of classes) {
       const el = sheet.querySelector(sel);
@@ -1147,6 +1195,9 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
       const got = getComputedStyle(el).color, want = tok(role);
       if (got !== want) say(`${what} (${sel}) is ${got}, ${role} is ${want}`);
     }
+    { const a = sheet.querySelector('section[data-part="part"] a:any-link:not([data-specimen] *)'); if (a && getComputedStyle(a).textDecorationLine !== 'underline') say(`a link in a part is not underlined: ${getComputedStyle(a).textDecorationLine}`); }
+    // not the bar's: the wordmark is ink, a tab that is not the current one quiet (L-053)
+    { const mk = document.querySelector('.site-bar > a'), tab = document.querySelector('.site-bar block-nav-menu > ul > li > a[href]:not([aria-current])'); if (mk && getComputedStyle(mk).color !== tok('--color-ink')) say(`the wordmark is ${getComputedStyle(mk).color}, not the ink role`); if (tab && getComputedStyle(tab).color !== tok('--color-quiet')) say(`a bar tab is ${getComputedStyle(tab).color}, not the quiet role`); }
     const parts = [...sheet.querySelectorAll(':scope > section[data-part="part"]')];
     const tables = [...sheet.querySelectorAll('table.index[data-grid]')].filter((t) => !t.closest('template'));
     const edge = tok('--color-edge'), line = tok('--color-line'), track = tok('--color-track');
@@ -1255,13 +1306,13 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
     }
   }
   check(!gridBad.length, `${name}: at ${GRID_WIDTHS.join(', ')}px every label, paragraph, list item, code block, table cell and specimen of a part sits on the column line its layout gives it (a label on line 1, a body block on line 3 beside or line 1 folded, a table's columns by their spans in that layout, a figure by its columns), a table or figure box is on two lines, none passes column 12, a table that cannot hold its columns scrolls in its body, and the bar and every part share the sheet's edges (${tally.n} elements in ${tally.parts} parts, ${tally.pages} page views)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 6).join(' | ')}. The grid is tokens/grid and the sheet pattern's columns; a table's columns are data-span and data-span-folded on its headings (kit/patterns/index, SPANS in site/pages.mjs)`);
-  // 3b2. the bar and the head (L-010) at 320, 380, 850 and 1340px, on Home, the components page and a component's sheet: one line where the parts fit, every tab drawn, one left text edge, the underline on the rule
+  // 3b2. the bar and the head (L-010, L-053) at 320, 380, 850 and 1340px, on Home, the components page and a component's sheet: the tabs a row where the parts fit, else behind one menu button; one left text edge, the underline on the rule
   const barBad = [];
   for (const width of [320, 380, 850, 1340]) {
     await site.page.setViewportSize({ width, height: 900 });
     for (const r of await site.page.evaluate(barWalk, { paths: ['/', '/components', '/components/button', '/shells/app', '/prototypes'].filter((p) => paths.includes(p)), tabCount: TABS.length })) for (const m of r.bad) barBad.push(`${r.path} at ${width}px: ${m}`);
   }
-  check(!barBad.length, `${name}: at 320, 380, 850 and 1340px the bar is one line where its parts fit and two where they do not, all ${TABS.length} tabs are inside the viewport and nothing scrolls, the wordmark, the head and the first part start on one left text edge, the version ends on the right one, and the current tab's underline sits on the bar's rule`, `${barBad.slice(0, 8).join(' | ')}. The bar is .site-bar in site/site.css; the fold is measured in site/site.js`);
+  check(!barBad.length, `${name}: at 320, 380, 850 and 1340px the ${TABS.length} tabs are a row of the bar where its parts fit and fold behind one menu button where they do not (its panel holds them, drawn inside the viewport when it opens), the bar is one line while what it draws fits, Settings is a gear one control tall, nothing scrolls, the wordmark, the head and the first part start on one left text edge, the version ends on the right one, and the current tab's underline sits on the bar's rule`, `${barBad.slice(0, 8).join(' | ')}. The bar is .site-bar in site/site.css; the fold is measured in site/site.js`);
   // 3d. specimens fit their rows at 380, 768, 1280 and 2000px: nothing clipped, an exhibit wider than its span alone on a row, one rule per row of specimens
   const fitBad = [], fitTight = [];
   for (const width of [380, 768, 1280, 2000]) {
@@ -1285,8 +1336,8 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
     }
   }
   await site.page.emulateMedia({ colorScheme: null });
-  for (const need of ['a table head', 'a row name', 'prose in a cell', 'a part label', 'a specimen caption', 'a paragraph of a body']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
-  check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker quiet; names ink; prose muted), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index patterns' (kit/patterns/sheet/sheet.manifest.ts states the rule)`);
+  for (const need of ['a table head', 'a row name', 'prose in a cell', 'a part label', 'a specimen caption', 'a paragraph of a body', 'a link in a part']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
+  check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker quiet; names ink; prose muted; a link in a part, underlined, accent 11, and not the bar's wordmark or tabs), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index patterns' (kit/patterns/sheet/sheet.manifest.ts states the rule)`);
   // 3e. Settings' Width (L-029): in a 2000px window, each width of WIDTHS, restored from storage on load, holds the pages of GRID_PAGES to the same grid walk and the bar to the same bar walk as a window of that width
   const widthBad = [], wtally = { n: 0, pages: 0 };
   await site.page.setViewportSize({ width: 2000, height: 900 });
@@ -1561,8 +1612,16 @@ async function siteWiring({ open, base, name, check }) {
     await o.page.keyboard.press('Tab'); await o.page.keyboard.press('Space'); await settle(o.page);
     const after = await o.page.evaluate(() => { const sw = document.querySelector('#page block-index > [data-part="stage"] > .preview ui-switch'); return { focus: document.activeElement === sw, checked: sw?.checked }; });
     if (!after.focus || after.checked === opened.checked) bad.push(`Tab then Space in the preview: focus ${after.focus ? 'on' : 'not on'} its ui-switch, checked ${opened.checked} then ${after.checked}`);
+    // L-053: the group headings after the row are Tab stops now, and the preview still comes first: Shift+Tab from it goes back to the row, and Tab past it to the next stop after the row, the Patterns heading
+    const where = () => o.page.evaluate(() => document.activeElement?.getAttribute?.('href') ?? document.activeElement?.localName ?? null);
+    await o.page.keyboard.press('Shift+Tab'); await settle(o.page);
+    const back = await where();
+    if (back !== '#/components/switch') bad.push(`Shift+Tab from the preview's ui-switch lands on ${back}, not its row`);
+    await o.page.keyboard.press('Tab'); await settle(o.page); await o.page.keyboard.press('Tab'); await settle(o.page);
+    const past = await where();
+    if (past !== '#/patterns') bad.push(`Tab past the preview's ui-switch lands on ${past}, not the next group's heading (#/patterns)`);
     await done(o, bad);
-    check(!bad.length, `${name}: site: a Home row's preview opens when its link is focused, Tab enters it and Space toggles the ui-switch inside`, `${bad.join(' | ')}. The row's template is written by previewHtml in site/pages.mjs; the preview is block-index's`);
+    check(!bad.length, `${name}: site: a Home row's preview opens when its link is focused, Tab enters it before the next group's heading and Space toggles the ui-switch inside; Shift+Tab goes back to the row, Tab past it to the next heading`, `${bad.join(' | ')}. The row's template is written by previewHtml in site/pages.mjs; the preview is block-index's`);
   });
 
   // f2. L-036, L-037 (D72): where the index holds a stage (the rest of the body past a list of three columns, which hold a sidebar, where the rest holds 9H) the list is a column of names and a row's preview stands on the stage under the row's sentence and status, centred, not tied to its row, and stays when the pointer leaves the rows; the row is filled with the tint. Where it does not, the preview floats over the rows: no row moves, nothing scrolls sideways. Hover, a press and focus open it in both; after Escape the next hover opens it again
@@ -1793,14 +1852,40 @@ async function siteWiring({ open, base, name, check }) {
     check(!bad.length, `${name}: site: after the browser's Back or Forward the h1 has focus and draws the ring only when a key was pressed in the page since the last navigation (after Enter then Back, none; after a key then Forward, the ring)`, `${bad.join(' | ')}. The cause of a navigation is read and cleared on each hashchange in site/site.js`);
   });
 
+  // L-053: a group heading's link in Home's index is a Tab stop of its own (the user's "Leave it in the Tab order"), and the block's arrows still move over the rows only
+  await line('the group headings in the Tab order', async () => {
+    const o = await fresh('#/'); const bad = [];
+    const tab = name === 'webkit' ? 'Alt+Tab' : 'Tab'; // Safari's default: plain Tab skips links, Option+Tab reaches them (block-nav-menu's manifest)
+    const at = () => o.page.evaluate(() => { const a = document.activeElement; return { href: a?.getAttribute?.('href') ?? null, head: !!a?.closest?.('th[scope="rowgroup"]'), tag: a?.localName }; });
+    await o.page.evaluate(() => document.querySelector('#page block-index [data-part="search"]').focus()); await settle(o.page);
+    await o.page.keyboard.press(tab); await settle(o.page);
+    const h = await at();
+    if (!h.head || h.href !== '#/components') bad.push(`Tab from the filter lands on ${h.tag} ${h.href}, not the Components group heading's link`);
+    await o.page.keyboard.press(tab); await settle(o.page);
+    const r1 = await at();
+    if (r1.head || !/^#\/components\//.test(r1.href ?? '')) bad.push(`Tab from the Components heading lands on ${r1.tag} ${r1.href}, not the first row's link`);
+    await o.page.keyboard.press('ArrowDown'); await settle(o.page);
+    const r2 = await at();
+    if (r2.head || !/^#\/components\//.test(r2.href ?? '') || r2.href === r1.href) bad.push(`Down from the first row lands on ${r2.tag} ${r2.href}, not the next row's link`);
+    // a link's name in code, a row's and a heading's, is the link's accent (L-053): the code inside takes it, not the ink of a name
+    const inks = await o.page.evaluate(() => { const i = document.createElement('i'); i.style.color = 'var(--accent-11)'; document.getElementById('page').append(i); const want = getComputedStyle(i).color; i.remove(); return { want, row: getComputedStyle(document.querySelector('#page block-index tbody td > a[href] > code')).color, head: getComputedStyle(document.querySelector('#page block-index th[scope="rowgroup"] > a[href] > code')).color }; });
+    if (inks.row !== inks.want || inks.head !== inks.want) bad.push(`a link's code is ${inks.row} in a row and ${inks.head} in a heading, not accent 11 (${inks.want})`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: on Home a group heading's link is a Tab stop (Tab from the filter reaches the Components heading, the next Tab its first row), Down still moves from row to row, and a link's name in code, a row's and a heading's, is accent 11`, `${bad.join(' | ')}. The heading rows are written by indexHtml in site/pages.mjs; the rows' keys are block-index's`);
+  });
+
   await line('the Copy button', async () => {
     const o = await fresh('#/components/tabs'); const bad = [];
     const asked = await o.page.evaluate(() => (window.__asked ?? 0));
     const stub = (mode) => o.page.evaluate((m) => { window.__got = []; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.__got.push(t); return m === 'refuse' ? Promise.reject(new DOMException('no', 'NotAllowedError')) : Promise.resolve(); } } }); }, mode);
     const live = () => o.page.evaluate(() => document.querySelector('[data-kit-live="polite"]')?.textContent ?? '');
     const press = async () => { await o.page.click('#page [data-part="copy"]'); await settle(o.page); await o.page.waitForTimeout(100); };
-    const want = await o.page.evaluate(() => document.querySelector('#page [data-part="copy"]').previousElementSibling.textContent);
-    if (!want.includes('\n  ')) bad.push('the first code sample is not formatted (no indented line)');
+    // L-053: Copy copies the raw source (data-source: the markup as the manifest holds it), not the formatted text the code part prints, and says what it copied
+    const first = () => o.page.evaluate(() => { const c = document.querySelector('#page [data-part="copy"]'), pre = c.previousElementSibling; return { printed: pre.textContent, name: pre.getAttribute('aria-label'), label: c.getAttribute('aria-label'), text: c.textContent.trim(), icon: !!c.querySelector('ui-icon[name="copy"]'), source: c.getAttribute('data-source') }; });
+    const f0 = await first(), want = f0.source ?? '(no data-source)';
+    if (!f0.printed.includes('\n  ')) bad.push('the first code sample is not formatted (no indented line)');
+    if (want === f0.printed || want.includes('\n  ')) bad.push(`Copy would copy the formatted text, not the raw source: ${JSON.stringify(want).slice(0, 80)}`);
+    if (f0.label !== 'Copy' || f0.text || !f0.icon) bad.push(`Copy is not an icon button named "Copy": label "${f0.label}", text "${f0.text}", ${f0.icon ? 'an icon' : 'no icon'}`);
     // Copy sits inside its code block's box, in its top end corner (L-011), on a sheet with a pair and one with a single sample, at two widths
     for (const [path, width] of [['/components/button', 1340], ['/components/button', 400], ['/components/tabs', 850]]) {
       await o.page.setViewportSize({ width, height: 900 });
@@ -1812,7 +1897,7 @@ async function siteWiring({ open, base, name, check }) {
     await stub('allow'); await press();
     const got = await o.page.evaluate(() => window.__got);
     if (JSON.stringify(got) !== JSON.stringify([want])) bad.push(`the clipboard received ${JSON.stringify(got).slice(0, 80)}, the sample reads ${JSON.stringify(want).slice(0, 80)}`);
-    if ((await live()) !== 'Copied') bad.push(`the live region says "${await live()}" after a copy, not "Copied"`);
+    if ((await live()) !== `Copied: ${f0.name}`) bad.push(`the live region says "${await live()}" after a copy, not "Copied: ${f0.name}"`);
     await stub('refuse'); await press();
     if (!(await live()).startsWith('Copy failed')) bad.push(`the live region says "${await live()}" when the clipboard is refused, not "Copy failed"`);
     if (name === 'chromium') {
@@ -1823,7 +1908,7 @@ async function siteWiring({ open, base, name, check }) {
       if (real !== want) bad.push(`the system clipboard holds ${JSON.stringify(real).slice(0, 80)} after a real press, not the sample`);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: a code sample's Copy button puts the printed text on the clipboard and says Copied${name === 'chromium' ? ' (the system clipboard read back)' : ''}, says Copy failed where the clipboard is refused, and throws nothing`, `${bad.join(' | ')}. The button is made by code() in site/pages.mjs and wired by the click listener in site/site.js`);
+    check(!bad.length, `${name}: site: a code sample's Copy button, an icon button named Copy, puts the raw source (not the formatted text) on the clipboard and says Copied and what${name === 'chromium' ? ' (the system clipboard read back)' : ''}, says Copy failed where the clipboard is refused, and throws nothing`, `${bad.join(' | ')}. The button is made by code() in site/pages.mjs and wired by the click listener in site/site.js`);
   });
 
 }

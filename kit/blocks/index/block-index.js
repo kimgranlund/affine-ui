@@ -15,8 +15,8 @@
  *     </div>
  *   </block-index>
  *
- * Groups: a table may hold several tbody, each starting with a heading row, a tr whose only cell is a th[scope="rowgroup"] (it may hold a link, which
- * the author gives tabindex="-1": the block moves between data rows only, so it is a way for a pointer, and the page's own navigation is the keyboard's).
+ * Groups: a table may hold several tbody, each starting with a heading row, a tr whose only cell is a th[scope="rowgroup"] (it may hold a link: with no
+ * tabindex it is a Tab stop of its own, before its group's rows; with tabindex="-1" it is a pointer's only. Either way the arrows move between data rows only).
  * A heading row is not a data row: it is never matched by the search, never counted, never an item of the arrows and has no preview. The block hides it
  * (with `hidden`, written and removed by it) while no row of its tbody is shown, so a group with no match hides with its heading.
  *
@@ -55,7 +55,9 @@
  * nothing; entering the preview cancels any pending open and close. A touch opens nothing by hovering or pressing: the preview button does (a
  * click toggles it; the stylesheet draws the button only where the primary pointer cannot hover). The latest of these wins. After Escape the
  * next hover opens again. Closing with focus inside the preview by Escape or the button puts focus back on the row's item. Tab from the row
- * reaches the preview's controls (the stage comes after the table) and leaves past them: nothing traps. State `previewing` while it is open.
+ * reaches the preview's controls and leaves past them: nothing traps. The controls come right after their row whatever stands between (a group
+ * heading's link that is a Tab stop): Tab from the row goes to the first, Shift+Tab from the first back to the row, Tab from the last to the
+ * table's next stop after the row, or, with none, on past the block as the browser goes. State `previewing` while it is open.
  */
 import { UIElement } from '../../core/element.js';
 import { roving } from '../../core/roving.js';
@@ -80,6 +82,8 @@ const inView = (row) => {
 /** Shown by the block and the author: no `hidden` on it or above it and not display: none itself. A row inside a closed dialog is shown
  *  (it has no box until the dialog opens), so its link is a roving item and the tab stop is written before showModal(). @param {Element} el */
 const shown = (el) => !el.closest('[hidden]') && getComputedStyle(el).display !== 'none';
+/** The Tab stops in a box, in document order: drawn, enabled, tabindex 0 or more, outside an inert part. @param {Element | null | undefined} root @returns {HTMLElement[]} */
+const tabStops = (root) => (root ? /** @type {HTMLElement[]} */ ([...root.querySelectorAll('*')]).filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && el.checkVisibility({ visibilityProperty: true })) : []);
 /** A group heading: a row whose cell is a th[scope=rowgroup] (see the header). @param {HTMLTableRowElement} row */
 const isHeading = (row) => !!row.querySelector(':scope > th[scope="rowgroup"]');
 /** The row's text without the preview button's, lower case, white space collapsed. @param {HTMLTableRowElement} row */
@@ -187,6 +191,19 @@ export class BlockIndex extends UIElement {
       if (this.#preview(false)?.querySelector(':popover-open, dialog[open]')) return;
       e.preventDefault();
       this.#close('escape');
+    });
+
+    // Tab with a preview open: its controls are next after their row (see the header). Alt is allowed: WebKit's Option+Tab is its Tab to links.
+    this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ e) => {
+      if (e.key !== 'Tab' || e.defaultPrevented || e.ctrlKey || e.metaKey || !this.#row) return;
+      const item = this.#itemOf(this.#row), stops = tabStops(this.#preview(false));
+      if (!item || !stops.length) return;
+      /** @type {HTMLElement | null | undefined} */
+      let to = null;
+      if (!e.shiftKey && e.target === item) to = stops[0];
+      else if (e.shiftKey && e.target === stops[0]) to = item;
+      else if (!e.shiftKey && e.target === stops.at(-1)) to = tabStops(this.#table).find((el) => !!(item.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+      if (to) { e.preventDefault(); to.focus(); }
     });
 
     this.listen(this, 'click', (/** @type {MouseEvent} */ e) => {

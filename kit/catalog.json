@@ -9852,7 +9852,7 @@
         {
           "part": "copy",
           "by": "author",
-          "what": "Optional, directly after a code part: a button that copies that code's text. In a sample it sits in the code's top end corner; with no sample, under the code at the inline end. A page wires it; the pattern only places it."
+          "what": "Optional, directly after a code part: a button that copies that code's text, or the source it was printed from (the site's copies the raw markup a manifest holds). In a sample it sits in the code's top end corner; with no sample, under the code at the inline end. A page wires it; the pattern only places it."
         },
         {
           "part": "pair",
@@ -10361,7 +10361,7 @@
         {
           "part": "table",
           "by": "author",
-          "what": "A table.index, with one tbody or several. A group may start with a heading row: a tr whose only cell is a th[scope=\"rowgroup\"], which may hold a link with tabindex=\"-1\" (the arrows move over data rows only). Each body row holds, in its first cell, the row's link (an a[href], its Tab stop), an optional template data-part=\"preview\" (what the preview shows) and an optional ui-button data-part=\"preview-button\" tabindex=\"-1\" (\"Preview\", for touch). Any other link or control in a row needs tabindex=\"-1\", or it is a Tab stop of its own."
+          "what": "A table.index, with one tbody or several. A group may start with a heading row: a tr whose only cell is a th[scope=\"rowgroup\"], which may hold a link: with no tabindex a Tab stop of its own, with tabindex=\"-1\" a pointer's only (the arrows move over data rows only either way). Each body row holds, in its first cell, the row's link (an a[href], its Tab stop), an optional template data-part=\"preview\" (what the preview shows) and an optional ui-button data-part=\"preview-button\" tabindex=\"-1\" (\"Preview\", for touch). Any other link or control in a row needs tabindex=\"-1\", or it is a Tab stop of its own."
         },
         {
           "part": "stage",
