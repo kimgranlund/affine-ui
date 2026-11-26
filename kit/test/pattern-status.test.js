@@ -30,9 +30,9 @@ for (const scheme of ['light', 'dark']) {
     const muted = role(w, '--color-muted');
     eq([c('a'), c('b'), c('c'), c('d')], [[muted, muted], [role(w, '--color-ink'), role(w, '--color-accent')], [muted, muted], [muted, muted]], 'word and circle colours');
     eq(role(w, '--color-accent') !== muted, true, 'the experimental circle differs from the stable one');
-    const own = mark('b').color;
+    const own = getComputedStyle($('b')).color;
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
-    eq(role(w, '--color-accent') !== own, true, 'the other scheme has another accent, so this one was read in its own scheme');
+    eq(role(w, '--color-ink') !== own, true, 'the other scheme has another ink, so the word was read in its own scheme (the accent is Blue 9 in both, D79)');
   });
 }
 

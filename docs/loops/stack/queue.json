@@ -1,5 +1,5 @@
 {
-  "next": 65,
+  "next": 66,
   "green": 32,
   "layers": [
     {
@@ -1653,18 +1653,22 @@
         "demo",
         "jig",
         "kit/CLAUDE.md",
-        "kit/test/tokens.test.js"
+        "kit/test/tokens.test.js",
+        "kit/test/pattern-status.test.js"
       ],
       "after": [
         "L-058"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-26T16:34:39Z",
       "base": "c9c38d4",
       "started": "2026-11-26T18:30:52Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-26T19:48:01Z",
+      "checked": "static",
+      "commit": "854c97c"
     },
     {
       "id": "L-060",
@@ -1702,7 +1706,7 @@
         "docs/vocabulary.json"
       ],
       "after": [
-        "L-060"
+        "L-065"
       ],
       "state": "queued",
       "asked": "2026-11-26T17:42:55Z"
@@ -1772,6 +1776,31 @@
       ],
       "state": "queued",
       "asked": "2026-11-26T17:42:55Z"
+    },
+    {
+      "id": "L-065",
+      "slug": "the-taxonomy-d80-role-families-a-surface",
+      "title": "The taxonomy (D80): role families, a surface ladder with relative fills, closed axes and their ties, word rules",
+      "files": [
+        "tokens",
+        "kit",
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "scripts/token-schema.mjs",
+        "scripts/site-check.mjs",
+        "scripts/CLAUDE.md",
+        "site",
+        "demo",
+        "jig",
+        "docs/vocabulary.json",
+        "docs/model.md",
+        "CLAUDE.md"
+      ],
+      "after": [
+        "L-060"
+      ],
+      "state": "queued",
+      "asked": "2026-11-26T19:22:50Z"
     }
   ]
 }

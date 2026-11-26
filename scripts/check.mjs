@@ -93,7 +93,7 @@ for (const g of groups) {
 // Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
 const colorGroup = groups.find((g) => g.id === 'color');
 const fallbackOf = Object.fromEntries(colorGroup.constants.map((c) => [c.name, /fallback: ([^;]+)/.exec(c.note ?? '')?.[1].trim()]));
-for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.css', 'reset.css', 'tokens.palettes.css']) {
+for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srgb.css', 'tokens.motion.css', 'reset.css', 'tokens.palettes.css']) {
   const css = (await read('tokens', file).catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
   const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g), ...css.matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
   const bare = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]))].filter((n) => !own.has(n));
@@ -140,19 +140,29 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.cs
     ...Object.keys(f.alpha ?? {}).map((k) => [`--${s}-${k}`, f.alpha[k].light.css, f.alpha[k].dark.css]),
     ...Object.keys(f.tonal ?? {}).map((k) => [`--${s}-${k}`, f.tonal[k].css, null]),
   ]);
-  const SCALES = { neutral: ['slate', 'sand'], accent: ['sky', 'blue'], critical: ['red', 'red'], warning: ['amber', 'amber'], success: ['green', 'green'], information: ['blue', 'blue'] }; // D34, D67, D71, D74
+  const SCALES = { neutral: ['slate', 'sand'], accent: ['blue', 'blue'], critical: ['red', 'red'], warning: ['amber', 'amber'], success: ['green', 'green'], information: ['blue', 'blue'] }; // D34, D67, D71, D74, D79
   const roleWant = Object.entries(SCALES).flatMap(([s, [l, d]]) => [
     ...Array.from({ length: 12 }, (_, i) => [`--${s}-${i + 1}`, src[l]?.steps?.[i + 1]?.light?.css, src[d]?.steps?.[i + 1]?.dark?.css]),
     ...Array.from({ length: 12 }, (_, i) => [`--${s}-a${i + 1}`, src[l]?.alpha?.[`a${i + 1}`]?.light?.css, src[d]?.alpha?.[`a${i + 1}`]?.dark?.css]),
   ]);
-  const palCss = await read('tokens/tokens.palettes.css').catch(() => ''), colCss = await read('tokens/color/color.css');
-  const real = [...colourSourceProblems(palCss, palWant, 'tokens.palettes.css'), ...colourSourceProblems(colCss, roleWant, 'color.css')];
-  check(fam.length === 31 && palWant.length === 31 * 43 && !real.length, `tokens/color: each of the ${palWant.length} values of tokens.palettes.css and the ${roleWant.length} steps of the six semantic scales in color.css is the source file's css for its step and mode, as written`, real.slice(0, 4).join('; ') || `${fam.length} families read from ${colorSourcePath}`);
+  // The sRGB companion (D78): steps 1 to 12 the source's srgb.css, the alpha steps the same as the default's; every other declaration of it equals the default file's.
+  const srgbWant = Object.entries(SCALES).flatMap(([s, [l, d]]) => [
+    ...Array.from({ length: 12 }, (_, i) => [`--${s}-${i + 1}`, src[l]?.steps?.[i + 1]?.light?.srgb?.css, src[d]?.steps?.[i + 1]?.dark?.srgb?.css]),
+    ...roleWant.filter(([n]) => n.startsWith(`--${s}-a`)),
+  ]);
+  const palCss = await read('tokens/tokens.palettes.css').catch(() => ''), colCss = await read('tokens/color/color.css'), srgbCss = await read('tokens/tokens.color.srgb.css').catch(() => ''), defCss = await read('tokens/tokens.color.css').catch(() => '');
+  const declsOf = (text) => new Map([...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const companionRest = (text) => { const c = declsOf(text), d = declsOf(defCss), steps = new Set(srgbWant.map(([n]) => n)); return [...new Set([...c.keys(), ...d.keys()])].filter((n) => !steps.has(n) && c.get(n) !== d.get(n)).map((n) => `tokens.color.srgb.css: ${n} is ${c.get(n)}, tokens.color.css has ${d.get(n)}`); };
+  const real = [...colourSourceProblems(palCss, palWant, 'tokens.palettes.css'), ...colourSourceProblems(colCss, roleWant, 'color.css'), ...colourSourceProblems(srgbCss, srgbWant, 'tokens.color.srgb.css'), ...companionRest(srgbCss)];
+  check(fam.length === 31 && palWant.length === 31 * 43 && srgbWant.length === 144 && !real.length, `tokens/color: each of the ${palWant.length} values of tokens.palettes.css and the ${roleWant.length} steps of the six semantic scales in color.css is the source file's css (Display P3) for its step and mode, and each of the ${srgbWant.length} in tokens.color.srgb.css its srgb.css (alpha as the default), the rest of that file the default's, as written`, real.slice(0, 4).join('; ') || `${fam.length} families read from ${colorSourcePath}`);
   const bump = (text, name) => text.replace(new RegExp(`(${name}:\\s*light-dark\\(oklch\\()0\\.`), '$11.');
   const cases = [
     ['one changed step in tokens.palettes.css', colourSourceProblems(bump(palCss, '--violet-7'), palWant, 'tokens.palettes.css'), '--violet-7 is'],
     ['one changed step of a semantic scale in color.css', colourSourceProblems(bump(colCss, '--critical-11'), roleWant, 'color.css'), '--critical-11 is'],
     ['a hex in place of the source\'s css', colourSourceProblems(colCss.replace(/--neutral-12:[^;]+;/, '--neutral-12: light-dark(#101119, #e7e7e0);'), roleWant, 'color.css'), '--neutral-12 is'],
+    ['one changed step in tokens.color.srgb.css', colourSourceProblems(bump(srgbCss, '--warning-3'), srgbWant, 'tokens.color.srgb.css'), '--warning-3 is'],
+    ['the Display P3 value in the sRGB companion', colourSourceProblems(srgbCss.replace(/--accent-9:[^;]+;/, `--accent-9: ${declsOf(defCss).get('--accent-9')};`), srgbWant, 'tokens.color.srgb.css'), '--accent-9 is'],
+    ['a role of the companion that is not the default\'s', companionRest(srgbCss.replace(/--color-ink:[^;]+;/, '--color-ink: var(--neutral-11);')), '--color-ink is'],
   ];
   const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
   check(!missed.length, `tokens/color: the pass-through rule bites (${cases.length} fixtures)`, missed.join(' | '));
@@ -3865,22 +3875,22 @@ if (!process.argv.includes('--static')) {
       const read = () => page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.querySelector('ui-button[variant="primary"]')).backgroundColor]);
       // A step's colour as this engine computes the source's own css (D74: OKLCH, passed through), on a probe in the page, so the expectation is never a hand conversion.
       const src = await colorSource(), rgbOf = (m, sc, n) => page.evaluate((v) => { const i = document.createElement('i'); i.style.color = v; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, src[sc].steps[n][m].css);
-      const slateSky = [await rgbOf('light', 'slate', 2), await rgbOf('light', 'sky', 9)], sandBlue = [await rgbOf('dark', 'sand', 1), await rgbOf('dark', 'blue', 9)]; // paper and accent, from the source file
+      const slateBlue = [await rgbOf('light', 'slate', 2), await rgbOf('light', 'blue', 9)], sandBlue = [await rgbOf('dark', 'sand', 1), await rgbOf('dark', 'blue', 9)]; // paper and accent, from the source file
       const got = [];
       try {
-        for (const [scheme, theme, want, label] of [['light', null, slateSky, 'light media'], ['dark', null, sandBlue, 'dark media'], ['dark', 'light', slateSky, 'data-theme light under dark media'], ['light', 'dark', sandBlue, 'data-theme dark under light media']]) {
+        for (const [scheme, theme, want, label] of [['light', null, slateBlue, 'light media'], ['dark', null, sandBlue, 'dark media'], ['dark', 'light', slateBlue, 'data-theme light under dark media'], ['light', 'dark', sandBlue, 'data-theme dark under light media']]) {
           await page.emulateMedia({ colorScheme: scheme });
           await page.evaluate((t) => (t ? document.documentElement.setAttribute('data-theme', t) : document.documentElement.removeAttribute('data-theme')), theme);
           const now = await read();
           if (now.join() !== want.join()) got.push(`${label}: ${now.join(' / ')}, expected ${want.join(' / ')}`);
           // Every link in the demo's sections (the header's are block-nav-menu's) reads accent 11 of the scheme's accent scale (L-024: the Structures grid's links had the browser's link colour).
-          const link = want === slateSky ? await rgbOf('light', 'sky', 11) : await rgbOf('dark', 'blue', 11);
+          const link = want === slateBlue ? await rgbOf('light', 'blue', 11) : await rgbOf('dark', 'blue', 11);
           const off = await page.evaluate(() => [...document.querySelectorAll('main > section a[href]')].map((a) => [a.textContent.trim(), getComputedStyle(a).color]));
           if (!off.length) got.push(`${label}: no section holds a link`);
           for (const [text, color] of off) if (color !== link) got.push(`${label}: the link "${text}" is ${color}, expected accent 11 ${link}`);
         }
       } finally { await page.emulateMedia({ colorScheme: null }); await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
-      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme, and every link in the demo's sections reads accent 11`, got.join(' | ') + ' (the links: the demo\'s link rule in demo/index.html; paper and accent of slate and sky in light, sand and blue in dark, from tokens/color/source/radix/: tokens/color/color.css)');
+      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme, and every link in the demo's sections reads accent 11`, got.join(' | ') + ' (the links: the demo\'s link rule in demo/index.html; paper and accent of slate and blue in light, sand and blue in dark, from tokens/color/source/radix/: tokens/color/color.css)');
     }
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {

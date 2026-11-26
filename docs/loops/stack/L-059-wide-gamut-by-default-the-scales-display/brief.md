@@ -10,6 +10,10 @@ Scope: `tokens/color` (source data, stylesheet, manifest), `tokens/CLAUDE.md`, `
 
 The first builder found the brief wrong on one fact: the sRGB boards do not equal the kit's current source (124 of 744 steps differ, mostly chroma in light). The user then chose (D78): **the HCT boards for both**: the default is the P3 boards' values, the sRGB companion the sRGB boards' (`Main.dc.html` and `Dark.dc.html`, `s`, index 0 light and 1 dark), and the boards replace the nowind export as the kit's colour source (`tokens/color/source/radix/` moves to the boards' data; keep the role and family names). The alpha steps are sRGB in every board (`a`, channels 0 to 1): take them from the sRGB boards for both files. `kit/test/tokens.test.js` is now in scope (it holds `tokens.color.css` to the source). `tokens.palettes.css` (the tonal ramps): say whether the boards carry them; if not, keep today's and say so.
 
+## Also (D79, 2026-11-26)
+
+The accent scale takes Blue in light as well as dark (it was Sky in light). Apply it in the same change: the accent's light steps, alpha steps and contrast colour from Blue, in both the P3 default and the sRGB companion, with the manifest's source notes saying so.
+
 ## What to build
 
 1. **Copy the P3 source as data** into the repo beside the sRGB one (say `tokens/color/source/hct-p3/<family>.json`, or one file per mode, your shape), unchanged values, with a header naming the user's file and the date; extract it from the `.dc.html` files (verify against the scratch copies), not by hand.

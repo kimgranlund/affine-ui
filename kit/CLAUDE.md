@@ -21,7 +21,7 @@ test/                 suite.js (FILES) runs each <name>.test.js over harness.js;
 
 ```html
 <link rel="stylesheet" href="tokens/tokens.geometry.css">
-<link rel="stylesheet" href="tokens/tokens.color.css">
+<link rel="stylesheet" href="tokens/tokens.color.css">  <!-- Display P3; tokens/tokens.color.srgb.css instead (or after) for sRGB -->
 <link rel="stylesheet" href="tokens/tokens.motion.css">
 <link rel="stylesheet" href="tokens/reset.css">
 <link rel="stylesheet" href="kit/components/<id>/<id>.css">
