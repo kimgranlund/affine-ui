@@ -37,6 +37,8 @@ Save them in the shots folder beside your record, the brief's SHOTS (`docs/loops
 
 A failing jig rule means the value breaks the system, not that the rule needs loosening.
 
+When a check runs long, run it in the background and wait for its notification, never an `until … pgrep -f '<text>'` loop, because `pgrep -f` matches the loop's own command line and it never ends.
+
 ## Leave git alone
 
 Do not run `git`: the sandbox refuses it in a builder's worktree, and a retry only costs time. Leave the step uncommitted where you built it, with nothing else changed. The orchestrator reruns the check there and commits it on your branch.
