@@ -251,6 +251,20 @@
           "use": "ui-calendar"
         }
       ]
+    },
+    {
+      "id": "file",
+      "question": "The person gives a file. Where is it?",
+      "options": [
+        {
+          "when": "On their device: they choose it in the picker or drop it, and the form submits its contents",
+          "use": "ui-upload"
+        },
+        {
+          "when": "Online already: they give its address, and the form submits the address",
+          "use": "ui-input"
+        }
+      ]
     }
   ],
   "type": {
@@ -8280,6 +8294,216 @@
         "--motion-busy-duration",
         "--motion-busy-reduced-duration"
       ]
+    },
+    {
+      "tag": "ui-upload",
+      "kinds": [
+        "form-control",
+        "group"
+      ],
+      "base": "UIFormElement",
+      "status": "experimental",
+      "summary": "A file control: a button that opens the browser's file picker, and a drop area for files. The chosen names are listed inside, with a way to clear them.",
+      "use": "One or more files the person gives from their device, by the picker or by dropping them, as a value of a form.",
+      "avoid": [
+        {
+          "when": "The file is already online and the person gives its address",
+          "instead": "ui-input",
+          "why": "It holds files from the person's device and submits their contents; it takes no address, so a link would have to be downloaded and chosen again."
+        }
+      ],
+      "load": {
+        "css": [
+          "kit/components/upload/upload.css"
+        ],
+        "define": "kit/components/upload/upload.define.js"
+      },
+      "props": [
+        {
+          "name": "name",
+          "type": "string",
+          "default": "",
+          "purpose": "id",
+          "note": "The key each file is submitted under. With no name nothing is submitted."
+        },
+        {
+          "name": "value",
+          "attribute": false,
+          "type": "string",
+          "default": "",
+          "purpose": "state",
+          "note": "A property only, and not a string: the chosen files, a frozen array of File, empty when none (it reads as \"\" in text). Writing an array or a FileList sets it and fires no event; null or \"\" empties it."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": false,
+          "purpose": "state",
+          "note": "Also true when a fieldset above is disabled: read isDisabled. The picker does not open and a drop changes nothing."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": false,
+          "purpose": "state",
+          "note": "While set, the control is invalid until a file is chosen: the form is not submitted."
+        },
+        {
+          "name": "accept",
+          "type": "string",
+          "default": "",
+          "purpose": "config",
+          "note": "The file types it takes, as the native attribute: comma-separated `.ext`, `type/*` or `type/subtype`. The picker offers them; a pick or a drop keeps only the files that match. Empty takes any file."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": "",
+          "purpose": "content",
+          "note": "A hint drawn in the muted colour where the names go while none is chosen: what to drop, the types or the size it takes. It gives way to the names."
+        },
+        {
+          "name": "multiple",
+          "type": "boolean",
+          "default": false,
+          "purpose": "config",
+          "note": "Several files at once; without it a pick or a drop keeps the first file it takes. A new pick or drop replaces the list."
+        }
+      ],
+      "children": [
+        {
+          "part": "button",
+          "by": "element",
+          "what": "The button that opens the picker, first: a span with role button, the one tab stop. Created with the words Choose file, or Choose files with multiple; write your own span to give other words.",
+          "accepts": [
+            "text",
+            "icon"
+          ]
+        },
+        {
+          "part": "",
+          "by": "author",
+          "what": "Nothing: the element draws its own parts. A hint goes in placeholder, so it gives way to the names.",
+          "accepts": []
+        },
+        {
+          "part": "list",
+          "by": "element",
+          "what": "The chosen files' names, separated by commas, cut with an ellipsis where the row ends; while none is chosen, the placeholder in the muted colour. A polite live region, so a choice is announced."
+        },
+        {
+          "part": "clear",
+          "by": "element",
+          "what": "A button with the word Clear, last of what is drawn, shown while files are listed and a tab stop then: it empties the list and puts focus on the button part."
+        },
+        {
+          "part": "file",
+          "by": "element",
+          "what": "The hidden native input type file (D57, the one exception to D22): it opens the picker and holds the chosen files. It has no name and is never drawn, focused or read."
+        }
+      ],
+      "effects": [],
+      "events": [
+        {
+          "name": "beforechange",
+          "when": "Before each new list of files, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (the picker returned files, or a drop), `press` (the clear part) or `imperative` (`clear()`). Cancel it to refuse: the list stays as it was. Never for a property write or a form reset.",
+          "detail": "{ key, value, previous, reason, source, event }",
+          "value": "event.detail.value"
+        },
+        {
+          "name": "input",
+          "when": "When the picker returns files, files are dropped on it, the clear part is pressed or `clear()` runs."
+        },
+        {
+          "name": "change",
+          "when": "Right after each input: a new list is committed at once."
+        }
+      ],
+      "states": [
+        {
+          "name": "disabled",
+          "means": "Takes no pick and no drop, and is dimmed.",
+          "reach": "the disabled attribute, or a disabled fieldset above"
+        },
+        {
+          "name": "invalid",
+          "means": "Required and empty, or a script set a custom message.",
+          "reach": "set by the element from required and its value, or by a script's setCustomValidity()"
+        },
+        {
+          "name": "user-invalid",
+          "means": "Invalid and the person has been told: the edge takes the critical colour.",
+          "reach": "set by the element, after a change or a failed submit"
+        },
+        {
+          "name": "empty",
+          "means": "No file is chosen: the list part draws the placeholder.",
+          "reach": "set by the element from its value"
+        },
+        {
+          "name": "over",
+          "means": "A drag that carries files is over it: the box takes the tint ground and the accent edge.",
+          "reach": "dragging files over it while it is enabled"
+        }
+      ],
+      "a11y": {
+        "role": "group (on the element); the button and clear parts are buttons",
+        "name": "A ui-field around it, or aria-label on the element; the button part is named by its words.",
+        "keys": [
+          "Tab stops once, on the button: the drop area takes no stop of its own"
+        ],
+        "apgPattern": {
+          "name": "Button",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/button/"
+        },
+        "tabStops": 1
+      },
+      "rules": [
+        {
+          "id": "needs-name",
+          "text": "An upload needs a name, so its button is read in context: put it in a ui-field with a label, or give it aria-label."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Example",
+          "markup": "<ui-upload name=\"files\" aria-label=\"Attachments\" multiple></ui-upload>"
+        },
+        {
+          "title": "One image, named by a ui-field, with a hint",
+          "markup": "<ui-field label=\"Avatar\"><ui-upload name=\"avatar\" accept=\"image/*\" placeholder=\"PNG or JPEG\" required></ui-upload></ui-field>"
+        },
+        {
+          "title": "Your own words on the button",
+          "markup": "<ui-upload name=\"report\" accept=\".pdf\" aria-label=\"Report\" placeholder=\"or drop it here\"><span data-part=\"button\">Attach the report</span></ui-upload>"
+        },
+        {
+          "title": "Disabled",
+          "markup": "<ui-upload name=\"files\" aria-label=\"Attachments\" disabled></ui-upload>"
+        }
+      ],
+      "needs": [],
+      "joinable": false,
+      "reads": [
+        "--border",
+        "--margin",
+        "--inset",
+        "--gutter",
+        "--control-height",
+        "--control-radius",
+        "--nested-radius",
+        "--text-label",
+        "--nested-height",
+        "--color-paper",
+        "--color-bench",
+        "--color-ink",
+        "--color-muted",
+        "--color-edge",
+        "--color-accent",
+        "--color-tint",
+        "--color-critical",
+        "--focus-ring"
+      ]
     }
   ],
   "patterns": [
@@ -10571,7 +10795,8 @@
         "ui-calendar",
         "ui-otp",
         "ui-date-picker",
-        "ui-splitter"
+        "ui-splitter",
+        "ui-upload"
       ],
       "patterns": [
         "dialog",
@@ -10686,7 +10911,8 @@
         "ui-combobox",
         "ui-otp",
         "ui-date-picker",
-        "ui-tree-item"
+        "ui-tree-item",
+        "ui-upload"
       ],
       "patterns": [
         "table",
@@ -10716,7 +10942,8 @@
         "ui-menu",
         "ui-listbox",
         "ui-combobox",
-        "ui-date-picker"
+        "ui-date-picker",
+        "ui-upload"
       ],
       "patterns": [],
       "blocks": [
@@ -10739,7 +10966,8 @@
         "ui-tabs",
         "ui-tree-item",
         "ui-treegrid",
-        "ui-splitter"
+        "ui-splitter",
+        "ui-upload"
       ],
       "patterns": [
         "table",
@@ -10796,7 +11024,8 @@
         "ui-otp",
         "ui-date-picker",
         "ui-tree-item",
-        "ui-avatar"
+        "ui-avatar",
+        "ui-upload"
       ],
       "patterns": [
         "skeleton",
@@ -10906,7 +11135,8 @@
         "ui-calendar",
         "ui-otp",
         "ui-date-picker",
-        "ui-tree-item"
+        "ui-tree-item",
+        "ui-upload"
       ],
       "patterns": [
         "skeleton",
@@ -10928,7 +11158,8 @@
         "ui-checkbox",
         "ui-switch",
         "ui-radio",
-        "ui-menu-item"
+        "ui-menu-item",
+        "ui-upload"
       ],
       "patterns": [
         "badge",
@@ -11089,7 +11320,8 @@
         "ui-number",
         "ui-textarea",
         "ui-tooltip",
-        "ui-avatar"
+        "ui-avatar",
+        "ui-upload"
       ],
       "patterns": [
         "badge",
@@ -11450,7 +11682,8 @@
       "components": [
         "ui-button",
         "ui-input",
-        "ui-avatar"
+        "ui-avatar",
+        "ui-upload"
       ],
       "patterns": [
         "badge",
@@ -12699,7 +12932,8 @@
         "ui-listbox",
         "ui-combobox",
         "ui-otp",
-        "ui-date-picker"
+        "ui-date-picker",
+        "ui-upload"
       ],
       "patterns": [
         "toast",
@@ -12716,7 +12950,8 @@
       "components": [
         "ui-button",
         "ui-input",
-        "ui-card"
+        "ui-card",
+        "ui-upload"
       ],
       "patterns": [
         "dialog",
@@ -12763,7 +12998,8 @@
         "ui-otp",
         "ui-date-picker",
         "ui-tree-item",
-        "ui-avatar"
+        "ui-avatar",
+        "ui-upload"
       ],
       "patterns": [
         "dialog",
@@ -12806,7 +13042,8 @@
         "ui-otp",
         "ui-date-picker",
         "ui-tree-item",
-        "ui-treegrid"
+        "ui-treegrid",
+        "ui-upload"
       ],
       "patterns": [
         "dialog",
@@ -12895,7 +13132,8 @@
         "ui-combobox",
         "ui-calendar",
         "ui-otp",
-        "ui-date-picker"
+        "ui-date-picker",
+        "ui-upload"
       ],
       "patterns": [
         "dialog",
@@ -12927,7 +13165,8 @@
         "ui-calendar",
         "ui-otp",
         "ui-progress",
-        "ui-spinner"
+        "ui-spinner",
+        "ui-upload"
       ],
       "patterns": [
         "table",
@@ -12957,7 +13196,8 @@
         "ui-tab",
         "ui-listbox",
         "ui-calendar",
-        "ui-tree-item"
+        "ui-tree-item",
+        "ui-upload"
       ],
       "patterns": [
         "badge",
@@ -12979,7 +13219,8 @@
         "ui-listbox",
         "ui-combobox",
         "ui-otp",
-        "ui-date-picker"
+        "ui-date-picker",
+        "ui-upload"
       ],
       "patterns": [
         "badge",
@@ -13076,7 +13317,8 @@
         "ui-tree",
         "ui-grid",
         "ui-treegrid",
-        "ui-splitter"
+        "ui-splitter",
+        "ui-upload"
       ],
       "patterns": [
         "breadcrumb",
@@ -13622,6 +13864,22 @@
           "title": "A spinner with no name",
           "markup": "<ui-spinner></ui-spinner>",
           "fix": "<ui-spinner aria-label=\"Saving\"></ui-spinner>"
+        }
+      ]
+    },
+    "ui-upload": {
+      "needs-name": [
+        {
+          "title": "An upload with no name",
+          "markup": "<ui-upload name=\"files\"></ui-upload>",
+          "fix": "<ui-upload name=\"files\" aria-label=\"Attachments\"></ui-upload>"
+        }
+      ],
+      "accepts": [
+        {
+          "title": "A native file input inside",
+          "markup": "<ui-upload name=\"files\" aria-label=\"Attachments\"><input type=\"file\" name=\"files\"></ui-upload>",
+          "fix": "<ui-upload name=\"files\" aria-label=\"Attachments\"></ui-upload>"
         }
       ]
     },

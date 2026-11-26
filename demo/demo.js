@@ -49,6 +49,7 @@ import '../kit/components/avatar/avatar.define.js';
 import '../kit/components/progress/progress.define.js';
 import '../kit/components/spinner/spinner.define.js';
 import '../kit/components/splitter/splitter.define.js';
+import '../kit/components/upload/upload.define.js';
 import '../kit/blocks/command/command.define.js';
 import '../kit/blocks/nav-menu/nav-menu.define.js';
 import { toast } from '../kit/core/toast.js';
@@ -88,7 +89,9 @@ define('demo-rating', DemoRating);
 /* Page wiring: plain DOM, since the components are plain elements. */
 const form = document.querySelector('#signup');
 const out = document.querySelector('#out');
-const show = (note) => { out.textContent = `${note}\n${JSON.stringify(Object.fromEntries(new FormData(form)), null, 2)}`; };
+/* A file is shown by its name; several under one name make a list. */
+const shown = (f) => { const o = {}; for (const [k, v] of new FormData(f)) { const x = v instanceof File ? v.name : v; o[k] = k in o ? [].concat(o[k], x) : x; } return o; };
+const show = (note) => { out.textContent = `${note}\n${JSON.stringify(shown(form), null, 2)}`; };
 form.addEventListener('submit', (e) => { e.preventDefault(); show('Submitted:'); });
 form.addEventListener('change', () => show('Form data now:'));
 form.addEventListener('reset', () => queueMicrotask(() => show('Reset to:')));

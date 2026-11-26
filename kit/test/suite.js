@@ -24,6 +24,7 @@ export const FILES = [
   'carousel',
   'avatar', 'progress', 'splitter',
   'spinner',
+  'upload',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));

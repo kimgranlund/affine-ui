@@ -133,6 +133,14 @@ export const choices: Choice[] = [
       { when: 'On the page itself, always in view; it holds no value of a form, so the page reads it', use: 'ui-calendar' },
     ],
   },
+  {
+    id: 'file',
+    question: 'The person gives a file. Where is it?',
+    options: [
+      { when: 'On their device: they choose it in the picker or drop it, and the form submits its contents', use: 'ui-upload' },
+      { when: 'Online already: they give its address, and the form submits the address', use: 'ui-input' },
+    ],
+  },
 ];
 
 export default choices;

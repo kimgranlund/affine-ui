@@ -1,5 +1,5 @@
 {
-  "next": 53,
+  "next": 54,
   "green": 28,
   "layers": [
     {
@@ -1373,13 +1373,16 @@
       "after": [
         "L-048"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-25T19:28:42Z",
       "base": "f22f489",
       "started": "2026-11-25T22:52:32Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-26T00:11:29Z",
+      "checked": "static",
+      "commit": "9781e1a"
     },
     {
       "id": "L-051",
@@ -1432,6 +1435,27 @@
       "checked": "static",
       "commit": "9212122",
       "green": "green-28"
+    },
+    {
+      "id": "L-053",
+      "slug": "the-site-s-open-picks-of-d69-a-gear-a-me",
+      "title": "The site's open picks of D69: a gear, a menu button at 380px, links in the accent, an icon Copy of the raw source, wider Note, one specimen a row folded, group headings in the Tab order",
+      "files": [
+        "site",
+        "scripts/site-check.mjs",
+        "scripts/check.mjs",
+        "kit/patterns/story",
+        "kit/patterns/sheet",
+        "kit/patterns/index",
+        "kit/patterns/specimens",
+        "kit/blocks/index",
+        "demo/icons.js"
+      ],
+      "after": [
+        "L-051"
+      ],
+      "state": "queued",
+      "asked": "2026-11-25T23:13:21Z"
     }
   ]
 }

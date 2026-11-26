@@ -2347,7 +2347,6 @@ const stripJsComments = (js) => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|
   }
   check(!faults.length, 'conformance: the static lines catch each fault in their fixtures', faults.join('; '));
 }
-
 // ---- generated files are current ----
 section('generated');
 try { check((await read('jig/dist/jig.html').catch(() => '')) === await jigHtml(), 'jig/dist/jig.html is current', 'run `npm run build`'); } catch (error) { check(false, 'jig/dist/jig.html builds', error.message); }
@@ -3017,6 +3016,34 @@ section('entry files');
  *  and none of control, form-control, part or option; `form-control` follows the base (UIFormElement, UITextElement, UIToggleElement). Derived, so a new component is judged by its manifest. */
 const NATIVE_SELECTOR = 'input, select, textarea, button';
 const LAYOUT_TAGS = new Set(list.filter((c) => layoutOnly(c.kinds)).map((c) => c.tag)); // from each manifest's kinds
+/** The native elements a kit component makes, the named exceptions to D22: ui-button's hidden submit, and ui-upload's created, hidden file input (D57). Each sits directly in its component. */
+const MADE_NATIVE = [{ tag: 'button', type: 'submit', in: 'ui-button', created: false }, { tag: 'input', type: 'file', in: 'ui-upload', created: true }];
+/** Whether a native element found inside a ui-* element is one of MADE_NATIVE: { tag, created, type, hidden, directIn }. */
+const madeNative = (x) => MADE_NATIVE.some((m) => x.tag === m.tag && x.type === m.type && x.hidden && x.directIn === m.in && (!m.created || x.created));
+/** The faults among the native elements found inside ui-* elements (each { tag, created, type, hidden, directIn, chain }, chain the ui-* tags above it, outermost first):
+ *  inControl, a page's native control (not a button) in a kit element that is not layout-only; strays, any native element that is neither a page's in layout-only elements only nor one of MADE_NATIVE. */
+function nativeFaults(nativeEls, layoutTags) {
+  const inControl = nativeEls.filter((x) => !madeNative(x) && x.tag !== 'button' && x.chain.some((t) => !layoutTags.has(t))).map((x) => `${x.tag} in ${x.chain.join(' > ')}`);
+  const strays = nativeEls.filter((x) => !((!x.created && x.chain.every((t) => layoutTags.has(t))) || madeNative(x))).map((x) => `${x.tag}${x.created ? ' (made by a component)' : ''}${x.type ? `[type=${x.type}]` : ''}${x.hidden ? ' (hidden)' : ''} in ${x.chain.join(' > ')}`);
+  return { inControl, strays };
+}
+// The native-element rule (nativeFaults) on fixtures: each named exception passes, and a native control just off it fails.
+{
+  const layout = new Set(['ui-field']);
+  const el = (o) => ({ tag: 'input', created: true, type: 'file', hidden: true, directIn: 'ui-upload', chain: ['ui-upload'], ...o });
+  const cases = [
+    ['ui-upload\'s created, hidden file input', el({}), false],
+    ['ui-button\'s hidden submit', el({ tag: 'button', type: 'submit', directIn: 'ui-button', chain: ['ui-button'] }), false],
+    ['a page\'s input in a ui-field', el({ created: false, type: null, hidden: false, directIn: 'ui-field', chain: ['ui-field'] }), false],
+    ['a created text input in ui-upload', el({ type: 'text' }), true],
+    ['a created file input that is drawn', el({ hidden: false }), true],
+    ['a created file input in another component', el({ directIn: 'ui-input', chain: ['ui-input'] }), true],
+    ['a created file input in a wrapper inside ui-upload', el({ directIn: 'span', chain: ['ui-upload'] }), true],
+    ['an author\'s hidden file input in ui-upload', el({ created: false }), true],
+  ];
+  const wrong = cases.filter(([, x, bad]) => { const f = nativeFaults([x], layout); return (f.inControl.length + f.strays.length > 0) !== bad || (bad && !f.strays.length); }).map(([what, , bad]) => `${what}: ${bad ? 'passed' : 'failed'}`);
+  check(!wrong.length, `kit: the native-element rule allows ui-button's hidden submit and ui-upload's hidden file input by name, and fails on any other (${cases.length} fixtures)`, wrong.join('; '));
+}
 /** The role each text control exposes, on its text part. */
 const TEXT_ROLES = { 'ui-input': 'textbox', 'ui-number': 'spinbutton', 'ui-textarea': 'textbox', 'ui-slider': 'slider', 'ui-select': 'combobox' };
 /** What a page's ui-input, ui-number, ui-textarea, ui-slider and ui-select elements expose as an accessible tree, and the native controls inside any ui-* element (a text control's role is on its text part; a slider and a select are their own role, read from their internals).
@@ -3087,9 +3114,8 @@ async function inputsOf(page, cdp = null) {
     if (boxes.length !== 1 || !new RegExp(`^- ${role} "[^"]+"(?::.*)?$`).test(boxes[0])) problems.push(`${tag} ${i}: ${JSON.stringify(snapshot)}`);
   }
   await page.evaluate(() => { document.getElementById('probe-host')?.remove(); document.querySelectorAll('[data-probe]').forEach((b) => b.removeAttribute('data-probe')); });
-  // A native control a page wrote may sit in layout-only kit elements; in any other it is a fault (D22). A part a component made carries data-created (kit/core/element.js): the one native thing it may make is ui-button's hidden submit, wherever it sits.
-  const inControl = found.nativeEls.filter((x) => x.tag !== 'button' && x.chain.some((t) => !LAYOUT_TAGS.has(t))).map((x) => `${x.tag} in ${x.chain.join(' > ')}`);
-  const strays = found.nativeEls.filter((x) => !((!x.created && x.chain.every((t) => LAYOUT_TAGS.has(t))) || (x.tag === 'button' && x.type === 'submit' && x.hidden && x.directIn === 'ui-button'))).map((x) => `${x.tag}${x.created ? ' (made by a component)' : ''}${x.type ? `[type=${x.type}]` : ''}${x.hidden ? ' (hidden)' : ''} in ${x.chain.join(' > ')}`);
+  // A native control a page wrote may sit in layout-only kit elements; in any other it is a fault (D22). A part a component made carries data-created (kit/core/element.js): the native things it may make are MADE_NATIVE, by name.
+  const { inControl, strays } = nativeFaults(found.nativeEls, LAYOUT_TAGS);
   delete found.nativeEls;
   return { ...found, problems, inControl, strays };
 }
@@ -3790,8 +3816,8 @@ if (!process.argv.includes('--static')) {
       check(refused, `${name}: the jig refuses a change set made against another base`);
       const jigInputs = await inputsOf(page, cdp);
       const n = demoInputs.n + jigInputs.n, ui = demoInputs.ui + jigInputs.ui, native = [...demoInputs.inControl, ...jigInputs.inControl], strays = [...demoInputs.strays, ...jigInputs.strays], copies = demoInputs.copies + jigInputs.copies;
-      check(ui > 0 && native.length === 0, `${name}: no kit control holds a native input, select or textarea, at any depth, on the demo or the jig (${ui} ui-* elements inspected)`, ui ? `${native.length} found, ${[...new Set(native)].join(', ')}: no kit control holds a native input, select or textarea (decision D22). A page's own may sit only in ${[...LAYOUT_TAGS].join(', ')}` : 'no ui-* element found on either page');
-      check(ui > 0 && strays.length === 0, `${name}: the only native element a kit component makes is ui-button's hidden submit; every other native control inside a ui-* is the page's, in layout-only elements (a part a component made carries data-created)`, ui ? `${strays.length} found, ${[...new Set(strays)].join(', ')}. A native button, input, select or textarea may sit only in ${[...LAYOUT_TAGS].join(', ')}; the one allowed in any other is a hidden button[type=submit] directly in a ui-button (decision D22). One marked (made by a component) was made by a kit class, whatever its parent: look for a button, input, select or textarea in a component's static parts` : 'no ui-* element found on either page');
+      check(ui > 0 && native.length === 0, `${name}: no kit control holds a native input, select or textarea, at any depth, on the demo or the jig (${ui} ui-* elements inspected)`, ui ? `${native.length} found, ${[...new Set(native)].join(', ')}: no kit control holds a native input, select or textarea (decision D22) but ui-upload's hidden file input (D57). A page's own may sit only in ${[...LAYOUT_TAGS].join(', ')}` : 'no ui-* element found on either page');
+      check(ui > 0 && strays.length === 0, `${name}: the only native elements a kit component makes are ui-button's hidden submit and ui-upload's hidden file input; every other native control inside a ui-* is the page's, in layout-only elements (a part a component made carries data-created)`, ui ? `${strays.length} found, ${[...new Set(strays)].join(', ')}. A native button, input, select or textarea may sit only in ${[...LAYOUT_TAGS].join(', ')}; the ones allowed in any other are a hidden button[type=submit] directly in a ui-button (decision D22) and a created, hidden input[type=file] directly in a ui-upload (D57). One marked (made by a component) was made by a kit class, whatever its parent: look for a button, input, select or textarea in a component's static parts` : 'no ui-* element found on either page');
       check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea, ui-slider and ui-select on the demo and the jig exposes one named textbox, spinbutton, slider or combobox (${n}; ${copies} not on screen, read on a copy; a slider and a select are read from ${name === 'chromium' ? "the browser's accessibility tree, and the element for a name" : 'the element: only Chromium gives a page driver the accessibility tree (CDP), so Firefox and WebKit read the internals role and the accname order from the element'})`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') + '. Expected one named textbox, spinbutton, slider or combobox on each: give it an aria-label, an aria-labelledby or a label for it (a title does not name it); look at the element named before the colon' : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
       check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);

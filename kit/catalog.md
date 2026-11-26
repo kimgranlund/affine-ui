@@ -87,6 +87,11 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 - In a popup under a box they may also type the date in, as one value of a form: `ui-date-picker`
 - On the page itself, always in view; it holds no value of a form, so the page reads it: `ui-calendar`
 
+**The person gives a file. Where is it?** (file)
+
+- On their device: they choose it in the picker or drop it, and the form submits its contents: `ui-upload`
+- Online already: they give its address, and the form submits the address: `ui-input`
+
 ## What goes inside what
 
 | Tag | Kinds | Part | By | Accepts | Count | Must sit in |
@@ -180,6 +185,11 @@ Markup is the API: write these tags in HTML, then check the markup with `npm run
 |  |  | `handle` | element |  |  |  |
 |  |  | `end` | author | anything |  |  |
 | `ui-spinner` | part | (unmarked) | author | anything |  |  |
+| `ui-upload` | form-control, group | `button` | element | text, icon | many |  |
+|  |  | (unmarked) | author | nothing | many |  |
+|  |  | `list` | element |  |  |  |
+|  |  | `clear` | element |  |  |  |
+|  |  | `file` | element |  |  |  |
 
 Kinds: form-control, action, icon, option, field, group, surface, part, control, page. `text` is text and the phrasing tags (span, strong, em, code, br…).
 
@@ -332,11 +342,11 @@ Motion (`motion`):
 
 For each token with guidance, the kit stylesheets that read it: components by tag, then patterns by id, blocks and shells by tag. GENERATED from the stylesheets (`readBy` in kit/catalog.json, which lists every token read).
 
-- `--control-height`: ui-button, ui-field, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-slider, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns skeleton, pagination, toast, story, preview; blocks block-trigger, block-index, block-command, block-nav-menu
+- `--control-height`: ui-button, ui-field, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-slider, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar, ui-upload; patterns skeleton, pagination, toast, story, preview; blocks block-trigger, block-index, block-command, block-nav-menu
 - `--slot`: ui-icon, ui-input, ui-select, ui-option, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-carousel, ui-combobox, ui-tree-item, ui-treegrid, ui-avatar, ui-spinner
-- `--margin`: ui-button, ui-input, ui-select, ui-option, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tabs, ui-carousel, ui-combobox, ui-otp, ui-date-picker, ui-tree-item; patterns table, badge, kbd, item, toast, index, tag, count, preview; blocks block-trigger, block-index, block-command, block-nav-menu
-- `--gutter`: ui-button, ui-input, ui-select, ui-option, ui-number, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-tabs, ui-tree-item, ui-treegrid, ui-splitter; patterns table, alert, breadcrumb, pagination, item, toast, index
-- `--border`: ui-button, ui-field-group, ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-switch, ui-radio, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-tabs, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-splitter; patterns dialog, table, badge, kbd, separator, alert, pagination, item, empty, drawer, toast, sheet, index, tag, count, grid, story, specimens, preview; blocks block-trigger, block-command, block-nav-menu; shells shell-app
+- `--margin`: ui-button, ui-input, ui-select, ui-option, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tabs, ui-carousel, ui-combobox, ui-otp, ui-date-picker, ui-tree-item, ui-upload; patterns table, badge, kbd, item, toast, index, tag, count, preview; blocks block-trigger, block-index, block-command, block-nav-menu
+- `--gutter`: ui-button, ui-input, ui-select, ui-option, ui-number, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-disclosure, ui-tabs, ui-tree-item, ui-treegrid, ui-splitter, ui-upload; patterns table, alert, breadcrumb, pagination, item, toast, index
+- `--border`: ui-button, ui-field-group, ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-switch, ui-radio, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-tabs, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-splitter, ui-upload; patterns dialog, table, badge, kbd, separator, alert, pagination, item, empty, drawer, toast, sheet, index, tag, count, grid, story, specimens, preview; blocks block-trigger, block-command, block-nav-menu; shells shell-app
 - `--row-gap`: ui-stack, ui-card, ui-toggle-group; patterns dialog, table, item, empty, form, drawer, sheet, index; blocks block-index; shells shell-app
 - `--slot-slope`: nothing in the kit
 - `--mg`: nothing in the kit
@@ -347,13 +357,13 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--margin-offset`: nothing in the kit
 - `--row-gap-floor`: nothing in the kit
 - `--F`: patterns sheet
-- `--inset`: ui-input, ui-select, ui-number, ui-textarea, ui-menu, ui-listbox, ui-combobox, ui-date-picker; blocks block-nav-menu
+- `--inset`: ui-input, ui-select, ui-number, ui-textarea, ui-menu, ui-listbox, ui-combobox, ui-date-picker, ui-upload; blocks block-nav-menu
 - `--icon-sm`: ui-icon, ui-tree-item, ui-treegrid
 - `--icon-md`: ui-icon, ui-select, ui-menu-item, ui-disclosure, ui-carousel, ui-combobox, ui-calendar
 - `--icon-lg`: ui-icon
 - `--text-edge`: ui-button, ui-field, ui-select, ui-number, ui-textarea, ui-tooltip, ui-disclosure, ui-tab; patterns table, pagination, item, toast, index; blocks block-nav-menu
-- `--control-radius`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-slider, ui-join, ui-tooltip, ui-menu, ui-disclosure, ui-tab, ui-tab-panel, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item; patterns skeleton, pagination, item, toast; blocks block-trigger, block-nav-menu
-- `--nested-radius`: ui-button, ui-input, ui-option, ui-checkbox, ui-switch, ui-radio, ui-menu-item; patterns badge, kbd, tag
+- `--control-radius`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-slider, ui-join, ui-tooltip, ui-menu, ui-disclosure, ui-tab, ui-tab-panel, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-upload; patterns skeleton, pagination, item, toast; blocks block-trigger, block-nav-menu
+- `--nested-radius`: ui-button, ui-input, ui-option, ui-checkbox, ui-switch, ui-radio, ui-menu-item, ui-upload; patterns badge, kbd, tag
 - `--surface-radius`: ui-card, ui-popover, ui-hover-card; patterns alert, empty, toast, story, preview; blocks block-trigger
 - `--dialog-radius`: ui-card; patterns dialog
 - `--radius-slope`: nothing in the kit
@@ -379,7 +389,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--text-subheading`: nothing in the kit
 - `--text-title`: ui-card; patterns dialog, alert, empty, drawer, story
 - `--text-body`: ui-disclosure, ui-tab, ui-otp, ui-avatar; patterns sheet
-- `--text-label`: ui-button, ui-field, ui-field-group, ui-input, ui-number, ui-textarea, ui-tooltip, ui-avatar; patterns badge, kbd, item, index, tag, count, story, specimens, preview; blocks block-command
+- `--text-label`: ui-button, ui-field, ui-field-group, ui-input, ui-number, ui-textarea, ui-tooltip, ui-avatar, ui-upload; patterns badge, kbd, item, index, tag, count, story, specimens, preview; blocks block-command
 - `--text-label-sm`: nothing in the kit
 - `--text-body-sm`: nothing in the kit
 - `--text-title-sm`: nothing in the kit
@@ -418,7 +428,7 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--range-track-md`: ui-slider, ui-spinner
 - `--range-track-lg`: ui-slider, ui-progress, ui-spinner
 - `--range-thumb-width`: ui-slider, ui-progress
-- `--nested-height`: ui-button, ui-input, ui-avatar; patterns badge, kbd, tag, count
+- `--nested-height`: ui-button, ui-input, ui-avatar, ui-upload; patterns badge, kbd, tag, count
 - `--page-margin`: ui-stack, ui-popover, ui-tooltip, ui-hover-card, ui-menu; patterns dialog, drawer, toast; blocks block-command; shells shell-app
 - `--field-gap-factor`: nothing in the kit
 - `--group-gap-factor`: nothing in the kit
@@ -607,23 +617,23 @@ For each token with guidance, the kit stylesheets that read it: components by ta
 - `--information-a11`: nothing in the kit
 - `--information-a12`: nothing in the kit
 - `--information-contrast`: nothing in the kit
-- `--color-paper`: ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-listbox, ui-combobox, ui-otp, ui-date-picker; patterns toast, grid; blocks block-index; shells shell-app
-- `--color-bench`: ui-button, ui-input, ui-card; patterns dialog, badge, kbd, alert, item, empty, drawer, story, preview; blocks block-trigger, block-index, block-nav-menu; shells shell-app
-- `--color-ink`: ui-button, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar; patterns dialog, table, badge, alert, breadcrumb, pagination, item, empty, drawer, toast, sheet, index, tag, status, preview; blocks block-trigger, block-nav-menu
-- `--color-muted`: ui-field, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-card, ui-menu-item, ui-disclosure, ui-tab, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-treegrid; patterns dialog, kbd, alert, breadcrumb, pagination, item, empty, drawer, sheet, index, status, count, story, preview; blocks block-command
+- `--color-paper`: ui-input, ui-select, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-listbox, ui-combobox, ui-otp, ui-date-picker, ui-upload; patterns toast, grid; blocks block-index; shells shell-app
+- `--color-bench`: ui-button, ui-input, ui-card, ui-upload; patterns dialog, badge, kbd, alert, item, empty, drawer, story, preview; blocks block-trigger, block-index, block-nav-menu; shells shell-app
+- `--color-ink`: ui-button, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-checkbox, ui-radio, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-menu-item, ui-disclosure, ui-tab, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-avatar, ui-upload; patterns dialog, table, badge, alert, breadcrumb, pagination, item, empty, drawer, toast, sheet, index, tag, status, preview; blocks block-trigger, block-nav-menu
+- `--color-muted`: ui-field, ui-field-group, ui-input, ui-select, ui-option, ui-number, ui-textarea, ui-card, ui-menu-item, ui-disclosure, ui-tab, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree-item, ui-treegrid, ui-upload; patterns dialog, kbd, alert, breadcrumb, pagination, item, empty, drawer, sheet, index, status, count, story, preview; blocks block-command
 - `--color-quiet`: patterns table, sheet, index, story, specimens
 - `--color-faint`: ui-calendar; patterns sheet, index
 - `--color-line`: ui-input, ui-card, ui-menu, ui-tabs, ui-splitter; patterns table, badge, kbd, separator, alert, item, empty, index, grid, story, specimens; shells shell-app
-- `--color-edge`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker; patterns dialog, breadcrumb, pagination, drawer, toast, sheet, index, tag, count, story, preview; blocks block-trigger, block-nav-menu
-- `--color-accent`: ui-button, ui-slider, ui-checkbox, ui-switch, ui-radio, ui-carousel, ui-calendar, ui-otp, ui-progress, ui-spinner; patterns table, badge, status, story
+- `--color-edge`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-card, ui-popover, ui-tooltip, ui-hover-card, ui-menu, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-upload; patterns dialog, breadcrumb, pagination, drawer, toast, sheet, index, tag, count, story, preview; blocks block-trigger, block-nav-menu
+- `--color-accent`: ui-button, ui-slider, ui-checkbox, ui-switch, ui-radio, ui-carousel, ui-calendar, ui-otp, ui-progress, ui-spinner, ui-upload; patterns table, badge, status, story
 - `--color-on-accent`: ui-button, ui-checkbox, ui-radio, ui-calendar
-- `--color-tint`: ui-button, ui-option, ui-menu-item, ui-tab, ui-listbox, ui-calendar, ui-tree-item; patterns badge, index; blocks block-index, block-nav-menu
-- `--color-critical`: ui-field, ui-input, ui-select, ui-number, ui-textarea, ui-listbox, ui-combobox, ui-otp, ui-date-picker; patterns badge, alert, form, toast
+- `--color-tint`: ui-button, ui-option, ui-menu-item, ui-tab, ui-listbox, ui-calendar, ui-tree-item, ui-upload; patterns badge, index; blocks block-index, block-nav-menu
+- `--color-critical`: ui-field, ui-input, ui-select, ui-number, ui-textarea, ui-listbox, ui-combobox, ui-otp, ui-date-picker, ui-upload; patterns badge, alert, form, toast
 - `--color-warning`: patterns badge, alert, toast
 - `--color-success`: patterns badge, alert, toast
 - `--color-information`: patterns badge, alert, toast
 - `--color-track`: ui-slider, ui-switch, ui-carousel, ui-avatar, ui-progress, ui-spinner; patterns badge, skeleton, pagination, toast; blocks block-nav-menu
-- `--focus-ring`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-slider, ui-checkbox, ui-switch, ui-radio, ui-context-menu, ui-disclosure, ui-tab, ui-tab-panel, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree, ui-grid, ui-treegrid, ui-splitter; patterns breadcrumb, pagination, toast; blocks block-trigger, block-index, block-nav-menu
+- `--focus-ring`: ui-button, ui-input, ui-select, ui-number, ui-textarea, ui-slider, ui-checkbox, ui-switch, ui-radio, ui-context-menu, ui-disclosure, ui-tab, ui-tab-panel, ui-carousel, ui-listbox, ui-combobox, ui-calendar, ui-otp, ui-date-picker, ui-tree, ui-grid, ui-treegrid, ui-splitter, ui-upload; patterns breadcrumb, pagination, toast; blocks block-trigger, block-index, block-nav-menu
 - `--font-body`: nothing in the kit
 - `--font-display`: nothing in the kit
 - `--motion-duration`: ui-switch, ui-disclosure
@@ -2458,6 +2468,61 @@ Decorative, beside a text that says it:
 
 ```html
 <p><ui-spinner size="sm" aria-hidden="true"></ui-spinner> Saving the draft</p>
+```
+
+### ui-upload
+
+form-control, group; experimental. A file control: a button that opens the browser's file picker, and a drop area for files. The chosen names are listed inside, with a way to clear them.
+
+Use: One or more files the person gives from their device, by the picker or by dropping them, as a value of a form.
+Avoid when The file is already online and the person gives its address: use `ui-input`. It holds files from the person's device and submits their contents; it takes no address, so a link would have to be downloaded and chosen again.
+
+Load: `kit/components/upload/upload.css`, then `kit/components/upload/upload.define.js`.
+
+Attributes:
+- `name` string, id. The key each file is submitted under. With no name nothing is submitted.
+- `disabled` boolean, state. Also true when a fieldset above is disabled: read isDisabled. The picker does not open and a drop changes nothing.
+- `required` boolean, state. While set, the control is invalid until a file is chosen: the form is not submitted.
+- `accept` string, config. The file types it takes, as the native attribute: comma-separated `.ext`, `type/*` or `type/subtype`. The picker offers them; a pick or a drop keeps only the files that match. Empty takes any file.
+- `placeholder` string, content. A hint drawn in the muted colour where the names go while none is chosen: what to drop, the types or the size it takes. It gives way to the names.
+- `multiple` boolean, config. Several files at once; without it a pick or a drop keeps the first file it takes. A new pick or drop replaces the list.
+
+Inside:
+- `data-part="button"`, by element: The button that opens the picker, first: a span with role button, the one tab stop. Created with the words Choose file, or Choose files with multiple; write your own span to give other words.
+- unmarked, by author: Nothing: the element draws its own parts. A hint goes in placeholder, so it gives way to the names.
+- `data-part="list"`, by element: The chosen files' names, separated by commas, cut with an ellipsis where the row ends; while none is chosen, the placeholder in the muted colour. A polite live region, so a choice is announced.
+- `data-part="clear"`, by element: A button with the word Clear, last of what is drawn, shown while files are listed and a tab stop then: it empties the list and puts focus on the button part.
+- `data-part="file"`, by element: The hidden native input type file (D57, the one exception to D22): it opens the picker and holds the chosen files. It has no name and is never drawn, focused or read.
+
+Events: `beforechange` Before each new list of files, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (the picker returned files, or a drop), `press` (the clear part) or `imperative` (`clear()`). Cancel it to refuse: the list stays as it was. Never for a property write or a form reset. Value: `event.detail.value`. Detail: `{ key, value, previous, reason, source, event }`. `input` When the picker returns files, files are dropped on it, the clear part is pressed or `clear()` runs. `change` Right after each input: a new list is committed at once.
+
+States: `disabled` Takes no pick and no drop, and is dimmed. (the disabled attribute, or a disabled fieldset above); `invalid` Required and empty, or a script set a custom message. (set by the element from required and its value, or by a script's setCustomValidity()); `user-invalid` Invalid and the person has been told: the edge takes the critical colour. (set by the element, after a change or a failed submit); `empty` No file is chosen: the list part draws the placeholder. (set by the element from its value); `over` A drag that carries files is over it: the box takes the tint ground and the accent edge. (dragging files over it while it is enabled).
+
+Accessibility: role group (on the element); the button and clear parts are buttons. A ui-field around it, or aria-label on the element; the button part is named by its words. Keys: Tab stops once, on the button: the drop area takes no stop of its own. APG pattern: [Button](https://www.w3.org/WAI/ARIA/apg/patterns/button/).
+Rule `needs-name`: An upload needs a name, so its button is read in context: put it in a ui-field with a label, or give it aria-label.
+
+Example:
+
+```html
+<ui-upload name="files" aria-label="Attachments" multiple></ui-upload>
+```
+
+One image, named by a ui-field, with a hint:
+
+```html
+<ui-field label="Avatar"><ui-upload name="avatar" accept="image/*" placeholder="PNG or JPEG" required></ui-upload></ui-field>
+```
+
+Your own words on the button:
+
+```html
+<ui-upload name="report" accept=".pdf" aria-label="Report" placeholder="or drop it here"><span data-part="button">Attach the report</span></ui-upload>
+```
+
+Disabled:
+
+```html
+<ui-upload name="files" aria-label="Attachments" disabled></ui-upload>
 ```
 
 ## Patterns

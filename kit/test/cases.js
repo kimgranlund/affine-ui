@@ -48,12 +48,13 @@ const STATES = {
   calendar: ['hover', 'focus-visible'],
   otp: ['user-invalid', 'focus-visible'],
   'date-picker': ['open', 'user-invalid', 'focus-visible'],
+  upload: ['focus-visible', 'user-invalid', 'over'],
 };
 /** Components that are only seen in a state: an option is not drawn until its list is open. */
 const ALWAYS_IN_A_STATE = new Set(['option']);
 /** Controls a readonly attribute keeps shut: their list or calendar never opens (D69, L-040). */
 const READONLY_SHUT = new Set(['combobox', 'date-picker']);
-const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'active', 'selected']);
+const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'active', 'selected', 'over']);
 
 /** Fixed markup the crossed cases do not reach, by component id: a part the example lacks, an unchecked box, a radio chosen and focused (which only its group makes). `state` as in STATES. */
 const EXTRA = {
@@ -174,6 +175,12 @@ const drivers = {
   // Open, move the active row onto the root, pick it (which closes the list), open again: the root is the chosen option in an open list.
   selected: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }, { press: 'ArrowDown' }, { press: 'Enter' }, { press: 'ArrowDown' }]); },
   'focus-visible': async (c, root, host, drive) => { await tab(host, drive); },
+  // Files dragged over a drop area (ui-upload): no engine lets a test drive a real drag, so a dragenter carrying a file is dispatched.
+  over: async (c, root) => {
+    const win = root.ownerDocument.defaultView, dt = new win.DataTransfer();
+    dt.items.add(new win.File(['x'], 'x.txt', { type: 'text/plain' }));
+    root.dispatchEvent(new win.DragEvent('dragenter', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  },
 };
 
 /** What each state says about itself. Independent of the drivers: a driver that does nothing fails here. */
@@ -186,6 +193,7 @@ const claims = {
   active: (root) => root.matches(':state(active)'),
   selected: (root) => root.matches(':state(selected)') && !!root.closest('ui-select')?.matches(':state(open)'),
   'focus-visible': (root) => { const f = root.ownerDocument.querySelector(':focus-visible'); return !!f && f !== root.ownerDocument.body && !f.hasAttribute('data-paint'); },
+  over: (root) => root.matches(':state(over)'),
 };
 
 /** A manifest's own driver (kit/manifest.ts, State.drive): attributes on the root, or keys after a Tab into the case or a focus on `start`. */

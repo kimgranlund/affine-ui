@@ -1,0 +1,53 @@
+/* <ui-upload>: H tall, an input's box with a dashed edge; the button and clear parts are nested controls one margin from the outer edge.
+   Source of this component's look. Contract: upload.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+
+/* The box pads its inset, so a nested control (S tall) sits one margin from the outer edge, as an icon box in a button does.
+   The chosen names fill the room between the two parts and end in an ellipsis; they keep a margin before the end edge, two in all.
+   While empty the list part draws the placeholder, the hint, in the muted colour; it gives way to the names. The hidden file input is never drawn.
+   The nested parts read the button's small size: their fallbacks are over their own font size, the label's 14 at 16. */
+@layer kit {
+  /* tokens */
+  ui-upload {
+    --_upload-height: var(--upload-height, var(--control-height, 2.375em));
+    --_upload-gap: var(--upload-gap, var(--gutter, 0.4375em));
+    --_upload-padding-inline: var(--upload-padding-inline, var(--inset, 0.375em));
+    --_upload-border-width: var(--upload-border-width, var(--border, 1px));
+    --_upload-border-style: var(--upload-border-style, dashed);
+    --_upload-border-color: var(--upload-border-color, var(--color-edge, lightgray));
+    --_upload-radius: var(--upload-radius, var(--control-radius, 0.625em));
+    --_upload-bg: var(--upload-bg, var(--color-paper, whitesmoke));
+    --_upload-fg: var(--upload-fg, var(--color-ink, black));
+    --_upload-placeholder-fg: var(--upload-placeholder-fg, var(--color-muted, dimgray));
+    --_upload-list-padding-inline-end: var(--upload-list-padding-inline-end, var(--margin, 0.4375em));
+    --_upload-button-height: var(--upload-button-height, var(--nested-height, calc(24em / 14)));
+    --_upload-button-padding-inline: var(--upload-button-padding-inline, var(--margin, 0.5em));
+    --_upload-button-radius: var(--upload-button-radius, var(--nested-radius, calc(3em / 14)));
+    --_upload-button-border-color: var(--upload-button-border-color, var(--color-edge, lightgray));
+    --_upload-button-bg: var(--upload-button-bg, var(--color-bench, white));
+    --_upload-button-fg: var(--upload-button-fg, var(--color-ink, black));
+    --_upload-button-font-size: var(--upload-button-font-size, var(--text-label, 0.875em));
+    --_upload-button-font-weight: var(--upload-button-font-weight, 500);
+    --_upload-button-line-height: var(--upload-button-line-height, 1);
+    --_upload-focus-ring: var(--upload-focus-ring, var(--focus-ring, 2px solid deepskyblue));
+    --_upload-focus-offset: var(--upload-focus-offset, 0px);
+    --_upload-over-bg: var(--upload-over-bg, var(--color-tint, paleturquoise));
+    --_upload-over-border-color: var(--upload-over-border-color, var(--color-accent, skyblue));
+    --_upload-user-invalid-border-color: var(--upload-user-invalid-border-color, var(--color-critical, crimson));
+    --_upload-disabled-opacity: var(--upload-disabled-opacity, 0.45);
+  }
+  ui-upload { box-sizing: border-box; display: flex; align-items: center; gap: var(--_upload-gap); min-width: 0; height: var(--_upload-height); padding-inline: var(--_upload-padding-inline);
+    border: var(--_upload-border-width) var(--_upload-border-style) var(--_upload-border-color); border-radius: var(--_upload-radius);
+    background: var(--_upload-bg); color: var(--_upload-fg); white-space: nowrap; }
+  ui-upload[hidden], ui-upload > [data-part="clear"][hidden], ui-upload > [data-part="file"] { display: none !important; }
+  ui-upload > [data-part="list"] { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-inline-end: var(--_upload-list-padding-inline-end); }
+  ui-upload:state(empty) > [data-part="list"]::before { content: attr(data-placeholder); color: var(--_upload-placeholder-fg); }
+  ui-upload > :is([data-part="button"], [data-part="clear"]) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none;
+    height: var(--_upload-button-height); padding-inline: var(--_upload-button-padding-inline); border: var(--_upload-border-width) solid var(--_upload-button-border-color); border-radius: var(--_upload-button-radius);
+    background: var(--_upload-button-bg); color: var(--_upload-button-fg); font-size: var(--_upload-button-font-size); font-weight: var(--_upload-button-font-weight); line-height: var(--_upload-button-line-height);
+    cursor: pointer; -webkit-user-select: none; user-select: none; }
+  ui-upload > :is([data-part="button"], [data-part="clear"]):focus-visible { outline: var(--_upload-focus-ring); outline-offset: var(--_upload-focus-offset); }
+  ui-upload:state(over) { background: var(--_upload-over-bg); border-color: var(--_upload-over-border-color); }
+  ui-upload:state(user-invalid) { border-color: var(--_upload-user-invalid-border-color); }
+  ui-upload:state(disabled) { opacity: var(--_upload-disabled-opacity); }
+  ui-upload:state(disabled) > :is([data-part="button"], [data-part="clear"]) { cursor: default; }
+}

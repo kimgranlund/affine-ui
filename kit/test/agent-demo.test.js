@@ -16,7 +16,7 @@ const ACTIONS = {
   // The kinds of the sections since (menus to the command palette): what each lets an agent do, as its descriptor says today.
   disclosure: ['setOpen', 'toggle'], 'menu-item': ['setChecked', 'press'], tabs: ['setValue', 'select'], carousel: ['setValue', 'select'], listbox: ['setValue', 'setValues'],
   combobox: ['setValue', 'clear'], 'toggle-group': ['setValue', 'setValues', 'press'], tree: ['setValue', 'select'], 'tree-item': ['toggle', 'expand', 'collapse'],
-  calendar: ['setValue', 'clear'], 'date-picker': ['setValue', 'clear'], otp: ['setValue', 'clear'], treegrid: ['expand', 'collapse', 'toggle'], splitter: ['setValue', 'increment', 'decrement'],
+  calendar: ['setValue', 'clear'], 'date-picker': ['setValue', 'clear'], otp: ['setValue', 'clear'], treegrid: ['expand', 'collapse', 'toggle'], splitter: ['setValue', 'increment', 'decrement'], upload: ['clear'],
 };
 /** The kinds whose role this file reads from the DOM (OPERABLE below), so that "a person can operate it" is judged for them; the others are held to count, order, label and actions. */
 const ROLE_KINDS = new Set(['input', 'textarea', 'number-input', 'select', 'slider', 'checkbox', 'switch', 'radio-group', 'button']);

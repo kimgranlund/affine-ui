@@ -64,6 +64,7 @@ import splitterManifest from './splitter/splitter.manifest.ts';
 
 // parity-rest: imports begin
 import spinnerManifest from './spinner/spinner.manifest.ts';
+import uploadManifest from './upload/upload.manifest.ts';
 // parity-rest: imports end
 
 export const components = [
@@ -133,6 +134,7 @@ export const components = [
 
   // parity-rest: begin
   spinnerManifest,
+  uploadManifest,
   // parity-rest: end
 
 ];
