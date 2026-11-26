@@ -20,4 +20,4 @@ Root `CLAUDE.md` and the guides of the folders you touch. Read `docs/loops/q29-t
 ## Proof
 
 - Each new check line has a fixture that fails first; say which.
-- `npm run build`, `npm run check:static`, `npm run check` exit 0; quote the pass count and any `skip` or `stale`. (If WebKit fails at once saying the session is locked, say so.)
+- `npm run build`, `npm run check:static` and the targeted `--only` run exit 0 (see How to finish); quote the pass counts and any `skip` or `stale`. (If WebKit fails at once saying the session is locked, say so.)

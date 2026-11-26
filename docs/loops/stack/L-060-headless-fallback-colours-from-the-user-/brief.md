@@ -20,7 +20,7 @@ Scope: every stylesheet under `kit/components`, `kit/patterns`, `kit/blocks`, `k
 
 ## Proof
 
-- `npm run build`, `npm run check:static`, `npm run check` exit 0; quote the pass count and any `skip` or `stale`. (If WebKit fails at once saying the session is locked, say so.)
+- `npm run build`, `npm run check:static` and the targeted `--only` run exit 0 (see How to finish); quote the pass counts and any `skip` or `stale`. (If WebKit fails at once saying the session is locked, say so.)
 - A screenshot of the demo without the token files (the headless frame `check` uses, or a page with only the kit's CSS), Chromium, showing an error state and a focus ring; read it.
 
 ## Rules
