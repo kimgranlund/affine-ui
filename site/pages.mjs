@@ -7,7 +7,7 @@
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
 
 import { formatMarkup, isMarkup } from './format.mjs';
-import { LEDE, LAYERS, TABS, NOT_LIVE, PROTOTYPES_NOTE } from './copy.mjs';
+import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE } from './copy.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -344,6 +344,8 @@ function specimens(list) {
   const figures = list.map(({ markup, size, caption, suffix }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"><figcaption>${esc(caption)}</figcaption><div class="scope" style="font-size: ${size}px" data-specimen>${m}<!--/specimen--></div></figure>`; });
   return { html: `<div class="specimens">${figures.join('')}</div>`, markup: out };
 }
+/** A block live in a frame (FRAMED): one specimen the whole line wide (data-wide), its exhibit an iframe named by its tag; site/site.js gives it its document, held once in the file under [data-frame-doc="<id>"]. */
+export const frameHtml = (b) => `<div class="specimens"><figure data-part="specimen" data-wide><figcaption>Live, in a frame</figcaption><iframe data-frame="${esc(b.id)}" title="${esc(b.tag)}, live"></iframe></figure></div>`;
 const atSizes = (markup, prefix) => SIZES.map((size) => ({ markup, size, caption: `${size}px`, suffix: `${prefix}${size}` }));
 const others = (examples) => examples.map((e, i) => ({ markup: e.markup, size: 14, caption: `${e.title}, 14px`, suffix: `e${i + 1}` }));
 const notesPart = (notes, label = 'Notes') => (notes?.length ? part('notes', label, `<ul>${notes.map((n) => `<li>${rich(n)}</li>`).join('')}</ul>`) : '');
@@ -511,9 +513,9 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
       seen.take('head', b.summary);
       const sheet = tables(kind, b, { seen });
       const tbs = sheet.tables;
-      // A block is a live specimen, except the two in NOT_LIVE (site/copy.mjs), which are shown as code.
-      const live = NOT_LIVE[b.id] ? null : specimens(atSizes(b.example, 's'));
-      const shown = live ? part('specimens', 'Specimens', live.html + codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }])) : part('example', 'Example', codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }]));
+      // A block is a live specimen at three sizes, except those in FRAMED (site/copy.mjs), each live in one frame of its own, the whole line wide.
+      const live = FRAMED[kind === 'block' ? b.id : ''] ? null : specimens(atSizes(b.example, 's'));
+      const shown = part('specimens', 'Specimens', (live ? live.html : frameHtml(b)) + codes(`${b.tag}, the example`, [{ markup: b.example, title: 'Example, markup' }]));
       const body = head(b.tag, b.summary) + shown + tablesHtml(sheet) + notesPart((b.notes ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim()));
       routes.push(page(`/${folder}/${b.id}`, b.tag, kind, b.id, body, tbs, live ? live.markup : [], [b.example]));
       removedAll.push(...seen.removed.map((x) => ({ route: `/${folder}/${b.id}`, ...x })));

@@ -14,7 +14,7 @@ import { at, read, root, tokenGroups, components, manifestFolders, sections, pal
 import { serve, LIVE } from './serve.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
-import { build, buildDiffers, GENERATED, pageHash, keepPages } from './lib.mjs'; // the generated files, not in git (D63)
+import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED } from './lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
@@ -2715,6 +2715,23 @@ section('generated');
     check(!missing.length && !unknown.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses and kit/blocks/jig/jig.js writes', missing.length || unknown.length ? `the jig's bundle has no define file for ${[...missing, ...unknown].join(', ')}${unknown.length ? ` (${unknown.join(', ')}: no registry holds it)` : ''}: add the component to the block's uses and its define file to the block's define file, or a page's own to jig/kit.js (a comment does not import)` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
   } catch (error) { check(false, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses and kit/blocks/jig/jig.js writes', `the bundle does not build: ${error.message}`); }
 }
+// The jig is on the kit's palette (L-056, D69's "The jig uses the kit's palette"): its source writes no colour of its own (a hex, rgb(), hsl(), oklch() or a named colour beside a colour property), and its build inlines tokens/tokens.color.css,
+// so it follows the palette and the scheme. Comments are stripped first; the fixtures hold a hex, an upper-case and a spaced function, a named colour, and one inside a comment that must pass.
+{
+  const jigColours = (src) => {
+    const css = [...src.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    const out = [];
+    for (const m of css.matchAll(/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\s*\(/gi)) out.push(m[0]);
+    for (const m of css.matchAll(/(?:^|[;{\s])(?:color|background(?:-color)?|border(?:-[a-z]+)*-color|fill|stroke|outline-color)\s*:\s*(?!var\b|transparent\b|currentcolor\b|inherit\b|none\b|initial\b|unset\b)([a-z]+)\b(?![-(])/gim)) out.push(m[1]);
+    return out;
+  };
+  const src = await read('jig/jig.src.html');
+  const found = jigColours(src);
+  check(!found.length && /\/\*TOKENS:color\*\//.test(src), 'jig/jig.src.html writes no colour of its own and inlines the kit\'s colour tokens (/*TOKENS:color*/)', `${found.length ? `colours: ${[...new Set(found)].join(', ')}; read the kit's roles instead (var(--color-paper), var(--color-ink) …, tokens/color/color.css)` : ''}${/\/\*TOKENS:color\*\//.test(src) ? '' : ' no /*TOKENS:color*/ mark: jigHtml in scripts/lib.mjs fills it with tokens/tokens.color.css'}`);
+  const wrap = (css) => `<style>${css}</style>`;
+  const caught = [':root { --paper: #dfe1ea; }', 'a { color: RGB (1 2 3); }', 'a { background: white; }', 'a { fill: OKLCH(0.5 0.1 200); }'].every((c) => jigColours(wrap(c)).length > 0) && jigColours(wrap('/* #fff */ a { color: var(--color-ink); background: transparent; } b { background: linear-gradient(var(--color-line), var(--color-line)); }')).length === 0;
+  check(caught, 'the jig colour line catches a hex, an upper-case and a spaced colour function and a named colour, and passes one in a comment', 'jigColours in scripts/check.mjs');
+}
 
 // ---- agents: the three roles and the loop that runs them point at things that exist ----
 // site: site/dist/site.html is current, every registry entry has a page, its tables equal the manifests, its specimens validate (scripts/site-check.mjs)
@@ -3368,16 +3385,17 @@ if (!process.argv.includes('--static')) {
   // The server's root is the site, generated from the source at each request (scripts/serve.mjs): the same text the build writes.
   {
     const root = await fetch(`${base}/`).then(async (r) => ({ status: r.status, type: r.headers.get('content-type') ?? '', body: await r.text() })).catch((error) => ({ status: 0, type: '', body: String(error) }));
-    const built = (await diskFs.read('site/dist/site.html')) ?? '';
-    check(root.status === 200 && /^text\/html/.test(root.type) && root.body === built, 'serve: the root answers with the site, generated from the source',
-      root.status !== 200 ? `GET / answered ${root.status}: ${root.body.slice(0, 300)}` : root.body === built ? `its content type is "${root.type}"` : 'GET / differs from site/dist/site.html: freshPage() in scripts/serve.mjs no longer calls what the build calls');
+    // The one difference by design (L-056, D71): the built file carries ICONS_REGISTERED, the page it publishes may fetch no icon; the dev server's site does not, so it loads a missing icon.
+    const built = ((await diskFs.read('site/dist/site.html')) ?? '').replace(`\n${ICONS_REGISTERED}`, '');
+    check(root.status === 200 && /^text\/html/.test(root.type) && root.body === built, 'serve: the root answers with the site, generated from the source (the build\'s file less its registered-icons line)',
+      root.status !== 200 ? `GET / answered ${root.status}: ${root.body.slice(0, 300)}` : root.body === built ? `its content type is "${root.type}"` : 'GET / differs from site/dist/site.html less its registered-icons line: freshPage() in scripts/serve.mjs no longer calls what the build calls');
   }
   // `npm run serve` (live) answers the built demo and jig from the source at each request, as the build would write them (D63); check's own server reads what its build wrote. A fixture's generator shows which answers.
   {
     const get = (b, path) => fetch(`${b}${path}`).then(async (r) => ({ status: r.status, body: await r.text() })).catch((error) => ({ status: 0, body: String(error) }));
     const liveBad = [];
     const live = await serve(0, { live: true }), liveBase = `http://127.0.0.1:${live.address().port}`;
-    for (const path of Object.keys(LIVE)) { const got = await get(liveBase, path), want = (await diskFs.read(path.slice(1))) ?? ''; if (got.status !== 200 || got.body !== want) liveBad.push(`the live server's ${path} (${got.status}) is not what the build wrote${got.status !== 200 ? `: ${got.body.slice(0, 200)}` : ''}`); }
+    for (const path of Object.keys(LIVE)) { const got = await get(liveBase, path), want = ((await diskFs.read(path.slice(1))) ?? '').replace(`\n${ICONS_REGISTERED}`, ''); if (got.status !== 200 || got.body !== want) liveBad.push(`the live server's ${path} (${got.status}) is not what the build wrote${got.status !== 200 ? `: ${got.body.slice(0, 200)}` : ''}`); }
     live.close();
     const fake = (fn) => Promise.resolve(`made by ${fn}`);
     const liveFix = await serve(0, { live: true, fresh: fake }), plainFix = await serve(0, { fresh: fake });
@@ -3848,6 +3866,19 @@ if (!process.argv.includes('--static')) {
       check(!builtProblems.length && b.tags > 0, `${name}: demo/dist/demo.html loads with no error, defines every ui-* tag it holds (${b.tags} tags), and a ui-button is 30px tall at 14px text`, builtProblems.join(' | ') + '. Run `npm run build`; look at demoHtml() in scripts/lib.mjs: every stylesheet and the script must be inlined');
       const builtIcons = iconLine(await built.evaluate(iconsOf), iconsAsked);
       check(!builtIcons.length, `${name}: demo/dist/demo.html draws every ui-icon from the page's own icons`, builtIcons.join(' | '));
+      // Icons where allowed (L-056, D71): the live demo, served from the source, loads a name it has not registered from the online source (the route above answers it);
+      // the built one, the file that is published, keeps the source off (the build writes <meta name="affine-icons" content="registered">), so the same name stays blank and asks nothing.
+      const unregistered = async (p) => {
+        const at = iconsAsked.length;
+        await p.evaluate(() => { const i = document.createElement('ui-icon'); i.setAttribute('name', 'acorn'); i.id = 'l056-probe'; document.body.append(i); });
+        await p.waitForFunction(() => document.querySelector('#l056-probe > svg[data-part="glyph"]'), null, { timeout: 3000 }).catch(() => {});
+        await new Promise((r) => setTimeout(r, 200));
+        const drawn = await p.evaluate(() => { const i = document.getElementById('l056-probe'); const d = !!i?.querySelector(':scope > svg[data-part="glyph"]'); i?.remove(); return d; });
+        return { drawn, asked: iconsAsked.slice(at).filter((u) => /\/acorn/.test(u)).length > 0 };
+      };
+      const onLive = await unregistered(page), onBuilt = await unregistered(built);
+      iconsAsked = iconsAsked.filter((u) => !/\/acorn/.test(u));
+      check(onLive.drawn && onLive.asked && !onBuilt.drawn && !onBuilt.asked, `${name}: an unregistered icon loads from the online source on the live demo and stays blank, unasked, on demo/dist/demo.html`, `live: ${onLive.asked ? 'asked' : 'not asked'}, ${onLive.drawn ? 'drawn' : 'blank'}; built: ${onBuilt.asked ? 'asked' : 'not asked'}, ${onBuilt.drawn ? 'drawn' : 'blank'}. demo/icons.js turns the source off only under the build's <meta name="affine-icons" content="registered"> (demoHtml in scripts/lib.mjs)`);
       await built.close();
     }
     // Focus rings are not clipped on the demo, and the code field's wrapper is no stray Tab stop. At 1280 and 380px: the code field and the tab panel take focus, and the
@@ -3987,6 +4018,20 @@ if (!process.argv.includes('--static')) {
     }
     check(jig.loaded && !errors.length, `${name}: the jig loads with no error`, errors.join(' | '));
     check(!iconsAsked.length, `${name}: the jig asks the network for no icon`, iconsAsked.join(' | '));
+    // The jig on the kit's palette (L-056): its ground is the paper and its text the ink, as the source file's own css computes them in each scheme (slate 2 and 12 in light, sand 1 and 12 in dark), never a hand conversion.
+    {
+      const src = await colorSource(), rgbOf = (css) => page.evaluate((v) => { const i = document.createElement('i'); i.style.color = v; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, css);
+      const want = { light: [await rgbOf(src.slate.steps[2].light.css), await rgbOf(src.slate.steps[12].light.css)], dark: [await rgbOf(src.sand.steps[1].dark.css), await rgbOf(src.sand.steps[12].dark.css)] };
+      const got = [];
+      try {
+        for (const scheme of ['light', 'dark']) {
+          await page.emulateMedia({ colorScheme: scheme });
+          const now = await page.evaluate(() => { const b = getComputedStyle(document.body); const c = document.createElement('i'); c.style.color = 'var(--color-paper)'; document.body.append(c); const paper = getComputedStyle(c).color; c.remove(); return [b.backgroundColor, b.color, paper]; });
+          if (now[0] !== want[scheme][0] || now[1] !== want[scheme][1]) got.push(`${scheme}: the jig's ground ${now[0]} and text ${now[1]}, the kit's paper and ink ${want[scheme].join(' and ')}`);
+        }
+      } finally { await page.emulateMedia({ colorScheme: null }); }
+      check(!got.length, `${name}: the jig's ground and text are the kit's paper and ink in light and dark (tokens/tokens.color.css inlined)`, got.join(' | ') + '. jig/jig.src.html reads var(--color-paper) and var(--color-ink); jigHtml fills /*TOKENS:color*/');
+    }
     if (jig.loaded) {
       await page.keyboard.press('ArrowUp');
       const changes = await page.evaluate(() => window.jig.changeSet().changes);

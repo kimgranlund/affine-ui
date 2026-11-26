@@ -49,6 +49,8 @@
   block-index > table > tbody > tr [data-part="preview-button"] { margin-inline-start: var(--margin); }
   /* "Tune": the jig fills the dialog, which the dialog pattern keeps one inset from each edge of the viewport. */
   dialog.site-tune[open] { inline-size: 100%; block-size: 100%; }
+  /* A block live in a frame (FRAMED, L-056): the whole line of its specimen, the content measure tall (44F, --shell-measure, a pick: room for the jig's first screen and the trigger's eight places), ruled as Tune's frame. */
+  main#page figure[data-part="specimen"] > iframe[data-frame] { display: block; box-sizing: border-box; inline-size: 100%; block-size: var(--shell-measure); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); }
   dialog.site-tune > iframe { flex: 1 1 auto; box-sizing: border-box; inline-size: 100%; min-block-size: 0; border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); }
   /* "Show everything": the index is as wide as the dialog lets it be; a wide table scrolls inside the index pattern's own box. */
   dialog.site-everything[open] { inline-size: 100%; }
@@ -67,9 +69,8 @@
      The rules sit on the body, not the root, since a container query styles what is inside the container. */
   html { container: site-page / inline-size; }
   /* Settings' Width (L-029): the root, the container the page's queries read, as wide as the width site.js writes (--site-width, from site/copy.mjs's WIDTHS) and no wider than the window, centred in it. Everything inside lays out as in a window that wide; the dialogs and popovers, in the top layer, keep the window's.
-     The window around the page is the bench, and the page's edge a hairline of the edge role (an outline, so it takes no width). The canvas takes the root's ground, which reset.css sets unlayered: only an important rule of this layer beats it. */
-  html[data-width] { inline-size: min(var(--site-width), 100%); margin-inline: auto; background: var(--color-bench) !important; }
-  html[data-width] body { outline: var(--border) solid var(--color-edge); }
+     The window around the page keeps the page's own ground, the paper reset.css puts on the root (the canvas takes it), and the page draws no edge (D69, L-056: "The area around the page stays the page's own colour, with no edge"). */
+  html[data-width] { inline-size: min(var(--site-width), 100%); margin-inline: auto; }
   html[data-width] .site-grid { box-sizing: border-box; inline-size: min(var(--site-width), 100%); margin-inline: auto; }
   body { --site-margin: var(--grid-margin-regular); --site-left: var(--site-margin); --site-right: var(--site-margin); }
   @container site-page (width < 72em) { body { --site-margin: var(--grid-margin-compact); } }

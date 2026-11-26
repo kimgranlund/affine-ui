@@ -1,5 +1,5 @@
 {
-  "next": 56,
+  "next": 58,
   "green": 30,
   "layers": [
     {
@@ -1544,6 +1544,53 @@
       "checked": "static",
       "commit": "2237cae",
       "green": "green-30"
+    },
+    {
+      "id": "L-056",
+      "slug": "d69-s-open-site-and-jig-picks-the-page-s",
+      "title": "D69's open site and jig picks: the page's own colour around a narrowed page, the jig and trigger sheets live in a frame, the jig on the kit's palette, missing icons loaded where allowed",
+      "files": [
+        "site",
+        "jig",
+        "kit/blocks/jig",
+        "kit/blocks/trigger",
+        "kit/components/icon",
+        "demo",
+        "scripts/site-check.mjs",
+        "scripts/check.mjs",
+        "scripts/lib.mjs"
+      ],
+      "after": [
+        "L-055"
+      ],
+      "state": "done",
+      "asked": "2026-11-26T05:47:09Z",
+      "base": "9a60769",
+      "started": "2026-11-26T05:47:37Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-26T07:21:50Z",
+      "checked": "static",
+      "commit": "182d40b"
+    },
+    {
+      "id": "L-057",
+      "slug": "d69-s-three-requests-named-column-sizes-",
+      "title": "D69's three requests: named column sizes for site tables, a view of the raw primitive tokens, hover, press and focus rows in Size by state",
+      "files": [
+        "site",
+        "scripts/site-check.mjs",
+        "scripts/lib.mjs",
+        "kit/patterns/index",
+        "kit/patterns/sheet",
+        "kit/test"
+      ],
+      "after": [
+        "L-056"
+      ],
+      "state": "queued",
+      "asked": "2026-11-26T05:47:09Z"
     }
   ]
 }

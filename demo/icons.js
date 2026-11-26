@@ -70,5 +70,6 @@ registerIcons({
   "text-underline": "M198,224a6,6,0,0,1-6,6H64a6,6,0,0,1,0-12H192A6,6,0,0,1,198,224Zm-70-26a62.07,62.07,0,0,0,62-62V56a6,6,0,0,0-12,0v80a50,50,0,0,1-100,0V56a6,6,0,0,0-12,0v80A62.07,62.07,0,0,0,128,198Z",
 }, 'light');
 
-// An icon not registered above draws nothing rather than asking the CDN, so a missing one shows in check.
-setIconSource(null);
+// Icons where allowed (D71): demo/dist/demo.html, the file that is published, carries <meta name="affine-icons" content="registered"> (scripts/lib.mjs), and there an icon not registered above draws nothing rather than asking the CDN,
+// so a missing one shows in check; the demo served from the source lacks the line and loads a missing icon from the online source.
+if (document.querySelector('meta[name="affine-icons"][content="registered"]')) setIconSource(null);

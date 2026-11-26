@@ -66,8 +66,9 @@ registerIcons({
   gear: "M128,82a46,46,0,1,0,46,46A46.06,46.06,0,0,0,128,82Zm0,80a34,34,0,1,1,34-34A34,34,0,0,1,128,162ZM214,130.84c.06-1.89.06-3.79,0-5.68L229.33,106a6,6,0,0,0,1.11-5.29A105.34,105.34,0,0,0,219.76,74.9a6,6,0,0,0-4.53-3l-24.45-2.71q-1.93-2.07-4-4l-2.72-24.46a6,6,0,0,0-3-4.53,105.65,105.65,0,0,0-25.77-10.66A6,6,0,0,0,150,26.68l-19.2,15.37c-1.89-.06-3.79-.06-5.68,0L106,26.67a6,6,0,0,0-5.29-1.11A105.34,105.34,0,0,0,74.9,36.24a6,6,0,0,0-3,4.53L69.23,65.22q-2.07,1.94-4,4L40.76,72a6,6,0,0,0-4.53,3,105.65,105.65,0,0,0-10.66,25.77A6,6,0,0,0,26.68,106l15.37,19.2c-.06,1.89-.06,3.79,0,5.68L26.67,150.05a6,6,0,0,0-1.11,5.29A105.34,105.34,0,0,0,36.24,181.1a6,6,0,0,0,4.53,3l24.45,2.71q1.94,2.07,4,4L72,215.24a6,6,0,0,0,3,4.53,105.65,105.65,0,0,0,25.77,10.66,6,6,0,0,0,5.29-1.11L125.16,214c1.89.06,3.79.06,5.68,0l19.21,15.38a6,6,0,0,0,3.75,1.31,6.2,6.2,0,0,0,1.54-.2,105.34,105.34,0,0,0,25.76-10.68,6,6,0,0,0,3-4.53l2.71-24.45q2.07-1.93,4-4l24.46-2.72a6,6,0,0,0,4.53-3,105.49,105.49,0,0,0,10.66-25.77,6,6,0,0,0-1.11-5.29Zm-3.1,41.63-23.64,2.63a6,6,0,0,0-3.82,2,75.14,75.14,0,0,1-6.31,6.31,6,6,0,0,0-2,3.82l-2.63,23.63A94.28,94.28,0,0,1,155.14,218l-18.57-14.86a6,6,0,0,0-3.75-1.31h-.36a78.07,78.07,0,0,1-8.92,0,6,6,0,0,0-4.11,1.3L100.87,218a94.13,94.13,0,0,1-17.34-7.17L80.9,187.21a6,6,0,0,0-2-3.82,75.14,75.14,0,0,1-6.31-6.31,6,6,0,0,0-3.82-2l-23.63-2.63A94.28,94.28,0,0,1,38,155.14l14.86-18.57a6,6,0,0,0,1.3-4.11,78.07,78.07,0,0,1,0-8.92,6,6,0,0,0-1.3-4.11L38,100.87a94.13,94.13,0,0,1,7.17-17.34L68.79,80.9a6,6,0,0,0,3.82-2,75.14,75.14,0,0,1,6.31-6.31,6,6,0,0,0,2-3.82l2.63-23.63A94.28,94.28,0,0,1,100.86,38l18.57,14.86a6,6,0,0,0,4.11,1.3,78.07,78.07,0,0,1,8.92,0,6,6,0,0,0,4.11-1.3L155.13,38a94.13,94.13,0,0,1,17.34,7.17l2.63,23.64a6,6,0,0,0,2,3.82,75.14,75.14,0,0,1,6.31,6.31,6,6,0,0,0,3.82,2l23.63,2.63A94.28,94.28,0,0,1,218,100.86l-14.86,18.57a6,6,0,0,0-1.3,4.11,78.07,78.07,0,0,1,0,8.92,6,6,0,0,0,1.3,4.11L218,155.13A94.13,94.13,0,0,1,210.85,172.47Z",
 }, 'light');
 
-// The site is one file in a frame that may have no network: an icon not registered above draws nothing rather than asking the CDN.
-setIconSource(null);
+// Icons where allowed (D71): the file the build publishes may have no network, so it carries <meta name="affine-icons" content="registered"> (scripts/lib.mjs) and an icon not registered above draws nothing rather than asking the CDN;
+// the site the dev server makes at / lacks the line and loads a missing icon from the online source. check fails a blank icon on the built file.
+if (document.querySelector('meta[name="affine-icons"][content="registered"]')) setIconSource(null);
 // The bar's gear (site/index.html) is named only now: the bar is parsed before the bundle runs, and the bundle defines ui-icon before this file (scripts/lib.mjs puts it last), so a name written in the markup would be fetched before the registration above (L-053).
 document.querySelector('.site-bar ui-icon[data-site="gear"]')?.setAttribute('name', 'gear');
 const main = /** @type {HTMLElement} */ (document.getElementById('page'));
@@ -125,6 +126,22 @@ const cause = () => { const k = keyed; keyed = false; return k; };
 /** @param {boolean} ring */
 const focusHead = (ring) => /** @type {HTMLElement | null} */ (main.querySelector('h1'))?.focus(/** @type {FocusOptions} */ ({ focusVisible: ring }));
 
+// A block shown live in a frame (FRAMED in site/copy.mjs, L-056): each iframe[data-frame] of the page shown gets the document the file holds once under [data-frame-doc="<id>"] (the jig's is Tune's),
+// and the site's theme, written on its root when it loads and whenever Settings changes it, so a frame follows the page's scheme as the page does.
+const root0 = document.documentElement;
+/** @param {HTMLIFrameElement} frame */
+const themeFrame = (frame) => { try { const d = frame.contentDocument?.documentElement; const t = root0.getAttribute('data-theme'); if (d && t) d.setAttribute('data-theme', t); } catch { /* not readable */ } };
+/** @param {ParentNode} where */
+function frames(where) {
+  for (const frame of /** @type {NodeListOf<HTMLIFrameElement>} */ (where.querySelectorAll('iframe[data-frame]'))) {
+    const doc = document.querySelector(`[data-frame-doc="${frame.dataset.frame}"]`)?.getAttribute('data-srcdoc');
+    if (!doc || frame.srcdoc) continue;
+    frame.addEventListener('load', () => themeFrame(frame));
+    frame.srcdoc = doc;
+  }
+}
+new MutationObserver(() => { for (const f of /** @type {NodeListOf<HTMLIFrameElement>} */ (main.querySelectorAll('iframe[data-frame]'))) themeFrame(f); }).observe(root0, { attributes: true, attributeFilter: ['data-theme'] });
+
 /** @param {boolean | null} ring the h1's focus ring after the navigation; null does not focus it */
 function route(ring = null, first = false) {
   const hash = location.hash;
@@ -137,6 +154,7 @@ function route(ring = null, first = false) {
   main.replaceChildren(tpl.content.cloneNode(true));
   fitting?.();
   fitting = fitSpecimens(main);
+  frames(main);
   current(tpl.dataset.route ?? '/');
   document.title = tpl.dataset.title ?? document.title;
   window.scrollTo(0, 0);

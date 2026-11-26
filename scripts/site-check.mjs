@@ -2,9 +2,9 @@
 // The static lines read site/dist/site.html as built and hold it to the manifests by a second derivation written here, not by site/pages.mjs, so a fault in the generator cannot pass for its own expectation.
 // Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a pattern's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on its generator alone (the build section holds it deterministic, D63).
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
-import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems, PROTOTYPES } from './lib.mjs';
+import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems, PROTOTYPES, ICONS_REGISTERED } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
-import { LEDE, LAYERS, TABS, NOT_LIVE, WIDTHS } from '../site/copy.mjs';
+import { LEDE, LAYERS, TABS, FRAMED, WIDTHS } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { tree } from './validate.mjs';
 
@@ -119,7 +119,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   const SIZES = [10, 14, 22];
   const atSizes = (markup) => SIZES.map((size) => ({ size, markup }));
   const others = (list) => list.map((e) => ({ size: 14, markup: e.markup }));
-  const info = (title, name, summary, extra = {}) => ({ title: `${title} · Affine UI`, name, summary, specimens: [], codes: [], ...extra });
+  const info = (title, name, summary, extra = {}) => ({ title: `${title} · Affine UI`, name, summary, specimens: [], frames: [], codes: [], ...extra });
   const keyed = (k) => (k.rows.length ? { keys: k.rows } : {});
   components.forEach((m, n) => {
     const c = catalog.components.find((x) => x.tag === m.tag);
@@ -145,7 +145,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   for (const [kind, folder, items] of [['block', 'blocks', blocks], ['shell', 'shells', shells]]) items.forEach((b, n) => {
     once = printOnce(); once('head', b.summary);
     const settingsRows = settings(b.props), eventRows = events(b.events), k = a11y(b.a11y), regionRows = b.regions.map((r) => [r.part === '' ? 'Its children' : r.part, r.required ? 'yes' : 'no', once('regions', r.what)]), stateRows = states(b.states), propRows = props(b.properties), ruleList = rules(b.rules, []);
-    const page = info(b.tag, b.tag, b.summary, { notes: list(b.notes ?? []), a11y: { lines: k.lines, list: k.list }, rules: ruleList, specimens: NOT_LIVE[b.id] ? [] : atSizes(b.example), codes: [b.example] });
+    const page = info(b.tag, b.tag, b.summary, { notes: list(b.notes ?? []), a11y: { lines: k.lines, list: k.list }, rules: ruleList, specimens: kind === 'block' && FRAMED[b.id] ? [] : atSizes(b.example), frames: kind === 'block' && FRAMED[b.id] ? [b.id] : [], codes: [b.example] });
     out[`/${folder}/${b.id}`] = { page, tables: keep({ settings: settingsRows, events: eventRows, ...keyed(k), regions: regionRows, uses: [[b.uses.components.join(', '), b.uses.patterns.join(', ')]], states: stateRows, properties: propRows }) };
     index.push({ name: b.tag, summary: b.summary, kind, status: b.status || '', path: `/${folder}/${b.id}`, layer: folder, preview: kind === 'shell' ? b.example : null });
   });
@@ -345,6 +345,11 @@ function pageProblems(r, w, out, routePaths, version) {
   } else if (rulesPart) say('a Rules part no manifest calls for (a rule a counter-example shows is not listed again)');
   const figures = [...r.html.matchAll(/(?:<figcaption>([^<]*)<\/figcaption>)?<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ caption: m[1], size: Number(m[2]), markup: m[3].replace(SUFFIX, '') }));
   if (figures.length !== w.specimens.length) say(`${figures.length} specimens, expected ${w.specimens.length}`);
+  // a block live in a frame (FRAMED, L-056): its one frame, named by its tag, inside a specimen; the document it shows is held by the file (frameDocProblems)
+  const iframes = els.filter((n) => n.tag === 'iframe');
+  const framed = iframes.map((n) => attr(n, 'data-frame'));
+  if (JSON.stringify(framed) !== JSON.stringify(w.frames ?? [])) say(`frames ${JSON.stringify(framed)}, expected ${JSON.stringify(w.frames ?? [])} (FRAMED in site/copy.mjs)`);
+  for (const n of iframes) if (!attr(n, 'title')) say('a frame has no title');
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && (g.size !== s.size || g.markup !== s.markup)) say(`specimen ${i + 1} shows ${g.markup.slice(0, 70)} at ${g.size}px, expected ${s.markup.slice(0, 70)} at ${s.size}px`); });
   // a matrix specimen's caption names its row's state and its size (L-026); the other pages' captions are held by their generator only
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && s.caption !== undefined && g.caption !== s.caption) say(`specimen ${i + 1} captioned "${g.caption ?? ''}", expected "${s.caption}"`); });
@@ -493,6 +498,22 @@ export async function siteStatic({ check }) {
   for (const e of await elements()) items.push({ name: e.key, tag: e.tag, css: await Promise.all(e.css.map(async (f) => (await read(f)).trimEnd())) });
   for (const r of await patternItems()) items.push({ name: r.key, css: await Promise.all(r.css.map(async (f) => (await read(f)).trimEnd())) });
   const assets = assetProblems(built, items);
+  // the frames (L-056): each block of FRAMED has its document once in the file, under [data-frame-doc="<id>"]: the jig's the built jig Tune opens, any other its example with a module script
+  {
+    const esc = (t) => t.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const docOf = (id) => [...built.matchAll(new RegExp(`<[a-z]+ [^>]*?data-frame-doc="${id}"[^>]*?data-srcdoc="([^"]*)"`, 'g'))].map((m) => m[1]);
+    const frameBad = Object.keys(FRAMED).flatMap((id) => {
+      const b = data.blocks.find((x) => x.id === id), docs = docOf(id);
+      if (!b) return [`FRAMED names ${id}, which is no block`];
+      if (docs.length !== 1) return [`${id}: ${docs.length} documents under data-frame-doc="${id}", expected one`];
+      if (id === 'jig') return /&lt;block-jig\b/.test(docs[0]) && /data-jig=&quot;system&quot;/.test(docs[0]) ? [] : ['jig: the document is not the built jig'];
+      return docs[0].includes(esc(b.example)) && docs[0].includes('&lt;script type=&quot;module&quot;&gt;') && !/&lt;link\b|&lt;script [^&]*src=/.test(docs[0]) ? [] : [`${id}: the document does not hold its example and its module script, or links a file`];
+    });
+    check(!frameBad.length, `site: each block shown in a frame (${Object.keys(FRAMED).join(', ')}) has its document once in the file, one file with nothing linked`, `${frameBad.join('; ')}. siteFrames and siteHtml in scripts/lib.mjs, <!--FRAMES--> in site/index.html`);
+  }
+  // icons where allowed (L-056, D71): the built file carries the registered-only line, the site as the dev server makes it (siteHtml with no option) does not
+  const devSite = await siteHtml({ pages: await sitePages(data), assets: { entry: '', styles: '', jig: '' } });
+  check(built.includes(ICONS_REGISTERED) && !devSite.includes(ICONS_REGISTERED), 'site: the built file keeps the online icon source off (its registered-only line) and the site the dev server makes at / does not', `built ${built.includes(ICONS_REGISTERED) ? 'has' : 'lacks'} it, the dev site ${devSite.includes(ICONS_REGISTERED) ? 'has' : 'lacks'} it: ${ICONS_REGISTERED}, written by siteHtml({ registered: true }) in outputs() (scripts/lib.mjs)`);
   check(!p.routes.length, `site: every registry entry has a page (${routesOf(built).length} pages)`, `${p.routes.join('; ')}: the generator is site/pages.mjs; a registry entry it skips has no page. Run \`npm run build\``);
   check(!p.tables.length, "site: each page's tables equal their manifests", `${p.tables.slice(0, 6).join('; ')}${p.tables.length > 6 ? `; and ${p.tables.length - 6} more` : ''}. The rows come from the manifests (kit/catalog.json for components); look at tables() in site/pages.mjs, then run \`npm run build\``);
   check(!p.parts.length, "site: each page's title, h1, summary, Use, Notes, specimens, index links and row previews equal their manifests, and every # link names a page", `${p.parts.slice(0, 6).join('; ')}${p.parts.length > 6 ? `; and ${p.parts.length - 6} more` : ''}. Look at the page's own function in site/pages.mjs (sitePagesFrom), then run \`npm run build\``);
@@ -718,7 +739,7 @@ export async function heavySite() {
   const cloneItems = clones.map((m) => ({ ...selectItem, key: m.tag, id: m.id, name: m.tag, summary: m.summary, m }));
   const idx = { items: [...data.index.items.slice(0, lastComp + 1), ...cloneItems, ...data.index.items.slice(lastComp + 1)] };
   const pages = sitePagesFrom({ ...data, index: idx, components: comps, catalog });
-  return { html: await siteHtml({ pages, assets: await siteAssets() }), pages, heavy: `/components/${heavy.id}`, counts: { components: comps.length, settings: heavy.props.length, words: heavy.summary.split(' ').length, properties: heavy.properties.length } };
+  return { html: await siteHtml({ pages, assets: await siteAssets(), registered: true }), pages, heavy: `/components/${heavy.id}`, counts: { components: comps.length, settings: heavy.props.length, words: heavy.summary.split(' ').length, properties: heavy.properties.length } };
 }
 
 /** Walks every route of the open site page, in the page: per route its title, undefined tags, h1 focus, tables and (for a geometry token group) a probe of each derived token at 10, 14 and 22. */
@@ -1272,6 +1293,26 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
     hashBad.push(...h.errors.map((e) => `${hash}: error: ${e}`), ...h.requests.map((u) => `${hash}: requested ${u}`));
     await h.page.close();
   }
+  // 1c. icons where allowed (L-056, D71): the built file, the one published, keeps the online source off (the build's <meta name="affine-icons" content="registered">), so an unregistered name stays blank and asks nothing;
+  // the same file without that line, which is what the dev server answers at / (siteHtml with no option), loads it from the source, answered here by check's route.
+  {
+    const builtText = await read('site/dist/site.html');
+    await context.route(`${base}/site/live.html`, (r) => r.fulfill({ contentType: 'text/html', body: builtText.replace(ICONS_REGISTERED, '') }));
+    const probe = async (url) => {
+      const o = await open(url);
+      await o.page.evaluate(() => { const i = document.createElement('ui-icon'); i.setAttribute('name', 'acorn'); i.id = 'l056-probe'; document.body.append(i); });
+      await o.page.waitForFunction(() => document.querySelector('#l056-probe > svg[data-part="glyph"]'), null, { timeout: 3000 }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 200));
+      const drawn = await o.page.evaluate(() => !!document.querySelector('#l056-probe > svg[data-part="glyph"]'));
+      const asked = o.requests.some((u) => /cdn\.jsdelivr\.net\/.*\/acorn/.test(u));
+      await o.page.close();
+      return { drawn, asked };
+    };
+    const onBuilt = await probe(`${base}/site/dist/site.html`), onLive = await probe(`${base}/site/live.html`);
+    await context.unroute(`${base}/site/live.html`);
+    check(builtText.includes(ICONS_REGISTERED) && !onBuilt.drawn && !onBuilt.asked && onLive.drawn && onLive.asked, `${name}: site: an unregistered icon stays blank and unasked on the built file, and loads from the online source where the page may fetch (the same file without the build's registered-only line)`,
+      `built: ${builtText.includes(ICONS_REGISTERED) ? '' : 'no registered-only line, '}${onBuilt.asked ? 'asked' : 'not asked'}, ${onBuilt.drawn ? 'drawn' : 'blank'}; live: ${onLive.asked ? 'asked' : 'not asked'}, ${onLive.drawn ? 'drawn' : 'blank'}. site/site.js turns the source off only under ${ICONS_REGISTERED}, which siteHtml writes for the build (outputs() in scripts/lib.mjs)`);
+  }
   check(!hashBad.length, `${name}: the site loaded at a hash that is not a route (#p2, #/nowhere) shows Home`, `${hashBad.join(' | ')}. The router is site/site.js: its first call shows Home for any hash`);
 
   // 2. the tables as rendered are the model, and each printed figure is its token
@@ -1482,7 +1523,10 @@ async function siteWiring({ open, base, name, check }) {
       const d = document.documentElement, r = d.getBoundingClientRect(), g = document.querySelector('.site-grid');
       d.setAttribute('data-grid', ''); const gr = g.getBoundingClientRect(); d.removeAttribute('data-grid');
       let stored = null; try { stored = JSON.parse(localStorage.getItem('affine-ui-site') ?? '{}').width ?? null; } catch {}
-      return { left: r.left, width: r.width, win: d.clientWidth, grid: [gr.left, gr.right], fold: document.querySelector('.site-bar').hasAttribute('data-fold'), value: document.querySelector('ui-select[data-site="width"]')?.value, stored, wide: d.scrollWidth - d.clientWidth };
+      // The window around a narrowed page keeps the page's own ground, the paper, and the page draws no edge (L-056, D69's "The area around the page stays the page's own colour, with no edge"): the canvas takes the root's background.
+      const probe = document.createElement('i'); probe.style.backgroundColor = 'var(--color-paper)'; document.body.append(probe); const paper = getComputedStyle(probe).backgroundColor; probe.remove();
+      const bcs = getComputedStyle(document.body), edge = [d, document.body].map((e) => getComputedStyle(e)).some((cs) => cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || parseFloat(bcs.borderLeftWidth) > 0 || parseFloat(bcs.borderRightWidth) > 0;
+      return { left: r.left, width: r.width, win: d.clientWidth, grid: [gr.left, gr.right], fold: document.querySelector('.site-bar').hasAttribute('data-fold'), value: document.querySelector('ui-select[data-site="width"]')?.value, stored, wide: d.scrollWidth - d.clientWidth, ground: getComputedStyle(d).backgroundColor, paper, edge };
     });
     const full = await read();
     if (full.width !== full.win || full.value !== 'full' || full.stored !== null) bad.push(`from empty storage: the root is ${full.width}px in a ${full.win}px window, the select reads ${full.value}, storage holds ${full.stored}; expected the window's width, full and nothing`);
@@ -1503,13 +1547,15 @@ async function siteWiring({ open, base, name, check }) {
         if (r.fold !== foldAt[w]) bad.push(`${w}px ${when}: the bar is ${r.fold ? '' : 'not '}folded, a ${w}px window ${foldAt[w] ? 'folds' : 'does not fold'} it`);
         if (r.value !== String(w) || r.stored !== w) bad.push(`${w}px ${when}: the select reads ${r.value}, storage holds ${r.stored}`);
         if (r.wide > 0) bad.push(`${w}px ${when}: the window scrolls sideways by ${r.wide}px`);
+        if (r.ground !== r.paper) bad.push(`${w}px ${when}: the window around the page is ${r.ground}, not the page's paper ${r.paper}`);
+        if (r.edge) bad.push(`${w}px ${when}: the page draws an edge (an outline or a side border on the root or the body)`);
       }
     }
     await pick('full', 'Home');
     const back = await read();
     if (back.width !== back.win || back.value !== 'full' || back.stored !== null) bad.push(`Full by the keyboard: the root is ${back.width}px in a ${back.win}px window, the select reads ${back.value}, storage holds ${back.stored}; expected the window's width, full and nothing`);
     await done(o, bad);
-    check(!bad.length, `${name}: site: Settings' Width at ${WIDTHS.join(', ')}px (the last and Full by the keyboard) makes the root that wide and centred in a ${widest}px window, folds the bar as a window of that width does, keeps the grid overlay on the page, and a reload keeps it; Full takes it off and stores nothing`, `${bad.join(' | ')}. The setting is wired in site/site.js and drawn by html[data-width] in site/site.css`);
+    check(!bad.length, `${name}: site: Settings' Width at ${WIDTHS.join(', ')}px (the last and Full by the keyboard) makes the root that wide and centred in a ${widest}px window on the page's own paper with no edge, folds the bar as a window of that width does, keeps the grid overlay on the page, and a reload keeps it; Full takes it off and stores nothing`, `${bad.join(' | ')}. The setting is wired in site/site.js and drawn by html[data-width] in site/site.css`);
   });
 
   // d. at 380px and 22px text set from the panel, Home, the components page and the open modal index do not scroll sideways
@@ -1782,6 +1828,38 @@ async function siteWiring({ open, base, name, check }) {
   });
 
   // g. Tune: the jig opens in the dialog's iframe, from its srcdoc, with an empty change set
+  // The blocks live in a frame (FRAMED, L-056, D69's "Render them live in a frame"): on each sheet the frame is the specimen's whole width, loads its document, defines the block inside and holds it, takes the site's theme
+  // and follows a change of it, and is operable: the jig answers its change set, the trigger moves one place with Space held and an arrow.
+  await line('the blocks in a frame', async () => {
+    const bad = [];
+    for (const id of Object.keys(FRAMED)) {
+      const o = await fresh(`#/blocks/${id}`);
+      const tag = `block-${id}`;
+      const handle = await o.page.waitForFunction((t) => { const f = document.querySelector('#page iframe[data-frame]'); try { const w = f?.contentWindow; return !!(w && w.customElements.get(t) && w.document.querySelector(t)); } catch { return false; } }, tag, { timeout: 15000 }).catch(() => null);
+      if (!handle) { bad.push(`${id}: the frame did not load ${tag}, defined and on its body`); await done(o, bad); continue; }
+      const g = await o.page.evaluate(() => { const f = document.querySelector('#page iframe[data-frame]'), fig = f.closest('figure'), cs = getComputedStyle(fig), fr = f.getBoundingClientRect(), gr = fig.getBoundingClientRect(); return { width: fr.width, room: gr.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), body: fig.parentElement.getBoundingClientRect().width, fig: gr.width, theme: [document.documentElement.getAttribute('data-theme'), f.contentDocument.documentElement.getAttribute('data-theme')] }; });
+      if (Math.abs(g.width - g.room) > 0.5 || Math.abs(g.fig - g.body) > 0.5) bad.push(`${id}: the frame is ${g.width}px in a specimen of ${g.room}px, the specimen ${g.fig}px of a ${g.body}px line`);
+      if (!g.theme[1] || g.theme[0] !== g.theme[1]) bad.push(`${id}: the frame's theme is ${g.theme[1]}, the site's ${g.theme[0]}`);
+      const flipped = await o.page.evaluate(async () => { const d = document.documentElement, f = document.querySelector('#page iframe[data-frame]'); const to = d.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; d.setAttribute('data-theme', to); await new Promise((r) => setTimeout(r, 50)); return [to, f.contentDocument.documentElement.getAttribute('data-theme')]; });
+      if (flipped[0] !== flipped[1]) bad.push(`${id}: after the site's theme became ${flipped[0]} the frame's is ${flipped[1]}`);
+      const frame = o.page.frameLocator('#page iframe[data-frame]');
+      if (id === 'jig') {
+        const f = await (await o.page.$('#page iframe[data-frame]'))?.contentFrame();
+        const clean = await f?.evaluate(() => window.jig?.changeSet().changes.length === 0).catch(() => false);
+        if (!clean) bad.push('jig: the jig inside the frame has no window.jig with an empty change set');
+      } else if (id === 'trigger') {
+        await frame.locator('block-trigger-handle').focus();
+        const before = await frame.locator('block-trigger').getAttribute('place');
+        await o.page.keyboard.down(' '); await o.page.keyboard.press('ArrowLeft'); await o.page.keyboard.up(' ');
+        await settle(o.page);
+        const after = await frame.locator('block-trigger').getAttribute('place');
+        if (before !== null || after !== 'bottom') bad.push(`trigger: Space held and ArrowLeft in the frame moved it from ${before ?? 'the default'} to ${after ?? 'the default'}, expected bottom`);
+      }
+      await done(o, bad);
+    }
+    check(!bad.length, `${name}: site: ${Object.keys(FRAMED).join(' and ')} are live in a frame on their sheets, the specimen's whole width, defined, on the site's theme and operable`, `${bad.join(' | ')}. The frame is frameHtml in site/pages.mjs, its document siteFrames in scripts/lib.mjs, given by frames() in site/site.js`);
+  });
+
   await line('Tune', async () => {
     const o = await fresh(); const bad = [];
     const before = await o.page.evaluate(() => document.querySelector('dialog.site-tune iframe').hasAttribute('srcdoc'));

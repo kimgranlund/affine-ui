@@ -4,15 +4,16 @@ A live panel that tunes the system's constants against the real components, and 
 
 ```
 kit.js           SOURCE. The block's define file, which brings every ui-* tag the jig uses, and `registerIcons`.
-jig.src.html     SOURCE. The head, palette, faces and panel CSS, and the body: `<block-jig>` with its regions `panel`, `stage` and `homes`. Seven marks the build fills.
+jig.src.html     SOURCE. The head, palette, faces and panel CSS, and the body: `<block-jig>` with its regions `panel`, `stage` and `homes`. Eight marks the build fills.
 dist/jig.html    GENERATED single file, not in git (D63; npm run build): a green batch's copy is what gets published. Never edit.
 ```
 
-The build (`scripts/build.mjs`) fills these, four rows for seven marks:
+The build (`scripts/build.mjs`) fills these, five rows for eight marks:
 
 | Placeholder | With |
 |---|---|
 | `/*TOKENS:host*/` | The geometry groups from `tokens/`, scoped to `.host`. The dials write inline styles on `.host`, which override these. |
+| `/*TOKENS:color*/` | `tokens/tokens.color.css`: the page's colours are the kit's roles (`--color-paper`, `--color-ink` …), so it follows the palette and the scheme. |
 | `/*TOKENS:panel*/` | The same tokens scoped to `.jig, .tool`, so the panel is built from the system but the dials never move it. |
 | `/*KIT*/`, `/*KITCSS*/` | `jig/kit.js` bundled in memory (`window.AffineUI`), and the stylesheets of the components and the block it imports |
 | `__TOKENS_SHA__`, `__VERSION__`, `/*HOMES*/{}` | The hash of the host tokens and the package version (the block's `sha256` and `version`), and which file declares each constant (its `homes` part) |
