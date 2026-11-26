@@ -2,7 +2,7 @@
 
 Status: maintained.
 
-Last updated 2026-11-26. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D81); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
+Last updated 2026-11-26. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D82); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
 
 ## Works, and is checked
 

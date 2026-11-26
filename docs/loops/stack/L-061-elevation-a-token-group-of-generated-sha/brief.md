@@ -6,6 +6,10 @@ Why: step 1 of the plan the user approved (`docs/loops/q29-theme/materials-theme
 
 Scope: a new `tokens/elevation/` group (stylesheet, manifest) and `tokens/registry.ts`; `scripts/lib.mjs`, `scripts/build.mjs`, `scripts/check.mjs`, `scripts/token-schema.mjs`, `scripts/CLAUDE.md`, `tokens/CLAUDE.md`; `site` only for the token sheet the generator already makes; `docs/vocabulary.json` for the new terms. A file outside it: stop and report a plan defect.
 
+## Settled after the first attempt (D82, 2026-11-26)
+
+The builder found Massimo's layers cannot all be whole pixels. The user chose: **shadows are paint**, a named exception to "Do not round" (the root `CLAUDE.md` now says so): port Massimo's casts as they are, and make the wholeness check skip shadow values (say how, with a fixture that a non-shadow length still fails). **Six heights:** h0 none, h1 chip, h2 raised, h3 popup, h4 overlay, h5 modal: add h5 to L-065's elevation list (`kit/manifest.ts` or `tokens/manifest.ts`, wherever it lives; it is in scope for this). **Insets:** `--elevation-inset-1` (pressed) and `--elevation-inset-2` (a well). Generate the casts in `scripts/lib.mjs` from the group's constants.
+
 ## What to build
 
 1. **Constants** (the inputs, D27, each with its reason): the ratio ρ, blur β, spread σ, and per scheme contact C, budget B, decay λ (Massimo's: ρ 2, β 2, σ ¼; light C .24 B .22 λ .72; dark C .6 B .44 λ .5), as the group's constants.
