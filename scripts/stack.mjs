@@ -122,11 +122,13 @@ if (cmd === 'add') {
   const since = q.layers.filter((l) => l.state === 'done' && !l.green).map((l) => l.id);
   if (check.status || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(fails.slice(0, 20).join('\n')); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Layers since the last green: ${since.join(', ') || 'none'}`); }
   // The check takes minutes and the queue may have moved meanwhile (a layer started): read it again, and mark only the layers that were done when the snapshot was taken.
-  const fresh = read(); fresh.green = (fresh.green ?? 0) + 1; const tag = `green-${fresh.green}`;
+  // The number comes from the tags as well as the counter: a write from another command that read the queue before this batch ended can roll the counter back (green-35 was first printed as green-34).
+  const tagged = git(['tag', '--list', 'green-*']).stdout.split('\n').map((t) => Number(t.slice(6))).filter(Number.isFinite);
+  const fresh = read(); fresh.green = Math.max(fresh.green ?? 0, ...tagged) + 1; const tag = `green-${fresh.green}`;
   let kept;
   try { kept = await keep(at, tag); } catch (error) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} is green, but its pages could not be kept: ${error.message}. Nothing was tagged`); }
   git(['worktree', 'remove', '--force', at]);
-  git(['tag', tag, head]);
+  const tagged2 = git(['tag', tag, head]); if (tagged2.status) die(`the batch at ${head} is green, but the tag ${tag} could not be made: ${tagged2.stderr.trim()}`);
   for (const l of fresh.layers) if (since.includes(l.id)) { l.green = tag; log(l, `in ${tag}`); }
   write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
   console.log(`${tag} at ${head}: ${passes} passes, 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; layers ${since.join(', ') || 'none'}`);
