@@ -7,10 +7,9 @@
    Hover and press follow the scale's own rule (Radix Colors, "Understanding the scale"): step 4 a component's ground under the pointer, 5 pressed,
    8 a hovered border, 10 a solid's hover; the rule names no pressed solid, so a pressed solid keeps step 10.
    The surface ladder (D80, D81): five rungs under-2, under-1, mid, over-1, over-2, under darker and over lighter, each a neutral step per scheme from the
-   step table's grounds (1 and 2 backgrounds, 3 to 5 component grounds). mid is the page (today's paper) and over-1 a surface (today's bench); the source has
+   step table's grounds (1 and 2 backgrounds, 3 to 5 component grounds). mid is the page and over-1 a surface (once paper and bench, D80); the source has
    no step lighter than 1 in light nor darker than 1 in dark, so over-2 equals over-1 in light and under-1 and under-2 equal mid in dark.
    --fill, --fill-up and --fill-down are the page's: its rung and the rungs one up and one down; each surface declares its own on itself.
-   --color-paper and --color-bench are mid and over-1 under their old names until the 0.34.0 bump (D71); no kit stylesheet reads them.
    Source of truth for this group. Manifest: color.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   color-scheme: light dark;
@@ -172,8 +171,6 @@
   --fill: var(--color-mid);
   --fill-up: var(--color-over-1);
   --fill-down: var(--color-under-1);
-  --color-paper: var(--color-mid);
-  --color-bench: var(--color-over-1);
   --color-ink: var(--neutral-12);
   --color-muted: var(--neutral-11);
   --color-quiet: var(--neutral-10);

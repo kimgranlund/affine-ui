@@ -1,5 +1,5 @@
 {
-  "next": 66,
+  "next": 67,
   "green": 33,
   "layers": [
     {
@@ -1853,6 +1853,37 @@
       "finished": "2026-11-26T23:04:39Z",
       "checked": "static",
       "commit": "f9d725d"
+    },
+    {
+      "id": "L-066",
+      "slug": "version-0-34-0-d71-the-one-bump-for-the-",
+      "title": "Version 0.34.0 (D71): the one bump for the breaking changes; paper and bench retired for their rungs (D80)",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "tokens",
+        "kit",
+        "site",
+        "demo",
+        "jig",
+        "scripts",
+        "docs/vocabulary.json",
+        "docs/model.md",
+        "CLAUDE.md"
+      ],
+      "after": [
+        "L-064"
+      ],
+      "state": "done",
+      "asked": "2026-11-27T06:24:13Z",
+      "base": "5e12659",
+      "started": "2026-11-27T06:24:27Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-27T08:09:12Z",
+      "checked": "static",
+      "commit": "c8b053d"
     }
   ]
 }

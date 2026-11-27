@@ -236,7 +236,7 @@ export function stepOf(group, name, mode) {
   const ld = /^light-dark\(([\s\S]*)\)$/.exec(v);
   if (ld) { let depth = 0, cut = -1; for (let i = 0; i < ld[1].length && cut < 0; i++) { const ch = ld[1][i]; if (ch === '(') depth++; else if (ch === ')') depth--; else if (ch === ',' && !depth) cut = i; } v = (mode === 'light' ? ld[1].slice(0, cut) : ld[1].slice(cut + 1)).trim(); }
   const role = /^var\((--color-[\w-]+)\)$/.exec(v);
-  if (role && role[1] !== name) return stepOf(group, role[1], mode); // a role that names another (paper is mid until the bump): that role's step
+  if (role && role[1] !== name) return stepOf(group, role[1], mode); // a role that names another (an alias kept until a bump, as paper was mid until 0.34.0): that role's step
   const step = /^var\(--(neutral|accent|critical|warning|success|information)-(a?\d+|contrast)\)$/.exec(v);
   if (!step) return v;
   const note = group.constants.find((x) => x.name === `--${step[1]}-1`)?.note ?? '';

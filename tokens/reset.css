@@ -1,8 +1,8 @@
 /* The page base. Loadable alone: every token has a fallback. */
-:root { font-family: var(--font-body, system-ui, sans-serif); background: var(--color-paper, whitesmoke); color: var(--color-ink, black); }
+:root { font-family: var(--font-body, system-ui, sans-serif); background: var(--color-mid, whitesmoke); color: var(--color-ink, black); }
 /* The ground and the text colour are on the body too: a host that wraps the page in its own document may paint the body (a published artifact's frame sets it white with black text),
    and that would cover the root's ground and stop the ink from being inherited. */
-body { background: var(--color-paper, whitesmoke); color: var(--color-ink, black); }
+body { background: var(--color-mid, whitesmoke); color: var(--color-ink, black); }
 /* On body, not the root: an element that declares --F cannot take its line height from a token (Firefox reads it as a cycle and voids the tokens). */
 body { line-height: var(--line-body, 1.5em); }
 /* A scope's own body line goes to its children instead (L-033): a length line height inherits as px, so without this a 22px scope's text sits on the body's 20px lines.

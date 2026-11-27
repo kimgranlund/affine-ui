@@ -64,7 +64,7 @@ const labelTwin = (fam, f, kind, k) => {
 const stepIn = (group, name, mode) => {
   const c = group.constants.find((x) => x.name === name), v = String(c?.default ?? '');
   const pick = v.startsWith('light-dark(') ? (() => { const inner = v.slice('light-dark('.length, -1); let d = 0; for (let i = 0; i < inner.length; i++) { if (inner[i] === '(') d++; else if (inner[i] === ')') d--; else if (inner[i] === ',' && d === 0) return (mode === 'light' ? inner.slice(0, i) : inner.slice(i + 1)).trim(); } return inner; })() : v.trim();
-  const to = pick.match(/^var\((--color-[a-z0-9-]+)\)$/); // a role that names another (paper is mid until the bump, L-065) reads that role's step
+  const to = pick.match(/^var\((--color-[a-z0-9-]+)\)$/); // a role that names another (an alias kept until a bump, as paper was until 0.34.0) reads that role's step
   if (to && to[1] !== name) return stepIn(group, to[1], mode);
   const m = pick.match(/^var\(--([a-z]+)-(a?\d+|contrast)\)$/);
   if (!m) return pick;
@@ -1902,7 +1902,7 @@ async function siteWiring({ open, base, name, check }) {
       d.setAttribute('data-grid', ''); const gr = g.getBoundingClientRect(); d.removeAttribute('data-grid');
       let stored = null; try { stored = JSON.parse(localStorage.getItem('affine-ui-site') ?? '{}').width ?? null; } catch {}
       // The window around a narrowed page keeps the page's own ground, the paper, and the page draws no edge (L-056, D69's "The area around the page stays the page's own colour, with no edge"): the canvas takes the root's background.
-      const probe = document.createElement('i'); probe.style.backgroundColor = 'var(--color-paper)'; document.body.append(probe); const paper = getComputedStyle(probe).backgroundColor; probe.remove();
+      const probe = document.createElement('i'); probe.style.backgroundColor = 'var(--color-mid)'; document.body.append(probe); const paper = getComputedStyle(probe).backgroundColor; probe.remove();
       const bcs = getComputedStyle(document.body), edge = [d, document.body].map((e) => getComputedStyle(e)).some((cs) => cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || parseFloat(bcs.borderLeftWidth) > 0 || parseFloat(bcs.borderRightWidth) > 0;
       return { left: r.left, width: r.width, win: d.clientWidth, grid: [gr.left, gr.right], fold: document.querySelector('.site-bar').hasAttribute('data-fold'), value: document.querySelector('ui-select[data-site="width"]')?.value, stored, wide: d.scrollWidth - d.clientWidth, ground: getComputedStyle(d).backgroundColor, paper, edge };
     });

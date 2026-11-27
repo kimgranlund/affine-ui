@@ -216,7 +216,7 @@
       "hiddenLabel": [
         "role"
       ],
-      "definition": "One of the colours named for their job (today the five rungs under-2, under-1, mid, over-1 and over-2, with paper and bench, the old names of mid and over-1; ink, muted, quiet, faint, line, edge, accent, on-accent, tint, hover, press, edge-hover, accent-hover, critical, warning, success, information, track), each pointing at a step of a semantic scale: on-accent at the accent's contrast colour, the four status roles at step 11 of their own scales; components read roles and nothing else of the colour group, besides the focus ring and the fills.",
+      "definition": "One of the colours named for their job (today the five rungs under-2, under-1, mid, over-1 and over-2; ink, muted, quiet, faint, line, edge, accent, on-accent, tint, hover, press, edge-hover, accent-hover, critical, warning, success, information, track), each pointing at a step of a semantic scale: on-accent at the accent's contrast colour, the four status roles at step 11 of their own scales; components read roles and nothing else of the colour group, besides the focus ring and the fills.",
       "broader": [
         "semantic-layer"
       ],
@@ -279,8 +279,12 @@
         "rung",
         "surface ladder"
       ],
+      "hiddenLabel": [
+        "paper",
+        "bench"
+      ],
       "definition": "One of the five grounds of the surface ladder (D81): under-2, under-1, mid, over-1, over-2, under darker and over lighter in both schemes, each a colour role of family ground; a container level names the one it paints.",
-      "scopeNote": "mid is the page (paper until the 0.34.0 bump), over-1 a surface (bench), over-2 a dialog and every popup. Not \"depth\" and not \"elevation\": a rung is a ground, an elevation a shadow.",
+      "scopeNote": "mid is the page, over-1 a surface, over-2 a dialog and every popup. Paper and bench are retired labels: paper was mid (`--color-paper`, now `--color-mid`) and bench over-1 (`--color-bench`, now `--color-over-1`) until the 0.34.0 bump (D80, L-066); write the rung. Not \"depth\" and not \"elevation\": a rung is a ground, an elevation a shadow.",
       "related": [
         "colour-role",
         "container-level",

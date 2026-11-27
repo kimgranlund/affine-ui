@@ -375,8 +375,38 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   check(!typeLines.length, 'tokens/type: the roles and modifiers are the classes of type-roles.css, both ways; sizes (and the token each class reads), lines, line heights, weights, tracking and faces equal type-roles.css, fonts.css, reset.css and the model; each face\'s stack, file, weights and users agree', typeLines.slice(0, 6).join('; '));
   const dirsSeen = ['kit/components/', 'kit/patterns/', 'kit/blocks/', 'kit/shells/'].filter((d) => !compCss.some(([f]) => f.startsWith(d)));
   check(!aliasLines.length && !dirsSeen.length, `kit stylesheets (${compCss.length}: components, patterns, blocks, shells): none reads or sets a colour alias or a scale step, even with a CSS escape in its name (they read roles); demo/ and site/ are pages and may read an alias`, [...aliasLines.map(([f, n, v]) => `${f} ${v} ${n}`), ...dirsSeen.map((d) => `no stylesheet found under ${d}`)].slice(0, 6).join('; '));
-  check(!taxLines.length, `tokens: the taxonomy (D80, D81): every colour role, the ring and the fills name a family; the ${schema.SURFACE_RUNGS.length} rungs of the surface ladder are one role each, two neutral steps, over never darker than under in either scheme; paper and bench are exactly var() of the rung they name; the fills are the page's rung and its neighbours; the levels manifest ties each container level to a rung and a line role`, taxLines.slice(0, 6).join('; '));
-  check(oldNames.size > 0 && !oldLines.length, `kit stylesheets: none reads ${[...oldNames].join(' or ')}, the old names kept until the 0.34.0 bump (D71); each reads the rung its alias names`, oldLines.slice(0, 6).map(([f, n, v]) => `${f} ${v} ${n}`).join('; '));
+  check(!taxLines.length, `tokens: the taxonomy (D80, D81): every colour role, the ring and the fills name a family; the ${schema.SURFACE_RUNGS.length} rungs of the surface ladder are one role each, two neutral steps, over never darker than under in either scheme; an alias kept until a bump is exactly var() of the role it names; the fills are the page's rung and its neighbours; the levels manifest ties each container level to a rung and a line role`, taxLines.slice(0, 6).join('; '));
+  check(!oldLines.length, `kit stylesheets: none reads ${oldNames.size ? [...oldNames].join(' or ') : 'a colour alias kept until a bump (none now)'}; each reads the role its alias names`, oldLines.slice(0, 6).map(([f, n, v]) => `${f} ${v} ${n}`).join('; '));
+  // Retired names (D80, L-066): paper and bench went at the 0.34.0 bump (D71), each for the rung it named. No source under tokens, kit, site, demo, jig or scripts names one,
+  // in a stylesheet (a CSS escape decoded), a script, a test, a manifest or a page; generated files follow their sources, and this file holds the list and its fixtures.
+  // A name built at run time (`--color-${n}`) is not seen. The labels stay in docs/vocabulary.json as hidden labels of the rungs.
+  const RETIRED = [['--color-paper', '--color-mid'], ['--color-bench', '--color-over-1']];
+  const retiredReads = (files) => {
+    const out = [];
+    for (const [f, text] of files) {
+      const plain = text.replace(/\\([0-9a-fA-F]{1,6})\s?|\\([^\n])/g, (_, hex, ch) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16) || 0xfffd, 0x10ffff)) : ch)).toLowerCase();
+      for (const [old, now] of RETIRED) if (new RegExp(`${old}(?![\\w-])`).test(plain)) out.push(`${f} names ${old}, retired at 0.34.0: read ${now}`);
+    }
+    return out;
+  };
+  const srcFiles = [];
+  for (const dir of ['tokens', 'kit', 'site', 'demo', 'jig', 'scripts']) for (const f of await readdir(at(dir), { recursive: true }).catch(() => [])) {
+    const path = `${dir}/${f}`;
+    if (!/\.(css|m?js|ts|html|json|md)$/.test(f) || /(^|\/)(node_modules|dist)\//.test(path) || GENERATED.includes(path) || path === 'scripts/check.mjs' || path.startsWith('tokens/color/source/')) continue;
+    srcFiles.push([path, await read(path)]);
+  }
+  const retiredLines = retiredReads(srcFiles);
+  check(srcFiles.length > 100 && !retiredLines.length, `tokens: no source under tokens, kit, site, demo, jig or scripts (${srcFiles.length} files) names ${RETIRED.map(([o, n]) => `${o} (now ${n})`).join(' or ')}, retired at the 0.34.0 bump (D80)`, retiredLines.slice(0, 8).join('; '));
+  const retiredCases = [
+    ['a stylesheet reading paper', [['kit/components/x/x.css', '@layer kit { x { background: var(--color-paper, whitesmoke); } }']], 'names --color-paper'],
+    ['a stylesheet reading bench through an escape', [['kit/patterns/x/x.css', '@layer kit { x { background: var(--color-\\62 ench); } }']], 'names --color-bench'],
+    ['a token file declaring paper', [['tokens/color/color.css', ':root { --color-paper: var(--color-mid); }']], 'names --color-paper'],
+    ['a test probing bench in a string, upper case', [['kit/test/x.test.js', "probe.style.color = 'VAR(--COLOR-BENCH)';"]], 'names --color-bench'],
+    ['a page naming paper in a comment', [['demo/x.html', '<!-- the ground is --color-paper -->']], 'names --color-paper'],
+    ['a longer name that only starts like it', [['site/x.css', 'a { color: var(--color-paperish); background: var(--color-bench-x); }']], null],
+  ];
+  const retiredMissed = retiredCases.filter(([, files, want]) => { const got = retiredReads(files); return want === null ? got.length : !got.some((p) => p.includes(want)); }).map(([what]) => what);
+  check(!retiredMissed.length, `tokens: the retired-name line bites (${retiredCases.length} fixtures)`, retiredMissed.join(' | '));
   // Fixtures: each breaks one rule in memory; the line passes when each prints its problem. Each takes what it breaks by name and supplies the rest itself, so a valid edit of the tree
   // (an answered question, a removed `guidance`) cannot end the check with a TypeError: a thing not found is a stand-in, and the fixture reports that it printed nothing.
   const g = (id, gs) => gs.find((x) => x.id === id);
@@ -386,6 +416,9 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   const faceFor = (gs, id) => g('type', gs).faces.find((r) => r.id === id) ?? { usedBy: [], weights: [] };
   const firstOf = (gs, grp) => g(grp, gs).constants[0].name;
   const edit = (fn, css = typeCss) => { const gs = structuredClone(groups); fn(gs); return run(gs, css); };
+  // No alias is kept now (paper and bench went at 0.34.0, L-066): the alias rules are proved on one a fixture adds, a constant and its guidance, as L-065 kept them.
+  const oldAlias = (gs, name = '--color-old', of = '--color-mid') => { const co = g('color', gs); const c = { name, default: `var(${of})`, note: 'x' }; co.constants.push(c); co.guidance.push({ tokens: [name], layer: 'semantic', kind: 'role', family: 'ground', aliasOf: of, scales: 'none', what: 'x', use: 'y' }); return c; };
+  const aliased = () => { const gs = structuredClone(groups); oldAlias(gs); return gs; };
   const dropLayer = (grp, id) => edit((gs) => { g(grp, gs).layers = g(grp, gs).layers.filter((l) => l.id !== id); });
   const cases = [
     ['a group without a system', edit((gs) => { delete g('motion', gs).system; }), 'tokens/motion: system is undefined'],
@@ -408,9 +441,9 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['avoid names no token', edit((gs) => { guideFor(gs, 'color', '--color-ink').avoid = [{ when: 'x', instead: '--color-paperish' }]; }), 'which is no token of the color system'],
     ['avoid names a token of another system', edit((gs) => { guideFor(gs, 'color', '--color-ink').avoid = [{ when: 'x', instead: '--slot' }]; }), 'which is no token of the color system'],
     ['an on that is no token of the group', edit((gs) => { guideFor(gs, 'color', '--color-ink').on = ['--color-nowhere']; }), 'on names --color-nowhere, which is not a token of the group'],
-    ['a question that is not open', edit((gs) => { guideFor(gs, 'color', '--color-paper').question = 'Q0'; }), 'question Q0 is not open'],
-    ['a decision not in docs/decisions.md', edit((gs) => { guideFor(gs, 'color', '--color-paper').decision = 'D999'; }), 'decision D999 is not in docs/decisions.md'],
-    ['a kind outside TOKEN_KINDS', edit((gs) => { guideFor(gs, 'color', '--color-paper').kind = 'speed'; }), 'kind "speed" is not one of'],
+    ['a question that is not open', edit((gs) => { guideFor(gs, 'color', '--color-mid').question = 'Q0'; }), 'question Q0 is not open'],
+    ['a decision not in docs/decisions.md', edit((gs) => { guideFor(gs, 'color', '--color-mid').decision = 'D999'; }), 'decision D999 is not in docs/decisions.md'],
+    ['a kind outside TOKEN_KINDS', edit((gs) => { guideFor(gs, 'color', '--color-mid').kind = 'speed'; }), 'kind "speed" is not one of'],
     ['a layer id outside the stack', edit((gs) => { g('motion', gs).layers[0].id = 'raw'; }), 'layer "raw" is not one of'],
     ['control without its guidance (the first dozen)', edit((gs) => { g('control', gs).guidance = []; }), '--control-height needs a guidance entry with what and use'],
     ['a motion token with no use', edit((gs) => { guideFor(gs, 'motion', '--motion-easing').use = ''; }), '--motion-easing needs a guidance entry'],
@@ -419,8 +452,8 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['a motion entry with no scales (L-052)', edit((gs) => { delete guideFor(gs, 'motion', '--motion-busy-duration').scales; }), '--motion-busy-duration: a motion guidance entry needs scales'],
     ['a pair not in contrast', edit((gs) => { guideFor(gs, 'color', '--color-ink').pairs.push('--color-ink on --color-accent'); }), 'which is not an entry of contrast'],
     ['a contrast pair its fg does not list', edit((gs) => { const x = guideFor(gs, 'color', '--color-muted'); x.pairs = x.pairs.slice(1); }), 'the pairs of --color-muted do not list it'],
-    ['a contrast fg that is not a role', edit((gs) => { g('color', gs).contrast.push({ fg: '--neutral-9', ground: '--color-paper', kind: 'text' }); }), 'its fg --neutral-9 is not a role or the ring'],
-    ['a ground missing from on', edit((gs) => { guideFor(gs, 'color', '--color-edge').on = ['--color-paper']; }), 'which its on does not list'],
+    ['a contrast fg that is not a role', edit((gs) => { g('color', gs).contrast.push({ fg: '--neutral-9', ground: '--color-mid', kind: 'text' }); }), 'its fg --neutral-9 is not a role or the ring'],
+    ['a ground missing from on', edit((gs) => { guideFor(gs, 'color', '--color-edge').on = ['--color-mid']; }), 'which its on does not list'],
     ['an on ground with no pair', edit((gs) => { guideFor(gs, 'color', '--color-edge').on.push('--color-tint'); }), '--color-edge: its on lists --color-tint, and contrast has no pair'],
     ['a role with no pair', edit((gs) => { guideFor(gs, 'color', '--color-tint').pairs = []; }), '--color-tint: a role with no pair'],
     ['a pair that does not name its token', edit((gs) => { guideFor(gs, 'color', '--color-critical').pairs.push('--color-ink on --color-mid'); }), 'which does not name it'],
@@ -470,16 +503,16 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['over-2 darker than over-1 in dark', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-over-2').default = 'light-dark(var(--neutral-1), var(--neutral-1))'; }), '--color-over-2 (light 1, dark 1) is darker than over-1'],
     ['under-1 lighter than mid in light', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-under-1').default = 'light-dark(var(--neutral-1), var(--neutral-1))'; }), '--color-mid (light 2, dark 1) is darker than under-1'],
     ['a rung that is not two neutral steps', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-mid').default = 'light-dark(white, black)'; }), '--color-mid: a rung is light-dark'],
-    ['an alias that is not var() of its role', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-paper').default = 'light-dark(var(--neutral-2), var(--neutral-1))'; }), '--color-paper: an alias of --color-mid is exactly var(--color-mid)'],
-    ['an alias of an alias', edit((gs) => { guideFor(gs, 'color', '--color-bench').aliasOf = '--color-paper'; }), 'aliasOf names --color-paper, which is no role, or is an alias itself'],
-    ['an alias with pairs of its own', edit((gs) => { guideFor(gs, 'color', '--color-paper').pairs = ['--color-ink on --color-mid']; }), 'an alias kept until the bump has no pairs'],
-    ['a contrast pair on an alias', edit((gs) => { g('color', gs).contrast.push({ fg: '--color-ink', ground: '--color-bench', kind: 'body' }); }), 'its ground --color-bench is an old name of --color-over-1'],
+    ['an alias that is not var() of its role', edit((gs) => { oldAlias(gs).default = 'light-dark(var(--neutral-2), var(--neutral-1))'; }), '--color-old: an alias of --color-mid is exactly var(--color-mid)'],
+    ['an alias of an alias', edit((gs) => { oldAlias(gs); oldAlias(gs, '--color-older', '--color-old'); }), 'aliasOf names --color-old, which is no role, or is an alias itself'],
+    ['an alias with pairs of its own', edit((gs) => { oldAlias(gs); guideFor(gs, 'color', '--color-old').pairs = ['--color-ink on --color-mid']; }), 'an alias kept until the bump has no pairs'],
+    ['a contrast pair on an alias', edit((gs) => { oldAlias(gs, '--color-old', '--color-over-1'); g('color', gs).contrast.push({ fg: '--color-ink', ground: '--color-old', kind: 'body' }); }), 'its ground --color-old is an old name of --color-over-1'],
     ['a fill that is not the page\'s neighbour', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--fill-up').default = 'var(--color-over-2)'; }), '--fill-up is var(--color-over-2) on the root'],
     ['a level missing from containers', edit((gs) => { g('levels', gs).containers = g('levels', gs).containers.filter((t) => t.level !== 'dialog'); }), 'containers names part, control, field, group, surface, region, page'],
     ['a level\'s edge that is no line role', edit((gs) => { g('levels', gs).containers.find((t) => t.level === 'dialog').edge = '--color-accent'; }), 'dialog\'s edge --color-accent is not a colour role of family line'],
     ['a level\'s rung off the ladder', edit((gs) => { g('levels', gs).containers.find((t) => t.level === 'surface').rung = 'over-3'; }), 'surface\'s rung over-3 is not a rung'],
-    ['a kit stylesheet reading paper', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { background: var(--color-paper, whitesmoke); } }']]), 'kit/components/x/x.css reads --color-paper, an old name'],
-    ['a kit stylesheet reading bench through an escape', run(groups, typeCss, [['kit/patterns/x/x.css', '@layer kit { x { background: var(--color-\\62 ench); } }']]), 'kit/patterns/x/x.css reads --color-bench, an old name'],
+    ['a kit stylesheet reading an alias kept until a bump', run(aliased(), typeCss, [['kit/components/x/x.css', '@layer kit { x { background: var(--color-old, whitesmoke); } }']]), 'kit/components/x/x.css reads --color-old, an old name'],
+    ['a kit stylesheet reading that alias through an escape', run(aliased(), typeCss, [['kit/patterns/x/x.css', '@layer kit { x { background: var(--color-\\6f ld); } }']]), 'kit/patterns/x/x.css reads --color-old, an old name'],
   ];
   const baseline = run(groups); // a fixture that must stay quiet adds nothing to what the tree itself reports
   const missed = cases.filter(([, problems, want]) => want === null ? problems.some((p) => !baseline.includes(p)) : !problems.some((p) => p.includes(want))).map(([what, problems]) => `${what}: ${problems.slice(0, 2).join('; ') || 'nothing'}`);
@@ -1431,7 +1464,7 @@ for (const c of list) {
     --_box-gap: var(--box-gap, var(--gutter, 0.4375em));
     --_box-pad: var(--box-pad, calc(var(--margin, 0.4375em) + var(--_box-gap)));
     --_box-radius: var(--box-radius, var(--control-radius, 0.625em));
-    --_box-bg: var(--box-bg, var(--color-bench, white));
+    --_box-bg: var(--box-bg, var(--color-over-1, white));
     --_box-ring: var(--box-ring, var(--focus-ring, 2px solid steelblue));
     --_box-weight: var(--box-weight, 500);
     --_box-dot-bg: var(--box-dot-bg, transparent);
@@ -1447,7 +1480,7 @@ for (const c of list) {
   ui-box:state(disabled) { opacity: var(--_box-opacity); }
 }
 `;
-  const props = [['--box-gap', 'var(--gutter, 0.4375em)'], ['--box-pad', 'calc(var(--margin, 0.4375em) + var(--_box-gap))'], ['--box-radius', 'var(--control-radius, 0.625em)'], ['--box-bg', 'var(--color-bench, white)'], ['--box-ring', 'var(--focus-ring, 2px solid steelblue)'],
+  const props = [['--box-gap', 'var(--gutter, 0.4375em)'], ['--box-pad', 'calc(var(--margin, 0.4375em) + var(--_box-gap))'], ['--box-radius', 'var(--control-radius, 0.625em)'], ['--box-bg', 'var(--color-over-1, white)'], ['--box-ring', 'var(--focus-ring, 2px solid steelblue)'],
     ['--box-weight', '500'], ['--box-dot-bg', 'transparent'], ['--box-dot-radius', '50%'], ['--box-rows', 'calc(var(--rows, 2) * 1.5em)'], ['--box-opacity', '0.45']].map(([name, def]) => ({ name, default: def }));
   const baseCss = '@layer kit { :is(ui-box, ui-crate) { box-sizing: border-box; display: inline-flex; cursor: pointer; } }';
   const sibling = { file: 'box-lid/box-lid.css', raw: '@layer kit {\n  /* tokens */\n  ui-box-lid {\n    --_box-lid-gap: var(--box-lid-gap, 1em);\n  }\n  ui-box-lid { gap: var(--_box-lid-gap); }\n}\n' };
@@ -1483,7 +1516,7 @@ for (const c of list) {
     ['border-radius: 50% in a styling rule', { edit: swap('border-radius: var(--_box-dot-radius)', 'border-radius: 50%') }, 'border-radius: 50% }` is a look literal'],
     ['a var() in a base file', { base: [{ file: 'text/text.css', raw: baseCss.replace('cursor: pointer', 'gap: var(--_box-gap)') }] }, 'a base file reads var()'],
     ['a custom property in a base file', { base: [{ file: 'text/text.css', raw: baseCss.replace('cursor: pointer', '--x: 1px') }] }, 'a base file declares --x'],
-    ['a wrong colour fallback', { edit: swap('var(--color-bench, white)', 'var(--color-bench, black)') }, '--color-bench falls back to black'],
+    ['a wrong colour fallback', { edit: swap('var(--color-over-1, white)', 'var(--color-over-1, black)') }, '--color-over-1 falls back to black'],
     ['an em outside a block line', { edit: swap('padding: var(--_box-pad)', 'padding: 0.5em') }, 'holds an em outside a block line'],
     ['a commented-out block line', { edit: swap('--_box-weight: var(--box-weight, 500);', '/* --_box-weight: var(--box-weight, 500); */') }, 'only in the second: --box-weight'],
     ...['-1em', '1EM', '5e-1em', '+.5Em'].map((v) => [`an em outside a block line as ${v}`, { edit: swap('padding: var(--_box-pad)', `margin: ${v}; padding: var(--_box-pad)`) }, 'holds an em outside a block line']),
@@ -3200,7 +3233,7 @@ section('generated');
   };
   const src = await read('jig/jig.src.html');
   const found = jigColours(src);
-  check(!found.length && /\/\*TOKENS:color\*\//.test(src), 'jig/jig.src.html writes no colour of its own and inlines the kit\'s colour tokens (/*TOKENS:color*/)', `${found.length ? `colours: ${[...new Set(found)].join(', ')}; read the kit's roles instead (var(--color-paper), var(--color-ink) …, tokens/color/color.css)` : ''}${/\/\*TOKENS:color\*\//.test(src) ? '' : ' no /*TOKENS:color*/ mark: jigHtml in scripts/lib.mjs fills it with tokens/tokens.color.css'}`);
+  check(!found.length && /\/\*TOKENS:color\*\//.test(src), 'jig/jig.src.html writes no colour of its own and inlines the kit\'s colour tokens (/*TOKENS:color*/)', `${found.length ? `colours: ${[...new Set(found)].join(', ')}; read the kit's roles instead (var(--color-mid), var(--color-ink) …, tokens/color/color.css)` : ''}${/\/\*TOKENS:color\*\//.test(src) ? '' : ' no /*TOKENS:color*/ mark: jigHtml in scripts/lib.mjs fills it with tokens/tokens.color.css'}`);
   const wrap = (css) => `<style>${css}</style>`;
   const caught = [':root { --paper: #dfe1ea; }', 'a { color: RGB (1 2 3); }', 'a { background: white; }', 'a { fill: OKLCH(0.5 0.1 200); }'].every((c) => jigColours(wrap(c)).length > 0) && jigColours(wrap('/* #fff */ a { color: var(--color-ink); background: transparent; } b { background: linear-gradient(var(--color-line), var(--color-line)); }')).length === 0;
   check(caught, 'the jig colour line catches a hex, an upper-case and a spaced colour function and a named colour, and passes one in a comment', 'jigColours in scripts/check.mjs');
@@ -4397,7 +4430,7 @@ if (!process.argv.includes('--static')) {
     const pageBase = await page.evaluate(() => {
       const of = (css, prop, host = document.body) => { const p = document.createElement('span'); p.style[prop] = css; host.append(p); const v = getComputedStyle(p)[prop]; p.remove(); return v; };
       const root = getComputedStyle(document.documentElement), body = getComputedStyle(document.body);
-      return { paper: [root.backgroundColor, of('var(--color-paper)', 'backgroundColor')], line: [body.lineHeight, of('var(--line-body)', 'lineHeight')], family: [root.fontFamily, of('var(--font-body)', 'fontFamily')] };
+      return { paper: [root.backgroundColor, of('var(--color-mid)', 'backgroundColor')], line: [body.lineHeight, of('var(--line-body)', 'lineHeight')], family: [root.fontFamily, of('var(--font-body)', 'fontFamily')] };
     });
     const baseProblems = Object.entries(pageBase).filter(([, [got, want]]) => !got || got !== want).map(([what, [got, want]]) => `${what}: ${got}, expected ${want}`);
     // The command palette's trigger hugs its content (L-024: block-command is display: contents, and the section's column stretched it across the page).
@@ -4691,11 +4724,11 @@ if (!process.argv.includes('--static')) {
       try {
         for (const scheme of ['light', 'dark']) {
           await page.emulateMedia({ colorScheme: scheme });
-          const now = await page.evaluate(() => { const b = getComputedStyle(document.body); const c = document.createElement('i'); c.style.color = 'var(--color-paper)'; document.body.append(c); const paper = getComputedStyle(c).color; c.remove(); return [b.backgroundColor, b.color, paper]; });
-          if (now[0] !== want[scheme][0] || now[1] !== want[scheme][1]) got.push(`${scheme}: the jig's ground ${now[0]} and text ${now[1]}, the kit's paper and ink ${want[scheme].join(' and ')}`);
+          const now = await page.evaluate(() => { const b = getComputedStyle(document.body); const c = document.createElement('i'); c.style.color = 'var(--color-mid)'; document.body.append(c); const paper = getComputedStyle(c).color; c.remove(); return [b.backgroundColor, b.color, paper]; });
+          if (now[0] !== want[scheme][0] || now[1] !== want[scheme][1]) got.push(`${scheme}: the jig's ground ${now[0]} and text ${now[1]}, the kit's mid and ink ${want[scheme].join(' and ')}`);
         }
       } finally { await page.emulateMedia({ colorScheme: null }); }
-      check(!got.length, `${name}: the jig's ground and text are the kit's paper and ink in light and dark (tokens/tokens.color.css inlined)`, got.join(' | ') + '. jig/jig.src.html reads var(--color-paper) and var(--color-ink); jigHtml fills /*TOKENS:color*/');
+      check(!got.length, `${name}: the jig's ground and text are the kit's mid rung and ink in light and dark (tokens/tokens.color.css inlined)`, got.join(' | ') + '. jig/jig.src.html reads var(--color-mid) and var(--color-ink); jigHtml fills /*TOKENS:color*/');
     }
     if (jig.loaded) {
       await page.keyboard.press('ArrowUp');

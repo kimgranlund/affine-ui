@@ -28,7 +28,7 @@ await test('tokens: each token file loads alone, at 16px: geometry, colour, moti
 });
 
 await test('tokens: the roles are the confirmed steps of the source in each mode, a page remaps an alias per mode, and a dark subtree reads the dark scale', async () => {
-  const names = ['under-2', 'under-1', 'mid', 'over-1', 'over-2', 'paper', 'bench', 'ink', 'muted', 'line', 'edge', 'accent', 'on-accent', 'tint', 'critical', 'warning', 'success', 'information', 'track'];
+  const names = ['under-2', 'under-1', 'mid', 'over-1', 'over-2', 'ink', 'muted', 'line', 'edge', 'accent', 'on-accent', 'tint', 'critical', 'warning', 'success', 'information', 'track'];
   const show = async (theme, head, tail = '', extra = () => null) => {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
@@ -43,9 +43,9 @@ await test('tokens: the roles are the confirmed steps of the source in each mode
     } finally { frame.remove(); }
   };
   // The confirmed role-to-step table (D26) over the source: neutral is slate in light and sand in dark, accent blue in both (D79), the status roles step 11 of red (critical), amber (warning), green (success) and blue (information) in each mode; on-accent is the accent's contrast, white in both (picked).
-  // The surface ladder (D81): light 4, 3, 2, 1, 1 and dark 1, 1, 1, 2, 3; paper and bench are mid and over-1 under their old names (L-065).
+  // The surface ladder (D81): light 4, 3, 2, 1, 1 and dark 1, 1, 1, 2, 3; paper and bench, the old names of mid and over-1, went at 0.34.0 (L-066).
   const ladder = (mode, n) => Object.fromEntries(['under-2', 'under-1', 'mid', 'over-1', 'over-2'].map((r, i) => [r, step(mode, n, mode === 'light' ? [4, 3, 2, 1, 1][i] : [1, 1, 1, 2, 3][i])]));
-  const roles = (mode, n, a) => Object.fromEntries(Object.entries({ ...ladder(mode, n), paper: step(mode, n, mode === 'light' ? 2 : 1), bench: step(mode, n, mode === 'light' ? 1 : 2), ink: step(mode, n, 12), muted: step(mode, n, 11), line: step(mode, n, 6), edge: step(mode, n, 7), accent: step(mode, a, 9), 'on-accent': 'white', tint: step(mode, a, 5), critical: step(mode, 'red', 11), warning: step(mode, 'amber', 11), success: step(mode, 'green', 11), information: step(mode, 'blue', 11), track: step(mode, n, 4), ring: step(mode, a, 8) }).map(([k, v]) => [k, color(v)]));
+  const roles = (mode, n, a) => Object.fromEntries(Object.entries({ ...ladder(mode, n), ink: step(mode, n, 12), muted: step(mode, n, 11), line: step(mode, n, 6), edge: step(mode, n, 7), accent: step(mode, a, 9), 'on-accent': 'white', tint: step(mode, a, 5), critical: step(mode, 'red', 11), warning: step(mode, 'amber', 11), success: step(mode, 'green', 11), information: step(mode, 'blue', 11), track: step(mode, n, 4), ring: step(mode, a, 8) }).map(([k, v]) => [k, color(v)]));
   const light = roles('light', 'slate', 'blue'), dark = roles('dark', 'sand', 'blue');
   eq((await show('light', '')).roles, light, 'the roles in light: slate and blue, from the source; the ladder\'s rungs 4, 3, 2, 1, 1');
   eq((await show('dark', '')).roles, dark, 'the roles in dark: sand and blue, from the source; the ladder\'s rungs 1, 1, 1, 2, 3');
@@ -57,11 +57,11 @@ await test('tokens: the roles are the confirmed steps of the source in each mode
   eq((await show('light', pal)).roles, { ...light, accent: color(step('light', 'violet', 9)) }, 'with tokens.palettes.css, --accent-9: var(--violet-9) makes the accent violet 9 in light');
   eq((await show('dark', pal)).roles, { ...dark, accent: color(step('dark', 'violet', 9)) }, 'and in dark');
   const sub = await show('light', '', '<div id="sub" style="color-scheme:dark;background:var(--color-mid)"></div>', (d, w) => w.getComputedStyle(d.getElementById('sub')).backgroundColor);
-  eq(sub.extra, dark.paper, 'a subtree with color-scheme dark in a light page reads the sand paper');
+  eq(sub.extra, dark.mid, 'a subtree with color-scheme dark in a light page reads the sand mid');
 });
 
 await test('tokens: tokens.color.srgb.css loads alone, with reset.css, and gives the same roles from the sRGB steps of the source, in place of the default or after it (D78)', async () => {
-  const names = ['paper', 'ink', 'muted', 'edge', 'accent', 'tint', 'hover', 'critical', 'warning', 'success', 'information'];
+  const names = ['mid', 'ink', 'muted', 'edge', 'accent', 'tint', 'hover', 'critical', 'warning', 'success', 'information'];
   const show = async (theme, files) => {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
@@ -70,11 +70,11 @@ await test('tokens: tokens.color.srgb.css loads alone, with reset.css, and gives
     await new Promise((r) => frame.addEventListener('load', r, { once: true }));
     try { const w = frame.contentWindow; return { body: w.getComputedStyle(frame.contentDocument.body).backgroundColor, ...Object.fromEntries([...frame.contentDocument.querySelectorAll('i')].map((el) => [el.dataset.role, w.getComputedStyle(el).color])) }; } finally { frame.remove(); }
   };
-  const want = (mode, n, a, at) => ({ paper: color(at(mode, n, mode === 'light' ? 2 : 1)), ink: color(at(mode, n, 12)), muted: color(at(mode, n, 11)), edge: color(at(mode, n, 7)), accent: color(at(mode, a, 9)), tint: color(at(mode, a, 5)), hover: color(at(mode, n, 4)), critical: color(at(mode, 'red', 11)), warning: color(at(mode, 'amber', 11)), success: color(at(mode, 'green', 11)), information: color(at(mode, 'blue', 11)), a3: color(alpha(mode, n, 'a3')) });
+  const want = (mode, n, a, at) => ({ mid: color(at(mode, n, mode === 'light' ? 2 : 1)), ink: color(at(mode, n, 12)), muted: color(at(mode, n, 11)), edge: color(at(mode, n, 7)), accent: color(at(mode, a, 9)), tint: color(at(mode, a, 5)), hover: color(at(mode, n, 4)), critical: color(at(mode, 'red', 11)), warning: color(at(mode, 'amber', 11)), success: color(at(mode, 'green', 11)), information: color(at(mode, 'blue', 11)), a3: color(alpha(mode, n, 'a3')) });
   for (const [mode, n, a] of [['light', 'slate', 'blue'], ['dark', 'sand', 'blue']]) {
     const srgb = want(mode, n, a, srgbStep), p3 = want(mode, n, a, step);
     const alone = await show(mode, ['tokens.color.srgb.css', 'reset.css']);
-    eq(alone, { body: srgb.paper, ...srgb }, `${mode}: the companion alone with reset.css: the roles are the sRGB steps, the alpha steps the default's, the page's ground its paper`);
+    eq(alone, { body: srgb.mid, ...srgb }, `${mode}: the companion alone with reset.css: the roles are the sRGB steps, the alpha steps the default's, the page's ground its mid rung`);
     eq(await show(mode, ['tokens.color.css', 'tokens.color.srgb.css']), { body: 'rgba(0, 0, 0, 0)', ...srgb }, `${mode}: linked after tokens.color.css, the companion wins`);
     eq(await show(mode, ['tokens.color.css']), { body: 'rgba(0, 0, 0, 0)', ...p3 }, `${mode}: tokens.color.css alone is the Display P3 steps`);
   }
