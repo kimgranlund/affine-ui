@@ -1,0 +1,7 @@
+/* The Themes tab's frame (L-064): the bento every theme is shown over (BENTO in site/copy.mjs), one document under each theme's root attributes (themesFrame in scripts/lib.mjs). No length literal: the cells are a sidebar wide at least, a slot apart and from the frame's edge.
+   In the layer `site`, after `kit`. The dialog's example is written open, and an open dialog is placed over the page by the browser: here it sits in its cell, as the card and the table do. */
+@layer site {
+  body.site-bento { margin: 0; padding: var(--slot); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--shell-sidebar-width)), 1fr)); gap: var(--slot); align-items: start; background: var(--color-mid); color: var(--color-ink); }
+  body.site-bento > .site-bento-cell { min-inline-size: 0; }
+  body.site-bento > .site-bento-cell > dialog[open] { position: static; margin: 0; max-inline-size: 100%; }
+}

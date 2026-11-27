@@ -116,6 +116,14 @@ for (const g of groups) {
   const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
   if (!why && withKeys(4).find((c) => c.name === '--elevation-h3')?.layers !== 5) missed.push('h3 with four key layers does not have five layers: the generator does not follow its constants');
   check(!why && !missed.length, `tokens/elevation: the generated-casts rule bites (${cases.length + 1} fixtures)`, missed.join(' | ') || why);
+  // L-064: a cast prints each number at no more than CAST_DIGITS significant digits (D82: a shadow is paint), never a double's float noise such as 0.39999999999999997; the count is the least that keeps every length coefficient as generated (0.03515625 has seven).
+  // Read here from the built file's declarations, digit by digit, not through the generator; fixtures: a noisy alpha and a noisy length.
+  const CAST_DIGITS = 7;
+  const castDigits = (css) => [...css.matchAll(/^\s*(--elevation-(?:h\d|inset-\d)):\s*([^;]*);/gm)].flatMap(([, name, value]) => [...value.matchAll(/(?<![\w#.-])-?(\d+(?:\.\d+)?(?:e-?\d+)?)/g)].map((m) => [name, m[1]]).filter(([, n]) => n.replace(/e.*$/, '').replace('.', '').replace(/^0+/, '').length > CAST_DIGITS).map(([nm, n]) => `${nm} prints ${n}, more than ${CAST_DIGITS} significant digits`));
+  const digitsReal = castDigits(built);
+  const digitsCases = [['a noisy alpha', castDigits(built.replace(/(--elevation-h2:[^;]*?\/ )[\d.]+\)/, '$10.39999999999999997)')), '0.39999999999999997'], ['a noisy length', castDigits(built.replace(/(--elevation-h3:[^;]*?calc\()[\d.]+( \*)/, '$10.7500000000000001$2')), '0.7500000000000001']];
+  const digitsMissed = digitsCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what]) => what);
+  check(!digitsReal.length && !digitsMissed.length && built.includes('--elevation-h2:'), `tokens/elevation: every number of the built casts prints at ${CAST_DIGITS} significant digits or fewer, and the rule bites (${digitsCases.length} fixtures: a noisy alpha, a noisy length)`, [...digitsReal.slice(0, 4), ...digitsMissed.map((w) => `the fixture ${w} passed`)].join('; ') + '. elevationCasts in scripts/lib.mjs prints each number at that many digits');
   const wholeReal = wholeProblems(eg);
   const guideKind = (name, kind) => ({ ...eg, derived: [...eg.derived, { name, formula: kind === 'shadow' ? '0 calc(0.75 * var(--margin)) 0 0 light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.2))' : 'calc(0.75 * var(--margin))', line: '0.75F - 6.75' }], guidance: [...eg.guidance, { tokens: [name], layer: 'semantic', kind, scales: 'F', what: 'x', use: 'x' }] });
   const swapH3 = (formula) => ({ ...eg, derived: eg.derived.map((d) => (d.name === '--elevation-h3' ? { ...d, formula } : d)) });

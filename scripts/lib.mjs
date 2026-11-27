@@ -16,17 +16,21 @@ export const tokenGroups = async () => (await import(at('tokens/registry.ts'))).
  * q = unit-share x M. A cast at height h (scale s, N key layers) is a contact layer, drop contact-drop x q, blur contact-blur x q, alpha contact / (1 + s), then key layers k = 1 to N,
  * drop y_k = 2s x q x ratio^(k - N), blur blur x y_k, spread -spread x y_k, alpha budget x (1 - decay) x decay^(k - 1) / (1 - decay^N), so the key alphas sum to the budget at every height.
  * A recess (inset-1, inset-2) is N inset layers, drop s x q x ratio^(k - N), blur blur x y_k, no spread, from the inset budget and decay. Every alpha is a light-dark() pair over the scheme's shade.
- * A length is `calc(<coefficient> * var(--margin))`; a coefficient and an alpha are printed as JavaScript's own shortest form of the double, never cut to fewer digits: a shadow is paint and may be fractional (D82).
+ * A length is `calc(<coefficient> * var(--margin))`; a coefficient and an alpha are printed at CAST_DIGITS significant digits (L-064): a shadow is paint and may be fractional (D82), and a double's own shortest form prints float noise (0.39999999999999997 for 0.4).
+ *  Seven is the least that leaves every length coefficient as the formula gives it (0.03515625, 9/256, has seven), so only the alphas lose digits.
  * Returns derived entries `{ name, formula, note, layers }`, h0 to h5 then the insets; `layers` is the layer count a browser reads back. Throws on a missing or malformed constant.
  */
+/** The significant digits a cast prints each number at (L-064, D82). */
+export const CAST_DIGITS = 7;
 export function elevationCasts(constants) {
   const c = Object.fromEntries(constants.map((k) => [k.name.replace(/^--elevation-/, ''), k.default]));
   const num = (key) => { const v = Number(c[key]); if (c[key] === undefined || !Number.isFinite(v)) throw new Error(`the elevation group has no number --elevation-${key}`); return v; };
   const shade = (scheme) => { const m = /^rgb\((\d+) (\d+) (\d+)\)$/.exec(c[`${scheme}-shade`] ?? ''); if (!m) throw new Error(`--elevation-${scheme}-shade is not rgb(r g b)`); return `${m[1]} ${m[2]} ${m[3]}`; };
   const keysOf = (key) => { const n = num(key); if (!Number.isInteger(n) || n < 1) throw new Error(`--elevation-${key} is not a whole count of layers`); return n; };
   const share = num('unit-share'), ratio = num('ratio'), blur = num('blur'), spread = num('spread');
-  const len = (k) => (k === 0 ? '0' : `calc(${k} * var(--margin))`);
-  const color = (a) => `light-dark(rgb(${shade('light')} / ${a.light}), rgb(${shade('dark')} / ${a.dark}))`;
+  const fig = (x) => Number(x.toPrecision(CAST_DIGITS));
+  const len = (k) => (k === 0 ? '0' : `calc(${fig(k)} * var(--margin))`);
+  const color = (a) => `light-dark(rgb(${shade('light')} / ${fig(a.light)}), rgb(${shade('dark')} / ${fig(a.dark)}))`;
   const layer = (inset, y, b, sp, a) => `${inset ? 'inset ' : ''}0 ${len(y)} ${len(b)} ${len(sp)} ${color(a)}`;
   const series = (scheme, budget, decay, n) => Array.from({ length: n }, (_, i) => (num(`${scheme}-${budget}`) * (1 - num(`${scheme}-${decay}`)) * num(`${scheme}-${decay}`) ** i) / (1 - num(`${scheme}-${decay}`) ** n));
   const out = [{ name: '--elevation-h0', formula: 'none', note: 'h0 casts no shadow', layers: 0 }];
@@ -747,7 +751,10 @@ export async function demoHtml({ registered = false } = {}) {
 export async function siteData() {
   const { news } = await import('../site/news.mjs');
   const { stories } = await import('../site/stories/registry.mjs');
-  return { index: await index(), catalog: await catalog(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes(), palettes: await colorSource() };
+  const { MATERIALS, RELIEFS } = await import(at('tokens/manifest.ts'));
+  // L-064: the Materials and Themes tabs read the closed lists of materials and reliefs, every theme with the attributes a page sets for it, and the Theme type's own text
+  return { index: await index(), catalog: await catalog(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes(), palettes: await colorSource(),
+    materials: [...MATERIALS], reliefs: [...RELIEFS], themes: THEMES.map((t) => ({ ...t, attrs: themeAttributes(t) })), themeType: await read('tokens/themes/theme.ts') };
 }
 /** The site's pages as data and HTML: `{ routes }` (site/pages.mjs). */
 export async function sitePages(data) {
@@ -766,11 +773,22 @@ export async function siteAssets() {
   if (entry.includes('</script')) throw new Error('the site bundle contains </script and cannot be inlined');
   const sheets = [];
   for (const kind of ['geometry', 'color', 'motion']) sheets.push([`tokens/tokens.${kind}.css`, await tokenFile(kind)]);
+  sheets.push(...await themeSheets()); // L-064: Settings' Theme sets data-affine-theme on the root, so every theme's file is in the page
   for (const f of ['tokens/fonts.css', 'tokens/reset.css']) sheets.push([f, await read(f)]);
   sheets.push(['kit', await kitCss([...els.map((e) => e.key), ...(await patternItems()).map((r) => r.key)])]);
   sheets.push(['site/site.css', await read('site/site.css')]);
   for (const [f, css] of sheets) if (css.includes('</style')) throw new Error(`${f} contains </style and cannot be inlined`);
   return { entry, styles: sheets.map(([, css]) => `<style>\n${css.trimEnd()}\n</style>`).join('\n'), jig: await siteJig(), frames: await siteFrames() };
+}
+/** Every theme's built file, to inline after the token files: `[path, css]`. A theme's faces are an `@import` relative to tokens/ (L-063), which an inlined sheet cannot resolve, so a theme with faces is refused here until the site carries its face stylesheet itself. */
+export async function themeSheets() {
+  const out = [];
+  for (const t of THEMES) {
+    const css = await themeFile(t);
+    if (/@import\b/.test(css)) throw new Error(`theme ${t.id} imports its faces (${t.faces?.stylesheet}): the site inlines its sheets and cannot follow an @import; inline the face stylesheet in siteAssets first`);
+    out.push([`tokens/tokens.theme-${t.id}.css`, css]);
+  }
+  return out;
 }
 /** Escapes a document for an attribute (a srcdoc carried in data-srcdoc). */
 const forAttr = (html) => html.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -795,7 +813,35 @@ export async function siteFrames() {
     const html = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>${b.tag}, live</title>\n${css.map((c) => `<style>\n${c.trimEnd()}\n</style>`).join('\n')}\n</head>\n<body>\n${b.m.example}\n<script type="module">${script}</script>\n</body>\n</html>\n`;
     out[id] = forAttr(html);
   }
+  out.themes = forAttr(await themesFrame(els));
   return out;
+}
+/**
+ * The Themes tab's document (L-064): the bento of BENTO (site/copy.mjs), each first example in a cell of site/frame.css's grid, with the token files, every theme's file (themeSheets), reset.css,
+ * the stylesheets of every element and pattern the bento holds and their define files bundled; nothing linked. A theme applies on a root only (L-063), so site/site.js gives each frame this document with its theme's attributes on the root.
+ */
+export async function themesFrame(els) {
+  const { BENTO } = await import('../site/copy.mjs');
+  const es = await esbuild();
+  if (!es) throw new Error('esbuild is not installed: run `npm install`');
+  els ??= await elements();
+  const pats = await patternItems();
+  const markup = [];
+  for (const [layer, id] of BENTO) {
+    const m = layer === 'components' ? (await components()).find((x) => x.id === id) : (await patterns()).find((x) => x.id === id);
+    if (!m) throw new Error(`site/copy.mjs BENTO names ${layer}/${id}, which is no entry`);
+    markup.push(`<div class="site-bento-cell">${m.example}</div>`);
+  }
+  const body = markup.join('\n');
+  const tags = new Set([...body.matchAll(/<((?:ui|block|shell)-[a-z-]+)/g)].map((x) => x[1]));
+  const used = els.filter((e) => tags.has(e.tag));
+  const classes = new Set([...body.matchAll(/class="([^"]*)"/g)].flatMap((x) => x[1].split(/\s+/)));
+  const patKeys = pats.filter((r) => classes.has(/\.([\w-]+)$/.exec(r.m.selector ?? '')?.[1])).map((r) => r.key);
+  const result = await es.build({ stdin: { contents: used.map((e) => `import './${e.define}';`).join('\n'), resolveDir: root, sourcefile: 'themes-frame.js' }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
+  const script = result.outputFiles[0].text.trim();
+  const css = [await tokenFile('geometry'), await tokenFile('color'), await tokenFile('motion'), ...(await themeSheets()).map(([, c]) => c), await read('tokens/reset.css'), await kitCss([...used.map((e) => e.key), ...patKeys]), await read('site/frame.css')];
+  if (script.includes('</script') || css.some((c) => c.includes('</style'))) throw new Error('the themes frame cannot be inlined');
+  return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Themes, live</title>\n${css.map((c) => `<style>\n${c.trimEnd()}\n</style>`).join('\n')}\n</head>\n<body class="site-bento">\n${body}\n<script type="module">${script}</script>\n</body>\n</html>\n`;
 }
 /** The jig for the site's Tune dialog (docs/loops/pages/plan.md, DESIGN 12): jigHtml() without its Google Fonts links, so the site makes no request, escaped for an attribute. site.js assigns it to the iframe's srcdoc on the first open. */
 export async function siteJig() {
@@ -804,6 +850,8 @@ export async function siteJig() {
   if (/https:\/\/fonts\./.test(html.replace(/<script[\s\S]*?<\/script>/g, ''))) throw new Error('the jig still links a font host outside its script');
   return html.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
+/** A material's name as Settings prints it: its id, hyphens as spaces, the first letter capital (`liquid-glass` is "Liquid glass"). */
+export const materialLabel = (id) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 /** site/dist/site.html: site/index.html with its marks filled. `pages` defaults to the repo's; check builds a fixture site through the same function with its own pages. */
 export async function siteHtml({ pages, assets, version, registered = false } = {}) {
   const { templatesHtml, tabsHtml } = await import('../site/pages.mjs');
@@ -817,6 +865,11 @@ export async function siteHtml({ pages, assets, version, registered = false } = 
   out = fill(out, '<!--STYLES-->', styles);
   out = fill(out, '<!--PAGES-->', templates);
   out = fill(out, '<!--TABS-->', tabsHtml());
+  // Settings' Theme and Material (L-064): an option per theme of tokens/themes/registry.ts, carrying the material it draws in, and one per material of MATERIALS
+  const { MATERIALS } = await import(at('tokens/manifest.ts'));
+  const attrEsc = (t) => String(t).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  out = fill(out, '<!--THEME-OPTIONS-->', THEMES.map((t) => `<ui-option value="${attrEsc(t.id)}" data-material="${attrEsc(t.material)}">${attrEsc(t.name)}</ui-option>`).join(''));
+  out = fill(out, '<!--MATERIAL-OPTIONS-->', MATERIALS.map((m) => `<ui-option value="${m}">${materialLabel(m)}</ui-option>`).join(''));
   out = fill(out, '/*ENTRY*/', entry);
   out = fill(out, '__VERSION__', v);
   out = fill(out, '__JIG__', jig ?? '');

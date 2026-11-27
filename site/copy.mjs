@@ -11,6 +11,8 @@ export const LAYERS = {
   patterns: 'Markup and a stylesheet on a native element: a dialog, a table, a sheet.',
   blocks: 'Elements and frames that compose the components: an index, a navigation menu, the App Shell.',
   stories: 'Short arguments with live specimens.',
+  materials: 'What a surface is made of, set by the nearest data-material: its relief takes a ground, an edge, a cast and a backdrop from it, and no box moves.',
+  themes: 'Named sets of the system\'s inputs, each built into a stylesheet of its own: colour families, a material, and any constant a theme changes.',
   prototypes: 'Trials of an idea on the kit, before it is decided: none is part of the system, and nothing here depends on one.',
 };
 
@@ -23,6 +25,8 @@ export const TABS = [
   { label: 'Patterns', path: '/patterns', under: ['patterns'] },
   { label: 'Blocks', path: '/blocks', under: ['blocks', 'shells'] },
   { label: 'Tokens', path: '/tokens', under: ['tokens'] },
+  { label: 'Materials', path: '/materials', under: ['materials'] },
+  { label: 'Themes', path: '/themes', under: ['themes'] },
   { label: 'Stories', path: '/stories', under: ['stories'] },
   { label: 'Prototypes', path: '/prototypes', under: ['prototypes'] },
 ];
@@ -35,4 +39,47 @@ export const WIDTHS = [1280, 768, 380];
 export const FRAMED = {
   jig: 'block-jig looks its parts up by id in the whole document, and its example elides its panel, so the frame holds the built jig itself, the document Tune opens.',
   trigger: 'block-trigger floats over the viewport and keeps its place in storage, so in the page it would float over the sheet that documents it; the frame is its viewport, its example the document\'s body.',
+};
+
+/** What each material (MATERIALS in tokens/manifest.ts, D77) does, on massimo-v4's three settings (packages/ui/src/materials.ts, its table of lighting, transmission and delineation), each the word for what tokens/materials/materials.css draws: no manifest holds them (L-064), so they are inputs here, held by check to MATERIALS.
+ *  lighting: none or lit (a bevel and a cast); transmission: opaque, frosted (a blurred face) or clear (a clearer face, the lens not built); delineation: fill (a ground) or line (no ground, one line). `what` is the sentence the Materials tab prints. */
+export const MATERIAL_SETTINGS = {
+  flat: { lighting: 'none', transmission: 'opaque', delineation: 'fill', what: 'Colour only: every surface draws its own ground and edge, and nothing casts.' },
+  physical: { lighting: 'lit', transmission: 'opaque', delineation: 'fill', what: 'One light from above: a bevel and a cast on what is lifted or floats, a well under what is flush.' },
+  'liquid-glass': { lighting: 'lit', transmission: 'clear', delineation: 'fill', what: 'A clear pane with a lit rim over a slight blur on what is lifted or floats; what holds text stays solid.' },
+  'frosted-glass': { lighting: 'lit', transmission: 'frosted', delineation: 'fill', what: 'A frosted pane with a lit rim over a strong blur on what is lifted or floats; what holds text stays solid.' },
+  outline: { lighting: 'none', transmission: 'opaque', delineation: 'line', what: 'No ground and no cast: one line round what is lifted or flush, and round what floats on its own ground.' },
+};
+
+/** The component that shows each relief (RELIEFS in tokens/manifest.ts) in the Materials tab's matrix, by id, with any attribute its example needs to be drawn in that relief: one plain part of each (a card, a text box, a slider's track, a card at the dialog level: the card for lifted, since the button's first example is primary, whose accent ground no material repaints), each of which check holds to reading its relief's roles (its manifest's tokens). */
+export const RELIEF_SPECIMENS = {
+  lifted: { component: 'card' },
+  flush: { component: 'input' },
+  recessed: { component: 'slider' },
+  floating: { component: 'card', attrs: { level: 'dialog' } },
+};
+
+/** What each cast of tokens/elevation is for: the heights' names of D82 (the user's: h1 chip, h2 raised, h3 popup, h4 overlay, h5 modal; inset-1 pressed, inset-2 a well) and the relief that casts it under a material (tokens/materials/materials.css), keyed by the cast's height; check holds the keys to the generated casts. */
+export const CAST_USE = {
+  h0: 'Nothing: it casts none.',
+  h1: 'A chip.',
+  h2: 'A raised part: a lifted surface under Physical and the glass materials.',
+  h3: 'A popup.',
+  h4: 'An overlay: a floating surface under Physical and the glass materials.',
+  h5: 'A modal.',
+  'inset-1': 'A pressed part.',
+  'inset-2': 'A well: a flush or recessed part under Physical and the glass materials.',
+};
+/** The cast the Materials tab takes apart, layer by layer: h3, the popup's, the level massimo-v4's Surfaces page opens on (its default `popup`), with a contact layer and five key layers. */
+export const TEARDOWN = 'h3';
+
+/** The bento every theme is shown over on the Themes tab (the plan's "a card, a form, a dialog, a table", docs/loops/q29-theme/materials-themes.md): the first example of each, by layer and id, side by side in a frame of its own, since a theme applies on a document's root only (L-063). */
+export const BENTO = [['components', 'card'], ['patterns', 'form'], ['patterns', 'dialog'], ['patterns', 'table']];
+/** The members of the Theme type (tokens/themes/theme.ts) that name a theme or give a reason rather than set an input: the Themes tab's "What a theme sets" leaves them out. */
+export const THEME_META = ['id', 'name', 'sentence', 'status', 'materialReason'];
+/** The Materials tab's own sentences, one a part (L-064), written for this site; `{cast}` is TEARDOWN. */
+export const MATERIALS_COPY = {
+  reliefs: 'A part names its relief and the nearest data-material paints it. Each row below is one material over a striped strip: a card, a text box, a slider and a card at the dialog level, one part of each relief, the same size in every row.',
+  casts: 'Every cast is a contact layer and key layers whose drop and blur double as their alpha halves, generated from the elevation constants, its lengths in M; the figures are each far layer\'s drop in px.',
+  teardown: 'The {cast} cast, one layer a specimen and then the sum, which is the shadow drawn; the figures are px at 14px text and each alpha in light and dark.',
 };

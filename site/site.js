@@ -137,7 +137,9 @@ function frames(where) {
     const doc = document.querySelector(`[data-frame-doc="${frame.dataset.frame}"]`)?.getAttribute('data-srcdoc');
     if (!doc || frame.srcdoc) continue;
     frame.addEventListener('load', () => themeFrame(frame));
-    frame.srcdoc = doc;
+    // a frame of the Themes tab (L-064) opens its document with its theme's attributes on the root, data-frame-affine-theme and data-frame-material (themeAttributes, scripts/lib.mjs), so the theme is there before the first paint: a theme applies on a root only (L-063)
+    const attrs = Object.entries(frame.dataset).filter(([k]) => k !== 'frame' && k.startsWith('frame')).map(([k, v]) => ` data-${k.slice(5).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`).replace(/^-/, '')}="${String(v).replace(/"/g, '&quot;')}"`).join('');
+    frame.srcdoc = attrs ? doc.replace(/<html\b/, `<html${attrs}`) : doc;
   }
 }
 new MutationObserver(() => { for (const f of /** @type {NodeListOf<HTMLIFrameElement>} */ (main.querySelectorAll('iframe[data-frame]'))) themeFrame(f); }).observe(root0, { attributes: true, attributeFilter: ['data-theme'] });
@@ -170,6 +172,20 @@ main.addEventListener('click', async (e) => {
   try { await navigator.clipboard.writeText(button.getAttribute('data-source') ?? pre.textContent ?? ''); await announce(`Copied: ${pre.getAttribute('aria-label') ?? 'the code'}`); } catch { await announce('Copy failed: the browser did not allow the clipboard'); }
 });
 
+// The Themes tab (L-064): choosing a theme's tab writes its root attributes (data-affine-theme, data-material; site/pages.mjs carries them on the tab as data-root-*) on the bento frame's root, and on the frame, so a reload of it keeps them.
+main.addEventListener('change', (e) => {
+  const tabs = e.target instanceof Element ? e.target.closest('ui-tabs[data-site="themes"]') : null;
+  if (!tabs) return;
+  const tab = tabs.querySelector(`ui-tab[value="${CSS.escape(String(/** @type {any} */ (tabs).value))}"]`);
+  const frame = /** @type {HTMLIFrameElement | null} */ (tabs.parentElement?.querySelector(':scope > iframe[data-frame="themes"]') ?? null);
+  if (!tab || !frame) return;
+  for (const name of ['affine-theme', 'material']) {
+    const v = tab.getAttribute(`data-root-${name}`);
+    if (v === null) frame.removeAttribute(`data-frame-${name}`); else frame.setAttribute(`data-frame-${name}`, v);
+    try { const d = frame.contentDocument?.documentElement; if (d) { if (v === null) d.removeAttribute(`data-${name}`); else d.setAttribute(`data-${name}`, v); } } catch { /* not readable */ }
+  }
+});
+
 addEventListener('hashchange', () => route(cause()));
 route(null, true);
 
@@ -199,10 +215,10 @@ main.addEventListener('input', (e) => {
   for (const td of main.querySelectorAll('[data-readout]')) td.textContent = String(read(scope, /** @type {string} */ (td.getAttribute('data-readout'))));
 });
 
-// ---- the Settings popover (site/index.html): theme, text size, width and the grid, stored; "Show everything" and "Tune" open the dialogs outside it ----
+// ---- the Settings popover (site/index.html): scheme, theme, material, text size, width and the grid, stored; "Show everything" and "Tune" open the dialogs outside it ----
 const KEY = 'affine-ui-site';
 const root = document.documentElement;
-/** @returns {{ theme?: string, size?: number, grid?: boolean, width?: number }} */
+/** @returns {{ theme?: string, look?: string, material?: string, size?: number, grid?: boolean, width?: number }} */
 const stored = () => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 /** @param {object} change */
 const store = (change) => { try { localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...change })); } catch { /* storage refused: the setting lasts for this page */ } };
@@ -241,6 +257,20 @@ const size = (v) => { if (v === BASE) root.style.removeProperty('font-size'); el
 const saved = stored();
 const start = { theme: theme(saved.theme), size: size(within(saved.size, 10, 22, BASE)) };
 if (el('theme')) { el('theme').value = start.theme; el('theme').addEventListener('change', () => store({ theme: theme(el('theme').value) })); }
+
+// Theme and Material (L-064), applied when this runs, as the scheme is: Theme puts data-affine-theme on the root (each theme's file is in the page, scripts/lib.mjs themeSheets), Material data-material (none for Flat, which draws as no material does).
+// The options are the build's, one per theme of tokens/themes/registry.ts (each carrying its own material) and one per material; a stored value that is no option is the first. Stored under "look", since "theme" is the scheme's.
+// A theme draws in its own material until Material is changed; choosing a theme again gives it back its own (the stored material is cleared).
+/** @param {string} name */
+const optionsOf = (name) => /** @type {Element[]} */ ([...(el(name)?.querySelectorAll('ui-option') ?? [])]);
+/** @param {unknown} v */
+const look = (v) => { const all = optionsOf('look'), o = all.find((x) => x.getAttribute('value') === String(v)) ?? all[0]; if (o) root.setAttribute('data-affine-theme', /** @type {string} */ (o.getAttribute('value'))); return o; };
+/** @param {unknown} v */
+const material = (v) => { const ids = optionsOf('material').map((o) => o.getAttribute('value')); const m = ids.includes(String(v)) ? String(v) : 'flat'; if (m === 'flat') root.removeAttribute('data-material'); else root.setAttribute('data-material', m); return m; };
+const startLook = look(saved.look);
+const startMaterial = material(saved.material ?? startLook?.getAttribute('data-material'));
+if (el('look') && startLook) { el('look').value = startLook.getAttribute('value'); el('look').addEventListener('change', () => { const o = look(el('look').value); const m = material(o?.getAttribute('data-material')); if (el('material')) el('material').value = m; store({ look: o?.getAttribute('value'), material: undefined }); }); }
+if (el('material')) { el('material').value = startMaterial; el('material').addEventListener('change', () => store({ material: material(el('material').value) })); }
 /** @param {boolean} on */
 const grid = (on) => { if (on) root.setAttribute('data-grid', ''); else root.removeAttribute('data-grid'); return on; };
 grid(stored().grid === true);

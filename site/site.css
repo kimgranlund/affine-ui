@@ -51,6 +51,8 @@
   dialog.site-tune[open] { inline-size: 100%; block-size: 100%; }
   /* A block live in a frame (FRAMED, L-056): the whole line of its specimen, the content measure tall (44F, --shell-measure, a pick: room for the jig's first screen and the trigger's eight places), ruled as Tune's frame. */
   main#page figure[data-part="specimen"] > iframe[data-frame] { display: block; box-sizing: border-box; inline-size: 100%; block-size: var(--shell-measure); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-mid); }
+  /* The Themes tab's bento (L-064): its frame sits under the theme tabs inside the specimen's exhibit, the whole line, ruled and as tall as a framed block's. */
+  main#page [data-specimen] > iframe[data-frame="themes"] { display: block; box-sizing: border-box; inline-size: 100%; block-size: var(--shell-measure); margin-block-start: var(--margin); border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-mid); }
   dialog.site-tune > iframe { flex: 1 1 auto; box-sizing: border-box; inline-size: 100%; min-block-size: 0; border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-mid); }
   /* "Show everything": the index is as wide as the dialog lets it be; a wide table scrolls inside the index pattern's own box. */
   dialog.site-everything[open] { inline-size: 100%; }
@@ -121,6 +123,8 @@
   main#page [data-part="label"] code { font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
   /* Folded under its label, a sheet part shows one specimen a row, all twelve columns (L-053, the user's "One specimen per row when folded"): the specimens pattern's least figure width is the whole box there, so its clamp gives every figure the line. Beside the label, three a row as before. */
   @container sheet-part (width < 72em) { main#page > article > section[data-part="part"] > [data-part="body"] { --pattern-specimens-figure-min: 100%; } }
+  /* The Materials tab's matrix (L-064): each row's exhibit, one part of each relief, lies on a striped strip so glass has something behind it to blur and a cast something to fall on; the stripes are the tint and the page's own ground, a margin wide, at the scope's size. It pads above and below only: a part's text starts on its column line, as the grid walk holds. The figure carries the row's data-material, so the nearest material is the row's whatever Settings sets. */
+  main#page figure[data-material] > [data-specimen] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--slot); padding-block: var(--surface-padding); background: repeating-linear-gradient(135deg, var(--color-tint) 0 var(--margin), var(--color-mid) var(--margin) calc(2 * var(--margin))); }
   /* The live scope of the geometry story: a region at the slider's size, ruled like a specimen. */
   [data-live="scope"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); padding-block: var(--surface-padding); }
 }

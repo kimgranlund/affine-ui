@@ -8,7 +8,7 @@
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
 
 import { formatMarkup, isMarkup } from './format.mjs';
-import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE } from './copy.mjs';
+import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, MATERIALS_COPY } from './copy.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -46,9 +46,16 @@ export const COLUMNS = {
   unshown: ['Component', 'State', 'How it happens'],
   primitives: ['Token', 'Value', 'Feeds'],
   palettes: ['Scale', 'Steps'],
+  casts: ['Token', '10', '14', '22', 'Layers', 'Used for'],
+  materials: ['Material', 'Lighting', 'Transmission', 'Delineation', 'What it does'],
+  reliefs: ['Relief', 'Shown by', 'Read by'],
+  'cast-layers': ['Layer', 'Drop', 'Blur', 'Spread', 'Light', 'Dark'],
+  paint: ['Token', 'Value', 'Note'],
+  'theme-sets': ['Input', 'What it sets'],
+  'theme-inputs': ['Theme', 'Input', 'Value', 'Reason'],
 };
 /** The columns printed as figures: `th[data-figure]` and `td[data-figure]`, which the index pattern end-aligns, sets mono and never wraps. */
-export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], 'rule-levels': ['Level'], tiers: ['Product', 'Content', 'Brand'] };
+export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], 'rule-levels': ['Level'], tiers: ['Product', 'Content', 'Brand'], casts: ['10', '14', '22', 'Layers'], 'cast-layers': ['Drop', 'Blur', 'Spread', 'Light', 'Dark'] };
 /** The column modes (L-057; D69, the user's "hug", "fill", "wide", "wider", "widest" …): a table is declared by the mode of each column, never by numbers (twin: MODE_TWIN in scripts/site-check.mjs).
  *  Each is the whole grid columns it takes beside a label (the body's ten) and folded under it (all twelve):
  *  hug 1 / 2, a figure or one short word (folded, the floor lifts it to two);
@@ -69,6 +76,8 @@ export const SIZES_OF = {
   readout: ['widest', 'widest', 'fill'], layers: ['wide', 'fill', 'wide'], readers: ['name', 'fill', 'name', 'name'], guidance: ['token', 'hug', 'fill', 'fill'],
   roles: ['token', 'hug', 'hug', 'fill'], pairs: ['widest', 'fill'], 'rule-levels': ['hug', 'widest', 'wide', 'fill'], tiers: ['fill', 'wide', 'wide', 'wide'],
   unshown: ['name', 'name', 'fill'], primitives: ['token', 'wide', 'fill'], palettes: ['name', 'fill'],
+  casts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], materials: ['wide', 'wide', 'wide', 'wide', 'fill'], reliefs: ['name', 'name', 'fill'], 'cast-layers': ['fill', 'hug', 'hug', 'hug', 'wide', 'wide'],
+  paint: ['token', 'widest', 'fill'], 'theme-sets': ['name', 'fill'], 'theme-inputs': ['name', 'name', 'wide', 'fill'],
 };
 /** A table's modes as spans, `{ beside, folded }`; throws on a mode it does not know, a table with no fill, and a fill under one column beside or two folded. */
 export function spansOf(modes) {
@@ -90,10 +99,10 @@ export const SPANS = Object.fromEntries(Object.entries(SIZES_OF).map(([id, modes
 /** The tables that drop a column no row fills. */
 export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'constants', 'readers'];
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
-export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], news: ['What'], roles: ['Use'], unshown: ['How it happens'], guidance: ['Use'] };
+export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], news: ['What'], roles: ['Use'], unshown: ['How it happens'], guidance: ['Use'], casts: ['Used for'], materials: ['What it does'], paint: ['Note'], 'theme-sets': ['What it sets'], 'theme-inputs': ['Reason'] };
 /** The text columns that keep to one measure: their cells hold the words in a span[data-part=text]. */
-const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], roles: ['Use'], pairs: ['Drawn as'], 'rule-levels': ['Where'], unshown: ['How it happens'], guidance: ['What', 'Use'] };
-const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', prototypes: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by', guidance: 'Guidance', primitives: 'Primitives', palettes: 'Primitives' };
+const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], roles: ['Use'], pairs: ['Drawn as'], 'rule-levels': ['Where'], unshown: ['How it happens'], guidance: ['What', 'Use'], casts: ['Used for'], materials: ['What it does'], paint: ['Note'], 'theme-sets': ['What it sets'], 'theme-inputs': ['Reason'] };
+const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', prototypes: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by', guidance: 'Guidance', primitives: 'Primitives', palettes: 'Primitives', casts: 'Casts', materials: 'Materials', paint: 'Paint roles', 'theme-sets': 'What a theme sets', 'theme-inputs': 'Inputs' };
 
 /** Text as printed in a cell or a paragraph: escaped first, then each `backtick pair` becomes <code>. The cell's text content is the text without the backticks. */
 export const rich = (text) => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -165,6 +174,24 @@ export function shadowDrop(formula, M) {
   if (!m) throw new Error('not a generated shadow');
   return m[2] ? 0 : Number(m[1]) * M;
 }
+/** A shadow's layers: its value cut at each comma outside parentheses; `none` has none. */
+export const shadowLayers = (formula) => { if (String(formula).trim() === 'none') return []; const out = []; let d = 0, cur = ''; for (const ch of String(formula)) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { out.push(cur.trim()); cur = ''; } else cur += ch; } return [...out, cur.trim()]; };
+/** One generated layer read back (scripts/lib.mjs elevationCasts): inset or not, its drop, blur and spread as multiples of M, and its light and dark alpha. Throws on any other form. */
+export function shadowLayer(layer) {
+  const len = String.raw`(0|calc\((-?[\d.e-]+) \* var\(--margin\)\))`;
+  const m = new RegExp(String.raw`^(inset )?0 ${len} ${len}(?: ${len})? light-dark\(rgb\([\d ]+ \/ ([\d.e-]+)\), rgb\([\d ]+ \/ ([\d.e-]+)\)\)$`).exec(layer.trim());
+  if (!m) throw new Error(`not a generated layer: ${layer.slice(0, 60)}`);
+  const k = (all, n) => (all === '0' || all === undefined ? 0 : Number(n));
+  return { inset: !!m[1], drop: k(m[2], m[3]), blur: k(m[4], m[5]), spread: k(m[6], m[7]), light: Number(m[8]), dark: Number(m[9]) };
+}
+/** The shadow tokens of a group: those its guidance gives the kind shadow (the elevation group's generated casts, L-061). */
+const shadowsOf = (g) => new Set((g?.guidance ?? []).filter((e) => e.kind === 'shadow').flatMap((e) => e.tokens));
+/** A shadow as the site prints it (L-064): a row of the Casts table, not its formula (450 to 990 characters, which tokens/tokens.geometry.css holds as built): its far drop at 10, 14 and 22px, its count of layers and what it is for (CAST_USE in site/copy.mjs). */
+export const castRows = (g, values) => g.derived.filter((d) => shadowsOf(g).has(d.name)).map((d) => [d.name, ...SIZES.map((F) => figure(shadowDrop(d.formula, values('--margin', F)))), String(shadowLayers(d.formula).length), CAST_USE[d.name.replace(/^--elevation-/, '')] ?? '']);
+/** A table whose first column is a token's name, drawn as a box that never breaks inside (`td[data-tokens]`, the index pattern), so a narrow column scrolls rather than cutting `--elevation-h0` mid-word. */
+const withTokenNames = (tb) => Object.assign(tb, { cells: tb.rows.map((r) => [`<td data-tokens><code><span data-token>${esc(r[0])}</span></code></td>`]) });
+/** Each cast as a specimen: the card's first example at 14px with its shadow property set to the cast, captioned by its height. */
+const castSpecimens = (g, card, prefix) => g.derived.filter((d) => shadowsOf(g).has(d.name)).map((d, i) => ({ markup: withAttr(card.example, 'style', `--card-shadow: var(${d.name})`), size: 14, caption: d.name.replace(/^--elevation-/, ''), suffix: `${prefix}${i + 1}` }));
 
 /** A small calc() evaluator for the geometry tokens at a text size F: every length in px, `1em` is F, unitless numbers as they are. Throws on anything else (a colour, a time). `set` gives a token a value of its own, as a scope that redefines it does (`{ '--tier': 1.5 }` inside a content tier). */
 export function tokenValues(groups) {
@@ -276,12 +303,15 @@ export function tables(kind, x, { manifest, values, seen = once(), readers = nul
     const shadows = new Set((x.guidance ?? []).filter((g) => g.kind === 'shadow').flatMap((g) => g.tokens));
     // a shadow (the elevation group, D82) has no one length: its figure is its far layer's drop, the drop of its last layer, in px
     const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(shadows.has(n) ? shadowDrop(x.derived.find((d) => d.name === n)?.formula, values('--margin', F)) : values(n, F)); } catch { return ''; } };
-    const derivedTb = t('derived', x.derived.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula]));
-    for (const d of x.derived) seen.take('derived', d.formula); // the sheet's once() knows each formula the Derived table prints, so a later part does not print it again
+    // a shadow (L-064) is not a row of Derived: its formula is the built token file's, and the Casts table prints it as a summary
+    const plain = x.derived.filter((d) => !shadows.has(d.name));
+    const derivedTb = t('derived', plain.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula]));
+    for (const d of plain) seen.take('derived', d.formula); // the sheet's once() knows each formula the Derived table prints, so a later part does not print it again
+    const castTb = shadows.size ? withTokenNames(t('casts', castRows(x, values))) : null;
     // the guidance (L-052): a geometry or motion group's entries after the derived table, before the constants' notes, so a sentence prints in the part a reader meets first
     const guides = ['geometry', 'motion'].includes(x.system) ? guidanceTable(x, seen) : null;
     const prim = primitivesTable(x, derived, palettes, seen);
-    return { tables: [derivedTb, ...(guides ? [guides] : []), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')])), ...(readers ? [readersTable(x, readers)] : []), ...(prim ? [prim] : [])], a11y: null, rules: ruleItems(x.rules, covered, seen) };
+    return { tables: [derivedTb, ...(castTb ? [castTb] : []), ...(guides ? [guides] : []), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')])), ...(readers ? [readersTable(x, readers)] : []), ...(prim ? [prim] : [])], a11y: null, rules: ruleItems(x.rules, covered, seen) };
   }
   return { tables: [], a11y: null, rules: [] };
 }
@@ -405,7 +435,7 @@ export function suffixIds(markup, suffix) {
 
 const cell = (text, isFigure, isText) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isFigure ? `<td data-figure>${rich(text)}</td>` : isText ? `<td><span data-part="text">${rich(text)}</span></td>` : `<td>${rich(text)}</td>`);
 /** A name, a value or a formula is code: the first column of every table but the prose ones, and these columns by name. */
-const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-levels': ['Property'], tiers: ['Token'], unshown: ['Component', 'State'], primitives: ['Token', 'Value'], palettes: ['Scale'] };
+const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-levels': ['Property'], tiers: ['Token'], unshown: ['Component', 'State'], primitives: ['Token', 'Value'], palettes: ['Scale'], casts: ['Token'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation'], reliefs: ['Relief', 'Shown by'], 'cast-layers': ['Layer'], paint: ['Token', 'Value'], 'theme-sets': ['Input'], 'theme-inputs': ['Input', 'Value'] };
 /** A default is words and tokens: each run between spaces is one box that does not break inside (a name, a call), so a line breaks only after a space, and a token wider than its cell scrolls in the cell. The text is the same. */
 const tokenSpans = (text) => esc(text).split(' ').map((w) => `<span data-token>${w}</span>`).join(' ');
 const codeCell = (text, isFigure, isDefault) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isDefault ? `<td data-tokens><code>${tokenSpans(text)}</code></td>` : `<td${isFigure ? ' data-figure' : ''}><code>${esc(text)}</code></td>`);
@@ -448,7 +478,7 @@ const codes = (name, list) => `<section class="story" data-ruled aria-label="${e
 /** Specimens of one example at each size, or each example at one size: `div.specimens > figure[data-part=specimen] > figcaption + div.scope`. Returns the html and the markup of each specimen as written. */
 function specimens(list) {
   const out = [];
-  const figures = list.map(({ markup, size, caption, suffix, operate }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"${operate ? ` data-operate="${esc(operate)}"` : ''}><figcaption>${esc(caption)}</figcaption><div class="scope" style="font-size: ${size}px" data-specimen>${m}<!--/specimen--></div></figure>`; });
+  const figures = list.map(({ markup, size, caption, suffix, operate, material, wide }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"${wide ? ' data-wide' : ''}${material ? ` data-material="${esc(material)}"` : ''}${operate ? ` data-operate="${esc(operate)}"` : ''}><figcaption>${esc(caption)}</figcaption><div class="scope" style="font-size: ${size}px" data-specimen>${m}<!--/specimen--></div></figure>`; });
   return { html: `<div class="specimens">${figures.join('')}</div>`, markup: out };
 }
 /** A block live in a frame (FRAMED): one specimen the whole line wide (data-wide), its exhibit an iframe named by its tag; site/site.js gives it its document, held once in the file under [data-frame-doc="<id>"]. */
@@ -570,7 +600,7 @@ function storyBody(story, ctx) {
   return { html: parts.join(''), tables: tbs, specimens: spec, codes: codeList };
 }
 
-export function sitePagesFrom({ index: registryIndex, catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {} }) {
+export function sitePagesFrom({ index: registryIndex, catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {}, materials = [], reliefs = [], themes = [], themeType = '' }) {
   if (!registryIndex?.items) throw new Error('sitePagesFrom needs the index (scripts/lib.mjs indexFrom): the entries the indexes list come from its items');
   const values = tokenValues(tokens);
   const byTag = new Map(catalog.components.map((c) => [c.tag, c]));
@@ -633,8 +663,11 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
     seen.take('head', g.summary);
     const sheet = tables('tokens', g, { values, seen, readers: catalog.readBy ? { readBy: catalog.readBy, pages: readerPages } : null, derived: tokens.flatMap((x) => x.derived), palettes });
     const tbs = sheet.tables;
-    const body = head(g.title, g.summary) + tablesHtml(sheet);
-    routes.push(page(`/tokens/${g.id}`, g.title, 'tokens', g.id, body, tbs, []));
+    // a group of shadows (L-064) shows each cast live, on a card, before its tables
+    const card = components.find((m) => m.id === 'card');
+    const casts = shadowsOf(g).size && card ? specimens(castSpecimens(g, card, 'c')) : null;
+    const body = head(g.title, g.summary) + (casts ? part('specimens', 'Specimens', casts.html) : '') + tablesHtml(sheet);
+    routes.push(page(`/tokens/${g.id}`, g.title, 'tokens', g.id, body, tbs, casts ? casts.markup : []));
     removedAll.push(...seen.removed.map((x) => ({ route: `/tokens/${g.id}`, ...x })));
   });
 
@@ -660,6 +693,11 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
   const protoRows = table('prototypes', prototypes.map((p) => [p.name, firstSentence(p.summary), p.status]));
   const protoCells = prototypes.map((p) => [`<td><a href="${esc(p.href)}">${esc(p.name)}</a></td>`]);
   routes.push(page('/prototypes', 'Prototypes', 'grid', '', head('Prototypes', LAYERS.prototypes) + part('index', 'Index', `<p>${rich(PROTOTYPES_NOTE)}</p>${tableHtml(protoRows, 'site-index', protoCells)}`, { count: prototypes.length }), [protoRows], []));
+
+  const mat = materialsPage({ components, patterns, blocks, shells, tokens, values, materials, reliefs });
+  if (mat) routes.push(page('/materials', 'Materials', 'materials', '', head('Materials', LAYERS.materials) + mat.html, mat.tables, mat.specimens));
+  const th = themesPage({ themes, themeType });
+  if (th) routes.push(page('/themes', 'Themes', 'themes', '', head('Themes', LAYERS.themes) + th.html, th.tables, th.specimens));
 
   // Home: the rule, the layers, the start, the news and the index of everything.
   // Home's index is one filterable table grouped by layer, each group under a heading that links to the layer's page: Components, Patterns, Blocks and shells, Tokens, Stories; each in sheet order within its layer (blocks, then shells).
@@ -689,6 +727,84 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
   const homeBody = head('Affine', LEDE, 'brand') + rule + layers + startPart + newsPart + part('index', 'Index', index.html);
   routes.unshift(page('/', 'Home', 'home', '', homeBody, [layersTable, newsTable, index.table].filter((t) => t.rows.length), ruleSpecimens, [...(startCode ? [startCode.text] : [])]));
   return { routes, removed: removedAll };
+}
+
+/** The markup that draws a relief in the Materials tab's matrix: its component's first example (RELIEF_SPECIMENS in site/copy.mjs) with the attributes it needs. */
+export const reliefMarkup = (components, relief) => { const r = RELIEF_SPECIMENS[relief], m = components.find((x) => x.id === r?.component); if (!m) throw new Error(`site/copy.mjs RELIEF_SPECIMENS: no component for ${relief}`); return Object.entries(r.attrs ?? {}).reduce((k, [n, v]) => withAttr(k, n, v), m.example); };
+/** Who reads a relief's roles: each component whose manifest lists `--relief-<relief>-shadow` among its tokens, then each pattern, block and shell with a property whose default reads it, by the name its page has. */
+export const reliefReaders = ({ components, patterns, blocks, shells }, relief) => {
+  const name = `--relief-${relief}-shadow`, reads = (list) => (list ?? []).some((p) => String(p.default).includes(name));
+  return [...components.filter((m) => (m.tokens ?? []).includes(name)).map((m) => m.tag), ...patterns.filter((r) => reads(r.properties)).map((r) => r.selector), ...[...blocks, ...shells].filter((b) => reads(b.properties)).map((b) => b.tag)];
+};
+/**
+ * The Materials tab (L-064, after massimo-v4's Surfaces page and nowind's materials page): the five materials' settings (MATERIAL_SETTINGS), the relief by material matrix, live on a striped strip, each row one material with a part of each relief on it;
+ * the casts of tokens/elevation as a table and live; one cast (TEARDOWN) taken apart, each layer alone and then the sum; the paint roles of tokens/materials. Null without the two groups.
+ */
+function materialsPage({ components, patterns, blocks, shells, tokens, values, materials, reliefs }) {
+  const mat = tokens.find((g) => g.id === 'materials'), elev = tokens.find((g) => g.id === 'elevation'), card = components.find((m) => m.id === 'card');
+  if (!mat || !elev || !card || !materials.length) return null;
+  const seen = once(), tbs = [], spec = [];
+  const keep = (tb) => { tbs.push(tb); return tb; };
+  const settings = keep(table('materials', materials.map((id) => { const s = MATERIAL_SETTINGS[id] ?? {}; return [id, s.lighting ?? '', s.transmission ?? '', s.delineation ?? '', seen.take('materials', s.what ?? '')]; })));
+  const readers = (r) => reliefReaders({ components, patterns, blocks, shells }, r);
+  const shownBy = (r) => { const x = RELIEF_SPECIMENS[r], m = components.find((c) => c.id === x?.component); return m ? [m.tag, ...Object.entries(x.attrs ?? {}).map(([n, v]) => `${n}="${v}"`)].join(' ') : ''; };
+  const reliefTb = keep(table('reliefs', reliefs.map((r) => [r, shownBy(r), readers(r).join(', ')])));
+  reliefTb.cells = reliefs.map((r) => [undefined, shownBy(r) ? `<td data-tokens><code>${tokenSpans(shownBy(r))}</code></td>` : '<td></td>', readers(r).length ? `<td data-tokens><code>${readers(r).map((n, k, all) => `<span data-token>${esc(n)}${k < all.length - 1 ? ',' : ''}</span>`).join(' ')}</code></td>` : '<td></td>']);
+  const matrix = specimens(materials.map((id, i) => ({ markup: reliefs.map((r) => reliefMarkup(components, r)).join(''), size: 14, caption: id, material: id, wide: true, suffix: `x${i + 1}` })));
+  spec.push(...matrix.markup);
+  const castTb = keep(withTokenNames(table('casts', castRows(elev, values))));
+  const casts = specimens(castSpecimens(elev, card, 'k'));
+  spec.push(...casts.markup);
+  const cast = elev.derived.find((d) => d.name === `--elevation-${TEARDOWN}`);
+  const layers = cast ? shadowLayers(cast.formula) : [];
+  const M = values('--margin', 14);
+  const layerName = (l, i) => (i === 0 && !shadowLayer(l).inset ? 'contact' : `key ${i}`);
+  const layerTb = keep(table('cast-layers', layers.map((l, i) => { const x = shadowLayer(l); return [layerName(l, i), figure(x.drop * M), figure(x.blur * M), figure(x.spread * M), String(x.light), String(x.dark)]; })));
+  const apart = specimens([...layers.map((l, i) => ({ markup: withAttr(card.example, 'style', `--card-shadow: ${l}`), size: 14, caption: layerName(l, i), suffix: `l${i + 1}` })), ...(cast ? [{ markup: withAttr(card.example, 'style', `--card-shadow: var(${cast.name})`), size: 14, caption: 'sum', suffix: 'l0' }] : [])]);
+  spec.push(...apart.markup);
+  const paintTb = keep(table('paint', mat.constants.filter((c) => c.name.startsWith('--paint-')).map((c) => [c.name, String(c.default), seen.take('paint', c.note ?? '')])));
+  const p = (text) => `<p>${rich(text)}</p>`;
+  const html = part('materials', 'Materials', tableHtml(settings, 'site-materials'))
+    + part('reliefs', 'Reliefs', p(MATERIALS_COPY.reliefs) + tableHtml(reliefTb, 'site-reliefs', reliefTb.cells) + matrix.html)
+    + part('casts', 'Elevation', p(MATERIALS_COPY.casts) + tableHtml(castTb, 'site-casts', castTb.cells) + casts.html)
+    + (layers.length ? part('cast-layers', 'One cast', p(MATERIALS_COPY.teardown.replace('{cast}', TEARDOWN)) + tableHtml(layerTb, 'site-cast-layers') + apart.html) : '')
+    + part('paint', 'Paint roles', tableHtml(paintTb, 'site-paint'));
+  return { html, tables: tbs.filter((tb) => tb.rows.length), specimens: spec };
+}
+
+/** The Themes tab's exhibit: a ui-tabs with a tab per theme, each carrying its theme's root attributes as data-root-* (never the attributes themselves: a data-material on a tab would make it a material's scope), each panel the theme's sentence (`say`), then the bento's frame, opened under the first theme; site/site.js writes the chosen tab's attributes on the frame's root. */
+export const themeBento = (themes, say = (t) => t.sentence) => {
+  const rootAttrs = (t, prefix) => Object.entries(t.attrs ?? {}).map(([k, v]) => ` ${prefix}${k.replace(/^data-/, '')}="${esc(v)}"`).join('');
+  return `<ui-tabs aria-label="Themes" value="${esc(themes[0].id)}" data-site="themes"><div data-part="list">${themes.map((t) => `<ui-tab value="${esc(t.id)}"${rootAttrs(t, 'data-root-')}>${esc(t.name)}</ui-tab>`).join('')}</div>${themes.map((t) => `<ui-tab-panel value="${esc(t.id)}"><p>${rich(say(t))}</p></ui-tab-panel>`).join('')}</ui-tabs><iframe data-frame="themes"${rootAttrs(themes[0], 'data-frame-')} title="The bento, live, in the theme of the chosen tab"></iframe>`;
+};
+/** The members of the Theme type, read from tokens/themes/theme.ts's text: each `/** … *\/` comment and the member it stands on, in order. A member with no comment says nothing. */
+export const themeMembers = (source) => {
+  const body = /export type Theme = \{([\s\S]*?)\n\};/.exec(String(source))?.[1] ?? '';
+  return [...body.matchAll(/(?:\/\*\*\s*([\s\S]*?)\s*\*\/\s*)?\b([a-zA-Z]+)\??:/g)].map((m) => ({ name: m[2], what: (m[1] ?? '').replace(/\s*\n\s*\*?\s*/g, ' ').trim() }));
+};
+/** Each input a theme sets, as a row: its material first (with its reason where it is not Flat), then each scale's families (light | dark), each elevation constant, each other constant, its faces. */
+export const themeInputRows = (t) => [
+  [t.name, 'material', t.material, t.materialReason ?? ''],
+  ...Object.entries(t.colour ?? {}).map(([scale, f]) => [t.name, scale, `${f.light} | ${f.dark}`, f.reason]),
+  ...Object.entries(t.elevation ?? {}).map(([n, o]) => [t.name, n, o.value, o.reason]),
+  ...Object.entries(t.constants ?? {}).map(([n, o]) => [t.name, n, o.value, o.reason]),
+  ...(t.faces ? [[t.name, 'faces', t.faces.stylesheet, t.faces.reason]] : []),
+];
+/**
+ * The Themes tab (L-064, after massimo-v4's Themes page): a ui-tabs with a tab per theme of tokens/themes/registry.ts, each panel its sentence, over one bento (BENTO in site/copy.mjs) live in a frame,
+ * since a theme applies on a document's root only (L-063): one document, held once in the file under data-frame-doc="themes", which site/site.js opens under the first theme's attributes and moves to the chosen tab's (themeAttributes, scripts/lib.mjs);
+ * then what a theme sets (the Theme type's members, from its own file) and each theme's inputs. Null without a theme.
+ */
+function themesPage({ themes, themeType }) {
+  if (!themes.length) return null;
+  const seen = once();
+  // one specimen, its exhibit the tabs and the frame together (a row of tabs is no column of the sheet's grid, and an exhibit's insides are its own)
+  const bento = themeBento(themes, (t) => seen.take('themes', t.sentence));
+  const tabs = specimens([{ markup: bento, size: 14, caption: 'The bento, live in a frame', wide: true, suffix: 't' }]);
+  const sets = table('theme-sets', themeMembers(themeType).filter((m) => !THEME_META.includes(m.name)).map((m) => [m.name, seen.take('theme-sets', m.what)]));
+  const inputs = table('theme-inputs', themes.flatMap(themeInputRows).map((r) => [r[0], r[1], r[2], seen.take('theme-inputs', r[3])]));
+  const html = part('themes', 'Themes', tabs.html) + part('theme-sets', 'What a theme sets', tableHtml(sets, 'site-theme-sets')) + part('theme-inputs', 'Inputs', tableHtml(inputs, 'site-theme-inputs'));
+  return { html, tables: [sets, inputs].filter((tb) => tb.rows.length), specimens: tabs.markup };
 }
 
 /** Every page as a template, for site/index.html's PAGES mark. A route's template ends with a comment of its own, so a reader can cut the file per route without parsing it. */

@@ -21,10 +21,12 @@
   <main id="page"></main>
 </shell-app>
 <div class="site-grid" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-<!-- The Settings item in the bar, a gear named Settings (L-053), opens this popover (kit/components/popover): the page's controls. Width's options are WIDTHS in site/copy.mjs, which check holds them to. The two dialogs sit outside it; opening one closes it and its close puts focus back on Settings. -->
+<!-- The Settings item in the bar, a gear named Settings (L-053), opens this popover (kit/components/popover): the page's controls. Width's options are WIDTHS in site/copy.mjs, which check holds them to; Theme's and Material's are written by the build from tokens/themes/registry.ts and MATERIALS (L-064). The two dialogs sit outside it; opening one closes it and its close puts focus back on Settings. -->
 <ui-popover class="site-settings scope tier-product" for="site-bar-settings" aria-label="Settings">
   <ui-stack>
     <ui-field label="Scheme" layout="inline"><ui-select name="theme" data-site="theme"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select></ui-field>
+    <ui-field label="Theme" layout="inline"><ui-select name="look" data-site="look"><div data-part="list"><!--THEME-OPTIONS--></div></ui-select></ui-field>
+    <ui-field label="Material" layout="inline"><ui-select name="material" data-site="material"><div data-part="list"><!--MATERIAL-OPTIONS--></div></ui-select></ui-field>
     <ui-field label="Text size" layout="inline" help="14px"><ui-slider name="text-size" min="10" max="22" value="14" data-site="size"></ui-slider></ui-field>
     <ui-field label="Width" layout="inline"><ui-select name="width" data-site="width"><div data-part="list"><ui-option value="full">Full</ui-option><ui-option value="1280">1280px</ui-option><ui-option value="768">768px</ui-option><ui-option value="380">380px</ui-option></div></ui-select></ui-field>
     <ui-field label="Show grid" layout="inline"><ui-switch name="grid" data-site="grid" aria-label="Show grid"></ui-switch></ui-field>

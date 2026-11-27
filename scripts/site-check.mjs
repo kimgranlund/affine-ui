@@ -4,7 +4,7 @@
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
 import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems, PROTOTYPES, ICONS_REGISTERED } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
-import { LEDE, LAYERS, TABS, FRAMED, WIDTHS } from '../site/copy.mjs';
+import { LEDE, LAYERS, TABS, FRAMED, WIDTHS, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { tree } from './validate.mjs';
 
@@ -20,6 +20,9 @@ export const HEADS = {
   stories: ['Name', 'What it does'], prototypes: ['Name', 'What it tries', 'Status'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'], guidance: ['Token', 'Scales', 'What', 'Use'],
   roles: ['Role', 'Light', 'Dark', 'Use'], pairs: ['Pair', 'Drawn as'], 'rule-levels': ['Level', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
   unshown: ['Component', 'State', 'How it happens'], primitives: ['Token', 'Value', 'Feeds'], palettes: ['Scale', 'Steps'],
+  // L-064: a shadow's summary, the Materials tab and the Themes tab
+  casts: ['Token', '10', '14', '22', 'Layers', 'Used for'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation', 'What it does'], reliefs: ['Relief', 'Shown by', 'Read by'],
+  'cast-layers': ['Layer', 'Drop', 'Blur', 'Spread', 'Light', 'Dark'], paint: ['Token', 'Value', 'Note'], 'theme-sets': ['Input', 'What it sets'], 'theme-inputs': ['Theme', 'Input', 'Value', 'Reason'],
 };
 
 /** A line such as `4F - 26` or `F - 9` at a text size F, read by a pattern of its own (the page's evaluator reads the formulas). */
@@ -97,9 +100,20 @@ export const matrixOf = (components) => {
   return out;
 };
 
+/** A group's shadow tokens (L-061), read here a second time: those its guidance calls kind shadow. */
+const shadowsIn = (g) => new Set((g.guidance ?? []).filter((e) => e.kind === 'shadow').flatMap((e) => e.tokens));
+/** A shadow's layers, cut here a second time at each comma not inside parentheses; `none` is none. */
+export const layersTwin = (formula) => { const v = String(formula).trim(); if (v === 'none') return []; const out = []; let depth = 0, from = 0; for (let i = 0; i < v.length; i++) { if (v[i] === '(') depth++; else if (v[i] === ')') depth--; else if (v[i] === ',' && depth === 0) { out.push(v.slice(from, i).trim()); from = i + 1; } } out.push(v.slice(from).trim()); return out; };
+/** One layer's numbers: the multiples of M of its drop, blur and spread (a bare 0 is none), and its two alphas, by the order they are written. */
+export const numbersTwin = (layer) => { const lens = [...layer.replace(/light-dark\([\s\S]*$/, '').matchAll(/calc\((-?[\d.e-]+) \* var\(--margin\)\)|(?<=\s|^)0(?=\s|$)/g)].map((m) => (m[1] === undefined ? 0 : Number(m[1]))).slice(1); const alphas = [...layer.matchAll(/\/ ([\d.e-]+)\)/g)].map((m) => Number(m[1])); return { drop: lens[0] ?? NaN, blur: lens[1] ?? NaN, spread: lens[2] ?? 0, light: alphas[0], dark: alphas[1] }; };
+/** The Casts rows of a group (L-064): each shadow's name, its far drop at 10, 14 and 22px as a null cell the browser probes, its count of layers and its use (CAST_USE in site/copy.mjs). */
+const castsTwin = (g) => g.derived.filter((d) => shadowsIn(g).has(d.name)).map((d) => [d.name, null, null, null, `${layersTwin(d.formula).length}`, CAST_USE[d.name.slice('--elevation-'.length)] ?? '']);
+/** The markup with one attribute more on its root, after the others (`style` unless `name` says), escaped as an attribute is. */
+const styled = (markup, value, name = 'style') => markup.replace(/^(<[^>]*?)>/, `$1 ${name}="${String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')}">`);
+
 /** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens.
  *  It never reads `data.index` (L-020): every index row's name, summary, status, layer and path, and each head's summary, come from the manifests and registries. It does read `data.catalog`, which is built from the index's `m`; `check` holds each item's `m` to the registry's own (L-022). */
-export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {} }) {
+export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {}, materials = [], reliefs = [], themes = [], themeType = '' }) {
   const out = {};
   const keep = (o) => Object.fromEntries(Object.entries(o).filter(([, rows]) => rows.length).map(([id, rows]) => {
     const from = DROP.includes(id) ? HEADS[id].map((_, j) => j).filter((j) => !rows.every((r) => r[j] === '')) : HEADS[id].map((_, j) => j);
@@ -168,8 +182,11 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   const readerCols = [['components'], ['patterns'], ['blocks', 'shells']];
   tokens.forEach((g, n) => {
     once = printOnce(); once('head', g.summary);
-    const derivedRows = g.derived.map((d) => [d.name, minus(d.line), null, null, null, d.formula]);
-    for (const d of g.derived) once('derived', d.formula);
+    // L-064: a shadow is no row of Derived (its formula is the built token file's), but a row of Casts, its figures probed live, and a specimen on a card
+    const shadowNames = shadowsIn(g);
+    const derivedRows = g.derived.filter((d) => !shadowNames.has(d.name)).map((d) => [d.name, minus(d.line), null, null, null, d.formula]);
+    for (const d of g.derived.filter((x) => !shadowNames.has(x.name))) once('derived', d.formula);
+    const castRowsHere = castsTwin(g);
     // the guidance (L-052): a geometry or motion group's every entry, in manifest order, printed before the constants' notes; the avoids follow the use, each "Not for <when>: <instead>; <why>."
     const SAID = { F: 'scales with F', viewport: 'scales with the viewport', fixed: 'fixed', none: 'not a length' };
     const guideRows = ['geometry', 'motion'].includes(g.system) ? (g.guidance ?? []).map((e) => { const what = once('guidance', e.what || ''); const use = [e.use || '', ...(e.avoid ?? []).map((a) => `Not for ${a.when}: ${a.instead}${a.why ? `; ${a.why}` : ''}.`)].map((x) => once('guidance', x)).filter((x) => x.trim()).join(' '); return [e.tokens.join(', '), SAID[e.scales] ?? '', what, use]; }) : [];
@@ -193,7 +210,9 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
       primRows = [...g.derived.map((d) => [d.name, d.formula]), ...g.constants.map((c) => [c.name, `${c.default}`])].filter(([n]) => prim.has(n)).map(([n, v]) => [n, once('primitives', v), formulas.filter((d) => reads(d.formula).includes(n)).map((d) => d.name).join(', ')]);
       if (primRows.length) primitives = { lede: once('primitives', layer.what || ''), swatches: [] };
     }
-    out[`/tokens/${g.id}`] = { page: info(g.title, g.title, g.summary, { rules: rules(g.rules, []), readLinks, primitives }), tables: keep({ derived: derivedRows, guidance: guideRows, constants: constantRows, readers: readerRows, primitives: primRows, palettes: palRows }) };
+    const cardEx = components.find((m) => m.id === 'card')?.example;
+    const castSpec = shadowNames.size && cardEx ? g.derived.filter((d) => shadowNames.has(d.name)).map((d) => ({ size: 14, markup: styled(cardEx, `--card-shadow: var(${d.name})`), caption: d.name.slice('--elevation-'.length) })) : [];
+    out[`/tokens/${g.id}`] = { page: info(g.title, g.title, g.summary, { rules: rules(g.rules, []), readLinks, primitives, specimens: castSpec }), tables: keep({ derived: derivedRows, casts: castRowsHere, guidance: guideRows, constants: constantRows, readers: readerRows, primitives: primRows, palettes: palRows }) };
     index.push({ name: g.title, summary: g.summary, kind: 'token group', status: '', path: `/tokens/${g.id}`, layer: 'tokens', preview: null });
   });
   const storyEntries = stories.map((st, n) => ({ name: st.title, summary: st.summary, kind: 'story', status: '', path: `/stories/${st.slug}`, layer: 'stories', preview: null }));
@@ -237,6 +256,54 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   out['/stories'] = { page: info('Stories', 'Stories', LAYERS.stories), tables: { stories: stories.map((st) => [st.title, sentence(st.summary)]) } };
   // prototypes (D60): the registry's entries, each name a link to its own page, the folder's address derived here a second time from PROTOTYPES (scripts/lib.mjs) and the id, never read from the generator's href
   out['/prototypes'] = { page: info('Prototypes', 'Prototypes', LAYERS.prototypes, { hrefs: prototypes.map((p) => [p.name, `/${PROTOTYPES}/${p.id}/`]) }), tables: { prototypes: prototypes.map((p) => [p.name, sentence(p.summary), p.status]) } };
+  // L-064: the Materials tab, derived here a second time from MATERIALS, RELIEFS, the manifests and the two groups, and site/copy.mjs's inputs
+  const matG = tokens.find((g) => g.id === 'materials'), elevG = tokens.find((g) => g.id === 'elevation'), card = components.find((m) => m.id === 'card');
+  if (matG && elevG && card && materials.length) {
+    once = printOnce();
+    const shown = (r) => { const x = RELIEF_SPECIMENS[r]; const m = components.find((c) => c.id === x?.component); return m ? { tag: [m.tag, ...Object.entries(x.attrs ?? {}).map(([n, v]) => `${n}="${v}"`)].join(' '), markup: Object.entries(x.attrs ?? {}).reduce((k, [n, v]) => styled(k, v, n), m.example) } : { tag: '', markup: '' }; };
+    const shadowRead = (r) => { const n = `--relief-${r}-shadow`, by = (list) => (list ?? []).some((p) => `${p.default}`.includes(n)); return [...components.filter((m) => (m.tokens ?? []).includes(n)).map((m) => m.tag), ...patterns.filter((x) => by(x.properties)).map((x) => x.selector), ...blocks.filter((x) => by(x.properties)).map((x) => x.tag), ...shells.filter((x) => by(x.properties)).map((x) => x.tag)]; };
+    const matRows = materials.map((id) => { const x = MATERIAL_SETTINGS[id] ?? {}; return [id, x.lighting ?? '', x.transmission ?? '', x.delineation ?? '', once('materials', x.what ?? '')]; });
+    const reliefRows = reliefs.map((r) => [r, shown(r).tag, shadowRead(r).join(', ')]);
+    const M = lineAt(tokens.flatMap((g) => g.derived).find((d) => d.name === '--margin')?.line, 14);
+    const fourPlaces = (v) => String(Number(v.toFixed(4)));
+    const torn = elevG.derived.find((d) => d.name === `--elevation-${TEARDOWN}`);
+    const tornLayers = torn ? layersTwin(torn.formula) : [];
+    const tornRows = tornLayers.map((l, i) => { const n = numbersTwin(l); return [i === 0 && !l.startsWith('inset') ? 'contact' : `key ${i}`, fourPlaces(n.drop * M), fourPlaces(n.blur * M), fourPlaces(n.spread * M), `${n.light}`, `${n.dark}`]; });
+    const paintRows = matG.constants.filter((c) => c.name.startsWith('--paint-')).map((c) => [c.name, `${c.default}`, once('paint', c.note || '')]);
+    const castNames = elevG.derived.filter((d) => shadowsIn(elevG).has(d.name));
+    const spec = [
+      ...materials.map((id) => ({ size: 14, markup: reliefs.map((r) => shown(r).markup).join(''), caption: id, material: id })),
+      ...castNames.map((d) => ({ size: 14, markup: styled(card.example, `--card-shadow: var(${d.name})`), caption: d.name.slice('--elevation-'.length) })),
+      ...tornLayers.map((l, i) => ({ size: 14, markup: styled(card.example, `--card-shadow: ${l}`), caption: tornRows[i][0] })),
+      ...(torn ? [{ size: 14, markup: styled(card.example, `--card-shadow: var(${torn.name})`), caption: 'sum' }] : []),
+    ];
+    out['/materials'] = { page: info('Materials', 'Materials', LAYERS.materials, { specimens: spec }), tables: keep({ materials: matRows, reliefs: reliefRows, casts: castsTwin(elevG), 'cast-layers': tornRows, paint: paintRows }) };
+  }
+  // L-064: the Themes tab, from tokens/themes/registry.ts and the Theme type's own text, read line by line here (pages.mjs reads it by one pattern); each theme's frame is the one themes document
+  if (themes.length) {
+    once = printOnce();
+    for (const t of themes) once('themes', t.sentence);
+    const members = [];
+    let note = null, inType = false;
+    for (const lineText of String(themeType).split('\n')) {
+      const l = lineText.trim();
+      if (l.startsWith('export type Theme = {')) { inType = true; continue; }
+      if (!inType) continue;
+      if (l === '};') break;
+      const c = /^\/\*\*\s*(.*?)\s*\*\/$/.exec(l);
+      if (c) { note = c[1]; continue; }
+      const m = /^([a-zA-Z]+)\??:/.exec(l);
+      if (m) { members.push([m[1], note ?? '']); note = null; }
+    }
+    const setRows = members.filter(([n]) => !THEME_META.includes(n)).map(([n, w]) => [n, once('theme-sets', w)]);
+    const inputRows = themes.flatMap((t) => [[t.name, 'material', t.material, t.materialReason ?? ''], ...Object.entries(t.colour ?? {}).map(([k, f]) => [t.name, k, `${f.light} | ${f.dark}`, f.reason]), ...Object.entries(t.elevation ?? {}).map(([k, o]) => [t.name, k, o.value, o.reason]), ...Object.entries(t.constants ?? {}).map(([k, o]) => [t.name, k, o.value, o.reason]), ...(t.faces ? [[t.name, 'faces', t.faces.stylesheet, t.faces.reason]] : [])]).map((r) => [r[0], r[1], r[2], once('theme-inputs', r[3])]);
+    // the one specimen: the tabs, each carrying its theme's root attributes as data-root-*, a panel of its sentence each, then the frame under the first theme (written here a second time)
+    const enc = (v) => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+    const rootOf = (t, prefix) => `${prefix}affine-theme="${enc(t.id)}"${t.material && t.material !== 'flat' ? ` ${prefix}material="${enc(t.material)}"` : ''}`;
+    const textOfSentence = (x) => enc(x).replace(/`([^`]+)`/g, '<code>$1</code>');
+    const bentoTwin = `<ui-tabs aria-label="Themes" value="${enc(themes[0].id)}" data-site="themes"><div data-part="list">${themes.map((t) => `<ui-tab value="${enc(t.id)}" ${rootOf(t, 'data-root-')}>${enc(t.name)}</ui-tab>`).join('')}</div>${themes.map((t) => `<ui-tab-panel value="${enc(t.id)}"><p>${textOfSentence(t.sentence)}</p></ui-tab-panel>`).join('')}</ui-tabs><iframe data-frame="themes" ${rootOf(themes[0], 'data-frame-')} title="The bento, live, in the theme of the chosen tab"></iframe>`;
+    out['/themes'] = { page: info('Themes', 'Themes', LAYERS.themes, { specimens: [{ size: 14, markup: bentoTwin, caption: 'The bento, live in a frame' }], frames: ['themes'], themeFrames: [[themes[0].id, themes[0].material !== 'flat' ? themes[0].material : null]], themeTabs: themes.map((t) => [t.id, t.name, t.id, t.material !== 'flat' ? t.material : null]) }), tables: keep({ 'theme-sets': setRows, 'theme-inputs': inputRows }) };
+  }
   // home
   const height = tokens.find((g) => g.id === 'control')?.derived.find((d) => d.name === '--control-height');
   const button = catalog.components.find((c) => c.tag === 'ui-button');
@@ -373,13 +440,19 @@ function pageProblems(r, w, out, routePaths, version) {
     if (!got) say('no Rules part');
     else if (JSON.stringify(got) !== JSON.stringify(w.rules.map((x) => squash(strip(x))))) say(`rules ${JSON.stringify(got).slice(0, 140)}, expected ${JSON.stringify(w.rules.map((x) => squash(strip(x)))).slice(0, 140)}`);
   } else if (rulesPart) say('a Rules part no manifest calls for (a rule a counter-example shows is not listed again)');
-  const figures = [...r.html.matchAll(/(?:<figure data-part="specimen"([^>]*)>)?(?:<figcaption>([^<]*)<\/figcaption>)?<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ operate: /data-operate="([^"]*)"/.exec(m[1] ?? '')?.[1] ?? null, caption: m[2], size: Number(m[3]), markup: m[4].replace(SUFFIX, '') }));
+  const figures = [...r.html.matchAll(/(?:<figure data-part="specimen"([^>]*)>)?(?:<figcaption>([^<]*)<\/figcaption>)?<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ operate: /data-operate="([^"]*)"/.exec(m[1] ?? '')?.[1] ?? null, material: /data-material="([^"]*)"/.exec(m[1] ?? '')?.[1] ?? null, caption: m[2], size: Number(m[3]), markup: m[4].replace(SUFFIX, '') }));
   if (figures.length !== w.specimens.length) say(`${figures.length} specimens, expected ${w.specimens.length}`);
   // a block live in a frame (FRAMED, L-056): its one frame, named by its tag, inside a specimen; the document it shows is held by the file (frameDocProblems)
   const iframes = els.filter((n) => n.tag === 'iframe');
   const framed = iframes.map((n) => attr(n, 'data-frame'));
   if (JSON.stringify(framed) !== JSON.stringify(w.frames ?? [])) say(`frames ${JSON.stringify(framed)}, expected ${JSON.stringify(w.frames ?? [])} (FRAMED in site/copy.mjs)`);
   for (const n of iframes) if (!attr(n, 'title')) say('a frame has no title');
+  // L-064: the Themes tab's one frame opens the themes document under the first theme's attributes, the id and a material that is not Flat
+  // L-064: the Themes tab's tabs, one per theme in registry order, each named by the theme and carrying the attributes site/site.js writes on the frame's root when it is chosen
+  if (w.themeTabs) { const got = els.filter((n) => n.tag === 'ui-tab').map((n) => [attr(n, 'value'), text(n), attr(n, 'data-root-affine-theme') ?? null, attr(n, 'data-root-material') ?? null]); if (JSON.stringify(got) !== JSON.stringify(w.themeTabs)) say(`the theme tabs are ${JSON.stringify(got)}, expected ${JSON.stringify(w.themeTabs)}`); }
+  if (w.themeFrames) { const got = iframes.map((n) => [attr(n, 'data-frame-affine-theme') ?? null, attr(n, 'data-frame-material') ?? null]); if (JSON.stringify(got) !== JSON.stringify(w.themeFrames)) say(`the theme frames open as ${JSON.stringify(got)}, expected ${JSON.stringify(w.themeFrames)} (each theme's id, and its material where it is not flat)`); }
+  // L-064: a specimen of the Materials tab's matrix stands in its row's material (data-material on the figure); no other specimen names one
+  w.specimens.forEach((s, i) => { const g = figures[i]; if (g && (s.material ?? null) !== g.material) say(`specimen ${i + 1} (${g.caption ?? ''}) stands in the material ${g.material ?? 'of the page'}, expected ${s.material ?? 'that of the page'}`); });
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && (g.size !== s.size || g.markup !== s.markup)) say(`specimen ${i + 1} shows ${g.markup.slice(0, 70)} at ${g.size}px, expected ${s.markup.slice(0, 70)} at ${s.size}px`); });
   // a matrix specimen's caption names its row's state and its size (L-026); the other pages' captions are held by their generator only
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && s.caption !== undefined && g.caption !== s.caption) say(`specimen ${i + 1} captioned "${g.caption ?? ''}", expected "${s.caption}"`); });
@@ -489,6 +562,7 @@ export function siteProblems(html, data) {
       g.rows.forEach((cells, i) => { if (cells.length !== g.columns.length) problems.tables.push(`${r.path} ${id} row ${i + 1}: ${cells.length} cells under ${g.columns.length} columns`); });
       // a geometry group prints every derived figure; the browser line holds each to its token, so a blank one must not pass for unchecked
       if (id === 'tiers') g.rows.forEach((cells) => { if (cells.slice(1).some((c) => c === '' || !Number.isFinite(Number(c)))) problems.tables.push(`${r.path} tiers ${cells[0]}: a figure is blank or not a number (${cells.slice(1).join(' / ')}): tokenValues in site/pages.mjs cannot read its formula`); });
+      if (id === 'casts') g.rows.forEach((cells) => { if (cells.slice(1, 4).some((c) => c === '' || !Number.isFinite(Number(c)))) problems.tables.push(`${r.path} casts ${cells[0]}: a far drop is blank or not a number (${cells.slice(1, 4).join(' / ')}): shadowDrop in site/pages.mjs cannot read the cast`); });
       if (id === 'derived' && !['/tokens/color', '/tokens/motion'].includes(r.path)) g.rows.forEach((cells) => { if (cells.slice(2, 5).some((c) => c === '')) problems.tables.push(`${r.path} derived ${cells[0]}: a figure is blank (${cells.slice(3).join(' / ')}): tokenValues in site/pages.mjs cannot read its formula`); });
       rows.forEach((row, i) => {
         const cells = (g.rows[i] ?? []).slice(0, row.length).map((c, j) => (row[j] === null ? null : c));
@@ -551,6 +625,27 @@ export async function siteStatic({ check }) {
       return docs[0].includes(esc(b.example)) && docs[0].includes('&lt;script type=&quot;module&quot;&gt;') && !/&lt;link\b|&lt;script [^&]*src=/.test(docs[0]) ? [] : [`${id}: the document does not hold its example and its module script, or links a file`];
     });
     check(!frameBad.length, `site: each block shown in a frame (${Object.keys(FRAMED).join(', ')}) has its document once in the file, one file with nothing linked`, `${frameBad.join('; ')}. siteFrames and siteHtml in scripts/lib.mjs, <!--FRAMES--> in site/index.html`);
+    // L-064: the Themes tab's document, once in the file: every theme's built file, each example of BENTO, a module script, nothing linked, and no attribute of a theme on its root (site/site.js gives each frame its own)
+    const themeDocProblems = (html) => {
+      const docs = [...html.matchAll(/<template data-frame-doc="themes" data-srcdoc="([^"]*)"/g)].map((m) => m[1]);
+      if (docs.length !== 1) return [`${docs.length} documents under data-frame-doc="themes", expected one`];
+      const d = docs[0], out = [];
+      for (const t of data.themes) if (!d.includes(esc(themeTexts[t.id] ?? '\u0000'))) out.push(`it does not hold tokens/tokens.theme-${t.id}.css as built`);
+      for (const [layer, id] of BENTO) { const m = (layer === 'components' ? data.components : data.patterns).find((x) => x.id === id); if (!m || !d.includes(esc(m.example))) out.push(`it does not hold the example of ${layer}/${id}`); }
+      if (!d.includes('&lt;script type=&quot;module&quot;&gt;') || /&lt;link\b|&lt;script [^&]*src=/.test(d)) out.push('it has no module script, or links a file');
+      if (/&lt;html[^&]*data-affine-theme/.test(d)) out.push('its root carries a theme of its own');
+      return out;
+    };
+    const themeTexts = {};
+    for (const t of data.themes) themeTexts[t.id] = (await read(`tokens/tokens.theme-${t.id}.css`).catch(() => '')).trimEnd();
+    const tdReal = themeDocProblems(built);
+    const tdCases = [
+      ['a theme\'s file left out', themeDocProblems(built.replace(/(data-frame-doc="themes" data-srcdoc="[^"]*?)\/\* GENERATED by scripts\/build\.mjs from tokens\/themes\/sage-teal/, '$1/* gone')), 'tokens/tokens.theme-sage-teal.css'],
+      ['the table left out of the bento', themeDocProblems(built.replace(/(data-frame-doc="themes" data-srcdoc="[^"]*?site-bento-cell&quot;&gt;)&lt;table class=&quot;table&quot;/, '$1&lt;table class=&quot;x&quot;')), 'patterns/table'],
+      ['a stylesheet linked', themeDocProblems(built.replace(/(data-frame-doc="themes" data-srcdoc="[^"]*?)&lt;\/head&gt;/, '$1&lt;link rel=&quot;stylesheet&quot; href=&quot;x.css&quot;&gt;&lt;/head&gt;')), 'links a file'],
+    ];
+    const tdMissed = tdCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what]) => what);
+    check(!tdReal.length && !tdMissed.length, `site: the Themes tab's document is once in the file, with every theme's built file, the bento's ${BENTO.length} examples and its script, nothing linked, and the rule bites (${tdCases.length} fixtures)`, `${[...tdReal, ...tdMissed.map((w) => `the fixture "${w}" passed`)].join('; ')}. themesFrame and siteFrames in scripts/lib.mjs`);
   }
   // icons where allowed (L-056, D71): the built file carries the registered-only line, the site as the dev server makes it (siteHtml with no option) does not
   const devSite = await siteHtml({ pages: await sitePages(data), assets: { entry: '', styles: '', jig: '' } });
@@ -612,6 +707,57 @@ export async function siteStatic({ check }) {
   };
   check(!widthProblems(chromeHtml).length, `site: Settings' Width offers Full and ${WIDTHS.join(', ')}px (WIDTHS in site/copy.mjs), each a width the grid walk visits`, `${widthProblems(chromeHtml).join('; ')}. The options are written in site/index.html; the widths are WIDTHS in site/copy.mjs`);
   check(widthProblems(chromeHtml, [...WIDTHS, 1000]).length > 0 && widthProblems(chromeHtml.replace('data-site="width"', 'data-site="x"')).length > 0, 'site: the Width line catches a width with no option, a width the grid walk does not visit and a missing select', 'widthProblems in scripts/site-check.mjs no longer sees one');
+  // L-064: Settings' Theme and Material: an option per theme of tokens/themes/registry.ts, in order, its value the id, its text the name, carrying the theme's material; and one per material of MATERIALS, its text the id in words, first letter capital (written here a second time)
+  const { MATERIALS: MATS, RELIEFS: RELS } = await import('../tokens/manifest.ts');
+  const lookProblems = (html, themes = data.themes, mats = MATS) => {
+    const out = [];
+    const opts = (name) => { const sel = new RegExp(`<ui-select\\b[^>]*data-site="${name}"[^>]*>([\\s\\S]*?)<\\/ui-select>`).exec(html)?.[1]; return sel == null ? null : [...sel.matchAll(/<ui-option ([^>]*)>([^<]*)<\/ui-option>/g)].map((m) => [/value="([^"]*)"/.exec(m[1])?.[1] ?? '', m[2], /data-material="([^"]*)"/.exec(m[1])?.[1] ?? null]); };
+    const look = opts('look'), mat = opts('material');
+    if (!look) out.push('no ui-select[data-site="look"] (Theme) in the Settings popover');
+    else { const want = themes.map((t) => [t.id, t.name, t.material]); if (JSON.stringify(look) !== JSON.stringify(want)) out.push(`Theme's options are ${JSON.stringify(look)}, expected ${JSON.stringify(want)}`); }
+    if (!mat) out.push('no ui-select[data-site="material"] (Material) in the Settings popover');
+    else { const want = mats.map((m) => [m, m.charAt(0).toUpperCase() + m.slice(1).split('-').join(' '), null]); if (JSON.stringify(mat) !== JSON.stringify(want)) out.push(`Material's options are ${JSON.stringify(mat)}, expected ${JSON.stringify(want)}`); }
+    return out;
+  };
+  check(!lookProblems(chromeHtml).length, `site: Settings' Theme offers each of the ${data.themes.length} themes (tokens/themes/registry.ts) with the material it draws in, and Material each of the ${MATS.length} materials (MATERIALS)`, `${lookProblems(chromeHtml).join('; ')}. The options are written by siteHtml in scripts/lib.mjs into site/index.html's <!--THEME-OPTIONS--> and <!--MATERIAL-OPTIONS-->`);
+  {
+    const lookCases = [
+      ['a theme with no option', lookProblems(chromeHtml, [...data.themes, { id: 'x', name: 'X', material: 'flat' }]), "Theme's options"],
+      ['a theme option with another material', lookProblems(chromeHtml.replace(/(data-site="look"[\s\S]*?data-material=")flat/, '$1outline')), "Theme's options"],
+      ['a material with no option', lookProblems(chromeHtml.replace(/<ui-option value="outline">[^<]*<\/ui-option>/, '')), "Material's options"],
+      ['no Theme select', lookProblems(chromeHtml.replace('data-site="look"', 'data-site="x"')), 'no ui-select[data-site="look"]'],
+    ];
+    const missed = lookCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what]) => what);
+    check(!missed.length, `site: the Theme and Material line catches each fault in its fixtures (${lookCases.map(([w]) => w).join(', ')})`, `not caught: ${missed.join('; ')}. lookProblems in scripts/site-check.mjs`);
+  }
+  // L-064: the inputs of the two tabs (site/copy.mjs) name what exists: a setting per material of MATERIALS, each of its own list; a use per cast of tokens/elevation; a component per relief of RELIEFS that reads that relief's roles; a bento of entries that exist
+  const tabInputProblems = ({ settings = MATERIAL_SETTINGS, uses = CAST_USE, specimensBy = RELIEF_SPECIMENS, bento = BENTO } = {}) => {
+    const out = [], elev = data.tokens.find((g) => g.id === 'elevation');
+    const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+    if (!same(Object.keys(settings), MATS)) out.push(`MATERIAL_SETTINGS names ${Object.keys(settings).join(', ')}, MATERIALS ${MATS.join(', ')}`);
+    const LISTS = { lighting: ['none', 'lit'], transmission: ['opaque', 'frosted', 'clear'], delineation: ['fill', 'line'] };
+    for (const [id, x] of Object.entries(settings)) { for (const [k, list] of Object.entries(LISTS)) if (!list.includes(x[k])) out.push(`${id}'s ${k} is ${x[k]}, not one of ${list.join(', ')}`); if (!String(x.what ?? '').trim()) out.push(`${id} has no sentence`); }
+    const casts = (elev?.derived ?? []).filter((d) => shadowsIn(elev).has(d.name)).map((d) => d.name.slice('--elevation-'.length));
+    if (!casts.length || !same(Object.keys(uses), casts)) out.push(`CAST_USE names ${Object.keys(uses).join(', ')}, the casts are ${casts.join(', ')}`);
+    if (!same(Object.keys(specimensBy), RELS)) out.push(`RELIEF_SPECIMENS names ${Object.keys(specimensBy).join(', ')}, RELIEFS ${RELS.join(', ')}`);
+    for (const [r, x] of Object.entries(specimensBy)) { const m = data.components.find((c) => c.id === x.component); if (!m) out.push(`RELIEF_SPECIMENS: ${r} is shown by ${x.component}, which is no component`); else if (!(m.tokens ?? []).includes(`--relief-${r}-shadow`)) out.push(`RELIEF_SPECIMENS: ${m.tag} does not read the ${r} relief's roles (its manifest's tokens lack --relief-${r}-shadow)`); }
+    for (const [layer, id] of bento) if (!(layer === 'components' ? data.components : layer === 'patterns' ? data.patterns : []).some((m) => m.id === id)) out.push(`BENTO names ${layer}/${id}, which is no entry`);
+    if (!String(TEARDOWN) || !casts.includes(TEARDOWN)) out.push(`TEARDOWN is ${TEARDOWN}, no cast`);
+    return out;
+  };
+  check(!tabInputProblems().length, `site: the Materials and Themes tabs' inputs (site/copy.mjs) name what exists: three settings for each of the ${MATS.length} materials, a use for each cast, a part reading each relief's roles, a bento of entries`, `${tabInputProblems().join('; ')}. The inputs are MATERIAL_SETTINGS, CAST_USE, RELIEF_SPECIMENS, BENTO and TEARDOWN in site/copy.mjs`);
+  {
+    const drop = (o, k) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
+    const inputCases = [
+      ['a material with no settings', tabInputProblems({ settings: drop(MATERIAL_SETTINGS, 'outline') }), 'MATERIAL_SETTINGS names'],
+      ['a setting off its list', tabInputProblems({ settings: { ...MATERIAL_SETTINGS, flat: { ...MATERIAL_SETTINGS.flat, lighting: 'dim' } } }), "flat's lighting is dim"],
+      ['a cast with no use', tabInputProblems({ uses: drop(CAST_USE, 'h5') }), 'CAST_USE names'],
+      ['a relief shown by a part that does not read it', tabInputProblems({ specimensBy: { ...RELIEF_SPECIMENS, floating: { component: 'button' } } }), 'does not read the floating relief'],
+      ['a bento entry that does not exist', tabInputProblems({ bento: [...BENTO, ['patterns', 'nowhere']] }), 'BENTO names patterns/nowhere'],
+    ];
+    const missed = inputCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what]) => what);
+    check(!missed.length, `site: the tabs' input line catches each fault in its fixtures (${inputCases.map(([w]) => w).join(', ')})`, `not caught: ${missed.join('; ')}. tabInputProblems in scripts/site-check.mjs`);
+  }
   check(barProblems(chromeHtml.replace('<ui-icon data-site="gear"></ui-icon></ui-button>', 'Settings</ui-button>')).length > 0 && barProblems(chromeHtml.replace(/<li data-site="menu">[\s\S]*?<\/ui-disclosure><\/li>/, '')).length > 0 && barProblems(chromeHtml.replace('>Stories</a>', '>Story</a>')).length > 0 && barProblems(chromeHtml.replace(/>[\d.]+<\/span>(\s*<\/div>\s*<\/div>\s*<\/header>)/, '>9.9.9</span>$1')).length > 0, 'site: the bar rule names a tab that is renamed, a version that is not the package\'s, a missing menu button and Settings as a word', 'barProblems in scripts/site-check.mjs no longer sees a change of a tab or of the version');
 
   // The words: a news entry for the version in package.json first, the versions falling, each with a sentence; every constant of every token group says why it is what it is (D27).
@@ -722,6 +868,15 @@ export async function siteStatic({ check }) {
     ['a palette swatch labelled in ink again', swapIn('/tokens/color', (h) => h.replace(/(data-table="palettes"[\s\S]*?<span class="badge" style="--pattern-badge-bg: [^;]*; --pattern-badge-fg: )[^;]*/, '$1var(--color-ink)')), data, 'parts', '/tokens/color: Primitives swatches'],
     ['a palette swatch drawn by another value', swapIn('/tokens/color', (h) => h.replace(/(data-table="palettes"[\s\S]*?<span class="badge" style="--pattern-badge-bg: )[^;]*/, '$1red')), data, 'parts', '/tokens/color: Primitives swatches'],
     ['an interaction row no longer marked to operate', swapIn('/stories/matrix', (h) => h.replace(' data-operate="press"', '')), data, 'parts', 'is marked to operate as nothing, expected press'],
+    // L-064: a shadow's summary (a cast row dropped, a far drop blanked), the Materials tab's matrix (a row in another material, a row dropped) and the Themes tab (an input row dropped, a frame without its theme, a member's sentence changed)
+    ['a cast row dropped from the elevation sheet', swapIn('/tokens/elevation', (h) => h.replace(/(data-table="casts"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/tokens/elevation casts: '],
+    ['a far drop left blank', swapIn('/tokens/elevation', (h) => h.replace(/(data-table="casts"[\s\S]*?<tbody><tr>[\s\S]*?<\/td>)<td data-figure>[^<]*<\/td>/, '$1<td data-figure></td>')), data, 'tables', 'a far drop is blank'],
+    ['a matrix row in another material', swapIn('/materials', (h) => h.replace('data-material="physical"', 'data-material="outline"')), data, 'parts', 'stands in the material outline, expected physical'],
+    ['a matrix row dropped', swapIn('/materials', (h) => h.replace(/<figure data-part="specimen" data-wide data-material="flat">[\s\S]*?<!--\/specimen--><\/div><\/figure>/, '')), data, 'parts', '/materials: '],
+    ['a theme input row dropped', swapIn('/themes', (h) => h.replace(/(data-table="theme-inputs"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/themes theme-inputs: '],
+    ['the theme frame without its theme', swapIn('/themes', (h) => h.replace(' data-frame-affine-theme="affine"', '')), data, 'parts', 'the theme frames open as'],
+    ['a theme tab that writes another theme', swapIn('/themes', (h) => h.replace('data-root-affine-theme="mauve-violet"', 'data-root-affine-theme="affine"')), data, 'parts', 'the theme tabs are'],
+    ['a theme member with another sentence', swapIn('/themes', (h) => h.replace(/(data-table="theme-sets"[\s\S]*?<span data-part="text">)[^<]*/, '$1Something else.')), data, 'tables', '/themes theme-sets row 1'],
     ['a variant row dropped from the matrix', swapIn('/stories/matrix', (h) => h.replace(/(?:<figure data-part="specimen"><figcaption>variant quiet, (?:10|14|22)px<\/figcaption>[\s\S]*?<!--\/specimen--><\/div><\/figure>){3}/, '')), data, 'parts', `/stories/matrix: ${matrixCount - 3} specimens, expected ${matrixCount}`],
   ];
   const brokenAsset = (edit) => assetProblems(edit(built), items);
@@ -754,6 +909,9 @@ export async function siteStatic({ check }) {
     // the matrix's generator: a manifest edited under it, the expectation untouched (a state it would drop, a control its filter would let in)
     ['a matrix that drops the checkbox\'s checked state', withManifest('checkbox', (m) => ({ ...m, states: m.states.filter((s) => s.name !== 'checked') })), 'parts', '/stories/matrix: specimen'],
     ['a matrix that takes in ui-radio', withManifest('radio', (m) => ({ ...m, kinds: [...m.kinds, 'form-control'] })), 'parts', '/stories/matrix: '],
+    // L-064: the Themes tab's generator given a theme the registry does not hold, and the Materials tab's a material MATERIALS does not, the expectation untouched
+    ['a theme the generator adds', { ...data, themes: [...data.themes, { ...data.themes[1], id: 'x', name: 'X', attrs: { 'data-affine-theme': 'x' } }] }, 'tables', '/themes theme-inputs: '],
+    ['a material the generator drops', { ...data, materials: data.materials.slice(0, -1) }, 'tables', '/materials materials: '],
   ];
   for (const [what, d, kind, wantText] of indexCases) {
     const html = await siteHtml({ pages: sitePagesFrom(d), assets: siteParts });
@@ -837,15 +995,17 @@ const walk = (opts) => async ({ paths, probe, size }) => {
         scope.remove();
       }
     }
-    if (probe && path.startsWith('/tokens/') && r.tables.derived) {
+    // a shadow's far drop (L-064: the Casts table, on the elevation sheet and the Materials tab) is probed as a derived figure is, its figures in the columns after the name
+    const probed = [...(path.startsWith('/tokens/') && r.tables.derived ? [[r.tables.derived.rows, 2]] : []), ...(r.tables.casts ? [[r.tables.casts.rows, 1]] : [])];
+    if (probe && probed.length) {
       r.probes = [];
       for (const [i, F] of [10, 14, 22].entries()) {
         const scope = Object.assign(document.createElement('div'), { className: 'scope' });
         scope.style.fontSize = `${F}px`;
         const el = document.createElement('div');
         scope.append(el); document.body.append(scope);
-        for (const row of r.tables.derived.rows) {
-          const fig = row[2 + i];
+        for (const [rows, at] of probed) for (const row of rows) {
+          const fig = row[at + i];
           if (fig === '') continue;
           const read = (v) => { el.style.marginLeft = v; return parseFloat(getComputedStyle(el).marginLeft); };
           const a = read(`var(${row[0]})`), b = read(`calc(var(${row[0]}) * 1px)`);
@@ -875,6 +1035,8 @@ export const SIZE_TWIN = {
   derived: ['wide', 'wide', 'hug', 'hug', 'hug', 'fill'], index: ['wider', 'fill', 'name'], 'index-lite': ['wider', 'fill'], stories: ['wider', 'fill'], prototypes: ['wider', 'fill', 'name'], news: ['hug', 'fill'], readout: ['widest', 'widest', 'fill'], layers: ['wide', 'fill', 'wide'],
   readers: ['name', 'fill', 'name', 'name'], guidance: ['token', 'hug', 'fill', 'fill'], roles: ['token', 'hug', 'hug', 'fill'], pairs: ['widest', 'fill'], 'rule-levels': ['hug', 'widest', 'wide', 'fill'], tiers: ['fill', 'wide', 'wide', 'wide'], unshown: ['name', 'name', 'fill'],
   primitives: ['token', 'wide', 'fill'], palettes: ['name', 'fill'],
+  casts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], materials: ['wide', 'wide', 'wide', 'wide', 'fill'], reliefs: ['name', 'name', 'fill'], 'cast-layers': ['fill', 'hug', 'hug', 'hug', 'wide', 'wide'],
+  paint: ['token', 'widest', 'fill'], 'theme-sets': ['name', 'fill'], 'theme-inputs': ['name', 'name', 'wide', 'fill'],
 };
 /** A table's modes as spans, `[beside, folded]`, by the rule written a second time; a list it cannot resolve gives its problem as a string instead. */
 export const spansTwin = (modes) => {
@@ -913,7 +1075,7 @@ export function spanProblems(html) {
   return out;
 }
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
-export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix', '/prototypes'];
+export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/tokens/elevation', '/materials', '/themes', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix', '/prototypes'];
 export const GRID_WIDTHS = [320, 380, 600, 768, 820, 1024, 1280, 1600, 2000];
 
 /** The page's twelve columns, computed from the live sheet and checked against what a person sees: in the page. For every route it returns `{ path, bad, n, parts }`: the places where something does not start or end where the grid says (tolerance 1/16px), how many elements it measured and in how many parts.
@@ -1409,6 +1571,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
     return { page, errors, requests };
   };
 
+  const done0 = async (o, bad) => { bad.push(...o.errors.map((e) => `error: ${e}`), ...o.requests.map((u) => `requested ${u}`)); await o.page.close(); };
   // 1. every page loads clean
   const site = await open(`${base}/site/dist/site.html`);
   const walked = await site.page.evaluate(walk(), { paths, probe: true });
@@ -1425,6 +1588,44 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
     await sheet.page.close();
     check(real.elements > 100 && !real.count && fixture.count > 0 && fixture.moved.every((x) => x.startsWith('outline:')), `${name}: site: a material never moves a box: the card sheet's ${real.elements} elements keep their boxes under each of ${MATERIALS.join(', ')} (a fixture that pads a button under Outline moves ${fixture.count})`,
       `${real.count ? `${real.count} boxes moved: ${real.moved.join(' | ')}` : ''}${fixture.count ? '' : ' the fixture moved nothing: the walk does not read the boxes'}. A material sets relief roles only (tokens/materials); a surface reads them for its ground, edge, shadow and backdrop filter, never a length`);
+    beat();
+  }
+
+  // 1a2. the Themes tab (L-064): its one frame opens the themes document under the first theme; a click on each theme's tab puts that theme on the frame's root, and the bento is painted by it: the primary button's ground (the accent) and the card's (a neutral rung)
+  //      differ from Affine's for a theme that swaps those scales and equal it for one that swaps none. Its fixture: with the theme taken off the frame's root again, a swapping theme's bento paints as Affine's, so the line reads the root and not the tab.
+  if (paths.includes('/themes')) {
+    const { THEMES: themeList } = await import('./lib.mjs');
+    const o = await open(`${base}/site/dist/site.html#/themes`);
+    const ready = () => o.page.waitForFunction(() => { const f = document.querySelector('#page iframe[data-frame="themes"]'); return f?.contentDocument?.readyState === 'complete' && f.contentWindow?.customElements.get('ui-card') && f.contentDocument.querySelector('ui-button[variant="primary"]'); }, null, { timeout: 15000 }).catch(() => {});
+    await ready();
+    const read = () => o.page.evaluate(() => { const d = document.querySelector('#page iframe[data-frame="themes"]')?.contentDocument, cs = (sel, prop) => { const e = d?.querySelector(sel); return e ? getComputedStyle(e)[prop] : null; }; return { id: d?.documentElement.getAttribute('data-affine-theme') ?? null, button: cs('ui-button[variant="primary"]', 'backgroundColor'), card: cs('ui-card', 'backgroundColor') }; });
+    const bad = [], got = [];
+    const first = await read();
+    if (first.id !== themeList[0].id) bad.push(`on load the frame's root carries ${first.id}, expected ${themeList[0].id}`);
+    for (const t of themeList) {
+      await o.page.click(`#page ui-tab[value="${t.id}"]`, { timeout: 5000 });
+      await o.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      got.push(await read());
+    }
+    const base0 = got[0];
+    themeList.forEach((t, i) => {
+      const g = got[i], swaps = Object.keys(t.colour ?? {});
+      if (g.id !== t.id) bad.push(`${t.id}'s tab: the frame's root carries data-affine-theme="${g.id}"`);
+      if (!g.button || !g.card) bad.push(`${t.id}: the bento has no primary button or card drawn`);
+      if (i > 0 && swaps.includes('accent') && g.button === base0.button) bad.push(`${t.id} swaps the accent and its primary button is Affine's ${g.button}`);
+      if (i > 0 && swaps.includes('neutral') && g.card === base0.card) bad.push(`${t.id} swaps the neutrals and its card is Affine's ${g.card}`);
+      if (!swaps.length && (g.button !== base0.button || g.card !== base0.card)) bad.push(`${t.id} swaps nothing and paints otherwise than Affine`);
+    });
+    const at = themeList.findIndex((t, i) => i > 0 && t.colour?.accent);
+    let fixture = at < 0;
+    if (at > 0) {
+      await o.page.click(`#page ui-tab[value="${themeList[at].id}"]`, { timeout: 5000 });
+      await o.page.evaluate(() => document.querySelector('#page iframe[data-frame="themes"]').contentDocument.documentElement.removeAttribute('data-affine-theme'));
+      fixture = (await read()).button === base0.button;
+    }
+    if (!fixture) bad.push('the fixture: the frame with its theme taken off its root still paints as that theme, so the line does not read the root');
+    await done0(o, bad);
+    check(!bad.length, `${name}: site: the Themes tab's frame opens under ${themeList[0].id}, a click on each of the ${themeList.length} theme tabs puts that theme on the frame's root, and a theme that swaps the accent or the neutrals repaints the bento's primary button or card from Affine's (its fixture: the theme taken off the root paints as Affine)`, `${bad.join(' | ')}. The tab and the frame are themesPage in site/pages.mjs and themesFrame in scripts/lib.mjs; site/site.js writes the chosen tab's attributes on the frame's root`);
     beat();
   }
 
@@ -1608,6 +1809,37 @@ async function siteWiring({ open, base, name, check }) {
     }
     await done(o, bad);
     check(!bad.length, `${name}: site: Settings in the bar opens its popover by Enter and by a click, and Escape closes it with focus back on Settings`, `${bad.join(' | ')}. Settings is ui-button#site-bar-settings and its popover is ui-popover[for] in site/index.html`);
+  });
+
+  // a2. Theme and Material (L-064), from empty storage: the root starts under Affine and no material, Home's primary button in Affine's accent with no cast; choosing a theme that swaps the accent repaints it and writes the theme on the root, choosing Physical casts its shadow;
+  //     both are stored and on the root again after a reload, before anything is chosen; choosing a theme again puts its own material back (Flat: no data-material)
+  await line('Settings Theme and Material', async () => {
+    const o = await fresh(); const bad = [];
+    const swap = (await import('./lib.mjs')).THEMES.find((t, i) => i > 0 && t.colour?.accent);
+    const state = () => o.page.evaluate(() => { const b = document.querySelector('#page ui-button[variant="primary"]'), cs = b ? getComputedStyle(b) : null; return { theme: document.documentElement.getAttribute('data-affine-theme'), material: document.documentElement.getAttribute('data-material'), bg: cs?.backgroundColor ?? null, shadow: cs?.boxShadow ?? null }; });
+    const pick = (site, value) => o.page.evaluate(([s, v]) => { const e = document.querySelector(`[data-site="${s}"]`); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, [site, value]);
+    const first = await state();
+    if (first.theme !== 'affine' || first.material !== null || !first.bg || first.shadow !== 'none') bad.push(`from empty storage: theme ${first.theme}, material ${first.material}, the button's cast ${first.shadow}; expected affine, none and none`);
+    if (swap) {
+      await pick('look', swap.id); await settle(o.page);
+      const s1 = await state();
+      if (s1.theme !== swap.id) bad.push(`Theme ${swap.id}: the root carries ${s1.theme}`);
+      if (s1.bg === first.bg) bad.push(`Theme ${swap.id}: the primary button is still ${s1.bg}`);
+    }
+    await pick('material', 'physical'); await settle(o.page);
+    const s2 = await state();
+    if (s2.material !== 'physical' || s2.shadow === 'none') bad.push(`Material physical: data-material ${s2.material}, the button's cast ${s2.shadow}`);
+    await o.page.reload(); await o.page.waitForFunction(() => customElements.get('ui-button'), null, { timeout: 15000 }).catch(() => {}); await settle(o.page);
+    const s3 = await state();
+    if (s3.theme !== (swap?.id ?? 'affine') || s3.material !== 'physical' || s3.shadow === 'none') bad.push(`after a reload: theme ${s3.theme}, material ${s3.material}, cast ${s3.shadow}; expected ${swap?.id ?? 'affine'}, physical and a cast`);
+    const shown = await o.page.evaluate(() => [document.querySelector('[data-site="look"]').value, document.querySelector('[data-site="material"]').value]);
+    if (shown[0] !== (swap?.id ?? 'affine') || shown[1] !== 'physical') bad.push(`after a reload Settings shows ${shown.join(' and ')}`);
+    await pick('look', 'affine'); await settle(o.page);
+    const s4 = await state();
+    if (s4.theme !== 'affine' || s4.material !== null || s4.shadow !== 'none' || s4.bg !== first.bg) bad.push(`Theme Affine again: theme ${s4.theme}, material ${s4.material}, cast ${s4.shadow}, button ${s4.bg}; expected Affine's own, Flat`);
+    await o.page.evaluate(() => { try { localStorage.clear(); } catch {} });
+    await done(o, bad);
+    check(!bad.length, `${name}: site: Settings' Theme puts the theme on the root and repaints the page, its Material casts under Physical, both stored and applied again on load, and a theme chosen again brings its own material back`, `${bad.join(' | ')}. Theme and Material are wired in site/site.js; their options are written by siteHtml in scripts/lib.mjs`);
   });
 
   // b. the popover under Settings, inside the viewport at 320, 380 and 1340px, its right edge on Settings' (at 1340), no shadow
