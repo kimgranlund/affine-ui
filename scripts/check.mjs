@@ -124,6 +124,39 @@ for (const g of groups) {
   const digitsCases = [['a noisy alpha', castDigits(built.replace(/(--elevation-h2:[^;]*?\/ )[\d.]+\)/, '$10.39999999999999997)')), '0.39999999999999997'], ['a noisy length', castDigits(built.replace(/(--elevation-h3:[^;]*?calc\()[\d.]+( \*)/, '$10.7500000000000001$2')), '0.7500000000000001']];
   const digitsMissed = digitsCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what]) => what);
   check(!digitsReal.length && !digitsMissed.length && built.includes('--elevation-h2:'), `tokens/elevation: every number of the built casts prints at ${CAST_DIGITS} significant digits or fewer, and the rule bites (${digitsCases.length} fixtures: a noisy alpha, a noisy length)`, [...digitsReal.slice(0, 4), ...digitsMissed.map((w) => `the fixture ${w} passed`)].join('; ') + '. elevationCasts in scripts/lib.mjs prints each number at that many digits');
+  // L-068: one cast pinned apart from the generator. The lines above compare the built file with elevationCasts itself, so a wrong sign in the generator passed them all. Here h3 at 14px text
+  // (M = 5, q = 0.75 M = 3.75) is written out layer by layer from massimo-v4's shadows.ts (castLayers at its `popup` level, s 1 and five keys), computed there and typed here: drop, blur and
+  // spread in px, and the alpha in light and in dark. The built file's --elevation-h3 is parsed and resolved at M = 5 and must equal them (lengths exactly, alphas within the printed digits).
+  const H3_AT_14 = [ // [drop, blur, spread, light alpha, dark alpha]: the contact layer, then key layers 1 to 5
+    [0.234375, 0.46875, 0, 0.12, 0.3],
+    [0.46875, 0.9375, -0.1171875, 0.0763786371784765, 0.2270967741935484],
+    [0.9375, 1.875, -0.234375, 0.054992618768503074, 0.1135483870967742],
+    [1.875, 3.75, -0.46875, 0.03959468551332221, 0.0567741935483871],
+    [3.75, 7.5, -0.9375, 0.028508173569591993, 0.02838709677419355],
+    [7.5, 15, -1.875, 0.020525884970106233, 0.014193548387096775],
+  ];
+  const pinProblems = (css) => {
+    const value = /^\s*--elevation-h3:\s*([^;]*);/m.exec(css)?.[1];
+    if (!value) return ['the built file declares no --elevation-h3'];
+    const layers = topLevel(value), out = [], M = 14 - 9;
+    if (layers.length !== H3_AT_14.length) return [`--elevation-h3 has ${layers.length} layers, Massimo's popup ${H3_AT_14.length}`];
+    const length = (t) => (t === '0' ? 0 : Number(/^calc\((-?[\d.e-]+) \* var\(--margin\)\)$/.exec(t)?.[1] ?? NaN) * M);
+    layers.forEach((l, i) => {
+      const m = /^0 (0|calc\([^)]*\)\)) (0|calc\([^)]*\)\)) (0|calc\([^)]*\)\)) light-dark\(rgb\([\d ]+\/ ([\d.e-]+)\), rgb\([\d ]+\/ ([\d.e-]+)\)\)$/.exec(l);
+      if (!m) { out.push(`layer ${i}: cannot read "${l.slice(0, 80)}"`); return; }
+      const got = [length(m[1]), length(m[2]), length(m[3]), Number(m[4]), Number(m[5])];
+      ['drop', 'blur', 'spread', 'light alpha', 'dark alpha'].forEach((what, k) => { const want = H3_AT_14[i][k]; if (!(Math.abs(got[k] - want) <= (k < 3 ? 1e-9 : Math.abs(want) * 1e-6))) out.push(`layer ${i}'s ${what} is ${got[k]}${k < 3 ? 'px' : ''} at 14px, Massimo's formula gives ${want}`); });
+    });
+    return out;
+  };
+  const pinReal = pinProblems(built);
+  const flipped = built.replace(/^(\s*--elevation-h3:[^;]*)/m, (d) => d.replace(/calc\(-(0\.0234375) /, 'calc($1 '));
+  const pinCases = [
+    ['a key layer\'s spread with its sign flipped', pinProblems(flipped), 'layer 1\'s spread is 0.1171875px'],
+    ['a light alpha off by a digit', pinProblems(built.replace(/^(\s*--elevation-h3:[^;]*?)0\.07637864/m, '$10.07737864')), 'layer 1\'s light alpha'],
+  ];
+  const pinMissed = pinCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
+  check(!pinReal.length && !pinMissed.length && flipped !== built, `tokens/elevation: --elevation-h3 at 14px text equals massimo-v4's popup cast written out apart from the generator: each of its ${H3_AT_14.length} layers' drop, blur and spread in px and alpha in light and dark; the pin bites (${pinCases.length} fixtures: a spread's sign flipped, an alpha off by a digit)`, [...pinReal.slice(0, 4), ...pinMissed].join(' | ') + (pinReal.length ? '. elevationCasts in scripts/lib.mjs no longer gives Massimo\'s cast' : ''));
   const wholeReal = wholeProblems(eg);
   const guideKind = (name, kind) => ({ ...eg, derived: [...eg.derived, { name, formula: kind === 'shadow' ? '0 calc(0.75 * var(--margin)) 0 0 light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.2))' : 'calc(0.75 * var(--margin))', line: '0.75F - 6.75' }], guidance: [...eg.guidance, { tokens: [name], layer: 'semantic', kind, scales: 'F', what: 'x', use: 'x' }] });
   const swapH3 = (formula) => ({ ...eg, derived: eg.derived.map((d) => (d.name === '--elevation-h3' ? { ...d, formula } : d)) });
@@ -401,7 +434,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   check(!aliasLines.length && !dirsSeen.length, `kit stylesheets (${compCss.length}: components, patterns, blocks, shells): none reads or sets a colour alias or a scale step, even with a CSS escape in its name (they read roles); demo/ and site/ are pages and may read an alias`, [...aliasLines.map(([f, n, v]) => `${f} ${v} ${n}`), ...dirsSeen.map((d) => `no stylesheet found under ${d}`)].slice(0, 6).join('; '));
   check(!taxLines.length, `tokens: the taxonomy (D80, D81): every colour role, the ring and the fills name a family; the ${schema.SURFACE_RUNGS.length} rungs of the surface ladder are one role each, two neutral steps, over never darker than under in either scheme; an alias kept until a bump is exactly var() of the role it names; the fills are the page's rung and its neighbours; the levels manifest ties each container level to a rung and a line role`, taxLines.slice(0, 6).join('; '));
   check(!oldLines.length, `kit stylesheets: none reads ${oldNames.size ? [...oldNames].join(' or ') : 'a colour alias kept until a bump (none now)'}; each reads the role its alias names`, oldLines.slice(0, 6).map(([f, n, v]) => `${f} ${v} ${n}`).join('; '));
-  // Retired names (D80, L-066): paper and bench went at the 0.34.0 bump (D71), each for the rung it named. No source under tokens, kit, site, demo, jig or scripts names one,
+  // Retired names (D80, L-066): paper and bench went at the 0.34.0 bump (D71), each for the rung it named. No source under tokens, kit, site, demo, jig, scripts or prototypes names one,
   // in a stylesheet (a CSS escape decoded), a script, a test, a manifest or a page; generated files follow their sources, and this file holds the list and its fixtures.
   // A name built at run time (`--color-${n}`) is not seen. The labels stay in docs/vocabulary.json as hidden labels of the rungs.
   const RETIRED = [['--color-paper', '--color-mid'], ['--color-bench', '--color-over-1']];
@@ -413,14 +446,21 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     }
     return out;
   };
-  const srcFiles = [];
-  for (const dir of ['tokens', 'kit', 'site', 'demo', 'jig', 'scripts']) for (const f of await readdir(at(dir), { recursive: true }).catch(() => [])) {
-    const path = `${dir}/${f}`;
-    if (!/\.(css|m?js|ts|html|json|md)$/.test(f) || /(^|\/)(node_modules|dist)\//.test(path) || GENERATED.includes(path) || path === 'scripts/check.mjs' || path.startsWith('tokens/color/source/')) continue;
-    srcFiles.push([path, await read(path)]);
-  }
+  // The folders read, prototypes/ among them since L-068 (a prototype reading var(--color-bench) passed before). `fsys.list(dir)` lists a folder's files recursively, `fsys.read(path)` reads one.
+  const RETIRED_DIRS = ['tokens', 'kit', 'site', 'demo', 'jig', 'scripts', 'prototypes'];
+  const retiredSources = async (fsys) => {
+    const out = [];
+    for (const dir of RETIRED_DIRS) for (const f of await fsys.list(dir)) {
+      const path = `${dir}/${f}`;
+      if (!/\.(css|m?js|ts|html|json|md)$/.test(f) || /(^|\/)(node_modules|dist)\//.test(path) || GENERATED.includes(path) || path === 'scripts/check.mjs' || path.startsWith('tokens/color/source/')) continue;
+      out.push([path, await fsys.read(path)]);
+    }
+    return out;
+  };
+  const srcFiles = await retiredSources({ list: (d) => readdir(at(d), { recursive: true }).catch(() => []), read: (p) => read(p) });
   const retiredLines = retiredReads(srcFiles);
-  check(srcFiles.length > 100 && !retiredLines.length, `tokens: no source under tokens, kit, site, demo, jig or scripts (${srcFiles.length} files) names ${RETIRED.map(([o, n]) => `${o} (now ${n})`).join(' or ')}, retired at the 0.34.0 bump (D80)`, retiredLines.slice(0, 8).join('; '));
+  const unread = RETIRED_DIRS.filter((d) => !srcFiles.some(([f]) => f.startsWith(`${d}/`)));
+  check(srcFiles.length > 100 && !retiredLines.length && !unread.length, `tokens: no source under ${RETIRED_DIRS.join(', ')} (${srcFiles.length} files) names ${RETIRED.map(([o, n]) => `${o} (now ${n})`).join(' or ')}, retired at the 0.34.0 bump (D80)`, [...retiredLines.slice(0, 8), ...unread.map((d) => `no file was read under ${d}/`)].join('; '));
   const retiredCases = [
     ['a stylesheet reading paper', [['kit/components/x/x.css', '@layer kit { x { background: var(--color-paper, whitesmoke); } }']], 'names --color-paper'],
     ['a stylesheet reading bench through an escape', [['kit/patterns/x/x.css', '@layer kit { x { background: var(--color-\\62 ench); } }']], 'names --color-bench'],
@@ -430,7 +470,13 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['a longer name that only starts like it', [['site/x.css', 'a { color: var(--color-paperish); background: var(--color-bench-x); }']], null],
   ];
   const retiredMissed = retiredCases.filter(([, files, want]) => { const got = retiredReads(files); return want === null ? got.length : !got.some((p) => p.includes(want)); }).map(([what]) => what);
-  check(!retiredMissed.length, `tokens: the retired-name line bites (${retiredCases.length} fixtures)`, retiredMissed.join(' | '));
+  // the folders, on a tree in memory: a prototype's page reading bench is gathered and named; a file under a folder the line does not read (docs/) is not
+  const memTree = { 'prototypes/x/index.html': '<style>main { background: var(--color-bench); }</style>', 'docs/x.md': 'the old --color-paper' };
+  const memSources = await retiredSources({ list: async (d) => Object.keys(memTree).filter((p) => p.startsWith(`${d}/`)).map((p) => p.slice(d.length + 1)), read: async (p) => memTree[p] });
+  const memLines = retiredReads(memSources);
+  if (!memLines.some((p) => p.startsWith('prototypes/x/index.html names --color-bench'))) retiredMissed.push('a prototype page reading bench (in memory) is not read');
+  if (memLines.some((p) => p.startsWith('docs/'))) retiredMissed.push('a file under docs/ is read');
+  check(!retiredMissed.length, `tokens: the retired-name line bites (${retiredCases.length + 2} fixtures, a prototype's page among them)`, retiredMissed.join(' | '));
   // Fixtures: each breaks one rule in memory; the line passes when each prints its problem. Each takes what it breaks by name and supplies the rest itself, so a valid edit of the tree
   // (an answered question, a removed `guidance`) cannot end the check with a TypeError: a thing not found is a stand-in, and the fixture reports that it printed nothing.
   const g = (id, gs) => gs.find((x) => x.id === id);
@@ -1392,8 +1438,10 @@ const RELIEF_SURFACES = [
 }
 
 // Hover only where a pointer can hover (L-058): a touch fires :hover on a tap and leaves it on until the next tap elsewhere, so every :hover rule of a kit
-// stylesheet sits inside `@media (hover: hover)`. The check's contexts have no touch. A context made with hasTouch (Chromium also
-// isMobile) reports hover: none and takes taps, so this could be a real test; until it is, this static line stands for it.
+// stylesheet sits inside `@media (hover: hover)`. The query must require it itself (L-068): every condition `and`-joined, one of them `(hover: hover)`, with no `not`, `or` or second
+// query, so `not (hover: hover)`, which a touch screen matches, is refused. The browser line "a tapped ui-button keeps its rest look" taps one in a touch context in each engine.
+/** Whether an `@media` prelude requires `(hover: hover)`: only `and`-joined parenthesised conditions (after an optional `all` or `screen and`), one of them that feature, nothing negated, no `or`, no comma. */
+const HOVER_ONLY = /^@media\s+(?:(?:only\s+)?(?:all|screen)\s+and\s+)?(?:\([^()]*\)\s+and\s+)*\(\s*hover\s*:\s*hover\s*\)(?:\s+and\s+\([^()]*\))*\s*$/i;
 {
   const items = await readItems();
   const outside = (css) => {
@@ -1407,7 +1455,7 @@ const RELIEF_SURFACES = [
           const prelude = squash(text.slice(start, k).replace(/^[\s;}]+/, ''));
           let depth = 1, j = k + 1;
           while (j < text.length && depth) { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; j++; }
-          const here = inHover || /^@media\b.*\(\s*hover\s*:\s*hover\s*\)/i.test(prelude);
+          const here = inHover || HOVER_ONLY.test(prelude);
           if (!prelude.startsWith('@') && /:hover\b/i.test(prelude)) { seen++; if (!here) found.push(prelude); }
           walk(text.slice(k + 1, j - 1), here);
           k = j; start = j; continue;
@@ -1431,6 +1479,11 @@ const RELIEF_SURFACES = [
     ['inside another media query', scan(extra('@media (min-width: 1px) { ui-button.x:hover { opacity: 0.5; } }')), 'ui-button.x:hover'],
     ['inside the media query, spaced and upper case', scan(extra('@MEDIA ( HOVER : HOVER ) { ui-button.y:hover { opacity: 0.5; } }')), null],
     ['only in a comment', scan(extra('/* ui-button.z:hover { opacity: 0.5; } */')), null],
+    ['beside another condition', scan(extra('@media (min-width: 1px) and (hover: hover) { ui-button.w:hover { opacity: 0.5; } }')), null],
+    ['under not (hover: hover), which a touch screen matches (L-068)', scan(extra('@media not (hover: hover) { ui-button.n:hover { opacity: 0.5; } }')), 'ui-button.n:hover'],
+    ['under (not (hover: hover))', scan(extra('@media (not (hover: hover)) { ui-button.p:hover { opacity: 0.5; } }')), 'ui-button.p:hover'],
+    ['in a list with a query that does not ask for hover', scan(extra('@media (hover: hover), (min-width: 1px) { ui-button.l:hover { opacity: 0.5; } }')), 'ui-button.l:hover'],
+    ['joined by or', scan(extra('@media (hover: hover) or (min-width: 1px) { ui-button.o:hover { opacity: 0.5; } }')), 'ui-button.o:hover'],
   ];
   const missed = cases.filter(([, r, want]) => (want === null ? r.problems.length !== real.problems.length : !r.problems.some((x) => x.includes(want)))).map(([what, r]) => `${what}: ${r.problems.slice(0, 2).join('; ') || 'nothing'}`);
   check(!missed.length, `kit stylesheets: the hover-media rule bites (${cases.length} fixtures)`, missed.join(' | '));
@@ -4106,6 +4159,35 @@ if (!process.argv.includes('--static')) {
       const countBad = await measure([{ ...h3, name: '--elevation-h2' }], null).catch((e) => [`threw ${first(e)}`]);
       check(fixtureBad.some((b) => b.includes('at 22px') && b.includes('declared where F is not set')) && countBad.some((b) => b.includes('--elevation-h2 at 10px light: 5 layers') && b.includes('want 6')), `${name}: tokens/elevation: the cast line bites (h3's value declared on the root only fails in a 22px scope; h2 read against h3's six layers fails on its count)`, [...fixtureBad, ...countBad].join(' | ') || 'the fixtures passed');
     }
+    // Touch (L-068): a context made with hasTouch (Chromium also isMobile) reports hover: none and takes taps; Firefox takes hasTouch too (Playwright does not support isMobile there),
+    // reports hover: none and keeps :hover on a tapped element, as the other two do, so the line runs in all three. A ui-button is tapped and, once :active lets go, must keep its rest look,
+    // its background and border colour equal to an untapped twin's. Fixture: the same tap on a button with a hover rule under `@media not (hover: hover)`, which a touch screen matches, must read as not at rest.
+    if (!partial || only.has('hover-press')) {
+      const touch = await browser.newContext({ hasTouch: true, ...(name === 'chromium' ? { isMobile: true } : {}) });
+      try {
+        await touch.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.(?:googleapis|gstatic)\.com\//i, (r) => r.abort());
+        await touch.route(/^https:\/\/cdn\.jsdelivr\.net\//, (r) => r.abort());
+        const url = `${base}/kit/test/touch-fixture.html`;
+        await touch.route(url, (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="../../tokens/tokens.geometry.css"><link rel="stylesheet" href="../../tokens/tokens.color.css"><link rel="stylesheet" href="../../tokens/tokens.motion.css"><link rel="stylesheet" href="../../tokens/reset.css"><link rel="stylesheet" href="../components/button/button.css"><style>@layer kit { @media not (hover: hover) { ui-button.fixture:hover { background: rgb(255 0 0); } } }</style><script src="./kit.iife.js"></script><body><p><ui-button id="tap">Save</ui-button> <ui-button id="twin">Save</ui-button></p><p><ui-button id="fx" class="fixture">Save</ui-button> <ui-button id="fx-twin" class="fixture">Save</ui-button></p></body>` }));
+        const tp = await touch.newPage();
+        await tp.goto(url);
+        await tp.waitForFunction(() => customElements.get('ui-button'));
+        const media = await tp.evaluate(() => ({ none: matchMedia('(hover: none)').matches, hover: matchMedia('(hover: hover)').matches }));
+        const lookAfterTap = async (id) => {
+          await tp.tap(`#${id}`);
+          // Chromium holds :active (the press look) for a moment after a tap; the rest look is read once it lets go, while :hover stays on the tapped element in every engine
+          await tp.waitForFunction((id) => !document.getElementById(id).matches(':active'), id, { timeout: 5000 });
+          return tp.evaluate((id) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => {
+            const read = (el) => { for (const a of el.getAnimations({ subtree: true })) a.finish(); const s = getComputedStyle(el); return `${s.backgroundColor} / ${s.borderTopColor}`; };
+            r({ tapped: read(document.getElementById(id)), twin: read(document.getElementById(`${id}-twin`) ?? document.getElementById('twin')) });
+          }))), id);
+        };
+        const real = await lookAfterTap('tap'), fx = await lookAfterTap('fx');
+        check(media.none && !media.hover && real.tapped === real.twin && fx.tapped !== fx.twin, `${name}: a tapped ui-button keeps its rest look in a touch context (hover: none), so a touch leaves no hover behind; the line bites (a hover rule under not (hover: hover) shows after the tap)`,
+          !media.none || media.hover ? `the touch context reports hover: ${media.hover ? 'hover' : 'not none'}: it does not stand for a touch screen` : real.tapped !== real.twin ? `the tapped button draws ${real.tapped}, its twin ${real.twin}: a :hover rule applies on touch; keep each inside @media (hover: hover)` : `the fixture's tapped button draws ${fx.tapped} as its twin does: the tap leaves no hover, so the line reads nothing`);
+      } catch (e) { check(false, `${name}: a tapped ui-button keeps its rest look in a touch context (hover: none)`, `threw ${first(e)}`); }
+      finally { await touch.close(); }
+    }
     // Themes (L-063): under each theme, its built file on the page and data-affine-theme on the root, every derived length of the geometry and type groups (not a shadow, D82) read in a scope
     // at 10, 14 and 22px stays whole wherever it is whole with no theme: the system's own fractions (the marks' and the range's small lengths, D35) are listed with no theme and not held.
     // The fixture is a theme whose control radius offset is −6.5px, built by themeCss: its radius is fractional at every size.
@@ -4656,14 +4738,19 @@ if (!process.argv.includes('--static')) {
       check(real.elements > 200 && real.opened === 1 && !real.count && fixture.count > 0 && fixture.moved.every((x) => x.startsWith('outline:')), `${name}: a material never moves a box: the demo's ${real.elements} elements, its popover open, keep their boxes under each of ${MATERIALS.join(', ')} (a fixture that pads a button under Outline moves ${fixture.count})`,
         `${real.opened === 1 ? '' : 'the demo\'s share popover did not open; '}${real.count ? `${real.count} boxes moved: ${real.moved.join(' | ')}` : ''}${fixture.count ? '' : ' the fixture moved nothing: the walk does not read the boxes'}. A material sets relief roles only (tokens/materials); a surface reads them for its ground, edge, shadow and backdrop filter, never a length`);
     }
-    // Themes (L-063, D76): the demo renders under each theme in both schemes, its built file on the page and data-affine-theme on the root. A colour-only theme moves no box (every element,
-    // the share popover open), and each scale it swaps repaints the first role that points at one of its steps to that step of its family, read from the source's JSON in each scheme, apart from the generator.
-    // Fixtures: a theme rule that pads a button (a box moves), and a theme file that sets nothing (no role repaints).
+    // Themes (L-063, D76): the demo renders under each theme in both schemes, its built file on the page and data-affine-theme on the root. Every theme is walked for boxes (every element,
+    // the share popover open) and moves none, unless it changes a constant of a geometry or type group, whose lengths the wholeness line (tokens/themes, above) holds instead, or brings
+    // faces, whose glyphs may move a box (L-068: the walk read a theme's shape before, so any constant, a motion one too, dropped it silently). Each scale a theme swaps repaints the first role
+    // that points at one of its steps to that step of its family, read from the source's JSON in each scheme, apart from the generator.
+    // Fixtures: a theme rule that pads a button (a box moves), a theme file that sets nothing (no role repaints), a swap with a motion constant and a padding rule (walked, so it moves).
     {
       const src = await colorSource();
       const roles = colorGroup.constants;
+      const heldWhole = new Set(groups.filter((g) => g.id !== 'elevation' && (g.system === 'geometry' || g.system === 'type')).flatMap((g) => g.constants.map((c) => c.name)));
+      /** Why a theme is not walked for boxes, or '' when it is: a geometry or type constant (the wholeness line holds it), or faces. */
+      const exempt = (t) => { const k = Object.keys(t.constants ?? {}).filter((n) => heldWhole.has(n)); return k.length ? `changes ${k.join(', ')}` : t.faces ? 'brings faces' : ''; };
       const themeArgs = await Promise.all(THEMES.map(async (t) => {
-        const colourOnly = !Object.keys(t.constants ?? {}).length && !Object.keys(t.elevation ?? {}).length && !t.faces && t.material === 'flat';
+        const colourOnly = !exempt(t);
         const expect = Object.entries(t.colour ?? {}).map(([scale, f]) => {
           const role = roles.find((c) => new RegExp(`^var\\(--${scale}-\\d+\\)$`).test(c.default));
           const n = Number(/-(\d+)\)$/.exec(role?.default ?? '')?.[1]);
@@ -4711,8 +4798,14 @@ if (!process.argv.includes('--static')) {
       const real = await walk(themeArgs).catch((e) => ({ error: first(e) }));
       const padded = await walk(swaps.slice(0, 1), `${themeSelector(swaps[0]?.id)} ui-button { padding-inline-start: 9px; }`).catch((e) => ({ error: first(e) }));
       const empty = await walk(swaps.slice(0, 1).map((t) => ({ ...t, css: '' }))).catch((e) => ({ error: first(e) }));
-      check(!real.error && real.elements > 200 && real.opened === 1 && !real.count && !real.colourCount, `${name}: the demo renders under each of the ${THEMES.length} themes in light and dark: the ${real.elements} elements, its popover open, keep their boxes under each colour-only theme (${themeArgs.filter((t) => t.colourOnly).map((t) => t.id).join(', ')}), and each swapped scale repaints its role to its family's step (${swaps.map((t) => `${t.id}: ${t.expect.map((e) => e.role).join(', ')}`).join('; ')})`,
-        real.error ?? `${real.opened === 1 ? '' : 'the share popover did not open; '}${[...real.moved, ...real.colours].join(' | ')}. A theme sets inputs only (tokens/themes); a colour-only theme changes families, never a length`);
+      const motion = groups.find((g) => g.id === 'motion')?.constants[0]?.name, geometry = groups.find((g) => g.id === 'radius')?.constants[0]?.name;
+      const withMotion = swaps[0] && { ...THEMES.find((t) => t.id === swaps[0].id), constants: { [motion]: { value: '1ms', reason: 'a fixture' } } }, withGeometry = withMotion && { ...withMotion, constants: { [geometry]: { value: '-6px', reason: 'a fixture' } } };
+      const motionArg = withMotion && { ...swaps[0], colourOnly: !exempt(withMotion) };
+      const motioned = motionArg ? await walk([motionArg], `${themeSelector(motionArg.id)} ui-button { padding-inline-start: 9px; }`).catch((e) => ({ error: first(e) })) : { error: 'no swap to add a constant to' };
+      const exemptBad = [!motion && 'the motion group has no constant', !geometry && 'the radius group has no constant', withGeometry && !exempt(withGeometry) && `a swap that changes ${geometry} is walked for boxes, though the wholeness line holds it`].filter(Boolean);
+      check(!motioned.error && motioned.count > 0 && !exemptBad.length, `${name}: the theme walk reads every theme that keeps the geometry (L-068): a swap with a motion constant (${motion}) and a rule that pads a button moves ${motioned.count ?? 0} boxes; a swap that changes ${geometry} is left to the wholeness line`, motioned.error ?? (exemptBad.join('; ') || 'the swap with a motion constant was not walked: whether a theme moves no box is read from its shape'));
+      check(!real.error && real.elements > 200 && real.opened === 1 && !real.count && !real.colourCount, `${name}: the demo renders under each of the ${THEMES.length} themes in light and dark: the ${real.elements} elements, its popover open, keep their boxes under each theme that keeps the geometry (${themeArgs.filter((t) => t.colourOnly).map((t) => t.id).join(', ') || 'none'}${THEMES.filter(exempt).length ? `; left to the wholeness line: ${THEMES.filter(exempt).map((t) => `${t.id}, which ${exempt(t)}`).join('; ')}` : ''}), and each swapped scale repaints its role to its family's step (${swaps.map((t) => `${t.id}: ${t.expect.map((e) => e.role).join(', ')}`).join('; ')})`,
+        real.error ?? `${real.opened === 1 ? '' : 'the share popover did not open; '}${[...real.moved, ...real.colours].join(' | ')}. A theme sets inputs only (tokens/themes); a theme that changes no geometry or type constant moves no box`);
       check(swaps.length > 0 && !padded.error && !empty.error && padded.count > 0 && empty.colourCount > 0, `${name}: the theme walk bites (a theme rule that pads a button moves ${padded.count ?? 0} boxes; a theme file that sets nothing leaves ${empty.colourCount ?? 0} roles unpainted)`, padded.error ?? empty.error ?? 'a fixture passed');
     }
 

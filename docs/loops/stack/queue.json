@@ -1937,13 +1937,16 @@
       "after": [
         "L-067"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-27T18:12:41Z",
       "base": "835ef34",
       "started": "2026-11-27T19:03:30Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-27T21:49:10Z",
+      "checked": "static",
+      "commit": "6d0407d"
     },
     {
       "id": "L-069",

@@ -730,13 +730,40 @@ export async function siteStatic({ check }) {
     const missed = lookCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what]) => what);
     check(!missed.length, `site: the Theme and Material line catches each fault in its fixtures (${lookCases.map(([w]) => w).join(', ')})`, `not caught: ${missed.join('; ')}. lookProblems in scripts/site-check.mjs`);
   }
-  // L-064: the inputs of the two tabs (site/copy.mjs) name what exists: a setting per material of MATERIALS, each of its own list; a use per cast of tokens/elevation; a component per relief of RELIEFS that reads that relief's roles; a bento of entries that exist
-  const tabInputProblems = ({ settings = MATERIAL_SETTINGS, uses = CAST_USE, specimensBy = RELIEF_SPECIMENS, bento = BENTO } = {}) => {
+  // L-068: each material's three settings derived from what its scope in tokens/materials/materials.css sets, apart from site/copy.mjs: lighting is lit when a lifted or floating shadow holds a
+  // bevel (--paint-bevel-*) or a cast (--elevation-h<n>), else none; transmission is opaque with no backdrop filter, and with one its blur's strength (the --materials-*-blur constant it reads)
+  // decides: the strongest blur of the five is frosted, a weaker one clear (no threshold is an input anywhere, so the cut is by rank); delineation is line when the lifted ground is
+  // transparent (no ground), else fill. Returns { <id>: { lighting, transmission, delineation } } or a problem string per scope it cannot read.
+  const materialSettingsFrom = (css) => {
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, ''), out = {}, problems = [];
+    const constants = Object.fromEntries([...(/(?:^|\n):root \{([^}]*)\}/.exec(plain)?.[1] ?? '').matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+    const blurs = {};
+    for (const [, id, body] of plain.matchAll(/@scope \(\[data-material="([\w-]+)"\]\) to \(\[data-material\]\) \{\s*:scope, \.scope, ui-tier \{([^}]*)\}/g)) {
+      const d = Object.fromEntries([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+      const shadows = ['lifted', 'floating'].map((r) => d[`--relief-${r}-shadow`] ?? '').join(' ');
+      const filters = ['lifted', 'floating'].map((r) => d[`--relief-${r}-filter`] ?? 'initial').filter((f) => f !== 'initial');
+      const blurName = filters.map((f) => /blur\(calc\(var\((--materials-[\w-]+-blur)\)/.exec(f)?.[1]).find(Boolean);
+      if (filters.length && !blurName) { problems.push(`${id}: a backdrop filter with no --materials-*-blur constant: ${filters[0].slice(0, 60)}`); continue; }
+      if (blurName) { blurs[id] = Number(constants[blurName]); if (!Number.isFinite(blurs[id])) problems.push(`${id}: ${blurName} is no number in :root`); }
+      if (!d['--relief-lifted-ground']) problems.push(`${id}: sets no --relief-lifted-ground`);
+      out[id] = { lighting: /var\(--paint-bevel-|var\(--elevation-h\d/.test(shadows) ? 'lit' : 'none', transmission: 'opaque', delineation: d['--relief-lifted-ground'] === 'transparent' ? 'line' : 'fill' };
+    }
+    const strongest = Math.max(...Object.values(blurs));
+    for (const [id, b] of Object.entries(blurs)) out[id].transmission = b === strongest ? 'frosted' : 'clear';
+    return { settings: out, problems };
+  };
+  const materialsCss = await read('tokens', 'materials', 'materials.css');
+  // L-064: the inputs of the two tabs (site/copy.mjs) name what exists: a setting per material of MATERIALS, each of its own list, and since L-068 each equal to materialSettingsFrom(materials.css); a use per cast of tokens/elevation; a component per relief of RELIEFS that reads that relief's roles; a bento of entries that exist
+  const tabInputProblems = ({ settings = MATERIAL_SETTINGS, uses = CAST_USE, specimensBy = RELIEF_SPECIMENS, bento = BENTO, css = materialsCss } = {}) => {
     const out = [], elev = data.tokens.find((g) => g.id === 'elevation');
     const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
     if (!same(Object.keys(settings), MATS)) out.push(`MATERIAL_SETTINGS names ${Object.keys(settings).join(', ')}, MATERIALS ${MATS.join(', ')}`);
     const LISTS = { lighting: ['none', 'lit'], transmission: ['opaque', 'frosted', 'clear'], delineation: ['fill', 'line'] };
     for (const [id, x] of Object.entries(settings)) { for (const [k, list] of Object.entries(LISTS)) if (!list.includes(x[k])) out.push(`${id}'s ${k} is ${x[k]}, not one of ${list.join(', ')}`); if (!String(x.what ?? '').trim()) out.push(`${id} has no sentence`); }
+    const derived = materialSettingsFrom(css);
+    out.push(...derived.problems.map((p) => `tokens/materials/materials.css: ${p}`));
+    if (!same(Object.keys(derived.settings), MATS)) out.push(`tokens/materials/materials.css scopes ${Object.keys(derived.settings).join(', ')}, MATERIALS ${MATS.join(', ')}`);
+    for (const [id, x] of Object.entries(settings)) for (const k of Object.keys(LISTS)) { const want = derived.settings[id]?.[k]; if (want && x[k] !== want) out.push(`${id}'s ${k} is ${x[k]}, but its scope in tokens/materials/materials.css draws ${want}`); }
     const casts = (elev?.derived ?? []).filter((d) => shadowsIn(elev).has(d.name)).map((d) => d.name.slice('--elevation-'.length));
     if (!casts.length || !same(Object.keys(uses), casts)) out.push(`CAST_USE names ${Object.keys(uses).join(', ')}, the casts are ${casts.join(', ')}`);
     if (!same(Object.keys(specimensBy), RELS)) out.push(`RELIEF_SPECIMENS names ${Object.keys(specimensBy).join(', ')}, RELIEFS ${RELS.join(', ')}`);
@@ -745,7 +772,7 @@ export async function siteStatic({ check }) {
     if (!String(TEARDOWN) || !casts.includes(TEARDOWN)) out.push(`TEARDOWN is ${TEARDOWN}, no cast`);
     return out;
   };
-  check(!tabInputProblems().length, `site: the Materials and Themes tabs' inputs (site/copy.mjs) name what exists: three settings for each of the ${MATS.length} materials, a use for each cast, a part reading each relief's roles, a bento of entries`, `${tabInputProblems().join('; ')}. The inputs are MATERIAL_SETTINGS, CAST_USE, RELIEF_SPECIMENS, BENTO and TEARDOWN in site/copy.mjs`);
+  check(!tabInputProblems().length, `site: the Materials and Themes tabs' inputs (site/copy.mjs) name what exists: three settings for each of the ${MATS.length} materials, each what its scope in tokens/materials/materials.css draws, a use for each cast, a part reading each relief's roles, a bento of entries`, `${tabInputProblems().join('; ')}. The inputs are MATERIAL_SETTINGS, CAST_USE, RELIEF_SPECIMENS, BENTO and TEARDOWN in site/copy.mjs`);
   {
     const drop = (o, k) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
     const inputCases = [
@@ -754,6 +781,11 @@ export async function siteStatic({ check }) {
       ['a cast with no use', tabInputProblems({ uses: drop(CAST_USE, 'h5') }), 'CAST_USE names'],
       ['a relief shown by a part that does not read it', tabInputProblems({ specimensBy: { ...RELIEF_SPECIMENS, floating: { component: 'button' } } }), 'does not read the floating relief'],
       ['a bento entry that does not exist', tabInputProblems({ bento: [...BENTO, ['patterns', 'nowhere']] }), 'BENTO names patterns/nowhere'],
+      ['frosted glass written as clear (L-068)', tabInputProblems({ settings: { ...MATERIAL_SETTINGS, 'frosted-glass': { ...MATERIAL_SETTINGS['frosted-glass'], transmission: 'clear' } } }), "frosted-glass's transmission is clear, but its scope"],
+      ['outline written as fill', tabInputProblems({ settings: { ...MATERIAL_SETTINGS, outline: { ...MATERIAL_SETTINGS.outline, delineation: 'fill' } } }), "outline's delineation is fill, but its scope"],
+      ['physical written as unlit', tabInputProblems({ settings: { ...MATERIAL_SETTINGS, physical: { ...MATERIAL_SETTINGS.physical, lighting: 'none' } } }), "physical's lighting is none, but its scope"],
+      ['frosted glass\'s blur made weaker than liquid glass\'s', tabInputProblems({ css: materialsCss.replace(/(--materials-frosted-blur:\s*)[\d.]+/, '$10.3') }), "liquid-glass's transmission is clear, but its scope in tokens/materials/materials.css draws frosted"],
+      ['flat given a cast', tabInputProblems({ css: materialsCss.replace(/(@scope \(\[data-material="flat"\]\)[\s\S]*?--relief-floating-shadow:\s*)initial/, '$1var(--elevation-h4)') }), "flat's lighting is none, but its scope"],
     ];
     const missed = inputCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what]) => what);
     check(!missed.length, `site: the tabs' input line catches each fault in its fixtures (${inputCases.map(([w]) => w).join(', ')})`, `not caught: ${missed.join('; ')}. tabInputProblems in scripts/site-check.mjs`);
