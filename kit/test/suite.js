@@ -26,6 +26,7 @@ export const FILES = [
   'spinner',
   'upload',
   'hover-press',
+  'materials',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));

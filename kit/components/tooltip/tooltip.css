@@ -13,12 +13,14 @@
     --_tooltip-padding-block: var(--tooltip-padding-block, calc(var(--margin, calc(7em / 14)) - var(--border, 1px)));
     --_tooltip-padding-inline: var(--tooltip-padding-inline, calc(var(--text-edge, 1em) - var(--border, 1px)));
     --_tooltip-border-width: var(--tooltip-border-width, var(--border, 1px));
-    --_tooltip-border-color: var(--tooltip-border-color, var(--color-edge, lightgray));
+    --_tooltip-border-color: var(--tooltip-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
     --_tooltip-radius: var(--tooltip-radius, var(--control-radius, calc(10em / 14)));
-    --_tooltip-bg: var(--tooltip-bg, var(--color-over-2, white));
+    --_tooltip-bg: var(--tooltip-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_tooltip-fg: var(--tooltip-fg, var(--color-ink, black));
     --_tooltip-offset: var(--tooltip-offset, var(--margin, calc(7em / 14)));
     --_tooltip-max-width: var(--tooltip-max-width, calc(100vw - 2 * var(--page-margin, calc(38em / 14))));
+    --_tooltip-shadow: var(--tooltip-shadow, var(--relief-floating-shadow, none));
+    --_tooltip-filter: var(--tooltip-filter, var(--relief-floating-filter, none));
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-tooltip { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
@@ -31,7 +33,7 @@
     inset: 0; margin: 0; margin-bottom: var(--_tooltip-offset); width: max-content; height: max-content; max-width: var(--_tooltip-max-width);
     font-size: var(--_tooltip-font-size); line-height: var(--_tooltip-line-height);
     padding: var(--_tooltip-padding-block) var(--_tooltip-padding-inline); border: var(--_tooltip-border-width) solid var(--_tooltip-border-color);
-    border-radius: var(--_tooltip-radius); background: var(--_tooltip-bg); color: var(--_tooltip-fg); }
+    border-radius: var(--_tooltip-radius); background: var(--_tooltip-bg); color: var(--_tooltip-fg); box-shadow: var(--_tooltip-shadow); backdrop-filter: var(--_tooltip-filter); }
   ui-tooltip:dir(ltr) { position-area: top span-right; position-try-fallbacks: flip-block; }
   ui-tooltip:dir(ltr)[side="below"] { position-area: bottom span-right; margin-bottom: 0; margin-top: var(--_tooltip-offset); }
   /* start and end are the inline sides: left and right in ltr, right and left in rtl. */

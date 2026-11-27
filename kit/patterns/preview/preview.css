@@ -17,14 +17,16 @@
     --_pattern-preview-gap: var(--pattern-preview-gap, var(--margin, 0.4375em));
     --_pattern-preview-padding: var(--pattern-preview-padding, calc(var(--grid-inset, 0.4375em) - var(--border, 1px)));
     --_pattern-preview-border-width: var(--pattern-preview-border-width, var(--border, 1px));
-    --_pattern-preview-border-color: var(--pattern-preview-border-color, var(--color-edge, lightgray));
+    --_pattern-preview-border-color: var(--pattern-preview-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
     --_pattern-preview-radius: var(--pattern-preview-radius, var(--surface-radius, 1.0625em));
-    --_pattern-preview-bg: var(--pattern-preview-bg, var(--color-over-2, white));
+    --_pattern-preview-bg: var(--pattern-preview-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_pattern-preview-fg: var(--pattern-preview-fg, var(--color-ink, black));
     --_pattern-preview-caption-fg: var(--pattern-preview-caption-fg, var(--color-muted, dimgray));
     --_pattern-preview-caption-note-fg: var(--pattern-preview-caption-note-fg, var(--color-muted, dimgray));
     --_pattern-preview-caption-note-font-size: var(--pattern-preview-caption-note-font-size, var(--text-label, 0.875em));
     --_pattern-preview-caption-note-line-height: var(--pattern-preview-caption-note-line-height, var(--line-label, calc(22em / 14)));
+    --_pattern-preview-shadow: var(--pattern-preview-shadow, var(--relief-floating-shadow, none));
+    --_pattern-preview-filter: var(--pattern-preview-filter, var(--relief-floating-filter, none));
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   div.preview { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
@@ -32,7 +34,7 @@
   div.preview { box-sizing: border-box; width: var(--_pattern-preview-width); max-width: var(--_pattern-preview-max-width);
     margin: var(--_pattern-preview-gap) 0 0; max-height: var(--_pattern-preview-max-height); overflow: auto;
     padding: var(--_pattern-preview-padding); border: var(--_pattern-preview-border-width) solid var(--_pattern-preview-border-color);
-    border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); box-shadow: none; }
+    border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); box-shadow: var(--_pattern-preview-shadow); backdrop-filter: var(--_pattern-preview-filter); }
   /* With a caption or a card part (block-index's stage fills it so) the preview is a bare group: the caption over the card, one gap apart, and the card takes
      the look (the edge, the radius, the ground, the padding). The caption adds nothing to the group's width (contain: inline-size): the group is as wide as
      the card's content wants, and the caption wraps inside it. Its first line (a row's sentence) is muted at the text's size, the others (a status, a value) muted at the label size. */

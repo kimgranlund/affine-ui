@@ -186,7 +186,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
       const rowsOf = Object.keys(palettes).flatMap((fam) => [['steps', true], ['alpha', true], ['tonal', false]].map(([kind, two]) => { const o = palettes[fam][kind], ks = ordered(o); return ks.length ? { cells: [`--${fam}-${ks[0]} to ${ks[ks.length - 1]}`, ks.join(' ')], swatches: ks.map((k) => [k, two ? `light-dark(${o[k].light.css}, ${o[k].dark.css})` : o[k].css, labelTwin(fam, palettes[fam], kind, k)]) } : null; }).filter(Boolean));
       palRows = rowsOf.map((r) => r.cells);
       if (palRows.length) primitives = { lede: once('primitives', layer.what || ''), swatches: rowsOf.flatMap((r) => r.swatches) };
-    } else if (layer) {
+    } else if (layer && g.system !== 'color') { // another colour-system group (materials): its primitives are its constants, printed once in Constants
       const prim = new Set((g.guidance ?? []).filter((e) => e.layer === 'primitive').flatMap((e) => e.tokens));
       const formulas = tokens.flatMap((x) => x.derived);
       const reads = (formula) => [...String(formula).matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]);
@@ -1360,6 +1360,37 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
   return out;
 };
 
+/**
+ * A material never moves a box (L-062, D80): a page function that reads every element's box with no data-material on the root, then under each material of `materials`, and lists every
+ * element whose box moved by more than 0.01px. `open` names popovers to open first (a floating surface inside a lifted one: a backdrop filter makes its element a containing block),
+ * `extra` is CSS added for the walk (a fixture). Animations are paused at their start, so a turning ring reads the same box each time. The root's own data-material is put back.
+ */
+export const materialWalk = () => async ({ materials, open = [], extra = '' }) => {
+  const root = document.documentElement, was = root.getAttribute('data-material');
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const style = document.createElement('style'); style.textContent = extra; document.head.append(style);
+  const opened = [];
+  for (const sel of open) { const el = document.querySelector(sel); try { el.showPopover(); opened.push(el); } catch { /* not a popover, or already open */ } }
+  root.removeAttribute('data-material');
+  const els = [...document.body.querySelectorAll('*')];
+  const label = (e) => `${e.localName}${e.id ? `#${e.id}` : ''}${typeof e.className === 'string' && e.className.trim() ? `.${e.className.trim().split(/\s+/).join('.')}` : ''}${e.dataset?.part ? `[data-part=${e.dataset.part}]` : ''}`;
+  const read = async () => { await frame(); for (const a of document.getAnimations()) { try { a.pause(); a.currentTime = 0; } catch { /* finished */ } } return els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }); };
+  const base = await read();
+  const moved = [];
+  for (const m of materials) {
+    root.setAttribute('data-material', m);
+    const got = await read();
+    got.forEach((b, i) => { if (b.some((v, k) => Math.abs(v - base[i][k]) > 0.01)) moved.push(`${m}: ${label(els[i])} [${base[i].join(', ')}] to [${b.join(', ')}]`); });
+  }
+  if (was === null) root.removeAttribute('data-material'); else root.setAttribute('data-material', was);
+  for (const el of opened) { try { el.hidePopover(); } catch { /* closed already */ } }
+  style.remove();
+  for (const a of document.getAnimations()) { try { a.play(); } catch { /* gone */ } }
+  return { elements: els.length, opened: opened.length, count: moved.length, moved: moved.slice(0, 6) };
+};
+/** The fixture the walk must catch: a rule that pads a button only under Outline. */
+export const MATERIAL_WALK_FIXTURE = '@scope ([data-material="outline"]) to ([data-material]) { ui-button { padding-inline-start: 9px; } }';
+
 export async function siteBrowser({ context, base, name, check, beat = () => {} }) {
   const { routes } = await sitePages();
   const paths = routes.map((r) => r.path);
@@ -1383,6 +1414,19 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
   const walked = await site.page.evaluate(walk(), { paths, probe: true });
   const loadBad = [...walked.flatMap((r) => [!r.ok && `${r.path}: no template`, !r.rendered && `${r.path}: nothing rendered in main#page`, !r.title && `${r.path}: the title is not the template's`, !r.focused && r.path !== '/' && `${r.path}: the h1 is not focused after the navigation`, r.undefinedTags.length && `${r.path}: not defined: ${r.undefinedTags.join(', ')}`, r.blankIcons?.length && `${r.path}: ui-icon drawn blank: ${[...new Set(r.blankIcons)].join(', ')} (add its path data to registerIcons in site/site.js)`].filter(Boolean)), ...site.errors.map((e) => `error: ${e}`), ...site.requests.map((u) => `requested ${u}`)];
   check(!loadBad.length, `${name}: site loads every page clean, every tag defined (${walked.length} pages; no request but fonts.css's Google Fonts, answered; no icon from the CDN, and every ui-icon drawn)`, `${loadBad.slice(0, 8).join(' | ')}. The router is site/site.js; a tag's define file comes into the bundle from its registry (siteAssets in scripts/lib.mjs)`);
+
+  // 1a. a material never moves a box (L-062): the card's component sheet under each material, every element's box as with none; a fixture that pads a button under Outline is caught
+  {
+    const { MATERIALS } = await import('../tokens/manifest.ts');
+    const sheet = await open(`${base}/site/dist/site.html#/components/card`);
+    await sheet.page.waitForFunction(() => document.querySelector('#page ui-card'), null, { timeout: 15000 }).catch(() => {});
+    const real = await sheet.page.evaluate(materialWalk(), { materials: MATERIALS });
+    const fixture = await sheet.page.evaluate(materialWalk(), { materials: MATERIALS, extra: MATERIAL_WALK_FIXTURE });
+    await sheet.page.close();
+    check(real.elements > 100 && !real.count && fixture.count > 0 && fixture.moved.every((x) => x.startsWith('outline:')), `${name}: site: a material never moves a box: the card sheet's ${real.elements} elements keep their boxes under each of ${MATERIALS.join(', ')} (a fixture that pads a button under Outline moves ${fixture.count})`,
+      `${real.count ? `${real.count} boxes moved: ${real.moved.join(' | ')}` : ''}${fixture.count ? '' : ' the fixture moved nothing: the walk does not read the boxes'}. A material sets relief roles only (tokens/materials); a surface reads them for its ground, edge, shadow and backdrop filter, never a length`);
+    beat();
+  }
 
   // 1b. a first load at a hash that is not a route shows Home (a click on a specimen's own #p2 link changes nothing, but a reload there must not be blank)
   const homeTitle = routes.find((r) => r.path === '/')?.title;

@@ -28,8 +28,7 @@
   block-command { display: contents; box-shadow: none; }
   block-command[hidden] { display: none !important; }
   block-command > dialog.dialog { box-sizing: border-box; width: var(--_block-command-width); height: var(--_block-command-height); max-height: calc(100% - 2 * var(--_block-command-top));
-    padding: var(--_block-command-padding); box-shadow: none; margin-block: var(--_block-command-top) auto; }
-  block-command > dialog.dialog > ui-combobox { box-shadow: none; }
+    padding: var(--_block-command-padding); margin-block: var(--_block-command-top) auto; }
   block-command > dialog.dialog > ui-combobox > [data-part="list"] {
     height: min(var(--_block-command-list-height), calc(100% - var(--_block-command-list-gap) - var(--_block-command-top) - var(--_block-command-padding) - var(--_block-command-border-width)));
     max-height: none; }

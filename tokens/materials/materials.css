@@ -1,0 +1,139 @@
+/* Materials: Paint roles and relief roles: what a surface's material adds to its ground, its edge, its cast and its backdrop, never a length or a rung.
+   Source of truth for this group. Manifest: materials.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`.
+   Built into tokens/tokens.color.css after the colour group (it is paint, D76, D77). A surface reads the relief roles of its relief through its own properties (D25); a region picks a material with data-material.
+   With data-material absent or flat every relief role is unset, so each surface falls back to its own value and draws as it did before materials (L-062). After massimo-v4's materials.ts and nowind's theme.materials.css. */
+:root {
+  --paint-bevel-top: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.125));  /* a lit part's top edge: white at Massimo's alpha, a quarter of it in dark */
+  --paint-bevel-bottom: light-dark(rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.15));  /* a lit part's bottom edge: the shade at Massimo's alpha, three times it in dark */
+  --paint-bevel-ring: light-dark(rgb(27 28 32 / 0.06), rgb(0 0 0 / 0.18));  /* the half-pixel shade ring round a lit part */
+  --paint-recess-ring: light-dark(rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.15));  /* the half-pixel shade ring inside a recess */
+  --paint-recess-lip: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.1125));  /* the lit lip under a recess, where the host's face turns down into it */
+  --paint-rim-frosted-top: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.3));  /* frosted glass: the lit top edge of the pane */
+  --paint-rim-frosted-bottom: light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.08));  /* frosted glass: the weaker lit edge where light leaves the pane */
+  --paint-rim-frosted-ring: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.13));  /* frosted glass: the lit half-pixel ring */
+  --paint-rim-frosted-glow: light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.07));  /* frosted glass: the inner glow as deep as the pane is thick */
+  --paint-rim-frosted-outer: light-dark(rgb(27 28 32 / 0.08), rgb(0 0 0 / 0.4));  /* frosted glass: the shade ring against what is behind */
+  --paint-specular-frosted: light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.06));  /* frosted glass: the sheen from the light above */
+  --paint-rim-clear-top: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.38));  /* liquid glass: the lit top edge, brighter than frosted's */
+  --paint-rim-clear-bottom: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.12));  /* liquid glass: the lit lower edge */
+  --paint-rim-clear-ring: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.14));  /* liquid glass: the lit half-pixel ring */
+  --paint-rim-clear-glow: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.08));  /* liquid glass: the inner glow */
+  --paint-rim-clear-outer: light-dark(rgb(27 28 32 / 0.1), rgb(0 0 0 / 0.45));  /* liquid glass: the shade ring against what is behind */
+  --paint-specular-clear: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.1));  /* liquid glass: the sheen, stronger and shorter than frosted's */
+  --paint-glass-face-frosted: color-mix(in oklab, var(--color-over-2) 56%, transparent);  /* frosted glass: the face lays 56% of the over-2 rung over the blurred backdrop (Massimo) */
+  --paint-glass-face-clear: color-mix(in oklab, var(--color-over-2) 18%, transparent);  /* liquid glass: a clearer face, 18% of the over-2 rung */
+  --paint-outline-line: var(--color-muted);  /* outline: the one line every part draws, close to the text (Massimo: the muted text) */
+  --materials-frosted-blur: 1.6;  /* x M: frosted glass blurs its backdrop by 1.6 M, Massimo's 8px at 14px text */
+  --materials-frosted-saturate: 1.6;  /* frosted glass saturates what it blurs, so colour behind it still reads */
+  --materials-clear-blur: 0.2;  /* x M: liquid glass blurs by 0.2 M, Massimo's 1px at 14px text; the lens that bends it is not built */
+  --materials-clear-saturate: 1.8;  /* liquid glass saturates its backdrop more than frosted */
+  --relief-lifted-ground: initial;  /* unset: the surface's own ground */
+  --relief-lifted-edge: initial;  /* unset: the surface's own edge */
+  --relief-lifted-shadow: initial;  /* unset: the surface's own, no cast */
+  --relief-lifted-filter: initial;  /* unset: no backdrop filter */
+  --relief-flush-ground: initial;  /* unset: the surface's own ground */
+  --relief-flush-edge: initial;  /* unset: the surface's own edge */
+  --relief-flush-shadow: initial;  /* unset: no shadow */
+  --relief-recessed-ground: initial;  /* unset: the part's own ground */
+  --relief-recessed-shadow: initial;  /* unset: no shadow */
+  --relief-floating-ground: initial;  /* unset: the surface's own ground */
+  --relief-floating-edge: initial;  /* unset: the surface's own edge */
+  --relief-floating-shadow: initial;  /* unset: the surface's own, no cast */
+  --relief-floating-filter: initial;  /* unset: no backdrop filter */
+}
+
+/* rules */
+/* Each material is a scope that stops at the next region naming one, so the nearest data-material wins and a region can hold another. Each sets every relief role, a value or initial,
+   on its region and again on every .scope and ui-tier in it, so a cast and a length in M resolve at that scope's text size. Flat sets none: each surface draws its own. */
+@scope ([data-material="flat"]) to ([data-material]) {
+  :scope, .scope, ui-tier {
+    --relief-lifted-ground: initial;
+    --relief-lifted-edge: initial;
+    --relief-lifted-shadow: initial;
+    --relief-lifted-filter: initial;
+    --relief-flush-ground: initial;
+    --relief-flush-edge: initial;
+    --relief-flush-shadow: initial;
+    --relief-recessed-ground: initial;
+    --relief-recessed-shadow: initial;
+    --relief-floating-ground: initial;
+    --relief-floating-edge: initial;
+    --relief-floating-shadow: initial;
+    --relief-floating-filter: initial;
+  }
+}
+/* Physical: lit and opaque. A lifted part takes a bevel and the h2 cast, a floating one a lit top and the h4 cast; a flush or recessed one sinks into a well (inset 2) with a lit lip. */
+@scope ([data-material="physical"]) to ([data-material]) {
+  :scope, .scope, ui-tier {
+    --relief-lifted-ground: initial;
+    --relief-lifted-edge: initial;
+    --relief-lifted-shadow: inset 0 var(--border, 1px) 0 var(--paint-bevel-top), inset 0 calc(-1 * var(--border, 1px)) 0 var(--paint-bevel-bottom), 0 0 0 calc(var(--border, 1px) / 2) var(--paint-bevel-ring), var(--elevation-h2, 0 0 transparent);
+    --relief-lifted-filter: initial;
+    --relief-flush-ground: initial;
+    --relief-flush-edge: initial;
+    --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
+    --relief-recessed-ground: initial;
+    --relief-recessed-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
+    --relief-floating-ground: initial;
+    --relief-floating-edge: initial;
+    --relief-floating-shadow: inset 0 var(--border, 1px) 0 var(--paint-bevel-top), var(--elevation-h4, 0 0 transparent);
+    --relief-floating-filter: initial;
+  }
+}
+/* Frosted glass: a lifted or floating surface is a pane over its host, the frosted face over a blurred backdrop, with a sheen, a lit rim and its cast; its edge is the rim, so its border is clear.
+   What is cut out (flush and recessed) stays solid and sinks, as in Physical. */
+@scope ([data-material="frosted-glass"]) to ([data-material]) {
+  :scope, .scope, ui-tier {
+    --relief-lifted-ground: var(--paint-glass-face-frosted);
+    --relief-lifted-edge: transparent;
+    --relief-lifted-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-frosted), inset 0 var(--border, 1px) 0 var(--paint-rim-frosted-top), inset 0 calc(-1 * var(--border, 1px)) 0 var(--paint-rim-frosted-bottom), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-rim-frosted-ring), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-frosted-glow), 0 0 0 calc(var(--border, 1px) / 2) var(--paint-rim-frosted-outer), var(--elevation-h2, 0 0 transparent);
+    --relief-lifted-filter: blur(calc(var(--materials-frosted-blur) * var(--margin, 0.4375em))) saturate(var(--materials-frosted-saturate));
+    --relief-flush-ground: initial;
+    --relief-flush-edge: initial;
+    --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
+    --relief-recessed-ground: initial;
+    --relief-recessed-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
+    --relief-floating-ground: var(--paint-glass-face-frosted);
+    --relief-floating-edge: transparent;
+    --relief-floating-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-frosted), inset 0 var(--border, 1px) 0 var(--paint-rim-frosted-top), inset 0 calc(-1 * var(--border, 1px)) 0 var(--paint-rim-frosted-bottom), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-rim-frosted-ring), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-frosted-glow), 0 0 0 calc(var(--border, 1px) / 2) var(--paint-rim-frosted-outer), var(--elevation-h4, 0 0 transparent);
+    --relief-floating-filter: blur(calc(var(--materials-frosted-blur) * var(--margin, 0.4375em))) saturate(var(--materials-frosted-saturate));
+  }
+}
+/* Liquid glass: as frosted, with the clearer face, a brighter rim and sheen and almost no blur. The lens that bends the backdrop needs an SVG filter a page supplies, which only Chromium applies
+   in backdrop-filter; it is not built, so every engine draws this blur. */
+@scope ([data-material="liquid-glass"]) to ([data-material]) {
+  :scope, .scope, ui-tier {
+    --relief-lifted-ground: var(--paint-glass-face-clear);
+    --relief-lifted-edge: transparent;
+    --relief-lifted-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear), inset 0 var(--border, 1px) 0 var(--paint-rim-clear-top), inset 0 calc(-1 * var(--border, 1px)) 0 var(--paint-rim-clear-bottom), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-rim-clear-ring), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-clear-glow), 0 0 0 calc(var(--border, 1px) / 2) var(--paint-rim-clear-outer), var(--elevation-h2, 0 0 transparent);
+    --relief-lifted-filter: blur(calc(var(--materials-clear-blur) * var(--margin, 0.4375em))) saturate(var(--materials-clear-saturate));
+    --relief-flush-ground: initial;
+    --relief-flush-edge: initial;
+    --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
+    --relief-recessed-ground: initial;
+    --relief-recessed-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
+    --relief-floating-ground: var(--paint-glass-face-clear);
+    --relief-floating-edge: transparent;
+    --relief-floating-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear), inset 0 var(--border, 1px) 0 var(--paint-rim-clear-top), inset 0 calc(-1 * var(--border, 1px)) 0 var(--paint-rim-clear-bottom), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-rim-clear-ring), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-clear-glow), 0 0 0 calc(var(--border, 1px) / 2) var(--paint-rim-clear-outer), var(--elevation-h4, 0 0 transparent);
+    --relief-floating-filter: blur(calc(var(--materials-clear-blur) * var(--margin, 0.4375em))) saturate(var(--materials-clear-saturate));
+  }
+}
+/* Outline: no ground and no cast; every lifted and flush part draws its own border in the outline line. A floating surface keeps its ground, so a popup stays readable over what it covers;
+   a recessed track keeps its colour, since a line round a track that breaks round its handle would cross the break. */
+@scope ([data-material="outline"]) to ([data-material]) {
+  :scope, .scope, ui-tier {
+    --relief-lifted-ground: transparent;
+    --relief-lifted-edge: var(--paint-outline-line);
+    --relief-lifted-shadow: initial;
+    --relief-lifted-filter: initial;
+    --relief-flush-ground: transparent;
+    --relief-flush-edge: var(--paint-outline-line);
+    --relief-flush-shadow: initial;
+    --relief-recessed-ground: initial;
+    --relief-recessed-shadow: initial;
+    --relief-floating-ground: initial;
+    --relief-floating-edge: var(--paint-outline-line);
+    --relief-floating-shadow: initial;
+    --relief-floating-filter: initial;
+  }
+}

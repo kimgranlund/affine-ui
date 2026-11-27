@@ -10,15 +10,17 @@
     --_menu-offset: var(--menu-offset, var(--margin, 0.4375em));
     --_menu-padding: var(--menu-padding, var(--inset, 0.375em));
     --_menu-border-width: var(--menu-border-width, var(--border, 1px));
-    --_menu-border-color: var(--menu-border-color, var(--color-edge, lightgray));
+    --_menu-border-color: var(--menu-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
     --_menu-radius: var(--menu-radius, var(--control-radius, 0.625em));
-    --_menu-bg: var(--menu-bg, var(--color-over-2, white));
+    --_menu-bg: var(--menu-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_menu-fg: var(--menu-fg, var(--color-ink, black));
     --_menu-max-width: var(--menu-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
     --_menu-max-height: var(--menu-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
     --_menu-separator-color: var(--menu-separator-color, var(--color-line, gainsboro));
     --_menu-step: var(--menu-step, var(--popup-step, 2.375em));
     --_menu-cap: var(--menu-cap, var(--popup-cap, 28.5em));
+    --_menu-shadow: var(--menu-shadow, var(--relief-floating-shadow, none));
+    --_menu-filter: var(--menu-filter, var(--relief-floating-filter, none));
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-menu { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
@@ -27,7 +29,7 @@
     position: fixed; position-try-fallbacks: flip-block; inset: 0; margin: 0; margin-top: var(--_menu-offset);
     box-sizing: border-box; display: block; width: min(round(up, var(--popup-content, 0px), var(--_menu-step)), var(--_menu-cap)); max-width: var(--_menu-max-width); max-height: var(--_menu-max-height); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
     padding: var(--_menu-padding); border: var(--_menu-border-width) solid var(--_menu-border-color); border-radius: var(--_menu-radius);
-    background: var(--_menu-bg); color: var(--_menu-fg); cursor: default; -webkit-user-select: none; user-select: none; }
+    background: var(--_menu-bg); color: var(--_menu-fg); cursor: default; -webkit-user-select: none; user-select: none; box-shadow: var(--_menu-shadow); backdrop-filter: var(--_menu-filter); }
   /* A submenu sits to the right of its item (to the left under rtl), one padding and border off it, and its first item level with it: its top is one padding
      and border above the item's. An offset from the anchor's edges by anchor() insets, not a margin: only a menu that is not a submenu has a position-area, and only
      left to right. flip-inline mirrors them (to the other side of the item) when it does not fit; with too little room below its item it slides up to end at the

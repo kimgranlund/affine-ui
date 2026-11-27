@@ -7,15 +7,17 @@
   ui-popover {
     --_popover-padding: var(--popover-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
     --_popover-border-width: var(--popover-border-width, var(--border, 1px));
-    --_popover-border-color: var(--popover-border-color, var(--color-edge, lightgray));
+    --_popover-border-color: var(--popover-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
     --_popover-radius: var(--popover-radius, var(--surface-radius, 1.0625em));
-    --_popover-bg: var(--popover-bg, var(--color-over-2, white));
+    --_popover-bg: var(--popover-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_popover-fg: var(--popover-fg, var(--color-ink, black));
     --_popover-offset: var(--popover-offset, var(--margin, 0.4375em));
     --_popover-max-width: var(--popover-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
     --_popover-max-height: var(--popover-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
     --_popover-step: var(--popover-step, var(--popup-step, 2.375em));
     --_popover-cap: var(--popover-cap, var(--popup-cap, 28.5em));
+    --_popover-shadow: var(--popover-shadow, var(--relief-floating-shadow, none));
+    --_popover-filter: var(--popover-filter, var(--relief-floating-filter, none));
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-popover { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
@@ -29,7 +31,7 @@
     width: min(round(up, var(--popup-content, 0px), var(--_popover-step)), var(--_popover-cap));
     max-width: var(--_popover-max-width); max-height: var(--_popover-max-height); overflow: auto;
     padding: var(--_popover-padding); border: var(--_popover-border-width) solid var(--_popover-border-color);
-    border-radius: var(--_popover-radius); background: var(--_popover-bg); color: var(--_popover-fg); }
+    border-radius: var(--_popover-radius); background: var(--_popover-bg); color: var(--_popover-fg); box-shadow: var(--_popover-shadow); backdrop-filter: var(--_popover-filter); }
   /* Below or above, at least as wide as its trigger (D59); beside it, its width is its content's steps alone. */
   ui-popover:not([side="start"], [side="end"]) { min-width: anchor-size(width); }
   ui-popover:dir(ltr) { position-area: bottom span-right; position-try-fallbacks: flip-block; }

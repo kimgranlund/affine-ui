@@ -9,8 +9,8 @@
     --_pattern-drawer-padding-start: var(--pattern-drawer-padding-start, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
     --_pattern-drawer-gap: var(--pattern-drawer-gap, var(--surface-padding, 1.5em));
     --_pattern-drawer-border-width: var(--pattern-drawer-border-width, var(--border, 1px));
-    --_pattern-drawer-border-color: var(--pattern-drawer-border-color, var(--color-edge, lightgray));
-    --_pattern-drawer-bg: var(--pattern-drawer-bg, var(--color-over-2, white));
+    --_pattern-drawer-border-color: var(--pattern-drawer-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
+    --_pattern-drawer-bg: var(--pattern-drawer-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_pattern-drawer-fg: var(--pattern-drawer-fg, var(--color-ink, black));
     --_pattern-drawer-heading-font-size: var(--pattern-drawer-heading-font-size, var(--text-title, 1.125em));
     --_pattern-drawer-heading-line-height: var(--pattern-drawer-heading-line-height, var(--line-title, calc(26em / 18)));
@@ -18,13 +18,15 @@
     --_pattern-drawer-description-fg: var(--pattern-drawer-description-fg, var(--color-muted, dimgray));
     --_pattern-drawer-actions-gap: var(--pattern-drawer-actions-gap, var(--row-gap, 0.875em));
     --_pattern-drawer-inset: var(--pattern-drawer-inset, var(--page-margin, 2.375em));
+    --_pattern-drawer-shadow: var(--pattern-drawer-shadow, var(--relief-floating-shadow, none));
+    --_pattern-drawer-filter: var(--pattern-drawer-filter, var(--relief-floating-filter, none));
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   dialog.drawer { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   dialog.drawer { box-sizing: border-box; position: fixed; inset-block: 0; inset-inline: auto 0; width: max-content; height: auto; min-width: 0; margin: 0; overflow: auto;
     max-width: calc(100% - var(--_pattern-drawer-inset)); max-height: none; padding: var(--_pattern-drawer-padding); padding-inline-start: var(--_pattern-drawer-padding-start);
     border: 0; border-inline-start: var(--_pattern-drawer-border-width) solid var(--_pattern-drawer-border-color); border-radius: 0;
-    background: var(--_pattern-drawer-bg); color: var(--_pattern-drawer-fg); }
+    background: var(--_pattern-drawer-bg); color: var(--_pattern-drawer-fg); box-shadow: var(--_pattern-drawer-shadow); backdrop-filter: var(--_pattern-drawer-filter); }
   dialog.drawer[open] { display: flex; flex-direction: column; gap: var(--_pattern-drawer-gap); }
   dialog.drawer[hidden], dialog.drawer > [hidden], dialog.drawer > [data-part="head"] > [hidden],
   dialog.drawer > [data-part="head"]:has(> [hidden]):not(:has(> :not([hidden]))) { display: none !important; }

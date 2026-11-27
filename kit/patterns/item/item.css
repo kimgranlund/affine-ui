@@ -9,8 +9,8 @@
     --_pattern-item-gap: var(--pattern-item-gap, var(--gutter, 0.4375em));
     --_pattern-item-radius: var(--pattern-item-radius, var(--control-radius, 0.625em));
     --_pattern-item-border-width: var(--pattern-item-border-width, var(--border, 1px));
-    --_pattern-item-border-color: var(--pattern-item-border-color, var(--color-line, gainsboro));
-    --_pattern-item-bg: var(--pattern-item-bg, var(--color-over-1, white));
+    --_pattern-item-border-color: var(--pattern-item-border-color, var(--relief-lifted-edge, var(--color-line, gainsboro)));
+    --_pattern-item-bg: var(--pattern-item-bg, var(--relief-lifted-ground, var(--color-over-1, white)));
     --_pattern-item-fg: var(--pattern-item-fg, var(--color-ink, black));
     --_pattern-item-title-line-height: var(--pattern-item-title-line-height, var(--line-body, 1.5em));
     --_pattern-item-title-font-weight: var(--pattern-item-title-font-weight, 600);
@@ -18,12 +18,14 @@
     --_pattern-item-description-font-size: var(--pattern-item-description-font-size, var(--text-label, 0.875em));
     --_pattern-item-description-line-height: var(--pattern-item-description-line-height, var(--line-label, calc(22em / 14)));
     --_pattern-item-actions-gap: var(--pattern-item-actions-gap, var(--row-gap, 0.875em));
+    --_pattern-item-shadow: var(--pattern-item-shadow, var(--relief-lifted-shadow, none));
+    --_pattern-item-filter: var(--pattern-item-filter, var(--relief-lifted-filter, none));
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
   div.item { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }
   div.item { box-sizing: border-box; display: flex; align-items: center; column-gap: var(--_pattern-item-gap); min-width: 0;
     padding: var(--_pattern-item-padding-block) var(--_pattern-item-padding-inline); border: var(--_pattern-item-border-width) solid var(--_pattern-item-border-color);
-    border-radius: var(--_pattern-item-radius); background: var(--_pattern-item-bg); color: var(--_pattern-item-fg); }
+    border-radius: var(--_pattern-item-radius); background: var(--_pattern-item-bg); color: var(--_pattern-item-fg); box-shadow: var(--_pattern-item-shadow); backdrop-filter: var(--_pattern-item-filter); }
   div.item[hidden] { display: none !important; }
   div.item > [data-part="media"] { flex: none; }
   div.item > [data-part="content"] { flex: 1; min-width: 0; }

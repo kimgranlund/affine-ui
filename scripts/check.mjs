@@ -19,8 +19,8 @@ import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED }
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
-import { siteStatic, siteBrowser } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
-import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wordRuleProblems, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift, wholeProblems, elevationProblems, topLevel } from './token-schema.mjs'; // the token schema and the vocabulary
+import { siteStatic, siteBrowser, materialWalk, MATERIAL_WALK_FIXTURE } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
+import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wordRuleProblems, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift, wholeProblems, elevationProblems, topLevel, materialProblems } from './token-schema.mjs'; // the token schema and the vocabulary
 
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, pattern-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -127,6 +127,34 @@ for (const g of groups) {
   ];
   const wholeMissed = wholeCases.filter(([, ps, w]) => (w === null ? ps.length : !ps.some((x) => x.includes(w)))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
   check(!wholeReal.length && !wholeMissed.length && eg.derived.length === 8, `tokens/elevation: every length of the group is whole at 10, 14 and 22px but a shadow's, which may be fractional (D82) and is a multiple of M; the rule bites (${wholeCases.length} fixtures)`, [...wholeReal, ...wholeMissed].slice(0, 4).join(' | '));
+}
+
+// Materials (L-062, D77, D80): every relief role is --relief-<relief>-<aspect> and initial on the root; materials.css's rules are one scope per material, ending at the next region naming one,
+// on :scope, .scope and ui-tier, each setting every relief role once and nothing else, Flat each to initial. Fixtures: each an edit of the real stylesheet or manifest.
+{
+  const schema = await import(at('tokens/manifest.ts'));
+  const mg = groups.find((g) => g.id === 'materials');
+  const raw = await read('tokens/materials/materials.css');
+  const real = materialProblems(raw, mg, schema);
+  const head = (id, sel = ':scope, .scope, ui-tier') => `@scope ([data-material="${id}"]) to ([data-material]) {\n  ${sel} {\n`;
+  const add = (id, line) => raw.replace(head(id), head(id) + `    ${line}\n`);
+  const withRole = (name, value) => ({ ...mg, constants: [...mg.constants, { name, default: value }] });
+  const cases = [
+    ['a material that sets a length', materialProblems(add('physical', 'padding: 3px;'), mg, schema), 'physical sets padding'],
+    ['a material that moves a fill', materialProblems(add('outline', '--fill: var(--color-over-2);'), mg, schema), 'outline sets --fill'],
+    ['a material that repaints a rung', materialProblems(add('frosted-glass', '--color-over-1: white;'), mg, schema), 'frosted-glass sets --color-over-1'],
+    ['flat with a value', materialProblems(raw.replace(head('flat') + '    --relief-lifted-ground: initial;', head('flat') + '    --relief-lifted-ground: red;'), mg, schema), 'flat sets --relief-lifted-ground to red'],
+    ['a material that leaves a role to its host', materialProblems(raw.replace(/    --relief-floating-filter: initial;\n  \}\n\}\s*$/, '  }\n}\n'), mg, schema), 'outline sets --relief-floating-filter 0 times'],
+    ['a scope that does not stop at a nested material', materialProblems(raw.replace('[data-material="frosted-glass"]) to ([data-material])', '[data-material="frosted-glass"]) to (.x)'), mg, schema), 'frosted-glass: its scope ends at .x'],
+    ['a scope on its region only', materialProblems(raw.replace(head('liquid-glass'), head('liquid-glass', ':scope')), mg, schema), 'liquid-glass: its rule is on :scope'],
+    ['a material gone', materialProblems(raw.replace(/@scope \(\[data-material="outline"\][\s\S]*$/, ''), mg, schema), 'outline has no scope'],
+    ['a material commented out', materialProblems(raw.replace(/(@scope \(\[data-material="outline"\][\s\S]*)$/, '/* $1 */'), mg, schema), 'outline has no scope'],
+    ['a material named off the list', materialProblems(raw.replace('[data-material="liquid-glass"]', '[data-material="glass"]'), mg, schema), 'names one of'],
+    ['a relief off the list', materialProblems(raw, withRole('--relief-raised-ground', 'initial'), schema), '--relief-raised-ground: a relief role is'],
+    ['a relief role set on the root', materialProblems(raw, { ...mg, constants: mg.constants.map((c) => (c.name === '--relief-lifted-shadow' ? { ...c, default: 'none' } : c)) }, schema), '--relief-lifted-shadow is none on the root'],
+  ];
+  const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
+  check(!real.length && !missed.length, `tokens/materials: each of the ${schema.MATERIALS.length} materials is one scope that stops at the next region naming one and sets every one of the ${mg.constants.filter((c) => c.name.startsWith('--relief-')).length} relief roles and nothing else (no rung, fill or length; Flat unset), each role initial on the root; the rule bites (${cases.length} fixtures)`, [...real, ...missed].slice(0, 6).join(' | '));
 }
 
 // Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
@@ -436,7 +464,8 @@ function fallbackProblem(v) {
   if (v.fallback === null) return `${v.text} has no fallback`;
   if (v.name.startsWith('--color-')) return v.fallback !== fallbackOf[v.name] ? `${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
   if (v.name === '--focus-ring') return v.fallback !== fallbackOf[v.name] ? `--focus-ring falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
-  if (constantDefault.has(v.name) && !v.name.startsWith('--font-') && v.fallback !== squash(constantDefault.get(v.name))) return `${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`;
+  // a relief role (tokens/materials, L-062) is unset on the root (`initial`): a surface's fallback behind it is the surface's own value, not the token's
+  if (constantDefault.has(v.name) && !v.name.startsWith('--font-') && constantDefault.get(v.name) !== 'initial' && v.fallback !== squash(constantDefault.get(v.name))) return `${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`;
   return null;
 }
 
@@ -979,8 +1008,8 @@ async function linkPages(fs) {
   const levels = groups.find((x) => x.id === 'levels');
   const texts = new Map();
   for (const sf of SURFACES) if (!texts.has(sf.file)) texts.set(sf.file, await read(sf.file).catch(() => null));
-  /** The role a private name's block line falls back to: `--_x: var(--x, var(--color-y, …))` gives --color-y. */
-  const roleOf = (text, priv) => new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
+  /** The role a private name's block line falls back to: `--_x: var(--x, var(--color-y, …))` gives --color-y, read through a relief role (L-062), whose fallback is the surface's own. */
+  const roleOf = (text, priv) => new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*(?:var\\(\\s*--relief-[\\w-]+\\s*,\\s*)?var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
   const tieProblems = (textOf) => {
     const out = [];
     for (const sf of SURFACES) {
@@ -1010,9 +1039,9 @@ async function linkPages(fs) {
   check(!real.length, `kit: each of the ${SURFACES.length} surfaces (${[...new Set(SURFACES.map((x) => x.level))].join(', ')} levels) paints its level's rung, draws its level's edge and sets its fills on itself, as tokens/levels containers says (D80)`, real.slice(0, 6).join('; '));
   const swap = (file, from, to) => (f) => (f === file ? (texts.get(f) ?? '').replace(from, to) : texts.get(f));
   const cases = [
-    ['a card on the page\'s rung', swap('kit/components/card/card.css', '--_card-bg: var(--card-bg, var(--color-over-1, white))', '--_card-bg: var(--card-bg, var(--color-mid, whitesmoke))'), 'ui-card: --_card-bg defaults to --color-mid; the surface level paints --color-over-1'],
+    ['a card on the page\'s rung', swap('kit/components/card/card.css', '--_card-bg: var(--card-bg, var(--relief-lifted-ground, var(--color-over-1, white)))', '--_card-bg: var(--card-bg, var(--relief-lifted-ground, var(--color-mid, whitesmoke)))'), 'ui-card: --_card-bg defaults to --color-mid; the surface level paints --color-over-1'],
     ['a popover on the page\'s rung (as before L-065)', swap('kit/components/popover/popover.css', 'var(--color-over-2, white)', 'var(--color-mid, whitesmoke)'), 'ui-popover: --_popover-bg defaults to --color-mid; the dialog level paints --color-over-2'],
-    ['a dialog bordered by a line', swap('kit/patterns/dialog/dialog.css', 'var(--pattern-dialog-border-color, var(--color-edge, lightgray))', 'var(--pattern-dialog-border-color, var(--color-line, gainsboro))'), 'dialog.dialog: --_pattern-dialog-border-color defaults to --color-line; the dialog level\'s edge is --color-edge'],
+    ['a dialog bordered by a line', swap('kit/patterns/dialog/dialog.css', 'var(--pattern-dialog-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)))', 'var(--pattern-dialog-border-color, var(--relief-floating-edge, var(--color-line, gainsboro)))'), 'dialog.dialog: --_pattern-dialog-border-color defaults to --color-line; the dialog level\'s edge is --color-edge'],
     ['a menu without its fills', swap('kit/components/menu/menu.css', /--fill-up:[^;]+;/, ''), 'ui-menu: --fill-up is unset'],
     ['a card whose fill-down is the page\'s', swap('kit/components/card/card.css', '--fill-down: var(--color-mid);', '--fill-down: var(--color-under-1);'), 'ui-card: --fill-down is var(--color-under-1), the surface level\'s is var(--color-mid)'],
     ['the sidebar painting a literal', swap('kit/shells/app/components/sidebar/sidebar.css', 'background: var(--_shell-app-sidebar-bg)', 'background: white'), 'shell-app-sidebar: its ground is white'],
@@ -1034,6 +1063,91 @@ async function linkPages(fs) {
   const badLevel = (rows) => rows.filter(([, l]) => !schema.CONTAINER_LEVELS.includes(l)).map(([t, l]) => `${t}: level ${l} is not one of ${schema.CONTAINER_LEVELS.join(', ')}`);
   const lv = badLevel(levelOf), lvFix = badLevel([['block-x', 'raised']]);
   check(levelOf.length > 0 && !lv.length && lvFix.length === 1, `kit: each of the ${levelOf.length} block, shell and private manifests names a container level (CONTAINER_LEVELS; a fixture level "raised" is refused)`, [...lv, ...(lvFix.length ? [] : ['the fixture level "raised" passed'])].slice(0, 6).join('; '));
+}
+
+// Relief roles (L-062): each surface that draws a ground, an edge or a cast reads the relief roles of its relief through its own properties: its ground and edge fall back to
+// `--relief-<relief>-ground` and `-edge` before its own value, and it has a shadow (and, lifted or floating, a backdrop filter) of its own whose default is the relief's, drawn on the rule that
+// paints its ground. No kit stylesheet or script names a material. Fixtures edit the real stylesheets.
+const RELIEF_SURFACES = [
+  ['kit/components/button/button.css', 'lifted', '--_button-bg', '--_button-border-color'],
+  ['kit/components/card/card.css', 'lifted', '--_card-bg', '--_card-border-color'],
+  ['kit/patterns/alert/alert.css', 'lifted', '--_pattern-alert-bg', '--_pattern-alert-border-color'],
+  ['kit/patterns/empty/empty.css', 'lifted', '--_pattern-empty-bg', '--_pattern-empty-border-color'],
+  ['kit/patterns/item/item.css', 'lifted', '--_pattern-item-bg', '--_pattern-item-border-color'],
+  ['kit/shells/app/components/sidebar/sidebar.css', 'lifted', '--_shell-app-sidebar-bg', '--_shell-app-sidebar-border-color'],
+  ['kit/blocks/index/index.css', 'lifted', '--_block-index-stage-bg', null],
+  ['kit/components/input/input.css', 'flush', '--_input-bg', '--_input-border-color'],
+  ['kit/components/number/number.css', 'flush', '--_number-bg', '--_number-border-color'],
+  ['kit/components/textarea/textarea.css', 'flush', '--_textarea-bg', '--_textarea-border-color'],
+  ['kit/components/select/select.css', 'flush', '--_select-bg', '--_select-border-color'],
+  ['kit/components/combobox/combobox.css', 'flush', '--_combobox-bg', '--_combobox-border-color'],
+  ['kit/components/date-picker/date-picker.css', 'flush', '--_date-picker-bg', '--_date-picker-border-color'],
+  ['kit/components/listbox/listbox.css', 'flush', '--_listbox-bg', '--_listbox-border-color'],
+  ['kit/components/otp/otp.css', 'flush', '--_otp-bg', '--_otp-border-color'],
+  ['kit/components/slider/slider.css', 'recessed', '--_slider-track-bg', null],
+  ['kit/components/card/card.css', 'floating', '--_card-dialog-bg', '--_card-dialog-border-color'],
+  ['kit/components/popover/popover.css', 'floating', '--_popover-bg', '--_popover-border-color'],
+  ['kit/components/menu/menu.css', 'floating', '--_menu-bg', '--_menu-border-color'],
+  ['kit/components/select/select.css', 'floating', '--_select-list-bg', '--_select-list-border-color'],
+  ['kit/components/combobox/combobox.css', 'floating', '--_combobox-list-bg', '--_combobox-list-border-color'],
+  ['kit/components/date-picker/date-picker.css', 'floating', '--_date-picker-popup-bg', '--_date-picker-popup-border-color'],
+  ['kit/components/tooltip/tooltip.css', 'floating', '--_tooltip-bg', '--_tooltip-border-color'],
+  ['kit/components/hover-card/hover-card.css', 'floating', '--_hover-card-bg', '--_hover-card-border-color'],
+  ['kit/patterns/dialog/dialog.css', 'floating', '--_pattern-dialog-bg', '--_pattern-dialog-border-color'],
+  ['kit/patterns/drawer/drawer.css', 'floating', '--_pattern-drawer-bg', '--_pattern-drawer-border-color'],
+  ['kit/patterns/toast/toast.css', 'floating', '--_pattern-toast-bg', '--_pattern-toast-border-color'],
+  ['kit/patterns/preview/preview.css', 'floating', '--_pattern-preview-bg', '--_pattern-preview-border-color'],
+  ['kit/blocks/nav-menu/nav-menu.css', 'floating', '--_block-nav-menu-panel-bg', '--_block-nav-menu-panel-border-color'],
+  ['kit/blocks/trigger/trigger.css', 'floating', '--_block-trigger-panel-bg', '--_block-trigger-panel-border-color'],
+  ['kit/blocks/index/index.css', 'floating', '--_block-index-card-bg', null],
+].map(([file, relief, bg, edge]) => ({ file, relief, bg, edge }));
+{
+  const schema = await import(at('tokens/manifest.ts'));
+  const kitFiles = [];
+  const walkKit = async (dir) => { for (const e of await readdir(at(dir), { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) { if (p !== 'kit/test') await walkKit(p); } else if (/\.(css|js)$/.test(e.name)) kitFiles.push(p); } };
+  await walkKit('kit');
+  const texts = new Map();
+  for (const f of kitFiles) texts.set(f, await read(f));
+  /** The var() a private name's block line reads first behind its public name: `--_x: var(--x, var(--relief-y, …))` gives --relief-y. */
+  const firstIn = (text, priv) => new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
+  const lineOf = (text, priv) => new RegExp(`${priv}\\s*:\\s*([^;]+);`).exec(text)?.[1].trim() ?? null;
+  const reliefProblems = (textOf) => {
+    const out = [];
+    for (const sf of RELIEF_SURFACES) {
+      const raw = textOf(sf.file);
+      if (raw == null) { out.push(`${sf.file} does not exist`); continue; }
+      const text = stripComments(raw);
+      if (!schema.RELIEFS.includes(sf.relief)) { out.push(`${sf.bg}: relief ${sf.relief} is not one of ${schema.RELIEFS.join(', ')}`); continue; }
+      for (const [priv, aspect] of [[sf.bg, 'ground'], ...(sf.edge ? [[sf.edge, 'edge']] : [])]) {
+        const got = firstIn(text, priv);
+        if (got !== `--relief-${sf.relief}-${aspect}`) out.push(`${sf.file}: ${priv} reads ${got ?? 'nothing'} behind its public name, not --relief-${sf.relief}-${aspect}, then its own value`);
+      }
+      const own = [['shadow', 'box-shadow'], ...(['lifted', 'floating'].includes(sf.relief) ? [['filter', 'backdrop-filter']] : [])];
+      const rule = cssRules(text).find((r) => r.decls.some(([k, v]) => /^background(-color)?$/.test(k) && v.includes(`var(${sf.bg})`)));
+      if (!rule) { out.push(`${sf.file}: no rule paints its ground from ${sf.bg}`); continue; }
+      for (const [aspect, prop] of own) {
+        const priv = sf.bg.replace(/-bg$/, `-${aspect}`), pub = priv.replace(/^--_/, '--');
+        const want = `var(${pub}, var(--relief-${sf.relief}-${aspect}, none))`;
+        if (lineOf(text, priv) !== want) out.push(`${sf.file}: ${priv} is ${lineOf(text, priv) ?? 'not declared'}, not ${want}`);
+        if (!rule.decls.some(([k, v]) => k === prop && v === `var(${priv})`)) out.push(`${sf.file}: \`${rule.selector}\` paints the ground and draws no ${prop}: var(${priv})`);
+      }
+    }
+    for (const [f] of texts) { const t = textOf(f); if (t != null && /data-material/i.test(f.endsWith('.css') ? stripComments(t) : t)) out.push(`${f} names a material (data-material): a component reads its relief's roles, and the page picks the material`); }
+    return out;
+  };
+  const real = reliefProblems((f) => (texts.has(f) ? texts.get(f) : null));
+  const swap = (file, from, to) => (f) => (f === file ? (texts.get(f) ?? '').replace(from, to) : (texts.has(f) ? texts.get(f) : null));
+  const cases = [
+    ['a button that reads the floating ground', swap('kit/components/button/button.css', 'var(--relief-lifted-ground', 'var(--relief-floating-ground'), '--_button-bg reads --relief-floating-ground'],
+    ['a card that falls straight to its rung', swap('kit/components/card/card.css', 'var(--relief-lifted-ground, var(--color-over-1, white))', 'var(--color-over-1, white)'), '--_card-bg reads --color-over-1'],
+    ['a popover that draws no shadow', swap('kit/components/popover/popover.css', ' box-shadow: var(--_popover-shadow);', ''), 'draws no box-shadow: var(--_popover-shadow)'],
+    ['a dialog whose filter is not the relief\'s', swap('kit/patterns/dialog/dialog.css', 'var(--relief-floating-filter, none)', 'none'), '--_pattern-dialog-filter is var(--pattern-dialog-filter, none)'],
+    ['a text box whose edge reads no relief', swap('kit/components/input/input.css', 'var(--relief-flush-edge, ', 'var(--relief-flush-x, '), '--_input-border-color reads --relief-flush-x'],
+    ['a component that names a material', swap('kit/components/button/button.css', '@layer kit {', '@layer kit {\n  [data-material="outline"] ui-button { color: red; }'), 'button.css names a material'],
+    ['a component script that names one', (f) => (f === 'kit/components/card/card.js' ? `${texts.get(f)}\n// this.closest('[DATA-MATERIAL]')` : (texts.has(f) ? texts.get(f) : null)), 'card.js names a material'],
+  ];
+  const missed = cases.filter(([, textOf, want]) => !reliefProblems(textOf).some((x) => x.includes(want))).map(([what, textOf]) => `${what}: ${reliefProblems(textOf).slice(0, 2).join('; ') || 'nothing'}`);
+  check(!real.length && !missed.length, `kit: each of the ${RELIEF_SURFACES.length} surfaces reads its relief's roles (${schema.RELIEFS.map((r) => `${r} ${RELIEF_SURFACES.filter((x) => x.relief === r).length}`).join(', ')}) behind its own ground and edge, draws its own shadow (and, lifted or floating, backdrop filter) defaulting to the relief's, and no kit stylesheet or script names a material; the rule bites (${cases.length} fixtures)`, [...real, ...missed].slice(0, 6).join(' | '));
 }
 
 // Focus rings at no offset (D66): every `outline-offset` a kit stylesheet declares is 0 by default, read through the item's own private name, whose
@@ -3653,7 +3767,7 @@ const exposeDrive = async (page) => {
 /** The longest the page of the reach lines may take to load, and the longest one component's measuring may take, in ms. There is no bound on the whole part: a new component adds time, not a limit. */
 const REACH_BOUND_MS = 20000;
 /** What a reach case sets on a name, chosen by the name's suffix, first match wins. A radius takes 7px, not 3px: the nested radius is 3px at every size, so 3px would change nothing. */
-const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : '3px');
+const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : '3px');
 /** Closes a browser in at most 10s. A close that does not return is left behind: the check ends with process.exit, and Playwright ends the browsers it launched then. */
 const closeBrowser = async (browser) => {
   let timer;
@@ -4303,6 +4417,15 @@ if (!process.argv.includes('--static')) {
       return { count: items.length, gap, gutter, set };
     });
     check(toasts.count === 2 && toasts.gap !== null && Math.abs(toasts.gap - toasts.gutter) < 0.02, `${name}: on the demo two toasts sit one gutter apart, the toast pattern's gap, and the page's own section rule does not reach them`, `${toasts.count} toasts, ${toasts.gap}px apart (the region's row gap reads ${toasts.set}), the gutter is ${toasts.gutter}px`);
+    // A material never moves a box (L-062): every element of the demo, its popover open inside its card, under each material as with none; a fixture that pads a button under Outline is caught.
+    {
+      const { MATERIALS } = await import(at('tokens/manifest.ts'));
+      const args = { materials: MATERIALS, open: ['ui-popover[for="share-btn"]'] };
+      const real = await page.evaluate(materialWalk(), args), fixture = await page.evaluate(materialWalk(), { ...args, extra: MATERIAL_WALK_FIXTURE });
+      check(real.elements > 200 && real.opened === 1 && !real.count && fixture.count > 0 && fixture.moved.every((x) => x.startsWith('outline:')), `${name}: a material never moves a box: the demo's ${real.elements} elements, its popover open, keep their boxes under each of ${MATERIALS.join(', ')} (a fixture that pads a button under Outline moves ${fixture.count})`,
+        `${real.opened === 1 ? '' : 'the demo\'s share popover did not open; '}${real.count ? `${real.count} boxes moved: ${real.moved.join(' | ')}` : ''}${fixture.count ? '' : ' the fixture moved nothing: the walk does not read the boxes'}. A material sets relief roles only (tokens/materials); a surface reads them for its ground, edge, shadow and backdrop filter, never a length`);
+    }
+
     // A real drag on the demo's size slider resizes its scope: the opposite state first (14px text, a 30px control), then the drag.
     const demoSize = () => page.evaluate(() => { const s = document.getElementById('size'), sc = document.getElementById('scope'), b = sc?.querySelector('ui-button'); return { value: s ? s.value : null, font: sc ? sc.style.fontSize : null, height: b ? b.getBoundingClientRect().height : null, out: document.getElementById('size-out')?.textContent ?? null }; });
     let dragged = null, dragError = '';

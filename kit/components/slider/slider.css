@@ -11,7 +11,7 @@
     --_slider-thumb-width: var(--slider-thumb-width, var(--range-thumb-width, 0.375em));
     --_slider-track-height: var(--slider-track-height, var(--range-track-md, 0.25em));
     --_slider-fill: var(--slider-fill, var(--color-accent, cornflowerblue));
-    --_slider-track-bg: var(--slider-track-bg, var(--color-track, gainsboro));
+    --_slider-track-bg: var(--slider-track-bg, var(--relief-recessed-ground, var(--color-track, gainsboro)));
     --_slider-thumb-height: var(--slider-thumb-height, var(--range-thumb-md, 0.625em));
     --_slider-thumb-radius: var(--slider-thumb-radius, calc(var(--_slider-thumb-width) / 2));
     --_slider-thumb-bg: var(--slider-thumb-bg, var(--color-accent, cornflowerblue));
@@ -25,6 +25,7 @@
     --_slider-focus-radius: var(--slider-focus-radius, var(--control-radius, 0.625em));
     --_slider-focus-offset: var(--slider-focus-offset, 0px);
     --_slider-disabled-opacity: var(--slider-disabled-opacity, 0.45);
+    --_slider-track-shadow: var(--slider-track-shadow, var(--relief-recessed-shadow, none));
   }
   ui-slider {
     position: relative; box-sizing: border-box; display: inline-block; width: var(--_slider-width); min-width: 0; height: var(--_slider-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
@@ -32,7 +33,7 @@
     --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw))); }
   ui-slider[hidden] { display: none !important; }
   ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--_slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
-    background: linear-gradient(to right, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
+    background: linear-gradient(to right, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); box-shadow: var(--_slider-track-shadow); }
   ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
   /* The handle under the pointer, where one can hover, and while held or dragged: the accent's hover step (the scale names no pressed solid); not while disabled. */
   @media (hover: hover) { ui-slider:not(:state(disabled)):hover > [data-part="thumb"] { background: var(--_slider-hover-thumb-bg); } }

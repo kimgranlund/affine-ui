@@ -544,3 +544,48 @@ export function elevationProblems({ raw, built, casts }) {
   if (casts.find((c) => c.name === '--elevation-h0')?.formula !== 'none') out.push('--elevation-h0 is not none: h0 casts no shadow');
   return out;
 }
+
+/** The aspects a relief role names, in the order a manifest lists them. */
+export const RELIEF_ASPECTS = ['ground', 'edge', 'shadow', 'filter'];
+/**
+ * Materials (L-062, D77, D80): `css` is tokens/materials/materials.css, `group` its manifest, `schema` { RELIEFS, MATERIALS } from tokens/manifest.ts.
+ * Every relief role is `--relief-<relief>-<aspect>`, a relief of RELIEFS and an aspect of RELIEF_ASPECTS, `initial` on the root (unset: a surface's own value). After the `/* rules *\/` comment
+ * each material of MATERIALS has exactly one block `@scope ([data-material="<id>"]) to ([data-material])` holding one rule on `:scope, .scope, ui-tier`, which sets every relief role once and
+ * nothing else (no rung, no fill, no length, no property a box is laid out by), and Flat sets each to initial. Nothing else follows the comment. Returns problems.
+ */
+export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
+  const out = [];
+  const roles = group.constants.filter((c) => c.name.startsWith('--relief-'));
+  for (const c of roles) {
+    const m = /^--relief-([a-z]+)-([a-z]+)$/.exec(c.name);
+    if (!m || !RELIEFS.includes(m[1]) || !RELIEF_ASPECTS.includes(m[2])) out.push(`${c.name}: a relief role is --relief-<relief>-<aspect>, a relief of ${RELIEFS.join(', ')} and an aspect of ${RELIEF_ASPECTS.join(', ')}`);
+    if (c.default !== 'initial') out.push(`${c.name} is ${c.default} on the root: a relief role is initial there, so a surface keeps its own value with no material (Flat)`);
+  }
+  if (!roles.length) out.push('the group declares no relief role');
+  const at = css.indexOf('\n/* rules */\n');
+  if (at < 0) return [...out, 'materials.css has no `/* rules */` comment before its material scopes'];
+  let rest = stripComments(css.slice(at + 13));
+  const seen = [];
+  const re = /@scope\s*\(([^)]*)\)\s*to\s*\(([^)]*)\)\s*\{\s*([^{}]*?)\s*\{([^{}]*)\}\s*\}/g;
+  let m;
+  while ((m = re.exec(rest))) {
+    const id = /^\[data-material="([^"]+)"\]$/.exec(m[1].trim())?.[1];
+    const where = `@scope (${m[1].trim()})`;
+    if (!id || !MATERIALS.includes(id)) { out.push(`${where}: a material scope names one of ${MATERIALS.join(', ')} as [data-material="<id>"]`); continue; }
+    if (seen.includes(id)) out.push(`${id} has two scopes`);
+    seen.push(id);
+    if (m[2].trim() !== '[data-material]') out.push(`${id}: its scope ends at ${m[2].trim() || 'nothing'}, not at the next region naming a material, ([data-material]): the nearest material must win`);
+    if (m[3].replace(/\s+/g, ' ').trim() !== ':scope, .scope, ui-tier') out.push(`${id}: its rule is on ${m[3].trim()}, not on \`:scope, .scope, ui-tier\`: a cast or a length in M resolves where it is declared, so each scope redeclares it`);
+    const decls = [...m[4].matchAll(/([^:;\s][^:;]*?)\s*:\s*([^;]+);?/g)].map((d) => [d[1].trim(), d[2].trim()]);
+    for (const [p, v] of decls) {
+      if (!roles.some((r) => r.name === p)) out.push(`${id} sets ${p}: a material sets relief roles only, never a rung, a fill, a length or a property a box is laid out by (D80)`);
+      else if (id === 'flat' && v !== 'initial') out.push(`flat sets ${p} to ${v}: Flat leaves every relief role unset (initial), so each surface draws its own`);
+    }
+    for (const r of roles) { const n = decls.filter(([p]) => p === r.name).length; if (n !== 1) out.push(`${id} sets ${r.name} ${n} times, not once: each material sets every relief role, a value or initial, so a nested region does not inherit its host's`); }
+    rest = rest.slice(0, m.index) + ' '.repeat(m[0].length) + rest.slice(m.index + m[0].length);
+    re.lastIndex = m.index + m[0].length;
+  }
+  for (const id of MATERIALS) if (!seen.includes(id)) out.push(`${id} has no scope in materials.css`);
+  if (rest.trim()) out.push(`materials.css holds something after its rules comment that is not a material scope: ${rest.trim().slice(0, 60)}`);
+  return out;
+}

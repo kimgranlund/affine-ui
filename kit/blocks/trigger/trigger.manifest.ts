@@ -39,7 +39,7 @@ export default defineBlock({
   states: [...PLACES, "dragging", "open"],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--control-height", "--margin", "--region-padding", "--surface-padding", "--surface-radius"],
+  tokens: ["--border", "--control-height", "--margin", "--region-padding", "--surface-padding", "--surface-radius", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
   colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-over-2"],
   properties: [
     { name: "--block-trigger-inset", default: "var(--region-padding, 1.5em)", note: "From the viewport's edges: S at the Product tier." },
@@ -48,10 +48,12 @@ export default defineBlock({
     { name: "--block-trigger-panel-gap", default: "var(--margin, 0.4375em)", note: "Between the handle and the panel, on the side it opens: M." },
     { name: "--block-trigger-panel-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "The border is inside the padding, as on a card." },
     { name: "--block-trigger-panel-border-width", default: "var(--border, 1px)" },
-    { name: "--block-trigger-panel-border-color", default: "var(--color-edge, lightgray)" },
+    { name: "--block-trigger-panel-border-color", default: "var(--relief-floating-edge, var(--color-edge, lightgray))" },
     { name: "--block-trigger-panel-radius", default: "var(--surface-radius, 1.0625em)" },
-    { name: "--block-trigger-panel-bg", default: "var(--color-over-2, white)", note: "The ground: no shadow separates the panel, only the edge and the gap." },
+    { name: "--block-trigger-panel-bg", default: "var(--relief-floating-ground, var(--color-over-2, white))", note: "The ground: no shadow separates the panel, only the edge and the gap." },
     { name: "--block-trigger-panel-fg", default: "var(--color-ink, black)" },
+    { name: "--block-trigger-panel-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
+    { name: "--block-trigger-panel-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
   ],
   a11y: { role: null, name: "None: the handle is the button, named by its aria-label.", keys: ["Enter, or Space tapped, activates the handle: it opens the panel and focus goes to the first focusable element inside, or closes it", "Escape closes the panel and focus goes back to the handle; a control inside that takes Escape (an open ui-select) keeps the first one", "Space held and an arrow moves one place, over the centre", "Escape while Space is held puts the place back"], keymap: [
     { says: "Enter, or Space tapped, activates the handle: it opens the panel and focus goes to the first focusable element inside, or closes it", markup: PANEL, start: "block-trigger-handle", keys: ["Enter"], expect: { focus: "div[data-part=\"panel\"] ui-button", states: { open: true } } },

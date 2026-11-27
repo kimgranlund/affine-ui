@@ -8,7 +8,7 @@ manifest.ts                the shape of a group manifest
 <group>/<group>.css        SOURCE: the group's constants and derived tokens
 <group>/<group>.manifest.ts   the group's contract: each token, its formula, its line in F, its rules
 tokens.geometry.css        GENERATED, not in git (D63; npm run build): every group but color and motion. Never edit.
-tokens.color.css           GENERATED: the color group. Never edit.
+tokens.color.css           GENERATED: the color and materials groups. Never edit.
 tokens.color.srgb.css      GENERATED: the same with each scale step in sRGB, the companion (D78). Never edit.
 tokens.motion.css          GENERATED: the motion group. Never edit.
 reset.css                  SOURCE: the page base (font, background, colour, the body's line height and a scope's); loads alone
@@ -16,7 +16,7 @@ fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono
 tokens.palettes.css        GENERATED, optional: every family of color/source/radix/. Never edit.
 ```
 
-Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`, `elevation`, `color`, `motion`. The geometry is explained in `docs/model.md`.
+Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`, `elevation`, `color`, `materials`, `motion`. The geometry is explained in `docs/model.md`.
 
 ## Consume
 
@@ -27,6 +27,7 @@ Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`
 - **Faces:** link `tokens/fonts.css` after the token files for display headings and kickers in their own faces. Without it nothing changes, even with a page's own `--font-mono` (declared in no token file). With it: Inter is imported, display, heading and subheading take Inter Tight, Display takes weight 800 (`type-roles.css` keeps 600), the kicker, number text and mono textarea take IBM Plex Mono. Only it reads `--font-display`.
 - **Set text** with a type role: a heading is `<h2 class="ty t-heading">`, a heading outside a kit part is `class="ty t-title"` at a card's or dialog's size (`ui-card` and the dialog, drawer and alert patterns already set their heading part to it); `sm` or `lg` beside it reads the scale at text 2px smaller or larger.
 - **What each token is for:** every manifest's `system`, `layers` and `guidance` (`tokens/manifest.ts`); the roles, kicker and faces in `tokens/type/type.manifest.ts`, the colour roles and aliases in `tokens/color/color.manifest.ts`; all of it, geometry and motion too, in short in `kit/catalog.md`, and geometry and motion on their token sheets. A new geometry or motion token needs an entry with `what`, `use` and `scales`. Words: `docs/vocabulary.json`.
+- **Materials** (D77): `data-material` on any region (`flat`, `physical`, `frosted-glass`, `liquid-glass`, `outline`; none is Flat) repaints the surfaces in it, nearest wins. A surface reads `--relief-<relief>-<aspect>` behind its own property; a material sets every relief role and nothing else, never a length (`check` walks every box).
 - **Resize a region:** give an element the class `scope` and a font size. Every derived token re-resolves for it.
 - **Set a kind of page:** wrap it in `<ui-tier tier="content">` (or `brand`), or add `class="scope tier-content"`.
 - **Read derived tokens only** (`--control-height`, `--slot`, `--margin`, `--inset`, `--gutter`, `--control-radius`, `--surface-padding`, …). Never a constant (`--slot-slope`), and never a length literal.
@@ -59,7 +60,9 @@ A group stylesheet has exactly this shape, and `scripts/lib.mjs` parses it, so k
 
 **Elevation is generated:** its casts are written by `elevationCasts` in `scripts/lib.mjs` from the group's constants into `tokens.geometry.css`; `elevation.css` and its manifest hold the constants only. Change a constant in both, then build. A shadow may be fractional (D82); use a cast as `box-shadow: var(--elevation-h3)`.
 
-**Add a group:** make `tokens/<id>/<id>.css` and `<id>.manifest.ts` (copy `radius/`, the smallest geometry group), then add it to `registry.ts`. It lands in `tokens.geometry.css` unless it is `color` or `motion`, which have their own files (`tokenFile` in `scripts/lib.mjs`).
+**A material is a scope** in `materials/materials.css` after `/* rules */`: `@scope ([data-material="<id>"]) to ([data-material])` on `:scope, .scope, ui-tier` (a cast resolves where declared), setting each relief role to a value or `initial`.
+
+**Add a group:** make `tokens/<id>/<id>.css` and `<id>.manifest.ts` (copy `radius/`, the smallest geometry group), then add it to `registry.ts`. It lands in `tokens.geometry.css` unless it is `color`, `materials` or `motion` (`tokenKind` in `scripts/lib.mjs`).
 
 Rules for a new value:
 - A token is a line `a·F + b`. It is whole at every whole font size exactly when `a` and `b` are integers. Check the two numbers; do not sample sizes.

@@ -337,11 +337,12 @@
       "scheme": "affine-ui",
       "id": "relief",
       "prefLabel": "relief",
-      "definition": "How a part sits on its host: lifted (one rung up), flush (the host's fill), recessed (one rung down) or floating (a rung of its own). Declared only; the materials layers (L-062) tie each to a fill.",
+      "definition": "How a part sits on its host: lifted (one rung up), flush (the host's fill), recessed (one rung down) or floating (a rung of its own). Each surface of the kit has one and reads its relief roles (L-062); under Flat it keeps its own rung (D83), and no material changes one.",
       "scopeNote": "No relief is called \"ground\" or \"field\", which other axes use.",
       "related": [
         "fill",
-        "material"
+        "material",
+        "relief-role"
       ],
       "schema": [
         {
@@ -356,7 +357,8 @@
         }
       ],
       "evidence": [
-        "tokens/manifest.ts"
+        "tokens/manifest.ts",
+        "tokens/materials/materials.manifest.ts"
       ]
     },
     {
@@ -397,10 +399,12 @@
       "scheme": "affine-ui",
       "id": "material",
       "prefLabel": "material",
-      "definition": "How a theme draws its surfaces (D77): flat, physical, liquid glass, frosted glass or outline. It never changes a rung or a length. Declared only; L-062 fills it.",
+      "definition": "How a theme draws its surfaces (D77): flat, physical, liquid glass, frosted glass or outline, each a scope of tokens/materials (`@scope ([data-material=\"<id>\"]) to ([data-material])`) that sets every relief role; the nearest data-material wins. It never changes a rung or a length; Flat sets none, so a surface draws its own.",
       "related": [
         "relief",
-        "elevation"
+        "elevation",
+        "relief-role",
+        "paint-role"
       ],
       "schema": [
         {
@@ -417,7 +421,37 @@
       ],
       "evidence": [
         "tokens/manifest.ts",
-        "docs/decisions.md"
+        "docs/decisions.md",
+        "tokens/materials/materials.css"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "relief-role",
+      "prefLabel": "relief role",
+      "definition": "A token a surface reads for its relief: `--relief-<relief>-ground`, `-edge`, `-shadow` and `-filter` (13: flush has no filter, recessed only a ground and a shadow). Unset (initial) on the root and under Flat, so a surface falls back to its own value; each other material's scope sets them.",
+      "scopeNote": "Read only behind a surface's own property (D25), never set by a component. Its suffix `-edge` names the aspect, not the colour role `--color-edge`.",
+      "related": [
+        "relief",
+        "material",
+        "paint-role"
+      ],
+      "evidence": [
+        "tokens/materials/materials.manifest.ts"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "paint-role",
+      "prefLabel": "paint role",
+      "definition": "A colour a material composes into a relief role: a bevel's and a recess's light, a glass rim and sheen, the two glass faces and the outline line (`--paint-*`), light-dark() pairs over white, Massimo's shade or a colour role.",
+      "scopeNote": "Read only by the material scopes in tokens/materials, never by a component.",
+      "related": [
+        "material",
+        "relief-role"
+      ],
+      "evidence": [
+        "tokens/materials/materials.manifest.ts"
       ]
     },
     {

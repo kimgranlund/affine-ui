@@ -24,11 +24,13 @@
     --_block-nav-menu-panel-offset: var(--block-nav-menu-panel-offset, var(--margin, 0.4375em));
     --_block-nav-menu-panel-padding: var(--block-nav-menu-panel-padding, var(--inset, 0.375em));
     --_block-nav-menu-panel-border-width: var(--block-nav-menu-panel-border-width, var(--border, 1px));
-    --_block-nav-menu-panel-border-color: var(--block-nav-menu-panel-border-color, var(--color-edge, lightgray));
+    --_block-nav-menu-panel-border-color: var(--block-nav-menu-panel-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
     --_block-nav-menu-panel-radius: var(--block-nav-menu-panel-radius, var(--control-radius, 0.625em));
-    --_block-nav-menu-panel-bg: var(--block-nav-menu-panel-bg, var(--color-over-2, white));
+    --_block-nav-menu-panel-bg: var(--block-nav-menu-panel-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_block-nav-menu-panel-fg: var(--block-nav-menu-panel-fg, var(--color-ink, black));
     --_block-nav-menu-panel-max-width: var(--block-nav-menu-panel-max-width, 100vw);
+    --_block-nav-menu-panel-shadow: var(--block-nav-menu-panel-shadow, var(--relief-floating-shadow, none));
+    --_block-nav-menu-panel-filter: var(--block-nav-menu-panel-filter, var(--relief-floating-filter, none));
   }
   block-nav-menu { display: block; min-width: 0; box-shadow: none; }
   block-nav-menu[hidden] { display: none !important; }
@@ -47,7 +49,7 @@
   block-nav-menu ui-disclosure:has([aria-current="page"]) > [data-part="summary"] { font-weight: var(--_block-nav-menu-current-font-weight); }
   block-nav-menu ui-disclosure > [data-part="panel"] { box-sizing: border-box; position: absolute; z-index: 1; width: max-content; inset-block-start: 100%; inset-inline-start: 0; margin: 0; margin-block-start: var(--_block-nav-menu-panel-offset);
     padding: var(--_block-nav-menu-panel-padding); border: var(--_block-nav-menu-panel-border-width) solid var(--_block-nav-menu-panel-border-color); border-radius: var(--_block-nav-menu-panel-radius);
-    background: var(--_block-nav-menu-panel-bg); color: var(--_block-nav-menu-panel-fg); box-shadow: none; }
+    background: var(--_block-nav-menu-panel-bg); color: var(--_block-nav-menu-panel-fg); box-shadow: var(--_block-nav-menu-panel-shadow); backdrop-filter: var(--_block-nav-menu-panel-filter); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   block-nav-menu ui-disclosure > [data-part="panel"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* A panel of the bar, in the top layer, placed by anchor() insets alone (popup.js's second way; no inset or margin is auto): under its summary from

@@ -15,7 +15,7 @@ const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt
 export const printLine = (line) => String(line ?? '').replace(/ - /g, ' − ');
 const kebab = (name) => name.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase());
 export const SIZES = [10, 14, 22];
-const GEOMETRY = (id) => id !== 'color' && id !== 'motion';
+const GEOMETRY = (id) => id !== 'color' && id !== 'materials' && id !== 'motion';
 
 // ---- the tables, as data: one function per table, shared by every page that has it ----
 export const COLUMNS = {
@@ -341,6 +341,8 @@ function primitivesTable(g, derived, palettes, seen) {
     tb.lede = seen.take('primitives', layer.what ?? '');
     return tb;
   }
+  // another colour-system group (materials, L-062): its primitive tokens are its constants, each value printed once, in Constants
+  if (g.system === 'color') return null;
   const mine = new Set((g.guidance ?? []).filter((e) => e.layer === 'primitive').flatMap((e) => e.tokens));
   const list = [...g.derived.map((d) => ({ name: d.name, value: d.formula })), ...g.constants.map((c) => ({ name: c.name, value: String(c.default) }))].filter((x) => mine.has(x.name));
   if (!list.length) return null;
