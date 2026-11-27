@@ -3,9 +3,9 @@
    Built into tokens/tokens.color.css after the colour group (it is paint, D76, D77). A surface reads the relief roles of its relief through its own properties (D25); a region picks a material with data-material.
    With data-material absent or flat every relief role is unset, so each surface falls back to its own value and draws as it did before materials (L-062). After massimo-v4's materials.ts and nowind's theme.materials.css. */
 :root {
-  --paint-bevel-top: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.125));  /* a lit part's top edge: white at Massimo's alpha, a quarter of it in dark */
-  --paint-bevel-bottom: light-dark(rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.15));  /* a lit part's bottom edge: the shade at Massimo's alpha, three times it in dark */
-  --paint-bevel-ring: light-dark(rgb(27 28 32 / 0.06), rgb(0 0 0 / 0.18));  /* the half-pixel shade ring round a lit part */
+  --paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.25));  /* a lit part's top edge, white: 0.9 in light and 0.25 in dark, up from Massimo's 0.5 and 0.125, which did not read at 14px text (L-064, L-067) */
+  --paint-bevel-bottom: light-dark(rgb(27 28 32 / 0.16), rgb(0 0 0 / 0.6));  /* a lit part's bottom edge, the shade: 0.16 in light and 0.6 in dark, up from Massimo's 0.05 and 0.15, so the bevel reads at 14px text (L-067) */
+  --paint-bevel-ring: light-dark(rgb(27 28 32 / 0.16), rgb(0 0 0 / 0.6));  /* the half-pixel shade ring round a lit part: 0.16 and 0.6, up from Massimo's 0.06 and 0.18, so a lifted part stands off its host at 14px (L-067) */
   --paint-recess-ring: light-dark(rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.15));  /* the half-pixel shade ring inside a recess */
   --paint-recess-lip: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.1125));  /* the lit lip under a recess, where the host's face turns down into it */
   --paint-rim-frosted-top: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.3));  /* frosted glass: the lit top edge of the pane */
@@ -21,11 +21,11 @@
   --paint-rim-clear-outer: light-dark(rgb(27 28 32 / 0.1), rgb(0 0 0 / 0.45));  /* liquid glass: the shade ring against what is behind */
   --paint-specular-clear: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.1));  /* liquid glass: the sheen, stronger and shorter than frosted's */
   --paint-glass-face-frosted: color-mix(in oklab, var(--color-over-2) 56%, transparent);  /* frosted glass: the face lays 56% of the over-2 rung over the blurred backdrop (Massimo) */
-  --paint-glass-face-clear: color-mix(in oklab, var(--color-over-2) 18%, transparent);  /* liquid glass: a clearer face, 18% of the over-2 rung */
+  --paint-glass-face-clear: light-dark(color-mix(in oklab, var(--color-over-2) 18%, transparent), color-mix(in oklab, var(--color-over-2) 50%, transparent));  /* liquid glass: a clearer face than frosted's, 18% of the over-2 rung in light and 50% in dark, where 18% let the page's lines read through a dialog (L-062, L-067) */
   --paint-outline-line: var(--color-muted);  /* outline: the one line every part draws, close to the text (Massimo: the muted text) */
   --materials-frosted-blur: 1.6;  /* x M: frosted glass blurs its backdrop by 1.6 M, Massimo's 8px at 14px text */
   --materials-frosted-saturate: 1.6;  /* frosted glass saturates what it blurs, so colour behind it still reads */
-  --materials-clear-blur: 0.2;  /* x M: liquid glass blurs by 0.2 M, Massimo's 1px at 14px text; the lens that bends it is not built */
+  --materials-clear-blur: 0.6;  /* x M: liquid glass blurs by 0.6 M, 3px at 14px text, up from Massimo's 0.2 M, under which text behind a dialog read through it (L-067); still well under frosted's 1.6 M; the lens that bends it is not built */
   --materials-clear-saturate: 1.8;  /* liquid glass saturates its backdrop more than frosted */
   --relief-lifted-ground: initial;  /* unset: the surface's own ground */
   --relief-lifted-edge: initial;  /* unset: the surface's own edge */

@@ -68,6 +68,6 @@ export default definePattern({
     "The first and last cell of a row have no padding at the outer side (--pattern-index-edge-padding is 0), so the text lines up with the sheet's; the row's hover ground then ends where the text does. Give the property a length to inset it.",
     "The head cells set their own font size, so the head's lengths have their own names: a page that changes one for the body changes the head's too, or not at all.",
     "aria-sort=\"none\" and a heading with no aria-sort show no arrow. The pattern sorts nothing.",
-    "The sorted mark is ink: the accent on paper reads under Lc 30 in light, too low for a glyph that carries meaning.",
+    "The sorted mark is ink: the accent on the mid rung reads under Lc 30 in light, too low for a glyph that carries meaning.",
   ],
 });

@@ -42,7 +42,7 @@ for (const f of [10, 14, 22]) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  await test(`pattern badge in ${scheme}: neutral track and ink, accent tint and ink with an accent edge, each status tone its role on bench with an edge of that role`, async () => {
+  await test(`pattern badge in ${scheme}: neutral track and ink, accent tint and ink with an accent edge, each status tone its role on over-1 with an edge of that role`, async () => {
     await mount(markup(14, `color-scheme:${scheme}`));
     const w = $('w'), s = (id) => { const c = getComputedStyle($(id)); return [c.backgroundColor, c.color, c.borderTopColor]; };
     const want = {

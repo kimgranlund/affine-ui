@@ -17,11 +17,11 @@ registry.ts        every prototype: id, name, one sentence, status, date, and fo
 
 ## Author
 
-- **When to make one:** an idea not yet decided, or one the user asks to see, before it becomes a component, pattern, block or shell. A decided change is a layer or a lane (`.claude/CLAUDE.md`), never a prototype.
+- **When to make one:** an idea not yet decided, or one the user asks to see, before it becomes a component, pattern, block or shell. A decided change is a stack layer or a lane (`.claude/CLAUDE.md`), never a prototype.
 - **How:** a folder `<id>/` with an `index.html`, and an entry in `registry.ts` with status `trial` and today's date. One folder, one entry: `check` fails on either alone.
 - **Links:** a page may link the kit's stylesheets and define files and the token files, only by relative paths that exist: `../../tokens/…` and `../../kit/…` from `<id>/index.html`. It may also link its own files inside `<id>/`. No absolute path, no URL, no other folder of the repo, no other prototype.
 - If the folder moves: rewrite those relative links (the `../../` prefix to the kit's new place, or the published package), and outside it set `PROTOTYPES` in `scripts/lib.mjs` (the site's list and `check` follow it) and fix the records that name the path: the root `CLAUDE.md` table, `.claude/CLAUDE.md` and the evidence of `prototype` in `docs/vocabulary.json`, which `check` holds. No code of the system needs an edit.
-- No rule of the kit binds a prototype's own code (length literals, a shadow root), since nothing builds on it; the kit it links stays as it is. If a trial needs the kit changed, the change is a layer, not an edit from here.
-- **Promote:** build the item through the usual layer work, in its own folder and registry, from its own manifest. Then set the prototype's status to `promoted`, `became` to the item's folder (`kit/components/<id>`), and the date. Keep the folder for its findings.
+- No rule of the kit binds a prototype's own code (length literals, a shadow root), since nothing builds on it; the kit it links stays as it is. If a trial needs the kit changed, the change is a stack layer, not an edit from here.
+- **Promote:** build the item through the usual stack layer work, in its own folder and registry, from its own manifest. Then set the prototype's status to `promoted`, `became` to the item's folder (`kit/components/<id>`), and the date. Keep the folder for its findings.
 - **Drop:** status `dropped` and the date; keep the folder until the user says to delete it.
 - Write what a trial found in its `index.html`, in prose beside what it shows: that is what an author reads later.

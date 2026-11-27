@@ -1,4 +1,4 @@
-/* <block-trigger-handle>: the trigger's square, a button on the bench ground behind a 1px edge, with no shadow. Its size is the trigger's (trigger.css).
+/* <block-trigger-handle>: the trigger's square, a button on the over-1 rung behind a 1px edge, with no shadow. Its size is the trigger's (trigger.css).
    Contract: handle.manifest.ts. Private to <block-trigger>. */
 
 @layer kit {

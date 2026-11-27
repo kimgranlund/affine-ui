@@ -3,7 +3,7 @@ import { definePattern } from '../../manifest.ts';
 /** <div class="preview">. Authoring and consuming rules: ../CLAUDE.md */
 export default definePattern({
   id: "preview",
-  summary: "A live specimen of a row, alone or under a caption: nine controls wide, on the bench ground with an edge line, the surface radius and padding, and no shadow. In flow it stands where it is put (block-index's stage); as a manual popover anchored to a row it sits to the right of the row (to the left under rtl; its bottom on the row's when the room below is short), else under or over the row at its end side, over the rows.",
+  summary: "A live specimen of a row, alone or under a caption: nine controls wide, on the over-2 rung with an edge line, the surface radius and padding, and no shadow under Flat. In flow it stands where it is put (block-index's stage); as a manual popover anchored to a row it sits to the right of the row (to the left under rtl; its bottom on the row's when the room below is short), else under or over the row at its end side, over the rows.",
   use: "For a live specimen shown with the row that names it: in flow on block-index's stage, or as a popover anchored to the row.",
   avoid: [
     { when: "The exhibits are the page's own subject", instead: "div.specimens", why: "Specimens stand on the sheet's columns, not beside a row." },
@@ -45,7 +45,7 @@ export default definePattern({
     { title: "a caption over a card", markup: "<div class=\"preview\"><div data-part=\"caption\"><p>A select.</p><p>stable</p></div><div data-part=\"card\"><p>A live specimen of the row.</p></div></div>" },
   ],
   notes: [
-    "No shadow, no elevation: the 1px edge line, the gap and the bench ground separate it from the page under it.",
+    "No shadow under Flat: the 1px edge line, the gap and the over-2 ground separate it from the page under it.",
     "As a popover it must be popover=\"manual\" and anchored by anchorPopup (kit/core/popup.js); block-index does both. It is placed by CSS only, by anchor() insets and never position-area (an area reaches as far as its anchor, past the viewport where a table scrolls sideways, and WebKit misplaces a fallback that sets position-area to none): beside the anchor, its top on the anchor's; then four @position-try fallbacks: beside with its bottom on the anchor's, under the anchor and above it, each with its end edge on the anchor's or one gap inside the viewport's end where the anchor runs past it; then the same two filling the room to the viewport's edge and scrolling inside, reached only when the content is taller than that room. So it never covers its anchor while the viewport has room above or below it for its border and padding. Under dir=\"rtl\" all of it is mirrored (to the left of the anchor, its left edge on the anchor's under or over it), by a second set of rules with one anchor() inset per inline axis (core/popup.js).",
     "Under or over its anchor it floats over the rows there, at their end side, so a pointer moving down the names at their start reaches the next row; it does not push them (L-036, the user's \"Float over the rows\").",
     "Without a popover attribute it is an ordinary block, nine controls wide, drawn in flow one gap under what precedes it.",

@@ -21,7 +21,7 @@ export default defineComponent({
     { name: "disabled", type: "boolean", default: false, note: "The property stays false when a fieldset above is disabled: read isDisabled, which is true in both cases.", purpose: "state" },
     { name: "required", type: "boolean", default: false, note: "No effect on a button: it holds no value.", purpose: "state" },
     { name: "variant", type: "enum", default: "default", values: ["default", "primary", "quiet"], purpose: "config", valueNotes: {
-      default: "Any action that is not the main one, beside a primary or alone: the bench ground, an edge border and ink text.",
+      default: "Any action that is not the main one, beside a primary or alone: the over-1 ground, an edge border and ink text.",
       primary: "The one main action of a form, card or dialog; at most one per group: the accent ground and border.",
       quiet: "A secondary action that should not draw the eye, or an icon-only tool: no ground and no border.",
     } },

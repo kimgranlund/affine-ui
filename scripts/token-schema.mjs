@@ -32,7 +32,7 @@ export const GUIDED_BY_NAME = ['--control-height', '--slot', '--margin', '--gutt
 /**
  * The envelope of every group: a valid `system`; `layers` declared, from the stack, in order, with every layer its tokens need (see below); `guidance` that names the group's tokens once each, in a layer the group declares;
  * in the type and colour groups every token has guidance and a semantic one has `what` and `use`; an `avoid.instead` is a token of the same system; an `on` is a token of the group; `decision` and `question` exist;
- * the tokens of GUIDED_BY_NAME have `what` and `use`; in the geometry and motion groups every token sits in one entry, and every entry has `what`, `use` and `scales` (L-052).
+ * the tokens of GUIDED_BY_NAME have `what` and `use`; in the geometry and motion groups and the materials group every token sits in one entry, and every entry has `what`, `use` and `scales` (L-052, L-067).
  * The layers a group must declare: `implementation` always (every group is read by components' own properties); `semantic` when it has derived entries, roles or a constant guided as semantic;
  * `primitive` when it has a constant not guided as semantic, and in the colour system always (its scales, in tokens.palettes.css). `avoid` is optional: a semantic token may have none (no when-not-to has been written).
  * `schema` is { SYSTEMS, LAYERS, TOKEN_KINDS } from tokens/manifest.ts; `decisions` the D ids of docs/decisions.md; `open` the open Q ids.
@@ -80,7 +80,7 @@ export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { 
     for (const name of GUIDED_BY_NAME) if (mine.has(name)) { const gd = guided.get(name); if (!(gd?.what?.trim() && gd?.use?.trim())) out.push(`${at}: ${name} needs a guidance entry with what and use`); }
     if (['type', 'color'].includes(g.system)) { const missing = [...mine].filter((n) => !seen.has(n)); if (missing.length) out.push(`${at}: no guidance for ${missing.join(', ')}: in the ${g.system} system every token has a layer`); }
     // L-052: in geometry and motion every token sits in one entry, and every entry says what it is, how to use it and what it scales with, since the catalog and the token sheets print them
-    if (['geometry', 'motion'].includes(g.system)) {
+    if (['geometry', 'motion'].includes(g.system) || g.id === 'materials') { // materials (L-067): printed as geometry and motion are, so held as they are
       const missing = [...mine].filter((n) => !seen.has(n));
       if (missing.length) out.push(`${at}: no guidance entry for ${missing.join(', ')}: in the ${g.system} system every token has one, with what, use and scales`);
       for (const guide of g.guidance ?? []) { const lack = ['what', 'use', 'scales'].filter((k) => !String(guide[k] ?? '').trim()); if (lack.length) out.push(`${at}: ${guide.tokens.join(', ')}: a ${g.system} guidance entry needs ${lack.join(', ')}`); }
@@ -124,7 +124,7 @@ export function colourPairProblems(group, css) {
   }
   for (const [k, p] of pairs) for (const side of ['fg', 'ground']) {
     const g = guide.get(p[side]);
-    if (g?.aliasOf) out.push(`contrast "${k}": its ${side} ${p[side]} is an old name of ${g.aliasOf}, kept until the bump: pair ${g.aliasOf}`);
+    if (g?.aliasOf) out.push(`contrast "${k}": its ${side} ${p[side]} is an old name of ${g.aliasOf}, kept until a bump: pair ${g.aliasOf}`);
     else if (!g || !['role', 'ring'].includes(g.kind)) out.push(`contrast "${k}": its ${side} ${p[side]} is not a role or the ring`);
     else if (!(g.pairs ?? []).includes(k)) out.push(`contrast "${k}": the pairs of ${p[side]} do not list it`);
   }
@@ -157,7 +157,7 @@ export function taxonomyProblems(groups, { ROLE_FAMILIES, SURFACE_RUNGS, CONTAIN
       const target = guide.get(g.aliasOf);
       if (!target || target.kind !== 'role' || target.aliasOf) out.push(`${label}: aliasOf names ${g.aliasOf}, which is no role, or is an alias itself`);
       for (const t of g.tokens) if (value.get(t) !== `var(${g.aliasOf})`) out.push(`${t}: an alias of ${g.aliasOf} is exactly var(${g.aliasOf}), not ${value.get(t)}`);
-      if ((g.pairs ?? []).length || (g.on ?? []).length) out.push(`${label}: an alias kept until the bump has no pairs or on of its own: ${g.aliasOf} has them`);
+      if ((g.pairs ?? []).length || (g.on ?? []).length) out.push(`${label}: an alias kept until a bump has no pairs or on of its own: ${g.aliasOf} has them`);
     }
   }
   let prev = null;
@@ -447,6 +447,59 @@ export const WORD_RULES = [
   [/\b(?:elevation|shadow|depth|z)[ -]levels?\b|\blevels? of (?:elevation|shadow|depth)\b/i, '"level" is a container level only: a shadow\'s height is an elevation'],
   [/\b(?:surface|depth|elevation|ground)[ -]layers?\b|\blayer-0\d\b/i, '"layer" never names a ground or a height: a ground is a surface rung, a height an elevation'],
 ];
+/**
+ * The work stack's word (D80, L-067): in the texts given (the entry files that describe the stack, and scripts/stack.mjs's comments and messages), every "layer" takes its compound.
+ * It passes after one of LAYER_COMPOUNDS ("stack layer", "kit layer", "cascade layer", "top-layer"), after `@`, before "of the stack" or "of the token stack", inside a code span, or quoted ("layer").
+ * Anything else is a bare "layer", which the work stack's unit, a kit layer and a token layer all once wrote. Returns problems, each with its context.
+ */
+export const LAYER_COMPOUNDS = ['stack', 'kit', 'token', 'cascade', 'top', 'shadow', 'contact', 'key', 'far', 'inset', 'primitive', 'semantic', 'implementation'];
+export function bareLayerProblems(texts) {
+  const out = [];
+  for (const [where, raw] of texts) {
+    const text = String(raw ?? '').replace(/`[^`\n]*`/g, (m) => ' '.repeat(m.length)).replace(/"layers?"/gi, (m) => ' '.repeat(m.length));
+    for (const m of text.matchAll(/\blayers?\b/gi)) {
+      const before = text.slice(Math.max(0, m.index - 40), m.index), after = text.slice(m.index + m[0].length, m.index + m[0].length + 30);
+      if (/@$/.test(before)) continue;
+      const prev = /([A-Za-z]+)'?s?[\s-]+$/.exec(before)?.[1]?.toLowerCase();
+      if (prev && LAYER_COMPOUNDS.includes(prev)) continue;
+      if (/^\s+of the (?:token )?stack\b/i.test(after)) continue;
+      const line = text.slice(0, m.index).split('\n').length;
+      out.push(`${where}:${line}: "…${before.split('\n').at(-1).slice(-24)}${m[0]}${after.split('\n')[0].slice(0, 16)}…": a bare "layer"; write its compound (a stack layer, a kit layer, a token layer, a cascade layer; D80)`);
+    }
+  }
+  return out;
+}
+/**
+ * The text of a script the word rules read (L-067): its comments and the text of its string and template literals, each at its own place, with its code and a template's
+ * interpolations blanked to spaces (newlines kept, so a problem's line is the source's). `q.layers` is code and is not read. A small scanner: it knows comments, quotes and
+ * nested templates, not regular expression literals.
+ */
+export function scriptWords(source) {
+  const src = String(source), out = src.replace(/[^\n]/g, ' ').split('');
+  const keep = (a, b) => { for (let k = a; k < b; k++) out[k] = src[k] === '`' ? ' ' : src[k]; };
+  const stack = []; // 'tpl' inside a template's text, a number: the brace depth of code inside an interpolation
+  let i = 0;
+  const inTemplate = () => stack.at(-1) === 'tpl';
+  while (i < src.length) {
+    const c = src[i], d = src[i + 1];
+    if (inTemplate()) {
+      if (c === '\\') { keep(i, i + 2); i += 2; continue; }
+      if (c === '`') { stack.pop(); i++; continue; }
+      if (c === '$' && d === '{') { stack.push(0); i += 2; continue; }
+      keep(i, i + 1); i++; continue;
+    }
+    if (c === '/' && d === '/') { const e = src.indexOf('\n', i); const end = e < 0 ? src.length : e; keep(i, end); i = end; continue; }
+    if (c === '/' && d === '*') { const e = src.indexOf('*/', i + 2); const end = e < 0 ? src.length : e + 2; keep(i, end); i = end; continue; }
+    if (c === "'" || c === '"') { let k = i + 1; while (k < src.length && src[k] !== c && src[k] !== '\n') k += src[k] === '\\' ? 2 : 1; keep(i + 1, k); i = k + 1; continue; }
+    if (c === '`') { stack.push('tpl'); i++; continue; }
+    if (typeof stack.at(-1) === 'number') {
+      if (c === '{') stack[stack.length - 1]++;
+      else if (c === '}') { if (stack.at(-1) === 0) { stack.pop(); i++; continue; } stack[stack.length - 1]--; }
+    }
+    i++;
+  }
+  return out.join('');
+}
 export function wordRuleProblems(texts, { ROLE_FAMILIES, SURFACE_RUNGS, CONTAINER_LEVELS, RELIEFS, ELEVATIONS, MATERIALS }) {
   const out = [];
   for (const [where, text] of texts) for (const [re, why] of WORD_RULES) {
@@ -657,18 +710,46 @@ export function themeProblems(themes, { groups, families, scales, MATERIALS, fil
 /**
  * A built theme file against its theme, read apart from the generator: `css` the text of tokens/tokens.theme-<id>.css, `src` the colour source (colorSource()).
  * Under `:root[data-affine-theme="<id>"]` it declares exactly each overridden scale's 24 steps, each `light-dark(<light family's css>, <dark family's css>)` from the JSON, and each constant and elevation override as written;
- * nothing outside a rule of that selector but comments, the faces' @import and the elevation casts' rule. A theme with no override declares nothing. Returns problems.
+ * nothing outside a rule of that selector but comments, the elevation casts' rule and the faces. A theme with no override declares nothing. Returns problems.
+ * Faces (L-067): `faceCss` is the text of the theme's face stylesheet. The built file holds its `@import`s first, each as written and absolute, and each of its rules under the theme's selector
+ * (`:root` as the selector, any other selector inside it), read here apart from `themeFaces` in scripts/lib.mjs; a face rule left out, left unscoped or imported by a relative URL is a problem.
  */
-export function themeBuiltProblems(theme, css, src) {
+export function themeBuiltProblems(theme, css, src, faceCss = null) {
   const out = [], file = `tokens/tokens.theme-${theme.id}.css`, sel = `:root[data-affine-theme="${theme.id}"]`;
-  const text = stripComments(css);
+  let text = stripComments(css);
+  const IMPORT = /@import\s+(?:url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)|"[^"]*"|'[^']*')[^;]*;/gi;
+  const norm = (x) => x.replace(/\s+/g, ' ').replace(/\s*([{};:,])\s*/g, '$1').trim();
+  const imports = [...text.matchAll(IMPORT)].map((m) => [m.index, m[0].trim()]);
+  const firstRule = text.search(/[{]/);
+  if (theme.faces) {
+    if (typeof faceCss !== 'string') out.push(`${file}: the text of its faces (${theme.faces.stylesheet}) was not read`);
+    const face = stripComments(faceCss ?? '');
+    const wantImports = [...face.matchAll(IMPORT)].map((m) => m[0].trim());
+    for (const i of wantImports) {
+      if (!/^@import\s+(?:url\(\s*)?["']?(?:https?:)?\/\//i.test(i)) out.push(`${file}: its faces import ${i}, a relative URL, which a page that inlines its sheets cannot follow`);
+      const at = imports.find(([, x]) => x === i);
+      if (!at) out.push(`${file} does not carry its faces' ${i.slice(0, 60)}`);
+      else if (firstRule >= 0 && at[0] > firstRule) out.push(`${file}: its faces' @import comes after a rule, where a browser ignores it`);
+    }
+    for (const [, x] of imports) if (!wantImports.includes(x)) out.push(`${file} imports ${x.slice(0, 60)}, which its faces do not`);
+    for (const m of face.replace(IMPORT, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+      const head = m[1].trim();
+      const want = /^@font-face$/i.test(head) ? '@font-face' : head.split(',').map((x) => x.trim()).map((x) => (/^(?::root|html)$/i.test(x) ? sel : /^(?::root|html)\b/i.test(x) ? sel + x.replace(/^(?::root|html)/i, '') : `${sel} ${x}`)).join(', ');
+      const rule = `${want}{${norm(m[2])}}`, flat = norm(text);
+      const k = flat.indexOf(norm(rule));
+      if (k < 0) { out.push(`${file} lacks its faces' rule ${head.slice(0, 40)} under ${sel}: a face rule applies under its theme only`); continue; }
+      const cut = new RegExp(`${want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s*').replace(/,/g, '\\s*,\\s*')}\\s*\\{[^{}]*\\}`);
+      text = text.replace(cut, (x) => (norm(x) === norm(rule) ? '' : x)); // the face rule read, the rest of the file is held below as before
+    }
+  } else if (imports.length) out.push(`${file} imports ${imports[0][1].slice(0, 60)}, but ${theme.id} has no faces`);
+  text = text.replace(IMPORT, '');
   const want = new Map();
   for (const [scale, f] of Object.entries(theme.colour ?? {})) {
     for (let n = 1; n <= 12; n++) want.set(`--${scale}-${n}`, `light-dark(${src?.[f.light]?.steps?.[n]?.light?.css}, ${src?.[f.dark]?.steps?.[n]?.dark?.css})`);
     for (let n = 1; n <= 12; n++) want.set(`--${scale}-a${n}`, `light-dark(${src?.[f.light]?.alpha?.[`a${n}`]?.light?.css}, ${src?.[f.dark]?.alpha?.[`a${n}`]?.dark?.css})`);
   }
   for (const [n, o] of [...Object.entries(theme.elevation ?? {}), ...Object.entries(theme.constants ?? {})]) want.set(n, o.value);
-  const blocks = [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].replace(/@import[^;]*;/g, '').trim(), m[2]]);
+  const blocks = [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]]);
   const got = new Map();
   for (const [s, body] of blocks) {
     const decls = [...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]);
@@ -678,6 +759,5 @@ export function themeBuiltProblems(theme, css, src) {
   }
   for (const [n, v] of want) if (got.get(n) !== v) out.push(`${file}: ${n} is ${got.get(n) ?? 'not declared'}, the theme and the source say ${v}`);
   for (const n of got.keys()) if (!want.has(n)) out.push(`${file} declares ${n}, which ${theme.id} does not override: a theme sets only its inputs (D75)`);
-  if (theme.faces && !/^\s*@import url\("[^"]+"\);/m.test(text)) out.push(`${file} does not import the theme's faces (${theme.faces.stylesheet})`);
   return out;
 }

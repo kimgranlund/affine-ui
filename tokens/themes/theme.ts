@@ -18,7 +18,7 @@ export type FamilyChoice = { light: string; dark: string; reason: string };
 /** A constant's value in this theme, a literal of the default's kind (a number, a px length, a time, a keyword), and why. */
 export type InputOverride = { value: string; reason: string };
 
-/** The theme's faces: a stylesheet under tokens/ that loads its faces and wires them, as tokens/fonts.css does (D76), and why. */
+/** The theme's faces: a stylesheet under tokens/ that loads its faces and wires them, as tokens/fonts.css does (D76), and why. Flat, its `@import`s absolute; the build copies it into the theme's file, each rule under the theme's root, so it applies under that theme alone and a page that inlines the file carries it (L-067). */
 export type ThemeFaces = { stylesheet: string; reason: string };
 
 export type Theme = {

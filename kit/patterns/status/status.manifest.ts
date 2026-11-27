@@ -29,7 +29,7 @@ export default definePattern({
   ],
   notes: [
     "data-status takes stable or experimental; none, or any other value, draws stable.",
-    "The accent is the circle only: the accent colour as text on paper is not a pair the colour manifest holds, so the experimental word is ink.",
+    "The accent is the circle only: the accent colour as text on the mid rung is not a pair the colour manifest holds, so the experimental word is ink.",
     "The circle is generated content: it appears in a copy of the text only where the browser copies generated content.",
   ],
 });

@@ -1,6 +1,6 @@
 # Briefs
 
-What the orchestrator sends an agent. A brief is the only context the agent has beside the repo, so every field is filled. It names files and does not paste rules. A brief to a builder or a reviewer also gives SHOTS: the record's shots folder in the main checkout (`docs/loops/<slug>/shots/`, a layer's under `docs/loops/stack/`), which git ignores and which outlives a worktree. Screenshots go there and nowhere else.
+What the orchestrator sends an agent. A brief is the only context the agent has beside the repo, so every field is filled. It names files and does not paste rules. A brief to a builder or a reviewer also gives SHOTS: the record's shots folder in the main checkout (`docs/loops/<slug>/shots/`, a stack layer's under `docs/loops/stack/`), which git ignores and which outlives a worktree. Screenshots go there and nowhere else.
 
 ## A step, to the builder
 

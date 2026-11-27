@@ -2,7 +2,7 @@
    Its panel is a manual popover anchored to the handle (kit/core/popup.js states what this file must carry), one margin from it, on the side
    away from the nearest edge: each place names its own position-area, in physical keywords. Under rtl the top and bottom middles run to the left,
    mirrored, and every place is written with anchor() insets (below).
-   No shadow: an edge, a gap and the bench ground separate the handle and the panel. Contract: trigger.manifest.ts. */
+   No shadow under Flat: an edge, a gap and the ground (the handle's over-1, the panel's over-2) separate the handle and the panel. Contract: trigger.manifest.ts. */
 
 @layer kit {
   /* tokens */

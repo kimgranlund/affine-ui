@@ -3,7 +3,7 @@ import { definePattern } from '../../manifest.ts';
 /** <section class="story">. Authoring and consuming rules: ../CLAUDE.md */
 export default definePattern({
   id: "story",
-  summary: "A short argument: a lede at title size and at most one measure wide, a muted figure caption, a formula in mono with an accent rule at its start, and code on the bench that scrolls sideways. One surface padding between parts.",
+  summary: "A short argument: a lede at title size and at most one measure wide, a muted figure caption, a formula in mono with an accent rule at its start, and code on the over-1 rung that scrolls sideways. One surface padding between parts.",
   use: "For a short argument on a sheet: a lede, a figure with its caption, a formula and code.",
   status: "experimental",
   element: "section",
@@ -19,7 +19,7 @@ export default definePattern({
     { part: "pair", by: "author", what: "Optional. Two sides, each a figure and a sample, such as Do not and Do: side by side while two of them are each a sidebar wide, else one under the other. Spans the box it is in, edge to edge, and pads each side by --grid-inset." },
     { part: "side", by: "author", what: "One half of a pair: a figure above a sample." },
     { part: "formula", by: "author", what: "Many. A formula or an equation in the mono face at heading size, a rule of the accent at its start." },
-    { part: "code", by: "author", what: "Many. A pre, or an element with white-space preserved, on the bench: a line of the edge colour, the surface radius, scrolling sideways. Give a scrolling one tabindex=\"0\" and a name." },
+    { part: "code", by: "author", what: "Many. A pre, or an element with white-space preserved, on the over-1 rung: a line of the edge colour, the surface radius, scrolling sideways. Give a scrolling one tabindex=\"0\" and a name." },
   ],
   tokens: ["--border", "--control-height", "--grid-inset", "--margin", "--shell-measure", "--shell-sidebar-width", "--surface-padding", "--surface-radius", "--text-heading", "--text-label", "--text-title"],
   colors: ["--color-accent", "--color-over-1", "--color-edge", "--color-line", "--color-muted", "--color-quiet"],
@@ -57,7 +57,7 @@ export default definePattern({
   ],
   notes: [
     "The story is one grid column, minmax(0, 1fr): a child wider than the story (a table at its least width) scrolls in the sheet's body and does not stretch the column, which a percentage width on that child would otherwise follow.",
-    "Add data-ruled to the section for the page patterns' look: the code between two rules of the line colour with no box, bench or corner, wrapping, and no rule at the formula's start. The default look stays for pages that want the bench.",
+    "Add data-ruled to the section for the page patterns' look: the code between two rules of the line colour with no box, ground or corner, wrapping, and no rule at the formula's start. The default look stays for pages that want the box.",
     "Parts are direct children and may come in any order.",
     "The formula's rule is the accent: a mark that carries no meaning of its own. The lede and the formula take the colour of the page; only the figure is muted.",
     "A part that sets its own font size writes its length fallbacks over that size at 16px: the lede and the measure over 18, the formula over 24, the code over 14.",

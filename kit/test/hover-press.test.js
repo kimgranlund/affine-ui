@@ -1,8 +1,8 @@
 // Hover and press (L-058): every interactive component draws the scale's hover step under a real pointer and its press step while the button is held,
 // a disabled one neither, each read through the colour role the component's property defaults to (tokens/color: --color-hover, --color-press,
 // --color-edge-hover, --color-accent-hover). One row a component; the pointer is trusted (window.drive), released away from the control so nothing is clicked.
-// A touch cannot be driven (drive has no touch step, and no engine here emulates `hover: none`): that hover sits only under `@media (hover: hover)` is
-// a static line of scripts/check.mjs instead.
+// That hover sits only under `@media (hover: hover)` is a static line of scripts/check.mjs. The check's contexts have no touch. A context made with hasTouch
+// (Chromium also isMobile) reports hover: none and takes taps, so this could be a real test; until it is, that static line stands for it.
 import { eq, test, mount, drive, mid } from './harness.js';
 import '../components/tab/tab.define.js';
 import '../components/tabs/tabs.define.js';

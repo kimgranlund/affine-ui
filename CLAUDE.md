@@ -31,7 +31,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 |---|---|---|
 | `tokens/` | The system: constants and derived tokens, one folder per group; `themes/`, named sets of its inputs (D75) | `tokens/CLAUDE.md` |
 | `kit/` | `core/` (signals, templates, base classes, shared behaviour) and `components/` (a class, a CSS file and a manifest each) | `kit/CLAUDE.md` |
-| `kit/patterns/`, `kit/blocks/`, `kit/shells/` | The layers above components: markup and CSS on a native element, elements that compose components, the frame of a page | a `CLAUDE.md` in each |
+| `kit/patterns/`, `kit/blocks/`, `kit/shells/` | The kit layers above components: markup and CSS on a native element, elements that compose components, the frame of a page | a `CLAUDE.md` in each |
 | `jig/` | The tuning panel, as a source file and a build | `jig/CLAUDE.md` |
 | `demo/` | A page that uses the kit as an app would, and a page for the App Shell | `demo/CLAUDE.md` |
 | `site/` | Affine's own site: one generated file, a page per registry entry | `site/CLAUDE.md` |
@@ -54,7 +54,7 @@ A manifest is the contract. To choose between elements, read `kit/choices.ts` (a
 - **No length literals in a component, except a token's fallback in `em` (its value at F = 16) and a listed property's default.** Read derived tokens (`--control-height`, `--slot`, `--margin`, …). `check` fails on any `px` value above 2 and on any other `em`.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.
 - **Manifest, class and stylesheet change together.** `check` compares them: props, defaults, tokens, tag.
-- **One meaning per word** (`docs/vocabulary.json`, D80): "level" is a container level, "tier" a space tier, and "layer" always takes its compound (token, kit, cascade, top, shadow; the work stack's under `docs/loops/stack/`). `check` holds what it can find.
+- **One meaning per word** (`docs/vocabulary.json`, D80): "level" is a container level, "tier" a space tier, and "layer" always takes its compound (token, kit, cascade, top, shadow, stack). `check` holds what it can find.
 - **Add to the registry** when you add a component, a pattern, a block, a shell or a token group.
 - **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. A fallback is an exact ratio, never truncated digits. Two named exceptions: popup widths take whole steps of a token (D75), and a shadow, paint that moves no box, may be fractional (D82). See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.

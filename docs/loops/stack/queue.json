@@ -1,5 +1,5 @@
 {
-  "next": 67,
+  "next": 69,
   "green": 35,
   "layers": [
     {
@@ -1890,6 +1890,55 @@
       "checked": "static",
       "commit": "c8b053d",
       "green": "green-35"
+    },
+    {
+      "id": "L-067",
+      "slug": "cleanup-after-the-materials-work-stale-s",
+      "title": "Cleanup after the materials work: stale sentences, word rules, materials guidance printed, theme faces and errors, Physical and Liquid Glass readable",
+      "files": [
+        "tokens",
+        "kit",
+        "site",
+        "scripts",
+        "docs/vocabulary.json",
+        "docs/model.md",
+        ".claude/CLAUDE.md",
+        ".claude/skills/build-loop",
+        "docs/loops/README.md",
+        "prototypes/CLAUDE.md",
+        "CLAUDE.md"
+      ],
+      "after": [
+        "L-066"
+      ],
+      "state": "done",
+      "asked": "2026-11-27T17:33:55Z",
+      "base": "a08e7d6",
+      "started": "2026-11-27T17:34:09Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-27T19:03:27Z",
+      "checked": "static",
+      "commit": "f43cf36"
+    },
+    {
+      "id": "L-068",
+      "slug": "the-review-s-weak-checks-hover-media-pin",
+      "title": "The review's weak checks: hover-media, pinned casts, colour-only themes by effect, retired names in prototypes, the Materials table tied to its source",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "scripts/site-check.mjs",
+        "site/copy.mjs",
+        "tokens/materials",
+        "kit/test"
+      ],
+      "after": [
+        "L-067"
+      ],
+      "state": "queued",
+      "asked": "2026-11-27T18:12:41Z"
     }
   ]
 }

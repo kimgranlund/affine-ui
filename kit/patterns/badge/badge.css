@@ -1,5 +1,5 @@
 /* <span class="badge">: the badge pattern, which is also a tag and a count. One nested control tall, a margin at each side, the label size.
-   data-tone="accent" colours it in the accent and tint; data-tone="critical", "warning", "success" or "information" draws that status role on bench. Source of this pattern's look. Contract: badge.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
+   data-tone="accent" colours it in the accent and tint; data-tone="critical", "warning", "success" or "information" draws that status role on the over-1 rung. Source of this pattern's look. Contract: badge.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
    Each fallback is over 14, the badge's own font size at 16px (as ui-input's kbd). */
 
 @layer kit {

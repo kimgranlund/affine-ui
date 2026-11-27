@@ -56,15 +56,15 @@ export default defineTokens({
   layers: [
     { id: "primitive", name: "Constants", what: "The shadow's inputs (D27): the unit, ratio, blur and spread, the contact layer, each scheme's shade, alphas and decay, and each height's scale and layer count, after massimo-v4's shadows.ts.", setBy: ["kit"], readBy: ["tokens"] },
     { id: "semantic", name: "Casts", what: "A cast at each height h0 to h5 and two recesses, each a whole box-shadow value generated from the constants and declared on the root and on every scope.", setBy: ["nobody"], readBy: ["components", "pages"] },
-    { id: "implementation", name: "Component properties", what: "A component's own shadow property (D25), whose default would read a cast here. No component reads one yet: a material (L-062) will.", setBy: ["kit", "page"], readBy: ["components"] },
+    { id: "implementation", name: "Component properties", what: "A component's own shadow property (D25). No component names a cast: a surface's shadow property defaults to its relief's shadow, which Physical and the glass materials build from h2, h4 and inset 2 (L-062).", setBy: ["kit", "page"], readBy: ["components"] },
   ],
   guidance: [
     { tokens: ["--elevation-h0", "--elevation-h1", "--elevation-h2", "--elevation-h3", "--elevation-h4", "--elevation-h5"], layer: "semantic", kind: "shadow", scales: "F",
       what: "A cast at each height: h0 none, h1 a chip, h2 a raised part, h3 a popup, h4 an overlay, h5 a modal; each a contact layer and three to five key layers, lengths in M, alphas a light-dark() pair.",
-      use: "`box-shadow: var(--elevation-h3)` on a part that stands over its host, read through the part's own property. A shadow is a theme's choice (D75): today's theme casts none, so no component reads one yet." },
+      use: "`box-shadow: var(--elevation-h3)` on a part that stands over its host, read through the part's own property. A shadow is a theme's choice (D75): Flat casts none; under Physical and the glass materials a lifted surface takes h2 and a floating one h4, through the relief roles." },
     { tokens: ["--elevation-inset-1", "--elevation-inset-2"], layer: "semantic", kind: "shadow", scales: "F",
       what: "A recess: inset 1 a pressed part, inset 2 a well; each three inset layers from the top edge, the nearest the darkest.",
-      use: "`box-shadow: var(--elevation-inset-1)` on a part pressed into its host, inset 2 on a well (a track, a text box) under a material that draws one. No component reads one yet." },
+      use: "`box-shadow: var(--elevation-inset-1)` on a part pressed into its host, inset 2 on a well (a track, a text box) under a material that draws one. Inset 2 is read by the materials for a well; nothing reads inset 1." },
     { tokens: ["--elevation-unit-share", "--elevation-ratio", "--elevation-blur", "--elevation-spread", "--elevation-contact-drop", "--elevation-contact-blur"], layer: "primitive", kind: "factor", scales: "none",
       what: "The shape of every shadow: the unit q as a share of M, the ratio between key layers' drops, blur and spread as multiples of a drop, and the contact layer's drop and blur in q; inputs after Massimo, each with its reason in its note.",
       use: "Change one in elevation.css and this manifest together, then `npm run build`: the generator writes every cast again. No stylesheet reads them; a jig dial would not move a cast." },

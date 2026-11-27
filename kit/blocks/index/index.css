@@ -1,5 +1,5 @@
 /* <block-index>: an index table whose rows are one Tab stop, filtered by an optional search, each row showing a live preview on a stage beside the list,
-   or floating over the rows where there is no room for a stage. Contract: index.manifest.ts. No shadow anywhere.
+   or floating over the rows where there is no room for a stage. Contract: index.manifest.ts. No shadow under Flat; a material that casts gives the stage and the card one (L-062).
    It is a grid of two tracks: the list (the search, one row gap, the table) and the stage beside the table. The list is --block-index-list-width (a sidebar
    by default; the site: three page columns) and the stage the rest of the block, where the rest holds the preview's least width (9H) and the list is at
    least --block-index-list-min; else the stage's track is 0 and the list takes the whole width: a clamp, so the switch follows the text size with no

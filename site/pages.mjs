@@ -309,7 +309,7 @@ export function tables(kind, x, { manifest, values, seen = once(), readers = nul
     for (const d of plain) seen.take('derived', d.formula); // the sheet's once() knows each formula the Derived table prints, so a later part does not print it again
     const castTb = shadows.size ? withTokenNames(t('casts', castRows(x, values))) : null;
     // the guidance (L-052): a geometry or motion group's entries after the derived table, before the constants' notes, so a sentence prints in the part a reader meets first
-    const guides = ['geometry', 'motion'].includes(x.system) ? guidanceTable(x, seen) : null;
+    const guides = ['geometry', 'motion'].includes(x.system) || x.id === 'materials' ? guidanceTable(x, seen) : null; // materials (L-067): the colour system's group with what, use and scales
     const prim = primitivesTable(x, derived, palettes, seen);
     return { tables: [derivedTb, ...(castTb ? [castTb] : []), ...(guides ? [guides] : []), t('constants', x.constants.map((c) => [c.name, c.default, seen.take('constants', c.note ?? '')])), ...(readers ? [readersTable(x, readers)] : []), ...(prim ? [prim] : [])], a11y: null, rules: ruleItems(x.rules, covered, seen) };
   }

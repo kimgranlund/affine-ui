@@ -1,7 +1,7 @@
 /* <ui-menu>: a popover="auto" list of ui-menu-item rows, placed by CSS anchor positioning under its trigger, at the end of its item for a submenu, or at a point.
    Source of this component's look. Contract: menu.manifest.ts. A page links this file, before menu-item.css; see kit/CLAUDE.md. */
 
-/* The select list's box: one inset of padding inside a border, the control's corner, paper and ink, no shadow. Below its trigger one margin away,
+/* The select list's box: one inset of padding inside a border, the control's corner, the over-2 rung and ink, no shadow under Flat. Below its trigger one margin away,
    above it when it does not fit (core/popup.js, the floor's syntax only). A submenu sits against the outside of its parent menu's border with its
    first row level with its item; it moves to the start side when it does not fit. Its width is whole steps of the control height (stepWidth, core/popup.js): its widest row rounded up, at least its trigger's, at most --popup-cap; taller than the viewport less two page margins it scrolls. */
 @layer kit {

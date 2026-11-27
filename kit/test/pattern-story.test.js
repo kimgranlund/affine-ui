@@ -44,7 +44,7 @@ for (const f of [10, 14, 22]) {
     eq([s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth], ['0px', '0px', '0px'], 'no other rule');
   });
 
-  await test(`pattern story at ${f}px: the code is on the bench, ruled --color-edge, --surface-radius, padded one --surface-padding, mono at --text-label, and scrolls sideways`, async () => {
+  await test(`pattern story at ${f}px: the code is on the over-1 rung, ruled --color-edge, --surface-radius, padded one --surface-padding, mono at --text-label, and scrolls sideways`, async () => {
     await mount(markup(f, '300px', '', `<span id="wide" style="display:inline-block;width:900px">a wide line</span>`));
     const w = $('w'), s = css('code'), pad = token(w, '--surface-padding');
     eq([s.backgroundColor, s.borderTopColor, s.fontFamily, s.overflowX, s.whiteSpace], [role(w, '--color-over-1'), role(w, '--color-edge'), mono(w), 'auto', 'pre'], 'colours, face, overflow');
@@ -67,13 +67,13 @@ for (const f of [10, 14, 22]) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  await test(`pattern story in ${scheme}: bench, edge, accent rule, quiet figure`, async () => {
+  await test(`pattern story in ${scheme}: over-1, edge, accent rule, quiet figure`, async () => {
     await mount(markup(14, '900px', `color-scheme:${scheme}`));
     const w = $('w'), own = css('code').backgroundColor;
     eq([css('code').backgroundColor, css('code').borderTopColor, css('fm').borderLeftColor, css('fig').color],
       [role(w, '--color-over-1'), role(w, '--color-edge'), role(w, '--color-accent'), role(w, '--color-quiet')], 'colours');
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
-    eq(role(w, '--color-over-1') !== own, true, 'the other scheme has another bench, so this one was read in its own scheme');
+    eq(role(w, '--color-over-1') !== own, true, 'the other scheme has another over-1 rung, so this one was read in its own scheme');
   });
 }
 

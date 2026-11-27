@@ -61,13 +61,13 @@ export type TokenLayer = {
   readBy: ('tokens' | 'components' | 'pages')[];
 };
 
-/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack, a fill (a surface's own rung and the rungs one up and one down, which a surface sets for what sits in it, D80). Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a time or an easing. Elevation: a shadow, a whole `box-shadow` value generated from the group's constants, the one length that may be fractional (D82). */
+/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack, a fill (a surface's own rung and the rungs one up and one down, which a surface sets on itself and no kit part reads, kept for a page's own use, D80, D84). Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a time or an easing. Elevation: a shadow, a whole `box-shadow` value generated from the group's constants, the one length that may be fractional (D82). */
 export const TOKEN_KINDS = ['scale-step', 'alias', 'role', 'ring', 'face', 'fill', 'input', 'helper', 'size', 'line-height', 'length', 'factor', 'time', 'easing', 'shadow'] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 
 /*
  * The six closed axes of the taxonomy (D80, D81; docs/loops/q29-theme/taxonomy.md). Each is a list here, so a manifest names a value and `check` holds it to the list.
- * Role family, surface rung, container level and elevation are used now (elevation by the elevation group, L-061); relief and material are declared only, and the materials layer (L-062) fills them.
+ * Role family, surface rung, container level and elevation are used (elevation by the elevation group, L-061); relief and material are used by the materials group (L-062).
  */
 
 /** A colour role's family: what it is drawn as. A ground (a rung of the surface ladder, a rail), text, a line, the accent and what sits on it, a status, a passing state (hover, press, the selected tint, the focus ring). Every role and the ring name one (`TokenGuide.family`). */
@@ -92,7 +92,7 @@ export type ContainerTie = {
   note: string;
 };
 
-/** How a part sits on its host (declared only; L-062 ties each to a fill step): lifted one step up, flush on the host's own fill, recessed one step down, floating on a rung of its own. Not `ground` or `field`, which other axes use. */
+/** How a part sits on its host (the materials group's relief roles, L-062; the step is said of a surface on the page and no check holds it; a part keeps its own rung wherever it sits, D84): lifted one step up, flush on the host's own fill, recessed one step down, floating on a rung of its own. Not `ground` or `field`, which other axes use. */
 export const RELIEFS = ['lifted', 'flush', 'recessed', 'floating'] as const;
 export type Relief = (typeof RELIEFS)[number];
 
@@ -100,7 +100,7 @@ export type Relief = (typeof RELIEFS)[number];
 export const ELEVATIONS = ['h0', 'h1', 'h2', 'h3', 'h4', 'h5'] as const;
 export type Elevation = (typeof ELEVATIONS)[number];
 
-/** The five materials a theme picks one of (D77; declared only, L-062 fills them). A material never changes a rung or a length. */
+/** The five materials a theme picks one of (D77; each a scope of tokens/materials, L-062). A material never changes a rung or a length. */
 export const MATERIALS = ['flat', 'physical', 'liquid-glass', 'frosted-glass', 'outline'] as const;
 export type Material = (typeof MATERIALS)[number];
 
@@ -110,7 +110,7 @@ export type TokenAvoid = { when: string; instead: string; why?: string };
 /**
  * How to use one token, or several that share it (`--neutral-1` to `-12`). `check` holds: every name is a token of the group and sits in one entry only;
  * `layer` is one of the group's `layers`; in the type and colour groups every token has an entry, and a semantic one has `what` and `use`; an `avoid.instead` names a token that exists; an `on` names a token of the group;
- * in the geometry and motion groups every token, constants too, sits in an entry, and every entry has `what`, `use` and `scales` (L-052): `kit/catalog.md` and each token sheet print them.
+ * in the geometry and motion groups and the materials group every token, constants too, sits in an entry, and every entry has `what`, `use` and `scales` (L-052, L-067): `kit/catalog.md` and each token sheet print them.
  */
 export type TokenGuide = {
   tokens: string[];
@@ -131,7 +131,7 @@ export type TokenGuide = {
   family?: RoleFamily;
   /** Colour: the rung of the surface ladder this ground role is (`SURFACE_RUNGS`), on the five rung roles only, each named `--color-<rung>`. */
   rung?: SurfaceRung;
-  /** Colour: a role kept under its old name as another role's alias until the 0.34.0 bump (D71): its value is exactly `var(<aliasOf>)`, it has no pair of its own, and no kit stylesheet reads it. */
+  /** Colour: a role kept under its old name as another role's alias until a bump; none is kept since 0.34.0 (paper and bench went, L-066): its value is exactly `var(<aliasOf>)`, it has no pair of its own, and no kit stylesheet reads it. */
   aliasOf?: string;
   /** For an input: the decision (`D35`) that set it, when one did. Its reason stays in `note`. */
   decision?: string;
@@ -229,7 +229,7 @@ export type TokenGroup = {
   system: TokenSystem;
   /** The group's layers, in stack order. Required: `check` fails on a group that declares none, or lacks one its tokens need (`implementation` always; `semantic` with derived entries, roles or a constant guided as semantic; `primitive` with a constant not guided as semantic, and in the colour system always). */
   layers: TokenLayer[];
-  /** How to use its tokens. Complete in every group: each token in one entry (in geometry and motion with `what`, `use` and `scales`). */
+  /** How to use its tokens. Complete in every group: each token in one entry (in geometry, motion and materials with `what`, `use` and `scales`). */
   guidance?: TokenGuide[];
   /** Type group only: the roles a page sets on text (`class="ty t-title"`). */
   roles?: TypeRole[];

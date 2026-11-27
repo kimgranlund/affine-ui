@@ -11,7 +11,7 @@ export default definePrivateComponent({
   file: "handle.js",
   css: "handle.css",
   level: "control",
-  summary: "The trigger's square: a button with a tab stop, on the bench ground behind a 1px edge, with no shadow.",
+  summary: "The trigger's square: a button with a tab stop, on the over-1 rung behind a 1px edge, with no shadow.",
   use: "As the handle part of block-trigger only: the square a person drags and presses.",
   status: "experimental",
   props: [],

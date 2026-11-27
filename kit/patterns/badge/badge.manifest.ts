@@ -59,6 +59,6 @@ export default definePattern({
   notes: [
     "A short status word or a number beside a name; on a ruled page a mono name is `span.tag`, an item's status `span.status` and a count `span.count`.",
     "The fallbacks are over 14, the badge's own font size at 16px, as ui-input's kbd.",
-    "A status tone draws its role as the text and the edge on bench, never as a fill: the colour manifest pairs each status role with paper and bench only. Write the word: the colour is never the only carrier.",
+    "A status tone draws its role as the text and the edge on the over-1 rung, never as a fill: the colour manifest pairs each status role with the ladder's rungs only. Write the word: the colour is never the only carrier.",
   ],
 });

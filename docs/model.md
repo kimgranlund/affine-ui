@@ -64,7 +64,7 @@ Five rungs, under darker and over lighter than the middle in both schemes (D81),
 | over-1 | 1 | 2 | a surface, a region (bench until 0.34.0) |
 | over-2 | 1 | 3 | a dialog, every popup |
 
-The source has no step lighter than 1 in light nor darker than 1 in dark, so over-2 equals over-1 in light and under-1 and under-2 equal mid in dark: the page and the surfaces keep their grounds. Each surface sets `--fill`, `--fill-up` and `--fill-down` on itself: its rung and the rungs one up and one down, held at the ends.
+The source has no step lighter than 1 in light nor darker than 1 in dark, so over-2 equals over-1 in light and under-1 and under-2 equal mid in dark: the page and the surfaces keep their grounds. Each surface sets `--fill`, `--fill-up` and `--fill-down` on itself: its rung and the rungs one up and one down, held at the ends. No kit part reads them: a part keeps its own rung wherever it sits, and the fills stay for a page's own use (D84).
 
 ## Type
 

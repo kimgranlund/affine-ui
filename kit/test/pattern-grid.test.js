@@ -33,13 +33,13 @@ for (const f of [10, 14, 22]) {
     near(box('c0').width, min / 2 - b, 'a list narrower than the minimum is one column, held to the list (less its start rule)');
   });
 
-  await test(`pattern grid at ${f}px: a cell is padded one --surface-padding and holds its content one --field-gap apart, on paper`, async () => {
+  await test(`pattern grid at ${f}px: a cell is padded one --surface-padding and holds its content one --field-gap apart, on the mid rung`, async () => {
     await mount(markup(f, `${3 * 2 * 400}px`));
     const w = $('w'), pad = token(w, '--surface-padding');
     const s = css('c0');
     near(parseFloat(s.paddingTop), pad, 'padding above'); near(parseFloat(s.paddingLeft), pad, 'padding at the start'); near(parseFloat(s.paddingBottom), pad, 'padding below'); near(parseFloat(s.paddingRight), pad, 'padding at the end');
     near(box('p0').top - box('a0').bottom, token(w, '--field-gap'), 'content gap');
-    eq(s.backgroundColor, role(w, '--color-mid'), 'on paper');
+    eq(s.backgroundColor, role(w, '--color-mid'), 'on the mid rung');
     eq(css('g').boxShadow, 'none', 'no shadow');
   });
 
@@ -54,7 +54,7 @@ for (const f of [10, 14, 22]) {
     eq([s.borderTopWidth, s.borderLeftWidth, g.borderRightWidth, g.borderBottomWidth], ['0px', '0px', '0px', '0px'], 'no rule on the other sides: no doubled rule');
     near(box('c1').left, box('c0').right, 'cells in a row touch'); near(box('c3').top, box('c0').bottom, 'rows touch');
     near(box('c0').left, box('g').left + b, 'the first cell starts inside the list rule');
-    eq(g.backgroundColor, 'rgba(0, 0, 0, 0)', 'the list has no ground: the empty part of a short last row is paper, not line colour');
+    eq(g.backgroundColor, 'rgba(0, 0, 0, 0)', 'the list has no ground: the empty part of a short last row is the mid ground, not line colour');
   });
 }
 
@@ -64,7 +64,7 @@ for (const scheme of ['light', 'dark']) {
     const w = $('w'), own = css('c0').backgroundColor;
     eq([css('c0').backgroundColor, css('c0').borderBottomColor], [role(w, '--color-mid'), role(w, '--color-line')], 'colours');
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
-    eq(role(w, '--color-mid') !== own, true, 'the other scheme has another paper, so this one was read in its own scheme');
+    eq(role(w, '--color-mid') !== own, true, 'the other scheme has another mid rung, so this one was read in its own scheme');
   });
 }
 

@@ -1,5 +1,5 @@
-/* <ul class="grid">: the grid pattern. Cells of at least the sidebar's width fill each row; each cell is on paper, padded one surface padding, its content one field gap apart (the content's own margins are zeroed, so the gap is the only space); a rule of the line colour runs along each cell's end and bottom
-   and the list's top and start, so the cells and the whole are boxed by one border width. The rules are borders of the cells, not the gap over a line-coloured ground: a last row with fewer cells then leaves the paper, not a solid block of the line colour.
+/* <ul class="grid">: the grid pattern. Cells of at least the sidebar's width fill each row; each cell is on the mid rung, padded one surface padding, its content one field gap apart (the content's own margins are zeroed, so the gap is the only space); a rule of the line colour runs along each cell's end and bottom
+   and the list's top and start, so the cells and the whole are boxed by one border width. The rules are borders of the cells, not the gap over a line-coloured ground: a last row with fewer cells then leaves the mid ground, not a solid block of the line colour.
    Source of this pattern's look. Contract: grid.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
 
 @layer kit {

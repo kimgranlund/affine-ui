@@ -156,7 +156,7 @@ await test('tokens: the page base paints the body over a host reset that set its
     await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
     const w = f.contentWindow, d = f.contentDocument, cs = (e) => w.getComputedStyle(e);
     const probe = d.createElement('i'); probe.style.cssText = 'background: var(--color-mid); color: var(--color-ink)'; d.body.append(probe);
-    eq([cs(d.body).backgroundColor, cs(d.body).color, cs(d.getElementById('h')).color], [cs(probe).backgroundColor, cs(probe).color, cs(probe).color], `${theme}: the body's ground is the paper, and its text and a heading's are the ink`);
+    eq([cs(d.body).backgroundColor, cs(d.body).color, cs(d.getElementById('h')).color], [cs(probe).backgroundColor, cs(probe).color, cs(probe).color], `${theme}: the body's ground is the mid rung, and its text and a heading's are the ink`);
     f.remove();
   }
 });

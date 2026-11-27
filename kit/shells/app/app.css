@@ -1,4 +1,4 @@
-/* <shell-app>: the frame of a page. An optional sidebar in the first column, then an optional author <header> over the author's <main>, touching, on the paper ground.
+/* <shell-app>: the frame of a page. An optional sidebar in the first column, then an optional author <header> over the author's <main>, touching, on the mid ground.
    The sidebar's column is the docked sidebar width when the shell is wider than the dock width, and the rail at or below it: a clamp, with no query and no script.
    Source of this shell's look. Contract: app.manifest.ts. A page links its private sidebar's CSS before this file; see kit/shells/CLAUDE.md. */
 

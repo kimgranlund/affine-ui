@@ -1,5 +1,5 @@
 /* <div class="preview">: the preview pattern, a live specimen of a row: on a stage (block-index) or floating by the row. Nine controls wide (9H), capped at the viewport less a margin
-   at each side; the bench ground, a line of the edge colour, the surface radius and the grid inset for padding (content one inset inside the box). No shadow: the edge, the gap and the ground separate it.
+   at each side; the over-2 rung (the dialog level's), a line of the edge colour, the surface radius and the grid inset for padding (content one inset inside the box). No shadow under Flat: the edge, the gap and the ground separate it; a material that casts adds one (L-062).
    As a popover (popover="manual", anchored to a row by kit/core/popup.js) it sits in the top layer to the right of its anchor (all mirrored under rtl), one --margin away, its
    top at the anchor's; when it does not fit there, under the anchor, one --margin below, its end edge on the anchor's, or above it, narrowed to the room
    from the viewport's start to the anchor's end edge; then the same, shortened to the room. It never covers its anchor while the viewport

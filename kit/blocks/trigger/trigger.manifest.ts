@@ -50,7 +50,7 @@ export default defineBlock({
     { name: "--block-trigger-panel-border-width", default: "var(--border, 1px)" },
     { name: "--block-trigger-panel-border-color", default: "var(--relief-floating-edge, var(--color-edge, lightgray))" },
     { name: "--block-trigger-panel-radius", default: "var(--surface-radius, 1.0625em)" },
-    { name: "--block-trigger-panel-bg", default: "var(--relief-floating-ground, var(--color-over-2, white))", note: "The ground: no shadow separates the panel, only the edge and the gap." },
+    { name: "--block-trigger-panel-bg", default: "var(--relief-floating-ground, var(--color-over-2, white))", note: "The ground: under Flat no shadow separates the panel, only the edge and the gap." },
     { name: "--block-trigger-panel-fg", default: "var(--color-ink, black)" },
     { name: "--block-trigger-panel-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--block-trigger-panel-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },

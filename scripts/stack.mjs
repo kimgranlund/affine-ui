@@ -1,16 +1,16 @@
-// The layer stack: sequential, iterative work in ONE tree, the one the dev server serves, with no worktree per piece of work.
-// A layer is one small change with one purpose. It has a folder, docs/loops/stack/<id>-<slug>/ (its brief, in the words it was asked in, and its log),
-// a declared scope (the paths it may touch) and, when done, one commit. The queue, docs/loops/stack/queue.json, holds every layer in order.
-// New work is always a new layer: nothing is added to a layer that is active. A change to a base goes in as its own layer, and `redo` marks what rests on it.
-// Two layers are active together only when their scopes do not overlap. Generated files are not in git (D63): `done` builds them for its checks and commits none.
+// The work stack: sequential, iterative work in ONE tree, the one the dev server serves, with no worktree per piece of work.
+// A stack layer is one small change with one purpose. It has a folder, docs/loops/stack/<id>-<slug>/ (its brief, in the words it was asked in, and its log),
+// a declared scope (the paths it may touch) and, when done, one commit. The queue, docs/loops/stack/queue.json, holds every stack layer in order.
+// New work is always a new stack layer: nothing is added to one that is active. A change to a base goes in as its own stack layer, and `redo` marks what rests on it.
+// Two stack layers are active together only when their scopes do not overlap. Generated files are not in git (D63): `done` builds them for its checks and commits none.
 //   node scripts/stack.mjs add "<title>" --files a,b [--after L-001,L-002] [--say "<the words it was asked in>"]
-//   node scripts/stack.mjs start <id>                 refuses when an active layer's scope overlaps, or a layer it comes after is not done
-//   node scripts/stack.mjs done <id> [--only a,b]     build, static check, the tests named; commits the layer's own paths
-//   node scripts/stack.mjs redo <id> "<why>"          a done layer whose base moved: back to queued, its commit kept
-//   node scripts/stack.mjs undo <id>                  revert a done layer's commit; the layer goes back to queued
+//   node scripts/stack.mjs start <id>                 refuses when an active stack layer's scope overlaps, or one it comes after is not done
+//   node scripts/stack.mjs done <id> [--only a,b]     build, static check, the tests named; commits the stack layer's own paths
+//   node scripts/stack.mjs redo <id> "<why>"          a done stack layer whose base moved: back to queued, its commit kept
+//   node scripts/stack.mjs undo <id>                  revert a done stack layer's commit; it goes back to queued
 //   node scripts/stack.mjs drop <id> "<why>"
 //   node scripts/stack.mjs batch                      the full check on a clean snapshot of HEAD (the check builds first); green tags it `green-<n>` and keeps its built pages
-//                                                     in .green/green-<n>/ with the hashes the stale line compares; red lists the layers since the last tag
+//                                                     in .green/green-<n>/ with the hashes the stale line compares; red lists the stack layers since the last tag
 //   node scripts/stack.mjs status
 // Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
 import { spawnSync } from 'node:child_process';
@@ -36,7 +36,7 @@ const read = () => (existsSync(queueFile) ? JSON.parse(readFileSync(queueFile, '
 const write = (q) => { mkdirSync(dir, { recursive: true }); writeFileSync(queueFile, JSON.stringify(q, null, 2) + '\n'); };
 const folder = (l) => join(dir, `${l.id}-${l.slug}`);
 const log = (l, text) => appendFileSync(join(folder(l), 'log.md'), `| ${now()} | ${text} |\n`);
-const find = (q, id) => q.layers.find((l) => l.id === id) ?? die(`no layer ${id}`);
+const find = (q, id) => q.layers.find((l) => l.id === id) ?? die(`no stack layer ${id}`);
 /** Two scopes overlap when one path is the other, or lies under it. */
 const under = (a, b) => a === b || a.startsWith(b.endsWith('/') ? b : `${b}/`);
 export const overlap = (a, b) => a.some((x) => b.some((y) => under(x, y) || under(y, x)));
@@ -51,8 +51,8 @@ const changed = () => git(['status', '--porcelain', '-uall']).stdout.split('\n')
 
 if (cmd === 'add') {
   const [title] = words(); const files = list(flag('files'));
-  if (!title) die('a layer needs a title');
-  if (!files.length) die('a layer declares the paths it may touch: --files a,b');
+  if (!title) die('a stack layer needs a title');
+  if (!files.length) die('a stack layer declares the paths it may touch: --files a,b');
   const q = read(); const after = list(flag('after'));
   for (const id of after) find(q, id);
   const id = `L-${String(q.next).padStart(3, '0')}`;
@@ -70,7 +70,7 @@ if (cmd === 'add') {
   for (const id of l.after) if (find(q, id).state !== 'done') die(`${l.id} comes after ${id}, which is ${find(q, id).state}`);
   const clash = q.layers.find((o) => o.state === 'active' && overlap(o.files, l.files));
   if (clash) die(`${clash.id} is active on paths that overlap (${clash.files.join(', ')}): finish it first, or narrow a scope`);
-  // What was already changed or untracked when the layer started is not the layer's: `done` leaves it alone (someone's own file, another session's edit).
+  // What was already changed or untracked when the stack layer started is not its own: `done` leaves it alone (someone's own file, another session's edit).
   l.state = 'active'; l.base = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); l.started = now(); l.before = changed().filter((path) => !under(path, 'docs/loops/stack')); write(q); log(l, `started at ${l.base}`);
   console.log(`${l.id} active; it may touch ${l.files.join(', ')}`);
 } else if (cmd === 'done') {
@@ -85,13 +85,13 @@ if (cmd === 'add') {
   const mine = [], stray = [];
   for (const path of changed()) {
     if ((l.before ?? []).includes(path) && !inScope(path, l.files)) continue;
-    // The stack's own records (the queue, every layer's brief and log) go in with whichever layer finishes next.
+    // The stack's own records (the queue, every stack layer's brief and log) go in with whichever stack layer finishes next.
     if (GENERATED.some((g) => g.test(path))) continue; // ignored: a staged deletion is in the index already, and `git add` of an ignored path fails the whole add
     if (under(path, 'docs/loops/stack') || inScope(path, l.files)) mine.push(path);
     else if (others.some((o) => inScope(path, o.files))) continue;
     else stray.push(path);
   }
-  if (stray.length) die(`changed outside ${l.id}'s scope: ${stray.slice(0, 8).join(', ')}${stray.length > 8 ? ` and ${stray.length - 8} more` : ''}. Widen the scope with a new layer, or put them back`);
+  if (stray.length) die(`changed outside ${l.id}'s scope: ${stray.slice(0, 8).join(', ')}${stray.length > 8 ? ` and ${stray.length - 8} more` : ''}. Widen the scope with a new stack layer, or put them back`);
   l.state = 'done'; l.finished = now(); l.checked = only ? `static, ${only}` : 'static'; write(q); log(l, `done: ${l.checked}`);
   const added = git(['add', '--', ...mine]); if (added.status) { l.state = 'active'; write(q); die(`git add failed, nothing was committed: ${added.stderr.trim()}`); }
   const commit = git(['commit', '-m', `${l.id}: ${l.title}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
@@ -107,7 +107,7 @@ if (cmd === 'add') {
   const q = read(); const l = find(q, rest[0]);
   if (l.state !== 'done' || !l.commit) die(`${l.id} has no commit to undo`);
   const found = git(['log', '--format=%h', `--grep=^${l.id}: `, '-n', '1']).stdout.trim();
-  const r = git(['revert', '--no-edit', found || l.commit]); if (r.status) { git(['revert', '--abort']); die(`the revert of ${l.id} does not apply cleanly: a later layer changed the same lines`); }
+  const r = git(['revert', '--no-edit', found || l.commit]); if (r.status) { git(['revert', '--abort']); die(`the revert of ${l.id} does not apply cleanly: a later stack layer changed the same lines`); }
   const q2 = read(); const l2 = find(q2, l.id); l2.state = 'queued'; l2.note = 'undone'; write(q2); log(l2, 'undone'); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${l.id}: undone, back in the queue\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
   console.log(`${l.id} undone and queued`);
 } else if (cmd === 'batch') {
@@ -120,8 +120,8 @@ if (cmd === 'add') {
   const started = Date.now(); const check = run('npm', ['run', 'check'], at); const out = check.stdout + check.stderr;
   const passes = (out.match(/^pass/gm) ?? []).length, fails = out.split('\n').filter((line) => /^FAIL/.test(line));
   const since = q.layers.filter((l) => l.state === 'done' && !l.green).map((l) => l.id);
-  if (check.status || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(fails.slice(0, 20).join('\n')); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Layers since the last green: ${since.join(', ') || 'none'}`); }
-  // The check takes minutes and the queue may have moved meanwhile (a layer started): read it again, and mark only the layers that were done when the snapshot was taken.
+  if (check.status || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(fails.slice(0, 20).join('\n')); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Stack layers since the last green: ${since.join(', ') || 'none'}`); }
+  // The check takes minutes and the queue may have moved meanwhile (a stack layer started): read it again, and mark only the stack layers that were done when the snapshot was taken.
   // The number comes from the tags as well as the counter: a write from another command that read the queue before this batch ended can roll the counter back (green-35 was first printed as green-34).
   const tagged = git(['tag', '--list', 'green-*']).stdout.split('\n').map((t) => Number(t.slice(6))).filter(Number.isFinite);
   const fresh = read(); fresh.green = Math.max(fresh.green ?? 0, ...tagged) + 1; const tag = `green-${fresh.green}`;
@@ -131,7 +131,7 @@ if (cmd === 'add') {
   const tagged2 = git(['tag', tag, head]); if (tagged2.status) die(`the batch at ${head} is green, but the tag ${tag} could not be made: ${tagged2.stderr.trim()}`);
   for (const l of fresh.layers) if (since.includes(l.id)) { l.green = tag; log(l, `in ${tag}`); }
   write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
-  console.log(`${tag} at ${head}: ${passes} passes, 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; layers ${since.join(', ') || 'none'}`);
+  console.log(`${tag} at ${head}: ${passes} passes, 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
 } else if (cmd === 'status') {
   const q = read();

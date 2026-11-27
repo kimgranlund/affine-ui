@@ -15,13 +15,13 @@ import { serve, LIVE } from './serve.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
 import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
-import { THEMES, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from './lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
+import { THEMES, THEME_ERRORS, loadThemes, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from './lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
 import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED } from './lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
 import { siteStatic, siteBrowser, materialWalk, MATERIAL_WALK_FIXTURE } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
-import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wordRuleProblems, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift, wholeProblems, elevationProblems, topLevel, materialProblems, themeProblems, themeBuiltProblems } from './token-schema.mjs'; // the token schema and the vocabulary
+import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wordRuleProblems, bareLayerProblems, scriptWords, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift, wholeProblems, elevationProblems, topLevel, materialProblems, themeProblems, themeBuiltProblems } from './token-schema.mjs'; // the token schema and the vocabulary
 
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, pattern-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -169,7 +169,22 @@ for (const g of groups) {
 // Themes (L-063, D75, D76, D77, D81): each theme of tokens/themes/registry.ts holds only inputs that exist, with values of their kind and a reason, both schemes, Affine first with none;
 // each built tokens/tokens.theme-<id>.css declares exactly its overrides, the colour read from the source's JSON here, not from themeCss. Fixtures: edits of the real themes and files, each way.
 // The jig's change set becomes a theme through themeFromChangeSet, which these rules accept, and refuses a set that pins derived values.
+// A theme file that does not load (L-067) is a FAIL naming it, and the theme lines after it do not run; build, check and serve go on (`loadThemes` in lib.mjs). Fixtures: data: modules, one that does not parse, one that throws.
 {
+  check(!THEME_ERRORS.length, `tokens/themes: every theme file loads (${THEMES.length} themes)`, THEME_ERRORS.map((e) => `${e.file} does not load: ${e.message}`).join(' | ') + '. Fix the file; until then no theme is built and the theme lines do not run');
+  const mod = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
+  const good = mod('export default { id: "fixture-good" };'), broken = mod('export default { id: ;'), throws = mod('throw new Error("a fixture that throws");'); // no ' inside: encodeURIComponent keeps it, and the registry quotes each URL with it
+  const runs = [
+    ['a theme file that does not parse', await loadThemes(mod(`import a from '${good}'; import b from '${broken}'; export default [a, b];`), [['tokens/themes/good.theme.ts', good], ['tokens/themes/broken.theme.ts', broken]]), 'tokens/themes/broken.theme.ts'],
+    ['a theme file that throws', await loadThemes(mod(`import a from '${throws}'; export default [a];`), [['tokens/themes/good.theme.ts', good], ['tokens/themes/throws.theme.ts', throws]]), 'tokens/themes/throws.theme.ts'],
+    ['a registry that does not parse', await loadThemes(mod('export default [;'), [['tokens/themes/good.theme.ts', good]]), 'tokens/themes/registry.ts'],
+  ];
+  const sound = await loadThemes(mod(`import a from '${good}'; export default [a];`), []);
+  const missedLoad = runs.filter(([, r, file]) => r.themes.length || r.errors.length !== 1 || r.errors[0].file !== file).map(([what, r]) => `${what}: ${JSON.stringify(r.errors)}`);
+  if (sound.errors.length || sound.themes[0]?.id !== 'fixture-good') missedLoad.push(`a sound registry: ${JSON.stringify(sound)}`);
+  check(!missedLoad.length, `tokens/themes: a theme file that does not load is named, not thrown (${runs.length + 1} fixtures: one that does not parse, one that throws, a broken registry, a sound one)`, missedLoad.join(' | '));
+}
+if (!THEME_ERRORS.length) {
   const schema = await import(at('tokens/manifest.ts'));
   const { COLOUR_SCALES } = await import(at('tokens/themes/theme.ts'));
   let src = {};
@@ -178,7 +193,7 @@ for (const g of groups) {
   const real = themeProblems(THEMES, ctx);
   const builtOf = async (t) => read(`tokens/tokens.theme-${t.id}.css`).catch(() => '');
   const built = [];
-  for (const t of THEMES) built.push(...themeBuiltProblems(t, await builtOf(t), src));
+  for (const t of THEMES) built.push(...themeBuiltProblems(t, await builtOf(t), src, t.faces ? await read(t.faces.stylesheet).catch(() => null) : null));
   const mv = THEMES.find((t) => t.id === 'mauve-violet'), mvCss = await builtOf(mv), affCss = await builtOf(THEMES[0]);
   const edit = (patch) => THEMES.map((t) => (t.id === 'mauve-violet' ? { ...t, ...patch(t) } : t));
   const k = (name, value, reason = 'a fixture') => ({ constants: { [name]: { value, reason } } });
@@ -226,7 +241,10 @@ for (const g of groups) {
   const elevCss = themeCss(elev, { groups, src }), sel = themeSelector(elev.id);
   const h3Default = elevationCasts(groups.find((g) => g.id === 'elevation').constants).find((c) => c.name === '--elevation-h3').formula;
   const h3Theme = new RegExp(`--elevation-h3: ([^;]+);`).exec(elevCss.slice(elevCss.indexOf(`${sel}, ${sel} .scope, ${sel} ui-tier {`)))?.[1];
-  const faced = { ...mv, id: 'fixture-faces', colour: {}, faces: { stylesheet: 'tokens/fonts.css', reason: 'a fixture' } }, facedCss = themeCss(faced, { groups, src });
+  // faces (L-067): the test-only theme fixture-faces takes tokens/fonts.css as its face stylesheet; its built file carries the faces, never a relative @import, each rule under its root selector
+  const fontsCss = await read('tokens/fonts.css');
+  const faced = { ...mv, id: 'fixture-faces', colour: {}, faces: { stylesheet: 'tokens/fonts.css', reason: 'a fixture' } }, facedCss = themeCss(faced, { groups, src, faces: fontsCss });
+  const faceThrows = (text) => { try { themeCss(faced, { groups, src, faces: text }); return ''; } catch (e) { return e.message; } };
   const branchMissed = [
     themeProblems([...THEMES, elev], { ...ctx, files: [...ctx.files, 'fixture-elevation.theme.ts'] }).length && 'an elevation override is refused',
     !elevCss.includes(`${sel}, ${sel} .scope, ${sel} ui-tier {`) && 'an elevation override builds no casts rule on the root, its scopes and its tiers',
@@ -234,15 +252,21 @@ for (const g of groups) {
     themeBuiltProblems(elev, elevCss, src).length && `the elevation theme's own file: ${themeBuiltProblems(elev, elevCss, src)[0]}`,
     !themeBuiltProblems(elev, elevCss.replace(/(ui-tier \{\n)/, '$1  --slot: 3px;\n'), src).some((x) => x.includes('declares --slot, which is no cast')) && 'a non-cast in the casts rule is not caught',
     themeProblems([...THEMES, faced], { ...ctx, files: [...ctx.files, 'fixture-faces.theme.ts'] }).length && 'faces naming tokens/fonts.css are refused',
-    !/^\/\*[\s\S]*?\*\/\n@import url\("fonts\.css"\);/.test(facedCss) && 'faces do not put the @import first',
-    !themeBuiltProblems(faced, facedCss.replace(/@import[^\n]*\n/, ''), src).some((x) => x.includes('does not import the theme\'s faces')) && 'a faces file without its @import is not caught',
+    /@import url\("fonts\.css"\)/.test(facedCss) && 'faces are still a relative @import, which a page that inlines its sheets cannot follow',
+    !/^\/\*[\s\S]*?\*\/\n@import url\("https:\/\/fonts\.googleapis\.com\//.test(facedCss) && 'the faces\' absolute @import is not first',
+    !facedCss.includes(':root[data-affine-theme="fixture-faces"] .t-display, :root[data-affine-theme="fixture-faces"] .t-heading') && 'the faces\' rules are not under the theme\'s root',
+    themeBuiltProblems(faced, facedCss, src, fontsCss).length && `the faces theme's own file: ${themeBuiltProblems(faced, facedCss, src, fontsCss)[0]}`,
+    !themeBuiltProblems(faced, facedCss.replace(/@import[^\n]*\n/, ''), src, fontsCss).some((x) => x.includes('does not carry its faces\'')) && 'a faces file without its @import is not caught',
+    !themeBuiltProblems(faced, facedCss.replace(':root[data-affine-theme="fixture-faces"] .t-kicker {', '.t-kicker {'), src, fontsCss).some((x) => x.includes('lacks its faces\' rule .t-kicker')) && 'a face rule left unscoped is not caught',
+    !/a relative URL/.test(faceThrows('@import url("serif.css");\n.t-display { font-family: serif; }')) && 'a face stylesheet with a relative @import is not refused',
+    !/a nested rule/.test(faceThrows('@media print { .t-display { font-family: serif; } }')) && 'a face stylesheet with a nested rule is not refused',
     themeAttributes({ id: 'x', material: 'physical' })['data-material'] !== 'physical' && 'a Physical theme gives no data-material',
     'data-material' in themeAttributes(mv) && 'a Flat theme gives a data-material',
   ].filter(Boolean);
   jigMissed.push(...branchMissed);
   const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
   check(!real.length && !built.length, `tokens/themes: each of the ${THEMES.length} themes (${THEMES.map((t) => t.id).join(', ')}) holds only inputs that exist, each value of its default's kind with its reason, both schemes, Affine first with none (D75, D76), and its built tokens/tokens.theme-<id>.css declares exactly its overrides, its colour the source's own`, [...real, ...built].slice(0, 5).join(' | '));
-  check(!missed.length && !jigMissed.length, `tokens/themes: the theme rules bite (${cases.length} fixtures); an elevation override regenerates its casts, faces import first and a material goes by attribute (10 more); and a jig change set becomes a theme they accept while one that pins a derived value is refused`, [...missed, ...jigMissed].slice(0, 6).join(' | '));
+  check(!missed.length && !jigMissed.length, `tokens/themes: the theme rules bite (${cases.length} fixtures); an elevation override regenerates its casts, faces are carried in under the theme's root with their absolute @import first (L-067) and a material goes by attribute (14 more); and a jig change set becomes a theme they accept while one that pins a derived value is refused`, [...missed, ...jigMissed].slice(0, 6).join(' | '));
 }
 
 // Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
@@ -370,7 +394,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   };
   const schemaLines = tokenSchemaProblems(groups, schema, { decisions, open }), pairLines = colourPairProblems(colorGroup, typeCss.color), typeLines = typeRoleProblems(typeGroup, typeCss, body), aliasLines = aliasReads(compCss, steps);
   const taxLines = taxonomyProblems(groups, schema), oldNames = new Set((colorGroup.guidance ?? []).filter((x) => x.aliasOf).flatMap((x) => x.tokens)), oldLines = aliasReads(compCss, [...oldNames]).filter(([, n]) => oldNames.has(n));
-  check(!schemaLines.length, 'tokens: every group declares its layers (every one its tokens need) and a system; guidance names its tokens once, in a layer the group declares, each on a token of the group; type and colour tokens all have guidance, semantic ones what and use, and so do the thirteen of GUIDED_BY_NAME; every geometry and motion token is in an entry with what, use and scales; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
+  check(!schemaLines.length, 'tokens: every group declares its layers (every one its tokens need) and a system; guidance names its tokens once, in a layer the group declares, each on a token of the group; type and colour tokens all have guidance, semantic ones what and use, and so do the thirteen of GUIDED_BY_NAME; every geometry, motion and materials token is in an entry with what, use and scales; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
   check(!pairLines.length, 'tokens/color: the roles and the ring are the ones color.css declares, each of the kind its name says; every role\'s pairs are entries of contrast, and every contrast pair is listed by its fg and its ground, both roles (or the ring), each ground in its fg\'s on and each ground of its on in a pair', pairLines.slice(0, 6).join('; '));
   check(!typeLines.length, 'tokens/type: the roles and modifiers are the classes of type-roles.css, both ways; sizes (and the token each class reads), lines, line heights, weights, tracking and faces equal type-roles.css, fonts.css, reset.css and the model; each face\'s stack, file, weights and users agree', typeLines.slice(0, 6).join('; '));
   const dirsSeen = ['kit/components/', 'kit/patterns/', 'kit/blocks/', 'kit/shells/'].filter((d) => !compCss.some(([f]) => f.startsWith(d)));
@@ -450,6 +474,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['a geometry token in no guidance entry (L-052)', edit((gs) => { const x = guideFor(gs, 'grid', '--grid-inset'); x.tokens = x.tokens.filter((t) => t !== '--grid-inset'); }), 'tokens/grid: no guidance entry for --grid-inset'],
     ['a geometry entry with no what (L-052)', edit((gs) => { delete guideFor(gs, 'shell', '--popup-cap').what; }), '--popup-cap: a geometry guidance entry needs what'],
     ['a motion entry with no scales (L-052)', edit((gs) => { delete guideFor(gs, 'motion', '--motion-busy-duration').scales; }), '--motion-busy-duration: a motion guidance entry needs scales'],
+    ['a materials entry with no scales (L-067)', edit((gs) => { delete guideFor(gs, 'materials', '--paint-outline-line').scales; }), '--paint-outline-line: a color guidance entry needs scales'],
     ['a pair not in contrast', edit((gs) => { guideFor(gs, 'color', '--color-ink').pairs.push('--color-ink on --color-accent'); }), 'which is not an entry of contrast'],
     ['a contrast pair its fg does not list', edit((gs) => { const x = guideFor(gs, 'color', '--color-muted'); x.pairs = x.pairs.slice(1); }), 'the pairs of --color-muted do not list it'],
     ['a contrast fg that is not a role', edit((gs) => { g('color', gs).contrast.push({ fg: '--neutral-9', ground: '--color-mid', kind: 'text' }); }), 'its fg --neutral-9 is not a role or the ring'],
@@ -505,7 +530,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['a rung that is not two neutral steps', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-mid').default = 'light-dark(white, black)'; }), '--color-mid: a rung is light-dark'],
     ['an alias that is not var() of its role', edit((gs) => { oldAlias(gs).default = 'light-dark(var(--neutral-2), var(--neutral-1))'; }), '--color-old: an alias of --color-mid is exactly var(--color-mid)'],
     ['an alias of an alias', edit((gs) => { oldAlias(gs); oldAlias(gs, '--color-older', '--color-old'); }), 'aliasOf names --color-old, which is no role, or is an alias itself'],
-    ['an alias with pairs of its own', edit((gs) => { oldAlias(gs); guideFor(gs, 'color', '--color-old').pairs = ['--color-ink on --color-mid']; }), 'an alias kept until the bump has no pairs'],
+    ['an alias with pairs of its own', edit((gs) => { oldAlias(gs); guideFor(gs, 'color', '--color-old').pairs = ['--color-ink on --color-mid']; }), 'an alias kept until a bump has no pairs'],
     ['a contrast pair on an alias', edit((gs) => { oldAlias(gs, '--color-old', '--color-over-1'); g('color', gs).contrast.push({ fg: '--color-ink', ground: '--color-old', kind: 'body' }); }), 'its ground --color-old is an old name of --color-over-1'],
     ['a fill that is not the page\'s neighbour', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--fill-up').default = 'var(--color-over-2)'; }), '--fill-up is var(--color-over-2) on the root'],
     ['a level missing from containers', edit((gs) => { g('levels', gs).containers = g('levels', gs).containers.filter((t) => t.level !== 'dialog'); }), 'containers names part, control, field, group, surface, region, page'],
@@ -1367,7 +1392,8 @@ const RELIEF_SURFACES = [
 }
 
 // Hover only where a pointer can hover (L-058): a touch fires :hover on a tap and leaves it on until the next tap elsewhere, so every :hover rule of a kit
-// stylesheet sits inside `@media (hover: hover)`. No engine here can be driven by touch or made to report `hover: none`, so this static line stands for that test.
+// stylesheet sits inside `@media (hover: hover)`. The check's contexts have no touch. A context made with hasTouch (Chromium also
+// isMobile) reports hover: none and takes taps, so this could be a real test; until it is, this static line stands for it.
 {
   const items = await readItems();
   const outside = (css) => {
@@ -3012,18 +3038,18 @@ section('generated');
     check(!mdFound.length && !mdMiss.length, `kit/catalog.md: ## Patterns, ## Blocks and ## Shells follow ## Components, each item a ### heading in registry order with its status (3 fixtures)`, [...mdFound, ...mdMiss].join('; '));
   }
   {
-    // The geometry and motion guidance (L-052), derived a second time from the token manifests as check read them (`groups`), never from the catalog: kit/catalog.json's `geometry` and `motion`
+    // The geometry, motion and materials guidance (L-052, L-067), derived a second time from the token manifests as check read them (`groups`), never from the catalog: kit/catalog.json's `geometry` and `motion`
     // (each group's id, title and guidance, each entry from its allow-list, the manifest's `tokens` as `names`), and kit/catalog.md's ## Geometry and ## Motion, one line an entry.
     const GROUP_KEYS = ['id', 'title', 'guidance'], ENTRY_KEYS = ['names', 'layer', 'kind', 'what', 'use', 'avoid', 'scales'], AVOID_KEYS = ['when', 'instead', 'why'];
     const SAID = { F: 'scales with F', viewport: 'scales with the viewport', fixed: 'fixed', none: 'not a length' };
-    const TITLE = { geometry: 'Geometry', motion: 'Motion' };
-    const wantGuides = (gs) => Object.fromEntries(['geometry', 'motion'].map((sys) => [sys, gs.filter((g) => g.system === sys && (g.guidance ?? []).length).map((g) => ({ id: g.id, title: g.title, entries: g.guidance }))]));
+    const TITLE = { geometry: 'Geometry', motion: 'Motion', materials: 'Materials' }; // materials (L-067): the colour system's group with what, use and scales, by its id
+    const wantGuides = (gs) => Object.fromEntries(['geometry', 'motion', 'materials'].map((sys) => [sys, gs.filter((g) => (sys === 'materials' ? g.id === 'materials' : g.system === sys) && (g.guidance ?? []).length).map((g) => ({ id: g.id, title: g.title, entries: g.guidance }))]));
     const tick = (s) => `\`${s}\``;
     const lineOf = (e) => `- ${e.tokens.map(tick).join(', ')} (${e.layer}, ${SAID[e.scales]}): ${e.what} ${e.use}${(e.avoid ?? []).map((a) => ` Not for ${a.when}: ${tick(a.instead)}${a.why ? `; ${a.why}` : ''}.`).join('')}`;
     const avoidOf = (list) => JSON.stringify((list ?? []).map((a) => [a.when, a.instead, a.why ?? null]));
     const guideProblems = (cat, mdText, w) => {
       const out = [];
-      for (const sys of ['geometry', 'motion']) {
+      for (const sys of ['geometry', 'motion', 'materials']) {
         const got = cat[sys];
         if (!Array.isArray(got)) { out.push(`kit/catalog.json has no ${sys} section`); continue; }
         if (got.map((g) => g.id).join() !== w[sys].map((g) => g.id).join()) out.push(`kit/catalog.json ${sys} lists ${got.map((g) => g.id).join(', ')}, expected ${w[sys].map((g) => g.id).join(', ')}`);
@@ -3058,7 +3084,7 @@ section('generated');
     };
     const real = JSON.parse(json), w = wantGuides(groups), found = guideProblems(real, md, w);
     const count = (sys) => w[sys].reduce((s, x) => s + x.entries.length, 0);
-    check(!found.length, `kit/catalog.json and kit/catalog.md: the geometry and motion guidance, every entry of every group (${count('geometry')} geometry, ${count('motion')} motion), each from its allow-list, equal a second derivation from the token manifests`, `${found.slice(0, 6).join('; ')}: guideCatalog and catalogText in scripts/lib.mjs make them; run \`npm run build\``);
+    check(!found.length, `kit/catalog.json and kit/catalog.md: the geometry, motion and materials guidance, every entry of every group (${count('geometry')} geometry, ${count('motion')} motion, ${count('materials')} materials), each from its allow-list, equal a second derivation from the token manifests`, `${found.slice(0, 6).join('; ')}: guideCatalog and catalogText in scripts/lib.mjs make them; run \`npm run build\``);
     const fx = (edit) => { const c = structuredClone(real); edit(c); return c; }, miss = [];
     const firstLine = lineOf(w.geometry[0].entries[0]);
     const cases = [
@@ -3069,12 +3095,14 @@ section('generated');
       ['the motion section gone from the json', fx((c) => { delete c.motion; }), md, 'kit/catalog.json has no motion section'],
       ['an entry\'s line dropped from the md', real, md.replace(`\n${firstLine}\n`, '\n'), `lacks the line of ${w.geometry[0].entries[0].tokens.join(', ')}`],
       ['the ## Motion section renamed', real, md.replace('\n## Motion\n', '\n## Movement\n'), 'kit/catalog.md has no ## Motion section'],
+      ['the materials section gone from the json (L-067)', fx((c) => { delete c.materials; }), md, 'kit/catalog.json has no materials section'],
+      ['a materials entry\'s line dropped from the md (L-067)', real, md.replace(`\n${lineOf(w.materials[0].entries[0])}\n`, '\n'), `lacks the line of ${w.materials[0].entries[0].tokens.join(', ')}`],
     ];
     for (const [what, c, text, wantText] of cases) if (!guideProblems(c, text, w).some((x) => x.includes(wantText))) miss.push(`${what} was not caught`);
     // and the derivation alone moved, the catalog untouched: an entry the manifests gain must be missed by the catalog
     const more = structuredClone(groups); more.find((g) => g.id === 'grid').guidance.push({ tokens: ['--grid-extra'], layer: 'semantic', kind: 'length', scales: 'F', what: 'x', use: 'y' });
     if (!guideProblems(real, md, wantGuides(more)).some((x) => x.includes('lacks the entry --grid-extra'))) miss.push('an entry the manifests gain alone was not caught');
-    check(!miss.length, `kit/catalog.json and kit/catalog.md guidance: a leaked decision, a leaked tokens key, a dropped entry, a changed use, a missing section, a dropped md line, a renamed md section and an entry the manifests gain alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
+    check(!miss.length, `kit/catalog.json and kit/catalog.md guidance: a leaked decision, a leaked tokens key, a dropped entry, a changed use, a missing section (motion, materials), a dropped md line (geometry, materials), a renamed md section and an entry the manifests gain alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
   }
   for (const m of list) {
     // not a prop's note: a valueNote may say the same; not the hand-written `tokens` field's names, which the generated `reads` and `readBy` print (L-013), while the `tokens` key itself stays banned above
@@ -3684,7 +3712,7 @@ section('vocabulary');
   check(!missed.length, `docs/vocabulary.json: its shape, closure and rename rules each bite (${cases.length} fixtures, on a vocabulary of their own)`, missed.join(' | '));
 }
 // The word rules (D80): one meaning per word where a phrase can be found mechanically, in every entry file and every token manifest's `what` (guidance and layers), and the six closed axes
-// of tokens/manifest.ts share no value. What it cannot read: a bare "layer", "level" or "tier" in prose, the work stack's bare "layer" outside docs/loops/stack/, the component kinds that share
+// of tokens/manifest.ts share no value. What it cannot read: a bare "layer", "level" or "tier" in prose (the work stack's "layer" is read in the files that describe the stack, below), the component kinds that share
 // five words with the container levels (kit/manifest.ts KINDS).
 {
   const axes = await import(at('tokens/manifest.ts'));
@@ -3696,7 +3724,7 @@ section('vocabulary');
     for (const t of g.containers ?? []) texts.push([`tokens/${g.id} ${t.level}`, t.note]);
   }
   const real = wordRuleProblems(texts, axes);
-  check(texts.length > 50 && !real.length, `the word rules hold in ${texts.length} texts (entry files, token manifests' what): "tier" only a space tier, "level" never a shadow's height, "layer" never a ground or a height; the six closed axes share no value and no relief or elevation takes another axis's word. Not read: a bare "layer", "level" or "tier" in prose, the work stack's "layer" outside docs/loops/stack/, the kinds that share words with the levels`, real.slice(0, 6).join('; '));
+  check(texts.length > 50 && !real.length, `the word rules hold in ${texts.length} texts (entry files, token manifests' what): "tier" only a space tier, "level" never a shadow's height, "layer" never a ground or a height; the six closed axes share no value and no relief or elevation takes another axis's word. Not read: a bare "layer", "level" or "tier" in prose (the next line reads "layer" in the files that describe the work stack), the kinds that share words with the levels`, real.slice(0, 6).join('; '));
   const w = (text) => wordRuleProblems([['fixture', text]], axes);
   const ax = (edit) => wordRuleProblems([], { ...axes, ...edit });
   const cases = [
@@ -3713,6 +3741,30 @@ section('vocabulary');
   ];
   const missed = cases.filter(([, problems, want]) => (want === null ? problems.length : !problems.some((p) => p.includes(want)))).map(([what, problems]) => `${what}: ${problems.slice(0, 2).join('; ') || 'nothing'}`);
   check(!missed.length, `the word rules each bite (${cases.length} fixtures)`, missed.join(' | '));
+}
+// The work stack's word (D80, L-067): in the entry files that describe the stack and in scripts/stack.mjs's comments and messages (`scriptWords`: never its code, where `q.layers` is a field),
+// every "layer" takes its compound: a stack layer, a kit layer, a token layer, a cascade layer, the top layer, a shadow's layers. The agents (.claude/agents/) are not read: they are outside L-067's scope.
+{
+  const STACK_TEXTS = ['CLAUDE.md', '.claude/CLAUDE.md', '.claude/skills/build-loop/SKILL.md', '.claude/skills/build-loop/briefs.md', 'docs/loops/README.md', 'prototypes/CLAUDE.md', 'scripts/CLAUDE.md'];
+  const texts = [];
+  for (const f of STACK_TEXTS) texts.push([f, await read(f).catch(() => '')]);
+  texts.push(['scripts/stack.mjs', scriptWords(await read('scripts/stack.mjs').catch(() => ''))]);
+  const real = bareLayerProblems(texts);
+  check(texts.every(([, t]) => t.length > 100) && !real.length, `the work stack's word: every "layer" in ${STACK_TEXTS.length} entry files and scripts/stack.mjs's comments and messages takes its compound (a stack layer, a kit layer, a token layer, a cascade layer; D80)`, real.slice(0, 6).join(' | '));
+  const b = (text) => bareLayerProblems([['fixture', text]]);
+  const cases = [
+    ['a bare layer', b('If so it is a layer, not a lane.'), 1],
+    ['the layer stack', b('`docs/loops/stack/` holds the layer stack.'), 1],
+    ['a layer\'s possessive', b('A layer\'s state: queued or done.'), 1],
+    ['Layers at the start of a line', b('Layers, lowest first: tokens, kit/core.'), 1],
+    ['the compounds', b('A stack layer, two stack layers, a kit layer, the kit layers\' entries, a token layer, a cascade layer, the top-layer, @layer kit, a shadow\'s contact layer, a layer of the stack and the three layers of the token stack.'), 0],
+    ['code and quotes', b('The `layers` field, `--layer-x`, and "layer" as a word.'), 0],
+    ['a message in a script', bareLayerProblems([['fixture.mjs', scriptWords("die(`no layer ${id}`);")]]), 1],
+    ['a comment in a script', bareLayerProblems([['fixture.mjs', scriptWords('const a = 1; // every layer in order')]]), 1],
+    ['a field in a script\'s code, and a nested template', bareLayerProblems([['fixture.mjs', scriptWords("const n = q.layers.length; log(`a ${q.layers.map((l) => `${l.id}`).join()} stack layer`);")]]), 0],
+  ];
+  const missed = cases.filter(([, ps, n]) => ps.length !== n).map(([what, ps, n]) => `${what}: ${ps.length} problems, expected ${n}${ps.length ? `: ${ps[0]}` : ''}`);
+  check(!missed.length, `the work stack's word rule bites (${cases.length} fixtures: a bare layer, the layer stack, a possessive, a capital, the compounds, code and quotes, a script's message, comment and code)`, missed.join(' | '));
 }
 
 section('entry files');
@@ -4097,6 +4149,20 @@ if (!process.argv.includes('--static')) {
       const fixture = await wholeUnder([{ id: fixtureTheme.id, css: themeCss(fixtureTheme, { groups, src }) }]).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
       check(!real.bad.length && real.read > 0, `${name}: tokens/themes: under each of the ${THEMES.length} themes every derived length of the geometry and type groups (${names.length} tokens, ${real.read} reads) at 10, 14 and 22px is whole wherever it is whole with no theme, and the system's own fractions keep their value (${real.base?.length ?? 0} fractional with none: ${(real.base ?? []).join(', ')})`, real.bad.slice(0, 4).join(' | ') + '. A fractional pixel means a theme\'s constant is wrong (Do not round)');
       check([10, 14, 22].every((F) => fixture.bad.includes(`fixture-fraction: --control-radius is ${F - 6.5}px at ${F}px`)) && fixture.bad.every((b) => b.startsWith('fixture-fraction: --')), `${name}: tokens/themes: the wholeness line bites (a theme with a −6.5px radius offset makes the control radius fractional at 10, 14 and 22px, ${fixture.bad.length} lengths in all, none of them the system's own fractions)`, fixture.bad.slice(0, 4).join(' | ') || 'the fixture passed');
+      // faces (L-067): the test-only theme fixture-faces (tokens/fonts.css as its faces), its built file inlined as the site inlines it, with no other stylesheet of faces on the page:
+      // under its attribute the Display role takes Inter Tight and weight 800; under Affine, and with no theme, it keeps the body face. So the faces load inlined and apply under their theme only.
+      const facedTheme = { id: 'fixture-faces', name: 'Fixture', sentence: 'x', status: 'experimental', colour: {}, material: 'flat', faces: { stylesheet: 'tokens/fonts.css', reason: 'a fixture' } };
+      const facedCss = themeCss(facedTheme, { groups, src, faces: await read('tokens/fonts.css') });
+      const faces = await page.evaluate(async (css) => {
+        const root = document.documentElement, was = root.getAttribute('data-affine-theme');
+        // Firefox and WebKit apply a sheet only once its @import has loaded (the check answers the font requests itself): wait for its load or error event
+        const style = document.createElement('style'); const done = new Promise((r) => { style.onload = style.onerror = r; setTimeout(r, 8000); }); style.textContent = css; document.head.append(style); await done;
+        const h = document.createElement('h2'); h.className = 'ty t-display'; h.textContent = 'Faces'; document.body.append(h);
+        const read = (id) => { if (id) root.setAttribute('data-affine-theme', id); else root.removeAttribute('data-affine-theme'); const cs = getComputedStyle(h); return { face: cs.fontFamily, weight: cs.fontWeight }; };
+        try { return { none: read(null), affine: read('affine'), faced: read('fixture-faces'), linked: [...document.querySelectorAll('link[href*="fonts.css"]')].length }; }
+        finally { h.remove(); style.remove(); if (was === null) root.removeAttribute('data-affine-theme'); else root.setAttribute('data-affine-theme', was); }
+      }, facedCss).catch((e) => ({ error: first(e) }));
+      check(!faces.error && !faces.linked && /Inter Tight/.test(faces.faced?.face) && faces.faced?.weight === '800' && !/Inter Tight/.test(faces.none?.face) && faces.affine?.face === faces.none?.face && faces.affine?.weight === faces.none?.weight, `${name}: tokens/themes: a theme's faces load from its built file inlined, with no relative @import, and apply under that theme only (the test-only theme fixture-faces: Display in ${faces.faced?.face?.split(',')[0]} ${faces.faced?.weight}; under Affine and with none, ${faces.none?.face?.split(',')[0]} ${faces.none?.weight})`, JSON.stringify(faces));
     }
     // A component that lists `properties` must lay out the same without the tokens as with them, at 16px. See docs/model.md "Fallbacks without the tokens".
     // Two frames, each with its own registry: one links the four page files (tokens, colour, motion, reset) and the component's CSS, the example in a `.scope` at 16px; the other links the component's CSS only, at 16px.
@@ -4426,7 +4492,7 @@ if (!process.argv.includes('--static')) {
       return out;
     });
     const faceProblems = faces.found.map(([what, got, want]) => [what, got, faces[want]]).filter(([, got, want]) => got === null || got !== want).map(([what, got, want]) => `${what} is ${got}, expected ${want}`);
-    // The page base: reset.css is linked, so the root has the paper, the body face and the body line. Each is compared with the token read on the page.
+    // The page base: reset.css is linked, so the root has the mid rung, the body face and the body line. Each is compared with the token read on the page.
     const pageBase = await page.evaluate(() => {
       const of = (css, prop, host = document.body) => { const p = document.createElement('span'); p.style[prop] = css; host.append(p); const v = getComputedStyle(p)[prop]; p.remove(); return v; };
       const root = getComputedStyle(document.documentElement), body = getComputedStyle(document.body);
@@ -4436,7 +4502,7 @@ if (!process.argv.includes('--static')) {
     // The command palette's trigger hugs its content (L-024: block-command is display: contents, and the section's column stretched it across the page).
     const hug = await page.evaluate(() => { const b = document.querySelector('#command [data-part="trigger"]'); const w = b.getBoundingClientRect().width; b.style.width = 'max-content'; const own = b.getBoundingClientRect().width; b.style.width = ''; return [w, own]; });
     check(Math.abs(hug[0] - hug[1]) <= 0.5, `${name}: the demo's command palette trigger is as wide as its content`, `it is ${hug[0]}px wide, its content ${hug[1]}px: the trigger's rule in demo/index.html`);
-    check(!baseProblems.length, `${name}: the demo has the page base: the root background is the paper, its font the body face, the body line height the body line`, baseProblems.join(' | ') + '. The page must link tokens/reset.css after the token files');
+    check(!baseProblems.length, `${name}: the demo has the page base: the root background is the mid rung, its font the body face, the body line height the body line`, baseProblems.join(' | ') + '. The page must link tokens/reset.css after the token files');
     check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, --font-display must default to the body face, and --font-mono must be declared nowhere but tokens/fonts.css');
     const demoInputs = await inputsOf(page, cdp);
     // demo/icons.js registers every icon the demo draws and turns the CDN off (D21 stays the kit's default): a page published as one file may not reach it. The route above answers any request, so the line reads the requests and the glyphs.
@@ -4446,12 +4512,12 @@ if (!process.argv.includes('--static')) {
     const icons = await page.evaluate(iconsOf);
     const iconProblems = iconLine(icons, iconsAsked);
     check(!iconProblems.length, `${name}: every ui-icon on the demo is drawn from the page's own icons, and none is requested from the network (${new Set(icons.map((i) => i.name)).size} names at their sizes)`, iconProblems.join(' | '));
-    // The colour scheme: no attribute follows the OS preference, and data-theme forces one whatever the OS says. Paper is the root's background, accent a primary button's.
+    // The colour scheme: no attribute follows the OS preference, and data-theme forces one whatever the OS says. The mid rung is the root's background, accent a primary button's.
     {
       const read = () => page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.querySelector('ui-button[variant="primary"]')).backgroundColor]);
       // A step's colour as this engine computes the source's own css (D74: OKLCH, passed through), on a probe in the page, so the expectation is never a hand conversion.
       const src = await colorSource(), rgbOf = (m, sc, n) => page.evaluate((v) => { const i = document.createElement('i'); i.style.color = v; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, src[sc].steps[n][m].css);
-      const slateBlue = [await rgbOf('light', 'slate', 2), await rgbOf('light', 'blue', 9)], sandBlue = [await rgbOf('dark', 'sand', 1), await rgbOf('dark', 'blue', 9)]; // paper and accent, from the source file
+      const slateBlue = [await rgbOf('light', 'slate', 2), await rgbOf('light', 'blue', 9)], sandBlue = [await rgbOf('dark', 'sand', 1), await rgbOf('dark', 'blue', 9)]; // the mid rung and accent, from the source file
       const got = [];
       try {
         for (const [scheme, theme, want, label] of [['light', null, slateBlue, 'light media'], ['dark', null, sandBlue, 'dark media'], ['dark', 'light', slateBlue, 'data-theme light under dark media'], ['light', 'dark', sandBlue, 'data-theme dark under light media']]) {
@@ -4466,7 +4532,7 @@ if (!process.argv.includes('--static')) {
           for (const [text, color] of off) if (color !== link) got.push(`${label}: the link "${text}" is ${color}, expected accent 11 ${link}`);
         }
       } finally { await page.emulateMedia({ colorScheme: null }); await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
-      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme, and every link in the demo's sections reads accent 11`, got.join(' | ') + ' (the links: the demo\'s link rule in demo/index.html; paper and accent of slate and blue in light, sand and blue in dark, from tokens/color/source/radix/: tokens/color/color.css)');
+      check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme, and every link in the demo's sections reads accent 11`, got.join(' | ') + ' (the links: the demo\'s link rule in demo/index.html; the mid rung and accent of slate and blue in light, sand and blue in dark, from tokens/color/source/radix/: tokens/color/color.css)');
     }
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {
@@ -4716,7 +4782,7 @@ if (!process.argv.includes('--static')) {
     }
     check(jig.loaded && !errors.length, `${name}: the jig loads with no error`, errors.join(' | '));
     check(!iconsAsked.length, `${name}: the jig asks the network for no icon`, iconsAsked.join(' | '));
-    // The jig on the kit's palette (L-056): its ground is the paper and its text the ink, as the source file's own css computes them in each scheme (slate 2 and 12 in light, sand 1 and 12 in dark), never a hand conversion.
+    // The jig on the kit's palette (L-056): its ground is the mid rung and its text the ink, as the source file's own css computes them in each scheme (slate 2 and 12 in light, sand 1 and 12 in dark), never a hand conversion.
     {
       const src = await colorSource(), rgbOf = (css) => page.evaluate((v) => { const i = document.createElement('i'); i.style.color = v; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, css);
       const want = { light: [await rgbOf(src.slate.steps[2].light.css), await rgbOf(src.slate.steps[12].light.css)], dark: [await rgbOf(src.sand.steps[1].dark.css), await rgbOf(src.sand.steps[12].dark.css)] };

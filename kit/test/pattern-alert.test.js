@@ -45,14 +45,14 @@ await test('pattern alert: neutral colours, and each data-tone (critical, warnin
   for (const scheme of ['light', 'dark']) {
     await mount(markup(14, { scheme }));
     const scope = $('a').parentElement, st = getComputedStyle($('a'));
-    eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('d')).color], [colorIn(scope, 'var(--color-over-1)'), colorIn(scope, 'var(--color-line)'), colorIn(scope, 'var(--color-ink)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: bench, line, ink, muted`);
+    eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('d')).color], [colorIn(scope, 'var(--color-over-1)'), colorIn(scope, 'var(--color-line)'), colorIn(scope, 'var(--color-ink)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: over-1, line, ink, muted`);
     seen.push(st.backgroundColor + getComputedStyle($('d')).color);
     const tones = ['critical', 'warning', 'success', 'information'], drawn = [];
     for (const tone of tones) {
       await mount(markup(14, { scheme, tone }));
       const role = colorIn($('a').parentElement, `var(--color-${tone})`), muted = colorIn($('a').parentElement, 'var(--color-muted)');
       eq([getComputedStyle($('a')).borderTopColor, getComputedStyle($('i')).color, getComputedStyle($('h')).color, getComputedStyle($('d')).color, getComputedStyle($('a')).backgroundColor],
-        [role, role, role, muted, colorIn($('a').parentElement, 'var(--color-over-1)')], `${scheme}, ${tone}: the role on the edge, the icon and the heading; the description muted, the ground bench`);
+        [role, role, role, muted, colorIn($('a').parentElement, 'var(--color-over-1)')], `${scheme}, ${tone}: the role on the edge, the icon and the heading; the description muted, the ground over-1`);
       drawn.push(role);
     }
     eq(new Set(drawn).size, tones.length, `${scheme}: the four tones are four colours`);

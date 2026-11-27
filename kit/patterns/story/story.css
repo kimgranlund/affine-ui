@@ -1,5 +1,5 @@
 /* <section class="story">: the story pattern. A short argument in four kinds of part, one surface padding apart: a lede at title size and at most one measure wide, a figure caption (muted, label size), a formula (mono, heading size, a rule of the accent at its start)
-   and a code block (on the bench, a line of the edge colour, the surface radius) that scrolls sideways. Source of this pattern's look. Contract: story.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
+   and a code block (on the over-1 rung, a line of the edge colour, the surface radius) that scrolls sideways. Source of this pattern's look. Contract: story.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
    A part that sets its own font size writes its length fallbacks over that size at 16px: the lede and the measure over 18, the formula over 24, the code over 14. */
 
 @layer kit {
@@ -40,7 +40,7 @@
   section.story [data-part="code"] { box-sizing: border-box; padding: var(--_pattern-story-code-padding); overflow-x: auto; white-space: pre;
     border: var(--_pattern-story-code-border-width) solid var(--_pattern-story-code-border-color); border-radius: var(--_pattern-story-code-radius); background: var(--_pattern-story-code-bg);
     font-family: var(--_pattern-story-code-font); font-size: var(--_pattern-story-code-font-size); }
-  /* Ruled (data-ruled): code is mono between two rules of the line colour, padded one surface padding above and below and none at its sides, wrapping, with no box, bench or corner; a formula has no rule at its start. Nothing else is drawn. */
+  /* Ruled (data-ruled): code is mono between two rules of the line colour, padded one surface padding above and below and none at its sides, wrapping, with no box, ground or corner; a formula has no rule at its start. Nothing else is drawn. */
   section.story[data-ruled] [data-part="code"] { padding-inline: 0; border-width: var(--_pattern-story-code-border-width) 0; border-color: var(--_pattern-story-ruled-color); border-radius: 0; background: var(--_pattern-story-ruled-bg); white-space: pre-wrap; overflow-wrap: normal; }
   /* A code block that starts or ends a body has no rule on that side: the part's rule is there, and two rules a few pixels apart read as a double line. */
   section.story[data-ruled] > [data-part="code"]:first-child, section.story[data-ruled]:first-child > [data-part="sample"]:first-child > [data-part="code"] { border-top-width: 0; }

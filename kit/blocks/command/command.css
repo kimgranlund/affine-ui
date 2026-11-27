@@ -6,7 +6,7 @@
    dialog's lower part and neither grows nor shrinks as the commands are filtered. The dialog hangs one --page-margin from the top, not centred, and on
    a viewport too short for it both are capped: the dialog by the viewport less a top on each side, the list by the room under the box less one gap
    and the dialog's own bottom (its top, its padding and its border), so it never passes the dialog's lower edge or slides over the box.
-   No shadow anywhere: an edge, a gap and the ground. Contract: command.manifest.ts. */
+   No shadow under Flat: an edge, a gap and the ground; a material that casts gives the dialog and the box theirs (L-062). Contract: command.manifest.ts. */
 
 @layer kit {
   /* tokens */

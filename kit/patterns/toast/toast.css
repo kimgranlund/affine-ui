@@ -1,6 +1,6 @@
 /* <section class="toasts">: the toast pattern. One region per page, fixed --page-margin from the block-end, inline-end corner of the viewport,
-   holding a column of toasts, newest last: each a row of its content, an optional action and a dismiss button, on the paper ground with
-   an edge line, the surface radius, and no shadow. Neutral, or with data-tone="critical", "warning", "success" or "information" an edge
+   holding a column of toasts, newest last: each a row of its content, an optional action and a dismiss button, on the over-2 rung (the dialog level's) with
+   an edge line, the surface radius, and no shadow under Flat. Neutral, or with data-tone="critical", "warning", "success" or "information" an edge
    in that status role. toast() (kit/core/toast.js) fills it, makes it a manual popover and shows it while it holds
    a toast; without a popover attribute it is drawn the same, in the same corner (a specimen, the headless line).
    Source of this pattern's look. Contract: toast.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */

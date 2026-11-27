@@ -47,7 +47,7 @@ export default defineBlock({
     { name: "--block-nav-menu-panel-border-width", default: "var(--border, 1px)" },
     { name: "--block-nav-menu-panel-border-color", default: "var(--relief-floating-edge, var(--color-edge, lightgray))" },
     { name: "--block-nav-menu-panel-radius", default: "var(--control-radius, 0.625em)" },
-    { name: "--block-nav-menu-panel-bg", default: "var(--relief-floating-ground, var(--color-over-2, white))", note: "The ground: no shadow separates the panel, only the edge and the gap." },
+    { name: "--block-nav-menu-panel-bg", default: "var(--relief-floating-ground, var(--color-over-2, white))", note: "The ground: under Flat no shadow separates the panel, only the edge and the gap." },
     { name: "--block-nav-menu-panel-fg", default: "var(--color-ink, black)" },
     { name: "--block-nav-menu-panel-max-width", default: "100vw", note: "A panel of the bar is never wider than this: the viewport, so it can always slide inside it. Long labels wrap." },
     { name: "--block-nav-menu-panel-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },

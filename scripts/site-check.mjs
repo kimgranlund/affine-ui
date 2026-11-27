@@ -187,9 +187,9 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     const derivedRows = g.derived.filter((d) => !shadowNames.has(d.name)).map((d) => [d.name, minus(d.line), null, null, null, d.formula]);
     for (const d of g.derived.filter((x) => !shadowNames.has(x.name))) once('derived', d.formula);
     const castRowsHere = castsTwin(g);
-    // the guidance (L-052): a geometry or motion group's every entry, in manifest order, printed before the constants' notes; the avoids follow the use, each "Not for <when>: <instead>; <why>."
+    // the guidance (L-052, L-067): a geometry, motion or materials group's every entry, in manifest order, printed before the constants' notes; the avoids follow the use, each "Not for <when>: <instead>; <why>."
     const SAID = { F: 'scales with F', viewport: 'scales with the viewport', fixed: 'fixed', none: 'not a length' };
-    const guideRows = ['geometry', 'motion'].includes(g.system) ? (g.guidance ?? []).map((e) => { const what = once('guidance', e.what || ''); const use = [e.use || '', ...(e.avoid ?? []).map((a) => `Not for ${a.when}: ${a.instead}${a.why ? `; ${a.why}` : ''}.`)].map((x) => once('guidance', x)).filter((x) => x.trim()).join(' '); return [e.tokens.join(', '), SAID[e.scales] ?? '', what, use]; }) : [];
+    const guideRows = ['geometry', 'motion'].includes(g.system) || g.id === 'materials' ? (g.guidance ?? []).map((e) => { const what = once('guidance', e.what || ''); const use = [e.use || '', ...(e.avoid ?? []).map((a) => `Not for ${a.when}: ${a.instead}${a.why ? `; ${a.why}` : ''}.`)].map((x) => once('guidance', x)).filter((x) => x.trim()).join(' '); return [e.tokens.join(', '), SAID[e.scales] ?? '', what, use]; }) : [];
     const constantRows = g.constants.map((c) => [c.name, c.default, once('constants', c.note || '')]);
     const by = catalog.readBy ?? {}, read = [...g.derived, ...g.constants].map((d) => d.name).filter((t) => by[t] && Object.values(by[t]).some((l) => l.length));
     const cols = (t) => readerCols.map((ls) => ls.flatMap((l) => by[t][l].map((x) => pageOf[l](x) ?? [x, null])));
@@ -1863,7 +1863,7 @@ async function siteWiring({ open, base, name, check }) {
     check(!bad.length, `${name}: site: Settings' popover opens under it, inside the viewport at 320, 380, 400 and 1340px, with its right edge on Settings' at 1340px, under the folded bar's tab row at 320 to 400px, and has no box-shadow`,`${bad.join(' | ')}. The popover's width and place are in site/site.css`);
   });
 
-  // c. Theme: the panel's select writes data-theme and changes the paper, under the published frame's host style too, and a reload keeps it; Text size writes the root font size, kept by a reload
+  // c. Theme: the panel's select writes data-theme and changes the mid rung, under the published frame's host style too, and a reload keeps it; Text size writes the root font size, kept by a reload
   await line('the settings', async () => {
     const bad = [];
     for (const host of [false, true]) {
@@ -1874,7 +1874,7 @@ async function siteWiring({ open, base, name, check }) {
       await o.page.click('ui-select[data-site="theme"]', { timeout: 5000 }); await settle(o.page);
       await o.page.click('ui-select[data-site="theme"] ui-option[value="dark"]', { timeout: 5000 }); await settle(o.page);
       const dark = await paper(), attr = await o.page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-      if (attr !== 'dark' || dark === before) bad.push(`${host ? 'under the host style' : 'alone'}: data-theme ${attr}, the paper ${before} then ${dark}; expected dark and another colour`);
+      if (attr !== 'dark' || dark === before) bad.push(`${host ? 'under the host style' : 'alone'}: data-theme ${attr}, the mid rung ${before} then ${dark}; expected dark and another colour`);
       if (!host) {
         await o.page.focus('ui-slider[data-site="size"]'); await o.page.keyboard.press('End');
         await settle(o.page);
@@ -1886,7 +1886,7 @@ async function siteWiring({ open, base, name, check }) {
       }
       await done(o, bad);
     }
-    check(!bad.length, `${name}: site: the panel's Theme select writes data-theme and changes the paper (alone and under the published frame's host style); Text size at its end is a 22px root; a reload keeps both`, `${bad.join(' | ')}. The settings are wired in site/site.js`);
+    check(!bad.length, `${name}: site: the panel's Theme select writes data-theme and changes the mid rung (alone and under the published frame's host style); Text size at its end is a 22px root; a reload keeps both`, `${bad.join(' | ')}. The settings are wired in site/site.js`);
   });
 
   // c2. Width (L-029): each width of WIDTHS, picked in a window wider than all of them, makes the root that wide (the box the page's container queries read), folds the bar as a window of that width does, keeps the grid overlay on the page, and survives a reload; Full takes the constraint off and stores none
@@ -1901,7 +1901,7 @@ async function siteWiring({ open, base, name, check }) {
       const d = document.documentElement, r = d.getBoundingClientRect(), g = document.querySelector('.site-grid');
       d.setAttribute('data-grid', ''); const gr = g.getBoundingClientRect(); d.removeAttribute('data-grid');
       let stored = null; try { stored = JSON.parse(localStorage.getItem('affine-ui-site') ?? '{}').width ?? null; } catch {}
-      // The window around a narrowed page keeps the page's own ground, the paper, and the page draws no edge (L-056, D69's "The area around the page stays the page's own colour, with no edge"): the canvas takes the root's background.
+      // The window around a narrowed page keeps the page's own ground, the mid rung, and the page draws no edge (L-056, D69's "The area around the page stays the page's own colour, with no edge"): the canvas takes the root's background.
       const probe = document.createElement('i'); probe.style.backgroundColor = 'var(--color-mid)'; document.body.append(probe); const paper = getComputedStyle(probe).backgroundColor; probe.remove();
       const bcs = getComputedStyle(document.body), edge = [d, document.body].map((e) => getComputedStyle(e)).some((cs) => cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || parseFloat(bcs.borderLeftWidth) > 0 || parseFloat(bcs.borderRightWidth) > 0;
       return { left: r.left, width: r.width, win: d.clientWidth, grid: [gr.left, gr.right], fold: document.querySelector('.site-bar').hasAttribute('data-fold'), value: document.querySelector('ui-select[data-site="width"]')?.value, stored, wide: d.scrollWidth - d.clientWidth, ground: getComputedStyle(d).backgroundColor, paper, edge };
@@ -1933,7 +1933,7 @@ async function siteWiring({ open, base, name, check }) {
     const back = await read();
     if (back.width !== back.win || back.value !== 'full' || back.stored !== null) bad.push(`Full by the keyboard: the root is ${back.width}px in a ${back.win}px window, the select reads ${back.value}, storage holds ${back.stored}; expected the window's width, full and nothing`);
     await done(o, bad);
-    check(!bad.length, `${name}: site: Settings' Width at ${WIDTHS.join(', ')}px (the last and Full by the keyboard) makes the root that wide and centred in a ${widest}px window on the page's own paper with no edge, folds the bar as a window of that width does, keeps the grid overlay on the page, and a reload keeps it; Full takes it off and stores nothing`, `${bad.join(' | ')}. The setting is wired in site/site.js and drawn by html[data-width] in site/site.css`);
+    check(!bad.length, `${name}: site: Settings' Width at ${WIDTHS.join(', ')}px (the last and Full by the keyboard) makes the root that wide and centred in a ${widest}px window on the page's own mid rung with no edge, folds the bar as a window of that width does, keeps the grid overlay on the page, and a reload keeps it; Full takes it off and stores nothing`, `${bad.join(' | ')}. The setting is wired in site/site.js and drawn by html[data-width] in site/site.css`);
   });
 
   // d. at 380px and 22px text set from the panel, Home, the components page and the open modal index do not scroll sideways
@@ -2172,7 +2172,7 @@ async function siteWiring({ open, base, name, check }) {
   });
 
   await line('a stage beside the rows', async () => {
-    // h. at 1200, 1280 and 1600px with 14px text and 2800px with 22px, Home's index and the modal's have a stage that holds a preview's width (9H) and a margin each side; at 380px Home's list fills its part, with no stage. With "system" under the host style, a dark system gives the dark paper.
+    // h. at 1200, 1280 and 1600px with 14px text and 2800px with 22px, Home's index and the modal's have a stage that holds a preview's width (9H) and a margin each side; at 380px Home's list fills its part, with no stage. With "system" under the host style, a dark system gives the dark mid rung.
     const o = await fresh('', { host: true }); const bad = [];
     const room = (scope) => o.page.evaluate((sc) => {
       const probe = document.createElement('div'); probe.style.inlineSize = 'calc(9 * var(--control-height))'; document.body.append(probe);
