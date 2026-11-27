@@ -36,5 +36,5 @@ launch.json                  the dev server for the preview pane (npm run serve)
 - **Effort** (`effort:`) is high for planner and reviewer, medium for the builder, which runs most often on the smallest task. Raise the builder's only if a real run shows it failing steps.
 - **The loop is measured against one session doing all the work.** Goals run as lanes that share no file, each owned whole by one agent; the orchestrator is the merge queue, gates one lane at a time through `scripts/loop.mjs`, and never waits on a review. Change the design in the skill.
 - **A reviewer's finding blocks only for broken behaviour, a check that cannot fail, or a regression**; a false sentence is a note the orchestrator fixes at once. Change that rule in `agents/reviewer.md` and the skill together.
-- Each agent ends with a fixed report block. The skill reads those blocks; change a block and the skill's table together.
+- Each agent ends with a fixed report block. The skill reads those blocks; change a block and the table in `skills/build-loop/SKILL.md` together.
 - A new kind of work or risk needs a row in one of the skill's tables.

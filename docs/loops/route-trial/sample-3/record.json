@@ -1,0 +1,239 @@
+{
+ "status": "Status: record.",
+ "note": "match by the key's rule as it stood when the trial ran (a consumer answer writes the element its catalog heading names and names at least one entry; an author answer names every entry). Answers are summaries; the full replies were not kept. 'opened' lists the files each agent said it opened; kit/CLAUDE.md was also loaded into most agents' context by the harness, which a reader outside Claude Code would not get.",
+ "rows": [
+  {
+   "id": "click-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/button/button.manifest.ts"
+   ],
+   "answer": "ui-button type=\"button\" (submit in a form, variant primary for the main action).",
+   "match": true
+  },
+  {
+   "id": "one-of-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/radio-group/radio-group.manifest.ts"
+   ],
+   "answer": "ui-radio-group of ui-radio in a ui-field.",
+   "match": true
+  },
+  {
+   "id": "one-of-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/select/select.manifest.ts"
+   ],
+   "answer": "ui-select with ui-option in its list part, named by a ui-field.",
+   "match": true
+  },
+  {
+   "id": "on-off-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/switch/switch.manifest.ts",
+    "kit/catalog.md"
+   ],
+   "answer": "ui-switch with its label inside.",
+   "match": true
+  },
+  {
+   "id": "number-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/number/number.manifest.ts"
+   ],
+   "answer": "ui-number with min, max, step and a name.",
+   "match": true
+  },
+  {
+   "id": "number-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/input/input.manifest.ts"
+   ],
+   "answer": "ui-input, type tel for a phone, in a ui-field.",
+   "match": true
+  },
+  {
+   "id": "label-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/field/field.manifest.ts"
+   ],
+   "answer": "ui-field label=\"…\" around the control, stacked, no layout=\"hidden\".",
+   "match": true
+  },
+  {
+   "id": "menu-or-select-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/select/select.manifest.ts",
+    "kit/components/option/option.manifest.ts"
+   ],
+   "answer": "ui-select with ui-option.",
+   "match": true
+  },
+  {
+   "id": "type-or-pick-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/select/select.manifest.ts"
+   ],
+   "answer": "ui-select with ui-option in a ui-field.",
+   "match": true
+  },
+  {
+   "id": "list-in-view-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/select/select.manifest.ts"
+   ],
+   "answer": "ui-select with a placeholder and aria-label.",
+   "match": true
+  },
+  {
+   "id": "few-in-view-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/radio-group/radio-group.manifest.ts"
+   ],
+   "answer": "ui-radio-group of ui-radio in a ui-field.",
+   "match": true
+  },
+  {
+   "id": "few-in-view-3",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/CLAUDE.md",
+    "kit/components/tabs/tabs.manifest.ts"
+   ],
+   "answer": "ui-tabs with ui-tab and ui-tab-panel, aria-label.",
+   "match": true
+  },
+  {
+   "id": "sections-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/disclosure/disclosure.manifest.ts"
+   ],
+   "answer": "ui-disclosure with summary and panel parts.",
+   "match": true
+  },
+  {
+   "id": "sections-3",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/catalog.md",
+    "kit/components/tabs/tabs.manifest.ts"
+   ],
+   "answer": "ui-tabs with ui-tab and ui-tab-panel, aria-label.",
+   "match": true
+  },
+  {
+   "id": "one-at-a-time-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/carousel/carousel.manifest.ts"
+   ],
+   "answer": "ui-carousel with a slides part of figures, aria-label.",
+   "match": true
+  },
+  {
+   "id": "one-at-a-time-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/registry.ts",
+    "kit/components/tabs/tabs.manifest.ts"
+   ],
+   "answer": "ui-tabs with ui-tab and ui-tab-panel, aria-label.",
+   "match": true
+  },
+  {
+   "id": "over-the-page-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts"
+   ],
+   "answer": "ui-tooltip, the tag only: it did not open the manifest, reading \"follow only the routes\" as forbidding it.",
+   "match": false
+  },
+  {
+   "id": "over-the-page-3",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/popover/popover.manifest.ts"
+   ],
+   "answer": "ui-popover for=\"share\" beside its ui-button, aria-label.",
+   "match": true
+  },
+  {
+   "id": "icon-words-1",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/button/button.manifest.ts"
+   ],
+   "answer": "ui-button aria-label=\"Delete\" holding a ui-icon.",
+   "match": true
+  },
+  {
+   "id": "rows-2",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/grid/grid.manifest.ts"
+   ],
+   "answer": "ui-grid around a table.table, aria-label.",
+   "match": true
+  },
+  {
+   "id": "rows-4",
+   "opened": [
+    "CLAUDE.md",
+    "kit/choices.ts",
+    "kit/components/tree/tree.manifest.ts",
+    "kit/components/tree/tree-item.manifest.ts"
+   ],
+   "answer": "ui-tree of ui-tree-item with group parts, aria-label.",
+   "match": true
+  },
+  {
+   "id": "author-jig",
+   "opened": [
+    "CLAUDE.md",
+    "jig/CLAUDE.md"
+   ],
+   "answer": "kit/blocks/jig/jig.js (a CONSTANTS entry, lines(), a DERIVED row), and the token group if the constant is new; from jig/CLAUDE.md, Author.",
+   "match": true
+  },
+  {
+   "id": "author-claude",
+   "opened": [
+    "CLAUDE.md",
+    ".claude/CLAUDE.md"
+   ],
+   "answer": ".claude/agents/builder.md and .claude/skills/build-loop/SKILL.md, maybe briefs.md; from .claude/CLAUDE.md, Author.",
+   "match": true
+  }
+ ]
+}
