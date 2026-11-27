@@ -16,7 +16,7 @@ fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono
 tokens.palettes.css        GENERATED, optional: every family of color/source/radix/. Never edit.
 ```
 
-Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`, `color`, `motion`. The geometry is explained in `docs/model.md`.
+Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`, `elevation`, `color`, `motion`. The geometry is explained in `docs/model.md`.
 
 ## Consume
 
@@ -56,6 +56,8 @@ A group stylesheet has exactly this shape, and `scripts/lib.mjs` parses it, so k
 4. Record why in `docs/decisions.md`.
 
 **Add a derived token:** add it to the derived block and to `derived` in the manifest with its `formula` copied exactly. Give `line` when it is a single line in F.
+
+**Elevation is generated:** its casts are written by `elevationCasts` in `scripts/lib.mjs` from the group's constants into `tokens.geometry.css`; `elevation.css` and its manifest hold the constants only. Change a constant in both, then build. A shadow may be fractional (D82); use a cast as `box-shadow: var(--elevation-h3)`.
 
 **Add a group:** make `tokens/<id>/<id>.css` and `<id>.manifest.ts` (copy `radius/`, the smallest geometry group), then add it to `registry.ts`. It lands in `tokens.geometry.css` unless it is `color` or `motion`, which have their own files (`tokenFile` in `scripts/lib.mjs`).
 

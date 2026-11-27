@@ -156,6 +156,16 @@ const a11yData = (a, seen) => (a ? { role: seen.take('a11y', `Role: ${a.role ?? 
 /** A manifest's rules as sentences with their ids; a rule some counter-example breaks is shown there, so it is not listed again. */
 const ruleItems = (rules, covered, seen) => (rules ?? []).map((r, i) => (typeof r === 'string' ? { id: '', text: r } : { id: r.id, text: r.text })).filter((r) => !covered.has(r.id)).map((r) => ({ ...r, text: seen.take('rules', r.text) })).filter((r) => r.text);
 
+/** A shadow's far drop, in px for a margin M: the y offset of its last layer, `calc(<k> * var(--margin))` (scripts/lib.mjs elevationCasts), k × M; `none` drops 0. Throws on any other form. */
+export function shadowDrop(formula, M) {
+  if (formula === 'none') return 0;
+  let d = 0, last = '';
+  for (const ch of String(formula)) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) last = ''; else last += ch; }
+  const m = /^\s*(?:inset )?0 (?:calc\((-?[\d.e-]+) \* var\(--margin\)\)|(0)) /.exec(last);
+  if (!m) throw new Error('not a generated shadow');
+  return m[2] ? 0 : Number(m[1]) * M;
+}
+
 /** A small calc() evaluator for the geometry tokens at a text size F: every length in px, `1em` is F, unitless numbers as they are. Throws on anything else (a colour, a time). `set` gives a token a value of its own, as a scope that redefines it does (`{ '--tier': 1.5 }` inside a content tier). */
 export function tokenValues(groups) {
   const defs = {};
@@ -263,7 +273,9 @@ export function tables(kind, x, { manifest, values, seen = once(), readers = nul
   if (kind === 'pattern') { const k = a11y(x.a11y); return { tables: [t('exports', (x.exports ?? []).map((e) => [e.name, e.signature, e.what ?? ''])), ...(k.table ? [k.table] : []), t('parts', x.children.map((c) => partRow(c, seen))), t('properties', x.properties.map((p) => propertyRow(p, seen)))], a11y: k, rules: [] }; }
   if (kind === 'block' || kind === 'shell') { const s = settings(x.props), e = ev(x.events), k = a11y(x.a11y); return { tables: [s, e, ...(k.table ? [k.table] : []), t('regions', x.regions.map((r) => [r.part || 'Its children', r.required ? 'yes' : 'no', seen.take('regions', r.what)])), t('uses', [[x.uses.components.join(', '), x.uses.patterns.join(', ')]]), t('states', x.states.map((c) => stateRow(c, seen))), t('properties', x.properties.map((p) => propertyRow(p, seen)))], a11y: k, rules: ruleItems(x.rules, covered, seen) }; }
   if (kind === 'tokens') {
-    const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(values(n, F)); } catch { return ''; } };
+    const shadows = new Set((x.guidance ?? []).filter((g) => g.kind === 'shadow').flatMap((g) => g.tokens));
+    // a shadow (the elevation group, D82) has no one length: its figure is its far layer's drop, the drop of its last layer, in px
+    const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(shadows.has(n) ? shadowDrop(x.derived.find((d) => d.name === n)?.formula, values('--margin', F)) : values(n, F)); } catch { return ''; } };
     const derivedTb = t('derived', x.derived.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula]));
     for (const d of x.derived) seen.take('derived', d.formula); // the sheet's once() knows each formula the Derived table prints, so a later part does not print it again
     // the guidance (L-052): a geometry or motion group's entries after the derived table, before the constants' notes, so a sentence prints in the part a reader meets first

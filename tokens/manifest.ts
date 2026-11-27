@@ -61,13 +61,13 @@ export type TokenLayer = {
   readBy: ('tokens' | 'components' | 'pages')[];
 };
 
-/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack, a fill (a surface's own rung and the rungs one up and one down, which a surface sets for what sits in it, D80). Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a time or an easing. */
-export const TOKEN_KINDS = ['scale-step', 'alias', 'role', 'ring', 'face', 'fill', 'input', 'helper', 'size', 'line-height', 'length', 'factor', 'time', 'easing'] as const;
+/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack, a fill (a surface's own rung and the rungs one up and one down, which a surface sets for what sits in it, D80). Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a time or an easing. Elevation: a shadow, a whole `box-shadow` value generated from the group's constants, the one length that may be fractional (D82). */
+export const TOKEN_KINDS = ['scale-step', 'alias', 'role', 'ring', 'face', 'fill', 'input', 'helper', 'size', 'line-height', 'length', 'factor', 'time', 'easing', 'shadow'] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 
 /*
  * The six closed axes of the taxonomy (D80, D81; docs/loops/q29-theme/taxonomy.md). Each is a list here, so a manifest names a value and `check` holds it to the list.
- * Role family, surface rung and container level are used now; relief, elevation and material are declared only, and the materials layers (L-061, L-062) fill them.
+ * Role family, surface rung, container level and elevation are used now (elevation by the elevation group, L-061); relief and material are declared only, and the materials layer (L-062) fills them.
  */
 
 /** A colour role's family: what it is drawn as. A ground (a rung of the surface ladder, a rail), text, a line, the accent and what sits on it, a status, a passing state (hover, press, the selected tint, the focus ring). Every role and the ring name one (`TokenGuide.family`). */
@@ -96,8 +96,8 @@ export type ContainerTie = {
 export const RELIEFS = ['lifted', 'flush', 'recessed', 'floating'] as const;
 export type Relief = (typeof RELIEFS)[number];
 
-/** A shadow's height (declared only; L-061 fills it): h0 casts none, each step a higher cast. Named by height, never "level", which is the container level's word. A shadow is a theme's choice (D75). */
-export const ELEVATIONS = ['h0', 'h1', 'h2', 'h3', 'h4'] as const;
+/** A shadow's height, each a cast of the elevation group (`--elevation-h0` to `-h5`, L-061): h0 casts none, h1 a chip, h2 a raised part, h3 a popup, h4 an overlay, h5 a modal (D82). Named by height, never "level", which is the container level's word. A shadow is a theme's choice (D75). */
+export const ELEVATIONS = ['h0', 'h1', 'h2', 'h3', 'h4', 'h5'] as const;
 export type Elevation = (typeof ELEVATIONS)[number];
 
 /** The five materials a theme picks one of (D77; declared only, L-062 fills them). A material never changes a rung or a length. */

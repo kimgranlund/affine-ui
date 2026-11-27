@@ -849,7 +849,10 @@ const walk = (opts) => async ({ paths, probe, size }) => {
           if (fig === '') continue;
           const read = (v) => { el.style.marginLeft = v; return parseFloat(getComputedStyle(el).marginLeft); };
           const a = read(`var(${row[0]})`), b = read(`calc(var(${row[0]}) * 1px)`);
-          const v = a !== 0 ? a : b;
+          // a shadow (D82) reads as no length: its figure is its far layer's drop, the second length of its last computed layer
+          const drop = () => { el.style.boxShadow = `var(${row[0]})`; const sh = getComputedStyle(el).boxShadow; el.style.boxShadow = ''; if (sh === 'none') return 0; let dd = 0, last = ''; for (const ch of sh) { if (ch === '(') dd++; if (ch === ')') dd--; if (ch === ',' && !dd) last = ''; else last += ch; } return Number([...last.replace(/(rgba?|color|oklch|lab|lch)\([^)]*\)/g, '').matchAll(/(-?[\d.e-]+)px/g)][1]?.[1] ?? NaN); };
+          const v = a !== 0 ? a : b !== 0 ? b : drop();
+          if (!Number.isFinite(v)) { r.probes.push(`${row[0]} at ${F}: printed ${fig}, and the token reads as neither a length nor a shadow`); continue; }
           if (Math.abs(v - parseFloat(fig)) > 1 / 64 + 0.001) r.probes.push( // WebKit lays out in 1/64 px
           `${row[0]} at ${F}: printed ${fig}, the token is ${v}`);
         }

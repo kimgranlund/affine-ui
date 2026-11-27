@@ -8,7 +8,60 @@ export const root = fileURLToPath(new URL('..', import.meta.url));
 export const at = (...parts) => join(root, ...parts);
 export const read = (...parts) => readFile(at(...parts), 'utf8');
 
-export const tokenGroups = async () => (await import(at('tokens/registry.ts'))).default;
+/** Every token group, in registry order; the elevation group with its generated casts in `derived` (`withGenerated`), so every reader sees the tokens the built file declares. */
+export const tokenGroups = async () => (await import(at('tokens/registry.ts'))).default.map(withGenerated);
+
+/**
+ * The elevation group's casts (L-061, D82), after massimo-v4's packages/ui/src/shadows.ts: generated from the group's constants (`constants`, the manifest's, which `check` holds to elevation.css), never typed.
+ * q = unit-share x M. A cast at height h (scale s, N key layers) is a contact layer, drop contact-drop x q, blur contact-blur x q, alpha contact / (1 + s), then key layers k = 1 to N,
+ * drop y_k = 2s x q x ratio^(k - N), blur blur x y_k, spread -spread x y_k, alpha budget x (1 - decay) x decay^(k - 1) / (1 - decay^N), so the key alphas sum to the budget at every height.
+ * A recess (inset-1, inset-2) is N inset layers, drop s x q x ratio^(k - N), blur blur x y_k, no spread, from the inset budget and decay. Every alpha is a light-dark() pair over the scheme's shade.
+ * A length is `calc(<coefficient> * var(--margin))`; a coefficient and an alpha are printed as JavaScript's own shortest form of the double, never cut to fewer digits: a shadow is paint and may be fractional (D82).
+ * Returns derived entries `{ name, formula, note, layers }`, h0 to h5 then the insets; `layers` is the layer count a browser reads back. Throws on a missing or malformed constant.
+ */
+export function elevationCasts(constants) {
+  const c = Object.fromEntries(constants.map((k) => [k.name.replace(/^--elevation-/, ''), k.default]));
+  const num = (key) => { const v = Number(c[key]); if (c[key] === undefined || !Number.isFinite(v)) throw new Error(`the elevation group has no number --elevation-${key}`); return v; };
+  const shade = (scheme) => { const m = /^rgb\((\d+) (\d+) (\d+)\)$/.exec(c[`${scheme}-shade`] ?? ''); if (!m) throw new Error(`--elevation-${scheme}-shade is not rgb(r g b)`); return `${m[1]} ${m[2]} ${m[3]}`; };
+  const keysOf = (key) => { const n = num(key); if (!Number.isInteger(n) || n < 1) throw new Error(`--elevation-${key} is not a whole count of layers`); return n; };
+  const share = num('unit-share'), ratio = num('ratio'), blur = num('blur'), spread = num('spread');
+  const len = (k) => (k === 0 ? '0' : `calc(${k} * var(--margin))`);
+  const color = (a) => `light-dark(rgb(${shade('light')} / ${a.light}), rgb(${shade('dark')} / ${a.dark}))`;
+  const layer = (inset, y, b, sp, a) => `${inset ? 'inset ' : ''}0 ${len(y)} ${len(b)} ${len(sp)} ${color(a)}`;
+  const series = (scheme, budget, decay, n) => Array.from({ length: n }, (_, i) => (num(`${scheme}-${budget}`) * (1 - num(`${scheme}-${decay}`)) * num(`${scheme}-${decay}`) ** i) / (1 - num(`${scheme}-${decay}`) ** n));
+  const out = [{ name: '--elevation-h0', formula: 'none', note: 'h0 casts no shadow', layers: 0 }];
+  for (const h of ['h1', 'h2', 'h3', 'h4', 'h5']) {
+    const s = num(`${h}-scale`), n = keysOf(`${h}-keys`);
+    const light = series('light', 'budget', 'decay', n), dark = series('dark', 'budget', 'decay', n);
+    const layers = [layer(false, share * num('contact-drop'), share * num('contact-blur'), 0, { light: num('light-contact') / (1 + s), dark: num('dark-contact') / (1 + s) })];
+    for (let i = 0; i < n; i++) { const y = share * 2 * s * ratio ** (i + 1 - n); layers.push(layer(false, y, blur * y, -spread * y, { light: light[i], dark: dark[i] })); }
+    out.push({ name: `--elevation-${h}`, formula: layers.join(', '), note: `generated: a contact layer and ${n} key layers at scale ${s}`, layers: n + 1 });
+  }
+  for (const r of ['inset-1', 'inset-2']) {
+    const s = num(`${r}-scale`), n = keysOf(`${r}-keys`);
+    const light = series('light', 'inset-budget', 'inset-decay', n), dark = series('dark', 'inset-budget', 'inset-decay', n);
+    const layers = Array.from({ length: n }, (_, i) => { const y = share * s * ratio ** (i + 1 - n); return layer(true, y, blur * y, 0, { light: light[i], dark: dark[i] }); });
+    out.push({ name: `--elevation-${r}`, formula: layers.join(', '), note: `generated: ${n} inset layers at scale ${s}`, layers: n });
+  }
+  return out;
+}
+/** The groups whose derived tokens are generated, by id: the generator over the group's constants. */
+export const GENERATED_DERIVED = { elevation: elevationCasts };
+/** A group as the build reads it: the elevation group gains its generated casts after its own derived entries; every other group as it is. The manifest module is not changed. */
+export function withGenerated(group) {
+  const make = GENERATED_DERIVED[group.id];
+  return make ? { ...group, derived: [...group.derived, ...make(group.constants).map(({ layers, ...d }) => d)] } : group;
+}
+/** A group's first stylesheet as the build writes it: its derived block gains the generated declarations of `withGenerated`, each `--name: formula;` on a line of its own. */
+export async function groupCss(group) {
+  const css = await read('tokens', group.id, group.files[0]);
+  const make = GENERATED_DERIVED[group.id];
+  if (!make) return css;
+  const decls = make(group.constants).map((d) => `  ${d.name}: ${d.formula};`).join('\n');
+  const re = /(\n:root, \.scope, ui-tier \{\n[\s\S]*?)(\n\})/;
+  if (!re.test(css)) throw new Error(`tokens/${group.id}/${group.files[0]} has no derived block for its generated tokens`);
+  return css.replace(re, (m, head, end) => `${head}\n${decls}${end}`);
+}
 export const components = async () => (await import(at('kit/components/registry.ts'))).default;
 
 /** Folders of a parent that hold a manifest. */
@@ -36,7 +89,7 @@ export async function tokenFile(kind) {
   let out = `/* GENERATED by scripts/build.mjs from tokens/<group>/ (${kind} groups). Do not edit: change the group stylesheet and run \`npm run build\`. */\n`;
   for (const group of await tokenGroups()) {
     if (tokenKind(group.id) !== kind) continue;
-    for (const file of group.files) out += '\n' + (await read('tokens', group.id, file)).trimEnd() + '\n';
+    for (const [i, file] of group.files.entries()) out += '\n' + (i === 0 ? await groupCss(group) : await read('tokens', group.id, file)).trimEnd() + '\n';
   }
   return out;
 }
@@ -99,7 +152,7 @@ async function scoped(constantsSelector, derivedSelector, withRules) {
   let property = '', constants = '', derived = '', extra = '';
   for (const group of await tokenGroups()) {
     if (group.id === 'color' || group.id === 'motion') continue;
-    const s = sections(await read('tokens', group.id, group.files[0]));
+    const s = sections(await groupCss(group));
     property += s.property;
     constants += `  /* ${group.title} */\n${s.constants}\n`;
     derived += `  /* ${group.title} */\n${s.derived}\n`;

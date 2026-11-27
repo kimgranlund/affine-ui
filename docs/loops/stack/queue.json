@@ -1714,13 +1714,22 @@
         "scripts/token-schema.mjs",
         "scripts/CLAUDE.md",
         "site",
-        "docs/vocabulary.json"
+        "docs/vocabulary.json",
+        "scripts/site-check.mjs"
       ],
       "after": [
         "L-065"
       ],
-      "state": "queued",
-      "asked": "2026-11-26T17:42:55Z"
+      "state": "done",
+      "asked": "2026-11-26T17:42:55Z",
+      "base": "aa79a8f",
+      "started": "2026-11-26T23:04:43Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-27T00:45:52Z",
+      "checked": "static",
+      "commit": "88616e1"
     },
     {
       "id": "L-062",

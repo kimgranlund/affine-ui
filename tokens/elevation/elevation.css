@@ -1,0 +1,41 @@
+/* Elevation: Compound shadows, generated from a few constants: a cast at each height h0 to h5 and two recesses, each length a multiple of M.
+   Source of truth for this group. Manifest: elevation.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`.
+   The casts are not written here: scripts/lib.mjs (elevationCasts) generates them from these constants into the derived block of tokens/tokens.geometry.css (D82, after massimo-v4's shadows.ts). */
+:root {
+  --elevation-unit-share: 0.75;  /* x M: the unit q every shadow length is a multiple of. Massimo's q is 0.75F - 6.75, which is 0.75 M from 10px text up */
+  --elevation-ratio: 2;  /* each key layer drops ratio times the one nearer */
+  --elevation-blur: 2;  /* a layer's blur is this times its drop */
+  --elevation-spread: 0.25;  /* a key layer's spread is minus this times its drop, tucking it under the part */
+  --elevation-contact-drop: 0.0625;  /* x q: the contact layer's drop, where the part meets its ground */
+  --elevation-contact-blur: 0.125;  /* x q: the contact layer's blur */
+  --elevation-light-shade: rgb(27 28 32);  /* the shadow's colour in the light scheme: Massimo's neutral near-black */
+  --elevation-light-contact: 0.24;  /* the contact layer's alpha at height 0; it is contact / (1 + scale) */
+  --elevation-light-budget: 0.22;  /* the key layers' alphas sum to this at every height */
+  --elevation-light-decay: 0.72;  /* each farther key layer has this times the alpha of the one before */
+  --elevation-light-inset-budget: 0.16;  /* a recess's layers' alphas sum to this */
+  --elevation-light-inset-decay: 0.6;  /* each deeper inset layer has this times the alpha of the one before */
+  --elevation-dark-shade: rgb(0 0 0);  /* the shadow's colour in the dark scheme: black */
+  --elevation-dark-contact: 0.6;  /* denser occlusion in the dark scheme */
+  --elevation-dark-budget: 0.44;  /* the key layers' alphas sum to this in the dark scheme: twice the light budget, so a halo reads on a dark ground */
+  --elevation-dark-decay: 0.5;  /* a faster fall: a shorter halo in the dark scheme */
+  --elevation-dark-inset-budget: 0.4;  /* a recess's alphas sum to this in the dark scheme */
+  --elevation-dark-inset-decay: 0.5;  /* each deeper inset layer has this times the alpha of the one before, in the dark scheme */
+  --elevation-h1-scale: 0.25;  /* h1, a chip: the far layer drops 2 x scale x q */
+  --elevation-h1-keys: 3;  /* its key layers, under the contact layer */
+  --elevation-h2-scale: 0.5;  /* h2, a raised part */
+  --elevation-h2-keys: 4;  /* its key layers */
+  --elevation-h3-scale: 1;  /* h3, a popup */
+  --elevation-h3-keys: 5;  /* its key layers */
+  --elevation-h4-scale: 1.5;  /* h4, an overlay */
+  --elevation-h4-keys: 5;  /* its key layers */
+  --elevation-h5-scale: 2;  /* h5, a modal */
+  --elevation-h5-keys: 5;  /* its key layers */
+  --elevation-inset-1-scale: 0.25;  /* inset 1, pressed: the deepest inset layer drops scale x q */
+  --elevation-inset-1-keys: 3;  /* its inset layers */
+  --elevation-inset-2-scale: 0.5;  /* inset 2, a well */
+  --elevation-inset-2-keys: 3;  /* its inset layers */
+}
+
+:root, .scope, ui-tier {
+  /* generated: scripts/lib.mjs elevationCasts() writes --elevation-h0 to -h5, -inset-1 and -inset-2 here in tokens/tokens.geometry.css */
+}

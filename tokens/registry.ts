@@ -8,8 +8,9 @@ import tiers from './tiers/tiers.manifest.ts';
 import color from './color/color.manifest.ts';
 import shell from './shell/shell.manifest.ts';
 import grid from './grid/grid.manifest.ts';
+import elevation from './elevation/elevation.manifest.ts';
 import motion from './motion/motion.manifest.ts';
 
-export const tokenGroups = [control, radius, type, small, levels, tiers, shell, grid, color, motion];
+export const tokenGroups = [control, radius, type, small, levels, tiers, shell, grid, elevation, color, motion];
 
 export default tokenGroups;
