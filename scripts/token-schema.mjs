@@ -589,3 +589,95 @@ export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
   if (rest.trim()) out.push(`materials.css holds something after its rules comment that is not a material scope: ${rest.trim().slice(0, 60)}`);
   return out;
 }
+
+/** The kind of a literal input, as a constant's default is written (tokens/manifest.ts): a number, a px length, a time, or another keyword. A theme's value must be of its default's kind. */
+export const inputKind = (v) => { const s = String(v ?? '').trim(); return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? 'number' : /^-?(\d+\.?\d*|\.\d+)px$/.test(s) ? 'px' : /^-?(\d+\.?\d*|\.\d+)m?s$/.test(s) ? 'time' : /^[a-z][\w-]*(\([^;{}]*\))?$/i.test(s) ? 'keyword' : 'other'; };
+/** The keys a theme may hold (tokens/themes/theme.ts): only inputs (D75). */
+export const THEME_KEYS = ['id', 'name', 'sentence', 'status', 'colour', 'material', 'materialReason', 'elevation', 'faces', 'constants'];
+/**
+ * Themes (L-063, D75, D76, D77, D81): `themes` the registry's list, `ctx` { groups (tokenGroups()), families (the source's family names), scales (COLOUR_SCALES), MATERIALS, files (the `*.theme.ts` names in tokens/themes/), exists (a path from the root → boolean) }.
+ * Each theme holds only THEME_KEYS; an id of lower-case words, its file `<id>.theme.ts` and the registry listing every file once; a name, a sentence and a status; the first is `affine`, with no override.
+ * Colour: a scale of `scales`, a family of the source in light and in dark (both schemes, D76), a reason. The material one of MATERIALS, with a reason unless Flat. Elevation: constants of the elevation group.
+ * Constants: a constant (never a derived token) of a group that is not colour (a role or a step: the colour field's, D75), materials' relief roles (a material's, D77) or elevation (its own field); faces through `faces`.
+ * Every override names an existing input, has a value of its default's kind that differs from the default, and a reason. Faces: a stylesheet under tokens/ that exists. Returns problems.
+ */
+export function themeProblems(themes, { groups, families, scales, MATERIALS, files, exists }) {
+  const out = [], ids = themes.map((t) => t?.id);
+  const constantOf = new Map(groups.flatMap((g) => g.constants.map((c) => [c.name, { group: g.id, c }])));
+  const derivedOf = new Map(groups.flatMap((g) => g.derived.map((d) => [d.name, g.id])));
+  const filesFor = new Set(themes.map((t) => `${t?.id}.theme.ts`));
+  for (const f of files) if (!filesFor.has(f)) out.push(`tokens/themes/${f} is not in tokens/themes/registry.ts: add it, or delete the file`);
+  for (const f of filesFor) if (!files.includes(f)) out.push(`tokens/themes/registry.ts lists ${f.slice(0, -9)}, which has no file tokens/themes/${f}`);
+  if (ids[0] !== 'affine') out.push(`the first theme is ${ids[0] ?? 'none'}: Affine, today's inputs, comes first`);
+  const override = (t, where, name, o, want) => {
+    if (!o || typeof o !== 'object' || typeof o.value !== 'string') { out.push(`${t.id}: ${where} ${name} is not { value, reason }`); return; }
+    if (!o.reason?.trim()) out.push(`${t.id}: ${where} ${name} has no reason (D27: an input names its reason)`);
+    const def = want.c.default;
+    if (inputKind(o.value) !== inputKind(def)) out.push(`${t.id}: ${name} is ${o.value}, a ${inputKind(o.value)}; its default ${def} is a ${inputKind(def)}`);
+    else if (o.value.trim() === def) out.push(`${t.id}: ${name} is its default ${def}: a theme sets only what it overrides`);
+  };
+  for (const t of themes) {
+    if (!t || typeof t !== 'object') { out.push('a theme is not an object'); continue; }
+    for (const k of Object.keys(t)) if (!THEME_KEYS.includes(k)) out.push(`${t.id}: holds ${k}, which is no input: a theme holds only ${THEME_KEYS.join(', ')} (D75)`);
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(t.id ?? '')) out.push(`${JSON.stringify(t.id)}: an id is lower-case words joined by hyphens`);
+    if (ids.filter((i) => i === t.id).length > 1) out.push(`${t.id}: the registry lists it twice`);
+    if (!t.name?.trim() || !t.sentence?.trim()) out.push(`${t.id}: needs a name and a sentence`);
+    if (!['experimental', 'stable'].includes(t.status)) out.push(`${t.id}: status ${JSON.stringify(t.status)} is not experimental or stable`);
+    if (!t.colour || typeof t.colour !== 'object') out.push(`${t.id}: has no colour field ({} for none)`);
+    for (const [scale, f] of Object.entries(t.colour ?? {})) {
+      if (!scales.includes(scale)) { out.push(`${t.id}: colour names ${scale}, which is no role scale (${scales.join(', ')}); a role or a step is the system's (D75)`); continue; }
+      for (const s of ['light', 'dark']) if (!families.includes(f?.[s])) out.push(`${t.id}: ${scale} in ${s} is ${JSON.stringify(f?.[s])}, ${f?.[s] ? 'no family of tokens/color/source/radix/' : 'missing: every theme has both schemes (D76)'}`);
+      if (!f?.reason?.trim()) out.push(`${t.id}: ${scale}'s families have no reason`);
+    }
+    if (!MATERIALS.includes(t.material)) out.push(`${t.id}: material ${JSON.stringify(t.material)} is none of ${MATERIALS.join(', ')} (D77)`);
+    else if (t.material !== 'flat' && !t.materialReason?.trim()) out.push(`${t.id}: material ${t.material} has no materialReason`);
+    for (const [name, o] of Object.entries(t.elevation ?? {})) {
+      const want = constantOf.get(name);
+      if (!want || want.group !== 'elevation') out.push(`${t.id}: elevation names ${name}, which is no constant of tokens/elevation`);
+      else override(t, 'elevation', name, o, want);
+    }
+    for (const [name, o] of Object.entries(t.constants ?? {})) {
+      const want = constantOf.get(name);
+      if (!want) { out.push(`${t.id}: constants names ${name}, ${derivedOf.has(name) ? `a derived token of tokens/${derivedOf.get(name)}: a theme sets inputs, never a formula's result (D75)` : 'which is no constant of any token group'}`); continue; }
+      if (want.group === 'color') { out.push(`${t.id}: constants names ${name}, of the colour group: a role, a step or a face is the system's or its own field's (colour, faces; D75)`); continue; }
+      if (want.group === 'elevation') { out.push(`${t.id}: constants names ${name}: an elevation constant goes in the elevation field, whose casts are generated again`); continue; }
+      if (/^--relief-/.test(name)) { out.push(`${t.id}: constants names ${name}, a relief role: a material sets those (D77)`); continue; }
+      override(t, 'constants', name, o, want);
+    }
+    if (t.faces !== undefined) {
+      const p = t.faces?.stylesheet ?? '';
+      if (!/^tokens\/[\w./-]+\.css$/.test(p) || p.includes('..') || !exists(p)) out.push(`${t.id}: faces names ${JSON.stringify(p)}: a stylesheet under tokens/ that exists`);
+      if (!t.faces?.reason?.trim()) out.push(`${t.id}: its faces have no reason`);
+    }
+  }
+  const a = themes.find((t) => t?.id === 'affine');
+  if (a && (Object.keys(a.colour ?? {}).length || Object.keys(a.constants ?? {}).length || Object.keys(a.elevation ?? {}).length || a.faces || a.material !== 'flat')) out.push('affine overrides an input: Affine is today\'s inputs, with no override');
+  return out;
+}
+/**
+ * A built theme file against its theme, read apart from the generator: `css` the text of tokens/tokens.theme-<id>.css, `src` the colour source (colorSource()).
+ * Under `:root[data-affine-theme="<id>"]` it declares exactly each overridden scale's 24 steps, each `light-dark(<light family's css>, <dark family's css>)` from the JSON, and each constant and elevation override as written;
+ * nothing outside a rule of that selector but comments, the faces' @import and the elevation casts' rule. A theme with no override declares nothing. Returns problems.
+ */
+export function themeBuiltProblems(theme, css, src) {
+  const out = [], file = `tokens/tokens.theme-${theme.id}.css`, sel = `:root[data-affine-theme="${theme.id}"]`;
+  const text = stripComments(css);
+  const want = new Map();
+  for (const [scale, f] of Object.entries(theme.colour ?? {})) {
+    for (let n = 1; n <= 12; n++) want.set(`--${scale}-${n}`, `light-dark(${src?.[f.light]?.steps?.[n]?.light?.css}, ${src?.[f.dark]?.steps?.[n]?.dark?.css})`);
+    for (let n = 1; n <= 12; n++) want.set(`--${scale}-a${n}`, `light-dark(${src?.[f.light]?.alpha?.[`a${n}`]?.light?.css}, ${src?.[f.dark]?.alpha?.[`a${n}`]?.dark?.css})`);
+  }
+  for (const [n, o] of [...Object.entries(theme.elevation ?? {}), ...Object.entries(theme.constants ?? {})]) want.set(n, o.value);
+  const blocks = [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].replace(/@import[^;]*;/g, '').trim(), m[2]]);
+  const got = new Map();
+  for (const [s, body] of blocks) {
+    const decls = [...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]);
+    if (s === sel) { for (const [n, v] of decls) { if (got.has(n)) out.push(`${file} declares ${n} twice`); got.set(n, v); } }
+    else if (s === `${sel}, ${sel} .scope, ${sel} ui-tier` && Object.keys(theme.elevation ?? {}).length) { for (const [n] of decls) if (!/^--elevation-(h\d|inset-\d)$/.test(n)) out.push(`${file}: its casts' rule declares ${n}, which is no cast`); }
+    else out.push(`${file} has a rule on ${s.slice(0, 60)}: a theme sets its inputs on ${sel} only`);
+  }
+  for (const [n, v] of want) if (got.get(n) !== v) out.push(`${file}: ${n} is ${got.get(n) ?? 'not declared'}, the theme and the source say ${v}`);
+  for (const n of got.keys()) if (!want.has(n)) out.push(`${file} declares ${n}, which ${theme.id} does not override: a theme sets only its inputs (D75)`);
+  if (theme.faces && !/^\s*@import url\("[^"]+"\);/m.test(text)) out.push(`${file} does not import the theme's faces (${theme.faces.stylesheet})`);
+  return out;
+}

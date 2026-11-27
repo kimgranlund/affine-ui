@@ -14,6 +14,7 @@ tokens.motion.css          GENERATED: the motion group. Never edit.
 reset.css                  SOURCE: the page base (font, background, colour, the body's line height and a scope's); loads alone
 fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono from Google Fonts and wires type roles to them
 tokens.palettes.css        GENERATED, optional: every family of color/source/radix/. Never edit.
+themes/                    SOURCE: theme.ts (the shape), registry.ts, <id>.theme.ts; each built into tokens.theme-<id>.css, GENERATED
 ```
 
 Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`, `elevation`, `color`, `materials`, `motion`. The geometry is explained in `docs/model.md`.
@@ -28,6 +29,7 @@ Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`
 - **Set text** with a type role: a heading is `<h2 class="ty t-heading">`, a heading outside a kit part is `class="ty t-title"` at a card's or dialog's size (`ui-card` and the dialog, drawer and alert patterns already set their heading part to it); `sm` or `lg` beside it reads the scale at text 2px smaller or larger.
 - **What each token is for:** every manifest's `system`, `layers` and `guidance` (`tokens/manifest.ts`); the roles, kicker and faces in `tokens/type/type.manifest.ts`, the colour roles and aliases in `tokens/color/color.manifest.ts`; all of it, geometry and motion too, in short in `kit/catalog.md`, and geometry and motion on their token sheets. A new geometry or motion token needs an entry with `what`, `use` and `scales`. Words: `docs/vocabulary.json`.
 - **Materials** (D77): `data-material` on any region (`flat`, `physical`, `frosted-glass`, `liquid-glass`, `outline`; none is Flat) repaints the surfaces in it, nearest wins. A surface reads `--relief-<relief>-<aspect>` behind its own property; a material sets every relief role and nothing else, never a length (`check` walks every box).
+- **A theme** (D75, D76) is a named set of inputs: link `tokens.theme-<id>.css` after the token files and put `themeAttributes(theme)` (`scripts/lib.mjs`: `data-affine-theme`, and `data-material` unless Flat) on the root, never a region, since the roles resolve on the root. `data-theme` stays the scheme. Its steps are Display P3, as `tokens.color.css`'s.
 - **Resize a region:** give an element the class `scope` and a font size. Every derived token re-resolves for it.
 - **Set a kind of page:** wrap it in `<ui-tier tier="content">` (or `brand`), or add `class="scope tier-content"`.
 - **Read derived tokens only** (`--control-height`, `--slot`, `--margin`, `--inset`, `--gutter`, `--control-radius`, `--surface-padding`, …). Never a constant (`--slot-slope`), and never a length literal.
@@ -61,6 +63,8 @@ A group stylesheet has exactly this shape, and `scripts/lib.mjs` parses it, so k
 **Elevation is generated:** its casts are written by `elevationCasts` in `scripts/lib.mjs` from the group's constants into `tokens.geometry.css`; `elevation.css` and its manifest hold the constants only. Change a constant in both, then build. A shadow may be fractional (D82); use a cast as `box-shadow: var(--elevation-h3)`.
 
 **A material is a scope** in `materials/materials.css` after `/* rules */`: `@scope ([data-material="<id>"]) to ([data-material])` on `:scope, .scope, ui-tier` (a cast resolves where declared), setting each relief role to a value or `initial`.
+
+**Add a theme:** `tokens/themes/<id>.theme.ts` (copy a swap) holding only the inputs it changes, each with its reason, then a line of `registry.ts`; `check` refuses a role, a step, a derived token, a default and a value of another kind. A jig change set becomes one through `themeFromChangeSet` and `themeSource` in `scripts/lib.mjs`.
 
 **Add a group:** make `tokens/<id>/<id>.css` and `<id>.manifest.ts` (copy `radius/`, the smallest geometry group), then add it to `registry.ts`. It lands in `tokens.geometry.css` unless it is `color`, `materials` or `motion` (`tokenKind` in `scripts/lib.mjs`).
 

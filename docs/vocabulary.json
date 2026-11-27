@@ -427,6 +427,24 @@
     },
     {
       "scheme": "affine-ui",
+      "id": "theme",
+      "prefLabel": "theme",
+      "definition": "A named set of values for the system's inputs and nothing else (D75): which source family each of the six role scales takes in light and in dark, the material, elevation constants, faces, and any other group constant, each override with its reason. One file per theme, tokens/themes/<id>.theme.ts, listed in tokens/themes/registry.ts and built into tokens/tokens.theme-<id>.css under `:root[data-affine-theme=\"<id>\"]`. Affine is today's inputs, with no override.",
+      "scopeNote": "Never the scheme: `data-theme` is light or dark, `data-affine-theme` the theme, and every theme has both schemes (D76). A theme adds no token, changes no formula and points no role at another step.",
+      "related": [
+        "material",
+        "input",
+        "colour-role",
+        "elevation"
+      ],
+      "evidence": [
+        "tokens/themes/theme.ts",
+        "tokens/themes/registry.ts",
+        "docs/decisions.md"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
       "id": "relief-role",
       "prefLabel": "relief role",
       "definition": "A token a surface reads for its relief: `--relief-<relief>-ground`, `-edge`, `-shadow` and `-filter` (13: flush has no filter, recessed only a ground and a shadow). Unset (initial) on the root and under Flat, so a surface falls back to its own value; each other material's scope sets them.",

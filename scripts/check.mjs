@@ -5,7 +5,7 @@
 //                                   headless, props, examples and reach lines of a and b, and the parser-form line (a component id, a block's, shell's or private component's tag, or pattern-<id>);
 //                                   `pages` adds the demo pages and the jig. Its last line says it was partial; it is never the gate.
 import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
-import { rmSync } from 'node:fs';
+import { rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join, posix } from 'node:path';
@@ -14,13 +14,14 @@ import { at, read, root, tokenGroups, components, manifestFolders, sections, pal
 import { serve, LIVE } from './serve.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
-import { groupCss, elevationCasts, withGenerated } from './lib.mjs'; // the elevation group's generated casts (L-061)
+import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
+import { THEMES, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from './lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
 import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED } from './lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
 import { siteStatic, siteBrowser, materialWalk, MATERIAL_WALK_FIXTURE } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
-import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wordRuleProblems, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift, wholeProblems, elevationProblems, topLevel, materialProblems } from './token-schema.mjs'; // the token schema and the vocabulary
+import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wordRuleProblems, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift, wholeProblems, elevationProblems, topLevel, materialProblems, themeProblems, themeBuiltProblems } from './token-schema.mjs'; // the token schema and the vocabulary
 
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, pattern-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -155,6 +156,85 @@ for (const g of groups) {
   ];
   const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
   check(!real.length && !missed.length, `tokens/materials: each of the ${schema.MATERIALS.length} materials is one scope that stops at the next region naming one and sets every one of the ${mg.constants.filter((c) => c.name.startsWith('--relief-')).length} relief roles and nothing else (no rung, fill or length; Flat unset), each role initial on the root; the rule bites (${cases.length} fixtures)`, [...real, ...missed].slice(0, 6).join(' | '));
+}
+
+// Themes (L-063, D75, D76, D77, D81): each theme of tokens/themes/registry.ts holds only inputs that exist, with values of their kind and a reason, both schemes, Affine first with none;
+// each built tokens/tokens.theme-<id>.css declares exactly its overrides, the colour read from the source's JSON here, not from themeCss. Fixtures: edits of the real themes and files, each way.
+// The jig's change set becomes a theme through themeFromChangeSet, which these rules accept, and refuses a set that pins derived values.
+{
+  const schema = await import(at('tokens/manifest.ts'));
+  const { COLOUR_SCALES } = await import(at('tokens/themes/theme.ts'));
+  let src = {};
+  try { src = await colorSource(); } catch {}
+  const ctx = { groups, families: Object.keys(src), scales: [...COLOUR_SCALES], MATERIALS: schema.MATERIALS, files: (await readdir(at('tokens/themes'))).filter((f) => f.endsWith('.theme.ts')).sort(), exists: (p) => existsSync(at(p)) };
+  const real = themeProblems(THEMES, ctx);
+  const builtOf = async (t) => read(`tokens/tokens.theme-${t.id}.css`).catch(() => '');
+  const built = [];
+  for (const t of THEMES) built.push(...themeBuiltProblems(t, await builtOf(t), src));
+  const mv = THEMES.find((t) => t.id === 'mauve-violet'), mvCss = await builtOf(mv), affCss = await builtOf(THEMES[0]);
+  const edit = (patch) => THEMES.map((t) => (t.id === 'mauve-violet' ? { ...t, ...patch(t) } : t));
+  const k = (name, value, reason = 'a fixture') => ({ constants: { [name]: { value, reason } } });
+  const cases = [
+    ['a constant that does not exist', themeProblems(edit(() => k('--slot-tilt', '2')), ctx), '--slot-tilt, which is no constant'],
+    ['a derived token named as an input', themeProblems(edit(() => k('--control-height', '30px')), ctx), 'a derived token of tokens/control'],
+    ['a colour role set directly (D75)', themeProblems(edit(() => k('--color-ink', 'red')), ctx), 'of the colour group'],
+    ['a scale step set directly', themeProblems(edit(() => k('--accent-9', 'red')), ctx), 'of the colour group'],
+    ['a relief role set by a theme, not a material', themeProblems(edit(() => k('--relief-lifted-ground', 'red')), ctx), 'a relief role'],
+    ['a value of the wrong kind', themeProblems(edit(() => k('--slot-offset', '2')), ctx), '--slot-offset is 2, a number; its default -8px is a px'],
+    ['an override equal to its default', themeProblems(edit(() => k('--slot-slope', '2')), ctx), 'is its default'],
+    ['an override with no reason', themeProblems(edit(() => k('--slot-slope', '2.5', ' ')), ctx), 'has no reason'],
+    ['a family the source lacks', themeProblems(edit((t) => ({ colour: { ...t.colour, accent: { light: 'heather', dark: 'violet', reason: 'x' } } })), ctx), '"heather", no family'],
+    ['a scale with no dark family (D76)', themeProblems(edit((t) => ({ colour: { ...t.colour, accent: { light: 'violet', reason: 'x' } } })), ctx), 'missing: every theme has both schemes'],
+    ['a role named as a scale', themeProblems(edit((t) => ({ colour: { ...t.colour, ink: { light: 'mauve', dark: 'mauve', reason: 'x' } } })), ctx), 'colour names ink, which is no role scale'],
+    ['a material off the list', themeProblems(edit(() => ({ material: 'glass' })), ctx), 'material "glass" is none of'],
+    ['a material with no reason', themeProblems(edit(() => ({ material: 'physical' })), ctx), 'has no materialReason'],
+    ['an elevation key that is not an elevation constant', themeProblems(edit(() => ({ elevation: { '--slot-slope': { value: '2.5', reason: 'x' } } })), ctx), 'no constant of tokens/elevation'],
+    ['an elevation constant under constants', themeProblems(edit(() => k('--elevation-ratio', '3')), ctx), 'goes in the elevation field'],
+    ['faces that name no stylesheet', themeProblems(edit(() => ({ faces: { stylesheet: 'tokens/serif.css', reason: 'x' } })), ctx), 'faces names "tokens/serif.css"'],
+    ['a key that is no input (a formula)', themeProblems(edit(() => ({ formulas: { '--slot': 'calc(3 * var(--F))' } })), ctx), 'holds formulas, which is no input'],
+    ['Affine with an override', themeProblems(THEMES.map((t, i) => (i ? t : { ...t, ...k('--slot-slope', '2.5') })), ctx), 'affine overrides an input'],
+    ['Affine not first', themeProblems([...THEMES.slice(1), THEMES[0]], ctx), 'Affine, today\'s inputs, comes first'],
+    ['a theme file not in the registry', themeProblems(THEMES.filter((t) => t.id !== 'sage-teal'), ctx), 'sage-teal.theme.ts is not in tokens/themes/registry.ts'],
+    ['a registry entry with no file', themeProblems([...THEMES, { ...mv, id: 'ghost' }], ctx), 'lists ghost, which has no file'],
+    ['a built file with a role it does not override', themeBuiltProblems(mv, mvCss.replace(/\n\}\n/, '\n  --color-ink: red;\n}\n'), src), 'declares --color-ink, which mauve-violet does not override'],
+    ['a built file with a step not the source\'s', themeBuiltProblems(mv, mvCss.replace(/(--accent-9: light-dark\(oklch\()0\./, '$11.'), src), '--accent-9 is'],
+    ['a built file missing a step', themeBuiltProblems(mv, mvCss.replace(/\n  --neutral-a12:[^\n]*/, ''), src), '--neutral-a12 is not declared'],
+    ['a built file with a rule elsewhere', themeBuiltProblems(mv, `${mvCss}\nui-button { padding: 0; }\n`, src), 'has a rule on ui-button'],
+    ['Affine\'s built file with a declaration', themeBuiltProblems(THEMES[0], `${affCss}:root[data-affine-theme="affine"] { --slot-slope: 2.5; }\n`, src), 'which affine does not override'],
+  ];
+  // the jig's change set (kit/blocks/jig/jig.js changeSet()): its changes become constants a theme holds; a set that pins a derived value is refused
+  const set = { $schema: 'jig.changeset/1', note: 'a rounder control', changes: [{ path: '/radius/slope', label: 'Slope', from: 1, to: 2, home: 'tokens/radius/radius.css --radius-slope' }, { path: '/radius/offset', label: 'Offset', from: -6, to: -16, home: 'tokens/radius/radius.css --radius-offset' }], overrides: [] };
+  const jigMissed = [];
+  try {
+    const t = themeFromChangeSet(set, { id: 'round', name: 'Round', sentence: 'Rounder controls.' }, groups);
+    const ps = themeProblems([...THEMES, t], { ...ctx, files: [...ctx.files, 'round.theme.ts'] });
+    if (ps.length || t.constants['--radius-offset']?.value !== '-16px' || t.constants['--radius-slope']?.value !== '2') jigMissed.push(`the change set's theme is ${JSON.stringify(t.constants)}: ${ps.slice(0, 2).join('; ')}`);
+    if (!themeSource(t).includes('"--radius-offset"')) jigMissed.push('themeSource does not write the overrides');
+    if (themeBuiltProblems(t, themeCss(t, { groups, src }), src).length) jigMissed.push(`its built file: ${themeBuiltProblems(t, themeCss(t, { groups, src }), src).slice(0, 2).join('; ')}`);
+  } catch (e) { jigMissed.push(`themeFromChangeSet threw: ${e.message}`); }
+  try { themeFromChangeSet({ ...set, overrides: [{ target: '--control-height', to: 31 }] }, { id: 'pin', name: 'Pin', sentence: 'x' }, groups); jigMissed.push('a change set with overrides was accepted'); } catch (e) { if (!/inputs only/.test(e.message)) jigMissed.push(`a change set with overrides: ${e.message}`); }
+  // the branches no theme uses yet: an elevation override (its casts generated again on the root, its scopes and its tiers), faces (the @import first), a material (by attribute)
+  const elev = { ...mv, id: 'fixture-elevation', colour: {}, elevation: { '--elevation-ratio': { value: '3', reason: 'a fixture' } } };
+  const elevCss = themeCss(elev, { groups, src }), sel = themeSelector(elev.id);
+  const h3Default = elevationCasts(groups.find((g) => g.id === 'elevation').constants).find((c) => c.name === '--elevation-h3').formula;
+  const h3Theme = new RegExp(`--elevation-h3: ([^;]+);`).exec(elevCss.slice(elevCss.indexOf(`${sel}, ${sel} .scope, ${sel} ui-tier {`)))?.[1];
+  const faced = { ...mv, id: 'fixture-faces', colour: {}, faces: { stylesheet: 'tokens/fonts.css', reason: 'a fixture' } }, facedCss = themeCss(faced, { groups, src });
+  const branchMissed = [
+    themeProblems([...THEMES, elev], { ...ctx, files: [...ctx.files, 'fixture-elevation.theme.ts'] }).length && 'an elevation override is refused',
+    !elevCss.includes(`${sel}, ${sel} .scope, ${sel} ui-tier {`) && 'an elevation override builds no casts rule on the root, its scopes and its tiers',
+    (!h3Theme || h3Theme === h3Default) && 'an elevation override leaves --elevation-h3 as the default cast',
+    themeBuiltProblems(elev, elevCss, src).length && `the elevation theme's own file: ${themeBuiltProblems(elev, elevCss, src)[0]}`,
+    !themeBuiltProblems(elev, elevCss.replace(/(ui-tier \{\n)/, '$1  --slot: 3px;\n'), src).some((x) => x.includes('declares --slot, which is no cast')) && 'a non-cast in the casts rule is not caught',
+    themeProblems([...THEMES, faced], { ...ctx, files: [...ctx.files, 'fixture-faces.theme.ts'] }).length && 'faces naming tokens/fonts.css are refused',
+    !/^\/\*[\s\S]*?\*\/\n@import url\("fonts\.css"\);/.test(facedCss) && 'faces do not put the @import first',
+    !themeBuiltProblems(faced, facedCss.replace(/@import[^\n]*\n/, ''), src).some((x) => x.includes('does not import the theme\'s faces')) && 'a faces file without its @import is not caught',
+    themeAttributes({ id: 'x', material: 'physical' })['data-material'] !== 'physical' && 'a Physical theme gives no data-material',
+    'data-material' in themeAttributes(mv) && 'a Flat theme gives a data-material',
+  ].filter(Boolean);
+  jigMissed.push(...branchMissed);
+  const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
+  check(!real.length && !built.length, `tokens/themes: each of the ${THEMES.length} themes (${THEMES.map((t) => t.id).join(', ')}) holds only inputs that exist, each value of its default's kind with its reason, both schemes, Affine first with none (D75, D76), and its built tokens/tokens.theme-<id>.css declares exactly its overrides, its colour the source's own`, [...real, ...built].slice(0, 5).join(' | '));
+  check(!missed.length && !jigMissed.length, `tokens/themes: the theme rules bite (${cases.length} fixtures); an elevation override regenerates its casts, faces import first and a material goes by attribute (10 more); and a jig change set becomes a theme they accept while one that pins a derived value is refused`, [...missed, ...jigMissed].slice(0, 6).join(' | '));
 }
 
 // Each token file loads alone: a var() with no fallback names a property that file declares, and a colour fallback is the one the colour manifest states.
@@ -3933,6 +4013,50 @@ if (!process.argv.includes('--static')) {
       const countBad = await measure([{ ...h3, name: '--elevation-h2' }], null).catch((e) => [`threw ${first(e)}`]);
       check(fixtureBad.some((b) => b.includes('at 22px') && b.includes('declared where F is not set')) && countBad.some((b) => b.includes('--elevation-h2 at 10px light: 5 layers') && b.includes('want 6')), `${name}: tokens/elevation: the cast line bites (h3's value declared on the root only fails in a 22px scope; h2 read against h3's six layers fails on its count)`, [...fixtureBad, ...countBad].join(' | ') || 'the fixtures passed');
     }
+    // Themes (L-063): under each theme, its built file on the page and data-affine-theme on the root, every derived length of the geometry and type groups (not a shadow, D82) read in a scope
+    // at 10, 14 and 22px stays whole wherever it is whole with no theme: the system's own fractions (the marks' and the range's small lengths, D35) are listed with no theme and not held.
+    // The fixture is a theme whose control radius offset is −6.5px, built by themeCss: its radius is fractional at every size.
+    if (!partial || only.has('tokens')) {
+      const names = groups.filter((g) => g.system === 'geometry' || g.system === 'type').flatMap((g) => g.derived.map((d) => d.name)).filter((n) => !/^--elevation-/.test(n));
+      const wholeUnder = (list) => page.evaluate(({ list, names }) => {
+        const root = document.documentElement, was = root.getAttribute('data-affine-theme'), styles = [], bad = [], base = new Map();
+        let read = 0;
+        for (const t of list) { const s = document.createElement('style'); s.textContent = t.css; document.head.append(s); styles.push(s); }
+        const host = document.createElement('div');
+        document.body.append(host);
+        try {
+          for (const t of [{ id: null }, ...list]) {
+            if (t.id) root.setAttribute('data-affine-theme', t.id); else root.removeAttribute('data-affine-theme');
+            for (const F of [10, 14, 22]) {
+              const scope = document.createElement('div');
+              scope.className = 'scope';
+              scope.style.fontSize = `${F}px`;
+              host.append(scope);
+              for (const n of names) {
+                const probe = document.createElement('div');
+                probe.style.cssText = `display:block;margin-left:var(${n})`;
+                scope.append(probe);
+                const v = parseFloat(getComputedStyle(probe).marginLeft);
+                if (Number.isFinite(v)) { read++; if (Math.abs(v - Math.round(v)) > 0.01) { if (!t.id) base.set(`${n}@${F}`, v); else if (base.get(`${n}@${F}`) !== v) bad.push(`${t.id}: ${n} is ${v}px at ${F}px${base.has(`${n}@${F}`) ? `, ${base.get(`${n}@${F}`)}px with no theme` : ''}`); } }
+                probe.remove();
+              }
+              scope.remove();
+            }
+          }
+        } finally {
+          host.remove(); for (const s of styles) s.remove();
+          if (was === null) root.removeAttribute('data-affine-theme'); else root.setAttribute('data-affine-theme', was);
+        }
+        return { bad, read, base: [...base.keys()] };
+      }, { list, names });
+      const src = await colorSource();
+      const list = await Promise.all(THEMES.map(async (t) => ({ id: t.id, css: await read(`tokens/tokens.theme-${t.id}.css`).catch(() => '') })));
+      const fixtureTheme = { id: 'fixture-fraction', name: 'Fixture', sentence: 'x', status: 'experimental', colour: {}, material: 'flat', constants: { '--radius-offset': { value: '-6.5px', reason: 'a fixture' } } };
+      const real = await wholeUnder(list).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
+      const fixture = await wholeUnder([{ id: fixtureTheme.id, css: themeCss(fixtureTheme, { groups, src }) }]).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
+      check(!real.bad.length && real.read > 0, `${name}: tokens/themes: under each of the ${THEMES.length} themes every derived length of the geometry and type groups (${names.length} tokens, ${real.read} reads) at 10, 14 and 22px is whole wherever it is whole with no theme, and the system's own fractions keep their value (${real.base?.length ?? 0} fractional with none: ${(real.base ?? []).join(', ')})`, real.bad.slice(0, 4).join(' | ') + '. A fractional pixel means a theme\'s constant is wrong (Do not round)');
+      check([10, 14, 22].every((F) => fixture.bad.includes(`fixture-fraction: --control-radius is ${F - 6.5}px at ${F}px`)) && fixture.bad.every((b) => b.startsWith('fixture-fraction: --')), `${name}: tokens/themes: the wholeness line bites (a theme with a −6.5px radius offset makes the control radius fractional at 10, 14 and 22px, ${fixture.bad.length} lengths in all, none of them the system's own fractions)`, fixture.bad.slice(0, 4).join(' | ') || 'the fixture passed');
+    }
     // A component that lists `properties` must lay out the same without the tokens as with them, at 16px. See docs/model.md "Fallbacks without the tokens".
     // Two frames, each with its own registry: one links the four page files (tokens, colour, motion, reset) and the component's CSS, the example in a `.scope` at 16px; the other links the component's CSS only, at 16px.
     // The same line height and face on both, inline on the host (reset.css gives them to the first, on :root; they are not the component's), and every element's box, padding, border, radius, gap, font size and line height are compared. Each enum value and boolean is set on the root in turn.
@@ -4424,6 +4548,65 @@ if (!process.argv.includes('--static')) {
       const real = await page.evaluate(materialWalk(), args), fixture = await page.evaluate(materialWalk(), { ...args, extra: MATERIAL_WALK_FIXTURE });
       check(real.elements > 200 && real.opened === 1 && !real.count && fixture.count > 0 && fixture.moved.every((x) => x.startsWith('outline:')), `${name}: a material never moves a box: the demo's ${real.elements} elements, its popover open, keep their boxes under each of ${MATERIALS.join(', ')} (a fixture that pads a button under Outline moves ${fixture.count})`,
         `${real.opened === 1 ? '' : 'the demo\'s share popover did not open; '}${real.count ? `${real.count} boxes moved: ${real.moved.join(' | ')}` : ''}${fixture.count ? '' : ' the fixture moved nothing: the walk does not read the boxes'}. A material sets relief roles only (tokens/materials); a surface reads them for its ground, edge, shadow and backdrop filter, never a length`);
+    }
+    // Themes (L-063, D76): the demo renders under each theme in both schemes, its built file on the page and data-affine-theme on the root. A colour-only theme moves no box (every element,
+    // the share popover open), and each scale it swaps repaints the first role that points at one of its steps to that step of its family, read from the source's JSON in each scheme, apart from the generator.
+    // Fixtures: a theme rule that pads a button (a box moves), and a theme file that sets nothing (no role repaints).
+    {
+      const src = await colorSource();
+      const roles = colorGroup.constants;
+      const themeArgs = await Promise.all(THEMES.map(async (t) => {
+        const colourOnly = !Object.keys(t.constants ?? {}).length && !Object.keys(t.elevation ?? {}).length && !t.faces && t.material === 'flat';
+        const expect = Object.entries(t.colour ?? {}).map(([scale, f]) => {
+          const role = roles.find((c) => new RegExp(`^var\\(--${scale}-\\d+\\)$`).test(c.default));
+          const n = Number(/-(\d+)\)$/.exec(role?.default ?? '')?.[1]);
+          return { scale, role: role?.name, light: src[f.light]?.steps?.[n]?.light?.css, dark: src[f.dark]?.steps?.[n]?.dark?.css };
+        });
+        return { id: t.id, css: await read(`tokens/tokens.theme-${t.id}.css`).catch(() => ''), colourOnly, expect };
+      }));
+      const walk = (themes, extra = '') => page.evaluate(async ({ themes, extra, open }) => {
+        const root = document.documentElement, wasTheme = root.getAttribute('data-affine-theme'), wasScheme = root.getAttribute('data-theme');
+        const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const styles = [...themes.map((t) => t.css), extra].map((css) => { const s = document.createElement('style'); s.textContent = css; document.head.append(s); return s; });
+        const opened = [];
+        for (const sel of open) { const el = document.querySelector(sel); try { el.showPopover(); opened.push(el); } catch { /* not a popover */ } }
+        const els = [...document.body.querySelectorAll('*')];
+        const label = (e) => `${e.localName}${e.id ? `#${e.id}` : ''}${e.dataset?.part ? `[data-part=${e.dataset.part}]` : ''}`;
+        const boxes = async () => { await frame(); for (const a of document.getAnimations()) { try { a.pause(); a.currentTime = 0; } catch { /* finished */ } } return els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }); };
+        const paint = (value) => { const p = document.createElement('i'); p.style.color = value; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
+        const moved = [], colours = [];
+        try {
+          for (const scheme of ['light', 'dark']) {
+            root.setAttribute('data-theme', scheme);
+            root.removeAttribute('data-affine-theme');
+            const base = await boxes(), before = Object.fromEntries(themes.flatMap((t) => t.expect).map((e) => [e.role, paint(`var(${e.role})`)]));
+            for (const t of themes) {
+              root.setAttribute('data-affine-theme', t.id);
+              const got = await boxes();
+              if (t.colourOnly) got.forEach((b, i) => { if (b.some((v, k) => Math.abs(v - base[i][k]) > 0.01)) moved.push(`${t.id} ${scheme}: ${label(els[i])} [${base[i].join(', ')}] to [${b.join(', ')}]`); });
+              for (const e of t.expect) {
+                const now = paint(`var(${e.role})`), want = paint(e[scheme]);
+                if (now !== want) colours.push(`${t.id} ${scheme}: ${e.role} paints ${now}, ${e.scale}'s family paints ${want}`);
+                else if (now === before[e.role]) colours.push(`${t.id} ${scheme}: ${e.role} paints ${now}, as with no theme`);
+              }
+            }
+          }
+        } finally {
+          if (wasTheme === null) root.removeAttribute('data-affine-theme'); else root.setAttribute('data-affine-theme', wasTheme);
+          if (wasScheme === null) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', wasScheme);
+          for (const el of opened) { try { el.hidePopover(); } catch { /* closed */ } }
+          for (const s of styles) s.remove();
+          for (const a of document.getAnimations()) { try { a.play(); } catch { /* gone */ } }
+        }
+        return { elements: els.length, opened: opened.length, moved: moved.slice(0, 6), count: moved.length, colours: colours.slice(0, 6), colourCount: colours.length };
+      }, { themes, extra, open: ['ui-popover[for="share-btn"]'] });
+      const swaps = themeArgs.filter((t) => t.expect.length);
+      const real = await walk(themeArgs).catch((e) => ({ error: first(e) }));
+      const padded = await walk(swaps.slice(0, 1), `${themeSelector(swaps[0]?.id)} ui-button { padding-inline-start: 9px; }`).catch((e) => ({ error: first(e) }));
+      const empty = await walk(swaps.slice(0, 1).map((t) => ({ ...t, css: '' }))).catch((e) => ({ error: first(e) }));
+      check(!real.error && real.elements > 200 && real.opened === 1 && !real.count && !real.colourCount, `${name}: the demo renders under each of the ${THEMES.length} themes in light and dark: the ${real.elements} elements, its popover open, keep their boxes under each colour-only theme (${themeArgs.filter((t) => t.colourOnly).map((t) => t.id).join(', ')}), and each swapped scale repaints its role to its family's step (${swaps.map((t) => `${t.id}: ${t.expect.map((e) => e.role).join(', ')}`).join('; ')})`,
+        real.error ?? `${real.opened === 1 ? '' : 'the share popover did not open; '}${[...real.moved, ...real.colours].join(' | ')}. A theme sets inputs only (tokens/themes); a colour-only theme changes families, never a length`);
+      check(swaps.length > 0 && !padded.error && !empty.error && padded.count > 0 && empty.colourCount > 0, `${name}: the theme walk bites (a theme rule that pads a button moves ${padded.count ?? 0} boxes; a theme file that sets nothing leaves ${empty.colourCount ?? 0} roles unpainted)`, padded.error ?? empty.error ?? 'a fixture passed');
     }
 
     // A real drag on the demo's size slider resizes its scope: the opposite state first (14px text, a 30px control), then the drag.

@@ -29,7 +29,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 
 | Folder | Holds | Entry |
 |---|---|---|
-| `tokens/` | The system: constants and derived tokens, one folder per group | `tokens/CLAUDE.md` |
+| `tokens/` | The system: constants and derived tokens, one folder per group; `themes/`, named sets of its inputs (D75) | `tokens/CLAUDE.md` |
 | `kit/` | `core/` (signals, templates, base classes, shared behaviour) and `components/` (a class, a CSS file and a manifest each) | `kit/CLAUDE.md` |
 | `kit/patterns/`, `kit/blocks/`, `kit/shells/` | The layers above components: markup and CSS on a native element, elements that compose components, the frame of a page | a `CLAUDE.md` in each |
 | `jig/` | The tuning panel, as a source file and a build | `jig/CLAUDE.md` |

@@ -37,6 +37,7 @@
     "tokens/tokens.color.srgb.css",
     "tokens/tokens.motion.css",
     "tokens/tokens.palettes.css",
+    "tokens/tokens.theme-*.css",
     "demo/dist",
     "jig/dist",
     "site/dist"
