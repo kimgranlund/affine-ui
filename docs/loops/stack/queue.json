@@ -1,5 +1,5 @@
 {
-  "next": 69,
+  "next": 72,
   "green": 35,
   "layers": [
     {
@@ -1937,8 +1937,74 @@
       "after": [
         "L-067"
       ],
+      "state": "active",
+      "asked": "2026-11-27T18:12:41Z",
+      "base": "835ef34",
+      "started": "2026-11-27T19:03:30Z",
+      "before": [
+        ".env.example"
+      ]
+    },
+    {
+      "id": "L-069",
+      "slug": "the-command-palette-redesigned-after-the",
+      "title": "The command palette, redesigned after the Claude and ChatGPT palettes",
+      "files": [
+        "kit/blocks/command",
+        "kit/components/option",
+        "kit/components/combobox",
+        "kit/patterns/kbd",
+        "kit/patterns/dialog",
+        "kit/test/block-command.test.js",
+        "kit/test/option.test.js",
+        "kit/test/combobox.test.js",
+        "kit/test/index.html",
+        "demo/index.html",
+        "site",
+        "kit/choices.ts"
+      ],
+      "after": [],
       "state": "queued",
-      "asked": "2026-11-27T18:12:41Z"
+      "asked": "2026-11-27T21:13:12Z"
+    },
+    {
+      "id": "L-070",
+      "slug": "the-empty-pattern-s-media-icon-at-a-disp",
+      "title": "The empty pattern's media icon at a display size",
+      "files": [
+        "kit/patterns/empty"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-27T21:13:12Z",
+      "base": "d38d264",
+      "started": "2026-11-27T21:13:35Z",
+      "before": [
+        "docs/STATE.md",
+        "kit/patterns/empty/empty.css",
+        "kit/patterns/empty/empty.manifest.ts",
+        "kit/test/hover-press.test.js",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs",
+        "site/copy.mjs",
+        ".env.example"
+      ],
+      "finished": "2026-11-27T21:37:30Z",
+      "checked": "static",
+      "commit": "fa0344e"
+    },
+    {
+      "id": "L-071",
+      "slug": "table-headings-phosphor-carets-for-sorti",
+      "title": "Table headings: Phosphor carets for sorting, a grabber for movable columns",
+      "files": [
+        "kit/patterns/table",
+        "kit/components/icon/marks.js",
+        "kit/test/pattern-table.test.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-11-27T21:13:12Z"
     }
   ]
 }

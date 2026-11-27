@@ -18,6 +18,8 @@
     --_pattern-empty-actions-gap: var(--pattern-empty-actions-gap, var(--row-gap, 0.875em));
     --_pattern-empty-shadow: var(--pattern-empty-shadow, var(--relief-lifted-shadow, none));
     --_pattern-empty-filter: var(--pattern-empty-filter, var(--relief-lifted-filter, none));
+    --_pattern-empty-media-size: var(--pattern-empty-media-size, calc(2 * var(--control-height, 2.375em)));
+    --_pattern-empty-media-fg: var(--pattern-empty-media-fg, var(--color-muted, dimgray));
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
   div.empty { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }
@@ -28,6 +30,9 @@
   div.empty > [data-part="head"]:has(> [hidden]):not(:has(> :not([hidden]))) { display: none !important; }
   /* The gap spaces the children: a p's or a heading's own margins would add to it. A popover or a dialog keeps its own, which places it. */
   div.empty > :not([popover], dialog), div.empty > [data-part="head"] > * { margin-block: 0; }
+  /* The media is a display icon, two control heights square (2H), the glyph filling its box, in the muted role: it marks the empty place, the heading names it. */
+  div.empty > ui-icon[data-part="media"] { width: var(--_pattern-empty-media-size); height: var(--_pattern-empty-media-size); color: var(--_pattern-empty-media-fg); }
+  div.empty > ui-icon[data-part="media"] > svg { width: 100%; height: 100%; }
   div.empty > [data-part="head"] { display: block; min-width: 0; }
   div.empty > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_pattern-empty-heading-font-size); line-height: var(--_pattern-empty-heading-line-height); font-weight: var(--_pattern-empty-heading-font-weight); }
   div.empty > [data-part="head"] > [data-part="description"] { color: var(--_pattern-empty-description-fg); }

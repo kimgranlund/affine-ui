@@ -21,7 +21,7 @@ export default definePattern({
     { part: "description", by: "author", what: "Inside the head, right under the heading: a p marked data-part=\"description\". Optional." },
     { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional." },
   ],
-  tokens: ["--dialog-padding", "--border", "--surface-padding", "--surface-radius", "--text-title", "--line-title", "--row-gap", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter"],
+  tokens: ["--dialog-padding", "--border", "--surface-padding", "--surface-radius", "--text-title", "--line-title", "--row-gap", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--control-height"],
   colors: ["--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2", "--color-mid"],
   properties: [
     { name: "--pattern-empty-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))" },
@@ -38,6 +38,8 @@ export default definePattern({
     { name: "--pattern-empty-actions-gap", default: "var(--row-gap, 0.875em)" },
     { name: "--pattern-empty-shadow", default: "var(--relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--pattern-empty-filter", default: "var(--relief-lifted-filter, none)", note: "Its backdrop filter: the lifted relief's under a glass material, none otherwise." },
+    { name: "--pattern-empty-media-size", default: "calc(2 * var(--control-height, 2.375em))", note: "The media icon's box and glyph, two control heights (2H: 60px at 14px text): a display icon that marks the empty place, where an icon's own default is a row's 1.25em. The user's word of 2026-11-27: \"Icons are way too small\"." },
+    { name: "--pattern-empty-media-fg", default: "var(--color-muted, dimgray)", note: "The media icon's colour, quieter than the heading." },
   ],
   a11y: { role: null, name: "None. Its heading names it for a reader.", keys: [] },
   example: "<div class=\"empty\"><ui-icon data-part=\"media\" name=\"tray\"></ui-icon><div data-part=\"head\"><h3 data-part=\"heading\">No builds yet</h3><p data-part=\"description\">Builds you start appear here.</p></div><div data-part=\"actions\"><ui-button variant=\"primary\">Start a build</ui-button></div></div>",
