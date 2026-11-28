@@ -2258,6 +2258,26 @@ const unnamedChoices = (choices, manifests, except = []) => choices.filter((ch) 
   ]) { const got = unnamedChoices(choices, manifests, except); if (JSON.stringify(got) !== JSON.stringify(want)) faults.push(`${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); }
   check(!faults.length, 'kit/choices.ts: the every-choice-named line catches each fault in its fixtures (6 fixtures)', faults.join('; '));
 }
+// kit/a2ui.ts (L-086): the A2UI basic catalog mapped to Affine markup is plain data nothing reads, so this line ties it to the kit: every ui-, block-
+// or shell- tag and every pattern selector it names in an `affine` field exists, so a rename or a removal cannot leave the table stale.
+/** The names in `table` (A2uiComponent[]) that are no tag or selector of `known`. */
+const a2uiUnknown = (table, known) => table.flatMap((c) => (c.affine.match(/\b(?:ui|block|shell)-[a-z-]+|\b[a-z]+\.[a-z-]+/g) ?? []).filter((n) => !known.has(n)).map((n) => `${c.a2ui}: ${n}`));
+{
+  const { a2uiBasicCatalog } = await import(at('kit/a2ui.ts'));
+  const layerTags = [];
+  for (const reg of ['kit/blocks/registry.ts', 'kit/shells/registry.ts']) layerTags.push(...((await import(at(reg))).default ?? []).map((m) => m.tag));
+  const selectors = ((await import(at('kit/patterns/registry.ts'))).default ?? []).map((m) => m.selector);
+  const known = new Set([...list.map((m) => m.tag), ...layerTags, ...selectors]);
+  const bad = a2uiUnknown(a2uiBasicCatalog, known);
+  check(!bad.length && a2uiBasicCatalog.length === 18, 'kit/a2ui.ts: the 18 A2UI basic components each map to a tag or pattern the kit holds', bad.length ? `names no kit element: ${bad.join(', ')}` : `${a2uiBasicCatalog.length} entries, not 18`);
+  const faults = [];
+  for (const [what, table, want] of [
+    ['a renamed tag', [{ a2ui: 'Text', affine: 'ui-texty', props: [] }], ['Text: ui-texty']],
+    ['a missing pattern', [{ a2ui: 'Divider', affine: 'hr.rule', props: [] }], ['Divider: hr.rule']],
+    ['a known tag with its attribute', [{ a2ui: 'Row', affine: 'ui-stack row', props: [] }], []],
+  ]) { const got = a2uiUnknown(table, known); if (JSON.stringify(got) !== JSON.stringify(want)) faults.push(`${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); }
+  check(!faults.length, 'kit/a2ui.ts: the mapping line catches a renamed tag and a missing pattern (3 fixtures)', faults.join('; '));
+}
 // The validator proved on a fixture catalog, made in memory by catalogFrom from fixture manifests on the schema (THE TABLE's rows, trimmed), so it does not move as the real manifests change.
 const fx = (id, kinds, o = {}) => ({ id, tag: `ui-${id}`, class: 'X', base: o.base ?? 'UIElement', file: `${id}.js`, css: `${id}.css`, kinds, status: o.status ?? 'stable', summary: id, use: id, props: o.props ?? [], children: o.children ?? [],
   ...(o.within ? { within: o.within } : {}), effects: [], events: [], states: [], provides: o.provides ?? [], consumes: o.consumes ?? [], tokens: [], colors: [], properties: [], a11y: { role: null, name: '', keys: [] },
@@ -2281,6 +2301,7 @@ const fixtureComponents = [
   fx('beta', ['surface'], { status: 'experimental' }),
   fx('checkbox', ['form-control', 'control'], { base: 'UIToggleElement', props: [str('name', 'id'), bool('disabled'), en('size', ['md', 'sm', 'lg'])], children: [part('mark', 'element'), part('', 'author', ['text', 'icon'])], rules: ['needs-text'] }),
   fx('pair', ['surface'], { children: [part('', 'author', ['action'], { count: 'one', order: 'last' }), part('body', 'author', ['text'])] }), // fixture only: count one, order last
+  fx('image', ['part'], { props: [str('src'), str('alt'), en('variant', ['medium-feature', 'header'])], children: [part('image', 'element')], rules: ['needs-alt'] }),
 ];
 const fixtureCss = { button: 'ui-button { border-radius: VAR( --radius-start, 1px); }', input: 'ui-input { border-radius: var(--radius-start, 1px) var(--radius-end); }', select: '/* var(--radius-start) */ ui-select { color: red; }' };
 const fixtureCatalog = (comps = fixtureComponents) => catalogFrom({ components: comps, choices: kitChoices, kinds: KINDS, version: '0.0.0', css: (m) => fixtureCss[m.id] ?? '' });
@@ -2343,6 +2364,11 @@ const PARSER_FORMS = [
     ['option-label-in-part: green with the label in its part, an icon before it', '<ui-select aria-label="R"><div data-part="list"><ui-option value="a"><ui-icon name="x"></ui-icon><span data-part="label">Save</span><span data-part="end">Ctrl S</span></ui-option></div></ui-select>', D, [], { exact: [] }],
     ['option-label-in-part: green with no end part', `<ui-select aria-label="R">${opt}</ui-select>`, D, [], { exact: [] }],
     ['option-label-in-part: the advice also in a fragment', '<ui-option value="a">Save<span data-part="end">Ctrl S</span></ui-option>', F, [], ['option-label-in-part']],
+    // needs-alt (L-079): an absent alt is an error, in a document and in a fragment; alt="" (decorative, written bare or empty) passes; aria-hidden="true" hides it from everyone.
+    ['needs-alt: no alt', '<ui-image src="a.png"></ui-image>', D, ['needs-alt']], ['needs-alt: no alt, in a fragment too', '<ui-image src="a.png"></ui-image>', F, ['needs-alt']],
+    ['needs-alt: green with alt=""', '<ui-image src="a.png" alt=""></ui-image><ui-image src="b.png" alt></ui-image>', D, []], ['needs-alt: green with its text', '<ui-image src="a.png" alt="A cat"></ui-image>', D, []],
+    ['needs-alt: an aria-label is no alt', '<ui-image src="a.png" aria-label="A cat"></ui-image>', D, ['needs-alt']], ['needs-alt: green when hidden from the accessibility tree', '<ui-image src="a.png" aria-hidden="true"></ui-image>', D, []],
+    ['needs-alt: ALT in upper case is the same attribute', '<UI-IMAGE SRC="a.png" ALT=""></UI-IMAGE>', D, []],
     ['field-needs-label', '<ui-field><ui-input name="e"></ui-input></ui-field>', D, ['field-needs-label']], ['field-needs-label: green with its own label', '<ui-field><label data-part="label">Email</label><ui-input name="e"></ui-input></ui-field>', D, []],
     ['field-one-control', '<ui-field label="Name"><ui-input name="a"></ui-input><ui-input name="b" aria-label="B"></ui-input></ui-field>', D, ['field-one-control']],
     ['field-one-control: green, a control nested in the control and a button', '<ui-field label="Name"><ui-input name="a"><ui-button size="sm">Go</ui-button></ui-input></ui-field>', D, []],

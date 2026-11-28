@@ -13,7 +13,7 @@ components/<id>/<id>.css          its look: plain CSS on the tag, in the cascade
 components/<id>/<id>.manifest.ts  its contract, typed by kit/manifest.ts
 components/toggle/, text/         bases, not elements: UIToggleElement (checkbox, switch), UITextElement (input, number, textarea), each with a CSS file
 components/shared.js              press, tabStop, place, anchored; option/context.js: SelectContext (select, listbox); icon/marks.js: the kit's glyphs
-choices.ts, catalog.json, catalog.md   which to use when; the catalog is generated from the manifests, not in git (npm run build)
+choices.ts, a2ui.ts, catalog.json, catalog.md   which to use when; A2UI's 18 components mapped to Affine markup; the catalog is generated, not in git (npm run build)
 test/                 suite.js (FILES) runs each <name>.test.js over harness.js; cases.js (reach cases, FROZEN); conformance.js; beforechange/
 ```
 
