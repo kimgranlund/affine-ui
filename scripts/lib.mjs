@@ -299,7 +299,7 @@ export async function esbuild() {
 }
 
 /** The stylesheets one component brings, in order: what its base shares, then its own. */
-export const cssFiles = (c) => [...(c.base === 'UIToggleElement' ? ['toggle/toggle.css'] : c.base === 'UITextElement' ? ['text/text.css'] : []), `${c.id}/${c.css}`];
+export const cssFiles = (c) => [...(c.base === 'UIToggleElement' ? ['toggle/toggle.css'] : c.base === 'UITextElement' ? ['text-field/text-field.css'] : []), `${c.id}/${c.css}`];
 
 // ---- the layers above components (kit/patterns, kit/blocks, kit/shells): their registries, and one list of every element of every layer ----
 /** A registry's list; [] when the file does not exist (a layer not made yet). */

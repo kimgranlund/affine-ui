@@ -1,17 +1,37 @@
-/* The text part of a single-line text control (UITextElement): what every such element shares. Colours and
-   geometry belong to each element's own stylesheet, so this file reads no token.
-   Source of this look. A page links this file, after its base's; see kit/CLAUDE.md. */
-
-/* ui-textarea: the part is a block of wrapped lines (pre-wrap keeps spaces and each "\n"), and the element scrolls, not the part.
-   The element is a column and the part grows to fill it, so a press anywhere below the last line lands on the text, which the browser handles. */
-/* white-space keeps spaces as typed (the browser would insert a no-break space otherwise). The part scrolls
-   inside its box to keep the caret in view; hidden overflow draws no scrollbar and still scrolls. */
-/* The part's `outline: 0 !important`: a page's unlayered `:focus-visible { outline }` beats any normal rule in @layer kit, and the control draws the one ring (its :focus-within rule), never the part. */
+/* <ui-text>: text in one of the type roles, picked by variant: body (the default), caption (the label role in the muted colour), label, title, subheading, heading, display.
+   Source of this component's look. Contract: text.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
+   A line height that falls back is written in the element's own em (the size is 1em of itself), so the fallback is an exact line at 16px. */
 @layer kit {
-  ui-input > [data-part="text"], ui-number > [data-part="text"], ui-combobox > [data-part="text"], ui-otp > [data-part="text"], ui-date-picker > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0 !important; overflow: hidden; white-space: pre;
-    background: transparent; color: inherit; font: inherit; cursor: text; }
-  ui-textarea > [data-part="text"] { box-sizing: border-box; display: block; flex: 1 0 auto; margin: 0; border: 0; outline: 0 !important; white-space: pre-wrap; overflow-wrap: break-word;
-    background: transparent; color: inherit; font: inherit; cursor: text; }
-  ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before,
-  ui-combobox:state(empty) > [data-part="text"]::before, ui-otp:state(empty) > [data-part="text"]::before, ui-date-picker:state(empty) > [data-part="text"]::before { content: attr(data-placeholder) / ""; pointer-events: none; }
+  /* tokens */
+  ui-text {
+    --_text-body-size: var(--text-body-size, var(--text-body, 1em));
+    --_text-body-line-height: var(--text-body-line-height, var(--line-body, 1.5em));
+    --_text-caption-size: var(--text-caption-size, var(--text-label, 0.875em));
+    --_text-caption-line-height: var(--text-caption-line-height, var(--line-label, calc(22em / 14)));
+    --_text-caption-color: var(--text-caption-color, var(--color-muted, dimgray));
+    --_text-label-size: var(--text-label-size, var(--text-label, 0.875em));
+    --_text-label-line-height: var(--text-label-line-height, var(--line-label, calc(22em / 14)));
+    --_text-title-size: var(--text-title-size, var(--text-title, 1.125em));
+    --_text-title-line-height: var(--text-title-line-height, var(--line-title, calc(26em / 18)));
+    --_text-title-weight: var(--text-title-weight, 600);
+    --_text-subheading-size: var(--text-subheading-size, var(--text-subheading, calc(11em / 8)));
+    --_text-subheading-line-height: var(--text-subheading-line-height, calc(var(--text-subheading, 1em) + var(--leading, calc(4em / 11))));
+    --_text-subheading-weight: var(--text-subheading-weight, 600);
+    --_text-heading-size: var(--text-heading-size, var(--text-heading, 1.5em));
+    --_text-heading-line-height: var(--text-heading-line-height, calc(var(--text-heading, 1em) + var(--leading, calc(1em / 3))));
+    --_text-heading-weight: var(--text-heading-weight, 600);
+    --_text-display-size: var(--text-display-size, var(--text-display, calc(19em / 8)));
+    --_text-display-line-height: var(--text-display-line-height, calc(var(--text-display, 1em) + var(--leading, calc(4em / 19))));
+    --_text-display-weight: var(--text-display-weight, 600);
+    --_text-display-tracking: var(--text-display-tracking, -0.01em);
+  }
+  /* A block of text with no margin; the variant sets the role, body by default. The colour is the page's, except a caption's. */
+  ui-text, ui-text[variant="body"] { display: block; margin: 0; font-size: var(--_text-body-size); line-height: var(--_text-body-line-height); }
+  ui-text[variant="caption"] { font-size: var(--_text-caption-size); line-height: var(--_text-caption-line-height); color: var(--_text-caption-color); }
+  ui-text[variant="label"] { font-size: var(--_text-label-size); line-height: var(--_text-label-line-height); }
+  ui-text[variant="title"] { font-size: var(--_text-title-size); line-height: var(--_text-title-line-height); font-weight: var(--_text-title-weight); }
+  ui-text[variant="subheading"] { font-size: var(--_text-subheading-size); line-height: var(--_text-subheading-line-height); font-weight: var(--_text-subheading-weight); }
+  ui-text[variant="heading"] { font-size: var(--_text-heading-size); line-height: var(--_text-heading-line-height); font-weight: var(--_text-heading-weight); }
+  ui-text[variant="display"] { font-size: var(--_text-display-size); line-height: var(--_text-display-line-height); font-weight: var(--_text-display-weight); letter-spacing: var(--_text-display-tracking); }
+  ui-text[hidden] { display: none !important; }
 }

@@ -1,16 +1,16 @@
 import { defineComponent } from '../../manifest.ts';
 
 const words = "Updated 2 minutes ago";
-const as = (v: string) => `<ui-text-role variant="${v}">${words}</ui-text-role>`;
+const as = (v: string) => `<ui-text variant="${v}">${words}</ui-text>`;
 
-/** <ui-text-role>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-text>. Authoring and consuming rules: ../../CLAUDE.md */
 export default defineComponent({
-  id: "text-role",
-  tag: "ui-text-role",
-  class: "UITextRole",
+  id: "text",
+  tag: "ui-text",
+  class: "UIText",
   base: "UIElement",
-  file: "text-role.js",
-  css: "text-role.css",
+  file: "text.js",
+  css: "text.css",
   kinds: ["part"],
   summary: "Text in one of the kit's type roles, picked by variant: body, caption, label, title, subheading, heading or display.",
   use: "Words that are not a control and not in a component that sets its own role: a line under a figure, a note, a heading in a block an agent builds. The kit sets the size, the line height, the weight and the colour; the text is the author's, as written.",
@@ -40,26 +40,26 @@ export default defineComponent({
   tokens: ["--text-body", "--text-label", "--text-title", "--text-subheading", "--text-heading", "--text-display", "--line-body", "--line-label", "--line-title", "--leading"],
   colors: ["--color-muted"],
   properties: [
-    { name: "--text-role-body-size", default: "var(--text-body, 1em)", note: "The size of the body variant." },
-    { name: "--text-role-body-line-height", default: "var(--line-body, 1.5em)", note: "Its line height." },
-    { name: "--text-role-caption-size", default: "var(--text-label, 0.875em)", note: "The size of the caption variant: the label role." },
-    { name: "--text-role-caption-line-height", default: "var(--line-label, calc(22em / 14))", note: "Its line height." },
-    { name: "--text-role-caption-color", default: "var(--color-muted, dimgray)", note: "Its colour: the muted role." },
-    { name: "--text-role-label-size", default: "var(--text-label, 0.875em)", note: "The size of the label variant." },
-    { name: "--text-role-label-line-height", default: "var(--line-label, calc(22em / 14))", note: "Its line height." },
-    { name: "--text-role-title-size", default: "var(--text-title, 1.125em)", note: "The size of the title variant." },
-    { name: "--text-role-title-line-height", default: "var(--line-title, calc(26em / 18))", note: "Its line height." },
-    { name: "--text-role-title-weight", default: "600", note: "Its weight: semibold, as the type roles." },
-    { name: "--text-role-subheading-size", default: "var(--text-subheading, calc(11em / 8))", note: "The size of the subheading variant." },
-    { name: "--text-role-subheading-line-height", default: "calc(var(--text-subheading, 1em) + var(--leading, calc(4em / 11)))", note: "Its line height: its size plus the leading, as the type roles. The fallback is written over the element's own size." },
-    { name: "--text-role-subheading-weight", default: "600", note: "Its weight." },
-    { name: "--text-role-heading-size", default: "var(--text-heading, 1.5em)", note: "The size of the heading variant." },
-    { name: "--text-role-heading-line-height", default: "calc(var(--text-heading, 1em) + var(--leading, calc(1em / 3)))", note: "Its line height: its size plus the leading. The fallback is written over the element's own size." },
-    { name: "--text-role-heading-weight", default: "600", note: "Its weight." },
-    { name: "--text-role-display-size", default: "var(--text-display, calc(19em / 8))", note: "The size of the display variant." },
-    { name: "--text-role-display-line-height", default: "calc(var(--text-display, 1em) + var(--leading, calc(4em / 19)))", note: "Its line height: its size plus the leading. The fallback is written over the element's own size." },
-    { name: "--text-role-display-weight", default: "600", note: "Its weight." },
-    { name: "--text-role-display-tracking", default: "-0.01em", note: "Its letter spacing, as the display role." },
+    { name: "--text-body-size", default: "var(--text-body, 1em)", note: "The size of the body variant." },
+    { name: "--text-body-line-height", default: "var(--line-body, 1.5em)", note: "Its line height." },
+    { name: "--text-caption-size", default: "var(--text-label, 0.875em)", note: "The size of the caption variant: the label role." },
+    { name: "--text-caption-line-height", default: "var(--line-label, calc(22em / 14))", note: "Its line height." },
+    { name: "--text-caption-color", default: "var(--color-muted, dimgray)", note: "Its colour: the muted role." },
+    { name: "--text-label-size", default: "var(--text-label, 0.875em)", note: "The size of the label variant." },
+    { name: "--text-label-line-height", default: "var(--line-label, calc(22em / 14))", note: "Its line height." },
+    { name: "--text-title-size", default: "var(--text-title, 1.125em)", note: "The size of the title variant." },
+    { name: "--text-title-line-height", default: "var(--line-title, calc(26em / 18))", note: "Its line height." },
+    { name: "--text-title-weight", default: "600", note: "Its weight: semibold, as the type roles." },
+    { name: "--text-subheading-size", default: "var(--text-subheading, calc(11em / 8))", note: "The size of the subheading variant." },
+    { name: "--text-subheading-line-height", default: "calc(var(--text-subheading, 1em) + var(--leading, calc(4em / 11)))", note: "Its line height: its size plus the leading, as the type roles. The fallback is written over the element's own size." },
+    { name: "--text-subheading-weight", default: "600", note: "Its weight." },
+    { name: "--text-heading-size", default: "var(--text-heading, 1.5em)", note: "The size of the heading variant." },
+    { name: "--text-heading-line-height", default: "calc(var(--text-heading, 1em) + var(--leading, calc(1em / 3)))", note: "Its line height: its size plus the leading. The fallback is written over the element's own size." },
+    { name: "--text-heading-weight", default: "600", note: "Its weight." },
+    { name: "--text-display-size", default: "var(--text-display, calc(19em / 8))", note: "The size of the display variant." },
+    { name: "--text-display-line-height", default: "calc(var(--text-display, 1em) + var(--leading, calc(4em / 19)))", note: "Its line height: its size plus the leading. The fallback is written over the element's own size." },
+    { name: "--text-display-weight", default: "600", note: "Its weight." },
+    { name: "--text-display-tracking", default: "-0.01em", note: "Its letter spacing, as the display role." },
   ],
   a11y: {
     role: null,
@@ -74,7 +74,7 @@ export default defineComponent({
   ],
   rules: [],
   counterExamples: [
-    { title: "A variant that is not a role", markup: `<ui-text-role variant="h1">${words}</ui-text-role>`, breaks: "enum-value", fix: `<ui-text-role variant="heading">${words}</ui-text-role>` },
+    { title: "A variant that is not a role", markup: `<ui-text variant="h1">${words}</ui-text>`, breaks: "enum-value", fix: `<ui-text variant="heading">${words}</ui-text>` },
   ],
   behaviour: [
     "The variant sets the role and nothing else: the size and the line height from the type tokens, the weight, the muted colour of a caption. It scales with the scope's text size, and a display with its tier.",

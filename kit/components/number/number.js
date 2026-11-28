@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * <ui-number min="0" max="4" step="0.5" unit="×F" name="slope" value="2" aria-label="Slot slope"></ui-number>
- * A value box: a unit and a number, grown from UITextElement (read text/text.js for the value, the events, the
+ * A value box: a unit and a number, grown from UITextElement (read text-field/text-field.js for the value, the events, the
  * editing and the form). The element is the form control and the box; the part it creates,
  * <span data-part="text">, is typed into and carries the spinbutton role, the name, aria-valuenow, aria-valuemin
  * and aria-valuemax. Its keyboard hint (inputmode) is decimal, unless the author wrote their own on the element.
@@ -9,7 +9,7 @@
  * rangeOverflow), so the form will not submit it.
  * Arrow keys step it; Shift steps by ten, Alt by a fifth. Before a step is applied the element fires a
  * cancelable `step` event ({ direction, value }), so a host can take the step over (to snap it, say).
- * Its value changes only through the change path (see text/text.js): a step proposes `value` with reason `step-key` (an arrow key) or
+ * Its value changes only through the change path (see text-field/text-field.js): a step proposes `value` with reason `step-key` (an arrow key) or
  * `imperative` (stepBy(), increment(), decrement(), setValue(), clear(): the actions an agent calls). `beforechange` comes after `step`;
  * refusing it changes nothing and fires no `input` or `change`, and refusing `step` fires no `beforechange`.
  * A step is written as a page write is, not as a user edit: it never makes `minlength` report too short, and it clears a tooShort that
@@ -22,7 +22,7 @@
  * The stylesheet reads the element's states (:state(disabled), :state(user-invalid), :state(empty), :state(affix-start)); this class
  * moves the focus to the text on a press elsewhere in the box.
  */
-import { UITextElement } from '../text/text.js';
+import { UITextElement } from '../text-field/text-field.js';
 
 const round = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 const finite = (/** @type {number} */ n) => (Number.isFinite(n) ? String(n) : null);
@@ -41,7 +41,7 @@ export class UINumber extends UITextElement {
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. */
   static agent = Object.freeze({ component: 'number-input', key: 'value', state: Object.freeze(['min', 'max', 'step', 'required']), actions: Object.freeze(['setValue', 'increment', 'decrement', 'clear']) });
-  /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text/text.js, D85). */
+  /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text-field/text-field.js, D85). */
   static ends = true;
   static parts = {
     unit: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },

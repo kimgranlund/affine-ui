@@ -2,7 +2,7 @@
 /**
  * <ui-otp name="code" length="6" aria-label="Verification code" inputmode="numeric"></ui-otp>
  * A one-time code: `length` slots, each one control wide and tall, filled as the person types. Grown from UITextElement (read
- * text/text.js for the value, the editing, the events and the validity): the element is the form control, and its created text part
+ * text-field/text-field.js for the value, the editing, the events and the validity): the element is the form control, and its created text part
  * is the one real textbox. The slots are drawn behind it: a created aria-hidden part, <span data-part="cells">, holding `length`
  * <span data-part="cell"> (made by this element inside it, not part of the text, so the base's one-text-node rule never sees them), each showing the
  * character at its place. The text part lies over them, its text transparent and its caret visible, set in a monospace face with
@@ -28,7 +28,7 @@
  * shifts the characters after it off their slots, since one text node cannot give every character its own cell.
  * Events: input on each edit and change at the commit, from the change path, key `value` (reasons as ui-input's).
  */
-import { UITextElement } from '../text/text.js';
+import { UITextElement } from '../text-field/text-field.js';
 import { signal } from '../../core/signals.js';
 
 /** @param {Element} el @param {string} name @param {string | null} value */

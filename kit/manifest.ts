@@ -109,7 +109,7 @@ export type ComponentManifest = {
   /** The custom element name: ui-<id>; a block's or shell's private component is <block|shell>-<owner>-<id> (shell-app-sidebar). */
   tag: string;
   class: string;
-  /** What it grows from. UIToggleElement is kit/components/toggle, UITextElement is kit/components/text. */
+  /** What it grows from. UIToggleElement is kit/components/toggle, UITextElement is kit/components/text-field. */
   base: 'UIElement' | 'UIFormElement' | 'UIToggleElement' | 'UITextElement';
   /** The class. Importing it registers nothing; `<id>.define.js` beside it registers the tag. */
   file: string;

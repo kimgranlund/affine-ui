@@ -1,14 +1,14 @@
 // @ts-check
 /**
  * <ui-textarea mono rows="3" name="note" placeholder="Why" aria-label="Note"></ui-textarea>
- * A multi-line text control, grown from UITextElement with `static multiline` (read text/text.js for the value, the
+ * A multi-line text control, grown from UITextElement with `static multiline` (read text-field/text-field.js for the value, the
  * events, the validity and how line breaks are read). The element is the form control and the box: the same
  * border, radius, focus ring and text edge as a one-line control. The part it creates, <span data-part="text">, is
  * typed into and carries the textbox role, aria-multiline and the name. Enter inserts a line break and never submits.
  * `rows` sets the height the box has at least (the CSS reads it as --rows, which this class writes); the box grows
  * with its lines and the user can drag its lower edge. The text part fills the box; the text part carries the padding; a press on the border focuses the text, caret at the end. `mono` sets the text in the monospace face at the label size.
  */
-import { UITextElement, caretToEnd } from '../text/text.js';
+import { UITextElement, caretToEnd } from '../text-field/text-field.js';
 
 export class UITextarea extends UITextElement {
   static multiline = true;

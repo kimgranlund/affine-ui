@@ -6,8 +6,8 @@
    exactly at H and the glyph is half a border past H / 2); a nested icon button fills its cell, its press area; a text affix, a key hint, a switch
    or a check box is its own box and one margin on each side, at least a square. An end that holds nothing is an empty box half the height less
    the border, on every corner, so the text starts at H / 2. The element marks which ends hold an affix (:state(affix-start),
-   :state(affix-end), ../text/text.js); a row of flex items, not three grid columns, since an end may hold more than one affix.
-   The part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css.
+   :state(affix-end), ../text-field/text-field.js); a row of flex items, not three grid columns, since an end may hold more than one affix.
+   The part's own rules (white-space, the placeholder, scrolling) are in ../text-field/text-field.css.
    The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md);
    the kbd's and the nested button's fallbacks are over 14, their own font size. The rules read the private names only. */
 @layer kit {

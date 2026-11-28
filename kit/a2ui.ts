@@ -32,13 +32,13 @@ export type A2uiComponent = {
 
 export const a2uiBasicCatalog: A2uiComponent[] = [
   {
-    a2ui: 'Text', affine: 'ui-text-role', layer: 'component',
-    note: 'Built in L-081 as ui-text-role (the folder kit/components/text/ is the text-control base, and a tag is ui-<id>). The kit renders text as written; a renderer parses Markdown itself.',
+    a2ui: 'Text', affine: 'ui-text', layer: 'component',
+    note: 'Built in L-081 as ui-text-role, renamed ui-text in L-088 (D87; the text-control base moved to kit/components/text-field/). The kit renders text as written; a renderer parses Markdown itself.',
     props: [
       { from: 'text', to: 'the element\'s text content' },
-      { from: 'variant=body', to: 'ui-text-role with no variant (the default)' },
-      { from: 'variant=caption', to: 'ui-text-role variant="caption"', note: 'The label role in the muted colour.' },
-      { from: 'variant=h1 to h5', to: 'ui-text-role variant: h1 display, h2 heading, h3 subheading, h4 title, h5 label', note: 'By size, h1 the largest (the element\'s variants: body, caption, label, title, subheading, heading, display). The element sets the look, not the document outline: write the heading element yourself where an outline is wanted.' },
+      { from: 'variant=body', to: 'ui-text with no variant (the default)' },
+      { from: 'variant=caption', to: 'ui-text variant="caption"', note: 'The label role in the muted colour.' },
+      { from: 'variant=h1 to h5', to: 'ui-text variant: h1 display, h2 heading, h3 subheading, h4 title, h5 label', note: 'By size, h1 the largest (the element\'s variants: body, caption, label, title, subheading, heading, display). The element sets the look, not the document outline: write the heading element yourself where an outline is wanted.' },
       { from: 'Markdown in text', to: '', none: true, note: 'The kit prints text as written. A renderer parses Markdown itself and writes the result as markup inside the element.' },
     ],
   },

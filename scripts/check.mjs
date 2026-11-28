@@ -1033,7 +1033,7 @@ async function layerLines(fs, data) {
     const m = e.m, problems = [];
     const want = e.layer === 'private' ? `${e.owner.split('/')[0].slice(0, -1)}-${e.owner.split('/')[1]}-${m.id}` : `${e.layer.slice(0, -1)}-${m.id}`;
     if (m.tag !== want) problems.push(`tag is ${m.tag}, expected ${want}: ${e.layer === 'private' ? 'a private component is <block|shell>-<owner>-<id>' : `a ${e.layer.slice(0, -1)} is ${e.layer.slice(0, -1)}-<id>`}`);
-    const source = ((await fs.read(e.file)) ?? '') + (m.base === 'UIToggleElement' ? (await fs.read('kit/components/toggle/toggle.js')) ?? '' : m.base === 'UITextElement' ? (await fs.read('kit/components/text/text.js')) ?? '' : '');
+    const source = ((await fs.read(e.file)) ?? '') + (m.base === 'UIToggleElement' ? (await fs.read('kit/components/toggle/toggle.js')) ?? '' : m.base === 'UITextElement' ? (await fs.read('kit/components/text-field/text-field.js')) ?? '' : '');
     if ((await fs.read(e.file)) === null) problems.push(`${e.file} does not exist`);
     if (/(?<![\w.])define\(|customElements\.define/.test(source)) problems.push(`${m.file} or its base registers a tag: that belongs in ${m.id}.define.js`);
     if ((await fs.read(e.define)) !== defineText(e)) problems.push(`${e.define} is missing or is not exactly: ${JSON.stringify(defineText(e))}`);
@@ -1500,7 +1500,7 @@ check(same(list.map((c) => c.id), folders), 'kit/components/registry.ts lists ev
 for (const c of list) {
   let source = await read('kit/components', c.id, c.file);
   if (c.base === 'UIToggleElement') source += await read('kit/components/toggle/toggle.js');
-  if (c.base === 'UITextElement') source += await read('kit/components/text/text.js');
+  if (c.base === 'UITextElement') source += await read('kit/components/text-field/text-field.js');
   let styles = '';
   const files = [];
   for (const file of cssFiles(c)) { const raw = await read('kit/components', file).catch(() => ''), text = stripComments(raw); files.push({ file, text, raw }); styles += text; }
@@ -1563,7 +1563,7 @@ for (const c of list) {
     ['--box-weight', '500'], ['--box-dot-bg', 'transparent'], ['--box-dot-radius', '50%'], ['--box-rows', 'calc(var(--rows, 2) * 1.5em)'], ['--box-opacity', '0.45']].map(([name, def]) => ({ name, default: def }));
   const baseCss = '@layer kit { :is(ui-box, ui-crate) { box-sizing: border-box; display: inline-flex; cursor: pointer; } }';
   const sibling = { file: 'box-lid/box-lid.css', raw: '@layer kit {\n  /* tokens */\n  ui-box-lid {\n    --_box-lid-gap: var(--box-lid-gap, 1em);\n  }\n  ui-box-lid { gap: var(--_box-lid-gap); }\n}\n' };
-  const make = (m = {}) => ({ c: { id: 'box', tag: 'ui-box', properties: m.properties ?? props }, ids: ['box', 'box-lid'], own: [{ file: 'box/box.css', raw: (m.edit ?? ((t) => t))(css) }], base: m.base ?? [{ file: 'text/text.css', raw: baseCss }], all: m.all ?? [sibling], ...(m.tokenNames ? { tokenNames: m.tokenNames } : {}) });
+  const make = (m = {}) => ({ c: { id: 'box', tag: 'ui-box', properties: m.properties ?? props }, ids: ['box', 'box-lid'], own: [{ file: 'box/box.css', raw: (m.edit ?? ((t) => t))(css) }], base: m.base ?? [{ file: 'text-field/text-field.css', raw: baseCss }], all: m.all ?? [sibling], ...(m.tokenNames ? { tokenNames: m.tokenNames } : {}) });
   const swap = (from, to) => (t) => t.replace(from, to);
   const reads = (value) => swap('gap: var(--_box-gap); padding', `gap: ${value}; padding`);
   const mutations = [
@@ -1593,8 +1593,8 @@ for (const c of list) {
     ['the manifest missing a name', { properties: props.slice(1) }, 'only in the first: --box-gap'],
     ['opacity: 0.45 in a styling rule', { edit: swap('opacity: var(--_box-opacity)', 'opacity: 0.45') }, 'opacity: 0.45 }` is a look literal'],
     ['border-radius: 50% in a styling rule', { edit: swap('border-radius: var(--_box-dot-radius)', 'border-radius: 50%') }, 'border-radius: 50% }` is a look literal'],
-    ['a var() in a base file', { base: [{ file: 'text/text.css', raw: baseCss.replace('cursor: pointer', 'gap: var(--_box-gap)') }] }, 'a base file reads var()'],
-    ['a custom property in a base file', { base: [{ file: 'text/text.css', raw: baseCss.replace('cursor: pointer', '--x: 1px') }] }, 'a base file declares --x'],
+    ['a var() in a base file', { base: [{ file: 'text-field/text-field.css', raw: baseCss.replace('cursor: pointer', 'gap: var(--_box-gap)') }] }, 'a base file reads var()'],
+    ['a custom property in a base file', { base: [{ file: 'text-field/text-field.css', raw: baseCss.replace('cursor: pointer', '--x: 1px') }] }, 'a base file declares --x'],
     ['a wrong colour fallback', { edit: swap('var(--color-over-1, white)', 'var(--color-over-1, black)') }, '--color-over-1 falls back to black'],
     ['an em outside a block line', { edit: swap('padding: var(--_box-pad)', 'padding: 0.5em') }, 'holds an em outside a block line'],
     ['a commented-out block line', { edit: swap('--_box-weight: var(--box-weight, 500);', '/* --_box-weight: var(--box-weight, 500); */') }, 'only in the second: --box-weight'],
@@ -3018,11 +3018,15 @@ section('generated');
   const prose = (cat) => { const out = []; const walk = (o) => { if (typeof o === 'string') out.push(o); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (!(k === 'markup' && typeof v === 'string')) walk(v); }; walk(cat); return out.join('\n'); };
   // A file name counts as leaked only where it stands as a name, not as the tail of a longer path: block-dialog's "dialog.js" is not
   // kit/core/dialog.js, which the dialog pattern's script field names (L-085).
-  const holds = (text, v, file) => v !== file ? text.includes(v) : new RegExp(`(^|[^/\\w.-])${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text);
-  check(!holds('"kit/core/dialog.js"', 'dialog.js', 'dialog.js') && holds('"dialog.js"', 'dialog.js', 'dialog.js') && holds('a dialog.js b', 'dialog.js', 'dialog.js'), 'the catalog leak lines take a file name only as a name, not as the tail of a longer path (3 fixtures)', 'holds() misreads a path or misses a bare name');
+  // A class name counts only as a whole name: ui-text's UIText is not the base UITextElement, which a component's `base` names (L-088).
+  const esc = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const holds = (text, v, file, cls) => v === file ? new RegExp(`(^|[^/\\w.-])${esc(v)}`).test(text) : v === cls ? new RegExp(`(^|[^\\w$])${esc(v)}(?![\\w$])`).test(text) : text.includes(v);
+  check(!holds('"kit/core/dialog.js"', 'dialog.js', 'dialog.js') && holds('"dialog.js"', 'dialog.js', 'dialog.js') && holds('a dialog.js b', 'dialog.js', 'dialog.js')
+    && !holds('"base": "UITextElement"', 'UIText', 'text.js', 'UIText') && holds('"UIText"', 'UIText', 'text.js', 'UIText') && holds('a UIText b', 'UIText', 'text.js', 'UIText'),
+  'the catalog leak lines take a file name only as a name, not as the tail of a longer path, and a class name only as a whole name, not as the head of a longer one (6 fixtures)', 'holds() misreads a path or a longer class name, or misses a bare name');
   const layerLeaks = (jsonText, mdText) => {
     const out = [], texts = [['kit/catalog.json', prose(JSON.parse(jsonText))], ['kit/catalog.md', mdText.replace(/```html\n[\s\S]*?\n```/g, '')]];
-    for (const m of layerManifests) for (const v of [...(m.notes ?? []), ...(m.behaviour ?? []), m.file, m.class].filter(Boolean)) for (const [name, text] of texts) if (holds(text, v, m.file)) out.push(`${name} holds ${m.tag ?? m.selector}'s "${v.slice(0, 40)}"`);
+    for (const m of layerManifests) for (const v of [...(m.notes ?? []), ...(m.behaviour ?? []), m.file, m.class].filter(Boolean)) for (const [name, text] of texts) if (holds(text, v, m.file, m.class)) out.push(`${name} holds ${m.tag ?? m.selector}'s "${v.slice(0, 40)}"`);
     return out;
   };
   // a keymap's rows too (L-049): the catalog takes a11y from an allow-list, and a block's or component's a11y passed whole would carry them
@@ -3198,7 +3202,7 @@ section('generated');
   for (const m of list) {
     // not a prop's note: a valueNote may say the same; not the hand-written `tokens` field's names, which the generated `reads` and `readBy` print (L-013), while the `tokens` key itself stays banned above
     const values = [...(m.behaviour ?? []), ...m.properties.map((x) => x.name), m.file, m.class];
-    for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (holds(text, v, m.file)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
+    for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (holds(text, v, m.file, m.class)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
   }
   leaks.push(...layerLeaks(json, md));
   check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file or class of any manifest of any layer, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
@@ -5023,7 +5027,7 @@ if (!process.argv.includes('--static')) {
       }
       check(areas.shown && !lowError && low && !low.before.inText && low.held.inText && low.after.inText, `${name}: a mouse press low in a jig text box leaves focus in its text part`,
         !areas.all ? 'the jig has no ui-textarea, so this line could not run. The jig needs one (its #note box)' : !areas.shown ? `the jig has ${areas.all} ui-textarea but none on screen, so this line could not press one. One must be visible at load (its #note box)`
-          : `${JSON.stringify(low)}${lowError ? ', ' + lowError : ''}. A real press 4px above the bottom edge of a ui-textarea must have focus in its [data-part="text"] while the button is still down (held) and after the release (after); if it is on the box or the body, the text part does not fill the box: look at the jig's rules for ui-textarea (display must stay the kit's column, jig/jig.src.html) and at text.css`);
+          : `${JSON.stringify(low)}${lowError ? ', ' + lowError : ''}. A real press 4px above the bottom edge of a ui-textarea must have focus in its [data-part="text"] while the button is still down (held) and after the release (after); if it is on the box or the body, the text part does not fill the box: look at the jig's rules for ui-textarea (display must stay the kit's column, jig/jig.src.html) and at text-field.css`);
       // Solve's target is a ui-select; a pick re-solves, by mouse and by keys, and nothing else moves.
       const solveState = () => page.evaluate(() => { const isOff = (id) => { const b = document.getElementById(id); return !b || b.disabled === true || b.hasAttribute('disabled'); }; const el = document.getElementById('s-target'); return { tag: el?.localName ?? null, options: el ? el.querySelectorAll('ui-option').length : 0, native: document.querySelectorAll('select').length, value: el?.value ?? null, out: document.getElementById('s-out')?.textContent ?? null, open: el ? el.matches(':state(open)') : false, changes: window.jig.changeSet().changes.length, undoOff: isOff('undo'), redoOff: isOff('redo') }; });
       const before = await solveState();

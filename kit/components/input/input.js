@@ -3,7 +3,7 @@
  * <ui-input name="email" type="email" placeholder="Work email" required>
  *   <ui-icon name="envelope-simple"></ui-icon>
  * </ui-input>
- * A single-line text control, grown from UITextElement (read text/text.js for the value, the events, the
+ * A single-line text control, grown from UITextElement (read text-field/text-field.js for the value, the events, the
  * validity and the editing). The element is the form control and the box; the part it creates,
  * <span data-part="text">, is typed into and carries the textbox role and the name.
  * What is written before the text sits at the start of the box: an icon, or a text affix (<span>http://</span>).
@@ -16,7 +16,7 @@
  * The stylesheet reads the element's states (:state(disabled), :state(user-invalid), :state(empty)); this class
  * moves the focus to the text on a press elsewhere in the box.
  */
-import { UITextElement } from '../text/text.js';
+import { UITextElement } from '../text-field/text-field.js';
 
 const TYPES = ['text', 'email', 'url', 'tel', 'search'];
 /** The keyboard hint each type asks for, as a native input does. */
@@ -39,7 +39,7 @@ export class UIInput extends UITextElement {
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. */
   static agent = Object.freeze({ component: 'input', key: 'value', state: Object.freeze(['placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
-  /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text/text.js, D85). */
+  /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text-field/text-field.js, D85). */
   static ends = true;
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox' } } };
 

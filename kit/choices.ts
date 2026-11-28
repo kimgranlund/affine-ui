@@ -119,7 +119,7 @@ export const choices: Choice[] = [
     id: 'words',
     question: 'Words sit on the page that are not a control. How are they set?',
     options: [
-      { when: 'In a type role, as an element an agent can write by variant: body, caption, label, title, a note under a figure', use: 'ui-text-role' },
+      { when: 'In a type role, as an element an agent can write by variant: body, caption, label, title, a note under a figure', use: 'ui-text' },
       { when: 'A heading of the page or of a section, which a person using a screen reader jumps between', use: 'a native <h2 class="ty t-heading">' },
     ],
   },

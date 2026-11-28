@@ -3,7 +3,7 @@
  * <ui-combobox name="city" aria-label="City" placeholder="Type a city">
  *   <div data-part="list"><ui-option>Amsterdam</ui-option><ui-option>Berlin</ui-option><ui-option>Bern</ui-option></div>
  * </ui-combobox>
- * The WAI-ARIA combobox with list autocomplete and manual selection, grown from UITextElement (read text/text.js for the value, the
+ * The WAI-ARIA combobox with list autocomplete and manual selection, grown from UITextElement (read text-field/text-field.js for the value, the
  * editing, the events and the validity). The element is the form control and the box; its created text part is typed into and carries
  * role combobox, aria-autocomplete="list", aria-expanded, aria-controls and aria-activedescendant. The author writes the list part,
  * <div data-part="list">, holding ui-option elements at any depth; the element gives it role listbox, an id, a name (the element's own) and
@@ -62,7 +62,7 @@
  * `multiple` off nothing of this is written: no chips part (one made earlier is hidden) and no aria-multiselectable. :state(chosen) while `values`
  * is not empty. setValues(list), an action (reason `imperative`), chooses the options a list of values or labels names; an agent reads `values`.
  */
-import { UITextElement } from '../text/text.js';
+import { UITextElement } from '../text-field/text-field.js';
 import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup, stepWidth } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
@@ -78,7 +78,7 @@ const NONE = Object.freeze(/** @type {string[]} */ ([]));
 
 export class UICombobox extends UITextElement {
   static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean };
-  /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text/text.js, D85). */
+  /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text-field/text-field.js, D85). */
   static ends = true;
   static parts = {
     text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox' } },

@@ -23,7 +23,7 @@ import { html, render, repeat } from '../core/html.js';
 import { UIElement, define } from '../core/element.js';
 import { UIFormElement } from '../core/form.js';
 import { registerIcons, setIconSource } from '../components/icon/icon.js';
-import { UITextElement } from '../components/text/text.js';
+import { UITextElement } from '../components/text-field/text-field.js';
 import { icons } from './icons.js';
 
 // The tests are offline: every icon they use is registered here, and loading is off except in the test of the loader.

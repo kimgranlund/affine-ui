@@ -1,6 +1,6 @@
 /* <ui-date-picker>: a text box, as ui-input's, and a ui-calendar that opens under it in the top layer.
-   Source of this component's look. Contract: date-picker.manifest.ts. A page links this file after text/text.css, and calendar.css; see kit/CLAUDE.md.
-   The text part's own rules are in ../text/text.css, the calendar's in ../calendar/calendar.css. The calendar is placed by CSS anchor positioning
+   Source of this component's look. Contract: date-picker.manifest.ts. A page links this file after text-field/text-field.css, and calendar.css; see kit/CLAUDE.md.
+   The text part's own rules are in ../text-field/text-field.css, the calendar's in ../calendar/calendar.css. The calendar is placed by CSS anchor positioning
    (../../core/popup.js states what it must carry): under the box at its start edge, above it when it does not fit below. Its padding is one
    margin inside the border, so a day's edge sits one margin in from the popup's edge.
    The ends (D85, docs/model.md "End cells"): the box holds no affix, so both ends hold nothing: an empty box each, half the height less the

@@ -52,7 +52,7 @@ import '../kit/components/spinner/spinner.define.js';
 import '../kit/components/splitter/splitter.define.js';
 import '../kit/components/upload/upload.define.js';
 import '../kit/components/list/list.define.js';
-import '../kit/components/text-role/text-role.define.js';
+import '../kit/components/text/text.define.js';
 import '../kit/components/image/image.define.js';
 import '../kit/blocks/command/command.define.js';
 import '../kit/blocks/nav-menu/nav-menu.define.js';

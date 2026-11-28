@@ -1,8 +1,8 @@
 /* <ui-otp>: `length` slots, each one control wide and tall, with a gap between. The slots are drawn behind the one real text part, which lies over
    them with its text transparent and its caret shown: in a monospace face with the letter spacing of a slot and a gap less one character,
    and an indent of half a slot less half a character, the character at index i sits in slot i and the caret between slots.
-   Source of this component's look. Contract: otp.manifest.ts. A page links this file, after text/text.css; see kit/CLAUDE.md.
-   The text part's own rules are in ../text/text.css (this file comes after them, so its colour and box win). The text is as wide as a character
+   Source of this component's look. Contract: otp.manifest.ts. A page links this file, after text-field/text-field.css; see kit/CLAUDE.md.
+   The text part's own rules are in ../text-field/text-field.css (this file comes after them, so its colour and box win). The text is as wide as a character
    is in the element's own face (`ch`), which is how a slot's width and a character's are related. The text holds more than the slots by what lies past
    the last one: the indent less the last character's width, its trailing letter spacing, and a caret (a border width). The part is that much wider than
    the element, past its end edge, so with every slot filled the caret at the end is inside the part, nothing overflows it and it never scrolls (the

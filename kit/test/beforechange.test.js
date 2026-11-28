@@ -44,7 +44,7 @@
 import { stage, eq, test, mount } from './harness.js';
 import { BEFORECHANGE, withSource } from '../core/change.js';
 import * as toggle from './beforechange/toggle.js';
-import * as text from './beforechange/text.js';
+import * as text from './beforechange/text-field.js';
 import * as slider from './beforechange/slider.js';
 import * as select from './beforechange/select.js';
 import * as radio from './beforechange/radio.js';
@@ -58,7 +58,7 @@ const families = [toggle, text, slider, select, radio];
   const registry = await (await fetch(new URL('../components/registry.ts', import.meta.url))).text();
   const covered = new Set(families.flatMap((f) => Object.keys(f.agents)));
   for (const [, id] of registry.matchAll(/from '\.\/([\w-]+)\/\1\.manifest\.ts'/g)) {
-    if (covered.has(`ui-${id}`) || ['toggle', 'text', 'slider', 'select', 'radio'].includes(id)) continue;
+    if (covered.has(`ui-${id}`) || ['toggle', 'text-field', 'slider', 'select', 'radio'].includes(id)) continue;
     const url = new URL(`./beforechange/${id}.js`, import.meta.url);
     if ((await fetch(url, { method: 'HEAD' })).ok) families.push(await import(url.href));
   }

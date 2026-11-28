@@ -1,11 +1,11 @@
 /* <ui-combobox>: a text box, as ui-input's, and the author's list of ui-option rows, which opens under it in the top layer.
    Source of this component's look. Contract: combobox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
-   The text part's own rules are in ../text/text.css, the rows' in ../option/option.css. The list is placed by CSS anchor positioning
+   The text part's own rules are in ../text-field/text-field.css, the rows' in ../option/option.css. The list is placed by CSS anchor positioning
    (../../core/popup.js states what it must carry): under the box at its start edge, at least as wide, above it when it does not fit below.
    Its padding is one margin inside the border (the inset and the border), so a row, half its height in, has its text M + H / 2 from the
    list's edge, one margin past the box's text. The ends are cells (D85, docs/model.md "End cells"): the chevron part, created after the text, fills an
    end cell H square from the outer edge (its press area), and so does a leading icon, each inside the border; a start with nothing is half the height. The box has
-   no padding of its own; the element marks which ends hold an affix (:state(affix-start), :state(affix-end), ../text/text.js). */
+   no padding of its own; the element marks which ends hold an affix (:state(affix-start), :state(affix-end), ../text-field/text-field.js). */
 @layer kit {
   /* tokens */
   ui-combobox {

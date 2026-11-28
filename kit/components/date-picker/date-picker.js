@@ -2,7 +2,7 @@
 /**
  * <ui-date-picker name="when" aria-label="Departure" placeholder="yyyy-mm-dd" min="2026-01-01"></ui-date-picker>
  * A text box that takes a date typed as ISO text, yyyy-mm-dd, and a calendar that opens under it to choose one. Grown from UITextElement
- * (read text/text.js for the value, the editing, the events and the validity): the element is the form control and the box; its created
+ * (read text-field/text-field.js for the value, the editing, the events and the validity): the element is the form control and the box; its created
  * text part is typed into and carries role combobox, aria-haspopup="dialog", aria-expanded and aria-controls. The calendar is a
  * <ui-calendar data-part="calendar" data-created> the element creates (or the author's own, marked data-part="calendar"), a manual popover
  * anchored under the box (anchorPopup, ../../core/popup.js). The page defines both tags: calendar.define.js beside date-picker.define.js.
@@ -33,7 +33,7 @@
  * :popover-open, never event.newState. The calendar leaves the tab order while closed (display: none).
  * No trigger button: the kit has no calendar glyph yet (icon/marks.js), so a press in the box, or Down, opens it.
  */
-import { UITextElement } from '../text/text.js';
+import { UITextElement } from '../text-field/text-field.js';
 import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';

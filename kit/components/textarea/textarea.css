@@ -1,10 +1,10 @@
 /* <ui-textarea>: a multi-line control with a one-line control's border, radius and text edge.
    Source of this component's look. Contract: textarea.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
-   The text part's own rules (pre-wrap, the placeholder, no outline) are in ../text/text.css. */
+   The text part's own rules (pre-wrap, the placeholder, no outline) are in ../text-field/text-field.css. */
 
 /* --textarea-line-height is one line of text (the body line, or one and a half label sizes for mono); --rows is written by the script.
    The box is at least two controls tall, and at least rows lines plus padding and border: two and five lines at text size 14, 60 and 110 tall.
-   The text part fills the box (see ../text/text.css), so the height comes from this formula alone. The padding sits on the text part and the border on the element, and so do the focus ring and the vertical resize.
+   The text part fills the box (see ../text-field/text-field.css), so the height comes from this formula alone. The padding sits on the text part and the border on the element, and so do the focus ring and the vertical resize.
    The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md). The mono rule sets the
    element's own font size and reads the mono names, whose fallbacks carry an em over 14. The line height is not on an element that declares --F (tokens/CLAUDE.md). */
 @layer kit {

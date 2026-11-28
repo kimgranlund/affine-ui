@@ -2508,13 +2508,26 @@
         "demo",
         "site",
         "kit/CLAUDE.md",
-        "scripts"
+        "scripts",
+        "kit/components/otp",
+        "prototypes/end-cells",
+        "kit/manifest.ts"
       ],
       "after": [
         "L-087"
       ],
-      "state": "queued",
-      "asked": "2026-11-28T21:20:02Z"
+      "state": "done",
+      "asked": "2026-11-28T21:20:02Z",
+      "base": "7129b4f",
+      "started": "2026-11-28T22:05:11Z",
+      "before": [
+        "kit/a2ui.ts",
+        "scripts/check.mjs",
+        ".env.example"
+      ],
+      "finished": "2026-11-28T23:05:23Z",
+      "checked": "static",
+      "commit": "40ae837"
     },
     {
       "id": "L-089",

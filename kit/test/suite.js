@@ -3,7 +3,7 @@
 import { results } from './harness.js';
 
 export const FILES = [
-  'templates', 'jsx', 'element', 'context', 'input', 'text', 'select', 'switch', 'tokens', 'fonts', 'type-roles', 'checkbox', 'radio-group', 'checkbox-group', 'field',
+  'templates', 'jsx', 'element', 'context', 'input', 'text-field', 'select', 'switch', 'tokens', 'fonts', 'type-roles', 'checkbox', 'radio-group', 'checkbox-group', 'field',
   'field-group', 'button', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
   'pattern-dialog', 'shell-app', 'block-jig', 'block-trigger',
   'change', 'beforechange', 'agent', 'agent-demo',
@@ -26,7 +26,7 @@ export const FILES = [
   'spinner',
   'upload',
   'list',
-  'text-role',
+  'text',
   'media', 'image',
   'hover-press',
   'materials',
