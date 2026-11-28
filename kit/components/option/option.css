@@ -25,6 +25,11 @@
   /* Positioned only when it holds an icon: a positioned row in a list scrolled by script is hit-tested wrongly in WebKit (a press lands on the list). */
   ui-option:has(> ui-icon) { position: relative; padding-inline-start: calc(var(--_option-padding-inline) + var(--_option-icon-size) + var(--_option-gap)); }
   ui-option > ui-icon { position: absolute; inset-block: 0; inset-inline-start: var(--_option-padding-inline); margin-block: auto; }
+  /* With an end part the row is a flex row: the label, then the end part pushed to the end edge one gap after it. The label is bare text, an
+     anonymous item no ellipsis reaches, so it keeps its width and the end part gives way first, cut with an ellipsis; a label longer than the
+     row is clipped at the row's padding. */
+  ui-option:has(> [data-part="end"]) { display: flex; align-items: center; gap: var(--_option-gap); }
+  ui-option > [data-part="end"] { flex: 0 1 auto; min-width: 0; margin-inline-start: auto; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
   ui-option:state(active) { background: var(--_option-active-bg); }
   ui-option:state(selected) { font-weight: var(--_option-selected-font-weight); }
   ui-option:state(disabled) { color: var(--_option-disabled-fg); cursor: default; }

@@ -1,5 +1,6 @@
 // The last versions of the kit, newest first, one sentence each on what that version did. There is no version log in the repo: each entry is held to git and docs/decisions.md as below,
 // and `check` holds the newest to package.json's version. Add an entry when the version moves; do not write one the record cannot show.
+//   next    not a version yet (check holds the newest entry to package.json): L-069's breaking changes for the next bump's entry, in its result.md: block-command's --block-command-padding, -border-width, -list-height and -list-gap are gone; its height, radius, group colour and gap defaults changed; a click on its backdrop closes it at once; its combobox is embedded.
 //   0.34.0  docs/decisions.md D71 ("One bump when all are in"), D73, D78 to D80; each change's layer under docs/loops/stack/ (L-035 to L-066, its result.md); the L-066 commit changes package.json to 0.34.0.
 //   0.33.0  docs/loops/stack/L-009-rename-recipe-to-pattern-a-prop-s-role-t/result.md (the renames of D45) and docs/loops/stack/L-006-no-negative-margins-anywhere-in-the-kit/result.md (the properties it removed); the L-009 commit changes package.json to 0.33.0.
 //   0.32.0  docs/decisions.md D35 ("Version 0.32.0"); commit a130963 (a checkpoint) changes package.json to 0.32.0 and 93d7307, the gated commit, names it.

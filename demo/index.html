@@ -63,6 +63,7 @@
 <link rel="stylesheet" href="../kit/patterns/toast/toast.css">
 <link rel="stylesheet" href="../kit/patterns/badge/badge.css">
 <link rel="stylesheet" href="../kit/patterns/alert/alert.css">
+<link rel="stylesheet" href="../kit/patterns/kbd/kbd.css">
 <link rel="stylesheet" href="../kit/blocks/command/command.css">
 <link rel="stylesheet" href="../kit/blocks/nav-menu/nav-menu.css">
 <style>
@@ -572,16 +573,19 @@
 
   <section id="command">
     <h2 class="ty t-subheading">Command palette</h2>
-    <p>A <code>&lt;block-command&gt;</code> opens from its button, and from Ctrl+K or ⌘K, which this page binds to its <code>open()</code>. Type to filter and Enter runs the first match; Escape clears what you typed, and closes it once the text is empty.</p>
-    <block-command id="palette">
+    <p>A <code>&lt;block-command&gt;</code> opens from its button, and from Ctrl+K or ⌘K (its <code>shortcut</code> attribute, Mod+K). Type to filter and Enter runs the first match; Left and Right, with nothing typed, change the filter; Escape clears what you typed, and closes it once the text is empty.</p>
+    <block-command id="palette" shortcut="Mod+K">
       <ui-button data-part="trigger"><ui-icon name="magnifying-glass"></ui-icon>Commands</ui-button>
       <dialog data-part="dialog" class="dialog" aria-label="Commands">
-        <ui-combobox aria-label="Command" placeholder="Type a command">
+        <ui-combobox aria-label="Command" placeholder="Search this page">
+          <ui-icon name="magnifying-glass"></ui-icon>
           <div data-part="list">
-            <div role="group" aria-label="Go to"><ui-option value="menus">Menus</ui-option><ui-option value="overlays">Overlays</ui-option><ui-option value="views">Views</ui-option></div>
-            <div role="group" aria-label="Page"><ui-option value="dark">Use the dark scheme</ui-option><ui-option value="light">Use the light scheme</ui-option><ui-option value="system" disabled>Follow the system</ui-option></div>
+            <div role="group" aria-label="Go to" data-filter="sections"><ui-option value="menus"><ui-icon name="dots-three"></ui-icon>Menus<span data-part="end">Section</span></ui-option><ui-option value="overlays"><ui-icon name="bookmark-simple"></ui-icon>Overlays<span data-part="end">Section</span></ui-option><ui-option value="views"><ui-icon name="chart-bar"></ui-icon>Views<span data-part="end">Section</span></ui-option></div>
+            <div role="group" aria-label="Page" data-filter="scheme"><ui-option value="dark"><ui-icon name="gear"></ui-icon>Use the dark scheme<span data-part="end">Scheme</span></ui-option><ui-option value="light"><ui-icon name="gear"></ui-icon>Use the light scheme<span data-part="end">Scheme</span></ui-option><ui-option value="system" disabled><ui-icon name="gear"></ui-icon>Follow the system</ui-option></div>
           </div>
         </ui-combobox>
+        <ui-toggle-group data-part="filters" aria-label="Show" value="all"><ui-button value="all" variant="quiet">All</ui-button><ui-button value="sections" variant="quiet">Sections</ui-button><ui-button value="scheme" variant="quiet">Scheme</ui-button></ui-toggle-group>
+        <div data-part="footer"><span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> Move</span><span><kbd class="kbd">↵</kbd> Run</span><span><kbd class="kbd">Esc</kbd> Close</span></div>
       </dialog>
     </block-command>
     <span id="command-out" class="ty t-label how" aria-live="polite"></span>

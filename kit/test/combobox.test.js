@@ -652,3 +652,116 @@ await test('ui-combobox: under dir=rtl the list is the mirror of ltr\'s: under t
   await mirrored('the list', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-combobox id="c" aria-label="City" style="position:fixed;width:120px;${at}"><div data-part="list"><ui-option value="A">Amsterdam and Rotterdam</ui-option><ui-option value="B">Berlin</ui-option></div></ui-combobox></div>`,
     async () => { document.getElementById('c').open = true; return document.getElementById('c').querySelector('[data-part="list"]'); });
 });
+
+// L-069: embedded, the list is no popup: block-command lays it out in its dialog.
+await test('ui-combobox: embedded (a property), the list has no popover and is drawn under the box while open; focus leaving and a press outside keep it; Escape and Alt+Up close it; a pointer moving over a row makes it active', async () => {
+  const root = await mount(`<div class="scope" style="font-size:14px; width: 30em">${box(' style="width: 20em"')}<button type="button" id="out">Out</button></div>`);
+  const el = root.querySelector('ui-combobox'), list = listOf(el), part = textOf(el), drawnList = () => getComputedStyle(list).display !== 'none';
+  el.embedded = true;
+  await settle(el);
+  eq([el.hasAttribute('embedded'), el.matches(':state(embedded)')], [false, true], 'a property, shown as a state, with no attribute');
+  eq([list.hasAttribute('popover'), drawnList(), el.open], [false, false, false], 'no popover, not drawn while closed');
+  part.focus();
+  await keys('b');
+  await settle(el);
+  const b = el.getBoundingClientRect(), l = list.getBoundingClientRect();
+  eq([el.open, drawnList(), list.matches(':popover-open'), active(el), descendant(el)], [true, true, false, 'Berlin', 'Berlin'], 'typing opens it, drawn in the page, the first match active');
+  near(l.left, b.left + 1, 'under the box, inside its border at its start edge');
+  near(l.width, b.width - 2, 'as wide as the box inside its border');
+  eq(l.top >= b.bottom, true, 'under the box');
+  await drive([{ move: mid([...el.querySelectorAll('ui-option')].find((o) => o.textContent === 'Brussels')) }]);
+  await settle(el);
+  eq(active(el), 'Brussels', 'a pointer moving over a row makes it active');
+  root.querySelector('#out').focus();
+  await settle(el);
+  eq(el.open, true, 'focus leaving keeps it open');
+  part.focus();
+  await drive([{ down: [2, 2] }, { up: [2, 2] }]);
+  await settle(el);
+  eq(el.open, true, 'a press outside keeps it open');
+  part.focus();
+  await keys('Escape');
+  await settle(el);
+  eq([el.open, drawnList(), el.value], [false, false, 'b'], 'Escape closes it, the text kept');
+  await keys('ArrowDown');
+  await keys('Alt+ArrowUp');
+  await settle(el);
+  eq(el.open, false, 'Alt+Up closes it');
+  await keys('Escape');
+  eq(el.value, 'b', 'Escape on a closed list does nothing');
+});
+
+await test('ui-combobox: embedded set after the element upgraded takes off the popover it wrote; taken off, the list is a popup again; a leading icon sits one margin in, the text two margins after it', async () => {
+  const F = 14, H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, S = 2 * F - 8;
+  const root = await mount(`<div class="scope" style="font-size:${F}px; width: 30em"><ui-combobox aria-label="City" style="width: 20em"><ui-icon name="magnifying-glass"></ui-icon><div data-part="list">${opts(CITIES)}</div></ui-combobox></div>`);
+  const el = root.querySelector('ui-combobox'), list = listOf(el), part = textOf(el);
+  await settle(el);
+  eq(list.getAttribute('popover'), 'manual', 'a popup by default');
+  el.embedded = true;
+  await settle(el);
+  eq(list.hasAttribute('popover'), false, 'embedded: the popover it wrote is gone');
+  el.open = true;
+  await settle(el);
+  eq([el.open, list.matches(':popover-open'), getComputedStyle(list).display !== 'none'], [true, false, true], 'open, drawn, no popover');
+  el.embedded = false;
+  await settle(el);
+  eq(list.getAttribute('popover'), 'manual', 'a popup again');
+  el.open = false;
+  el.open = true;
+  await settle(el);
+  eq(list.matches(':popover-open'), true, 'and it opens as one');
+  el.open = false;
+  const b = el.getBoundingClientRect(), i = el.querySelector('ui-icon').getBoundingClientRect();
+  near(i.left - b.left, M, 'the icon is one margin from the outer edge');
+  near(i.width, S, 'one slot wide');
+  near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - i.right, M, 'the text one margin after it, two margins from its box');
+});
+
+await test('ui-combobox: an option\'s end part is not matched by the filter or listed as its label by items()', async () => {
+  const root = await mount(`<div class="scope" style="font-size:14px">${box('', [['Save<span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">S</kbd></span>', ''], 'Berlin'])}</div>`);
+  const el = root.querySelector('ui-combobox');
+  await settle(el);
+  eq(el.items(), [{ value: 'Save', label: 'Save' }, { value: 'Berlin', label: 'Berlin' }], 'items() lists labels and values without the end part');
+  textOf(el).focus();
+  await keys('c', 't', 'r', 'l');
+  await settle(el);
+  eq([el.open, shown(el)], [false, []], 'the shortcut\'s text matches nothing');
+});
+
+await test('ui-combobox: an embedded list takes focus: its first enabled option is active, it carries the aria-activedescendant, Down, Up, Home and End move, Enter chooses, Escape closes and a letter goes to the text', async () => {
+  const root = await mount(`<div class="scope" style="font-size:14px">${box(' style="width: 20em"', ['Amsterdam', ['Berlin', ' disabled'], 'Bern', 'Brussels'])}</div>`);
+  const el = root.querySelector('ui-combobox'), list = listOf(el), part = textOf(el), log = changes(el);
+  el.embedded = true;
+  await settle(el);
+  eq(list.getAttribute('tabindex'), '-1', 'focusable by script');
+  el.open = true;
+  await settle(el);
+  list.focus();
+  await settle(el);
+  eq([el.open, active(el), list.getAttribute('aria-activedescendant') === el.querySelector('ui-option').id, part.getAttribute('aria-activedescendant')], [true, 'Amsterdam', true, null], 'focus: open, the first active, named by the list');
+  await keys('ArrowDown');
+  eq(active(el), 'Bern', 'Down skips the disabled');
+  await keys('End');
+  eq(active(el), 'Brussels', 'End');
+  await keys('ArrowDown');
+  eq(active(el), 'Amsterdam', 'Down wraps');
+  await keys('ArrowUp');
+  eq(active(el), 'Brussels', 'Up wraps');
+  await keys('Home');
+  eq(active(el), 'Amsterdam', 'Home');
+  await keys('Enter');
+  await settle(el);
+  eq([el.value, log, document.activeElement === part], ['Amsterdam', ['Amsterdam'], true], 'Enter chooses, focus back on the text');
+  el.open = true;
+  await settle(el);
+  list.focus();
+  await keys('Escape');
+  await settle(el);
+  eq([el.open, document.activeElement === part], [false, true], 'Escape closes, focus on the text');
+  el.open = true;
+  await settle(el);
+  list.focus();
+  await drive([{ type: 'x' }]);
+  await settle(el);
+  eq([document.activeElement === part, el.value], [true, 'Amsterdamx'], 'a letter goes to the text, at its end');
+});

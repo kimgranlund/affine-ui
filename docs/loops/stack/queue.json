@@ -1,5 +1,5 @@
 {
-  "next": 72,
+  "next": 73,
   "green": 35,
   "layers": [
     {
@@ -1964,11 +1964,20 @@
         "kit/test/index.html",
         "demo/index.html",
         "site",
-        "kit/choices.ts"
+        "kit/choices.ts",
+        "kit/test/conformance.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-27T21:13:12Z"
+      "state": "done",
+      "asked": "2026-11-27T21:13:12Z",
+      "base": "0dd8f99",
+      "started": "2026-11-27T21:49:10Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-28T02:02:42Z",
+      "checked": "static",
+      "commit": "c9f4434"
     },
     {
       "id": "L-070",
@@ -2006,8 +2015,51 @@
         "kit/test/pattern-table.test.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-27T21:13:12Z"
+      "state": "active",
+      "asked": "2026-11-27T21:13:12Z",
+      "base": "0dd8f99",
+      "started": "2026-11-27T21:49:10Z",
+      "before": [
+        ".env.example"
+      ]
+    },
+    {
+      "id": "L-072",
+      "slug": "follow-ups-the-table-marks-painted-pixel",
+      "title": "Follow-ups: the table marks' painted-pixel line, and the scripts guide for L-068's lines",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "state": "active",
+      "asked": "2026-11-28T00:18:20Z",
+      "after": [],
+      "base": "0dd8f99",
+      "started": "2026-11-28T00:18:26Z",
+      "before": [
+        "demo/index.html",
+        "kit/blocks/command/command.css",
+        "kit/blocks/command/command.define.js",
+        "kit/blocks/command/command.js",
+        "kit/blocks/command/command.manifest.ts",
+        "kit/components/combobox/combobox.css",
+        "kit/components/combobox/combobox.js",
+        "kit/components/combobox/combobox.manifest.ts",
+        "kit/components/icon/marks.js",
+        "kit/components/option/context.js",
+        "kit/components/option/option.css",
+        "kit/components/option/option.js",
+        "kit/components/option/option.manifest.ts",
+        "kit/patterns/dialog/dialog.manifest.ts",
+        "kit/patterns/table/table.css",
+        "kit/patterns/table/table.manifest.ts",
+        "kit/test/block-command.test.js",
+        "kit/test/combobox.test.js",
+        "kit/test/pattern-table.test.js",
+        "site/news.mjs",
+        "site/site.js",
+        ".env.example"
+      ]
     }
   ]
 }

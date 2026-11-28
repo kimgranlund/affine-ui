@@ -36,12 +36,24 @@
  * is hidden or becomes disabled is dropped. Each move scrolls the list, never the page, to show it.
  * `open` is a property and state, not a change key: writing it opens or closes the list (it opens only with a shown option). The list
  * follows the browser's live :popover-open: a list hidden by the page or by leaving the document is closed. items() lists the shown options.
+ * An option's label is its text less an end part's (optionLabel, ../option/context.js): the filter and items() read it.
+ *
+ * `embedded` (a boolean property, no attribute; :state(embedded)): the list is not a popup. It gets no popover attribute (one this element wrote is taken off), is not anchored,
+ * stepped or put in the top layer, and is drawn where the page's CSS puts it (block-command lays it out in its dialog), shown while open.
+ * It is no layer of the dismiss stack: a press outside or focus leaving does not close it; Escape on the text closes it, unless a handler
+ * before the element's own prevented it; Alt+Up closes it too. A pointer moving over an enabled row makes it active (the event's word that
+ * nothing moved, a list scrolled under a still mouse, does not), so Enter runs what is under the pointer, as in a select.
+ * A drawn embedded list also takes focus (tabindex="-1", unless the author wrote one; a layer moves focus to it, block-command by Tab). With focus
+ * on it, it is a listbox with its own aria-activedescendant (the text part's is taken off): focus arriving makes the first shown enabled option
+ * active when none is; Down and Up move the active option, wrapping; Home and End go to the first and the last; Enter chooses it, as on the
+ * text; Escape closes the list and focus goes back to the text; a printable character (no Ctrl, Meta or Alt) sends focus to the text, caret
+ * at the end, and the browser types it there.
  */
 import { UITextElement } from '../text/text.js';
 import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup, stepWidth } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
-import { SelectContext } from '../option/context.js';
+import { SelectContext, optionLabel } from '../option/context.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
 
 let serial = 0;
@@ -49,6 +61,7 @@ let serial = 0;
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
 export class UICombobox extends UITextElement {
+  static props = { embedded: { type: Boolean, attribute: false } };
   static parts = {
     text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox' } },
     chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', tabindex: '-1' } },
@@ -62,6 +75,11 @@ export class UICombobox extends UITextElement {
   /** Bumped when an option is added, removed, relabelled, disabled, hidden or given a value. */
   #tick = signal(0);
   #composing = signal(false);
+  /** Where the pointer last moved over an option: a move to the same point is none. */
+  #px = NaN;
+  #py = NaN;
+  /** Focus is on an embedded list. */
+  #listFocused = signal(false);
   /** The text at compositionstart: the filter keeps it until compositionend. */
   #frozen = signal('');
   /** The lists this element named: their name follows the element's; any other list keeps the author's. @type {WeakSet<Element>} */
@@ -89,7 +107,7 @@ export class UICombobox extends UITextElement {
   /** @param {HTMLElement} option An option not upgraded yet reads its value attribute, else its text. */
   #valueOf(option) { const own = /** @type {any} */ (option).value; return own !== undefined ? own : option.getAttribute('value') ?? this.#labelOf(option); }
   /** @param {HTMLElement} option */
-  #labelOf(option) { return (option.textContent ?? '').replace(/\s+/g, ' ').trim(); }
+  #labelOf(option) { return optionLabel(option); }
   /** @param {HTMLElement} option */
   #off(option) { return /** @type {any} */ (option).disabled ?? option.hasAttribute('disabled'); }
   /** @param {HTMLElement} option @param {string} q */
@@ -120,8 +138,14 @@ export class UICombobox extends UITextElement {
   /** A combobox that leaves the document is closed: the browser hides a removed popover with no toggle event. */
   disconnectedCallback() { this.#open.value = false; this.#composing.value = false; super.disconnectedCallback(); }
 
+  /** Whether the list is drawn in the page, not as a popup. */
+  get #embedded() { return !!(/** @type {any} */ (this).embedded); }
+
+  /** Whether the list is showing: an embedded one while open, a popup while the browser shows it. @param {HTMLElement} list */
+  #showing(list) { return this.#embedded ? this.#open.peek() : list.matches(':popover-open'); }
+
   /** The record follows the live state: a list hidden by the page or the browser (removed, hidePopover()) is closed here too. */
-  #live() { if (this.#open.peek() && !this.list?.matches(':popover-open')) this.#open.value = false; }
+  #live() { if (this.#open.peek() && !this.#embedded && !this.list?.matches(':popover-open')) this.#open.value = false; }
 
   /** Opens with `option` active, or none, when an option is shown; never disabled or readonly. @param {HTMLElement | null} option */
   #openAt(option) {
@@ -137,7 +161,7 @@ export class UICombobox extends UITextElement {
   /** Scrolls the list, and only the list, so that `option` lies inside it with the padding kept clear. @param {HTMLElement} option */
   #reveal(option) {
     const list = this.list;
-    if (!list || !list.matches(':popover-open')) return;
+    if (!list || !this.#showing(list)) return;
     const pad = parseFloat(getComputedStyle(list).paddingTop) || 0, box = list.getBoundingClientRect(), row = option.getBoundingClientRect();
     const top = box.top + list.clientTop + pad, bottom = box.top + list.clientTop + list.clientHeight - pad;
     if (row.top < top) list.scrollTop += row.top - top;
@@ -198,8 +222,15 @@ export class UICombobox extends UITextElement {
       active: shown,
       disabled: this.computed(() => this.isDisabled),
       pick: (option) => { const e = this.#click; this.#choose(option, e && e.eventPhase !== Event.NONE ? e : undefined); },
-      // The active option follows the keys only: a pointer moving over a row changes nothing.
-      activate: () => {},
+      // A popup's active option follows the keys only: a pointer moving over a row changes nothing. An embedded list's follows the pointer too.
+      activate: (option, x, y, still) => {
+        // As the select's: only a pointer that moved, to another point than the last it reported (a list drawn or scrolled under a still mouse is not a move).
+        const moved = !still && (x !== this.#px || y !== this.#py);
+        this.#px = x;
+        this.#py = y;
+        if (!moved || !this.#embedded || !this.#open.peek() || this.isDisabled || this.#off(option) || !this.options.includes(option)) return;
+        if (this.#active.peek() !== option) this.#active.value = option;
+      },
     });
 
     // The list's role, id, popover and name, and the text part's pointers to it.
@@ -207,15 +238,24 @@ export class UICombobox extends UITextElement {
       const list = this.list;
       if (list) {
         put(list, 'role', 'listbox');
-        put(list, 'popover', 'manual');
+        // An embedded list is no popover: the one this element wrote comes off (it upgraded before the embedded attribute was written).
+        put(list, 'popover', this.#embedded ? (list.getAttribute('popover') === 'manual' ? null : list.getAttribute('popover')) : 'manual');
         if (!list.id) list.id = `ui-combobox-list-${++serial}`;
         this.#nameList(list);
       }
       put(part, 'aria-controls', list ? list.id : null);
       put(chevron, 'aria-controls', list ? list.id : null);
     });
+    this.effect(() => { this.state('embedded', this.#embedded); });
     this.effect(() => { put(part, 'aria-expanded', String(this.#open.value)); put(chevron, 'aria-expanded', String(this.#open.value)); this.state('open', this.#open.value); });
-    this.effect(() => { const a = shown.value; put(part, 'aria-activedescendant', a?.id ? a.id : null); });
+    this.effect(() => { const a = shown.value, onList = this.#listFocused.value; put(part, 'aria-activedescendant', a?.id && !onList ? a.id : null); });
+    // An embedded list takes focus (by script, or by a layer's Tab): its own aria-activedescendant names the active option while it has focus.
+    this.effect(() => {
+      const list = this.list, embedded = this.#embedded, a = shown.value, onList = this.#listFocused.value;
+      if (!list) return;
+      if (embedded && !list.hasAttribute('tabindex')) list.setAttribute('tabindex', '-1');
+      put(list, 'aria-activedescendant', embedded && onList && a?.id ? a.id : null);
+    });
 
     // The filter, written as `hidden` on the options it leaves out; only what this element hid is shown again.
     this.effect(() => {
@@ -243,12 +283,19 @@ export class UICombobox extends UITextElement {
     this.effect(() => () => { observer.disconnect(); names.disconnect(); });
 
     // Open: the list in the top layer, anchored under the box, and one layer of the document's stack (Escape, a press outside, focus leaving).
+    // Embedded: the list is drawn where it is (CSS shows it by the state open), and the element only shows the active option.
     this.effect(() => {
       if (!this.#open.value) return;
+      const embedded = this.#embedded;
       return untracked(() => {
         const list = this.list;
         if (!list) { this.#open.value = false; return; }
         this.#nameList(list);
+        if (embedded) {
+          const active = this.#active.peek();
+          if (active) this.#reveal(active);
+          return () => { this.#active.value = null; };
+        }
         const release = anchorPopup(list, this);
         this.hold(showPopup(list).catch(() => {}));
         if (!list.matches(':popover-open')) { release(); this.#open.value = false; return; }
@@ -268,6 +315,44 @@ export class UICombobox extends UITextElement {
     this.listen(this, 'toggle', (/** @type {Event} */ event) => { if (event.target === this.list) this.#live(); }, { capture: true });
 
     this.listen(this, 'click', (event) => { this.#click = event; }, { capture: true });
+    // Focus on an embedded list: the first shown enabled option is active when none is.
+    this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => {
+      if (!this.#embedded || event.target !== this.list) return;
+      this.#listFocused.value = true;
+      if (!this.#open.peek()) this.#openAt(null);
+      // A microtask later, and only if focus stayed: a dialog's showModal() focuses the list on its way to the text (it is the first focusable child), which is no arrival.
+      const list = this.list;
+      queueMicrotask(() => {
+        if (this.ownerDocument.activeElement !== list || this.#active.peek()) return;
+        const first = this.#enabled()[0];
+        if (first) this.#moveTo(first);
+      });
+    });
+    this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => { if (event.target === this.list) this.#listFocused.value = false; });
+    // The keys of an embedded list with focus.
+    this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
+      const list = this.list;
+      if (!this.#embedded || !list || event.target !== list || event.defaultPrevented || this.isDisabled || event.isComposing) return;
+      const key = event.key, on = this.#enabled(), active = this.#active.peek();
+      if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        // Printable: focus goes to the text, caret at the end, before the browser's default inserts the character there.
+        if (this.editable) this.focus();
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
+        event.preventDefault();
+        if (!on.length) return;
+        if (!this.#open.peek()) this.#openAt(null);
+        const at = active ? on.indexOf(active) : -1;
+        const next = key === 'Home' ? on[0] : key === 'End' ? on[on.length - 1] : key === 'ArrowDown' ? on[(at + 1) % on.length] : on[at <= 0 ? on.length - 1 : at - 1];
+        this.#moveTo(next);
+        return;
+      }
+      if (key === 'Enter') { event.preventDefault(); if (active && this.#open.peek()) { this.#choose(active, event); this.focus(); } return; }
+      if (key === 'Escape') { event.preventDefault(); this.#open.value = false; this.focus(); }
+    });
+
     // A press in the list keeps the focus in the text; a press elsewhere in the box focuses the text and opens the list.
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       if (event.button !== 0) return;
@@ -322,7 +407,8 @@ export class UICombobox extends UITextElement {
         else this.#open.value = false;
         return;
       }
-      // Escape: an open list took it already (dismissable, in the capture phase). Closed, it is left alone: the text stays.
+      // Escape: an open popup took it already (dismissable, in the capture phase). An open embedded list closes here. Closed, it is left alone: the text stays.
+      if (key === 'Escape' && open && this.#embedded) { event.preventDefault(); this.#open.value = false; return; }
       if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Home' || key === 'End') this.#active.value = null;
     });
   }

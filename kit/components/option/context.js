@@ -10,7 +10,10 @@
  *     disabled             { value }: whether the whole list is disabled. Reactive.
  *     pick(option)         a click on the option: the list picks it (a select) or selects or toggles it (a listbox). It refuses a disabled one.
  *     activate(option, x, y, still)  the pointer moved over the option at (x, y); `still` is the event's word that nothing moved. A list
- *                          may make it active (the select) or ignore it (the listbox).
+ *                          may make it active (the select, an embedded combobox) or ignore it (the listbox, a combobox's popup).
+ *
+ *   optionLabel(option)  an option's label: its text less a direct child marked data-part="end" (a shortcut, a note), whitespace
+ *                        collapsed and trimmed. Read on any element, upgraded or not; a list's filter and an option's value read it.
  */
 import { createContext } from '../../core/context.js';
 
@@ -19,3 +22,13 @@ import { createContext } from '../../core/context.js';
  * @type {import('../../core/context.js').Context<SelectApi | null>}
  */
 export const SelectContext = createContext('select', null);
+
+/** @param {Element} option @returns {string} */
+export const optionLabel = (option) => {
+  let text = '';
+  for (const node of option.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE) text += node.textContent ?? '';
+    else if (node instanceof Element && node.getAttribute('data-part') !== 'end') text += node.textContent ?? '';
+  }
+  return text.replace(/\s+/g, ' ').trim();
+};
