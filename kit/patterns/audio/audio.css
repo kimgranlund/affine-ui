@@ -1,0 +1,13 @@
+/* <audio class="audio" controls>: the audio pattern. A native player as wide as its container, with the control radius and a ring at no offset. Its height is the browser's.
+   Runs no script: a renderer checks the URL with mediaUrl (kit/core/media.js) before it writes src. Source of this pattern's look. Contract: audio.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  audio.audio {
+    --_pattern-audio-radius: var(--pattern-audio-radius, var(--control-radius, 0.625em));
+    --_pattern-audio-focus-ring: var(--pattern-audio-focus-ring, var(--focus-ring, 2px solid steelblue));
+  }
+  audio.audio { display: block; box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; border-radius: var(--_pattern-audio-radius); }
+  audio.audio:focus-visible { outline: var(--_pattern-audio-focus-ring); outline-offset: 0; }
+  audio.audio[hidden] { display: none !important; }
+}

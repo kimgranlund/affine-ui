@@ -1,0 +1,16 @@
+/* <video class="video" controls>: the video pattern. A native player as wide as its container, in a 16 to 9 box on the track ground, with the surface corners and a ring at no offset.
+   Runs no script: a renderer checks the URL with mediaUrl (kit/core/media.js) before it writes src. Source of this pattern's look. Contract: video.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  video.video {
+    --_pattern-video-bg: var(--pattern-video-bg, var(--color-track, gainsboro));
+    --_pattern-video-radius: var(--pattern-video-radius, var(--surface-radius, 1.0625em));
+    --_pattern-video-aspect-ratio: var(--pattern-video-aspect-ratio, 16 / 9);
+    --_pattern-video-fit: var(--pattern-video-fit, contain);
+    --_pattern-video-focus-ring: var(--pattern-video-focus-ring, var(--focus-ring, 2px solid steelblue));
+  }
+  video.video { display: block; box-sizing: border-box; inline-size: 100%; max-inline-size: 100%; block-size: auto; aspect-ratio: var(--_pattern-video-aspect-ratio); object-fit: var(--_pattern-video-fit); border-radius: var(--_pattern-video-radius); background: var(--_pattern-video-bg); }
+  video.video:focus-visible { outline: var(--_pattern-video-focus-ring); outline-offset: 0; }
+  video.video[hidden] { display: none !important; }
+}
