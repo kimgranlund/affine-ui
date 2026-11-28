@@ -1,6 +1,6 @@
 {
   "next": 78,
-  "green": 36,
+  "green": 37,
   "layers": [
     {
       "id": "L-001",
@@ -2098,7 +2098,8 @@
       ],
       "finished": "2026-11-28T04:16:56Z",
       "checked": "static",
-      "commit": "f1d26b8"
+      "commit": "f1d26b8",
+      "green": "green-37"
     },
     {
       "id": "L-074",
@@ -2131,7 +2132,8 @@
       ],
       "finished": "2026-11-28T06:36:19Z",
       "checked": "static",
-      "commit": "65aabe2"
+      "commit": "65aabe2",
+      "green": "green-37"
     },
     {
       "id": "L-075",
@@ -2154,7 +2156,8 @@
       ],
       "finished": "2026-11-28T05:59:12Z",
       "checked": "static",
-      "commit": "3a2ca3b"
+      "commit": "3a2ca3b",
+      "green": "green-37"
     },
     {
       "id": "L-076",
@@ -2194,7 +2197,8 @@
       ],
       "finished": "2026-11-28T05:42:19Z",
       "checked": "static",
-      "commit": "39e1275"
+      "commit": "39e1275",
+      "green": "green-37"
     },
     {
       "id": "L-077",
@@ -2220,7 +2224,8 @@
       ],
       "finished": "2026-11-28T07:45:36Z",
       "checked": "static",
-      "commit": "549b22a"
+      "commit": "549b22a",
+      "green": "green-37"
     }
   ]
 }
