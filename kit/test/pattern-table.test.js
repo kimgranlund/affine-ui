@@ -12,9 +12,9 @@ await new Promise((resolve, reject) => {
 
 const $ = (id) => document.getElementById(id);
 const markup = (f, extra = '') => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><table class="table" id="t"><caption id="cap">Settings</caption>`
-  + '<thead><tr><th id="hn" scope="col" aria-sort="ascending">Name</th><th id="hs" scope="col" aria-sort="descending">Status</th><th id="hp" scope="col">Plain</th><th id="hf" scope="col" data-figure>Default</th></tr></thead>'
-  + '<tbody><tr><td id="c1">size</td><td id="c2"><span class="badge" id="b">New</span></td><td id="c3">x</td><td id="f1" data-figure>1,234.50</td></tr>'
-  + '<tr><td>density</td><td>y</td><td>z</td><td id="f2" data-figure>1.5</td></tr></tbody></table></div>';
+  + '<thead><tr><th id="hn" scope="col" aria-sort="ascending">Name</th><th id="hs" scope="col" aria-sort="descending">Status</th><th id="hp" scope="col">Plain</th><th id="hz" scope="col" aria-sort="none">Idle</th><th id="hg" scope="col" data-grab>Grab</th><th id="hf" scope="col" data-figure>Default</th></tr></thead>'
+  + '<tbody><tr><td id="c1">size</td><td id="c2"><span class="badge" id="b">New</span></td><td id="c3">x</td><td>q</td><td>r</td><td id="f1" data-figure>1,234.50</td></tr>'
+  + '<tr><td>density</td><td>y</td><td>z</td><td>q</td><td>r</td><td id="f2" data-figure>1.5</td></tr></tbody></table></div>';
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
@@ -42,9 +42,19 @@ for (const f of [10, 14, 22]) {
     eq(['end', 'right'].includes(getComputedStyle($('hf')).textAlign), true, 'a figure heading is end-aligned too');
     // the caret
     const up = getComputedStyle($('hn'), '::after'), down = getComputedStyle($('hs'), '::after'), none = getComputedStyle($('hp'), '::after');
-    eq([up.content, down.content], ['"▲"', '"▼"'], 'carets');
+    const idle = getComputedStyle($('hz'), '::after'), grab = getComputedStyle($('hg'), '::before');
+    // a mask draws no text: the content is empty, so the heading's name is its text alone
+    eq([up.content, down.content, idle.content, grab.content], ['""', '""', '""', '""'], 'marks hold no text');
+    eq([$('hn').textContent, $('hg').textContent], ['Name', 'Grab'], 'heading text');
     eq(['none', 'normal'].includes(none.content), true, `no caret without aria-sort (${none.content})`);
+    eq(['none', 'normal'].includes(getComputedStyle($('hp'), '::before').content), true, 'no grabber without data-grab');
+    const masks = [up, down, idle, grab].map((c) => c.maskImage || c.webkitMaskImage);
+    eq(masks.every((m) => /^url\("data:image\/svg\+xml,/.test(m)) && new Set(masks).size === 4, true, `four different masks (${masks.map((m) => m.slice(0, 20))})`);
     near(parseFloat(up.marginLeft), token(w, '--gutter'), 'caret gap');
+    near(parseFloat(grab.marginRight), token(w, '--gutter'), 'grabber gap');
+    for (const c of [up, down, idle, grab]) near(parseFloat(c.width), token(w, '--icon-sm'), 'mark width');
+    for (const c of [up, down, idle, grab]) near(parseFloat(c.height), token(w, '--icon-sm'), 'mark height');
+    eq(getComputedStyle($('hg')).cursor, 'grab', 'grab cursor');
     // a badge in a row fits its cell
     const b = $('b').getBoundingClientRect(), cell = $('c2').getBoundingClientRect();
     // engines place a collapsed border's half in the cell differently, so the two gaps may differ by the rule's width and no more
@@ -65,12 +75,13 @@ for (const f of [10, 14, 22]) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  await test(`pattern table in ${scheme}: rules --color-line, text --color-ink, headings and caption --color-quiet, the sorted heading --color-ink and its caret --color-accent`, async () => {
+  await test(`pattern table in ${scheme}: rules --color-line, text --color-ink, headings and caption --color-quiet, the sorted heading and its caret --color-ink, an unsorted caret --color-faint, a grabber --color-quiet`, async () => {
     await mount(markup(14, `color-scheme:${scheme}`));
     const w = $('w'), at = (id, p = null) => getComputedStyle($(id), p);
     eq([at('c1').color, at('hp').color, at('cap').color], [role(w, '--color-ink'), role(w, '--color-quiet'), role(w, '--color-quiet')], 'cell, heading, caption');
     eq([at('c1').borderBottomColor, at('hn').borderBottomColor], [role(w, '--color-line'), role(w, '--color-line')], 'rule');
-    eq([at('hn').color, at('hn', '::after').color], [role(w, '--color-ink'), role(w, '--color-accent')], 'sorted heading and caret');
+    eq([at('hn').color, at('hn', '::after').backgroundColor, at('hs', '::after').backgroundColor], [role(w, '--color-ink'), role(w, '--color-ink'), role(w, '--color-ink')], 'sorted heading and its caret');
+    eq([at('hz', '::after').backgroundColor, at('hg', '::before').backgroundColor], [role(w, '--color-faint'), role(w, '--color-quiet')], 'idle caret and grabber');
     const own = at('c1').color;
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
     eq(role(w, '--color-ink') !== own, true, 'the other scheme has another ink, so this one was read in its own scheme');
@@ -78,10 +89,26 @@ for (const scheme of ['light', 'dark']) {
 }
 
 await test('pattern table: a public --pattern-table-* property on an ancestor reaches it', async () => {
-  await mount(markup(14, '--pattern-table-padding-block:20px;--pattern-table-border-width:2px;--pattern-table-border-color:rgb(1, 2, 3);--pattern-table-head-fg:rgb(4, 5, 6);--pattern-table-caret-gap:9px;--pattern-table-figure-font:Georgia, serif'));
+  await mount(markup(14, '--pattern-table-padding-block:20px;--pattern-table-border-width:2px;--pattern-table-border-color:rgb(1, 2, 3);--pattern-table-head-fg:rgb(4, 5, 6);--pattern-table-caret-gap:9px;--pattern-table-caret-size:30px;--pattern-table-caret-fg:rgb(7, 8, 9);--pattern-table-caret-idle-fg:rgb(10, 11, 12);--pattern-table-grab-fg:rgb(13, 14, 15);--pattern-table-grab-gap:5px;--pattern-table-figure-font:Georgia, serif'));
   const c = getComputedStyle($('c1'));
   eq([c.paddingTop, c.borderBottomWidth, c.borderBottomColor, getComputedStyle($('hp')).color, getComputedStyle($('hn'), '::after').marginLeft, getComputedStyle($('f1')).fontFamily],
     ['20px', '2px', 'rgb(1, 2, 3)', 'rgb(4, 5, 6)', '9px', 'Georgia, serif'], 'properties');
+  const g = (id, p) => getComputedStyle($(id), p);
+  eq([g('hn', '::after').width, g('hn', '::after').backgroundColor, g('hz', '::after').backgroundColor, g('hg', '::before').backgroundColor, g('hg', '::before').marginRight],
+    ['30px', 'rgb(7, 8, 9)', 'rgb(10, 11, 12)', 'rgb(13, 14, 15)', '5px'], 'mark properties');
+});
+
+// The mask paths are Phosphor's own: the copy in the stylesheet equals the kit's glyph file.
+await test('pattern table: the caret, the up-and-down caret and the grabber are the paths of kit/components/icon/marks.js', async () => {
+  const marks = await import('../components/icon/marks.js');
+  const css = await (await fetch(new URL('../patterns/table/table.css', import.meta.url))).text();
+  for (const n of ['CARET_UP', 'CARET_DOWN', 'CARET_UP_DOWN', 'DOTS_SIX_VERTICAL']) eq(css.includes(`d='${marks[n]}'`), true, `${n} in table.css`);
+});
+
+// A heading with a mark holds the name of its text: the accessible name carries no glyph.
+await test('pattern table: a sortable heading with a caret stays on one line and its text is its name', async () => {
+  await mount(markup(14));
+  for (const id of ['hn', 'hs', 'hz', 'hg']) { const h = $(id), r = document.createRange(); r.selectNodeContents(h); eq(r.getClientRects().length >= 1 && h.getBoundingClientRect().height < 3 * parseFloat(getComputedStyle(h).lineHeight), true, `${id} one line`); eq(h.innerText.trim(), h.textContent, `${id} text`); }
 });
 
 stage.replaceChildren();

@@ -2015,13 +2015,16 @@
         "kit/test/pattern-table.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-27T21:13:12Z",
       "base": "0dd8f99",
       "started": "2026-11-27T21:49:10Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-28T02:14:36Z",
+      "checked": "static",
+      "commit": "3e568dd"
     },
     {
       "id": "L-072",

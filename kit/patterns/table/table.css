@@ -1,5 +1,5 @@
 /* <table class="table">: the table pattern. A ruled sheet: a rule in the line colour under every cell, cells padded --margin above and below and
-   --text-edge at the sides, a figure column (data-figure) end-aligned in the mono face with tabular numerals, a caret on the sorted column's heading.
+   --text-edge at the sides, a figure column (data-figure) end-aligned in the mono face with tabular numerals, a Phosphor caret on a sortable heading (up, down, or up and down when not sorted) and a grabber on a movable one, each a mask of the glyph's own path.
    Source of this pattern's look. Contract: table.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
@@ -14,8 +14,12 @@
     --_pattern-table-head-fg: var(--pattern-table-head-fg, var(--color-quiet, gray));
     --_pattern-table-head-font-weight: var(--pattern-table-head-font-weight, 500);
     --_pattern-table-sorted-fg: var(--pattern-table-sorted-fg, var(--color-ink, black));
-    --_pattern-table-caret-fg: var(--pattern-table-caret-fg, var(--color-accent, cornflowerblue));
+    --_pattern-table-caret-fg: var(--pattern-table-caret-fg, currentcolor);
+    --_pattern-table-caret-idle-fg: var(--pattern-table-caret-idle-fg, var(--color-faint, darkgray));
+    --_pattern-table-caret-size: var(--pattern-table-caret-size, var(--icon-sm, 1em));
     --_pattern-table-caret-gap: var(--pattern-table-caret-gap, var(--gutter, 0.4375em));
+    --_pattern-table-grab-fg: var(--pattern-table-grab-fg, var(--color-quiet, gray));
+    --_pattern-table-grab-gap: var(--pattern-table-grab-gap, var(--gutter, 0.4375em));
     --_pattern-table-caption-fg: var(--pattern-table-caption-fg, var(--color-quiet, gray));
     --_pattern-table-caption-gap: var(--pattern-table-caption-gap, var(--row-gap, 0.875em));
     --_pattern-table-figure-font: var(--pattern-table-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
@@ -27,9 +31,20 @@
   table.table th { color: var(--_pattern-table-head-fg); font-weight: var(--_pattern-table-head-font-weight); }
   table.table :is(th, td)[data-figure] { text-align: end; }
   table.table td[data-figure] { font-family: var(--_pattern-table-figure-font); font-variant-numeric: tabular-nums; }
-  table.table th[aria-sort] { white-space: nowrap; }
+  table.table th:is([aria-sort], [data-grab]) { white-space: nowrap; }
   table.table th:is([aria-sort="ascending"], [aria-sort="descending"]) { color: var(--_pattern-table-sorted-fg); }
-  table.table th:is([aria-sort="ascending"], [aria-sort="descending"])::after { margin-inline-start: var(--_pattern-table-caret-gap); color: var(--_pattern-table-caret-fg); }
-  table.table th[aria-sort="ascending"]::after { content: "\25B2"; }
-  table.table th[aria-sort="descending"]::after { content: "\25BC"; }
+  /* A mark is a mask of the glyph's path, painted in a colour: it is no text, so it is not in the heading's name, and under forced colours the colour is CanvasText. */
+  table.table th:is([aria-sort="ascending"], [aria-sort="descending"], [aria-sort="none"])::after, table.table th[data-grab]::before { content: ""; display: inline-block; vertical-align: middle;
+    inline-size: var(--_pattern-table-caret-size); block-size: var(--_pattern-table-caret-size); mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
+  table.table th:is([aria-sort="ascending"], [aria-sort="descending"], [aria-sort="none"])::after { margin-inline-start: var(--_pattern-table-caret-gap); background-color: var(--_pattern-table-caret-fg); }
+  table.table th[aria-sort="none"]::after { background-color: var(--_pattern-table-caret-idle-fg); }
+  table.table th[aria-sort="ascending"]::after { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M216.49,168.49a12,12,0,0,1-17,0L128,97,56.49,168.49a12,12,0,0,1-17-17l80-80a12,12,0,0,1,17,0l80,80A12,12,0,0,1,216.49,168.49Z'/%3E%3C/svg%3E"); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M216.49,168.49a12,12,0,0,1-17,0L128,97,56.49,168.49a12,12,0,0,1-17-17l80-80a12,12,0,0,1,17,0l80,80A12,12,0,0,1,216.49,168.49Z'/%3E%3C/svg%3E"); }
+  table.table th[aria-sort="descending"]::after { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z'/%3E%3C/svg%3E"); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z'/%3E%3C/svg%3E"); }
+  table.table th[aria-sort="none"]::after { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M184.49,167.51a12,12,0,0,1,0,17l-48,48a12,12,0,0,1-17,0l-48-48a12,12,0,0,1,17-17L128,207l39.51-39.52A12,12,0,0,1,184.49,167.51Zm-96-79L128,49l39.51,39.52a12,12,0,0,0,17-17l-48-48a12,12,0,0,0-17,0l-48,48a12,12,0,0,0,17,17Z'/%3E%3C/svg%3E"); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M184.49,167.51a12,12,0,0,1,0,17l-48,48a12,12,0,0,1-17,0l-48-48a12,12,0,0,1,17-17L128,207l39.51-39.52A12,12,0,0,1,184.49,167.51Zm-96-79L128,49l39.51,39.52a12,12,0,0,0,17-17l-48-48a12,12,0,0,0-17,0l-48,48a12,12,0,0,0,17,17Z'/%3E%3C/svg%3E"); }
+  /* Forced colours replace a background with Canvas, which would blank a mask: the mark keeps its own paint, the heading's text colour (CanvasText). */
+  @media (forced-colors: active) {
+    table.table th:is([aria-sort="ascending"], [aria-sort="descending"], [aria-sort="none"])::after, table.table th[data-grab]::before { forced-color-adjust: none; background-color: currentcolor; }
+  }
+  table.table th[data-grab] { cursor: grab; }
+  table.table th[data-grab]::before { margin-inline-end: var(--_pattern-table-grab-gap); background-color: var(--_pattern-table-grab-fg); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M108,60A16,16,0,1,1,92,44,16,16,0,0,1,108,60Zm56,16a16,16,0,1,0-16-16A16,16,0,0,0,164,76ZM92,112a16,16,0,1,0,16,16A16,16,0,0,0,92,112Zm72,0a16,16,0,1,0,16,16A16,16,0,0,0,164,112ZM92,180a16,16,0,1,0,16,16A16,16,0,0,0,92,180Zm72,0a16,16,0,1,0,16,16A16,16,0,0,0,164,180Z'/%3E%3C/svg%3E"); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M108,60A16,16,0,1,1,92,44,16,16,0,0,1,108,60Zm56,16a16,16,0,1,0-16-16A16,16,0,0,0,164,76ZM92,112a16,16,0,1,0,16,16A16,16,0,0,0,92,112Zm72,0a16,16,0,1,0,16,16A16,16,0,0,0,164,112ZM92,180a16,16,0,1,0,16,16A16,16,0,0,0,92,180Zm72,0a16,16,0,1,0,16,16A16,16,0,0,0,164,180Z'/%3E%3C/svg%3E"); }
 }
