@@ -3016,9 +3016,13 @@ section('generated');
   const layerManifests = [...layerData.patterns, ...layerData.blocks, ...layerData.shells, ...layerData.private.flatMap((x) => x.list ?? [])];
   /** Every string of a parsed catalog but an example's markup, one a line, unescaped, so a sentence with quotes is found as written. */
   const prose = (cat) => { const out = []; const walk = (o) => { if (typeof o === 'string') out.push(o); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) if (!(k === 'markup' && typeof v === 'string')) walk(v); }; walk(cat); return out.join('\n'); };
+  // A file name counts as leaked only where it stands as a name, not as the tail of a longer path: block-dialog's "dialog.js" is not
+  // kit/core/dialog.js, which the dialog pattern's script field names (L-085).
+  const holds = (text, v, file) => v !== file ? text.includes(v) : new RegExp(`(^|[^/\\w.-])${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text);
+  check(!holds('"kit/core/dialog.js"', 'dialog.js', 'dialog.js') && holds('"dialog.js"', 'dialog.js', 'dialog.js') && holds('a dialog.js b', 'dialog.js', 'dialog.js'), 'the catalog leak lines take a file name only as a name, not as the tail of a longer path (3 fixtures)', 'holds() misreads a path or misses a bare name');
   const layerLeaks = (jsonText, mdText) => {
     const out = [], texts = [['kit/catalog.json', prose(JSON.parse(jsonText))], ['kit/catalog.md', mdText.replace(/```html\n[\s\S]*?\n```/g, '')]];
-    for (const m of layerManifests) for (const v of [...(m.notes ?? []), ...(m.behaviour ?? []), m.file, m.class].filter(Boolean)) for (const [name, text] of texts) if (text.includes(v)) out.push(`${name} holds ${m.tag ?? m.selector}'s "${v.slice(0, 40)}"`);
+    for (const m of layerManifests) for (const v of [...(m.notes ?? []), ...(m.behaviour ?? []), m.file, m.class].filter(Boolean)) for (const [name, text] of texts) if (holds(text, v, m.file)) out.push(`${name} holds ${m.tag ?? m.selector}'s "${v.slice(0, 40)}"`);
     return out;
   };
   // a keymap's rows too (L-049): the catalog takes a11y from an allow-list, and a block's or component's a11y passed whole would carry them
@@ -3194,7 +3198,7 @@ section('generated');
   for (const m of list) {
     // not a prop's note: a valueNote may say the same; not the hand-written `tokens` field's names, which the generated `reads` and `readBy` print (L-013), while the `tokens` key itself stays banned above
     const values = [...(m.behaviour ?? []), ...m.properties.map((x) => x.name), m.file, m.class];
-    for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (text.includes(v)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
+    for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (holds(text, v, m.file)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
   }
   leaks.push(...layerLeaks(json, md));
   check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file or class of any manifest of any layer, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);

@@ -2,7 +2,7 @@
  * The A2UI v1.0 basic catalog (https://a2ui.org/specification/v1.0-basic-catalog-implementation-guide/) mapped to Affine markup.
  * Plain data and types, no runtime code: a renderer or an agent that emits A2UI reads it to write Affine markup, and `npm run validate` then checks that markup.
  * Names are read from the manifests in the tree. A name marked `planned: true` is the one its brief gave, for an element not yet written when this table was; check it against the manifest.
- * Every choice here is a pick, not confirmed (docs/loops/stack/L-086-*/result.md).
+ * Every choice here is a pick, not confirmed (the result.md of L-086 under docs/loops/stack).
  */
 
 /** One A2UI property or variant and where it goes. */
