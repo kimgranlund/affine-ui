@@ -47,7 +47,7 @@ Demo, Chromium, 1280px (`after-demo-*`): at 14px light and dark the palette read
 
 ## Not done, and found
 
-- **The conformance gate's drawn-focus line fails for block-command** in three engines, by the user's word on the field's focus: "block-command shows where focus is after each row: row 5 (p then Escape …): focus is on <span>, which draws no outline, and nothing is :state(active)" (and rows 9, 10, 11, 15, 18). `kit/test/conformance.js` is out of scope: a plan defect for the orchestrator.
+- **The conformance gate's drawn-focus line failed for block-command** in three engines when the builder reported, by the user's word on the field's focus. The orchestrator then widened the scope to `kit/test/conformance.js` (`log.md`): a focused editable element inside `:state(caret-focus)` passes, the block sets that state, and the line passes. The review of L-067 to L-073 found that a read-only palette then shows no focus (L-074).
 - Select and listbox still read an end part's text (their typeahead and the select's box); the validator cannot refuse an end part outside a combobox list (its rules are in `scripts/validate.mjs`), and `needs-text` passes an option whose only text is its end part.
 - With an end part the row is a flex row, so a long label is clipped with no ellipsis (the end part gives way first, with one).
 - The filters and the footer are one line and clipped by the dialog where they do not fit (380px at 22px).

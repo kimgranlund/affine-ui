@@ -21,4 +21,4 @@ Scope:
 - `kit/test/combobox.test.js`
 - `kit/test/pattern-specimens.test.js`
 
-Checked: `node scripts/check.mjs --only combobox,pattern-specimens,pattern-table,block-command`, 830 passes, 0 FAIL, three engines. Not proven red: neither new assertion was run against the old code.
+Checked: `node scripts/check.mjs --only combobox,pattern-specimens,pattern-table,block-command`, 830 passes, 0 FAIL, three engines. Proven red by the review of L-067 to L-073: with `SLACK` at 0.5, and with the outline rule removed, each assertion fails in three engines.
