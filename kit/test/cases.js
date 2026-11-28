@@ -120,6 +120,7 @@ export function cases(manifest) {
       if (disabled && (manifest.id === 'option' ? s !== 'open' : NEEDS_INTERACTION.has(s) || (driven[s] && 'keys' in driven[s]))) continue;
       if (readonly && s === 'user-invalid') continue; // a read-only control is never invalid
       if (readonly && s === 'open' && READONLY_SHUT.has(manifest.id)) continue; // nor open, for these (D69)
+      if (manifest.id === 'date-picker' && s === 'open' && v.attrs.mode === 'time') continue; // a time-only picker has no calendar to open (L-083)
       states.push(s);
     }
     for (const s of states) {

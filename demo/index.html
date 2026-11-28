@@ -521,6 +521,8 @@
           <ui-card heading="Book a call">
             <ui-stack>
               <ui-field label="Day"><ui-date-picker name="day" placeholder="yyyy-mm-dd" min="2026-01-01" required></ui-date-picker></ui-field>
+              <ui-field label="Starts"><ui-date-picker name="starts" mode="datetime" placeholder="yyyy-mm-ddThh:mm"></ui-date-picker></ui-field>
+              <ui-field label="Reminder"><ui-date-picker name="reminder" mode="time" placeholder="hh:mm"></ui-date-picker></ui-field>
               <ui-field label="Code from the email"><ui-otp name="code" length="6" inputmode="numeric" required></ui-otp></ui-field>
             </ui-stack>
             <div data-part="actions"><ui-button variant="primary" type="submit">Book</ui-button><ui-button type="reset">Clear</ui-button></div>

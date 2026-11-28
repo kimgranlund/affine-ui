@@ -2344,16 +2344,21 @@
       "files": [
         "kit/components/date-picker",
         "kit/test/date-picker.test.js",
-        "kit/components/calendar"
+        "kit/components/calendar",
+        "kit/test/cases.js",
+        "demo/index.html"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-28T15:45:27Z",
       "base": "8d6264d",
       "started": "2026-11-28T15:45:32Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-28T18:28:32Z",
+      "checked": "static",
+      "commit": "7ed2d65"
     },
     {
       "id": "L-084",

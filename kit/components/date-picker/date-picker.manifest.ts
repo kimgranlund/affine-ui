@@ -7,6 +7,7 @@ const KEYS = [
   "Escape closes the calendar and returns focus to the text",
   "Enter or Space on a day chooses it: its date becomes the text, the calendar closes and focus returns to the text",
   "Typing a date as yyyy-mm-dd shows it in the calendar",
+  "With mode time, Up and Down step the hour or the minute the caret is in; the calendar never opens",
 ];
 
 const picker = (extra = '', value = ' value="2026-11-18"') => `<ui-date-picker aria-label="Departure"${value}${extra}></ui-date-picker>`;
@@ -23,8 +24,8 @@ export default defineComponent({
   file: "date-picker.js",
   css: "date-picker.css",
   kinds: ["form-control", "control"],
-  summary: "A text box that takes a date typed as yyyy-mm-dd, and a ui-calendar that opens under it to choose one. The value is the text.",
-  use: "One calendar date, typed or chosen from a month: a departure, a due date, a birthday. The page registers ui-calendar too.",
+  summary: "A text box that takes a date typed as yyyy-mm-dd, and a ui-calendar that opens under it to choose one; with mode, a date and time (yyyy-mm-ddThh:mm) or a time alone (hh:mm). The value is the text.",
+  use: "One calendar date, typed or chosen from a month: a departure, a due date, a birthday; or a date with a time (an appointment), or a time alone (an alarm). The page registers ui-calendar too.",
   status: "experimental",
   props: [
     { name: "name", type: "string", default: "", note: "The key the text is submitted under.", purpose: "id" },
@@ -33,11 +34,16 @@ export default defineComponent({
     { name: "value", type: "string", default: "", attribute: false, note: "A property only: the text. Choosing a day writes its ISO date here. Writing it fires no event.", purpose: "state" },
     { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the text until value is written, and what a form reset returns to.", purpose: "config" },
     { name: "readonly", type: "boolean", default: false, note: "Not editable, and the calendar never opens: no key, press or open = true opens it. Still focusable and submitted.", purpose: "state" },
-    { name: "placeholder", type: "string", default: "", note: "Shown, muted, while the text is empty: write yyyy-mm-dd.", purpose: "content" },
+    { name: "placeholder", type: "string", default: "", note: "Shown, muted, while the text is empty: write the form the mode takes (yyyy-mm-dd, yyyy-mm-ddThh:mm or hh:mm).", purpose: "content" },
     { name: "maxlength", type: "number", default: Infinity, note: "Typing and paste stop at it.", purpose: "config" },
     { name: "minlength", type: "number", default: 0, note: "Too short only after the user has edited the text.", purpose: "config" },
-    { name: "min", type: "string", default: "", note: "The first date that may be chosen or typed, an ISO date; empty for none. Passed to the calendar.", purpose: "config" },
-    { name: "max", type: "string", default: "", note: "The last date that may be chosen or typed, an ISO date; empty for none. Passed to the calendar.", purpose: "config" },
+    { name: "min", type: "string", default: "", note: "The first date (time in mode time, hh:mm) that may be chosen or typed; empty for none. The date is passed to the calendar.", purpose: "config" },
+    { name: "max", type: "string", default: "", note: "The last date (time in mode time, hh:mm) that may be chosen or typed; empty for none. The date is passed to the calendar.", purpose: "config" },
+    { name: "mode", type: "enum", default: "date", values: ["date", "datetime", "time"], note: "What the text holds, in ISO 8601 on the 24-hour clock.", purpose: "config", valueNotes: {
+      date: "yyyy-mm-dd. The calendar opens under the box.",
+      datetime: "yyyy-mm-ddThh:mm, the letter T between. The calendar opens and chooses the date; the time typed stays (00:00 when there is none). min and max are dates; only their date part is read.",
+      time: "hh:mm, 00:00 to 23:59. No calendar and it never opens; the role is textbox. Up and Down step the hour or the minute. min and max are hh:mm.",
+    } },
     { name: "weekStart", type: "number", default: 1, attribute: "week-start", note: "The weekday of the calendar's first column, 0 Sunday to 6 Saturday; anything else reads as 1, Monday.", purpose: "config" },
   ],
   children: [
@@ -88,7 +94,7 @@ export default defineComponent({
     { name: "--date-picker-popup-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--date-picker-popup-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
   ],
-  a11y: { role: "combobox (on the text part, with aria-haspopup=\"dialog\", aria-expanded and aria-controls); the calendar is a dialog named \"Choose date\" holding a grid", name: "A ui-field around it, a label element for its id, or aria-label on the element.", keys: KEYS,
+  a11y: { role: "combobox (on the text part, with aria-haspopup=\"dialog\", aria-expanded and aria-controls; textbox in mode time); the calendar is a dialog named \"Choose date\" holding a grid", name: "A ui-field around it, a label element for its id, or aria-label on the element.", keys: KEYS,
     apgPattern: { name: "Date Picker Combobox", url: "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/" },
     tabStops: 1,
     keymap: [
@@ -100,11 +106,15 @@ export default defineComponent({
       { says: KEYS[0], markup: picker(), start: "tab", before: ["ArrowDown", "PageDown", "Escape"], keys: ["ArrowDown"], expect: { focus: day("2026-11-18"), states: { open: true }, changes: 0 } },
       { says: KEYS[3], markup: picker(), start: "tab", before: ["ArrowDown", "ArrowRight"], keys: ["Enter"], expect: { focus: text, states: { open: false }, attrs: { [cal]: { value: "2026-11-19" } }, changes: 1 } },
       { says: KEYS[3], markup: picker(), start: "tab", before: ["ArrowDown", "ArrowDown"], keys: ["Space"], expect: { focus: text, states: { open: false }, attrs: { [cal]: { value: "2026-11-25" } }, changes: 1 } },
+      { says: KEYS[5], markup: picker('', ' mode="time" value="09:30"'), start: "tab", keys: ["ArrowUp"], expect: { focus: text, states: { open: false }, changes: 1 } },
+      { says: KEYS[5], markup: picker('', ' mode="time" value="09:30"'), start: "tab", keys: ["ArrowDown"], expect: { focus: text, states: { open: false }, changes: 1 } },
       { says: KEYS[4], markup: picker('', ''), start: "tab", keys: ["2", "0", "2", "6", "-", "1", "2", "-", "2", "4"], expect: { focus: text, attrs: { [cal]: { value: "2026-12-24" } }, states: { empty: false }, changes: 0 } },
     ],
   },
   example: "<ui-date-picker name=\"departure\" aria-label=\"Departure\" placeholder=\"yyyy-mm-dd\" min=\"2026-01-01\" required></ui-date-picker>",
   examples: [
+    { title: "A date and time", markup: "<ui-field label=\"Appointment\"><ui-date-picker name=\"at\" mode=\"datetime\" placeholder=\"yyyy-mm-ddThh:mm\"></ui-date-picker></ui-field>" },
+    { title: "A time alone", markup: "<ui-field label=\"Alarm\"><ui-date-picker name=\"alarm\" mode=\"time\" placeholder=\"hh:mm\"></ui-date-picker></ui-field>" },
     { title: "Named by a ui-field, weeks starting on Sunday", markup: "<ui-field label=\"Due date\"><ui-date-picker name=\"due\" placeholder=\"yyyy-mm-dd\" week-start=\"0\"></ui-date-picker></ui-field>" },
   ],
   rules: [
@@ -114,13 +124,14 @@ export default defineComponent({
     { title: "A date picker with no name", markup: "<ui-date-picker name=\"due\"></ui-date-picker>", breaks: "needs-name", fix: "<ui-date-picker name=\"due\" aria-label=\"Due date\"></ui-date-picker>" },
   ],
   behaviour: [
-    "The value is the text, as in ui-input: free text, submitted under `name`, required when empty. It is a valid date when it is a real ISO date (yyyy-mm-dd) inside min and max; other text is kept and is invalid: badInput when it is no date, rangeUnderflow or rangeOverflow outside the limits. Choosing a day writes its ISO date. Picked, not confirmed: no other format is read, and the text is not reformatted.",
+    "The value is the text, as in ui-input: free text, submitted under `name`, required when empty. It is valid when it is a real ISO date (yyyy-mm-dd) inside min and max; with mode datetime a date and a time (yyyy-mm-ddThh:mm, the T required, 00:00 to 23:59), the range read on the date; with mode time hh:mm inside min and max as times; other text is kept and is invalid: badInput when it is no date, rangeUnderflow or rangeOverflow outside the limits. Choosing a day writes its ISO date. Picked, not confirmed: no other format is read (a space for the T, a 12-hour clock, seconds and zones are badInput), and the text is not reformatted.",
     "The calendar always shows the text: a valid date is the chosen day and its month is the one shown; any other text chooses nothing. It is written as attributes of the calendar, and the picker never reads the calendar back, so the calendar may be defined after the picker. Typing while it is open moves it at once.",
     "Down and Alt+Down open the calendar and move focus to the day it shows (the text's date, else today, clamped to min and max); with the calendar already open they move focus into it. A press in the box opens it and leaves focus in the text. Alt+Up closes it, from the text or the calendar; Escape closes it, and with it open is taken before any layer outside, so an open modal dialog around the picker stays open; the next Escape reaches the dialog. Closed, Escape does nothing here (the combobox clears; picked, not confirmed). A press outside, or focus leaving the box and the calendar, closes it and moves nothing.",
     "A day chosen by Enter, Space or a click closes the calendar, puts focus on the text, and then fires beforechange (reason item-press), input and change from the picker. The calendar's own beforechange is refused where it fires and its input and change never fire. A refused choice leaves the text and the calendar closed. A held Enter chooses once: its repeats, which land on the text, are swallowed until the key is released, so they submit nothing; the next press submits as in ui-input. (A keymap row cannot hold a key down, so this sentence is here.)",
     "Disabled, it never opens and the calendar is disabled. Readonly, it never opens either (the user's word of 2026-11-24, D69: \"It does not open\"): no key, press or open = true opens it, and a calendar open when the picker becomes readonly closes. Enter in the text closes an open calendar and then commits and submits as in ui-input. Each time it opens, the calendar shows the text's date (else today), not the month the person last moved to. `open` is a property and a state, not a change key: writing it fires no event.",
     "Geometry: the box is ui-input's, one control tall, the text two margins from each edge. The calendar opens one margin below the box at its start edge (above it when it does not fit), with the control's corner and a border and no shadow under Flat, one margin between its border and the days. Placement is CSS anchor positioning: under dir=\"rtl\" the calendar is mirrored, from the box's right edge, flush with the viewport's left edge where it would run past it, by one anchor() inset per axis (core/popup.js), as the combobox's list.",
     "Tab: with the calendar open, Tab from the text goes into it: the previous and next month controls and the day are three Tab stops between the text and the next field (the calendar is a child of the picker; picked, not confirmed). Escape or Alt+Up closes it first. A held Space or Enter on a day chooses once; its repeats, which land on the text, are swallowed until the key is released.",
-    "Not in this version: a button that opens the calendar (the kit has no calendar glyph yet), ranges, other formats, a time. The calendar part is created with createElement, not ensurePart, which makes plain elements only.",
+    "Mode datetime: the calendar shows the date part of the text, and choosing a day writes it with the time already typed, else 00:00; typing the time never opens or moves anything else. Mode time: the calendar never opens and open = true does nothing; the text part is a textbox, with no aria-haspopup, aria-expanded or aria-controls. Up and Down (Alt unused) step the hour when the caret is before the colon and the minute after it, by one, each wrapping inside itself as a time input does, written through the change path (reason input-change, one beforechange, input and change); an empty or invalid text becomes 00:00. Stepping is not offered in datetime, where Down opens the calendar; the time is typed. Picked, not confirmed: the 24-hour clock in every locale, and min and max ignoring the clock in datetime.",
+    "Not in this version: a button that opens the calendar (the kit has no calendar glyph yet), ranges, other formats, a 12-hour clock, a clock face. The calendar part is created with createElement, not ensurePart, which makes plain elements only.",
   ],
 });

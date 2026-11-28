@@ -404,3 +404,80 @@ await test('ui-date-picker: under dir=rtl the calendar is the mirror of ltr\'s: 
   await mirrored('the calendar', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-date-picker id="d" aria-label="Departure" value="2026-11-18" style="position:fixed;width:160px;${at}"></ui-date-picker></div>`,
     async () => { document.getElementById('d').open = true; return document.getElementById('d').querySelector('[data-part="calendar"]'); });
 });
+
+// L-083: time. A2UI's DateTimeInput (enableDate, enableTime) is `mode`: date, datetime or time.
+await test('ui-date-picker: mode datetime and time: the text is yyyy-mm-ddThh:mm or hh:mm on the 24-hour clock, or invalid; the calendar shows the date part', async () => {
+  const f = await mount(`<div lang="en" id="m">${picker(' mode="datetime" value="2026-11-18T09:30" min="2026-11-10" max="2026-11-20"')}${picker(' mode="time" value="09:30" min="08:00" max="17:00"')}</div>`);
+  const [dt, tm] = f.querySelectorAll('ui-date-picker');
+  const flags = (el) => { const v = el.validity; return ['badInput', 'rangeUnderflow', 'rangeOverflow', 'valueMissing'].filter((k) => v[k]); };
+  eq([flags(dt), calOf(dt).getAttribute('value'), calOf(dt).getAttribute('min')], [[], '2026-11-18', '2026-11-10'], 'datetime: valid, the calendar has the date part');
+  for (const [text, want] of [['2026-11-18T24:00', ['badInput']], ['2026-11-18 09:30', ['badInput']], ['2026-11-18', ['badInput']], ['2026-02-30T09:30', ['badInput']], ['2026-11-21T09:30', ['rangeOverflow']], ['2026-11-09T23:59', ['rangeUnderflow']], ['2026-11-20T23:59', []], ['', []]]) {
+    dt.value = text; await settled();
+    eq(flags(dt), want, `datetime ${JSON.stringify(text)}`);
+  }
+  for (const [text, want] of [['23:59', ['rangeOverflow']], ['07:59', ['rangeUnderflow']], ['9:30', ['badInput']], ['12:60', ['badInput']], ['24:00', ['badInput']], ['2026-11-18', ['badInput']], ['08:00', []], ['17:00', []]]) {
+    tm.value = text; await settled();
+    eq(flags(tm), want, `time ${JSON.stringify(text)}`);
+  }
+  const part = textOf(tm);
+  eq([part.getAttribute('role'), part.getAttribute('aria-haspopup'), part.getAttribute('aria-expanded'), part.getAttribute('aria-controls')], ['textbox', null, null, null], 'time: a plain textbox');
+  eq(textOf(dt).getAttribute('role'), 'combobox', 'datetime keeps the combobox');
+});
+
+await test('ui-date-picker: mode datetime: choosing a day keeps the time typed, else 00:00; mode time never opens', async () => {
+  const f = await mount(`<div lang="en">${picker(' mode="datetime" value="2026-11-18T09:30"')}${picker(' mode="datetime"')}${picker(' mode="time" value="09:30"')}</div>`);
+  const [a, b, t] = f.querySelectorAll('ui-date-picker');
+  a.focus();
+  await keys('ArrowDown', 'ArrowRight', 'Enter');
+  eq(a.value, '2026-11-19T09:30', 'the time stays');
+  eq(calOf(a).getAttribute('value'), '2026-11-19', 'the calendar has the date');
+  b.focus();
+  await keys('ArrowDown');
+  await drive([{ click: mid(day(b, [...calOf(b).querySelectorAll('[data-part="day"][data-date]')].find((d) => d.dataset.date.endsWith('-15')).dataset.date)) }]);
+  await wait(40);
+  eq(/^\d{4}-\d{2}-15T00:00$/.test(b.value), true, `no time: 00:00 (${b.value})`);
+  t.focus();
+  await keys('ArrowDown');
+  t.open = true; await settled();
+  await drive([{ click: mid(textOf(t)) }]);
+  await wait(40);
+  eq([t.open, isOpen(t), t.hasAttribute('data-open')], [false, false, false], 'time: never opens');
+});
+
+await test('ui-date-picker: mode time: Up and Down step the hour before the colon and the minute after it, wrapping inside the part, one change each; empty becomes 00:00', async () => {
+  const f = await mount(`<form lang="en">${picker(' mode="time" value="09:30"')}${picker(' mode="time" value="23:59" id="w"')}${picker(' mode="time"  id="e"')}</form>`);
+  const [el, w, e] = f.querySelectorAll('ui-date-picker');
+  const log = heard(el);
+  el.focus();
+  getSelection().collapse(textOf(el).firstChild, 0);
+  await keys('ArrowUp');
+  eq([el.value, log.map((l) => l[0])], ['10:30', ['beforechange', 'input', 'change']], 'Up at the hour');
+  eq(getSelection().anchorOffset, 0, 'the caret stays');
+  getSelection().collapse(textOf(el).firstChild, 4);
+  await keys('ArrowDown', 'ArrowDown');
+  eq(el.value, '10:28', 'Down twice at the minute');
+  w.focus();
+  getSelection().collapse(textOf(w).firstChild, 5);
+  await keys('ArrowUp');
+  eq(w.value, '23:00', 'the minute wraps and the hour stays');
+  getSelection().collapse(textOf(w).firstChild, 1);
+  await keys('ArrowUp');
+  eq(w.value, '00:00', 'the hour wraps');
+  e.focus();
+  await keys('ArrowDown');
+  eq(e.value, '00:00', 'empty becomes 00:00');
+  eq(isOpen(e), false, 'Down opens nothing');
+  el.readonly = true; await settled();
+  el.focus(); await keys('ArrowUp');
+  eq(el.value, '10:28', 'readonly steps nothing');
+});
+
+await test('ui-date-picker: mode time: geometry at 10, 14 and 22px is the date box\'s: H tall, the text 2M in', async () => {
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
+    const root = await mount(`<div class="scope" style="font-size:${F}px; width: 30em" lang="en">${picker(' mode="time" value="09:30" style="width: 20em"')}</div>`);
+    const el = root.firstElementChild, part = textOf(el), b = el.getBoundingClientRect();
+    near(b.height, H, `${F}px: H`);
+    near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, 2 * M, `${F}px: text 2M in`);
+  }
+});

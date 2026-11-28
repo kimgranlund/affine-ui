@@ -26,3 +26,10 @@ The reach line "each case reaches its state and holds still" (kit/test/cases.js,
 ## Screenshots
 
 `shots/`: the component sheet in Chromium (14px light and dark; the "22px" files are at the page's 14px text, since the text size was not set: not a 22px reading), Firefox and WebKit (14px light). Read: the sheet shows the new summary and Use sentence; the new examples sit below the fold and were not captured. The demo has no time element, so none was taken.
+
+## Orchestrator's completion (2026-11-28)
+
+- **`kit/test/cases.js`:** a time-only picker has no `open` case.
+- **`demo/index.html`:** gains a `mode="datetime"` picker and a `mode="time"` picker.
+- **Check on the finished code:** `node scripts/check.mjs --only date-picker,pages` had no FAIL in Chromium, Firefox or WebKit.
+- **Proven red:** with HEAD's `date-picker.js` back in place, three of the new tests, the keymap line and the props line fail in all three engines. The finished file was then restored.

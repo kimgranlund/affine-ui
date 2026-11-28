@@ -39,6 +39,22 @@ import { anchorPopup, showPopup } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { parseISO } from '../calendar/calendar.js';
 
+/** `HH:mm` on the 24-hour clock as minutes since midnight, else null. @param {string} text @returns {number | null} */
+const parseTime = (text) => { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(text); return m ? +m[1] * 60 + +m[2] : null; };
+/** The date and the time of a value in a mode: each a number or null (null also when the mode has no such part); `ok` is false when the text is not that mode's form. @param {string} mode @param {string} text */
+const split = (mode, text) => {
+  if (mode === 'time') { const t = parseTime(text); return { ok: t !== null, date: null, time: t }; }
+  if (mode === 'datetime') {
+    const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(text);
+    const d = m ? parseISO(m[1]) : null, t = m ? parseTime(m[2]) : null;
+    return { ok: d !== null && t !== null, date: d, time: t };
+  }
+  const d = parseISO(text);
+  return { ok: d !== null, date: d, time: null };
+};
+/** The yyyy-mm-dd at the start of a text, for the calendar: the text itself in date mode (the calendar reads what is no date as nothing), its date part in datetime mode, null otherwise. @param {string} mode @param {string} text */
+const dateOf = (mode, text) => (mode === 'time' ? null : mode === 'date' ? text || null : (/^\d{4}-\d{2}-\d{2}(?=T|$)/.exec(text)?.[0] ?? null));
+
 let serial = 0;
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
@@ -48,6 +64,7 @@ export class UIDatePicker extends UITextElement {
     min: String,
     max: String,
     weekStart: { type: Number, default: 1, attribute: 'week-start' },
+    mode: { type: String, values: ['date', 'datetime', 'time'], default: 'date' },
   };
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox', 'aria-haspopup': 'dialog' } } };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. `open` is state. */
@@ -73,7 +90,9 @@ export class UIDatePicker extends UITextElement {
 
   /** Whether the calendar is showing. Writing it opens (not while disabled or readonly) or closes; it fires no event. */
   get open() { return this.#open.value; }
-  set open(value) { if (!value) this.#open.value = false; else if (this.editable) this.#open.value = true; }
+  set open(value) { if (!value) this.#open.value = false; else if (this.#canOpen) this.#open.value = true; }
+  /** Editable, and has a calendar to show: a time-only picker never opens. */
+  get #canOpen() { return this.editable && /** @type {any} */ (this).mode !== 'time'; }
 
   problem() {
     const found = super.problem();
@@ -81,9 +100,15 @@ export class UIDatePicker extends UITextElement {
     const self = /** @type {any} */ (this), value = self.value;
     if (value === '') return null;
     const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
-    const n = parseISO(value);
-    if (n === null) return { flags: { badInput: true }, message: 'Please enter a date as yyyy-mm-dd.', anchor };
-    const lo = parseISO(self.min), hi = parseISO(self.max);
+    const mode = self.mode, parts = split(mode, value);
+    if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? 'Please enter a time as hh:mm.' : mode === 'datetime' ? 'Please enter a date and time as yyyy-mm-ddThh:mm.' : 'Please enter a date as yyyy-mm-dd.', anchor };
+    if (mode === 'time') {
+      const lo = parseTime(self.min), hi = parseTime(self.max);
+      if (lo !== null && parts.time < lo) return { flags: { rangeUnderflow: true }, message: `Please choose ${self.min} or a later time.`, anchor };
+      if (hi !== null && parts.time > hi) return { flags: { rangeOverflow: true }, message: `Please choose ${self.max} or an earlier time.`, anchor };
+      return null;
+    }
+    const n = parts.date, lo = parseISO(dateOf(mode, self.min) ?? ''), hi = parseISO(dateOf(mode, self.max) ?? '');
     if (lo !== null && n < lo) return { flags: { rangeUnderflow: true }, message: `Please choose ${self.min} or a later date.`, anchor };
     if (hi !== null && n > hi) return { flags: { rangeOverflow: true }, message: `Please choose ${self.max} or an earlier date.`, anchor };
     return null;
@@ -96,11 +121,27 @@ export class UIDatePicker extends UITextElement {
 
   /** Opens the calendar, and moves focus into it when `into`. @param {boolean} into */
   #show(into) {
-    if (!this.editable) return;
+    if (!this.#canOpen) return;
     this.#live();
     if (this.#open.peek()) { if (into) this.#focusCalendar(); return; }
     this.#into = into;
     this.#open.value = true;
+  }
+
+  /** Time only: Up and Down move the part the caret is in, the hour (caret before the colon) or the minute, by one, wrapping inside its own part as a time input does; an empty or invalid text becomes 00:00. @param {number} by @param {Event} event */
+  #step(by, event) {
+    if (!this.editable) return;
+    const part = this.textPart, text = /** @type {any} */ (this).value, t = parseTime(text);
+    const sel = getSelection(), at = sel && sel.anchorNode && part.contains(sel.anchorNode) ? sel.anchorOffset : 0;
+    let next = '00:00';
+    if (t !== null) {
+      let h = Math.floor(t / 60), m = t % 60;
+      if (at <= 2) h = (h + by + 24) % 24; else m = (m + by + 60) % 60;
+      next = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+    this.proposeText(next, { reason: 'input-change', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: next } });
+    const node = part.firstChild;
+    if (node && sel) sel.collapse(node, Math.min(at, node.textContent?.length ?? 0));
   }
 
   #focusCalendar() { /** @type {any} */ (this.calendar).focus?.(); }
@@ -112,6 +153,11 @@ export class UIDatePicker extends UITextElement {
     this.textPart.focus();
     if (event?.type === 'keydown' && (/** @type {KeyboardEvent} */ (event).key === 'Enter' || /** @type {KeyboardEvent} */ (event).key === ' ')) this.#held = /** @type {KeyboardEvent} */ (event).key;
     if (!this.editable) return;
+    // A date and time picker keeps the time already typed (else 00:00): choosing a day changes the date only.
+    if (/** @type {any} */ (this).mode === 'datetime') {
+      const had = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})$/.exec(/** @type {any} */ (this).value);
+      iso = `${iso}T${had && parseTime(had[1]) !== null ? had[1] : '00:00'}`;
+    }
     this.proposeText(iso, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: iso } });
   }
 
@@ -125,14 +171,22 @@ export class UIDatePicker extends UITextElement {
 
     // The calendar shows what the text says, its limits and its week start: attributes only.
     this.effect(() => {
-      put(cal, 'value', self.value || null);
-      put(cal, 'min', self.min || null);
-      put(cal, 'max', self.max || null);
+      put(cal, 'value', dateOf(self.mode, self.value));
+      put(cal, 'min', dateOf(self.mode, self.min));
+      put(cal, 'max', dateOf(self.mode, self.max));
       put(cal, 'week-start', self.weekStart === 1 ? null : String(self.weekStart));
       put(cal, 'disabled', this.isDisabled || !this.editable ? '' : null);
     });
-    this.effect(() => { put(part, 'aria-controls', cal.id); put(part, 'aria-expanded', String(this.#open.value)); this.state('open', this.#open.value); });
-    this.effect(() => { if (this.#open.value && !this.editable) this.#open.value = false; });
+    // Time only: a plain text box, with no calendar to name or open.
+    this.effect(() => {
+      const time = self.mode === 'time';
+      put(part, 'role', time ? 'textbox' : 'combobox');
+      put(part, 'aria-haspopup', time ? null : 'dialog');
+      put(part, 'aria-controls', time ? null : cal.id);
+      put(part, 'aria-expanded', time ? null : String(this.#open.value));
+    });
+    this.effect(() => { this.state('open', this.#open.value); });
+    this.effect(() => { if (this.#open.value && !(this.editable && self.mode !== 'time')) this.#open.value = false; });
 
     // A day chosen in the calendar is refused there and proposed here: one change, heard from this element.
     this.listen(cal, 'beforechange', (/** @type {CustomEvent} */ event) => {
@@ -200,6 +254,7 @@ export class UIDatePicker extends UITextElement {
         else if (key === 'ArrowUp' && open) { event.preventDefault(); this.#open.value = false; }
         return;
       }
+      if (self.mode === 'time' && (key === 'ArrowUp' || key === 'ArrowDown')) { event.preventDefault(); this.#step(key === 'ArrowUp' ? 1 : -1, event); return; }
       if (key === 'ArrowDown') { event.preventDefault(); this.#show(true); }
     });
   }
