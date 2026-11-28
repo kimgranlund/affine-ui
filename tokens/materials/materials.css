@@ -6,6 +6,7 @@
   --paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.25));  /* a lit part's top edge, white: 0.9 in light and 0.25 in dark, up from Massimo's 0.5 and 0.125, which did not read at 14px text (L-064, L-067) */
   --paint-bevel-bottom: light-dark(rgb(27 28 32 / 0.16), rgb(0 0 0 / 0.6));  /* a lit part's bottom edge, the shade: 0.16 in light and 0.6 in dark, up from Massimo's 0.05 and 0.15, so the bevel reads at 14px text (L-067) */
   --paint-bevel-ring: light-dark(rgb(27 28 32 / 0.16), rgb(0 0 0 / 0.6));  /* the half-pixel shade ring round a lit part: 0.16 and 0.6, up from Massimo's 0.06 and 0.18, so a lifted part stands off its host at 14px (L-067) */
+  --paint-bevel-sheen: light-dark(transparent, rgb(255 255 255 / 0.1));  /* the sheen under a lit part's top edge in the dark scheme, white at 0.1 fading over q (0.75 M) into the face, on lifted and floating parts under Physical; transparent in light, where the cast reads. Black on the dark rung cannot carry a part off its ground, so light from above does (L-075) */
   --paint-recess-ring: light-dark(rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.15));  /* the half-pixel shade ring inside a recess */
   --paint-recess-lip: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.1125));  /* the lit lip under a recess, where the host's face turns down into it */
   --paint-rim-frosted-top: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.3));  /* frosted glass: the lit top edge of the pane */
@@ -62,12 +63,12 @@
     --relief-floating-filter: initial;
   }
 }
-/* Physical: lit and opaque. A lifted part takes a bevel and the h2 cast, a floating one a lit top and the h4 cast; a flush or recessed one sinks into a well (inset 2) with a lit lip. */
+/* Physical: lit and opaque. A lifted part takes a bevel and the h2 cast, a floating one a lit top and the h4 cast, each with a sheen under its top edge in dark (L-075); a flush or recessed one sinks into a well (inset 2) with a lit lip. */
 @scope ([data-material="physical"]) to ([data-material]) {
   :scope, .scope, ui-tier {
     --relief-lifted-ground: initial;
     --relief-lifted-edge: initial;
-    --relief-lifted-shadow: inset 0 var(--border, 1px) 0 var(--paint-bevel-top), inset 0 calc(-1 * var(--border, 1px)) 0 var(--paint-bevel-bottom), 0 0 0 calc(var(--border, 1px) / 2) var(--paint-bevel-ring), var(--elevation-h2, 0 0 transparent);
+    --relief-lifted-shadow: inset 0 var(--border, 1px) 0 var(--paint-bevel-top), inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-bevel-sheen), inset 0 calc(-1 * var(--border, 1px)) 0 var(--paint-bevel-bottom), 0 0 0 calc(var(--border, 1px) / 2) var(--paint-bevel-ring), var(--elevation-h2, 0 0 transparent);
     --relief-lifted-filter: initial;
     --relief-flush-ground: initial;
     --relief-flush-edge: initial;
@@ -76,7 +77,7 @@
     --relief-recessed-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
     --relief-floating-ground: initial;
     --relief-floating-edge: initial;
-    --relief-floating-shadow: inset 0 var(--border, 1px) 0 var(--paint-bevel-top), var(--elevation-h4, 0 0 transparent);
+    --relief-floating-shadow: inset 0 var(--border, 1px) 0 var(--paint-bevel-top), inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-bevel-sheen), var(--elevation-h4, 0 0 transparent);
     --relief-floating-filter: initial;
   }
 }

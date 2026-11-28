@@ -80,7 +80,7 @@ Crops: `shots/cmp-*.png`. Pixel diffs (max channel change, out of 255), before a
     - In the run before, 20 minutes earlier on the same files of mine, the same WebKit site lines all passed (`shots/only-1-test-edited-midrun.log`). That earlier run's one FAIL was Chromium loading my test before the fix above; Firefox and WebKit loaded the fixed test and passed it.
     - These WebKit lines touch neither materials nor the Physical dark scheme. Their failure is consistent with the locked screen; the cause is not proven, and WebKit's site lines are unverified in the final run. The screen was still locked afterwards, so I did not rerun.
   - The static sections of this run passed: the command-block FAIL seen in `static-final.log` was gone by then.
-- **After the runs above** I changed one sentence (the manifest's primitive layer: "… after massimo-v4's materials.ts but the bevel's dark sheen (L-075) …") and rebuilt. `npm run check:static` was then run again (`shots/static-final-2.log`; result in the report).
+- **After the runs above** I changed one sentence (the manifest's primitive layer: "… after massimo-v4's materials.ts but the bevel's dark sheen (L-075) …") and rebuilt. `npm run check:static` was then run again (`shots/static-final-2.log`): exit 0, 428 passes, 0 FAIL, 0 skip.
 
 ## Found
 

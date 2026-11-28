@@ -2137,16 +2137,21 @@
       "files": [
         "tokens/materials",
         "tokens/elevation",
-        "kit/test/material-physical-dark.test.js"
+        "kit/test/material-physical-dark.test.js",
+        "kit/test/suite.js",
+        "kit/test/materials-sheen.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-28T04:16:56Z",
       "base": "8d81111",
       "started": "2026-11-28T04:16:56Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-28T05:59:12Z",
+      "checked": "static",
+      "commit": "3a2ca3b"
     },
     {
       "id": "L-076",
