@@ -1,5 +1,5 @@
 {
-  "next": 86,
+  "next": 87,
   "green": 37,
   "layers": [
     {
@@ -2271,11 +2271,23 @@
         "demo/icons.js",
         "kit/choices.ts",
         "site",
-        "demo/demo.js"
+        "demo/demo.js",
+        "kit/core/media.js",
+        "kit/test/media.test.js",
+        "scripts/validate.mjs",
+        "scripts/check.mjs"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-28T15:45:27Z"
+      "state": "done",
+      "asked": "2026-11-28T15:45:27Z",
+      "base": "8d750c3",
+      "started": "2026-11-28T19:42:34Z",
+      "before": [
+        ".env.example"
+      ],
+      "commit": "9cb516f",
+      "finished": "2026-11-28T20:18:12Z",
+      "checked": "none: testing batched at the user's word (2026-11-28); shared files in d3bf8b3"
     },
     {
       "id": "L-080",
@@ -2295,8 +2307,11 @@
         "demo/demo.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-28T15:45:27Z"
+      "state": "done",
+      "asked": "2026-11-28T15:45:27Z",
+      "commit": "38004ae",
+      "finished": "2026-11-28T20:18:12Z",
+      "checked": "none: testing batched at the user's word (2026-11-28); shared files in d3bf8b3"
     },
     {
       "id": "L-081",
@@ -2316,8 +2331,11 @@
         "demo/demo.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-28T15:45:27Z"
+      "state": "done",
+      "asked": "2026-11-28T15:45:27Z",
+      "commit": "692bfb9",
+      "finished": "2026-11-28T20:18:12Z",
+      "checked": "none: testing batched at the user's word (2026-11-28); shared files in d3bf8b3"
     },
     {
       "id": "L-082",
@@ -2385,8 +2403,11 @@
         "kit/choices.ts"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-28T15:45:27Z"
+      "state": "done",
+      "asked": "2026-11-28T15:45:27Z",
+      "commit": "c5a4b7c",
+      "finished": "2026-11-28T20:18:12Z",
+      "checked": "none: testing batched at the user's word (2026-11-28); shared files in d3bf8b3"
     },
     {
       "id": "L-085",
@@ -2404,8 +2425,26 @@
         "demo/demo.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-28T15:45:27Z"
+      "state": "done",
+      "asked": "2026-11-28T15:45:27Z",
+      "commit": "f8279d1",
+      "finished": "2026-11-28T20:18:12Z",
+      "checked": "none: testing batched at the user's word (2026-11-28); shared files in d3bf8b3"
+    },
+    {
+      "id": "L-086",
+      "slug": "a2ui-parity-the-a2ui-basic-catalog-mappe",
+      "title": "A2UI parity: the A2UI basic catalog mapped to Affine markup",
+      "files": [
+        "kit/a2ui.ts",
+        "kit/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-28T20:03:05Z",
+      "commit": "6009a85",
+      "finished": "2026-11-28T20:18:12Z",
+      "checked": "none: testing batched at the user's word (2026-11-28); shared files in d3bf8b3"
     }
   ]
 }
