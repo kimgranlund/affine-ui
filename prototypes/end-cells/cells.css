@@ -1,0 +1,79 @@
+/* End cells: the page's own restyle of the kit's controls. Unlayered, so it beats @layer kit; every rule starts at `.cells`.
+   A cell is --control-height (H) wide, a half cell H/2. The grid sits inside the control's border, so the outer cell is one border less
+   and the label starts exactly H or H/2 from the control's outer edge. An option has no border (--_b: 0). */
+
+.page { padding: 24px; max-width: 1500px; margin: 0 auto; font-size: 14px; }
+.page h1 { margin: 0 0 8px; font-size: 24px; }
+.page header > p { max-width: 70ch; margin: 0 0 16px; line-height: 1.5; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+section[data-size] { margin-bottom: 48px; }
+section[data-size] > h2 { font-size: 18px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--color-line); }
+.pair { margin-bottom: 28px; }
+.pair > h3 { font-size: 13px; margin: 0 0 8px; color: var(--color-muted); font-weight: 600; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.sides h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-quiet); }
+.stage { padding: 12px; border: 1px dashed var(--color-line); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; min-height: 3em; }
+.stage ui-input, .stage ui-select, .stage ui-listbox { width: 13em; }
+.m { margin-top: 8px; border-collapse: collapse; font: 12px/1.5 ui-monospace, monospace; }
+.m th, .m td { padding: 1px 12px 1px 0; text-align: right; white-space: nowrap; }
+.m th:first-child, .m td:first-child { text-align: left; }
+.m th { font-weight: 600; color: var(--color-muted); }
+.m .d { color: var(--color-ink); font-weight: 600; }
+.findings { max-width: 80ch; line-height: 1.55; }
+.findings h2 { font-size: 18px; }
+.findings code { font-size: 12px; }
+@media (max-width: 900px) { .sides { grid-template-columns: 1fr; } }
+
+/* ---- the cells ---- */
+.cells :is(ui-button, ui-input, ui-select, ui-option) {
+  --_b: var(--border);
+  --_cell: calc(var(--control-height) - var(--_b));
+  --_half: calc(var(--control-height) / 2 - var(--_b));
+  --_s: var(--_half); --_e: var(--_half);
+}
+.cells ui-option { --_b: 0px; }
+.cells ui-button:state(icon-start) { --_s: var(--_cell); }
+.cells ui-button:state(icon-end) { --_e: var(--_cell); }
+.cells ui-input:has(> ui-icon:first-child) { --_s: var(--_cell); }
+.cells ui-input:has(> ui-button) { --_e: var(--_cell); }
+.cells ui-select:has(> ui-icon) { --_s: var(--_cell); }
+.cells ui-select { --_e: var(--_cell); }
+.cells ui-option:has(> ui-icon) { --_s: var(--_cell); }
+.cells ui-option:has(> [data-part="end"]) { --_e: var(--_cell); }
+
+.cells :is(ui-button:not([size="sm"]), ui-input, ui-select, ui-option) {
+  display: inline-grid; grid-template-columns: var(--_s) minmax(0, 1fr) var(--_e); grid-template-rows: auto;
+  align-items: center; gap: 0; padding-inline: 0;
+}
+.cells.cells ui-option { display: grid; }
+.cells :is(ui-input, ui-select) { display: grid; }
+.cells ui-option { display: grid; }
+/* the two fillers keep a bare label out of the start cell: the label is a text node and cannot be placed */
+.cells :is(ui-button:not([size="sm"], :state(icon-start)), ui-input:not(:has(> ui-icon:first-child)), ui-select:not(:has(> ui-icon)), ui-option:not(:has(> ui-icon)))::before { content: ""; grid-area: 1 / 1; }
+.cells :is(ui-button:not([size="sm"], :state(icon-end)), ui-input:not(:has(> ui-button)), ui-option:not(:has(> [data-part="end"])))::after { content: ""; grid-area: 1 / 3; }
+
+/* an icon in a cell: the cell is the box, the glyph is centred in it */
+.cells :is(ui-button:not([size="sm"]), ui-input, ui-select, ui-option) > ui-icon,
+.cells :is(ui-option > [data-part="end"] > ui-icon) { width: auto; height: auto; align-self: stretch; justify-self: stretch; margin: 0; position: static; }
+.cells ui-button:not([size="sm"]):state(icon-start) > ui-icon:first-child,
+.cells :is(ui-input, ui-select, ui-option) > ui-icon:first-child { grid-area: 1 / 1; }
+.cells ui-button:not([size="sm"]):state(icon-end) > ui-icon:last-child { grid-area: 1 / 3; }
+
+.cells ui-input > [data-part="text"] { grid-area: 1 / 2; padding-inline: 0; min-width: 0; }
+.cells ui-input > ui-button[size="sm"] { grid-area: 1 / 3; width: auto; height: auto; min-width: 0; align-self: stretch; justify-self: stretch; padding: 0; margin: 0; border-radius: 0; justify-content: center; }
+.cells ui-input > ui-button[size="sm"] > ui-icon { width: auto; height: auto; }
+
+.cells ui-select > [data-part="value"] { grid-area: 1 / 2; padding-inline: 0; }
+.cells ui-select > ui-icon { grid-area: 1 / 1; }
+.cells ui-select > [data-part="chevron"] { grid-area: 1 / 3; width: auto; height: auto; margin: 0; align-self: stretch; }
+
+.cells ui-option { line-height: var(--control-height); }
+.cells ui-option > [data-part="end"] { grid-area: 1 / 3; margin: 0; justify-content: center; align-self: stretch; }
+
+/* the toggle on the page: the cells drawn */
+.outline .cells [data-m]:not(ui-toggle-group) {
+  --_tint: color-mix(in oklch, rebeccapurple 22%, transparent); --_ln: rebeccapurple;
+  background-image:
+    linear-gradient(90deg, var(--_tint) 0 var(--c1), transparent 0 calc(100% - var(--c3)), var(--_tint) 0),
+    linear-gradient(90deg, transparent calc(var(--c1) - 1px), var(--_ln) 0 var(--c1), transparent 0 calc(100% - var(--c3)), var(--_ln) 0 calc(100% - var(--c3) + 1px), transparent 0);
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>End cells · a prototype of Affine UI</title>
+<link rel="stylesheet" href="../../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../../tokens/tokens.color.css">
+<link rel="stylesheet" href="../../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../../tokens/reset.css">
+<link rel="stylesheet" href="../../kit/components/icon/icon.css">
+<link rel="stylesheet" href="../../kit/components/button/button.css">
+<link rel="stylesheet" href="../../kit/components/toggle-group/toggle-group.css">
+<link rel="stylesheet" href="../../kit/components/text/text.css">
+<link rel="stylesheet" href="../../kit/components/input/input.css">
+<link rel="stylesheet" href="../../kit/components/select/select.css">
+<link rel="stylesheet" href="../../kit/components/option/option.css">
+<link rel="stylesheet" href="../../kit/components/listbox/listbox.css">
+<link rel="stylesheet" href="cells.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>End cells</h1>
+    <p>A control is three columns: a start cell, the label, an end cell. An end that holds an affix (icon, chevron, clear button) is a full cell, H square with its glyph centred; an end with none is a half cell, H/2. The label column has no padding. Left: the kit as it is. Right: the same markup, restyled by this page's <code>cells.css</code> only; no kit file is touched.</p>
+    <div class="scope bar" style="font-size: 14px">
+      <ui-button id="scheme-light" aria-pressed="true">Light</ui-button>
+      <ui-button id="scheme-dark" aria-pressed="false">Dark</ui-button>
+      <ui-button id="outline" aria-pressed="false">Outline the cells</ui-button>
+      <ui-button class="size" data-size="all" aria-pressed="true">All sizes</ui-button>
+      <ui-button class="size" data-size="10" aria-pressed="false">10px</ui-button>
+      <ui-button class="size" data-size="14" aria-pressed="false">14px</ui-button>
+      <ui-button class="size" data-size="22" aria-pressed="false">22px</ui-button>
+    </div>
+  </header>
+  <div id="sections"></div>
+  <section class="findings">
+    <h2>What it found</h2>
+    <div id="findings">
+      <p>Measured in Chromium at 10, 14 and 22px (H = 14, 30, 62; the tables above are live). Screenshots read at 14 and 22px, light and dark, with and without the cell outlines.</p>
+      <ul>
+        <li><strong>The arithmetic holds.</strong> A bare end grows by 5px at every size: a text-only button is 10px wider (both ends), its label starts 5px later (H/2 instead of 2M); a button, input or select with an affix keeps its label start exactly (30px at 14px text, 14 at 10, 62 at 22) and its width (+0). A chevron-only end (label + chevron) is +5.</li>
+        <li><strong>The border costs half a pixel.</strong> The grid sits inside the border, so the outer cell is H minus one border and the glyph centres at border + (H minus border)/2, which is H/2 + 0.5 (15.5, not 15; 7.5, not 7; 31.5, not 31). Making it exactly H/2 would put the label 1px early, so one of the two is off by the border. It is the same 0.5px on every control with a border; an option has none and lands exactly.</li>
+        <li><strong>Label text nodes cannot be placed.</strong> A button's and an option's label is bare text, so it auto-flows into the first free cell: the page adds <code>::before</code> and <code>::after</code> filler cells when no icon holds a side. That works with no kit change but is a trick; a kit version would want a label part (<code>data-part="label"</code>) or the button's existing <code>:state(icon-start)</code> and <code>:state(icon-end)</code> plus the pseudo-elements.</li>
+        <li><strong>Needs a kit change or a workaround.</strong> <code>ui-input</code> and <code>ui-select</code> have no state for an affix: the page uses <code>:has(&gt; ui-icon)</code> and <code>:has(&gt; ui-button)</code>, which works in the three engines the kit targets but is not a state. <code>ui-option</code> and <code>ui-menu-item</code> have none either, and their icons are absolutely positioned (the page makes them static); <code>ui-menu-item</code> was not drawn because its list is a closed popover, it is built like the option. A bare label in an option loses its ellipsis in a grid (the kit's own comment says so): the "long label" row is cut hard 109px past the edge at 14px with no ellipsis. It needs a label span.</li>
+        <li><strong>Rows move most.</strong> An option's text is one margin in today (5px at 14); with cells it is H/2 = 15 (+10 at 14, +6 at 10, +18 at 22), and an option with an icon is at 30. A menu that mixes rows with and without icons stays misaligned (15 against 30), as it is today (5 against 30).</li>
+        <li><strong>The clear button.</strong> The nested sm quiet button, stretched to the cell, is a full-height hit target with a square corner against the input's round one; its glyph is 0.5px off the left of today's (15.5 against 16 from the right edge). Its hover ground (not seen here) would fill the cell edge to edge.</li>
+        <li><strong>Seen.</strong> Pill (H/2 radius) buttons look right in both: the half cell is the cap. A text-only chip is 10px wider than today. In dark the outlines read as tinted bars on each end; the select and input chevron/clear cells line up with their icon-start counterparts. Not checked: Firefox and WebKit, hover, focus ring, disabled, RTL, a real popup list.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+</body>
+</html>
