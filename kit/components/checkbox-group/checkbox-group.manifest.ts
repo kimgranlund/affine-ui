@@ -14,9 +14,8 @@ export default defineComponent({
   summary: "Holds the checked values of the ui-checkbox elements inside it as one list, and submits one entry per value under its name.",
   use: "Several choices among a few, all visible at once, held as one answer of the form: the checked boxes sit in a column inside it, with an optional least and most. A2UI's ChoicePicker with several choices shown as check boxes.",
   avoid: [
-    { when: "One choice among a few", instead: "ui-radio-group", why: "A radio group holds one value and its radios are one tab stop; a checkbox group holds a list and each box is its own tab stop." },
-    { when: "The choices act at once on something on the page, as pressed buttons: formatting, a view mode", instead: "ui-toggle-group", why: "A toggle group with multiple is the chips style: buttons that are pressed, not values of the form's answer." },
-    { when: "Many options, or space is short", instead: "ui-listbox", why: "Every box is drawn at once, in a column; a listbox with multiple scrolls inside its own room." },
+    { when: "Short, and too many to draw every box at once", instead: "ui-listbox multiple", why: "Every box is drawn at once, in a column; a listbox with multiple stays on the page and scrolls inside its own room." },
+    { when: "Too long to scan, so the person types to find them", instead: "ui-combobox multiple", why: "A combobox with multiple filters by what is typed and shows the chosen ones as chips; a checkbox group draws every option." },
   ],
   status: "experimental",
   props: [

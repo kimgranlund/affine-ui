@@ -71,7 +71,6 @@ export default defineComponent({
   example: as("caption"),
   examples: [
     { title: "The variants", markup: ["body", "caption", "label", "title", "subheading", "heading", "display"].map(as).join("") },
-    { title: "A link inside the text", markup: `<ui-text-role>Read the <a href="#notes">release notes</a> first.</ui-text-role>` },
   ],
   rules: [],
   counterExamples: [
