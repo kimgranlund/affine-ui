@@ -2,3 +2,5 @@
 |---|---|
 | 2026-11-28T15:45:27Z | added |
 | 2026-11-28 orchestrator | scope | widened by the orchestrator: demo/demo.js, where the demo imports each define file (L-078's plan defect) |
+| 2026-11-28T19:42:35Z | started at 8d750c3 |
+| 2026-11-28 orchestrator | scope | widened by the orchestrator before start: kit/core/media.js (the shared media URL check), kit/test/media.test.js, scripts/validate.mjs and scripts/check.mjs (the alt rule and its fixtures) |

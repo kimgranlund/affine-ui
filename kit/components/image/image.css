@@ -1,0 +1,40 @@
+/* <ui-image>: an image from a checked URL in a box of one of six sizes, each a line in F, the picture scaled into it by fit.
+   Source of this component's look. Contract: image.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
+   The feature unit is 2H + S (10F − 60: 100px at 16px text): a small feature is one unit square, a medium one up to three units wide
+   and two tall, a large one four tall, a header two tall. */
+
+@layer kit {
+  /* tokens */
+  ui-image {
+    --_image-icon-size: var(--image-icon-size, var(--icon-lg, 1.5em));
+    --_image-avatar-size: var(--image-avatar-size, var(--control-height, 2.375em));
+    --_image-avatar-radius: var(--image-avatar-radius, 50%);
+    --_image-small-feature-size: var(--image-small-feature-size, calc(2 * var(--control-height, 2.375em) + var(--slot, 1.5em)));
+    --_image-medium-feature-width: var(--image-medium-feature-width, calc(6 * var(--control-height, 2.375em) + 3 * var(--slot, 1.5em)));
+    --_image-medium-feature-height: var(--image-medium-feature-height, calc(4 * var(--control-height, 2.375em) + 2 * var(--slot, 1.5em)));
+    --_image-large-feature-height: var(--image-large-feature-height, calc(8 * var(--control-height, 2.375em) + 4 * var(--slot, 1.5em)));
+    --_image-header-height: var(--image-header-height, calc(4 * var(--control-height, 2.375em) + 2 * var(--slot, 1.5em)));
+    --_image-radius: var(--image-radius, var(--control-radius, 0.625em));
+  }
+  /* Medium feature, the default: as wide as its container up to three units, two units tall. No ground: a refused URL draws nothing. */
+  ui-image { box-sizing: border-box; display: block; position: relative; overflow: hidden; inline-size: 100%; max-inline-size: var(--_image-medium-feature-width);
+    block-size: var(--_image-medium-feature-height); }
+  /* The three features round their corners as a control does; an icon, an avatar (its own radius) and a header (edge to edge) do not. */
+  ui-image:not([variant]), ui-image[variant="medium-feature"], ui-image[variant="small-feature"], ui-image[variant="large-feature"] { border-radius: var(--_image-radius); }
+  ui-image[variant="large-feature"] { max-inline-size: none; block-size: var(--_image-large-feature-height); }
+  ui-image[variant="header"] { max-inline-size: none; block-size: var(--_image-header-height); }
+  /* The three fixed squares sit in a line of text, as an icon or an avatar does. */
+  ui-image[variant="small-feature"], ui-image[variant="avatar"], ui-image[variant="icon"] { display: inline-block; vertical-align: middle; flex: none; max-inline-size: none; }
+  ui-image[variant="small-feature"] { inline-size: var(--_image-small-feature-size); block-size: var(--_image-small-feature-size); }
+  ui-image[variant="avatar"] { inline-size: var(--_image-avatar-size); block-size: var(--_image-avatar-size); border-radius: var(--_image-avatar-radius); }
+  ui-image[variant="icon"] { inline-size: var(--_image-icon-size); block-size: var(--_image-icon-size); }
+  /* The picture fills the box; fit auto is fill (A2UI's default), and cover for an avatar and a header. A written fit wins: these come after. */
+  ui-image > [data-part="image"] { display: block; inline-size: 100%; block-size: 100%; object-fit: fill; }
+  ui-image[variant="avatar"] > [data-part="image"], ui-image[variant="header"] > [data-part="image"] { object-fit: cover; }
+  ui-image[fit="fill"] > [data-part="image"] { object-fit: fill; }
+  ui-image[fit="contain"] > [data-part="image"] { object-fit: contain; }
+  ui-image[fit="cover"] > [data-part="image"] { object-fit: cover; }
+  ui-image[fit="none"] > [data-part="image"] { object-fit: none; }
+  ui-image[fit="scale-down"] > [data-part="image"] { object-fit: scale-down; }
+  ui-image[hidden], ui-image > [data-part="image"][hidden] { display: none !important; }
+}
