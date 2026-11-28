@@ -4426,6 +4426,51 @@ if (!process.argv.includes('--static')) {
       } else console.log(`note  ${name}: forced colours cannot be emulated here, so the spinner's forced-colours ring is not tested`);
       await page.emulateMedia({ forcedColors: null }).catch(() => {});
     }
+    if (named({ key: 'pattern-table', layer: 'patterns' })) {
+      // L-072: the table's marks (the sort carets, ascending, descending and unsorted, and the grabber) are masks, so a computed style cannot say what they paint. Read from a screenshot of a table at 22px
+      // text, light and dark, and under forced colours (Chromium and Firefox emulate it; WebKit does not, so its forced-colours line is a note): each mark paints in its own box, as a glyph and not a filled square (a mask lost leaves a square), and nothing in the 3px beside it.
+      const tp = await context.newPage();
+      const shotMarks = async (scheme, forced) => {
+        await tp.emulateMedia({ colorScheme: scheme, forcedColors: forced ? 'active' : null }).catch(() => {});
+        const html = ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css', 'kit/patterns/badge/badge.css', 'kit/patterns/table/table.css'].map((p) => '<link rel="stylesheet" href="' + base + '/' + p + '">').join('')
+          + '<style>html { color-scheme: ' + scheme + '; } body { margin: 0; padding: 24px; background: Canvas; }</style>'
+          + '<div class="scope" style="font-size:22px;width:880px"><table class="table"><caption>Settings</caption><thead><tr><th scope="col" data-grab aria-sort="ascending" id="a">Name</th><th scope="col" aria-sort="none" id="n">Status</th><th scope="col" data-figure aria-sort="descending" id="d">Default</th></tr></thead><tbody><tr><td>size</td><td>New</td><td data-figure>14</td></tr></tbody></table></div>';
+        await tp.setContent(html, { waitUntil: 'load' });
+        await tp.evaluate(() => document.fonts.ready);
+        const marks = await tp.evaluate(() => [['a', '::before'], ['a', '::after'], ['n', '::after'], ['d', '::after']].map(([id, ps]) => {
+          const e = document.getElementById(id), c = getComputedStyle(e, ps), w = parseFloat(c.width), gap = parseFloat(ps === '::before' ? c.marginRight : c.marginLeft);
+          const t = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e); const tr = r.getBoundingClientRect();
+          return { id, ps, w, x0: ps === '::before' ? tr.left - gap - w : tr.right + gap, top: t.top, bottom: t.bottom, content: c.content, forced: matchMedia('(forced-colors: active)').matches };
+        }));
+        const png = (await tp.screenshot({ clip: { x: 0, y: 0, width: 1000, height: 200 } })).toString('base64');
+        const rows = await tp.evaluate(async ({ png, marks }) => {
+          const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob());
+          const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+          const g = cx.getImageData(2, 2, 1, 1).data;
+          const ink = (x, y) => { const d = cx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data; return Math.max(Math.abs(d[0] - g[0]), Math.abs(d[1] - g[1]), Math.abs(d[2] - g[2])) > 12; };
+          const out = [];
+          for (const m of marks) {
+            let inside = 0, outside = 0;
+            for (let y = Math.ceil(m.top); y < m.bottom - 2; y++) for (let x = Math.floor(m.x0 - 3); x < m.x0 + m.w + 3; x++) if (ink(x, y)) { if (x < m.x0 - 0.5 || x > m.x0 + m.w + 0.5) outside++; else inside++; }
+            if (m.content === 'none' || m.content === 'normal') out.push(m.id + m.ps + ' has no box (content ' + m.content + ')');
+            else if (inside < m.w) out.push(m.id + m.ps + ' paints ' + inside + ' pixels in its ' + m.w + 'px box: not drawn');
+            else if (inside > 0.8 * m.w * m.w) out.push(m.id + m.ps + ' paints ' + inside + ' pixels of its ' + m.w + 'px square: it is filled, not a glyph');
+            if (outside) out.push(m.id + m.ps + ' paints ' + outside + ' pixels outside its box');
+          }
+          return { rows: out, forced: marks[0].forced };
+        }, { png, marks });
+        return rows;
+      };
+      try {
+        for (const scheme of ['light', 'dark']) {
+          const { rows } = await shotMarks(scheme, false);
+          check(!rows.length, name + ': pattern-table: the sort carets and the grabber paint inside their box and nothing outside it, at 22px, ' + scheme, rows.join('; ') + '. The mask-image of th::after and th[data-grab]::before in kit/patterns/table/table.css is lost or leaks, or the mark has no colour');
+        }
+        const { rows, forced } = await shotMarks('light', true);
+        if (forced) check(!rows.length, name + ': pattern-table: under forced colours each mark still paints' + (name === 'webkit' ? ' (WebKit does not emulate forced colours: it draws as normal, so this line cannot fail there)' : ''), rows.join('; ') + '. The @media (forced-colors: active) rule in kit/patterns/table/table.css must give each mark forced-color-adjust: none and background-color: currentcolor, or the mask is blanked');
+        else console.log('note  ' + name + ': forced colours cannot be emulated here (WebKit has no emulation), so the table marks under forced colours are not tested');
+      } finally { await tp.close().catch(() => {}); }
+    }
     if (named({ layer: 'components', id: 'progress' })) {
       // An indeterminate bar marches (the user's word: "An animated indeterminate bar"): one running animation on the fill, of the busy cycle, slower under reduced motion. The march is
       // read from the screenshot too: half a dash in is a dash and a dash and a half in a gap, and half a period on they have swapped (a computed background-position cannot say what is painted).

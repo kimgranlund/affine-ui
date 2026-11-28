@@ -2034,7 +2034,7 @@
         "scripts/check.mjs",
         "scripts/CLAUDE.md"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-28T00:18:20Z",
       "after": [],
       "base": "0dd8f99",
@@ -2062,7 +2062,10 @@
         "site/news.mjs",
         "site/site.js",
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-28T02:26:34Z",
+      "checked": "static",
+      "commit": "d84a131"
     }
   ]
 }
