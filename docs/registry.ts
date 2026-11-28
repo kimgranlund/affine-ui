@@ -19,9 +19,9 @@ export default {
     { title: "Affine UI Agent System", url: "https://claude.ai/artifact/MvPmv8xzshicFA17j1LrTr", kind: "snapshot", asOf: "2026-11-26", note: "republished at the user's word from the repo at b8dea52: lanes, the layer stack (D48), the orchestrator agent, green-31's figures" },
     { title: "Affine UI Open Decisions", url: "https://claude.ai/artifact/Tmf6K4tHW27SK9rV1tskjj", kind: "snapshot", asOf: "2026-11-24", note: "answered 2026-11-24: D49 to D67; the register ids it cites are deleted" },
     { title: "Affine UI Picks Review", url: "https://claude.ai/artifact/VuBmrizDjRH3CennSXW9sQ", kind: "snapshot", asOf: "2026-11-24", note: "answered 2026-11-24: D69 to D71; the list with the user's words is docs/loops/picks-review/result.md" },
-    { title: "Affine UI (the site)", url: "https://claude.ai/artifact/MzEMetgscCcBxdAF5pH3kY", kind: "generated", source: "site/dist/site.html", published: "7ef68f898ed0fc6b" },
-    { title: "Affine UI Components", url: "https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR", kind: "generated", source: "demo/dist/demo.html", published: "6834e27bf943fc7e" },
+    { title: "Affine UI (the site)", url: "https://claude.ai/artifact/MzEMetgscCcBxdAF5pH3kY", kind: "generated", source: "site/dist/site.html", published: "32a90813eefa91d1" },
+    { title: "Affine UI Components", url: "https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR", kind: "generated", source: "demo/dist/demo.html", published: "c19625ada9c6dc5f" },
     { title: "Affine Geometry Jig, the older page (another account's)", url: "https://claude.ai/artifact/WZAH2ymPoseJqyaB5Wi6DD", kind: "snapshot", asOf: "2026-11-21" },
-    { title: "Affine Geometry Jig", url: "https://claude.ai/artifact/2o1h3SiPRbUYhgMPcCZsDM", kind: "generated", source: "jig/dist/jig.html", published: "0fe8351c529bb644" },
+    { title: "Affine Geometry Jig", url: "https://claude.ai/artifact/2o1h3SiPRbUYhgMPcCZsDM", kind: "generated", source: "jig/dist/jig.html", published: "74e3c4df6964e7c6" },
   ],
 };

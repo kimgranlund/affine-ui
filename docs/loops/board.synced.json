@@ -94,7 +94,7 @@
     "runs/site-wiring": "24cfaaf49732f2ed",
     "runs/sizes-fix": "9efbf22f8fbb636c",
     "runs/spinner-fix": "10bd0b7aed91649a",
-    "runs/stack": "908a52b0e9c02623",
+    "runs/stack": "48f4f0d402a12a15",
     "runs/structures": "8e692a165ac82ee6",
     "runs/structures-2": "f9fced2d9ff866b9",
     "runs/structures-2-fix": "2e96b4d8ba7153e4",
@@ -179,6 +179,11 @@
     "steps/stack.L-069": "b5171db1a2e212a2",
     "steps/stack.L-070": "48fdd873e620742e",
     "steps/stack.L-071": "ef618c0f1a9666c1",
-    "steps/stack.L-072": "0100fa6697ccd0d6"
+    "steps/stack.L-072": "0100fa6697ccd0d6",
+    "steps/stack.L-073": "3ba17bbe09b8f0c7",
+    "steps/stack.L-074": "c7db1d1ebf032f5c",
+    "steps/stack.L-075": "0365a8b5b43d8be3",
+    "steps/stack.L-076": "de2441bffd91708a",
+    "steps/stack.L-077": "8581180e836b6955"
   }
 }
