@@ -105,7 +105,7 @@ for (const scheme of ['light', 'dark']) {
   });
 }
 
-await test('pattern specimens: fitSpecimens takes less than a pixel over the span as rounding (WebKit rounds a fractional table up), and a pixel or more as overflow', async () => {
+await test('pattern specimens: fitSpecimens takes less than a pixel over the span as rounding (WebKit rounds a fractional table up), and two pixels or more as overflow', async () => {
   await mount(markup(14, '2000px', { inner: ['<div id="near" style="width:calc(100% + 0.6px)">a</div>', '<div id="over" style="width:calc(100% + 2px)">b</div>', '<span>c</span>'] }));
   const stop = fitSpecimens($('g')); await frames();
   eq([$('s1').hasAttribute('data-whole'), $('s2').hasAttribute('data-whole')], [false, true], 'under a pixel over keeps its span; two pixels over takes the whole line');

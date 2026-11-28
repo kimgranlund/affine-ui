@@ -1,5 +1,5 @@
 {
-  "next": 74,
+  "next": 77,
   "green": 36,
   "layers": [
     {
@@ -2099,6 +2099,94 @@
       "finished": "2026-11-28T04:16:56Z",
       "checked": "static",
       "commit": "f1d26b8"
+    },
+    {
+      "id": "L-074",
+      "slug": "the-palette-s-left-gaps-narrow-widths-th",
+      "title": "The palette's left gaps: narrow widths, the trailing part in select and listbox, the ellipsis, the demo's close",
+      "files": [
+        "kit/blocks/command",
+        "kit/components/option",
+        "kit/components/select",
+        "kit/components/listbox",
+        "kit/test/block-command.test.js",
+        "kit/test/option.test.js",
+        "kit/test/select.test.js",
+        "kit/test/listbox.test.js",
+        "demo/index.html",
+        "demo/icons.js",
+        "kit/components/combobox",
+        "kit/patterns/kbd",
+        "kit/test/conformance.js",
+        "kit/test/conformance.test.js",
+        "kit/test/combobox.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-28T04:16:56Z",
+      "base": "8d81111",
+      "started": "2026-11-28T04:16:56Z",
+      "before": [
+        ".env.example"
+      ]
+    },
+    {
+      "id": "L-075",
+      "slug": "physical-s-cast-reads-on-the-dark-ground",
+      "title": "Physical's cast reads on the dark ground",
+      "files": [
+        "tokens/materials",
+        "tokens/elevation",
+        "kit/test/material-physical-dark.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-28T04:16:56Z",
+      "base": "8d81111",
+      "started": "2026-11-28T04:16:56Z",
+      "before": [
+        ".env.example"
+      ]
+    },
+    {
+      "id": "L-076",
+      "slug": "the-review-of-l-067-to-l-073-the-table-m",
+      "title": "The review of L-067 to L-073: the table marks held by what is drawn, the specimens' slack worded",
+      "files": [
+        "kit/test/pattern-table.test.js",
+        "kit/core/specimens.js",
+        "kit/test/pattern-specimens.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-28T05:05:00Z",
+      "base": "8d81111",
+      "started": "2026-11-28T05:05:00Z",
+      "before": [
+        "demo/icons.js",
+        "demo/index.html",
+        "kit/blocks/command/command.css",
+        "kit/blocks/command/command.manifest.ts",
+        "kit/components/listbox/listbox.js",
+        "kit/components/option/option.css",
+        "kit/components/option/option.js",
+        "kit/components/option/option.manifest.ts",
+        "kit/components/select/select.js",
+        "kit/core/specimens.js",
+        "kit/test/block-command.test.js",
+        "kit/test/listbox.test.js",
+        "kit/test/pattern-specimens.test.js",
+        "kit/test/pattern-table.test.js",
+        "kit/test/select.test.js",
+        "kit/test/suite.js",
+        "tokens/materials/materials.css",
+        "tokens/materials/materials.manifest.ts",
+        ".env.example",
+        "kit/test/materials-sheen.test.js"
+      ],
+      "finished": "2026-11-28T05:42:19Z",
+      "checked": "static",
+      "commit": "39e1275"
     }
   ]
 }

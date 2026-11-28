@@ -105,6 +105,21 @@ await test('pattern table: the caret, the up-and-down caret and the grabber are 
   for (const n of ['CARET_UP', 'CARET_DOWN', 'CARET_UP_DOWN', 'DOTS_SIX_VERTICAL']) eq(css.includes(`d='${marks[n]}'`), true, `${n} in table.css`);
 });
 
+// What is drawn, not what the text holds (L-076, the review of L-067 to L-073): each state's computed mask, the standard and the prefixed one
+// (either may be the one an engine draws), holds its own path and no other mark's, so a corrupted copy or two swapped states fail.
+await test('pattern table: each heading draws its own mark: ascending caret-up, descending caret-down, unsorted caret-up-down, a grab heading the dots', async () => {
+  await mount(markup(14));
+  const marks = await import('../components/icon/marks.js');
+  const all = ['CARET_UP', 'CARET_DOWN', 'CARET_UP_DOWN', 'DOTS_SIX_VERTICAL'];
+  const read = (v) => { try { return decodeURIComponent(v); } catch { return v; } };
+  for (const [id, pseudo, want] of [['hn', '::after', 'CARET_UP'], ['hs', '::after', 'CARET_DOWN'], ['hz', '::after', 'CARET_UP_DOWN'], ['hg', '::before', 'DOTS_SIX_VERTICAL']]) {
+    const st = getComputedStyle($(id), pseudo);
+    const drawn = [st.maskImage, st.webkitMaskImage].filter((v) => v && v !== 'none').map(read);
+    eq(drawn.length > 0, true, `${id} draws a mask`);
+    for (const v of drawn) eq(all.filter((n) => v.includes(marks[n])), [want], `${id}${pseudo} holds ${want} alone`);
+  }
+});
+
 // A heading with a mark holds the name of its text: the accessible name carries no glyph.
 await test('pattern table: a sortable heading with a caret stays on one line and its text is its name', async () => {
   await mount(markup(14));

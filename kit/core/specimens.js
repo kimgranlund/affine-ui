@@ -27,7 +27,7 @@ const MARKS = ['data-whole', 'data-joined', 'data-first-row'];
 /** The exhibit of a figure: its first child that is not the caption. @param {Element} figure */
 const exhibitOf = (figure) => [...figure.children].find((c) => !c.matches('figcaption, [data-part="caption"]')) ?? null;
 
-/** Whether an exhibit is wider than the room it has, by a pixel or more: it overflows, or something inside it that scrolls or clips (a tab list, a calendar's grid) holds more than it shows. @param {Element} exhibit */
+/** Whether an exhibit is wider than the room it has, by more than a pixel (two or more as `scrollWidth` reports it): it overflows, or something inside it that scrolls or clips (a tab list, a calendar's grid) holds more than it shows. @param {Element} exhibit */
 // Less than a pixel over is rounding, not overflow: WebKit rounds a fractional table's scrollWidth up (303 against a clientWidth of 302), which
 // stacked the table pattern's specimens there and nowhere else (L-073).
 const SLACK = 1;
