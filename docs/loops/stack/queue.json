@@ -1,5 +1,5 @@
 {
-  "next": 73,
+  "next": 74,
   "green": 36,
   "layers": [
     {
@@ -2072,6 +2072,33 @@
       "checked": "static",
       "commit": "d84a131",
       "green": "green-36"
+    },
+    {
+      "id": "L-073",
+      "slug": "two-faults-of-the-three-engine-look-the-",
+      "title": "Two faults of the three-engine look: the palette list's browser outline, WebKit's table specimens stacked",
+      "files": [
+        "kit/components/combobox",
+        "kit/core/specimens.js",
+        "kit/test/combobox.test.js",
+        "kit/test/pattern-specimens.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-28T03:50:29Z",
+      "base": "dc4d7e5",
+      "started": "2026-11-28T03:50:29Z",
+      "before": [
+        "kit/components/combobox/combobox.css",
+        "kit/components/combobox/combobox.manifest.ts",
+        "kit/core/specimens.js",
+        "kit/test/combobox.test.js",
+        "kit/test/pattern-specimens.test.js",
+        ".env.example"
+      ],
+      "finished": "2026-11-28T04:16:56Z",
+      "checked": "static",
+      "commit": "f1d26b8"
     }
   ]
 }

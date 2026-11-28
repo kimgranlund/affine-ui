@@ -739,6 +739,7 @@ await test('ui-combobox: an embedded list takes focus: its first enabled option 
   list.focus();
   await settle(el);
   eq([el.open, active(el), list.getAttribute('aria-activedescendant') === el.querySelector('ui-option').id, part.getAttribute('aria-activedescendant')], [true, 'Amsterdam', true, null], 'focus: open, the first active, named by the list');
+  eq(getComputedStyle(list).outlineStyle, 'none', 'the focused list draws no outline: its active row shows focus (L-073; the browser drew its own around the whole list)');
   await keys('ArrowDown');
   eq(active(el), 'Bern', 'Down skips the disabled');
   await keys('End');

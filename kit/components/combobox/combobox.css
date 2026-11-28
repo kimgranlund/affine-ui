@@ -66,6 +66,8 @@
   /* Embedded: no popup. The box is a positioned row and the list hangs under it, as wide, over what follows, drawn while open; a layer that
      holds the combobox (block-command) places it itself. */
   ui-combobox:state(embedded) { position: relative; }
+  /* An embedded list with focus shows it by its active row (focus arriving makes one active), not by an outline around the whole list. */
+  ui-combobox:state(embedded) > [data-part="list"]:focus { outline: none; }
   ui-combobox:state(embedded):not(:state(open)) > [data-part="list"] { display: none; }
   ui-combobox:state(embedded) > [data-part="list"] { position: absolute; inset: 100% 0 auto; margin-top: var(--_combobox-list-offset); z-index: 1; }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */

@@ -27,10 +27,13 @@ const MARKS = ['data-whole', 'data-joined', 'data-first-row'];
 /** The exhibit of a figure: its first child that is not the caption. @param {Element} figure */
 const exhibitOf = (figure) => [...figure.children].find((c) => !c.matches('figcaption, [data-part="caption"]')) ?? null;
 
-/** Whether an exhibit is wider than the room it has: it overflows, or something inside it that scrolls or clips (a tab list, a calendar's grid) holds more than it shows. @param {Element} exhibit */
-const overflows = (exhibit) => exhibit.scrollWidth > exhibit.clientWidth + 0.5
+/** Whether an exhibit is wider than the room it has, by a pixel or more: it overflows, or something inside it that scrolls or clips (a tab list, a calendar's grid) holds more than it shows. @param {Element} exhibit */
+// Less than a pixel over is rounding, not overflow: WebKit rounds a fractional table's scrollWidth up (303 against a clientWidth of 302), which
+// stacked the table pattern's specimens there and nowhere else (L-073).
+const SLACK = 1;
+const overflows = (exhibit) => exhibit.scrollWidth > exhibit.clientWidth + SLACK
   || [...exhibit.querySelectorAll('*')].some((e) => {
-    if (e.scrollWidth <= e.clientWidth + 0.5 || e.clientWidth <= 2) return false; // fits, or a box of a pixel: a label hidden from the eye
+    if (e.scrollWidth <= e.clientWidth + SLACK || e.clientWidth <= 2) return false; // fits, or a box of a pixel: a label hidden from the eye
     const cs = getComputedStyle(e);
     return cs.overflowX !== 'visible' && cs.scrollSnapType === 'none' && cs.textOverflow !== 'ellipsis'; // a scroller that is the component's work (a carousel's slides) and a text it cuts with an ellipsis are not clipping
   });
