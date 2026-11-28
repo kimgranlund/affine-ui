@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="../kit/components/checkbox/checkbox.css">
 <link rel="stylesheet" href="../kit/components/switch/switch.css">
 <link rel="stylesheet" href="../kit/components/radio-group/radio-group.css">
+<link rel="stylesheet" href="../kit/components/checkbox-group/checkbox-group.css">
 <link rel="stylesheet" href="../kit/components/radio/radio.css">
 <link rel="stylesheet" href="../kit/components/stack/stack.css">
 <link rel="stylesheet" href="../kit/components/card/card.css">
@@ -58,6 +59,8 @@
 <link rel="stylesheet" href="../kit/components/splitter/splitter.css">
 <link rel="stylesheet" href="../kit/components/upload/upload.css">
 <link rel="stylesheet" href="../kit/components/list/list.css">
+<link rel="stylesheet" href="../kit/components/text-role/text-role.css">
+<link rel="stylesheet" href="../kit/components/image/image.css">
 <link rel="stylesheet" href="../kit/patterns/table/table.css">
 <link rel="stylesheet" href="../kit/patterns/index/index.css">
 <link rel="stylesheet" href="../kit/patterns/drawer/drawer.css">
@@ -65,8 +68,11 @@
 <link rel="stylesheet" href="../kit/patterns/badge/badge.css">
 <link rel="stylesheet" href="../kit/patterns/alert/alert.css">
 <link rel="stylesheet" href="../kit/patterns/kbd/kbd.css">
+<link rel="stylesheet" href="../kit/patterns/video/video.css">
+<link rel="stylesheet" href="../kit/patterns/audio/audio.css">
 <link rel="stylesheet" href="../kit/blocks/command/command.css">
 <link rel="stylesheet" href="../kit/blocks/nav-menu/nav-menu.css">
+<link rel="stylesheet" href="../kit/blocks/dialog/dialog.css">
 <style>
   body { margin: 0; }
   main { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--page-margin); max-width: 60em; margin: 0 auto; }
@@ -117,6 +123,12 @@
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="Image">
+        <div data-part="head"><p data-part="description">A2UI's Image: a picture from a URL in one of six boxes, each a line in F, scaled in by <code>fit</code>. The URL is checked before it is fetched: http and https with a host, data and relative paths only, so a <code>javascript:</code> URL draws nothing.</p></div>
+        <span class="ty t-label how">28 Nov 2026 · 0.35.0</span>
+        <ui-image variant="header" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3Crect y='12' width='40' height='6' fill='khaki'/%3E%3C/svg%3E" alt="A teal field under a pale band"></ui-image>
+        <span class="ty t-label"><a href="#displays">Every size in Displays</a></span>
+      </ui-card>
       <ui-card heading="List">
         <div data-part="head"><p data-part="description">A2UI's List: a column or a row of any children that scrolls in one direction. A horizontal one hides its scrollbar and caps each child at the measure; while it overflows it is a Tab stop, and the arrows, Home and End scroll it.</p></div>
         <span class="ty t-label how">28 Nov 2026 · 0.35.0</span>
@@ -127,30 +139,6 @@
         <div data-part="head"><p data-part="description">A file control: its button opens the browser's picker through a hidden native file input, the one exception to "no native control" (D57), and the box takes a drop. The chosen names are listed, with Clear; the form submits each file under the name. It is in the form under "A real form".</p></div>
         <span class="ty t-label how">25 Nov 2026 · 0.33.0</span>
         <span class="ty t-label"><a href="#logs-field">The upload, in the form below</a></span>
-      </ui-card>
-      <ui-card heading="Sizes and weights">
-        <div data-part="head"><p data-part="description">A checkbox, a radio, a switch and a range take <code>size</code> as an icon does, and with none written they are medium: the mark is <code>--icon-md</code>, as tall as the md icon in a button. <code>lg</code> fills the slot. Nested in a text box a switch or checkbox keeps the default. An icon's weight follows its size: sm bold, md regular, lg light. An avatar may be large: a control and a slot.</p></div>
-        <span class="ty t-label how">24 Nov 2026 · 0.33.0</span>
-        <div class="bar">
-          <ui-button aria-label="Add, small icon"><ui-icon name="plus" size="sm"></ui-icon></ui-button>
-          <ui-button aria-label="Add, medium icon"><ui-icon name="plus"></ui-icon></ui-button>
-          <ui-button aria-label="Add, large icon"><ui-icon name="plus" size="lg"></ui-icon></ui-button>
-          <ui-checkbox checked>Default</ui-checkbox>
-          <ui-checkbox size="lg" checked>Large</ui-checkbox>
-        </div>
-        <div class="bar">
-          <ui-switch checked>Default</ui-switch>
-          <ui-switch size="lg" checked>Large</ui-switch>
-          <ui-radio-group aria-label="Mark size" value="md" style="flex-direction:row;gap:var(--row-gap)">
-            <ui-radio value="md">Default</ui-radio><ui-radio value="lg" size="lg">Large</ui-radio>
-          </ui-radio-group>
-        </div>
-        <div class="bar">
-          <ui-slider value="50" aria-label="Range, default"></ui-slider>
-          <ui-slider size="lg" value="70" aria-label="Range, large"></ui-slider>
-        </div>
-        <ui-input name="find" aria-label="Find in the log" value="deploy"><ui-icon name="magnifying-glass"></ui-icon><span data-part="text"></span><ui-checkbox aria-label="Whole words"></ui-checkbox><ui-switch checked aria-label="Match case"></ui-switch></ui-input>
-        <span class="ty t-label"><a href="#form">In the form</a> · <a href="#displays">The avatars in Displays</a></span>
       </ui-card>
     </div>
   </section>
@@ -180,6 +168,11 @@
               <ui-radio value="admin">Admin</ui-radio>
               <ui-radio value="owner">Owner</ui-radio>
             </ui-radio-group>
+            <ui-checkbox-group name="channels" value="email" min="1" aria-label="Notify me by">
+              <ui-checkbox value="email">Email</ui-checkbox>
+              <ui-checkbox value="sms">Text message</ui-checkbox>
+              <ui-checkbox value="push">Push</ui-checkbox>
+            </ui-checkbox-group>
             <ui-checkbox name="updates" checked>Email me when they join</ui-checkbox>
             <ui-switch name="public">Show them in the public directory</ui-switch>
           </ui-stack>
@@ -417,6 +410,27 @@
           </form>
         </dialog>
       </ui-card>
+      <ui-card heading="Dialog block">
+        <div data-part="head"><p data-part="description">A <code>&lt;block-dialog&gt;</code> opens its dialog from its button, modal, and closes it by the close button, the backdrop or Escape. On a screen narrower than the content measure it is a bottom sheet.</p></div>
+        <span class="ty t-label how">28 Nov 2026 · 0.35.0</span>
+        <div class="bar">
+          <block-dialog id="demo-block-dialog">
+            <ui-button data-part="trigger"><ui-icon name="globe"></ui-icon>Invite</ui-button>
+            <dialog data-part="dialog" class="dialog" aria-labelledby="demo-block-dialog-h">
+              <div data-part="head">
+                <h2 data-part="heading" id="demo-block-dialog-h">Invite to the board</h2>
+                <p data-part="description">They can see and comment on every build.</p>
+              </div>
+              <ui-input name="invite-email" type="email" placeholder="name@company.com" aria-label="Email to invite"></ui-input>
+              <form method="dialog" data-part="actions">
+                <ui-button type="submit" value="cancel">Cancel</ui-button>
+                <ui-button type="submit" variant="primary" value="invite">Send invite</ui-button>
+              </form>
+              <ui-button data-part="close" variant="quiet" aria-label="Close"><ui-icon name="x"></ui-icon></ui-button>
+            </dialog>
+          </block-dialog>
+        </div>
+      </ui-card>
     </div>
   </section>
 
@@ -553,7 +567,7 @@
 
   <section id="displays">
     <h2 class="ty t-subheading">Displays</h2>
-    <p>Avatars one control, one slot, or a control and a slot tall, a progress bar that is the slider's track with a fill, a splitter whose handle the keys and the pointer move, and a list that scrolls in a set height.</p>
+    <p>Avatars one control, one slot, or a control and a slot tall, images in six sizes, a progress bar that is the slider's track with a fill, a splitter whose handle the keys and the pointer move, and a list that scrolls in a set height.</p>
     <div class="two">
       <ui-card heading="Avatars and progress">
         <div class="bar">
@@ -569,6 +583,21 @@
       <ui-card heading="List">
         <div data-part="head"><p data-part="description">A log in a set height: Tab to it, then Down, Up, Home and End.</p></div>
         <ui-list style="--list-max-size:calc(5 * var(--control-height))"><span>Build 412 failed on main</span><span>Build 411 passed on main</span><span>Build 410 passed on main</span><span>Build 409 passed on main</span><span>Build 408 failed on main</span><span>Build 407 passed on main</span><span>Build 406 passed on main</span><span>Build 405 passed on main</span><span>Build 404 failed on main</span><span>Build 403 passed on main</span><span>Build 402 passed on main</span><span>Build 401 passed on main</span></ui-list>
+      </ui-card>
+      <ui-card heading="Text">
+        <div data-part="head"><p data-part="description">Text in a type role by variant: body, caption, label, title, subheading, heading and display. No Markdown: the text is as written.</p></div>
+        <ui-text-role variant="display">Display</ui-text-role>
+        <ui-text-role variant="heading">Heading</ui-text-role>
+        <ui-text-role variant="subheading">Subheading</ui-text-role>
+        <ui-text-role variant="title">Title</ui-text-role>
+        <ui-text-role>Body: build 412 passed on main.</ui-text-role>
+        <ui-text-role variant="label">Label</ui-text-role>
+        <ui-text-role variant="caption">Caption: updated 2 minutes ago</ui-text-role>
+      </ui-card>
+      <ui-card heading="Images">
+        <div data-part="head"><p data-part="description">An icon, an avatar and a small feature in a line, then a medium feature, the whole picture shown by <code>fit="contain"</code>.</p></div>
+        <p class="bar"><ui-image variant="icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3Crect y='12' width='40' height='6' fill='khaki'/%3E%3C/svg%3E" alt=""></ui-image><ui-image variant="avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3Crect y='12' width='40' height='6' fill='khaki'/%3E%3C/svg%3E" alt=""></ui-image><ui-image variant="small-feature" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3Crect y='12' width='40' height='6' fill='khaki'/%3E%3C/svg%3E" alt="A teal field, small"></ui-image></p>
+        <ui-image fit="contain" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3Crect y='12' width='40' height='6' fill='khaki'/%3E%3C/svg%3E" alt="A teal field under a pale band, whole"></ui-image>
       </ui-card>
       <ui-card heading="Splitter">
         <div data-part="head"><p data-part="description">Drag the handle, or focus it and use Left, Right, Home and End.</p></div>
@@ -599,6 +628,13 @@
       </dialog>
     </block-command>
     <span id="command-out" class="ty t-label how" aria-live="polite"></span>
+  </section>
+
+  <section>
+    <h2 class="ty t-subheading">Video and audio</h2>
+    <p>Native players in the video and audio patterns: full width, the browser's controls. No source is set here; a renderer checks a URL with <code>mediaUrl</code> first.</p>
+    <video class="video" controls preload="none" aria-label="Product tour"></video>
+    <audio class="audio" controls preload="none" aria-label="Interview"></audio>
   </section>
 
   <section>

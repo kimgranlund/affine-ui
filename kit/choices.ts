@@ -67,6 +67,7 @@ export const choices: Choice[] = [
     id: 'several-of',
     question: 'The person picks several of the listed options. How long is the list?',
     options: [
+      { when: 'A few: every one is drawn as a check box, with an optional least and most, and the answer is a list in the form', use: 'ui-checkbox-group' },
       { when: 'Short: it stays on the page, at most eight rows tall before it scrolls, and a click or Space toggles each', use: 'ui-listbox multiple' },
       { when: 'Too long to scan: they type to filter it, and the chosen ones show as chips in the box', use: 'ui-combobox multiple' },
     ],
@@ -112,6 +113,23 @@ export const choices: Choice[] = [
       { when: 'Yes: they fit, and the page grows to hold them', use: 'ui-stack' },
       { when: 'No: more than the room holds, all of them reachable, and the person scrolls along them in one direction', use: 'ui-list' },
       { when: 'One at a time: a few slides of one subject the person steps along with controls', use: 'ui-carousel' },
+    ],
+  },
+  {
+    id: 'words',
+    question: 'Words sit on the page that are not a control. How are they set?',
+    options: [
+      { when: 'In a type role, as an element an agent can write by variant: body, caption, label, title, a note under a figure', use: 'ui-text-role' },
+      { when: 'A heading of the page or of a section, which a person using a screen reader jumps between', use: 'a native <h2 class="ty t-heading">' },
+    ],
+  },
+  {
+    id: 'picture',
+    question: 'A picture sits on the page. What is it?',
+    options: [
+      { when: 'Content: a photo, a product shot, a thumbnail, an image an agent sends by URL', use: 'ui-image' },
+      { when: 'A person, a team or an account, with initials while the picture is missing', use: 'ui-avatar' },
+      { when: 'A glyph of the icon set, in the text colour', use: 'ui-icon' },
     ],
   },
   {

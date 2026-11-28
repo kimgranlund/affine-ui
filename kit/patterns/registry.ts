@@ -36,6 +36,11 @@ import specimens from './specimens/specimens.manifest.ts';
 import preview from './preview/preview.manifest.ts';
 // pages: imports end
 
+// a2ui-parity: imports begin
+import video from './video/video.manifest.ts';
+import audio from './audio/audio.manifest.ts';
+// a2ui-parity: imports end
+
 export const patterns: PatternManifest[] = [
   dialog,
 
@@ -73,6 +78,11 @@ export const patterns: PatternManifest[] = [
   specimens,
   preview,
   // pages: end
+
+  // a2ui-parity: begin
+  video,
+  audio,
+  // a2ui-parity: end
 
 ];
 

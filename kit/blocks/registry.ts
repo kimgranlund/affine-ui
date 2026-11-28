@@ -5,6 +5,7 @@ import triggerManifest from './trigger/trigger.manifest.ts';
 import indexManifest from './index/index.manifest.ts';
 import commandManifest from './command/command.manifest.ts';
 import navMenuManifest from './nav-menu/nav-menu.manifest.ts';
+import dialogManifest from './dialog/dialog.manifest.ts';
 
 export const blocks: LayerManifest[] = [
   jigManifest,
@@ -12,6 +13,7 @@ export const blocks: LayerManifest[] = [
   indexManifest,
   commandManifest,
   navMenuManifest,
+  dialogManifest,
 ];
 
 export default blocks;

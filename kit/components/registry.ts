@@ -69,6 +69,9 @@ import uploadManifest from './upload/upload.manifest.ts';
 
 // a2ui: imports begin
 import listManifest from './list/list.manifest.ts';
+import imageManifest from './image/image.manifest.ts';
+import checkboxGroupManifest from './checkbox-group/checkbox-group.manifest.ts';
+import textRoleManifest from './text-role/text-role.manifest.ts';
 // a2ui: imports end
 
 export const components = [
@@ -143,6 +146,9 @@ export const components = [
 
   // a2ui: begin
   listManifest,
+  imageManifest,
+  checkboxGroupManifest,
+  textRoleManifest,
   // a2ui: end
 
 ];
