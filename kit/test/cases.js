@@ -10,7 +10,8 @@
 //                                        extra cases (EXTRA below): markup the example lacks, a part or a chosen, focused radio. The
 //                                        reach lines of scripts/check.mjs and `paint` both read them, so each is drawn by both.
 //   apply(case, root, { drive, host })   puts the root in the case's state with trusted keys (the mouse only for hover and press, which only it makes),
-//                                        then checks the state is there, and throws when a driver did not produce it. `drive` is the
+//                                        first pressing a case's own `prepare` keys (as a State.drive) when it has them, then checks the state
+//                                        is there, and throws when a driver did not produce it. `drive` is the
 //                                        suite page's `window.drive(steps)`.
 //   letGo(host, drive)                   lets up the button a press case holds, away from the host, before the host goes.
 //   snapshot(host)                       every element under the host: its box relative to the host and every computed longhand
@@ -80,7 +81,11 @@ const EXTRA = {
   spinner: [{ name: 'extra · sm at 16px', root: 'ui-spinner', html: '<div class="scope" style="font-size:16px"><ui-spinner size="sm" aria-label="Checking"></ui-spinner></div>' }],
   // A list wider than its narrow box: its width is its content's in steps, not the box's (--select-list-step, --select-list-cap; D59).
   select: [{ name: 'extra · a list wider than its box', state: 'open', html: '<ui-select aria-label="Region" style="width:4em"><div data-part="list"><ui-option value="emea">Europe, the Middle East and Africa</ui-option></div></ui-select>' }],
-  combobox: [{ name: 'extra · a list wider than its box', state: 'open', html: '<ui-combobox aria-label="Region" style="width:4em"><div data-part="list"><ui-option>Europe, Middle East and Africa</ui-option></div></ui-combobox>' }],
+  combobox: [{ name: 'extra · a list wider than its box', state: 'open', html: '<ui-combobox aria-label="Region" style="width:4em"><div data-part="list"><ui-option>Europe, Middle East and Africa</ui-option></div></ui-combobox>' },
+    // Multiple (L-082): one value chosen, so a chip is drawn, and the list open on the next row, so the chosen one shows its own ground (it is not the active one).
+    { name: 'extra · multiple, one chosen, open', state: 'chosen', drive: { keys: ['ArrowDown', 'Enter', 'ArrowDown'] }, html: '<ui-combobox aria-label="Cities" multiple><div data-part="list"><ui-option>Amsterdam</ui-option><ui-option>Berlin</ui-option></div></ui-combobox>' },
+    // A chip under the pointer: `prepare` chooses one first, then the hover driver points at the chip.
+    { name: 'extra · multiple, a chip, hover', state: 'hover', prepare: { keys: ['ArrowDown', 'Enter', 'Escape'] }, point: '[data-part="chips"] > [role="button"]', html: '<ui-combobox aria-label="Cities" multiple><div data-part="list"><ui-option>Amsterdam</ui-option><ui-option>Berlin</ui-option></div></ui-combobox>' }],
   // A size crossed with checked, which the cases do not cross: each size's on thumb has its own travel.
   switch: [{ name: 'extra · sm, checked', html: '<ui-switch name="public" size="sm" checked>Public profile</ui-switch>' }, { name: 'extra · lg, checked', html: '<ui-switch name="public" size="lg" checked>Public profile</ui-switch>' },
     // A checked switch under the pointer and held (L-058): the example is unchecked.
@@ -249,6 +254,8 @@ export async function apply(c, root, { drive, host = root.parentElement }) {
   if (c.state === 'open' && c.id === 'option') root = root.closest('ui-select');
   if (held) { held = false; hovered = false; await drive([{ move: away(host) }, { release: true }]); }
   if (hovered && c.state !== 'hover') { hovered = false; await drive([{ move: away(host) }]); }
+  // A case may first be put somewhere by keys of its own (`prepare`, as a State.drive), then driven into its state.
+  if (c.prepare) { await driveState(c.prepare, root, host, drive); await later(host); }
   if (c.state) {
     if (c.drive) await driveState(c.drive, root, host, drive);
     else await drivers[c.state]?.(c, root, host, drive);

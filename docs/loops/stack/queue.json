@@ -2326,16 +2326,24 @@
       "files": [
         "kit/components/combobox",
         "kit/test/combobox.test.js",
-        "kit/components/option"
+        "kit/components/option",
+        "kit/test/cases.js",
+        "kit/test/beforechange/combobox.js",
+        "demo/index.html",
+        "kit/choices.ts",
+        "kit/components/icon/marks.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-28T15:45:27Z",
       "base": "8d6264d",
       "started": "2026-11-28T15:45:31Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-28T19:42:34Z",
+      "checked": "static",
+      "commit": "0d39055"
     },
     {
       "id": "L-083",

@@ -25,7 +25,7 @@ export default defineComponent({
   effects: [],
   events: [],
   states: [
-    { name: "selected", means: "The list's value names it: in a select the first of two options with the same value, in a listbox both. Its text is weight 500; a select shows it in its box, a listbox gives the row its selected ground.", reach: "the list's value: in a select a pick, a write, or, with no value and no placeholder, being the first enabled option; in a listbox a key, a click, a write or the value attribute" },
+    { name: "selected", means: "The list's value names it: in a select the first of two options with the same value, in a listbox both; in a combobox its value is the text, or with multiple one of the values. Its text is weight 500; a select shows it in its box, a listbox and a multiple combobox give the row a selected ground.", reach: "the list's value: in a select a pick, a write, or, with no value and no placeholder, being the first enabled option; in a listbox a key, a click, a write or the value attribute; in a combobox a choice or the text, with multiple a toggle, a chip's removal or a write of values" },
     { name: "active", means: "It is the option the list names as active, the one aria-activedescendant points at: in a select the row is tinted, in a listbox it is ringed.", reach: "in a select only while the list is open: opening starts on the chosen option, or on none, then the keys or a pointer moving over it; in a listbox only while it has focus: focus starts on the selected option, else the first, then the keys or a click" },
     { name: "disabled", means: "Cannot be picked or made active; its text is muted.", reach: "the disabled attribute" },
   ],

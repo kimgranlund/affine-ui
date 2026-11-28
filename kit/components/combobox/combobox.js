@@ -48,26 +48,44 @@
  * active when none is; Down and Up move the active option, wrapping; Home and End go to the first and the last; Enter chooses it, as on the
  * text; Escape closes the list and focus goes back to the text; a printable character (no Ctrl, Meta or Alt) sends focus to the text, caret
  * at the end, and the browser types it there.
+ *
+ * `multiple` (a boolean prop and attribute): the APG combobox with a multi-select listbox. The text is then only the filter; the choice is
+ * `values`, a frozen array of option values in the order they were chosen, each once (a property only, never written to the DOM; a value
+ * no drawn option has is kept and not read, as in ui-listbox). The list carries aria-multiselectable="true" and each chosen option reads
+ * :state(selected) and aria-selected="true", on its own ground. Choosing an option (a click, or Enter while it is active) toggles its value
+ * and keeps the list open, through the change path with key `values` (reason `item-press`); a toggle that went through empties the text by a
+ * property write (no event), so every option shows again; the toggled option is the active one (a click makes it so, as in ui-listbox). The created chips part, before the text, holds
+ * one chip per value: a span with role button, tabindex="-1", aria-label "Remove <label>" and the option's label, which a press removes
+ * (reason `press`; the focus stays in the text and the list does not open). Backspace on empty text removes the last chip (reason
+ * `input-change`); its repeats do not, so a held Backspace that empties the text stops there. The form gets one entry per value under `name`
+ * and nothing with none; required means none chosen; a form reset and restore() put `values` back ([] and what the browser kept). With
+ * `multiple` off nothing of this is written: no chips part (one made earlier is hidden) and no aria-multiselectable. :state(chosen) while `values`
+ * is not empty. setValues(list), an action (reason `imperative`), chooses the options a list of values or labels names; an agent reads `values`.
  */
 import { UITextElement } from '../text/text.js';
 import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup, stepWidth } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { SelectContext, optionLabel } from '../option/context.js';
-import { CARET_UP_DOWN } from '../icon/marks.js';
+import { CARET_UP_DOWN, X } from '../icon/marks.js';
 
 let serial = 0;
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
+/** @param {readonly string[]} a @param {readonly string[]} b */
+const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+const NONE = Object.freeze(/** @type {string[]} */ ([]));
 
 export class UICombobox extends UITextElement {
-  static props = { embedded: { type: Boolean, attribute: false } };
+  static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean };
   static parts = {
     text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox' } },
     chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', tabindex: '-1' } },
+    chips: { tag: 'span', at: /** @type {const} */ ('end') },
   };
-  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. `open` is state. */
-  static agent = Object.freeze({ component: 'combobox', key: 'value', state: Object.freeze(['open', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']), items: 'items' });
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's (the text). `open` is state.
+   *  With `multiple` the choice's key is `values`, listed under state, and setValues() sets it. */
+  static agent = Object.freeze({ component: 'combobox', key: 'value', state: Object.freeze(['open', 'placeholder', 'required', 'values', 'multiple']), actions: Object.freeze(['setValue', 'clear', 'setValues']), items: 'items' });
 
   #open = signal(false);
   /** @type {import('../../core/signals.js').Signal<HTMLElement | null>} */
@@ -90,6 +108,80 @@ export class UICombobox extends UITextElement {
   #click;
   /** An Enter chose an option and has not been released: its repeats are swallowed (they would commit and submit on a closed list). */
   #held = false;
+  /** With `multiple`: the values written, in the order chosen. @type {import('../../core/signals.js').Signal<readonly string[]>} */
+  #chosen = signal(NONE);
+
+  get #multiple() { return !!(/** @type {any} */ (this).multiple); }
+
+  /** With `multiple`: the chosen values, in the order chosen, each once, those a drawn option has (the filter hides none of them). Reactive.
+   *  Without, []. Writing it sets the choice and fires no event. @returns {readonly string[]} */
+  get values() {
+    const kept = this.#chosen.value;
+    if (!this.#multiple || !kept.length) return NONE;
+    const list = this.list;
+    if (!list) return NONE;
+    const known = new Set(this.#all().filter((o) => !this.#hiddenByAuthor(o, list)).map((o) => this.#valueOf(o)));
+    return Object.freeze(kept.filter((v, i) => known.has(v) && kept.indexOf(v) === i));
+  }
+  set values(list) {
+    this.#chosen.value = Object.freeze([...(list ?? [])].map(String));
+    this.publish();
+  }
+
+  /** @returns {string | File | FormData | null} */
+  formValue() {
+    if (!this.#multiple) return super.formValue();
+    const values = this.values, name = /** @type {any} */ (this).name;
+    if (!values.length) return null;
+    const data = new FormData();
+    if (name) for (const v of values) data.append(name, v);
+    return data;
+  }
+
+  problem() {
+    if (!this.#multiple) return super.problem();
+    const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
+    return /** @type {any} */ (this).required && !this.values.length ? { flags: { valueMissing: true }, message: 'Please select an item in the list.', anchor } : null;
+  }
+
+  /** @param {string | File | FormData | null} state */
+  restore(state) {
+    if (this.#multiple && state instanceof FormData) { this.values = /** @type {string[]} */ (state.getAll(/** @type {any} */ (this).name).filter((v) => typeof v === 'string')); return; }
+    if (this.#multiple && state === null) { this.values = NONE; return; }
+    super.restore(state);
+  }
+
+  formResetCallback() { this.#chosen.value = NONE; super.formResetCallback(); }
+
+  /** With `multiple`: proposes a new choice, key `values`. @param {readonly string[]} next @param {import('../../core/change.js').ChangeReason} reason @param {Event} [event] */
+  #propose(next, reason, event) {
+    if (!this.editable) return false;
+    const frozen = Object.freeze([...next]);
+    if (same(frozen, this.values)) return false;
+    return this.proposeChange('values', frozen, { reason, event, write: (v) => { this.values = v; } });
+  }
+
+  /** An action, with `multiple`: chooses the options a list of values or labels names (each by value, else by label ignoring case), in the list's
+   *  order; disabled, author-hidden and unknown ones are left out. Reason `imperative`. Without `multiple`, or naming nothing it can choose
+   *  while the list is not empty, false. @param {string[]} list @returns {boolean} True if the values changed. */
+  setValues(list) {
+    if (!this.#multiple || this.isDisabled) return false;
+    const box = this.list;
+    const drawn = box ? this.#all().filter((o) => !this.#hiddenByAuthor(o, box) && !this.#off(o)) : [];
+    const find = (/** @type {string} */ t) => drawn.find((o) => this.#valueOf(o) === String(t)) ?? drawn.find((o) => this.#labelOf(o).toLowerCase() === String(t).trim().toLowerCase());
+    const found = [...(list ?? [])].map(find).filter((o) => !!o).map((o) => this.#valueOf(/** @type {HTMLElement} */ (o)));
+    if (!found.length && list?.length) return false;
+    return this.#propose(found.filter((v, i) => found.indexOf(v) === i), 'imperative');
+  }
+
+  /** The chips part, created before the text when there is none. @returns {HTMLElement} */
+  #chipsPart() {
+    const chips = /** @type {HTMLElement} */ (this.ensurePart('chips'));
+    // A part this element created goes before the text, after an author's leading icon and the list; one the author wrote stays where it is.
+    const part = this.textPart;
+    if (chips.hasAttribute('data-created') && chips.nextElementSibling !== part) this.insertBefore(chips, part);
+    return chips;
+  }
 
   /** The author's list part, or null. @returns {HTMLElement | null} */
   get list() { this.#tick.value; return this.querySelector(':scope > [data-part="list"]'); }
@@ -172,6 +264,14 @@ export class UICombobox extends UITextElement {
   #choose(option, event) {
     if (this.isDisabled || this.#off(option)) return;
     const v = this.#valueOf(option);
+    if (this.#multiple) {
+      // Toggled into or out of the values; the list stays open. A toggle that went through empties the filter, silently.
+      const now = this.values;
+      // The chosen option becomes the active one, as a click in ui-listbox makes it.
+      this.#active.value = option;
+      if (this.#propose(now.includes(v) ? now.filter((x) => x !== v) : [...now, v], 'item-press', event) && /** @type {any} */ (this).value !== '') /** @type {any} */ (this).value = '';
+      return;
+    }
     this.#open.value = false;
     if (!this.editable) return;
     this.proposeText(v, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: v } });
@@ -218,7 +318,7 @@ export class UICombobox extends UITextElement {
     this.#nameList(chevron);
     const shown = this.computed(() => (this.#open.value && !this.isDisabled ? this.#active.value : null));
     this.provide(SelectContext, {
-      isSelected: (option) => this.#valueOf(option) === self.value,
+      isSelected: (option) => (this.#multiple ? this.values.includes(this.#valueOf(option)) : this.#valueOf(option) === self.value),
       active: shown,
       disabled: this.computed(() => this.isDisabled),
       pick: (option) => { const e = this.#click; this.#choose(option, e && e.eventPhase !== Event.NONE ? e : undefined); },
@@ -242,11 +342,13 @@ export class UICombobox extends UITextElement {
         put(list, 'popover', this.#embedded ? (list.getAttribute('popover') === 'manual' ? null : list.getAttribute('popover')) : 'manual');
         if (!list.id) list.id = `ui-combobox-list-${++serial}`;
         this.#nameList(list);
+        put(list, 'aria-multiselectable', this.#multiple ? 'true' : null);
       }
       put(part, 'aria-controls', list ? list.id : null);
       put(chevron, 'aria-controls', list ? list.id : null);
     });
     this.effect(() => { this.state('embedded', this.#embedded); });
+    this.effect(() => { this.state('chosen', this.values.length > 0); });
     this.effect(() => { put(part, 'aria-expanded', String(this.#open.value)); put(chevron, 'aria-expanded', String(this.#open.value)); this.state('open', this.#open.value); });
     this.effect(() => { const a = shown.value, onList = this.#listFocused.value; put(part, 'aria-activedescendant', a?.id && !onList ? a.id : null); });
     // An embedded list takes focus (by script, or by a layer's Tab): its own aria-activedescendant names the active option while it has focus.
@@ -282,7 +384,41 @@ export class UICombobox extends UITextElement {
       if (active && (!options.includes(active) || this.#off(active))) this.#active.value = null;
     });
 
-    const observer = new MutationObserver((records) => { if (records.some((r) => r.target !== part && !part.contains(r.target))) this.#tick.value++; });
+    // With `multiple`: one chip per value in the chips part, rewritten only when the values or their labels differ from what it holds.
+    // Without, no chips part is made, and one made earlier is hidden.
+    this.effect(() => {
+      if (!this.#multiple) {
+        const old = this.querySelector(':scope > [data-part="chips"]');
+        if (old && !(/** @type {HTMLElement} */ (old)).hidden) /** @type {HTMLElement} */ (old).hidden = true;
+        return;
+      }
+      const values = this.values, options = this.#all();
+      const want = values.map((v) => { const o = options.find((x) => this.#valueOf(x) === v); return [v, o ? this.#labelOf(o) : v]; });
+      untracked(() => {
+        const chips = this.#chipsPart();
+        if (chips.hidden) chips.hidden = false;
+        const have = [...chips.children];
+        if (have.length === want.length && have.every((c, i) => c.getAttribute('data-value') === want[i][0] && c.textContent === want[i][1])) return;
+        chips.replaceChildren(...want.map(([v, label]) => {
+          const chip = document.createElement('span');
+          chip.setAttribute('role', 'button');
+          chip.setAttribute('tabindex', '-1');
+          chip.setAttribute('data-value', v);
+          chip.setAttribute('aria-label', `Remove ${label}`);
+          const text = document.createElement('span');
+          text.textContent = label;
+          chip.append(text);
+          chip.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="${X}"></path></svg>`);
+          return chip;
+        }));
+      });
+    });
+    // The form value follows the values, which options coming and going change too.
+    this.effect(() => { if (this.#multiple) { void this.values; untracked(() => this.publish()); } });
+
+    // Writes in the chips part are this element's own: they bump nothing.
+    const mine = (/** @type {Node} */ node) => { const chips = this.querySelector(':scope > [data-part="chips"]'); return !!chips && chips.contains(node); };
+    const observer = new MutationObserver((records) => { if (records.some((r) => r.target !== part && !part.contains(r.target) && !mine(r.target))) this.#tick.value++; });
     observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'data-part'] });
     const names = new MutationObserver(() => { const list = this.list; if (list) this.#nameList(list); this.#nameList(chevron); });
     names.observe(part, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
@@ -370,6 +506,13 @@ export class UICombobox extends UITextElement {
     // A press on the chevron opens or closes the list; anywhere else in the box it opens it.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       if (this.isDisabled || this.list?.contains(/** @type {Node} */ (event.target))) return;
+      // A press on a chip removes its value, and opens nothing.
+      const chips = this.#multiple ? this.querySelector(':scope > [data-part="chips"]') : null;
+      if (chips && chips.contains(/** @type {Node} */ (event.target))) {
+        const chip = /** @type {Element} */ (event.target).closest('[data-value]');
+        if (chip && chips.contains(chip)) { const v = chip.getAttribute('data-value'); this.#propose(this.values.filter((x) => x !== v), 'press', event); }
+        return;
+      }
       this.#live();
       if (chevron.contains(/** @type {Node} */ (event.target)) && this.#open.peek()) { this.#open.value = false; return; }
       if (!this.#open.peek()) this.#openAt(null);
@@ -389,6 +532,12 @@ export class UICombobox extends UITextElement {
       this.#live();
       const open = this.#open.peek(), key = event.key, active = this.#active.peek();
       if (key === 'Enter' && this.#held) { event.preventDefault(); return; }
+      // With `multiple`, Backspace on empty text removes the last chip; a repeat does not, so a held Backspace stops at the empty text.
+      if (key === 'Backspace' && this.#multiple && self.value === '' && !event.altKey && !event.shiftKey) {
+        const now = this.values;
+        if (now.length && this.editable) { event.preventDefault(); if (!event.repeat) this.#propose(now.slice(0, -1), 'input-change', event); }
+        return;
+      }
       if (event.altKey) {
         if (key === 'ArrowDown') { event.preventDefault(); if (!open) this.#openAt(null); }
         else if (key === 'ArrowUp' && open) { event.preventDefault(); this.#open.value = false; }

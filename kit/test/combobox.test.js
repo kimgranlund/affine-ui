@@ -782,3 +782,176 @@ await test('ui-combobox: embedded, every option hidden by a script while the lis
   await wait(30);
   eq([el.open, getComputedStyle(list).display, document.activeElement === part], [false, 'none', true], 'the list goes, focus is on the text part');
 });
+
+// ---- multiple (L-082): A2UI's ChoicePicker with multipleSelection and filterable ----
+const chipsOf = (el) => [...el.querySelectorAll(':scope > [data-part="chips"] > [role="button"]')];
+const chipValues = (el) => chipsOf(el).map((c) => c.getAttribute('data-value'));
+const at = (el, label) => [...el.querySelectorAll('ui-option')].find((o) => o.textContent === label);
+
+await test('ui-combobox: multiple, geometry at 10, 14 and 22px: one line is H with a chip S tall M in and the text 2M after it; each more line adds S and the row gap', async () => {
+  for (const F of [10, 14, 22]) {
+    const S = 2 * F - 8, H = 4 * F - 26, M = (H - S) / 2;
+    const root = await mount(`<div class="scope" style="font-size:${F}px; width: 40em">${box(' multiple style="width: 20em"')}</div>`);
+    const el = root.firstElementChild;
+    near(el.getBoundingClientRect().height, H, `${F}px: with nothing chosen the box is H`);
+    eq(el.querySelector(':scope > [data-part="chips"]')?.children.length ?? 0, 0, `${F}px: no chip`);
+    el.focus();
+    await keys('ArrowDown', 'Enter');
+    await settle(el);
+    const b = el.getBoundingClientRect(), [chip] = chipsOf(el), c = chip.getBoundingClientRect(), part = textOf(el);
+    near(b.height, H, `${F}px: one chip: the box is still H`);
+    near(c.height, S, `${F}px: a chip is S tall`);
+    near(c.left - b.left, M, `${F}px: the chip sits M from the outer start edge`);
+    near(c.top - b.top, M, `${F}px: and M from the top`);
+    near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - c.right, 2 * M, `${F}px: the text starts the chip gap and M after the chip (2M)`);
+    near(b.right - el.querySelector(':scope > [data-part="chevron"]').getBoundingClientRect().right, M, `${F}px: the chevron stays M from the end edge`);
+    // Narrow: every option chosen wraps the chips onto lines.
+    el.style.width = '9em';
+    for (let i = 0; i < CITIES.length - 1; i++) await keys('ArrowDown', 'Enter');
+    await settle(el);
+    eq(el.values.length, CITIES.length, `${F}px: all five chosen`);
+    const nb = el.getBoundingClientRect();
+    const tops = [...new Set([...chipsOf(el), part].map((x) => Math.round((x === part ? x.getBoundingClientRect().top + (x.getBoundingClientRect().height - S) / 2 : x.getBoundingClientRect().top) * 100) / 100))].sort((a, z) => a - z);
+    if (tops.length < 2) throw new Error(`${F}px: the chips did not wrap (${tops.length} line)`);
+    tops.forEach((t, i) => near(t - nb.top, M + i * (S + M), `${F}px: line ${i + 1} starts M + ${i}(S + M) below the top`));
+    near(nb.height, H + (tops.length - 1) * (S + M), `${F}px: ${tops.length} lines: the box is H + ${tops.length - 1}(S + M)`);
+  }
+});
+
+await test('ui-combobox: multiple, a click toggles an option into the values and keeps the list open with the focus in the text; the text empties; chips follow; the form gets each value', async () => {
+  const f = await form(box(' name="c" multiple', ['Amsterdam', 'Berlin', ['Bern', ' value="bn"'], 'Brussels', 'Copenhagen']));
+  const el = f.firstElementChild, list = listOf(el), log = [];
+  el.addEventListener('change', (e) => { if (e.target === el) log.push([...el.values]); });
+  eq([list.getAttribute('aria-multiselectable'), el.values, [...new FormData(f).getAll('c')]], ['true', [], []], 'at first: multiselectable, nothing chosen, nothing submitted');
+  el.focus();
+  await drive([{ type: 'ber' }]);
+  await settle(el);
+  eq(shown(el), ['Berlin', 'Bern'], 'ber filters');
+  await drive([{ click: mid(at(el, 'Bern')) }]);
+  await settle(el);
+  eq([el.values, el.value, isOpen(el), document.activeElement === textOf(el), shown(el), active(el), chipValues(el)], [['bn'], '', true, true, CITIES, 'Bern', ['bn']], 'Bern (value bn) chosen: the text empties, every option shows, still open, focus in the text, Bern active');
+  eq(at(el, 'Bern').matches(':state(selected)'), true, 'Bern reads selected');
+  await drive([{ click: mid(at(el, 'Amsterdam')) }]);
+  await settle(el);
+  eq([el.values, chipValues(el), [...new FormData(f).getAll('c')], active(el)], [['bn', 'Amsterdam'], ['bn', 'Amsterdam'], ['bn', 'Amsterdam'], 'Amsterdam'], 'in the order chosen; the form gets each value; the clicked option active');
+  eq(chipsOf(el).map((c) => [c.getAttribute('aria-label'), c.textContent, c.tabIndex]), [['Remove Bern', 'Bern', -1], ['Remove Amsterdam', 'Amsterdam', -1]], 'each chip a button out of the tab order, named to remove');
+  await drive([{ click: mid(at(el, 'Bern')) }]);
+  await settle(el);
+  eq([el.values, chipValues(el), at(el, 'Bern').matches(':state(selected)'), isOpen(el)], [['Amsterdam'], ['Amsterdam'], false, true], 'a second click toggles it out');
+  eq(log, [['bn'], ['bn', 'Amsterdam'], ['Amsterdam']], 'one change per toggle');
+  f.reset();
+  await settle(el);
+  eq([el.values, chipValues(el), [...new FormData(f).getAll('c')]], [[], [], []], 'a reset empties the values');
+});
+
+await test('ui-combobox: multiple, a press on a chip removes its value, keeps the focus in the text and opens nothing; disabled or readonly, it removes nothing', async () => {
+  const el = await mount(box(' multiple'));
+  el.values = ['Berlin', 'Copenhagen', 'Oslo'];
+  await settle(el);
+  eq([el.values, chipValues(el)], [['Berlin', 'Copenhagen'], ['Berlin', 'Copenhagen']], 'a written value no option has is not read');
+  const seen = [];
+  el.addEventListener(BEFORECHANGE, (e) => seen.push([e.detail.key, [...e.detail.value], e.detail.reason]));
+  el.focus();
+  await drive([{ click: mid(chipsOf(el)[0]) }]);
+  await settle(el);
+  eq([el.values, chipValues(el), isOpen(el), document.activeElement === textOf(el), seen], [['Copenhagen'], ['Copenhagen'], false, true, [['values', ['Copenhagen'], 'press']]], 'Berlin removed by its chip; closed; focus in the text');
+  el.setAttribute('readonly', '');
+  await settle(el);
+  await drive([{ click: mid(chipsOf(el)[0]) }]);
+  await settle(el);
+  eq(el.values, ['Copenhagen'], 'readonly: a chip press removes nothing');
+  el.removeAttribute('readonly');
+  el.setAttribute('disabled', '');
+  await settle(el);
+  eq(chipsOf(el)[0].closest('[inert]') !== null, true, 'disabled: the chips are inert');
+  await drive([{ click: mid(chipsOf(el)[0]) }]);
+  await settle(el);
+  eq(el.values, ['Copenhagen'], 'disabled: a chip press removes nothing');
+});
+
+await test('ui-combobox: multiple, Enter toggles the active option and keeps the list open, a held Enter toggles once; Backspace on empty text removes the last chip, its repeats do not', async () => {
+  const f = await form(box(' name="c" multiple'));
+  const el = f.firstElementChild, submits = [];
+  f.addEventListener('submit', (e) => { e.preventDefault(); submits.push([...new FormData(f).getAll('c')]); });
+  el.focus();
+  const log = [];
+  el.addEventListener('change', (e) => { if (e.target === el) log.push([...el.values]); });
+  await keys('ArrowDown');
+  await drive([{ keydown: 'Enter' }, { keydown: 'Enter' }, { keyup: 'Enter' }]);
+  await wait(50);
+  await settle(el);
+  eq([el.values, isOpen(el), active(el), submits, log], [['Amsterdam'], true, 'Amsterdam', [], [['Amsterdam']]], 'a held Enter (a press and a repeat): Amsterdam toggled in once, still open, nothing submitted');
+  await keys('ArrowDown', 'Enter', 'ArrowDown', 'Enter');
+  await settle(el);
+  eq(el.values, ['Amsterdam', 'Berlin', 'Bern'], 'three chosen');
+  await drive([{ type: 'xy' }]);
+  await settle(el);
+  // Held Backspace: two keydowns delete the text, the repeats after it is empty remove no chip.
+  await drive([{ keydown: 'Backspace' }, { keydown: 'Backspace' }, { keydown: 'Backspace' }, { keydown: 'Backspace' }, { keyup: 'Backspace' }]);
+  await settle(el);
+  eq([el.value, el.values], ['', ['Amsterdam', 'Berlin', 'Bern']], 'a held Backspace empties the text and stops there');
+  await keys('Backspace');
+  await settle(el);
+  eq([el.values, chipValues(el), at(el, 'Bern').matches(':state(selected)')], [['Amsterdam', 'Berlin'], ['Amsterdam', 'Berlin'], false], 'a new Backspace on empty text removes the last chip');
+  await keys('Escape', 'Enter');
+  await wait(50);
+  eq(submits, [['Amsterdam', 'Berlin']], 'Enter on the closed list submits, one entry per value');
+});
+
+await test('ui-combobox: multiple, required is none chosen; the filter keeps a chosen value; a refused toggle leaves the values and the text', async () => {
+  const f = await form(box(' name="c" multiple required'));
+  const el = f.firstElementChild;
+  eq([el.validity.valueMissing, el.checkValidity()], [true, false], 'nothing chosen: missing');
+  el.values = ['Bern'];
+  await settle(el);
+  eq(el.validity.valueMissing, false, 'one chosen: not missing');
+  el.focus();
+  await drive([{ type: 'cop' }]);
+  await settle(el);
+  eq([shown(el), el.values, chipValues(el), [...new FormData(f).getAll('c')]], [['Copenhagen'], ['Bern'], ['Bern'], ['Bern']], 'Bern filtered out stays chosen');
+  el.addEventListener(BEFORECHANGE, (e) => e.preventDefault());
+  await keys('Enter');
+  await settle(el);
+  eq([el.values, el.value, isOpen(el)], [['Bern'], 'cop', true], 'refused: the values and the text stay, the list open');
+});
+
+await test('ui-combobox: multiple, chips sit after a leading icon and before the text; single mode makes no chips part and no aria-multiselectable; multiple off hides the chips', async () => {
+  const el = await mount(`<ui-combobox aria-label="City" multiple><ui-icon name="magnifying-glass"></ui-icon><div data-part="list">${opts(CITIES)}</div></ui-combobox>`);
+  el.values = ['Berlin'];
+  await settle(el);
+  eq([...el.children].map((c) => c.localName === 'ui-icon' ? 'icon' : c.getAttribute('data-part')), ['icon', 'list', 'chips', 'text', 'chevron'], 'icon, list, chips, text, chevron');
+  const single = await mount(box());
+  single.focus();
+  await keys('ArrowDown', 'Enter');
+  await settle(single);
+  eq([single.querySelector(':scope > [data-part="chips"]'), listOf(single).hasAttribute('aria-multiselectable'), single.values], [null, false, []], 'single: no chips part, no aria-multiselectable, no values');
+  const m = await mount(box(' multiple'));
+  m.values = ['Bern'];
+  await settle(m);
+  m.multiple = false;
+  await settle(m);
+  eq([m.querySelector(':scope > [data-part="chips"] > [role="button"]')?.getClientRects().length ?? 0, listOf(m).hasAttribute('aria-multiselectable'), m.values], [0, false, []], 'multiple off: no chip is drawn, not multiselectable, values read []');
+});
+
+await test('ui-combobox: multiple, restore() takes the values the browser kept; :state(chosen) follows the values; embedded, Enter toggles and the drawn list stays open', async () => {
+  const f = await form(box(' name="c" multiple'));
+  const el = f.firstElementChild;
+  eq(el.matches(':state(chosen)'), false, 'nothing chosen: not :state(chosen)');
+  const kept = new FormData();
+  kept.append('c', 'Bern');
+  kept.append('c', 'Amsterdam');
+  el.restore(kept);
+  await settle(el);
+  eq([el.values, chipValues(el), el.matches(':state(chosen)'), [...new FormData(f).getAll('c')]], [['Bern', 'Amsterdam'], ['Bern', 'Amsterdam'], true, ['Bern', 'Amsterdam']], 'restored from FormData, in its order');
+  el.restore(null);
+  await settle(el);
+  eq([el.values, el.matches(':state(chosen)')], [[], false], 'restore(null) empties them');
+  const e = await mount(`<div class="scope" style="font-size:14px; width: 30em">${box(' multiple style="width: 20em"')}</div>`);
+  const em = e.querySelector('ui-combobox');
+  em.embedded = true;
+  await settle(em);
+  em.focus();
+  await keys('ArrowDown', 'Enter', 'ArrowDown', 'Enter');
+  await settle(em);
+  eq([em.values, em.open, getComputedStyle(listOf(em)).display !== 'none', listOf(em).hasAttribute('popover'), listOf(em).getAttribute('aria-multiselectable'), chipValues(em)], [['Amsterdam', 'Berlin'], true, true, false, 'true', ['Amsterdam', 'Berlin']], 'embedded: two toggled in, the drawn list open, no popover, multiselectable');
+});

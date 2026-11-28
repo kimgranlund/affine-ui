@@ -474,7 +474,7 @@
 
   <section id="pickers">
     <h2 class="ty t-subheading">Lists and pickers</h2>
-    <p>A listbox that stays in view, a combobox that filters its suggestions as you type, a group of toggle buttons and a tree. The first two are form controls, so the form on the left reads their values like any other.</p>
+    <p>A listbox that stays in view, a combobox that filters its suggestions as you type, one that takes several, a group of toggle buttons and a tree. The first three are form controls, so the form on the left reads their values like any other.</p>
     <div class="two">
       <form id="issues" onsubmit="event.preventDefault()">
         <ui-card heading="Find issues">
@@ -484,6 +484,9 @@
             </ui-field>
             <ui-field label="Assignee">
               <ui-combobox name="assignee" placeholder="Type a name"><div data-part="list"><ui-option>Ada Lovelace</ui-option><ui-option>Alan Turing</ui-option><ui-option>Grace Hopper</ui-option><ui-option>Rana Haddad</ui-option></div></ui-combobox>
+            </ui-field>
+            <ui-field label="Labels" help="Pick several; Backspace removes the last.">
+              <ui-combobox name="labels" placeholder="Add a label" multiple><div data-part="list"><ui-option value="bug">Bug</ui-option><ui-option value="docs">Documentation</ui-option><ui-option value="perf">Performance</ui-option><ui-option value="a11y">Accessibility</ui-option><ui-option value="design">Design</ui-option></div></ui-combobox>
             </ui-field>
           </ui-stack>
           <div data-part="actions"><ui-button variant="primary" type="submit">Search</ui-button><ui-button type="reset">Clear</ui-button></div>

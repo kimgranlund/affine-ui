@@ -37,6 +37,19 @@
     --_combobox-shadow: var(--combobox-shadow, var(--relief-flush-shadow, none));
     --_combobox-list-shadow: var(--combobox-list-shadow, var(--relief-floating-shadow, none));
     --_combobox-list-filter: var(--combobox-list-filter, var(--relief-floating-filter, none));
+    --_combobox-multiple-padding-block: var(--combobox-multiple-padding-block, var(--inset, 0.375em));
+    --_combobox-multiple-row-gap: var(--combobox-multiple-row-gap, var(--gutter, 0.4375em));
+    --_combobox-multiple-text-min-width: var(--combobox-multiple-text-min-width, calc(2 * var(--control-height, 2.375em)));
+    --_combobox-multiple-selected-bg: var(--combobox-multiple-selected-bg, var(--color-track, gainsboro));
+    --_combobox-chip-height: var(--combobox-chip-height, var(--nested-height, 1.5em));
+    --_combobox-chip-gap: var(--combobox-chip-gap, var(--gutter, 0.4375em));
+    --_combobox-chip-padding-inline: var(--combobox-chip-padding-inline, var(--margin, 0.4375em));
+    --_combobox-chip-glyph-gap: var(--combobox-chip-glyph-gap, var(--inset, 0.375em));
+    --_combobox-chip-glyph-size: var(--combobox-chip-glyph-size, var(--icon-sm, 1em));
+    --_combobox-chip-radius: var(--combobox-chip-radius, var(--nested-radius, 0.1875em));
+    --_combobox-chip-bg: var(--combobox-chip-bg, var(--color-track, gainsboro));
+    --_combobox-chip-fg: var(--combobox-chip-fg, var(--color-ink, black));
+    --_combobox-chip-hover-bg: var(--combobox-chip-hover-bg, var(--color-press, silver));
   }
   ui-combobox { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: var(--_combobox-padding-inline);
     border: var(--_combobox-border-width) solid var(--_combobox-border-color); border-radius: var(--_combobox-radius); background: var(--_combobox-bg); color: var(--_combobox-fg); cursor: text; box-shadow: var(--_combobox-shadow); }
@@ -54,6 +67,21 @@
   @media (hover: hover) { ui-combobox:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_combobox-hover-border-color); } }
   ui-combobox:state(user-invalid) { border-color: var(--_combobox-user-invalid-border-color); }
   ui-combobox:state(disabled) { opacity: var(--_combobox-disabled-opacity); cursor: default; }
+
+  /* Multiple: the box grows by lines. Each line is one nested height (a chip, the slot-square icon and chevron, the text on a line that tall)
+     one inset inside the border, so a box of one line is H (S + 2M) and each more line adds S and the row gap. The chips part draws no box
+     of its own: its chips are the box's flex items, each one chip gap before the next item, and the text keeps a least width before it wraps. */
+  ui-combobox[multiple] { height: auto; min-height: var(--_combobox-height); flex-wrap: wrap; row-gap: var(--_combobox-multiple-row-gap); padding-block: var(--_combobox-multiple-padding-block); }
+  ui-combobox[multiple] > [data-part="text"] { flex: 1 1 var(--_combobox-multiple-text-min-width); line-height: var(--_combobox-chip-height); }
+  ui-combobox > [data-part="chips"] { display: contents; }
+  ui-combobox > [data-part="chips"] > [role="button"] { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--_combobox-chip-glyph-gap); flex: none; min-width: 0; max-width: 100%;
+    height: var(--_combobox-chip-height); padding-inline: var(--_combobox-chip-padding-inline); margin-inline-end: var(--_combobox-chip-gap); border-radius: var(--_combobox-chip-radius);
+    background: var(--_combobox-chip-bg); color: var(--_combobox-chip-fg); line-height: var(--_combobox-chip-height); white-space: nowrap; cursor: default; }
+  ui-combobox > [data-part="chips"] > [role="button"] > span { min-width: 0; overflow: clip; text-overflow: ellipsis; }
+  ui-combobox > [data-part="chips"] > [role="button"] > svg { flex: none; width: var(--_combobox-chip-glyph-size); height: var(--_combobox-chip-glyph-size); fill: currentColor; }
+  @media (hover: hover) { ui-combobox:not(:state(disabled)) > [data-part="chips"] > [role="button"]:hover { background: var(--_combobox-chip-hover-bg); } }
+  /* A chosen option keeps its own ground in the list; the active one keeps the tint. */
+  ui-combobox[multiple] > [data-part="list"] ui-option:state(selected):not(:state(active)) { background: var(--_combobox-multiple-selected-bg); }
 
   /* The list: closed, and before the element has made it a popover, it is not drawn. No inset or margin is auto (popup.js). */
   ui-combobox:not(:state(embedded)) > [data-part="list"]:not(:popover-open) { display: none; }

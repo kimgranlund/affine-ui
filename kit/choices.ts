@@ -64,6 +64,14 @@ export const choices: Choice[] = [
     ],
   },
   {
+    id: 'several-of',
+    question: 'The person picks several of the listed options. How long is the list?',
+    options: [
+      { when: 'Short: it stays on the page, at most eight rows tall before it scrolls, and a click or Space toggles each', use: 'ui-listbox multiple' },
+      { when: 'Too long to scan: they type to filter it, and the chosen ones show as chips in the box', use: 'ui-combobox multiple' },
+    ],
+  },
+  {
     id: 'list-in-view',
     question: 'The person picks from a list. Should the list stay in view?',
     options: [
