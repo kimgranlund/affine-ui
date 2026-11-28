@@ -1,5 +1,5 @@
 {
-  "next": 87,
+  "next": 92,
   "green": 37,
   "layers": [
     {
@@ -2445,6 +2445,113 @@
       "commit": "6009a85",
       "finished": "2026-11-28T20:18:12Z",
       "checked": "none: testing batched at the user's word (2026-11-28); shared files in d3bf8b3"
+    },
+    {
+      "id": "L-087",
+      "slug": "end-cells-a-control-s-ends-are-cells-an-",
+      "title": "End cells: a control's ends are cells, an empty end follows the corner (D85)",
+      "files": [
+        "kit/components/button",
+        "kit/components/text",
+        "kit/components/input",
+        "kit/components/number",
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/components/date-picker",
+        "kit/components/option",
+        "kit/components/menu-item",
+        "kit/components/toggle-group",
+        "kit/test",
+        "docs/model.md",
+        "demo/index.html",
+        "site"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-28T20:47:58Z",
+      "base": "882b57b",
+      "started": "2026-11-28T20:47:58Z",
+      "before": [
+        "kit/a2ui.ts",
+        "prototypes/registry.ts",
+        "scripts/check.mjs",
+        ".env.example",
+        "prototypes/end-cells/cells.css",
+        "prototypes/end-cells/icons.js",
+        "prototypes/end-cells/index.html",
+        "prototypes/end-cells/page.js"
+      ]
+    },
+    {
+      "id": "L-088",
+      "slug": "rename-ui-text-role-to-ui-text-the-text-",
+      "title": "Rename ui-text-role to ui-text; the text-control base moves to free the folder (D87)",
+      "files": [
+        "kit/components/text",
+        "kit/components/text-role",
+        "kit/components/text-field",
+        "kit/components/input",
+        "kit/components/number",
+        "kit/components/textarea",
+        "kit/components/date-picker",
+        "kit/components/combobox",
+        "kit/components/registry.ts",
+        "kit/a2ui.ts",
+        "kit/choices.ts",
+        "kit/test",
+        "demo",
+        "site",
+        "kit/CLAUDE.md",
+        "scripts"
+      ],
+      "after": [
+        "L-087"
+      ],
+      "state": "queued",
+      "asked": "2026-11-28T21:20:02Z"
+    },
+    {
+      "id": "L-089",
+      "slug": "the-date-picker-s-time-follows-the-local",
+      "title": "The date picker's time follows the locale (D87)",
+      "files": [
+        "kit/components/date-picker",
+        "kit/test/date-picker.test.js"
+      ],
+      "after": [
+        "L-087",
+        "L-088"
+      ],
+      "state": "queued",
+      "asked": "2026-11-28T21:20:02Z"
+    },
+    {
+      "id": "L-090",
+      "slug": "version-0-36-0-and-its-news-d87",
+      "title": "Version 0.36.0 and its news (D87)",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs"
+      ],
+      "after": [
+        "L-089"
+      ],
+      "state": "queued",
+      "asked": "2026-11-28T21:20:02Z"
+    },
+    {
+      "id": "L-091",
+      "slug": "a-squircle-corner-style-for-buttons-and-",
+      "title": "A squircle corner style for buttons and fields (D87)",
+      "files": [
+        "kit/components/button",
+        "kit/components/text",
+        "tokens"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-11-28T21:20:02Z"
     }
   ]
 }
