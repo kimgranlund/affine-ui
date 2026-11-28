@@ -1,0 +1,48 @@
+/* <block-dialog>: a trigger the person sees and a dialog that opens over the page when it is pressed (A2UI's Modal). Its dialog is the dialog
+   pattern (dialog.dialog, opened by openDialog), as the pattern draws it, with two changes while it is modal:
+   - A close part (a quiet icon button, a direct child of the dialog) sits in the dialog's top end corner, centred on the heading's first line,
+     and the head leaves it room at its end: what the close part reaches into the content, (L + H) / 2, and a margin.
+   - Below a width (--block-dialog-sheet-below, the content measure 44F) the dialog is a bottom sheet, the drawer pattern's look turned to the
+     bottom edge: the viewport's whole width, flush on the bottom, its top corners round and its bottom ones square, with no border at the
+     bottom or the sides, and at most the viewport less one inset at the top. Above that width it is centred, as the pattern places it.
+   The switch is a clamp with no media query (a media query does not see F), as the App Shell docks: S = (breakpoint - 100vw) * 99999 is a
+   large negative length above the breakpoint and a large positive one below, so clamp(a, a + S, b) is a above it and b below.
+   The dialog is centred by its top at 50% and a translate of -50% of its own height; the sheet's top is at 100% and its translate -100%, so
+   one pair of declarations does both. A dialog the author opened by its open attribute (not modal) is left as the pattern draws it.
+   Contract: dialog.manifest.ts. */
+
+@layer kit {
+  /* tokens */
+  block-dialog {
+    --_block-dialog-sheet-below: var(--block-dialog-sheet-below, var(--shell-measure, 44em));
+    --_block-dialog-inset: var(--block-dialog-inset, var(--page-margin, 2.375em));
+    --_block-dialog-radius: var(--block-dialog-radius, var(--dialog-radius, 1.5em));
+    --_block-dialog-border-width: var(--block-dialog-border-width, var(--border, 1px));
+    --_block-dialog-close-top: var(--block-dialog-close-top, calc(var(--dialog-padding, 2.375em) - var(--border, 1px) + (var(--line-title, 1.625em) - var(--control-height, 2.375em)) / 2));
+    --_block-dialog-close-room: var(--block-dialog-close-room, calc((var(--line-title, 1.625em) + var(--control-height, 2.375em)) / 2 + var(--margin, 0.4375em)));
+  }
+  block-dialog { display: contents; }
+  block-dialog[hidden] { display: none !important; }
+
+  /* Centred above the breakpoint, a bottom sheet below it. The switch, (breakpoint - 100vw) * 99999, written out in each clamp: below the
+     breakpoint positive and far larger than any box, above it negative and as far. */
+  block-dialog > dialog.dialog:modal {
+    margin-block: 0;
+    inset-block: clamp(50%, calc(50% + (var(--_block-dialog-sheet-below) - 100vw) * 99999), 100%) auto;
+    translate: 0 calc(-1 * clamp(50%, calc(50% + (var(--_block-dialog-sheet-below) - 100vw) * 99999), 100%));
+    min-width: clamp(0px, (var(--_block-dialog-sheet-below) - 100vw) * 99999, 100%);
+    max-width: calc(100% - 2 * clamp(0px, calc(var(--_block-dialog-inset) - (var(--_block-dialog-sheet-below) - 100vw) * 99999), var(--_block-dialog-inset)));
+    max-height: calc(100% - var(--_block-dialog-inset) - clamp(0px, calc(var(--_block-dialog-inset) - (var(--_block-dialog-sheet-below) - 100vw) * 99999), var(--_block-dialog-inset)));
+    border-start-start-radius: var(--_block-dialog-radius);
+    border-start-end-radius: var(--_block-dialog-radius);
+    border-end-start-radius: clamp(0px, calc(var(--_block-dialog-radius) - (var(--_block-dialog-sheet-below) - 100vw) * 99999), var(--_block-dialog-radius));
+    border-end-end-radius: clamp(0px, calc(var(--_block-dialog-radius) - (var(--_block-dialog-sheet-below) - 100vw) * 99999), var(--_block-dialog-radius));
+    border-block-end-width: clamp(0px, calc(var(--_block-dialog-border-width) - (var(--_block-dialog-sheet-below) - 100vw) * 99999), var(--_block-dialog-border-width));
+    border-inline-width: clamp(0px, calc(var(--_block-dialog-border-width) - (var(--_block-dialog-sheet-below) - 100vw) * 99999), var(--_block-dialog-border-width));
+  }
+
+  /* The close part: in the top end corner, centred on the heading's first line, as far from the end edge as from the top. */
+  block-dialog > dialog.dialog > [data-part="close"] { position: absolute; top: var(--_block-dialog-close-top); inset-inline-end: var(--_block-dialog-close-top); }
+  block-dialog > dialog.dialog > [data-part="close"][hidden] { display: none !important; }
+  block-dialog > dialog.dialog:has(> [data-part="close"]:not([hidden])) > [data-part="head"] { padding-inline-end: var(--_block-dialog-close-room); }
+}
