@@ -53,10 +53,12 @@ export default defineComponent({
   ],
   rules: [
     { id: "needs-text", text: "An option is named by its text alone: write the label inside it." },
+    { id: "option-label-in-part", text: "An option with an end part writes its label in span[data-part=\"label\"]: bare text beside the end part is not reached by the ellipsis. Advice, not an error." },
   ],
   counterExamples: [
     { title: "An option outside a select's list", markup: "<div><ui-option value=\"eu\">Europe</ui-option></div>", breaks: "within", fix: "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option></div></ui-select>" },
     { title: "An option with no text", markup: "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\"></ui-option></div></ui-select>", breaks: "needs-text", fix: "<ui-select aria-label=\"Region\"><div data-part=\"list\"><ui-option value=\"eu\">Europe</ui-option></div></ui-select>" },
+    { title: "An option with an end part and its label written bare", markup: "<ui-combobox aria-label=\"Command\"><div data-part=\"list\"><ui-option value=\"save\">Save<span data-part=\"end\"><kbd class=\"kbd\">Ctrl</kbd> <kbd class=\"kbd\">S</kbd></span></ui-option></div></ui-combobox>", breaks: "option-label-in-part", fix: "<ui-combobox aria-label=\"Command\"><div data-part=\"list\"><ui-option value=\"save\"><span data-part=\"label\">Save</span><span data-part=\"end\"><kbd class=\"kbd\">Ctrl</kbd> <kbd class=\"kbd\">S</kbd></span></ui-option></div></ui-combobox>" },
   ],
   behaviour: [
     "Write it inside the select's list part or inside a ui-listbox, at any depth. It has an id if you gave none: the list's aria-activedescendant names it.",

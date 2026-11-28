@@ -1,5 +1,5 @@
 {
-  "next": 77,
+  "next": 78,
   "green": 36,
   "layers": [
     {
@@ -2195,6 +2195,32 @@
       "finished": "2026-11-28T05:42:19Z",
       "checked": "static",
       "commit": "39e1275"
+    },
+    {
+      "id": "L-077",
+      "slug": "version-0-35-0-and-the-validator-s-advic",
+      "title": "Version 0.35.0, and the validator's advice for an option's label part",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs",
+        "demo/index.html",
+        "scripts/validate.mjs",
+        "scripts/check.mjs",
+        "kit/components/option/option.manifest.ts",
+        "kit/test/cases.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-28T06:36:26Z",
+      "base": "a9c356a",
+      "started": "2026-11-28T06:36:26Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-28T07:45:36Z",
+      "checked": "static",
+      "commit": "549b22a"
     }
   ]
 }

@@ -17,7 +17,7 @@ import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60
 import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
 import { THEMES, THEME_ERRORS, loadThemes, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from './lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
 import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED } from './lib.mjs'; // the generated files, not in git (D63)
-import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, BUILT_IN } from './validate.mjs';
+import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, ADVICE_RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
 import { siteStatic, siteBrowser, materialWalk, MATERIAL_WALK_FIXTURE } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
@@ -2198,10 +2198,13 @@ function exampleProblems(m, cat) {
   }
   for (const x of m.counterExamples ?? []) {
     const r = validate(x.markup, cat);
-    const ids = [...new Set(r.errors.map((e) => e.id))];
-    if (ids.length !== 1 || ids[0] !== x.breaks) p.push(`counter-example "${x.title}" fails with ${ids.join(', ') || 'nothing'}, not ${x.breaks} alone${r.errors.length ? `: ${say(r)}` : ''}`);
+    const advised = ADVICE_RULES.includes(x.breaks); // a rule of advice (L-077): the counter-example draws that advice and no error
+    const ids = advised ? [...new Set(r.advice.filter((a) => a.id === x.breaks).map((a) => a.id))] : [...new Set(r.errors.map((e) => e.id))];
+    if (advised && r.errors.length) p.push(`counter-example "${x.title}" fails with ${say(r)}, and ${x.breaks} is advice: it must draw no error`);
+    else if (ids.length !== 1 || ids[0] !== x.breaks) p.push(`counter-example "${x.title}" fails with ${ids.join(', ') || 'nothing'}, not ${x.breaks} alone${r.errors.length ? `: ${say(r)}` : ''}`);
     const f = validate(x.fix, cat);
     if (f.errors.length) p.push(`the fix of counter-example "${x.title}" fails: ${say(f)}`);
+    if (advised && f.advice.some((a) => a.id === x.breaks)) p.push(`the fix of counter-example "${x.title}" still draws the advice ${x.breaks}`);
     if (unaccepted(f)) p.push(`the fix of counter-example "${x.title}" holds what its parts do not accept (accepts advice): ${unaccepted(f)}`);
   }
   return p;
@@ -2269,7 +2272,7 @@ const fixtureComponents = [
   fx('field', ['field'], { props: [str('label'), str('help'), en('layout', ['auto', 'stacked', 'inline', 'hidden'])], children: [part('label', 'element', ['text']), part('', 'author', ['form-control', 'input', 'select', 'textarea']), part('help', 'element', ['text'])], rules: ['field-needs-label', 'field-one-control'] }),
   fx('input', ['form-control', 'control'], { base: 'UITextElement', props: [str('name', 'id'), str('placeholder'), { name: 'maxlength', type: 'number', default: -1, purpose: 'config' }, bool('disabled')], children: [part('', 'author', ['icon', 'text', 'action', 'form-control']), part('text', 'element', [])], rules: ['needs-name', 'nests-small-controls'] }),
   fx('select', ['form-control', 'control'], { base: 'UIFormElement', provides: ['SelectContext'], props: [str('name', 'id'), str('placeholder')], children: [part('', 'author', ['icon'], { count: 'optional', order: 'first' }), part('list', 'author', ['option']), part('value', 'element'), part('chevron', 'element')], rules: ['needs-name'] }),
-  fx('option', ['option', 'part'], { consumes: ['SelectContext'], within: ['ui-select > [data-part=list]'], props: [str('value', 'id'), bool('disabled')], children: [part('', 'author', ['text', 'icon'])], rules: ['needs-text'] }),
+  fx('option', ['option', 'part'], { consumes: ['SelectContext'], within: ['ui-select > [data-part=list]'], props: [str('value', 'id'), bool('disabled')], children: [part('', 'author', ['text', 'icon']), part('label', 'author', ['text']), part('end', 'author', ['text'])], rules: ['needs-text', 'option-label-in-part'] }),
   { ...fx('card', ['surface'], { props: [str('heading')], children: [part('heading', 'element', ['text']), part('description', 'author', ['text']), part('', 'author'), part('actions', 'author', ['action', 'a'])] }),
     counterExamples: [{ title: 'An input among the actions', markup: '<ui-card heading="x"><div data-part="actions"><ui-input aria-label="E"></ui-input></div></ui-card>', breaks: 'accepts', fix: '<ui-card heading="x"><ui-input aria-label="E"></ui-input><div data-part="actions"><ui-button>Go</ui-button></div></ui-card>' }] },
   fx('join', ['group'], { children: [part('', 'author', ['form-control'])], rules: ['join-needs-joinable'] }),
@@ -2335,6 +2338,11 @@ const PARSER_FORMS = [
     ['needs-name: green when hidden from the accessibility tree', '<ui-input name="x" aria-hidden="true"></ui-input>', D, []], ['needs-name: aria-hidden="false" hides nothing', '<ui-input name="x" aria-hidden="false"></ui-input>', D, ['needs-name']],
     ['needs-name: green by field, label for and aria-label', '<ui-field label="Email"><ui-input name="e"></ui-input></ui-field><label for="q">Q</label><ui-input id="q"></ui-input><ui-input aria-label="R"></ui-input>', D, []],
     ['needs-text', `<ui-select aria-label="Region"><div data-part="list"><ui-option value="eu"> </ui-option></div></ui-select>`, D, ['needs-text']], ['needs-text: green', `<ui-select aria-label="Region">${opt}</ui-select>`, D, []],
+    ['option-label-in-part: bare text beside an end part is advice, no error', '<ui-select aria-label="R"><div data-part="list"><ui-option value="a">Save<span data-part="end">Ctrl S</span></ui-option></div></ui-select>', D, [], ['option-label-in-part']],
+    ['option-label-in-part: an unmarked span is bare text too', '<ui-select aria-label="R"><div data-part="list"><ui-option value="a"><span>Save</span><span data-part="end">Ctrl S</span></ui-option></div></ui-select>', D, [], ['option-label-in-part']],
+    ['option-label-in-part: green with the label in its part, an icon before it', '<ui-select aria-label="R"><div data-part="list"><ui-option value="a"><ui-icon name="x"></ui-icon><span data-part="label">Save</span><span data-part="end">Ctrl S</span></ui-option></div></ui-select>', D, [], { exact: [] }],
+    ['option-label-in-part: green with no end part', `<ui-select aria-label="R">${opt}</ui-select>`, D, [], { exact: [] }],
+    ['option-label-in-part: the advice also in a fragment', '<ui-option value="a">Save<span data-part="end">Ctrl S</span></ui-option>', F, [], ['option-label-in-part']],
     ['field-needs-label', '<ui-field><ui-input name="e"></ui-input></ui-field>', D, ['field-needs-label']], ['field-needs-label: green with its own label', '<ui-field><label data-part="label">Email</label><ui-input name="e"></ui-input></ui-field>', D, []],
     ['field-one-control', '<ui-field label="Name"><ui-input name="a"></ui-input><ui-input name="b" aria-label="B"></ui-input></ui-field>', D, ['field-one-control']],
     ['field-one-control: green, a control nested in the control and a button', '<ui-field label="Name"><ui-input name="a"><ui-button size="sm">Go</ui-button></ui-input></ui-field>', D, []],
