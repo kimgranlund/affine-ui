@@ -78,6 +78,8 @@ const NONE = Object.freeze(/** @type {string[]} */ ([]));
 
 export class UICombobox extends UITextElement {
   static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean };
+  /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text/text.js, D85). */
+  static ends = true;
   static parts = {
     text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox' } },
     chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', tabindex: '-1' } },

@@ -1,17 +1,21 @@
-/* <ui-input>: a text control and its box: a button's anatomy, icon boxes one margin from the edge, text two.
+/* <ui-input>: a text control and its box: a start, the text, an end (D85, docs/model.md "End cells").
    Source of this component's look. Contract: input.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
-/* What is written before the text part is at the start, what is written after it at the end. The box pads one
-   margin; the text part adds a second where it meets an edge, and a text affix does the same on its outer side.
+/* What is written before the text part is at the start, what is written after it at the end; the box has no padding and no gap. Each affix
+   is a cell: an icon's box is H square from the outer edge (H less the border at the edge: the cell sits inside the border, so the text starts
+   exactly at H and the glyph is half a border past H / 2); a nested icon button fills its cell, its press area; a text affix, a key hint, a switch
+   or a check box is its own box and one margin on each side, at least a square. An end that holds nothing is an empty box half the height less
+   the border, on every corner, so the text starts at H / 2. The element marks which ends hold an affix (:state(affix-start),
+   :state(affix-end), ../text/text.js); a row of flex items, not three grid columns, since an end may hold more than one affix.
    The part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css.
    The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md);
-   the kbd's fallbacks are over 14, its own font size. The rules read the private names only. */
+   the kbd's and the nested button's fallbacks are over 14, their own font size. The rules read the private names only. */
 @layer kit {
   /* tokens */
   ui-input {
     --_input-height: var(--input-height, var(--control-height, 2.375em));
-    --_input-gap: var(--input-gap, var(--gutter, 0.4375em));
-    --_input-padding-inline: var(--input-padding-inline, var(--inset, 0.375em));
+    --_input-cell-width: var(--input-cell-width, calc(var(--_input-height) - var(--_input-border-width)));
+    --_input-end-width: var(--input-end-width, calc(var(--_input-height) / 2 - var(--_input-border-width)));
     --_input-border-width: var(--input-border-width, var(--border, 1px));
     --_input-border-color: var(--input-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_input-hover-border-color: var(--input-hover-border-color, var(--color-edge-hover, darkgray));
@@ -19,7 +23,7 @@
     --_input-bg: var(--input-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
     --_input-fg: var(--input-fg, var(--color-ink, black));
     --_input-focus-ring: var(--input-focus-ring, var(--focus-ring, 2px solid steelblue));
-    --_input-text-padding-inline: var(--input-text-padding-inline, var(--margin, 0.4375em));
+    --_input-affix-padding-inline: var(--input-affix-padding-inline, var(--margin, 0.4375em));
     --_input-placeholder-fg: var(--input-placeholder-fg, var(--color-muted, dimgray));
     --_input-icon-fg: var(--input-icon-fg, var(--color-muted, dimgray));
     --_input-switch-margin: var(--input-switch-margin, calc((var(--slot, 1.5em) - var(--mark-md, 1.25em)) / 2));
@@ -31,28 +35,53 @@
     --_input-kbd-bg: var(--input-kbd-bg, var(--color-over-1, white));
     --_input-kbd-fg: var(--input-kbd-fg, var(--color-muted, dimgray));
     --_input-kbd-font-size: var(--input-kbd-font-size, var(--text-label, 0.875em));
+    --_input-kbd-margin-inline: var(--input-kbd-margin-inline, var(--margin, 0.5em));
+    --_input-button-margin-inline: var(--input-button-margin-inline, var(--margin, 0.5em));
+    --_input-button-cell-width: var(--input-button-cell-width, calc(var(--control-height, calc(38em / 14)) - var(--border, 1px)));
+    --_input-button-radius: var(--input-button-radius, calc(var(--control-radius, calc(10em / 14)) - var(--border, 1px)));
     --_input-user-invalid-border-color: var(--input-user-invalid-border-color, var(--color-critical, indianred));
     --_input-affix-font-weight: var(--input-affix-font-weight, 500);
     --_input-focus-offset: var(--input-focus-offset, 0px);
     --_input-disabled-opacity: var(--input-disabled-opacity, 0.45);
     --_input-shadow: var(--input-shadow, var(--relief-flush-shadow, none));
   }
-  ui-input { box-sizing: border-box; display: flex; align-items: center; gap: var(--_input-gap); min-width: 0; height: var(--_input-height); padding-inline: var(--_input-padding-inline);
+  ui-input { box-sizing: border-box; display: flex; align-items: center; gap: 0; min-width: 0; height: var(--_input-height); padding-inline: 0;
     border: var(--_input-border-width) solid var(--_input-border-color); background: var(--_input-bg); color: var(--_input-fg); cursor: text;
     border-radius: var(--radius-start, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-start, var(--_input-radius)); box-shadow: var(--_input-shadow); }
   ui-input[hidden] { display: none !important; }
-  ui-input > [data-part="text"]:first-child { padding-inline-start: var(--_input-text-padding-inline); }
-  ui-input > [data-part="text"]:last-child { padding-inline-end: var(--_input-text-padding-inline); }
+  /* An end that holds nothing: half the height. */
+  ui-input:not(:state(affix-start))::before, ui-input:not(:state(affix-end))::after { content: ""; flex: none; width: var(--_input-end-width); }
   ui-input:state(empty) > [data-part="text"]::before { color: var(--_input-placeholder-fg); }
-  ui-input > ui-icon { color: var(--_input-icon-fg); }
-  ui-input > :is(span, kbd):not([data-part]) { white-space: nowrap; font-weight: var(--_input-affix-font-weight); }
-  ui-input > span:not([data-part]):has(~ [data-part="text"]) { padding-inline-start: var(--_input-text-padding-inline); }
-  ui-input > [data-part="text"] ~ span:not([data-part]) { padding-inline-end: var(--_input-text-padding-inline); }
-  ui-input > kbd { box-sizing: border-box; display: inline-flex; align-items: center; height: var(--_input-kbd-height); padding-inline: var(--_input-kbd-padding-inline); border: var(--_input-border-width) solid var(--_input-kbd-border-color);
+  /* An icon (written before the text): a cell, H square; at the outer edge H less the border, inside it. */
+  ui-input > ui-icon { flex: none; width: var(--_input-height); color: var(--_input-icon-fg); }
+  ui-input > ui-icon:first-child { width: var(--_input-cell-width); }
+  /* A text affix or a key hint: its content and one margin on each side, at least a square; the margin at the outer edge is one border less. */
+  ui-input > :is(span, kbd):not([data-part]) { flex: none; white-space: nowrap; font-weight: var(--_input-affix-font-weight); }
+  ui-input > span:not([data-part]) { box-sizing: border-box; min-width: var(--_input-height); padding-inline: var(--_input-affix-padding-inline); text-align: center; }
+  ui-input > span:not([data-part]):first-child { min-width: var(--_input-cell-width); padding-inline-start: calc(var(--_input-affix-padding-inline) - var(--_input-border-width)); }
+  ui-input > span:not([data-part]):last-child { min-width: var(--_input-cell-width); padding-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width)); }
+  ui-input > kbd { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: var(--_input-kbd-height); min-width: var(--_input-kbd-height); padding-inline: var(--_input-kbd-padding-inline);
+    margin-inline: var(--_input-kbd-margin-inline); border: var(--_input-border-width) solid var(--_input-kbd-border-color);
     border-radius: var(--_input-kbd-radius); background: var(--_input-kbd-bg); color: var(--_input-kbd-fg); font: inherit; font-size: var(--_input-kbd-font-size); }
-  ui-input > [data-part="text"] ~ ui-switch { min-height: 0; }
-  ui-input > [data-part="text"] ~ ui-switch:not([size="sm"], [size="lg"]) { margin-inline-end: var(--_input-switch-margin); }
-  ui-input > [data-part="text"] ~ ui-switch[size="sm"] { margin-inline-end: var(--_input-switch-sm-margin); }
+  ui-input > kbd:last-child { margin-inline-end: calc(var(--_input-kbd-margin-inline) - var(--_input-border-width)); }
+  /* A nested button: with text, its own box and a margin on each side; an icon button fills its cell, H square from the outer edge (H less the
+     border at the edge, inside it), as its press area, its glyph centred in it. At the outer edge its corners follow the box's inner curve. Its
+     lengths have names of their own: the button's text is the label's size, so a fallback in em is over 14 (docs/model.md). */
+  ui-input > ui-button[size="sm"] { flex: none; margin-inline: var(--_input-button-margin-inline); }
+  ui-input > ui-button[size="sm"]:last-child { margin-inline-end: calc(var(--_input-button-margin-inline) - var(--_input-border-width)); }
+  ui-input > ui-button[size="sm"]:state(icon-start):state(icon-end) { align-self: stretch; height: auto; width: calc(var(--_input-button-cell-width) + var(--_input-border-width)); min-width: 0; margin-inline: 0; padding-inline: 0; border-radius: 0; }
+  ui-input > ui-button[size="sm"]:state(icon-start):state(icon-end):last-child { width: var(--_input-button-cell-width);
+    border-start-end-radius: var(--_input-button-radius); border-end-end-radius: var(--_input-button-radius); }
+  /* A switch or a check box (after the text): its own box and a margin on each side; a check box's mark, narrower than a slot, is centred in a
+     square cell, and a switch keeps its end one slot centring in from the margin, as a mark in a slot. */
+  ui-input > [data-part="text"] ~ :is(ui-switch, ui-checkbox) { flex: none; min-height: 0; }
+  ui-input > [data-part="text"] ~ ui-switch { margin-inline-start: var(--_input-affix-padding-inline); }
+  ui-input > [data-part="text"] ~ ui-switch:not([size="sm"], [size="lg"]) { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-margin)); }
+  ui-input > [data-part="text"] ~ ui-switch[size="sm"] { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-sm-margin)); }
+  ui-input > [data-part="text"] ~ ui-checkbox:not([size="sm"], [size="lg"]) { margin-inline: calc(var(--_input-affix-padding-inline) + var(--_input-switch-margin)); }
+  ui-input > [data-part="text"] ~ ui-checkbox[size="sm"] { margin-inline: calc(var(--_input-affix-padding-inline) + var(--_input-switch-sm-margin)); }
+  ui-input > [data-part="text"] ~ ui-checkbox:not([size="lg"]):last-child { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-margin)); }
+  ui-input > [data-part="text"] ~ ui-checkbox[size="sm"]:last-child { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-sm-margin)); }
   ui-input:focus-within { outline: var(--_input-focus-ring); outline-offset: var(--_input-focus-offset); }
   /* Under the pointer, where one can hover: the scale's hovered border; a disabled or invalid box keeps its own. */
   @media (hover: hover) { ui-input:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_input-hover-border-color); } }

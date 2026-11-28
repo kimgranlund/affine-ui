@@ -28,21 +28,21 @@ const changes = (el) => { const log = []; el.addEventListener('change', (e) => {
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const settle = async (el) => { await el.settled; await wait(0); await el.settled; };
 
-await test('ui-combobox: geometry at 10, 14 and 22px: the box is H tall with its text 2M in; the list opens M below it at its start edge, at least as wide, rows H inside M', async () => {
+await test('ui-combobox: geometry at 10, 14 and 22px: the box is H tall with its text half the height in and the chevron in an end cell (D85); the list opens M below it at its start edge, at least as wide, rows H inside M', async () => {
   for (const F of [10, 14, 22]) {
     // From the formula (CLAUDE.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
-    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
+    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, B = 1, E = H / 2; // E: an empty end, half the height (D85; the user, 2026-11-28)
     const root = await mount(`<div class="scope" style="font-size:${F}px; width: 30em">${box(' style="width: 20em"')}</div>`);
     const el = root.firstElementChild, part = textOf(el), list = listOf(el);
     eq(isOpen(el), false, `${F}px: closed at first`);
     const b = el.getBoundingClientRect();
     near(b.height, H, `${F}px: the box is H`);
-    near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, 2 * M, `${F}px: the text starts 2M from the outer edge`);
-    const S = 2 * F - 8, c = el.querySelector(':scope > [data-part="chevron"]').getBoundingClientRect();
-    near(c.width, S, `${F}px: the chevron is S wide`);
-    near(c.height, S, `${F}px: and S tall`);
-    near(b.right - c.right, M, `${F}px: the chevron sits M from the end edge`);
-    near(c.top - b.top, (H - S) / 2, `${F}px: and is centred in the box`);
+    near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, E, `${F}px: the text starts half the height from the outer edge`);
+    const ch = el.querySelector(':scope > [data-part="chevron"]'), c = ch.getBoundingClientRect(), pad = parseFloat(getComputedStyle(ch).paddingLeft);
+    near(c.width, H - B, `${F}px: the chevron fills its cell, H − B wide inside the border`);
+    near(c.height, H - 2 * B, `${F}px: and the box's height inside the border`);
+    near(b.right - c.right, B, `${F}px: the cell meets the border`);
+    near(b.right - (c.left + pad + (c.width - pad) / 2), (H + B) / 2, `${F}px: its glyph is centred in the cell, inside the border: H / 2 + B / 2 from the end edge`);
     near(c.left - part.getBoundingClientRect().right, 0, `${F}px: the text ends where the chevron starts`);
     el.focus();
     await keys('ArrowDown');
@@ -691,7 +691,7 @@ await test('ui-combobox: embedded (a property), the list has no popover and is d
   eq(el.value, 'b', 'Escape on a closed list does nothing');
 });
 
-await test('ui-combobox: embedded set after the element upgraded takes off the popover it wrote; taken off, the list is a popup again; a leading icon sits one margin in, the text two margins after it', async () => {
+await test('ui-combobox: embedded set after the element upgraded takes off the popover it wrote; taken off, the list is a popup again; a leading icon fills the start cell, the text at H', async () => {
   const F = 14, H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, S = 2 * F - 8;
   const root = await mount(`<div class="scope" style="font-size:${F}px; width: 30em"><ui-combobox aria-label="City" style="width: 20em"><ui-icon name="magnifying-glass"></ui-icon><div data-part="list">${opts(CITIES)}</div></ui-combobox></div>`);
   const el = root.querySelector('ui-combobox'), list = listOf(el), part = textOf(el);
@@ -712,9 +712,9 @@ await test('ui-combobox: embedded set after the element upgraded takes off the p
   eq(list.matches(':popover-open'), true, 'and it opens as one');
   el.open = false;
   const b = el.getBoundingClientRect(), i = el.querySelector('ui-icon').getBoundingClientRect();
-  near(i.left - b.left, M, 'the icon is one margin from the outer edge');
-  near(i.width, S, 'one slot wide');
-  near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - i.right, M, 'the text one margin after it, two margins from its box');
+  near(i.left - b.left, 1, 'the icon\'s cell starts inside the border');
+  near(i.width, H - 1, 'H − B wide, so the cell is H from the outer edge');
+  near(part.getBoundingClientRect().left - b.left, H, 'the text starts at H');
 });
 
 await test('ui-combobox: an option\'s end part is not matched by the filter or listed as its label by items()', async () => {
@@ -788,9 +788,9 @@ const chipsOf = (el) => [...el.querySelectorAll(':scope > [data-part="chips"] > 
 const chipValues = (el) => chipsOf(el).map((c) => c.getAttribute('data-value'));
 const at = (el, label) => [...el.querySelectorAll('ui-option')].find((o) => o.textContent === label);
 
-await test('ui-combobox: multiple, geometry at 10, 14 and 22px: one line is H with a chip S tall M in and the text 2M after it; each more line adds S and the row gap', async () => {
+await test('ui-combobox: multiple, geometry at 10, 14 and 22px: one line is H with a chip S tall half the height in and the text one chip gap after it; each more line adds S and the row gap', async () => {
   for (const F of [10, 14, 22]) {
-    const S = 2 * F - 8, H = 4 * F - 26, M = (H - S) / 2;
+    const S = 2 * F - 8, H = 4 * F - 26, M = (H - S) / 2, E = H / 2; // E: every line's ends, half the height (D85)
     const root = await mount(`<div class="scope" style="font-size:${F}px; width: 40em">${box(' multiple style="width: 20em"')}</div>`);
     const el = root.firstElementChild;
     near(el.getBoundingClientRect().height, H, `${F}px: with nothing chosen the box is H`);
@@ -801,10 +801,10 @@ await test('ui-combobox: multiple, geometry at 10, 14 and 22px: one line is H wi
     const b = el.getBoundingClientRect(), [chip] = chipsOf(el), c = chip.getBoundingClientRect(), part = textOf(el);
     near(b.height, H, `${F}px: one chip: the box is still H`);
     near(c.height, S, `${F}px: a chip is S tall`);
-    near(c.left - b.left, M, `${F}px: the chip sits M from the outer start edge`);
+    near(c.left - b.left, E, `${F}px: the chip sits half the height from the outer start edge`);
     near(c.top - b.top, M, `${F}px: and M from the top`);
-    near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - c.right, 2 * M, `${F}px: the text starts the chip gap and M after the chip (2M)`);
-    near(b.right - el.querySelector(':scope > [data-part="chevron"]').getBoundingClientRect().right, M, `${F}px: the chevron stays M from the end edge`);
+    near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - c.right, M, `${F}px: the text starts the chip gap (M) after the chip; it has no padding`);
+    near(b.right - el.querySelector(':scope > [data-part="chevron"]').getBoundingClientRect().right, E, `${F}px: the chevron, a slot box on its line, ends half the height from the end edge`);
     // Narrow: every option chosen wraps the chips onto lines.
     el.style.width = '9em';
     for (let i = 0; i < CITIES.length - 1; i++) await keys('ArrowDown', 'Enter');

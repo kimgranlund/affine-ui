@@ -35,7 +35,7 @@ await test('ui-button: a public button name set on an ancestor, on the tag or in
   eq(read(stage.querySelector('div')), [gold, accent, tint], 'inline sets the default and leaves the others');
 });
 
-// D42: an icon's side pads one margin less, as the icon's pull did. The class marks the edges by the children in the row: text, an element in flow; not the
+// D85: an icon's end is a cell, H square from the outer edge; an end with text is the corner's width (D42 before it: one margin less). The class marks the edges by the children in the row: text, an element in flow; not the
 // submit part, a hidden element or one placed out of flow (a label a sidebar's rail hides), which a style can change with no change to the tree.
 // Its width is set, as a stretched button's is in a sidebar, so taking a label out does not resize the button. Each style change comes two frames
 // after mount and 400 ms on, when the element's first ResizeObserver delivery is long past: that delivery re-marks by itself (L-012).
@@ -46,20 +46,21 @@ await test('ui-button: icon-start and icon-end follow the children in its row, t
     + '<form><ui-button id="b" type="submit" style="width:12em"><ui-icon name="plus"></ui-icon><span id="l">Label</span></ui-button></form></div>');
   const b = el.querySelector('#b'), l = el.querySelector('#l'), w = el.querySelector('#w') ?? el;
   const states = () => [b.matches(':state(icon-start)'), b.matches(':state(icon-end)')];
-  const pad = () => [parseFloat(getComputedStyle(b).paddingLeft), parseFloat(getComputedStyle(b).paddingRight)];
+  const cols = () => getComputedStyle(b).gridTemplateColumns.split(' ').map(parseFloat);
   await settled();
   await frames(2);
   await pause(400);
   eq(states(), [true, false], 'an icon then a label, with the submit part last: the start holds an icon, the end does not');
-  const [iconSide, textSide] = pad();
-  eq(iconSide < textSide, true, 'the icon side pads less than the text side');
+  const [iconSide, , textSide] = cols();
+  eq([iconSide, textSide, parseFloat(getComputedStyle(b).paddingLeft)], [29, 14, 0], 'at 14px the icon end is a cell, H − B (29), the text end half the height less the border (14); no padding');
   const loops = [], onError = (event) => { if (/ResizeObserver/.test(event.message)) loops.push(event.message); };
   window.addEventListener('error', onError);
   const width = b.getBoundingClientRect().width;
   w.classList.add('out'); // a rule outside the button takes the label out of flow: no change inside it, as a sidebar's rail does
   await frames(3);
   eq(states(), [true, true], 'the label placed out of flow by an ancestor\'s class: the icon is at both edges (marked a frame after the resize)');
-  eq([pad(), b.getBoundingClientRect().width], [[iconSide, iconSide], width], 'both sides pad as an icon side, and the button kept its width');
+  const icon = b.querySelector('ui-icon'), ib = icon.getBoundingClientRect(), bb = b.getBoundingClientRect();
+  eq([Math.round(ib.width * 100) / 100, Math.round((ib.left + ib.width / 2 - bb.left - bb.width / 2) * 100) / 100, bb.width], [28, 0, width], 'the icon alone is a square across the three columns (H − 2B), centred, and the button kept its width');
   w.classList.remove('out');
   await frames(3);
   eq(states(), [true, false], 'back in flow: the end holds text again');

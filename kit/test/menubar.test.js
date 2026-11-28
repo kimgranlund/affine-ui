@@ -30,7 +30,7 @@ for (const f of [10, 14, 22]) {
     for (const id of ['file', 'edit', 'view']) { near(r($(id)).height, ch, `${id} is one control tall`); near(r($(id)).top, r($('b')).top, `${id} in the one row`); }
     near(r($('edit')).left, r($('file')).right, 'bar items touch: no gap');
     near(r($('view')).left, r($('edit')).right, 'and the next');
-    near(textLeft($('file')) - r($('file')).left, token(w, '--margin'), 'a bar item\'s text is one margin in');
+    near(textLeft($('file')) - r($('file')).left, ch / 2, 'a bar item\'s text is half its height in: a menu item\'s empty end (D85)');
     $('edit').focus();
     await press('ArrowDown');
     await settle(w);

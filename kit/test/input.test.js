@@ -73,8 +73,8 @@ await test('ui-input: a trailing kbd and a nested button sit after an author-wri
   const shown = (box) => getComputedStyle(part(box), '::before');
   eq([shown(a).content.startsWith('"Search"'), shown(a).content.endsWith('/ ""'), shown(a).color === color('var(--color-muted)'), shown(b).content], [true, true, true, 'none'], 'the placeholder is drawn, muted, while empty, and not once there is a value');
   const n = q('#n');
-  eq([rect(n).height, r2(rect(n).top - rect(b).top), r2(rect(b).bottom - rect(n).bottom), r2(rect(b).right - rect(n).right), r2(rect(part(b)).left - rect(b).left + px(part(b), 'paddingLeft'))], [20, 5, 5, 5, 10], 'a nested button is one margin from top, bottom and end; the text keeps two margins at the start');
-  eq([rect(part(c)).left >= rect(q('#aff')).right && rect(q('#aff')).left > rect(c).left, r2(rect(q('#aff')).left - rect(c).left + px(q('#aff'), 'paddingLeft')), part(c).getAttribute('role')], [true, 10, 'textbox'], 'a leading affix sits two margins in, and the created part follows it');
+  eq([rect(n).height, r2(rect(n).top - rect(b).top), r2(rect(b).bottom - rect(n).bottom), r2(rect(b).right - rect(n).right), r2(rect(part(b)).left - rect(b).left + px(part(b), 'paddingLeft'))], [20, 5, 5, 5, 15], 'a nested button with text is one margin from top, bottom and end; the empty start is half the height, so the text starts at H / 2 (D85)');
+  eq([rect(part(c)).left >= rect(q('#aff')).right && rect(q('#aff')).left > rect(c).left, r2(rect(q('#aff')).left - rect(c).left + px(q('#aff'), 'paddingLeft')), part(c).getAttribute('role')], [true, 5, 'textbox'], 'a leading text affix is a cell, its text one margin in (D85: content and a margin each side, wider than a square here), and the created part follows it');
 });
 
 await test('ui-input: an email or a URL is submitted without the spaces around it; text keeps them, and the value stays as typed', async () => {

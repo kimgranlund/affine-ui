@@ -2,13 +2,16 @@
    Source of this component's look. Contract: combobox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules are in ../text/text.css, the rows' in ../option/option.css. The list is placed by CSS anchor positioning
    (../../core/popup.js states what it must carry): under the box at its start edge, at least as wide, above it when it does not fit below.
-   Its padding is one margin inside the border, so a row's text, one margin in, lines up with the box's text, two margins in.
-   The chevron part, created after the text, is one slot square at the end, one margin from the outer edge. */
+   Its padding is one margin inside the border (the inset and the border), so a row, half its height in, has its text M + H / 2 from the
+   list's edge, one margin past the box's text. The ends are cells (D85, docs/model.md "End cells"): the chevron part, created after the text, fills an
+   end cell H square from the outer edge (its press area), and so does a leading icon, each inside the border; a start with nothing is half the height. The box has
+   no padding of its own; the element marks which ends hold an affix (:state(affix-start), :state(affix-end), ../text/text.js). */
 @layer kit {
   /* tokens */
   ui-combobox {
     --_combobox-height: var(--combobox-height, var(--control-height, 2.375em));
-    --_combobox-padding-inline: var(--combobox-padding-inline, var(--inset, 0.375em));
+    --_combobox-cell-width: var(--combobox-cell-width, calc(var(--_combobox-height) - var(--_combobox-border-width)));
+    --_combobox-end-width: var(--combobox-end-width, calc(var(--_combobox-height) / 2 - var(--_combobox-border-width)));
     --_combobox-border-width: var(--combobox-border-width, var(--border, 1px));
     --_combobox-border-color: var(--combobox-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_combobox-hover-border-color: var(--combobox-hover-border-color, var(--color-edge-hover, darkgray));
@@ -17,7 +20,6 @@
     --_combobox-fg: var(--combobox-fg, var(--color-ink, black));
     --_combobox-focus-ring: var(--combobox-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_combobox-focus-offset: var(--combobox-focus-offset, 0px);
-    --_combobox-text-padding-inline: var(--combobox-text-padding-inline, var(--margin, 0.4375em));
     --_combobox-placeholder-fg: var(--combobox-placeholder-fg, var(--color-muted, dimgray));
     --_combobox-user-invalid-border-color: var(--combobox-user-invalid-border-color, var(--color-critical, indianred));
     --_combobox-disabled-opacity: var(--combobox-disabled-opacity, 0.45);
@@ -51,16 +53,17 @@
     --_combobox-chip-fg: var(--combobox-chip-fg, var(--color-ink, black));
     --_combobox-chip-hover-bg: var(--combobox-chip-hover-bg, var(--color-press, silver));
   }
-  ui-combobox { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: var(--_combobox-padding-inline);
+  ui-combobox { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: 0;
     border: var(--_combobox-border-width) solid var(--_combobox-border-color); border-radius: var(--_combobox-radius); background: var(--_combobox-bg); color: var(--_combobox-fg); cursor: text; box-shadow: var(--_combobox-shadow); }
   ui-combobox[hidden], ui-combobox > [hidden] { display: none !important; }
-  ui-combobox > [data-part="text"] { padding-inline: var(--_combobox-text-padding-inline); }
-  /* The chevron: one slot square at the end, one margin from the outer edge (the box's border and inset), as the select's. */
-  ui-combobox > [data-part="chevron"] { box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--_combobox-chevron-size); height: var(--_combobox-chevron-size);
+  /* An end that holds nothing: half the height. */
+  ui-combobox:not([multiple], :state(affix-start))::before, ui-combobox:not([multiple], :state(affix-end))::after { content: ""; flex: none; width: var(--_combobox-end-width); }
+  /* The chevron: the end cell, H square from the outer edge, filled as its press area, its glyph centred in it. */
+  ui-combobox > [data-part="chevron"] { box-sizing: border-box; flex: none; align-self: stretch; display: grid; place-items: center; width: var(--_combobox-cell-width);
     color: var(--_combobox-chevron-fg); cursor: default; }
   ui-combobox > [data-part="chevron"] > svg { width: var(--_combobox-chevron-glyph-size); height: var(--_combobox-chevron-glyph-size); fill: currentColor; }
-  /* A leading icon, as ui-input's: one slot, one margin from the outer edge (the border and the inset), the text two margins after it. */
-  ui-combobox > ui-icon { flex: none; color: var(--_combobox-icon-fg); }
+  /* A leading icon, as ui-input's: the start cell, H square from the outer edge, inside the border; the text starts at H. */
+  ui-combobox > ui-icon { flex: none; width: var(--_combobox-cell-width); color: var(--_combobox-icon-fg); }
   ui-combobox:state(empty) > [data-part="text"]::before { color: var(--_combobox-placeholder-fg); }
   ui-combobox:focus-within { outline: var(--_combobox-focus-ring); outline-offset: var(--_combobox-focus-offset); }
   /* Under the pointer, where one can hover: the scale's hovered border; a disabled or invalid box keeps its own. */
@@ -70,8 +73,13 @@
 
   /* Multiple: the box grows by lines. Each line is one nested height (a chip, the slot-square icon and chevron, the text on a line that tall)
      one inset inside the border, so a box of one line is H (S + 2M) and each more line adds S and the row gap. The chips part draws no box
-     of its own: its chips are the box's flex items, each one chip gap before the next item, and the text keeps a least width before it wraps. */
-  ui-combobox[multiple] { height: auto; min-height: var(--_combobox-height); flex-wrap: wrap; row-gap: var(--_combobox-multiple-row-gap); padding-block: var(--_combobox-multiple-padding-block); }
+     of its own: its chips are the box's flex items, each one chip gap before the next item, and the text keeps a least width before it wraps.
+     A wrapped line cannot start in a cell, so here every line starts and ends at half the height, padded by it, and the icon and the
+     chevron are slot boxes on their line, not cells; the icon one chip gap before what follows. */
+  ui-combobox[multiple] { height: auto; min-height: var(--_combobox-height); flex-wrap: wrap; row-gap: var(--_combobox-multiple-row-gap); padding-block: var(--_combobox-multiple-padding-block);
+    padding-inline: var(--_combobox-end-width); }
+  ui-combobox[multiple] > :is(ui-icon, [data-part="chevron"]) { align-self: center; width: var(--_combobox-chevron-size); height: var(--_combobox-chevron-size); padding-inline: 0; }
+  ui-combobox[multiple] > ui-icon { margin-inline-end: var(--_combobox-chip-gap); }
   ui-combobox[multiple] > [data-part="text"] { flex: 1 1 var(--_combobox-multiple-text-min-width); line-height: var(--_combobox-chip-height); }
   ui-combobox > [data-part="chips"] { display: contents; }
   ui-combobox > [data-part="chips"] > [role="button"] { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--_combobox-chip-glyph-gap); flex: none; min-width: 0; max-width: 100%;

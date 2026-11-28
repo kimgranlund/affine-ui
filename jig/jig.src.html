@@ -64,7 +64,6 @@
 .host .feat ui-icon { margin-bottom: var(--group-gap); color: var(--color-accent); }
 .host .hero ui-join { width: 100%; max-inline-size: 30em; }
 .host .side-head ui-icon { color: var(--color-muted); }
-.host .rail ui-button { display: flex; }
 .host .rail ui-button:not([aria-pressed="true"]) { --color-ink: var(--color-muted); }
 .host .pick { display: inline-flex; align-items: center; white-space: nowrap; font-weight: 500; }
 
@@ -82,7 +81,7 @@
   background-color: var(--color-over-1); }
 .host .side-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--gutter); height: var(--control-height); }
 .host .side-title { font-size: var(--slot); font-weight: 600; line-height: 1; }
-.host .rail { display: flex; flex-direction: column; gap: 0; }  /* rail buttons and nav rows share one pitch: the control height */
+.host .rail { display: flex; flex-direction: column; align-items: stretch; gap: 0; }  /* rail buttons and nav rows share one pitch: the control height. A rail button is a flex item, so it is blockified and stretched to the column; its own display (an md button's grid of end cells, D85) is left alone. */
 .host .navcol { display: flex; flex-direction: column; min-width: 0; }
 .host .nav { display: flex; align-items: center; gap: var(--gutter); height: var(--control-height); color: var(--color-muted); font-weight: 500; white-space: nowrap; }
 .host .nav.on { color: var(--color-ink); }

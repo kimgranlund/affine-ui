@@ -1,4 +1,4 @@
-/* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
+/* <ui-number>: a value box: a unit or an icon in a start cell, and a number set right; an end with nothing is half the height (D85, docs/model.md "End cells").
    Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css.
    The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md).
@@ -8,9 +8,10 @@
   /* tokens */
   ui-number {
     --_number-height: var(--number-height, var(--control-height, 2.375em));
-    --_number-gap: var(--number-gap, var(--gutter, 0.4375em));
-    --_number-padding-inline: var(--number-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
-    --_number-icon-padding-start: var(--number-icon-padding-start, var(--inset, 0.375em));
+    --_number-cell-width: var(--number-cell-width, calc(var(--_number-height) - var(--_number-border-width)));
+    --_number-end-width: var(--number-end-width, calc(var(--_number-height) / 2 - var(--_number-border-width)));
+    --_number-unit-min-width: var(--number-unit-min-width, calc(var(--control-height, calc(38em / 14)) - var(--border, 1px)));
+    --_number-unit-padding-inline: var(--number-unit-padding-inline, var(--margin, 0.5em));
     --_number-border-width: var(--number-border-width, var(--border, 1px));
     --_number-border-color: var(--number-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_number-hover-border-color: var(--number-hover-border-color, var(--color-edge-hover, darkgray));
@@ -28,13 +29,18 @@
     --_number-disabled-opacity: var(--number-disabled-opacity, 0.45);
     --_number-shadow: var(--number-shadow, var(--relief-flush-shadow, none));
   }
-  ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--_number-gap); min-width: 0; height: var(--_number-height); padding-inline: var(--_number-padding-inline);
+  ui-number { box-sizing: border-box; display: flex; align-items: center; gap: 0; min-width: 0; height: var(--_number-height); padding-inline: 0;
     border: var(--_number-border-width) solid var(--_number-border-color); background: var(--_number-bg);
     border-radius: var(--radius-start, var(--_number-radius)) var(--radius-end, var(--_number-radius)) var(--radius-end, var(--_number-radius)) var(--radius-start, var(--_number-radius)); color: var(--_number-fg); cursor: text; box-shadow: var(--_number-shadow); }
   ui-number[hidden], ui-number > [hidden] { display: none !important; }
-  ui-number:has(> ui-icon) { padding-inline-start: var(--_number-icon-padding-start); }
-  ui-number > ui-icon { color: var(--_number-icon-fg); }
-  ui-number > [data-part="unit"] { font-size: var(--_number-unit-font-size); color: var(--_number-unit-fg); white-space: nowrap; }
+  /* An end that holds nothing (no unit, no icon; always the end): half the height. The element marks the ends (../text/text.js). */
+  ui-number:not(:state(affix-start))::before, ui-number:not(:state(affix-end))::after { content: ""; flex: none; width: var(--_number-end-width); }
+  /* The icon, in place of a unit: a cell H square from the outer edge, inside the border, its glyph centred in it. */
+  ui-number > ui-icon { flex: none; width: var(--_number-cell-width); color: var(--_number-icon-fg); }
+  /* The unit (first, at the outer edge): its text and one margin on each side, one border less at the edge, at least a square. It is the
+     label's size, so its lengths have names of their own, with fallbacks over 14 (docs/model.md). */
+  ui-number > [data-part="unit"] { box-sizing: border-box; flex: none; min-width: var(--_number-unit-min-width); padding-inline: calc(var(--_number-unit-padding-inline) - var(--_number-border-width)) var(--_number-unit-padding-inline);
+    text-align: center; font-size: var(--_number-unit-font-size); color: var(--_number-unit-fg); white-space: nowrap; }
   ui-number > [data-part="text"] { font-family: var(--_number-text-font); font-variant-numeric: tabular-nums; text-align: right; }
   ui-number:state(empty) > [data-part="text"]::before { color: var(--_number-placeholder-fg); }
   ui-number:focus-within { outline: var(--_number-focus-ring); outline-offset: var(--_number-focus-offset); }

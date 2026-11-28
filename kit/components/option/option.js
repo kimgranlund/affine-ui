@@ -12,6 +12,7 @@
  * `label`, the value taken from the text and a combobox's filter leave it out, and the option writes aria-hidden="true" on it unless the
  * author wrote aria-hidden, so the option's accessible name is its label alone. With an end part the author also writes the label in a span marked
  * data-part="label", which ends in an ellipsis before the end part (bare text in a flex row has none); `label` then reads that span's text.
+ * :state(icon-start) while it holds a ui-icon and :state(end) while it holds an end part, so its stylesheet lays out the ends as cells (D85).
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
@@ -62,6 +63,9 @@ export class UIOption extends UIElement {
       const end = this.querySelector(':scope > [data-part="end"]');
       if (end && !end.hasAttribute('aria-hidden')) end.setAttribute('aria-hidden', 'true');
     });
+    // Which ends hold something (D85): :state(icon-start) while a ui-icon is a child, :state(end) while an end part is. One effect, one state each.
+    this.effect(() => { this.#text.value; this.state('icon-start', !!this.querySelector(':scope > ui-icon')); });
+    this.effect(() => { this.#text.value; this.state('end', !!this.querySelector(':scope > [data-part="end"]')); });
     const watch = new MutationObserver(() => { this.#text.value++; });
     watch.observe(this, { childList: true, subtree: true, characterData: true });
     this.effect(() => () => watch.disconnect());

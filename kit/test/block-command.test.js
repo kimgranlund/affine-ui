@@ -76,7 +76,7 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
     const group = f.cb.querySelector('[role="group"][aria-label="View"]');
     const before = getComputedStyle(group, '::before');
     near(parseFloat(before.lineHeight), line, `${F}px: the heading's line is the label line`);
-    near(parseFloat(before.paddingLeft), margin, `${F}px: its text starts one margin in, where a command's does`);
+    near(parseFloat(before.paddingLeft), H / 2, `${F}px: its text starts half a control height in, where a command's does (D85, D86)`);
     near(parseFloat(getComputedStyle(group).paddingTop), S, `${F}px: a group starts one slot down`);
     near(parseFloat(before.paddingBottom), margin, `${F}px: and its heading is one margin over its first command`);
     near(parseFloat(before.fontSize), token(f.w, '--text-label'), `${F}px: the heading is the label size`);
@@ -86,6 +86,7 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
     near(r.left - d.left - B, S, `${F}px: a row sits one slot in from the dialog's edge`);
     near(d.right - B - r.right, S, `${F}px: and one slot from its other edge`);
     near(r.height, H + margin, `${F}px: a row is H + M tall`);
+    near(px(row, 'paddingLeft'), H / 2, `${F}px: a row's empty start is half a control height, the option's own (D85, D86)`);
     near(px(row, 'borderTopLeftRadius'), token(f.w, '--control-radius'), `${F}px: a row has the control radius`);
     near(f.text.getBoundingClientRect().left + px(f.text, 'paddingLeft'), r.left + px(row, 'paddingLeft'), `${F}px: the field's text starts where a command's does`);
     eq([getComputedStyle(f.dlg).boxShadow, getComputedStyle(f.bc).boxShadow, getComputedStyle(f.list).boxShadow], ['none', 'none', 'none'], `${F}px: no shadow`);
@@ -106,7 +107,9 @@ await test('block-command: with an icon in the field and in the rows, the field\
     const d = f.dlg.getBoundingClientRect(), row = f.cb.querySelector('ui-option[value="new"]'), r = row.getBoundingClientRect();
     const fieldIcon = f.cb.querySelector(':scope > ui-icon').getBoundingClientRect(), rowIcon = row.querySelector('ui-icon').getBoundingClientRect();
     near(fieldIcon.left, rowIcon.left, `${F}px: the field's icon is where a row's icon is`);
-    near(fieldIcon.left - d.left - B, S + margin, `${F}px: a slot and a margin in`);
+    near(fieldIcon.left - d.left - B, S, `${F}px: its cell starts one slot in`);
+    near(fieldIcon.width, H, `${F}px: a row's cell, H wide`);
+    near(f.text.getBoundingClientRect().left - d.left - B, S + H, `${F}px: the text starts after the cell`);
     near(f.text.getBoundingClientRect().left + px(f.text, 'paddingLeft'), r.left + px(row, 'paddingLeft'), `${F}px: the field's text starts where a row's text does, after its icon`);
     const close = f.bc.querySelector('#close').getBoundingClientRect();
     near(close.top - d.top - B, S, `${F}px: the close part is one slot from the top, centred in the field's row`);
@@ -510,8 +513,8 @@ await test('block-command: right to left: opens, filters and runs, and the headi
   const f = await fixture({ dir: ' dir="rtl"' });
   await open(f);
   eq(state(f), [true, true, 'text'], 'open');
-  const margin = token(f.w, '--margin');
-  near(parseFloat(getComputedStyle(f.cb.querySelector('[role="group"][aria-label="View"]'), '::before').paddingRight), margin, 'the heading is one margin in from the right');
+  const margin = token(f.w, '--margin'), H = token(f.w, '--control-height');
+  near(parseFloat(getComputedStyle(f.cb.querySelector('[role="group"][aria-label="View"]'), '::before').paddingRight), H / 2, 'the heading is half a control height in from the right, where a command\'s text starts (D85, D86)');
   await type(f, 'zoom i');
   eq(shown(f), ['Zoom in'], 'filtered');
   await press('ArrowDown', 'Enter');

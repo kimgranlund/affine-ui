@@ -9,7 +9,7 @@
  * What is written before the text sits at the start of the box: an icon, or a text affix (<span>http://</span>).
  * The text part is created at the end, so to put anything after the text (a <span> affix, a <kbd> key hint, a
  * nested <ui-button size="sm"> or <ui-switch size="sm">) the author writes the part where it goes: <span data-part="text"></span>.
- * The anatomy is a button's: icon boxes one margin from the edge, text two.
+ * Its ends are cells, as a button's (D85): an affix fills a cell, an end with nothing is the corner's width; the text part has no padding.
  * `type` is text, email, url, tel or search. It sets the keyboard hint (inputmode) and spell checking the way
  * a native input does, unless the author wrote their own on the element; email and url also check the value.
  * `pattern` is a regular expression the whole value must match. There is no password type: use a native input.
@@ -39,6 +39,8 @@ export class UIInput extends UITextElement {
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. */
   static agent = Object.freeze({ component: 'input', key: 'value', state: Object.freeze(['placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
+  /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text/text.js, D85). */
+  static ends = true;
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox' } } };
 
   /** The attributes this element wrote on the text part (not the author's own there). @type {Set<string>} */

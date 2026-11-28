@@ -2,12 +2,14 @@
    Source of this component's look. Contract: date-picker.manifest.ts. A page links this file after text/text.css, and calendar.css; see kit/CLAUDE.md.
    The text part's own rules are in ../text/text.css, the calendar's in ../calendar/calendar.css. The calendar is placed by CSS anchor positioning
    (../../core/popup.js states what it must carry): under the box at its start edge, above it when it does not fit below. Its padding is one
-   margin inside the border, so a day's edge lines up with the box's text, two margins in, as the combobox's rows do. */
+   margin inside the border, so a day's edge sits one margin in from the popup's edge.
+   The ends (D85, docs/model.md "End cells"): the box holds no affix, so both ends hold nothing: an empty box each, half the height less the
+   border; the text part has no padding, so it starts and ends at H / 2 from the outer edges. */
 @layer kit {
   /* tokens */
   ui-date-picker {
     --_date-picker-height: var(--date-picker-height, var(--control-height, 2.375em));
-    --_date-picker-padding-inline: var(--date-picker-padding-inline, var(--inset, 0.375em));
+    --_date-picker-end-width: var(--date-picker-end-width, calc(var(--_date-picker-height) / 2 - var(--_date-picker-border-width)));
     --_date-picker-border-width: var(--date-picker-border-width, var(--border, 1px));
     --_date-picker-border-color: var(--date-picker-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_date-picker-hover-border-color: var(--date-picker-hover-border-color, var(--color-edge-hover, darkgray));
@@ -16,7 +18,6 @@
     --_date-picker-fg: var(--date-picker-fg, var(--color-ink, black));
     --_date-picker-focus-ring: var(--date-picker-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_date-picker-focus-offset: var(--date-picker-focus-offset, 0px);
-    --_date-picker-text-padding-inline: var(--date-picker-text-padding-inline, var(--margin, 0.4375em));
     --_date-picker-placeholder-fg: var(--date-picker-placeholder-fg, var(--color-muted, dimgray));
     --_date-picker-user-invalid-border-color: var(--date-picker-user-invalid-border-color, var(--color-critical, indianred));
     --_date-picker-disabled-opacity: var(--date-picker-disabled-opacity, 0.45);
@@ -30,10 +31,10 @@
     --_date-picker-popup-shadow: var(--date-picker-popup-shadow, var(--relief-floating-shadow, none));
     --_date-picker-popup-filter: var(--date-picker-popup-filter, var(--relief-floating-filter, none));
   }
-  ui-date-picker { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_date-picker-height); padding-inline: var(--_date-picker-padding-inline);
+  ui-date-picker { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_date-picker-height); padding-inline: 0;
     border: var(--_date-picker-border-width) solid var(--_date-picker-border-color); border-radius: var(--_date-picker-radius); background: var(--_date-picker-bg); color: var(--_date-picker-fg); cursor: text; box-shadow: var(--_date-picker-shadow); }
   ui-date-picker[hidden] { display: none !important; }
-  ui-date-picker > [data-part="text"] { padding-inline: var(--_date-picker-text-padding-inline); }
+  ui-date-picker::before, ui-date-picker::after { content: ""; flex: none; width: var(--_date-picker-end-width); }
   ui-date-picker:state(empty) > [data-part="text"]::before { color: var(--_date-picker-placeholder-fg); }
   /* The ring is the text's (the manifest: drawn while the text has focus), not :focus-within: Firefox matches that while a day in the top-layer calendar has focus, Chromium and WebKit do not. */
   ui-date-picker:has(> [data-part="text"]:focus) { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }

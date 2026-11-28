@@ -1,17 +1,21 @@
-/* <ui-button>: H tall; text two margins from an edge, an icon box one.
+/* <ui-button>: H tall, three columns: a start cell, the label, an end cell (D85, docs/model.md "End cells").
    Source of this component's look. Contract: button.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
-/* CSS cannot see a text node, so the class marks the edges that hold an icon (:state(icon-start), :state(icon-end)):
-   the button pads the text edge on a side with text and one margin less on a side with an icon, so an icon's box sits
-   one margin from the outer edge. The gap is the gutter, so a label sits one gutter from an icon's box, and an icon
-   alone makes a square. */
+/* An end that holds an icon is a cell H square from the outer edge: the column is H less the border, inside it, and the icon's box fills it,
+   so the label starts exactly at H and the glyph is centred half a border past H / 2 (the user's pick, 2026-11-28). An end that holds nothing is
+   half the height less the border, on every corner (pill, rounded or square): the label starts at H / 2. The button has no padding and no gap of
+   its own. CSS cannot see a text node, so the class marks the edges that hold an icon (:state(icon-start), :state(icon-end)); the label is bare
+   text, which a rule cannot place, so the two empty pseudo-elements hold the end columns in row 1 and the text flows into the free middle one.
+   Each end column is at least the empty width and grows to a cell when its icon is placed there; one icon alone spans the three, H less two
+   borders, a square, its glyph exactly on H / 2. Size sm, a nested control, keeps its padding: it is not a cell layout.
+   A tracked label (--button-letter-spacing) adds the spacing after its last letter too, so the label starts indented by the same spacing
+   (text-indent, which the label's anonymous box inherits), and its letters sit centred; never a negative margin (D42). */
 @layer kit {
   /* tokens */
   ui-button {
     --_button-height: var(--button-height, var(--control-height, 2.375em));
-    --_button-padding-inline: var(--button-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
-    --_button-gap: var(--button-gap, var(--gutter, 0.4375em));
-    --_button-icon-padding-inline: var(--button-icon-padding-inline, calc(var(--_button-padding-inline) - var(--margin, 0.4375em)));
+    --_button-cell-width: var(--button-cell-width, calc(var(--_button-height) - var(--_button-border-width)));
+    --_button-end-width: var(--button-end-width, calc(var(--_button-height) / 2 - var(--_button-border-width)));
     --_button-radius: var(--button-radius, var(--control-radius, 0.625em));
     --_button-border-width: var(--button-border-width, var(--border, 1px));
     --_button-border-color: var(--button-border-color, var(--relief-lifted-edge, var(--color-edge, lightgray)));
@@ -46,20 +50,31 @@
     --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--text-label, 1em));
     --_button-font-weight: var(--button-font-weight, 500);
     --_button-line-height: var(--button-line-height, 1);
+    --_button-letter-spacing: var(--button-letter-spacing, 0px);
     --_button-focus-offset: var(--button-focus-offset, 0px);
     --_button-disabled-opacity: var(--button-disabled-opacity, 0.45);
     --_button-shadow: var(--button-shadow, var(--relief-lifted-shadow, none));
     --_button-filter: var(--button-filter, var(--relief-lifted-filter, none));
   }
-  ui-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
-    gap: var(--_button-gap); height: var(--_button-height); padding-inline: var(--_button-padding-inline);
+  ui-button { box-sizing: border-box; display: inline-grid; grid-template-columns: minmax(var(--_button-end-width), auto) auto minmax(var(--_button-end-width), auto);
+    grid-template-rows: 100%; grid-auto-flow: column; align-items: center; justify-content: center; vertical-align: middle; gap: 0; height: var(--_button-height); padding-inline: 0;
     border: var(--_button-border-width) solid var(--_button-border-color);
     border-radius: var(--radius-start, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-start, var(--_button-radius));
-    background: var(--_button-bg); color: var(--_button-fg); font-weight: var(--_button-font-weight); line-height: var(--_button-line-height); white-space: nowrap; cursor: pointer;
+    background: var(--_button-bg); color: var(--_button-fg); font-weight: var(--_button-font-weight); line-height: var(--_button-line-height); white-space: nowrap;
+    letter-spacing: var(--_button-letter-spacing); text-indent: var(--_button-letter-spacing); cursor: pointer;
     -webkit-user-select: none; user-select: none; flex-shrink: 0; box-shadow: var(--_button-shadow); backdrop-filter: var(--_button-filter); }
   ui-button[hidden], ui-button > [data-part="submit"] { display: none !important; }
-  ui-button:state(icon-start) { padding-inline-start: var(--_button-icon-padding-inline); }
-  ui-button:state(icon-end) { padding-inline-end: var(--_button-icon-padding-inline); }
+  /* The end columns: an empty box in each holds it, so the label's text flows into the middle. Row 1 for every placed item: an item that
+     names its column alone would push a later one in the same column to a new row. The flow is by column, so anything else (an inline element
+     in the label, an icon before the class has marked it) takes a column of its own on the one row, never a second row. */
+  ui-button:not([size="sm"])::before, ui-button:not([size="sm"])::after { content: ""; grid-row: 1; }
+  ui-button:not([size="sm"])::before { grid-column: 1; }
+  ui-button:not([size="sm"])::after { grid-column: 3; }
+  /* An icon at an end fills its cell, its glyph centred in it (icon.css centres it in its box). */
+  ui-button:not([size="sm"]):state(icon-start) > ui-icon:first-of-type { grid-row: 1; grid-column: 1; width: var(--_button-cell-width); }
+  ui-button:not([size="sm"]):state(icon-end) > ui-icon:last-of-type { grid-row: 1; grid-column: 3; width: var(--_button-cell-width); }
+  /* One icon and nothing else (it is the first and the last): one square, H less the two borders, across the three columns. */
+  ui-button:not([size="sm"]):state(icon-start):state(icon-end) > ui-icon:only-of-type { grid-column: 1 / -1; width: calc(var(--_button-cell-width) - var(--_button-border-width)); padding-inline: 0; }
   ui-button[variant="primary"] { background: var(--_button-primary-bg); border-color: var(--_button-primary-border-color); color: var(--_button-primary-fg); }
   ui-button[variant="quiet"] { background: var(--_button-quiet-bg); border-color: var(--_button-quiet-border-color); box-shadow: none; backdrop-filter: none; }
   /* Under the pointer (only where a pointer can hover, so a touch leaves nothing behind) and while held: the scale's hover and press steps.
@@ -74,7 +89,7 @@
   ui-button[variant="quiet"]:not(:state(disabled), [aria-pressed="true"]):active { background: var(--_button-quiet-press-bg); }
   ui-button[aria-pressed="true"] { background: var(--_button-pressed-bg); border-color: var(--_button-pressed-border-color); }
   ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); color: var(--_button-quiet-pressed-fg); }
-  ui-button[size="sm"] { height: var(--_button-sm-height); padding-inline: var(--_button-sm-padding-inline); gap: var(--_button-sm-gap);
+  ui-button[size="sm"] { display: inline-flex; height: var(--_button-sm-height); padding-inline: var(--_button-sm-padding-inline); gap: var(--_button-sm-gap);
     min-width: var(--_button-sm-min-width); font-size: var(--_button-sm-font-size); border-radius: var(--_button-sm-radius); }
   ui-button[size="sm"]:state(icon-start) { padding-inline-start: var(--_button-sm-icon-padding-inline); }
   ui-button[size="sm"]:state(icon-end) { padding-inline-end: var(--_button-sm-icon-padding-inline); }

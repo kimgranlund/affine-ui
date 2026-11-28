@@ -2464,10 +2464,13 @@
         "kit/test",
         "docs/model.md",
         "demo/index.html",
-        "site"
+        "site",
+        "kit/blocks/command",
+        "jig/jig.src.html",
+        "kit/CLAUDE.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-28T20:47:58Z",
       "base": "882b57b",
       "started": "2026-11-28T20:47:58Z",
@@ -2480,7 +2483,10 @@
         "prototypes/end-cells/icons.js",
         "prototypes/end-cells/index.html",
         "prototypes/end-cells/page.js"
-      ]
+      ],
+      "finished": "2026-11-28T22:05:11Z",
+      "checked": "static",
+      "commit": "233f730"
     },
     {
       "id": "L-088",

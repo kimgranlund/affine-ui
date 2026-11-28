@@ -206,10 +206,13 @@ await test('ui-number: white space only is empty for required, the form gets the
   eq(getComputedStyle(pp, '::before').content === 'none' || getComputedStyle(pp, '::before').content === 'normal', true, 'and not when there is a value');
 });
 
-await test('geometry: ui-number puts the unit 10 from the edge and an icon box 5, in a box 30 tall', async () => {
-  const row = await mount('<div class="scope" style="font-size:14px;width:200px"><ui-number id="u" unit="x" aria-label="a"></ui-number><ui-number id="i" aria-label="b"><ui-icon name="x"></ui-icon></ui-number></div>');
+await test('geometry: ui-number at 14px: its ends are cells (D85): the unit and an icon fill a start cell, H − B inside the border; an empty end is half the height; a box 30 tall', async () => {
+  const row = await mount('<div class="scope" style="font-size:14px;width:200px"><ui-number id="u" unit="x" aria-label="a"></ui-number><ui-number id="i" aria-label="b"><ui-icon name="x"></ui-icon></ui-number><ui-number id="e" aria-label="c" value="1"></ui-number></div>');
   await settled(); await new Promise((r) => requestAnimationFrame(r));
-  const left = (id, sel) => Math.round((row.querySelector(`#${id} ${sel}`).getBoundingClientRect().left - row.querySelector(`#${id}`).getBoundingClientRect().left) * 100) / 100;
-  const icon = row.querySelector('#i ui-icon').getBoundingClientRect();
-  eq([left('u', '[data-part="unit"]'), left('i', 'ui-icon'), icon.width, row.querySelector('#i').getBoundingClientRect().height, row.querySelector('#u').getBoundingClientRect().height], [10, 5, 20, 30, 30], 'a unit sits two margins from the edge; an icon box sits one');
+  const box = (id) => row.querySelector(`#${id}`).getBoundingClientRect();
+  const left = (id, sel) => Math.round((row.querySelector(`#${id} ${sel}`).getBoundingClientRect().left - box(id).left) * 100) / 100;
+  const icon = row.querySelector('#i ui-icon').getBoundingClientRect(), unit = row.querySelector('#u [data-part="unit"]').getBoundingClientRect();
+  const text = (id) => row.querySelector(`#${id} [data-part="text"]`).getBoundingClientRect();
+  eq([left('u', '[data-part="unit"]'), Math.round(unit.width * 100) / 100, left('i', 'ui-icon'), Math.round(icon.width * 100) / 100, box('i').height, box('u').height], [1, 29, 1, 29, 30, 30], 'a short unit and an icon each fill the start cell, H − B, the cell H square from the outer edge');
+  eq([left('e', '[data-part="text"]'), Math.round((box('e').right - text('e').right) * 100) / 100, Math.round((box('u').right - text('u').right) * 100) / 100, left('u', '[data-part="text"]')], [15, 15, 15, 30], 'with nothing at an end the text is half the height from it; after the unit it starts at H');
 });

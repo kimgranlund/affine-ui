@@ -1,39 +1,42 @@
-/* <ui-option>: one row of a ui-select's list or of a ui-listbox, one control tall, its text one margin in.
+/* <ui-option>: one row of a ui-select's list or of a ui-listbox, one control tall; its ends are cells (D85, docs/model.md "End cells").
    Source of this component's look. Contract: option.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   ui-option {
     --_option-height: var(--option-height, var(--control-height, 2.375em));
-    --_option-gap: var(--option-gap, var(--gutter, 0.4375em));
+    --_option-cell-width: var(--option-cell-width, var(--_option-height));
+    --_option-end-width: var(--option-end-width, calc(var(--_option-height) / 2));
+    --_option-end-padding-inline: var(--option-end-padding-inline, var(--margin, 0.4375em));
     --_option-end-gap: var(--option-end-gap, calc(var(--margin, 0.4375em) / 2));
-    --_option-padding-inline: var(--option-padding-inline, var(--margin, 0.4375em));
     --_option-radius: var(--option-radius, var(--nested-radius, 0.1875em));
     --_option-fg: var(--option-fg, var(--color-ink, black));
     --_option-active-bg: var(--option-active-bg, var(--color-tint, paleturquoise));
     --_option-disabled-fg: var(--option-disabled-fg, var(--color-muted, dimgray));
     --_option-selected-font-weight: var(--option-selected-font-weight, 500);
-    --_option-icon-size: var(--option-icon-size, var(--slot, 1.5em));
   }
-  /* A block, not a flex row, so that text longer than the list is cut with an ellipsis (a flex row's bare text is an anonymous item that
-     text-overflow never reaches). Its one line is the row's height, which centres the text as a flex row did; the leading icon is placed
-     at the start edge, centred, and the text pads clear of it by a slot and the gap. */
+  /* A block, not a flex row or grid columns, so that text longer than the list is cut with an ellipsis (a flex row's bare text is an
+     anonymous item that text-overflow never reaches, and the label may not be wrapped): its ends are padding exactly as wide as their cells.
+     An end that holds nothing is half the row's height (the user's pick, 2026-11-28); a leading icon is placed in the start cell, H square
+     (a row has no border), its glyph centred, so the text starts at H; the end part is a cell of its own. Its one line is the row's height,
+     which centres the text as a flex row did. The element marks the ends (:state(icon-start), :state(end)). */
   ui-option {
-    box-sizing: border-box; display: block; height: var(--_option-height); line-height: var(--_option-height); padding-inline: var(--_option-padding-inline);
+    box-sizing: border-box; display: block; height: var(--_option-height); line-height: var(--_option-height); padding-inline: var(--_option-end-width);
     overflow: clip; text-overflow: ellipsis; white-space: nowrap;
     border-radius: var(--_option-radius); color: var(--_option-fg); cursor: pointer; -webkit-user-select: none; user-select: none; }
   ui-option[hidden] { display: none !important; }
   /* Positioned only when it holds an icon: a positioned row in a list scrolled by script is hit-tested wrongly in WebKit (a press lands on the list). */
-  ui-option:has(> ui-icon) { position: relative; padding-inline-start: calc(var(--_option-padding-inline) + var(--_option-icon-size) + var(--_option-gap)); }
-  ui-option > ui-icon { position: absolute; inset-block: 0; inset-inline-start: var(--_option-padding-inline); margin-block: auto; }
-  /* With an end part the row is a flex row: the label (a span the author writes, data-part="label": bare text in a flex row has no ellipsis), then the end part
-     pushed to the end edge one gap after it. The label has its own ellipsis and gives way first; the end part keeps its whole width, fixed at the
-     row's end, and never covers the label. */
-  ui-option:has(> [data-part="end"]) { display: flex; align-items: center; gap: var(--_option-gap); }
+  ui-option:state(icon-start) { position: relative; padding-inline-start: var(--_option-cell-width); }
+  ui-option > ui-icon { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--_option-cell-width); height: auto; }
+  /* With an end part the row is a flex row: the label (a span the author writes, data-part="label": bare text in a flex row has no ellipsis), then the end part,
+     a cell at the end edge: its content and one margin on each side, at least H square, the content centred. The label has its own ellipsis and gives way
+     first; the end part keeps its whole width, fixed at the row's end, and never covers the label. */
+  ui-option:state(end) { display: flex; align-items: center; gap: 0; padding-inline-end: 0; }
   ui-option > [data-part="label"] { flex: 0 1 auto; min-width: 0; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
   /* A flex row of its own, its items centred on the row's middle, so that a keycap (an inline-flex box that aligns to the top of a line the height of the
      row) sits on the label's line; the keys are spaced by a gap, which the spaces between them no longer make. */
-  ui-option > [data-part="end"] { display: flex; align-items: center; gap: var(--_option-end-gap); flex: none; margin-inline-start: auto; white-space: nowrap; }
+  ui-option > [data-part="end"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: var(--_option-end-gap); flex: none; min-width: var(--_option-cell-width);
+    padding-inline: var(--_option-end-padding-inline); margin-inline-start: auto; white-space: nowrap; }
   ui-option:state(active) { background: var(--_option-active-bg); }
   ui-option:state(selected) { font-weight: var(--_option-selected-font-weight); }
   ui-option:state(disabled) { color: var(--_option-disabled-fg); cursor: default; }

@@ -41,7 +41,8 @@
  * value to compare with (so "write q, type a, delete it" fires none, as in Chromium; Firefox fires one). A form reset forgets the user's edits.
  * A commit after a user edit also marks the field (:state(user-invalid) when it is invalid), changed or not, as a native input does;
  * `beforeinput` bubbles from the part. The part's own `input` does not leave the element.
- * States: disabled, invalid, user-invalid, empty (the value is "", whatever a `<br>` the browser left in the part).
+ * States: disabled, invalid, user-invalid, empty (the value is "", whatever a `<br>` the browser left in the part); with `static ends`,
+ * affix-start and affix-end (an element child drawn before or after the text part, not hidden, not a popover or the list, calendar or chips part).
  * Disabled, by its own `disabled` or a fieldset's: every element child other than the text part is made inert (as a disabled fieldset does
  * for its controls), so a nested button or switch takes no press, key or Tab and does nothing; the kit writes `inert` only on a child that has none,
  * follows children added meanwhile, and removes only its own when the box is enabled again.
@@ -73,6 +74,10 @@
 import { UIFormElement } from '../../core/form.js';
 import { tabStop } from '../shared.js';
 
+/** Children that are no affix at an end: the parts a subclass places elsewhere (D85). */
+const NOT_AFFIX_PARTS = new Set(['list', 'calendar', 'chips']);
+/** Elements that draw no box. */
+const UNDRAWN = new Set(['template', 'style', 'script', 'link', 'meta', 'datalist', 'noscript']);
 /** Attributes copied from the element to the part. */
 const MIRRORED = ['aria-label', 'aria-labelledby', 'aria-describedby', 'inputmode', 'enterkeyhint', 'autocapitalize', 'autocorrect', 'spellcheck'];
 let labelCount = 0;
@@ -201,6 +206,9 @@ export class UITextElement extends UIFormElement {
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end') } };
   /** True in a subclass whose part holds several lines: Enter is then no business of the base. */
   static multiline = false;
+  /** True in a subclass whose ends take affixes (ui-input, ui-number, ui-combobox): the element marks :state(affix-start) and
+   * :state(affix-end), so its stylesheet lays an end out as a cell or as the corner's width (D85). */
+  static ends = false;
 
   #composing = false;
   /** True once the value was written by anyone but the default: from then on the default no longer shows through. */
@@ -483,6 +491,25 @@ export class UITextElement extends UIFormElement {
       observer.observe(this, { childList: true, attributes: true, attributeFilter: ['inert'], subtree: true });
       return () => { observer.disconnect(); for (const child of mine) child.removeAttribute('inert'); };
     });
+
+    // Which ends hold an affix (static ends, D85): :state(affix-start) while an element child drawn before the text part is one, :state(affix-end)
+    // after it. Not an affix: the text part, a hidden child, a popover (a list), the list, calendar and chips parts, and what draws no box.
+    // Marked again when a child is added, removed, hidden or shown; the states make no mutation, so the observer never sees its own write.
+    if (/** @type {typeof UITextElement} */ (this.constructor).ends) {
+      const drawn = (/** @type {Element} */ el) => el !== part && !el.hasAttribute('hidden') && !el.hasAttribute('popover')
+        && !NOT_AFFIX_PARTS.has(el.getAttribute('data-part') ?? '') && !UNDRAWN.has(el.localName);
+      const mark = () => {
+        const kids = [...this.children], at = kids.indexOf(part);
+        this.state('affix-start', kids.slice(0, Math.max(at, 0)).some(drawn));
+        this.state('affix-end', at >= 0 && kids.slice(at + 1).some(drawn));
+      };
+      this.use(() => {
+        const observer = new MutationObserver((records) => { if (records.some((r) => r.target === this || (r.type === 'attributes' && r.target.parentElement === this))) mark(); });
+        observer.observe(this, { childList: true, attributes: true, attributeFilter: ['hidden', 'popover', 'data-part'], subtree: true });
+        mark();
+        return () => observer.disconnect();
+      });
+    }
 
     this.listen(part, 'focusin', () => { this.#atFocus = self.value; this.#userEdited = false; });
     // A change from the element itself is a commit, whoever fired it (a step in ui-number): blur adds none. A nested control's bubbles past.

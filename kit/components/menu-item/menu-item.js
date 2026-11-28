@@ -20,7 +20,8 @@
  * no listener of the page and not its menu, so the menu stays open.
  * A property write and a form reset fire nothing (it is not a form control).
  * `:state(active)` while it holds focus (its menu moves focus by the arrow keys, typeahead and the pointer), `:state(checked)` on a
- * checked checkbox or radio item, `:state(expanded)` while its submenu is open, `:state(disabled)`.
+ * checked checkbox or radio item, `:state(expanded)` while its submenu is open, `:state(disabled)`, `:state(icon-start)` while it holds a ui-icon
+ * and `:state(submenu)` while it holds a submenu (its ends' cells, D85).
  * Its name is its text. An item that holds a submenu is named by its own text without the submenu's (internals.ariaLabel), unless the
  * author wrote aria-label or aria-labelledby.
  */
@@ -106,6 +107,9 @@ export class UIMenuItem extends UIElement {
       const chevron = this.querySelector(':scope > [data-part="chevron"]');
       if (menu && !chevron) { const c = /** @type {HTMLElement} */ (this.ensurePart('chevron')); c.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_RIGHT}"></path></svg>`; }
       else if (!menu && chevron?.hasAttribute('data-created')) chevron.remove();
+      // Which ends hold something (D85): the stylesheet lays out a cell for each.
+      this.state('icon-start', !!this.querySelector(':scope > ui-icon'));
+      this.state('submenu', !!menu);
       const label = menu && !this.hasAttribute('aria-label') && !this.hasAttribute('aria-labelledby') ? this.label : null;
       if (this.internals.ariaLabel !== label) this.internals.ariaLabel = label;
     };

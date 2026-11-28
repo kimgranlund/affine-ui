@@ -17,9 +17,9 @@
  * a change a user typed before it is committed with it and blur then fires none. A typed edit alone commits at blur or Enter.
  * A step that would not change the value (at min or max) still fires `step`, so a host can take it over, but no `input` or `change`.
  * A value that is only white space counts as empty (required), and the form gets the text trimmed.
- * The element creates the unit (data-part="unit") before everything else. Geometry: a composite input, the unit
- * two margins from the edge, an author's icon one.
- * The stylesheet reads the element's states (:state(disabled), :state(user-invalid), :state(empty)); this class
+ * The element creates the unit (data-part="unit") before everything else. Geometry: a composite input whose ends are cells (D85): the unit
+ * or an author's icon in the start cell, an end with nothing the corner's width.
+ * The stylesheet reads the element's states (:state(disabled), :state(user-invalid), :state(empty), :state(affix-start)); this class
  * moves the focus to the text on a press elsewhere in the box.
  */
 import { UITextElement } from '../text/text.js';
@@ -41,6 +41,8 @@ export class UINumber extends UITextElement {
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. */
   static agent = Object.freeze({ component: 'number-input', key: 'value', state: Object.freeze(['min', 'max', 'step', 'required']), actions: Object.freeze(['setValue', 'increment', 'decrement', 'clear']) });
+  /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text/text.js, D85). */
+  static ends = true;
   static parts = {
     unit: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
     text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'spinbutton' } },
