@@ -1,0 +1,14 @@
+/* <ui-checkbox-group>: its check boxes in a column, one field gap apart.
+   Source of this component's look. Contract: checkbox-group.manifest.ts. A page links this file, after checkbox.css; see kit/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  ui-checkbox-group {
+    --_checkbox-group-gap: var(--checkbox-group-gap, var(--field-gap, 0.4375em));
+    --_checkbox-group-disabled-opacity: var(--checkbox-group-disabled-opacity, 0.45);
+  }
+  ui-checkbox-group { display: flex; flex-direction: column; gap: var(--_checkbox-group-gap); }
+  ui-checkbox-group[hidden] { display: none !important; }
+  /* A disabled group takes no press: its boxes, which read only their own disabled, are dimmed and the script refuses their change. */
+  ui-checkbox-group:state(disabled) > ui-checkbox { opacity: var(--_checkbox-group-disabled-opacity); pointer-events: none; }
+}
