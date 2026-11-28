@@ -57,6 +57,7 @@
 <link rel="stylesheet" href="../kit/components/spinner/spinner.css">
 <link rel="stylesheet" href="../kit/components/splitter/splitter.css">
 <link rel="stylesheet" href="../kit/components/upload/upload.css">
+<link rel="stylesheet" href="../kit/components/list/list.css">
 <link rel="stylesheet" href="../kit/patterns/table/table.css">
 <link rel="stylesheet" href="../kit/patterns/index/index.css">
 <link rel="stylesheet" href="../kit/patterns/drawer/drawer.css">
@@ -116,6 +117,12 @@
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="List">
+        <div data-part="head"><p data-part="description">A2UI's List: a column or a row of any children that scrolls in one direction. A horizontal one hides its scrollbar and caps each child at the measure; while it overflows it is a Tab stop, and the arrows, Home and End scroll it.</p></div>
+        <span class="ty t-label how">28 Nov 2026 · 0.35.0</span>
+        <ui-list orientation="horizontal"><ui-card heading="main"><p>Build 412 passed in 62s.</p></ui-card><ui-card heading="loop/grid"><p>Build 411 passed in 58s.</p></ui-card><ui-card heading="loop/tree"><p>Build 410 passed in 70s.</p></ui-card><ui-card heading="loop/list"><p>Build 409 failed in 12s.</p></ui-card></ui-list>
+        <span class="ty t-label"><a href="#displays">A long log in Displays</a></span>
+      </ui-card>
       <ui-card heading="Upload">
         <div data-part="head"><p data-part="description">A file control: its button opens the browser's picker through a hidden native file input, the one exception to "no native control" (D57), and the box takes a drop. The chosen names are listed, with Clear; the form submits each file under the name. It is in the form under "A real form".</p></div>
         <span class="ty t-label how">25 Nov 2026 · 0.33.0</span>
@@ -144,13 +151,6 @@
         </div>
         <ui-input name="find" aria-label="Find in the log" value="deploy"><ui-icon name="magnifying-glass"></ui-icon><span data-part="text"></span><ui-checkbox aria-label="Whole words"></ui-checkbox><ui-switch checked aria-label="Match case"></ui-switch></ui-input>
         <span class="ty t-label"><a href="#form">In the form</a> · <a href="#displays">The avatars in Displays</a></span>
-      </ui-card>
-      <ui-card heading="The site">
-        <div data-part="head"><p data-part="description">Affine's own pages, generated from the registries into one file with a page per entry: every component, pattern, block, shell and token group, read from its manifest, its specimens live at 10, 14 and 22px text. <code>npm run serve</code> serves it at the root, live from the source; Settings sets the theme, the text size and the width. Its index is the index pattern on a native table.</p></div>
-        <span class="ty t-label how">23 Nov 2026 · 0.32.0</span>
-        <table class="index"><caption>On the site</caption><thead><tr><th scope="col">Layer</th><th scope="col">On this page</th></tr></thead>
-          <tbody><tr><td><a href="#form">Components</a></td><td>The form, and a section per family</td></tr><tr><td><a href="#overlays">Patterns</a></td><td>The dialog, the drawer, the toast</td></tr><tr><td><a href="#command">Blocks</a></td><td>The command palette, the menu above</td></tr></tbody></table>
-        <span class="ty t-label"><a href="https://claude.ai/artifact/MzEMetgscCcBxdAF5pH3kY">The published site</a> · <a href="#structures">The index pattern in Structures</a></span>
       </ui-card>
     </div>
   </section>
@@ -548,7 +548,7 @@
 
   <section id="displays">
     <h2 class="ty t-subheading">Displays</h2>
-    <p>Avatars one control, one slot, or a control and a slot tall, a progress bar that is the slider's track with a fill, and a splitter whose handle the keys and the pointer move.</p>
+    <p>Avatars one control, one slot, or a control and a slot tall, a progress bar that is the slider's track with a fill, a splitter whose handle the keys and the pointer move, and a list that scrolls in a set height.</p>
     <div class="two">
       <ui-card heading="Avatars and progress">
         <div class="bar">
@@ -560,6 +560,10 @@
         <ui-progress value="3" max="8" aria-label="Steps done"></ui-progress>
         <ui-progress aria-label="Preparing the export"></ui-progress>
         <p class="bar"><ui-spinner size="sm" aria-hidden="true"></ui-spinner> Saving the draft</p>
+      </ui-card>
+      <ui-card heading="List">
+        <div data-part="head"><p data-part="description">A log in a set height: Tab to it, then Down, Up, Home and End.</p></div>
+        <ui-list style="--list-max-size:calc(5 * var(--control-height))"><span>Build 412 failed on main</span><span>Build 411 passed on main</span><span>Build 410 passed on main</span><span>Build 409 passed on main</span><span>Build 408 failed on main</span><span>Build 407 passed on main</span><span>Build 406 passed on main</span><span>Build 405 passed on main</span><span>Build 404 failed on main</span><span>Build 403 passed on main</span><span>Build 402 passed on main</span><span>Build 401 passed on main</span></ui-list>
       </ui-card>
       <ui-card heading="Splitter">
         <div data-part="head"><p data-part="description">Drag the handle, or focus it and use Left, Right, Home and End.</p></div>

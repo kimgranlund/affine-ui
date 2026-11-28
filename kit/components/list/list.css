@@ -1,0 +1,28 @@
+/* <ui-list>: a list of the author's children that scrolls in one direction, a column by default, a row with orientation="horizontal".
+   Source of this component's look. Contract: list.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  ui-list {
+    --_list-gap: var(--list-gap, var(--group-gap, 1.1875em));
+    --_list-horizontal-gap: var(--list-horizontal-gap, var(--row-gap, 0.875em));
+    --_list-max-size: var(--list-max-size, none);
+    --_list-item-max-size: var(--list-item-max-size, var(--shell-measure, 44em));
+    --_list-ring-room: var(--list-ring-room, 2px);
+    --_list-focus-ring: var(--list-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_list-focus-offset: var(--list-focus-offset, 0px);
+  }
+  /* A column that scrolls down once its content passes --list-max-size or the room its container gives it. It pads by the ring's
+     width, so a child's focus ring at no offset (D66) is not clipped by the scroll box. Children keep their own size along the axis. */
+  ui-list { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--_list-gap); min-width: 0; min-height: 0;
+    max-block-size: var(--_list-max-size); padding: var(--_list-ring-room); overflow-x: hidden; overflow-y: auto; }
+  ui-list > * { flex: none; }
+  /* A row that scrolls sideways, its scrollbar hidden where the engine allows; each child as wide as its content, at most the measure and the list.
+     A hand scroll that ends near a child's start settles there (proximity), as the arrows step: one child at a time. */
+  ui-list[orientation="horizontal"] { flex-direction: row; gap: var(--_list-horizontal-gap); max-block-size: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    scroll-snap-type: x proximity; scroll-padding-inline: var(--_list-ring-room); }
+  ui-list[orientation="horizontal"]::-webkit-scrollbar { display: none; }
+  ui-list[orientation="horizontal"] > * { max-inline-size: min(var(--_list-item-max-size), 100%); scroll-snap-align: start; }
+  ui-list:focus-visible { outline: var(--_list-focus-ring); outline-offset: var(--_list-focus-offset); }
+  ui-list[hidden] { display: none !important; }
+}

@@ -1,5 +1,5 @@
 {
-  "next": 78,
+  "next": 86,
   "green": 37,
   "layers": [
     {
@@ -2226,6 +2226,173 @@
       "checked": "static",
       "commit": "549b22a",
       "green": "green-37"
+    },
+    {
+      "id": "L-078",
+      "slug": "a2ui-parity-ui-list-a-scrolling-list-in-",
+      "title": "A2UI parity: ui-list, a scrolling list in one direction",
+      "files": [
+        "kit/components/list",
+        "kit/test/list.test.js",
+        "kit/components/registry.ts",
+        "kit/test/suite.js",
+        "kit/test/index.html",
+        "kit/test/cases.js",
+        "demo/index.html",
+        "demo/icons.js",
+        "kit/choices.ts",
+        "site",
+        "demo/demo.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-28T15:45:27Z",
+      "base": "8d6264d",
+      "started": "2026-11-28T15:45:31Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-28T17:50:48Z",
+      "checked": "static",
+      "commit": "3b8baaa"
+    },
+    {
+      "id": "L-079",
+      "slug": "a2ui-parity-ui-image-an-image-with-varia",
+      "title": "A2UI parity: ui-image, an image with variants and fit",
+      "files": [
+        "kit/components/image",
+        "kit/test/image.test.js",
+        "kit/components/registry.ts",
+        "kit/test/suite.js",
+        "kit/test/index.html",
+        "kit/test/cases.js",
+        "demo/index.html",
+        "demo/icons.js",
+        "kit/choices.ts",
+        "site",
+        "demo/demo.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-11-28T15:45:27Z"
+    },
+    {
+      "id": "L-080",
+      "slug": "a2ui-parity-ui-checkbox-group-several-ch",
+      "title": "A2UI parity: ui-checkbox-group, several choices as one value",
+      "files": [
+        "kit/components/checkbox-group",
+        "kit/test/checkbox-group.test.js",
+        "kit/components/registry.ts",
+        "kit/test/suite.js",
+        "kit/test/index.html",
+        "kit/test/cases.js",
+        "demo/index.html",
+        "demo/icons.js",
+        "kit/choices.ts",
+        "site",
+        "demo/demo.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-11-28T15:45:27Z"
+    },
+    {
+      "id": "L-081",
+      "slug": "a2ui-parity-ui-text-the-type-roles-as-an",
+      "title": "A2UI parity: ui-text, the type roles as an element",
+      "files": [
+        "kit/components/text-role",
+        "kit/test/text-role.test.js",
+        "kit/components/registry.ts",
+        "kit/test/suite.js",
+        "kit/test/index.html",
+        "kit/test/cases.js",
+        "demo/index.html",
+        "demo/icons.js",
+        "kit/choices.ts",
+        "site",
+        "demo/demo.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-11-28T15:45:27Z"
+    },
+    {
+      "id": "L-082",
+      "slug": "a2ui-parity-ui-combobox-takes-several-ch",
+      "title": "A2UI parity: ui-combobox takes several choices",
+      "files": [
+        "kit/components/combobox",
+        "kit/test/combobox.test.js",
+        "kit/components/option"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-28T15:45:27Z",
+      "base": "8d6264d",
+      "started": "2026-11-28T15:45:31Z",
+      "before": [
+        ".env.example"
+      ]
+    },
+    {
+      "id": "L-083",
+      "slug": "a2ui-parity-time-in-the-date-picker",
+      "title": "A2UI parity: time in the date picker",
+      "files": [
+        "kit/components/date-picker",
+        "kit/test/date-picker.test.js",
+        "kit/components/calendar"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-28T15:45:27Z",
+      "base": "8d6264d",
+      "started": "2026-11-28T15:45:32Z",
+      "before": [
+        ".env.example"
+      ]
+    },
+    {
+      "id": "L-084",
+      "slug": "a2ui-parity-video-and-audio-patterns",
+      "title": "A2UI parity: video and audio patterns",
+      "files": [
+        "kit/patterns/video",
+        "kit/patterns/audio",
+        "kit/patterns/registry.ts",
+        "kit/test/pattern-video.test.js",
+        "kit/test/pattern-audio.test.js",
+        "kit/test/suite.js",
+        "kit/test/index.html",
+        "demo/index.html",
+        "site",
+        "kit/choices.ts"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-11-28T15:45:27Z"
+    },
+    {
+      "id": "L-085",
+      "slug": "a2ui-parity-block-dialog-a-trigger-that-",
+      "title": "A2UI parity: block-dialog, a trigger that opens a dialog",
+      "files": [
+        "kit/blocks/dialog",
+        "kit/blocks/registry.ts",
+        "kit/test/block-dialog.test.js",
+        "kit/test/suite.js",
+        "kit/test/index.html",
+        "demo/index.html",
+        "site",
+        "kit/choices.ts",
+        "demo/demo.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-11-28T15:45:27Z"
     }
   ]
 }

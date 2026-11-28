@@ -98,6 +98,15 @@ export const choices: Choice[] = [
     ],
   },
   {
+    id: 'one-after-another',
+    question: 'Several children sit one after another in a column or a row. Does their room hold them all?',
+    options: [
+      { when: 'Yes: they fit, and the page grows to hold them', use: 'ui-stack' },
+      { when: 'No: more than the room holds, all of them reachable, and the person scrolls along them in one direction', use: 'ui-list' },
+      { when: 'One at a time: a few slides of one subject the person steps along with controls', use: 'ui-carousel' },
+    ],
+  },
+  {
     id: 'over-the-page',
     question: 'Something opens over the page. What does the person do with it?',
     options: [

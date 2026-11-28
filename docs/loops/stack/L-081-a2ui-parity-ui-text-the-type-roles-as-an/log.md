@@ -1,0 +1,4 @@
+| When (UTC) | What |
+|---|---|
+| 2026-11-28T15:45:27Z | added |
+| 2026-11-28 orchestrator | scope | widened by the orchestrator: demo/demo.js, where the demo imports each define file (L-078's plan defect) |

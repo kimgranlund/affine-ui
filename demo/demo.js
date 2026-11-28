@@ -50,6 +50,7 @@ import '../kit/components/progress/progress.define.js';
 import '../kit/components/spinner/spinner.define.js';
 import '../kit/components/splitter/splitter.define.js';
 import '../kit/components/upload/upload.define.js';
+import '../kit/components/list/list.define.js';
 import '../kit/blocks/command/command.define.js';
 import '../kit/blocks/nav-menu/nav-menu.define.js';
 import { toast } from '../kit/core/toast.js';

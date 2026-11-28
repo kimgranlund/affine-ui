@@ -1,0 +1,156 @@
+// Tests of ui-list (kit/components/list, L-078): A2UI's List, a list that scrolls in one direction.
+// Every expected length is a probe of its token, not a literal. Keys are trusted, through drive.
+import '../components/list/list.define.js';
+import '../components/button/button.define.js';
+import { eq, test, mount, press, until, wait } from './harness.js';
+
+const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+const st = (el, name) => el.matches(`:state(${name})`);
+const states = (el) => ['overflow', 'at-start', 'at-end'].map((n) => st(el, n));
+const frames = async () => { for (let n = 0; n < 2; n++) await new Promise((r) => requestAnimationFrame(r)); await wait(20); };
+const rows = (n, tag = 'div', style = '') => Array.from({ length: n }, (_, i) => `<${tag} style="${style}">Row ${i + 1}</${tag}>`).join('');
+/** A vertical list 100px tall in 14px type, its rows 40px each. */
+const tall = async (attrs = '', inner = rows(10, 'div', 'height:40px')) => {
+  const root = await mount(`<form class="scope" style="font-size:14px;width:300px"><ui-list ${attrs} style="--list-max-size:100px">${inner}</ui-list></form>`);
+  const el = root.firstElementChild;
+  await el.settled;
+  return el;
+};
+
+await test('ui-list geometry at 10, 14 and 22px: a column with the group gap and a row with the row gap, padded by the ring\'s room, a row\'s children no wider than the measure and the list', async () => {
+  for (const f of [10, 14, 22]) {
+    const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:2000px"><ui-list style="--list-max-size:var(--control-height)">${rows(3)}</ui-list><ui-list orientation="horizontal"><div style="width:5000px">Wide</div><div>Short</div></ui-list><ui-list orientation="horizontal" style="width:200px"><div style="width:5000px">Wide</div></ui-list></div>`);
+    const [col, row, narrow] = wrap.children;
+    await Promise.all([col.settled, row.settled, narrow.settled]);
+    const G = token(wrap, '--group-gap'), R = token(wrap, '--row-gap'), M = token(wrap, '--shell-measure'), H = token(wrap, '--control-height');
+    const room = parseFloat(getComputedStyle(col).paddingTop);
+    eq([room > 0, getComputedStyle(col).paddingLeft === getComputedStyle(col).paddingTop], [true, true], `${f}px: it pads by the ring's room on every side`);
+    const [a, b] = col.children;
+    near(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom, G, `${f}px: a column's children one group gap apart`);
+    near(col.getBoundingClientRect().height, H, `${f}px: a column is capped by --list-max-size`);
+    eq(getComputedStyle(col).overflowY, 'auto', `${f}px: and scrolls down`);
+    eq(states(col), [true, true, false], `${f}px: so it overflows, at its start`);
+    const [w, s] = row.children;
+    near(s.getBoundingClientRect().left - w.getBoundingClientRect().right, R, `${f}px: a row's children one row gap apart`);
+    near(w.getBoundingClientRect().width, M, `${f}px: a wide child is capped at the measure`);
+    eq([s.getBoundingClientRect().width < M, getComputedStyle(row).overflowX, getComputedStyle(row).scrollbarWidth], [true, 'auto', 'none'], `${f}px: a short child keeps its width; the row scrolls sideways with its scrollbar hidden`);
+    eq([getComputedStyle(row).scrollSnapType, getComputedStyle(w).scrollSnapAlign, getComputedStyle(col).scrollSnapType], ['x', 'start', 'none'], `${f}px: a row settles a hand scroll near a child's start; a column does not snap`);
+    near(narrow.firstElementChild.getBoundingClientRect().width, 200 - 2 * room, `${f}px: in a list narrower than the measure a child is no wider than the list`);
+    near(row.getBoundingClientRect().height, s.getBoundingClientRect().height + 2 * room, `${f}px: no scrollbar takes room under a row`);
+  }
+});
+
+await test('ui-list: children keep their size along the axis, do not shrink to fit, and none is moved, wrapped or given a role', async () => {
+  const el = await tall();
+  eq([...el.children].map((c) => c.getBoundingClientRect().height), Array(10).fill(40), 'each row keeps its 40px in a list 100px tall');
+  eq([el.children.length, [...el.children].every((c) => c.parentElement === el && !c.hasAttribute('role')), el.internals.role ?? null, el.getAttribute('role')], [10, true, null, null], 'the children are the author\'s, the list has no role');
+  const row = await mount(`<ui-list orientation="horizontal" style="width:200px">${rows(6, 'div', 'width:80px')}</ui-list>`);
+  eq([...row.children].map((c) => c.getBoundingClientRect().width), Array(6).fill(80), 'a row\'s children keep their width');
+});
+
+await test('ui-list: a Tab stop only while it overflows; an author\'s tabindex stays; the one it wrote goes when it fits and on disconnect', async () => {
+  const el = await tall();
+  eq([el.getAttribute('tabindex'), st(el, 'overflow')], ['0', true], 'it overflows: a Tab stop at once');
+  const short = await mount(`<ui-list>${rows(2)}</ui-list>`);
+  await short.settled;
+  eq([short.hasAttribute('tabindex'), states(short)], [false, [false, true, true]], 'one that fits: no Tab stop, at its start and its end');
+  const grow = await tall();
+  await frames();
+  grow.style.setProperty('--list-max-size', '1000px');
+  eq(await until(() => !grow.hasAttribute('tabindex')), true, 'given room for all, it stops being a Tab stop');
+  eq(states(grow), [false, true, true], 'and no longer overflows');
+  grow.style.setProperty('--list-max-size', '100px');
+  eq(await until(() => grow.getAttribute('tabindex') === '0'), true, 'made short again, a Tab stop again');
+  const more = await mount(`<ui-list style="--list-max-size:100px">${rows(1, 'div', 'height:40px')}</ui-list>`);
+  await frames();
+  eq(more.hasAttribute('tabindex'), false, 'one row: no stop');
+  more.insertAdjacentHTML('beforeend', rows(5, 'div', 'height:40px'));
+  eq(await until(() => more.getAttribute('tabindex') === '0'), true, 'children added: it overflows and takes a stop');
+  more.firstElementChild.style.height = '400px';
+  more.replaceChildren(...[...more.children].slice(0, 1));
+  eq(await until(() => more.getAttribute('tabindex') === '0' && st(more, 'overflow')), true, 'a child that grows makes it overflow');
+  more.firstElementChild.style.height = '40px';
+  eq(await until(() => !more.hasAttribute('tabindex')), true, 'and shrinks back: no stop (a child\'s own resize is watched)');
+  const own = await tall('tabindex="-1"');
+  eq(own.getAttribute('tabindex'), '-1', 'an author\'s tabindex is never changed');
+  const gone = await tall();
+  gone.remove();
+  await wait(0);
+  eq([gone.hasAttribute('tabindex'), gone.hasAttribute('data-tabindex')], [false, false], 'disconnected, what it wrote is gone');
+  const nested = await mount(`<ui-list style="--list-max-size:100px"><ui-list orientation="horizontal" style="width:100px">${rows(5, 'div', 'width:60px')}</ui-list>${rows(5, 'div', 'height:40px')}</ui-list>`);
+  await frames();
+  await nested.settled;
+  eq([nested.getAttribute('tabindex'), nested.firstElementChild.getAttribute('tabindex')], ['0', '0'], 'a list in a list: each its own stop, and the page settles');
+});
+
+await test('ui-list: Down and Up scroll by one child, Home and End to the ends, a child longer than the room in pieces of the room; keys inside a child are the child\'s', async () => {
+  const el = await tall();
+  const G = parseFloat(getComputedStyle(el).rowGap);
+  el.focus();
+  await press('ArrowDown');
+  near(el.scrollTop, 40 + G, 'Down: the second row\'s start meets the room\'s start');
+  eq(states(el), [true, false, false], 'off the start');
+  await press('ArrowDown', 'ArrowDown');
+  near(el.scrollTop, 3 * (40 + G), 'two more: the fourth row');
+  await press('ArrowUp');
+  near(el.scrollTop, 2 * (40 + G), 'Up: back one row');
+  await press('End');
+  near(el.scrollTop, el.scrollHeight - el.clientHeight, 'End: the end');
+  eq(states(el), [true, false, true], 'at the end');
+  await press('ArrowDown');
+  near(el.scrollTop, el.scrollHeight - el.clientHeight, 'Down at the end stays');
+  await press('Home');
+  eq([el.scrollTop, ...states(el)], [0, true, true, false], 'Home: the start');
+  await press('ArrowUp');
+  eq(el.scrollTop, 0, 'Up at the start stays');
+  await press('ArrowRight', 'ArrowLeft');
+  eq(el.scrollTop, 0, 'Right and Left do nothing on a column');
+  const big = await tall('', `<div style="height:400px">Long</div>${rows(2, 'div', 'height:40px')}`);
+  big.focus();
+  await press('ArrowDown');
+  near(big.scrollTop, big.clientHeight, 'a child taller than the room: Down moves one room, not past it');
+  const skip = await tall('', `${rows(1, 'div', 'height:40px')}<div style="height:40px;display:none">Gone</div><div style="height:10px;visibility:hidden">Unseen</div>${rows(6, 'div', 'height:40px')}`);
+  skip.focus();
+  await press('ArrowDown');
+  near(skip.scrollTop, 50 + 2 * G, 'an undrawn child is no stop: Down passes the display none one and the invisible one to the next drawn row');
+  const inside = await tall('', `<ui-button>Act</ui-button>${rows(8, 'div', 'height:40px')}`);
+  inside.firstElementChild.focus();
+  await press('ArrowDown');
+  eq(inside.scrollTop, 0, 'Down on a child inside is the child\'s, not the list\'s');
+});
+
+await test('ui-list: Right and Left scroll a horizontal list by one child, mirrored right to left, and a child\'s own dir does not turn it', async () => {
+  for (const dir of ['ltr', 'rtl']) {
+    const el = await mount(`<div dir="${dir}" style="font-size:14px"><ui-list orientation="horizontal" style="width:200px">${rows(8, 'div', 'width:80px')}<div dir="${dir === 'rtl' ? 'ltr' : 'rtl'}" style="width:80px">Own</div></ui-list></div>`).then((w) => w.firstElementChild);
+    await el.settled;
+    const G = parseFloat(getComputedStyle(el).columnGap);
+    const fwd = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight', back = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    el.focus();
+    await press(fwd);
+    near(Math.abs(el.scrollLeft), 80 + G, `${dir}: ${fwd} scrolls one child on`);
+    eq(dir === 'rtl' ? el.scrollLeft < 0 : el.scrollLeft > 0, true, `${dir}: towards the end of the line`);
+    await press(back);
+    near(el.scrollLeft, 0, `${dir}: ${back} back`);
+    await press('ArrowDown', 'ArrowUp');
+    near(el.scrollLeft, 0, `${dir}: Down and Up do nothing on a row`);
+    await press('End');
+    eq(st(el, 'at-end'), true, `${dir}: End`);
+  }
+});
+
+await test('ui-list: its states follow a hand scroll, and orientation changes the axis', async () => {
+  const el = await tall();
+  el.scrollTop = el.scrollHeight;
+  eq(await until(() => st(el, 'at-end') && !st(el, 'at-start')), true, 'a scroll by the page to the end: at the end');
+  el.scrollTop = 0;
+  eq(await until(() => st(el, 'at-start') && !st(el, 'at-end')), true, 'and back');
+  el.orientation = 'horizontal';
+  await el.settled;
+  eq([getComputedStyle(el).overflowX, getComputedStyle(el).overflowY, st(el, 'overflow') === el.scrollWidth > el.clientWidth, st(el, 'at-start')], ['auto', 'hidden', true, true], 'turned horizontal, it scrolls across and its states read the inline axis');
+});
+
+await test('ui-list: hidden draws nothing', async () => {
+  const el = await mount(`<ui-list hidden>${rows(3)}</ui-list>`);
+  eq(getComputedStyle(el).display, 'none', 'hidden');
+});

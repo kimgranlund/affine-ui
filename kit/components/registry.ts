@@ -67,6 +67,10 @@ import spinnerManifest from './spinner/spinner.manifest.ts';
 import uploadManifest from './upload/upload.manifest.ts';
 // parity-rest: imports end
 
+// a2ui: imports begin
+import listManifest from './list/list.manifest.ts';
+// a2ui: imports end
+
 export const components = [
   iconManifest,
   buttonManifest,
@@ -136,6 +140,10 @@ export const components = [
   spinnerManifest,
   uploadManifest,
   // parity-rest: end
+
+  // a2ui: begin
+  listManifest,
+  // a2ui: end
 
 ];
 
