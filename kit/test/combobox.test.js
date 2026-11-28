@@ -718,7 +718,7 @@ await test('ui-combobox: embedded set after the element upgraded takes off the p
 });
 
 await test('ui-combobox: an option\'s end part is not matched by the filter or listed as its label by items()', async () => {
-  const root = await mount(`<div class="scope" style="font-size:14px">${box('', [['Save<span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">S</kbd></span>', ''], 'Berlin'])}</div>`);
+  const root = await mount(`<div class="scope" style="font-size:14px">${box('', [['<span data-part="label">Save</span><span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">S</kbd></span>', ''], 'Berlin'])}</div>`);
   const el = root.querySelector('ui-combobox');
   await settle(el);
   eq(el.items(), [{ value: 'Save', label: 'Save' }, { value: 'Berlin', label: 'Berlin' }], 'items() lists labels and values without the end part');
@@ -765,4 +765,20 @@ await test('ui-combobox: an embedded list takes focus: its first enabled option 
   await drive([{ type: 'x' }]);
   await settle(el);
   eq([document.activeElement === part, el.value], [true, 'Amsterdamx'], 'a letter goes to the text, at its end');
+});
+
+await test('ui-combobox: embedded, every option hidden by a script while the list has focus sends focus back to the text part, not to the body', async () => {
+  const root = await mount(`<div class="scope" style="font-size:14px; width: 30em">${box(' style="width: 20em"')}</div>`);
+  const el = root.querySelector('ui-combobox'), list = listOf(el), part = textOf(el);
+  el.embedded = true;
+  await settle(el);
+  part.focus();
+  await keys('ArrowDown');
+  await settle(el);
+  list.focus();
+  eq([el.open, document.activeElement === list], [true, true], 'open with the list focused');
+  for (const o of el.querySelectorAll('ui-option')) o.hidden = true;
+  await settle(el);
+  await wait(30);
+  eq([el.open, getComputedStyle(list).display, document.activeElement === part], [false, 'none', true], 'the list goes, focus is on the text part');
 });

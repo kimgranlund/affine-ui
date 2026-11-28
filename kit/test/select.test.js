@@ -1349,3 +1349,21 @@ await test('ui-select: under dir=rtl the list is the mirror of ltr\'s: under the
   await mirrored('the list', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-select id="s" aria-label="Region" style="position:fixed;width:120px;${at}"><div data-part="list"><ui-option value="a">Europe and the rest</ui-option><ui-option value="b">Asia</ui-option></div></ui-select></div>`,
     async () => { document.getElementById('s').open = true; return listOf(document.getElementById('s')); });
 });
+
+await test('ui-select: an option\'s end part is not its label: the box shows the label alone, items() and setValue read it, and typeahead matches the label and never the end part', async () => {
+  const w = await mount('<div class="scope" style="font-size:14px;width:300px;margin:40px"><ui-select id="s" aria-label="Command" value="save"><div data-part="list"><ui-option value="new"><span data-part="label">New file</span><span data-part="end">Ctrl N</span></ui-option><ui-option value="save"><span data-part="label">Save</span><span data-part="end">Ctrl S</span></ui-option><ui-option value="open"><span data-part="label">Open</span><span data-part="end">Zed</span></ui-option></div></ui-select></div>');
+  const s = w.querySelector('#s');
+  await settled();
+  eq(s.querySelector('[data-part="value"]').textContent, 'Save', 'the box shows the label, without the end part');
+  eq(s.items().map((i) => i.label), ['New file', 'Save', 'Open'], 'items() names the labels');
+  eq(s.setValue('Open'), true, 'a label names its option, ignoring the end part');
+  eq(s.setValue('Open Zed'), false, 'the label and the end part together name nothing');
+  s.focus(); await settled();
+  await drive([{ type: 'z' }]);
+  await settled();
+  eq([s.open, s.value], [false, 'open'], 'z, an end part\'s first letter, matches nothing: the list stays closed');
+  await wait(600);
+  await drive([{ type: 'n' }]);
+  await settled();
+  eq(s.querySelector('ui-option:state(active)')?.getAttribute('value'), 'new', 'n matches the label New file');
+});

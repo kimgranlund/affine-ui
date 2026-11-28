@@ -49,7 +49,7 @@ const FOOTER = '<div data-part="footer"><span><kbd class="kbd">↵</kbd> Run</sp
 const CLOSE = '<ui-button data-part="close" variant="quiet" aria-label="Close" id="close">X</ui-button>';
 const FULL = CLOSE + FILTERS + FOOTER;
 /** The commands with icons, filters on their groups, and end parts. */
-const RICH = `<div role="group" aria-label="File" data-filter="files"><ui-option value="new">${ICON('plus')}New file<span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">N</kbd></span></ui-option><ui-option value="open">${ICON('file')}Open file<span data-part="end">Recent</span></ui-option></div>`
+const RICH = `<div role="group" aria-label="File" data-filter="files"><ui-option value="new">${ICON('plus')}<span data-part="label">New file</span><span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">N</kbd></span></ui-option><ui-option value="open">${ICON('file')}<span data-part="label">Open file</span><span data-part="end">Recent</span></ui-option></div>`
   + `<div role="group" aria-label="View" data-filter="view"><ui-option value="zoom-in">${ICON('plus')}Zoom in</ui-option><ui-option value="zoom-out" disabled>Zoom out</ui-option></div>`
   + '<ui-option value="quit">Quit</ui-option>';
 const clearText = async (f) => { const n = f.cb.value.length; await drive([{ press: 'End' }, ...Array.from({ length: n }, () => ({ press: 'Backspace' }))]); await settle(f); };
@@ -59,9 +59,9 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
   for (const F of [10, 14, 22]) {
     const f = await fixture({ size: F });
     await open(f);
-    const measure = token(f.w, '--shell-measure'), inset = token(f.w, '--page-margin'), margin = token(f.w, '--margin'), line = token(f.w, '--line-label'), H = token(f.w, '--control-height'), B = token(f.w, '--border'), S = token(f.w, '--slot');
+    const measure = token(f.w, '--shell-measure'), inset = token(f.w, '--slot'), margin = token(f.w, '--margin'), line = token(f.w, '--line-label'), H = token(f.w, '--control-height'), B = token(f.w, '--border'), S = token(f.w, '--slot');
     const d = f.dlg.getBoundingClientRect(), box = f.cb.getBoundingClientRect();
-    near(d.width, Math.min(measure, document.documentElement.clientWidth - 2 * inset), `${F}px: the dialog is the measure, or what the viewport leaves`);
+    near(d.width, Math.min(measure, document.documentElement.clientWidth - 2 * inset), `${F}px: the dialog is the measure, or what the viewport leaves, less one slot at each side`);
     near(px(f.dlg, 'borderTopLeftRadius'), token(f.w, '--surface-radius'), `${F}px: the dialog's corner is the surface radius, one level out of a row's`);
     eq([px(f.dlg, 'paddingTop'), px(f.dlg, 'paddingLeft')], [0, 0], `${F}px: the dialog has no padding: its parts pad themselves`);
     near(box.height, H + 2 * S, `${F}px: the field is H + 2S tall`);
@@ -749,7 +749,7 @@ await test('block-command: a dialog the author wrote open has opened true and th
 });
 
 await test('block-command: an end part (a shortcut, a note) is not the label: the filter does not match it, `command` reports the label, the option\'s value is its label and the part is aria-hidden', async () => {
-  const f = await fixture({ size: 14, cmds: RICH.replace('<span data-part="end">Recent</span>', '<span data-part="end" aria-hidden="false">Recent</span>') + '<ui-option>Save<span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">S</kbd></span></ui-option>' });
+  const f = await fixture({ size: 14, cmds: RICH.replace('<span data-part="end">Recent</span>', '<span data-part="end" aria-hidden="false">Recent</span>') + '<ui-option><span data-part="label">Save</span><span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">S</kbd></span></ui-option>' });
   await open(f);
   const save = [...f.cb.querySelectorAll('ui-option')].find((o) => o.label === 'Save');
   eq([save?.value, save?.label, f.cb.querySelector('ui-option[value="new"]').label], ['Save', 'Save', 'New file'], 'the label and the value taken from the text leave the end part out');
@@ -879,4 +879,92 @@ await test('block-command: the shortcut opens the palette from anywhere, only wi
   f.bc.removeAttribute('shortcut');
   await press(`${mod}+k`);
   eq(f.dlg.open, false, 'with no shortcut, nothing');
+});
+
+await test('block-command: a row with an end part has its own label ellipsis and keeps the end part whole at the row\'s end; a long label never runs under it', async () => {
+  for (const F of [10, 14, 22]) {
+    const long = 'A command whose name is far too long for the palette\'s row at any size of text';
+    const f = await fixture({ size: F, cmds: `<ui-option value="long"><span data-part="label">${long}</span><span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">N</kbd></span></ui-option><ui-option value="short"><span data-part="label">Short</span><span data-part="end">Note</span></ui-option>` });
+    await open(f);
+    const S = token(f.w, '--slot'), gap = token(f.w, '--gutter');
+    for (const [value, ends] of [['long', true], ['short', false]]) {
+      const row = f.cb.querySelector(`ui-option[value="${value}"]`), label = row.querySelector(':scope > [data-part="label"]'), end = row.querySelector(':scope > [data-part="end"]');
+      eq(!!label, true, `${F}px ${value}: the bare text is a label part`);
+      const r = row.getBoundingClientRect(), l = label.getBoundingClientRect(), e = end.getBoundingClientRect();
+      eq([getComputedStyle(label).textOverflow, getComputedStyle(label).overflow], ['ellipsis', 'clip'], `${F}px ${value}: the label has its own ellipsis`);
+      eq(label.scrollWidth > label.clientWidth, ends, `${F}px ${value}: the label is cut only where it does not fit`);
+      eq(l.right <= e.left + 0.02, true, `${F}px ${value}: the end part never covers the label`);
+      near(r.right - px(row, 'paddingRight') - e.right, 0, `${F}px ${value}: the end part sits at the row's end edge`);
+      eq(end.scrollWidth <= end.clientWidth, true, `${F}px ${value}: the end part is whole`);
+      if (ends) near(e.left - l.right, gap, `${F}px ${value}: one gap between the label's cut and the end part`);
+      eq(row.label, ends ? long : 'Short', `${F}px ${value}: the label property leaves the end part out`);
+    }
+    f.bc.close();
+  }
+});
+
+await test('block-command: in a narrow dialog the filters scroll sideways in their one line, the footer\'s last hints wrap below its clip, and the set height stays', async () => {
+  for (const F of [14, 22]) {
+    const f = await fixture({ size: F, cmds: RICH, inside: CLOSE + FILTERS.replace('</ui-toggle-group>', '<ui-button value="a" variant="quiet">Another filter</ui-button><ui-button value="b" variant="quiet">And one more</ui-button></ui-toggle-group>') + '<div data-part="footer"><span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> Move</span><span><kbd class="kbd">↵</kbd> Run</span><span><kbd class="kbd">Esc</kbd> Close</span></div>', attrs: ' style="--block-command-width:16em"' });
+    await open(f);
+    const H = token(f.w, '--control-height'), S = token(f.w, '--slot'), B = token(f.w, '--border');
+    const filters = f.dlg.querySelector('[data-part="filters"]'), footer = f.dlg.querySelector('[data-part="footer"]');
+    eq(getComputedStyle(filters).overflowX, 'auto', `${F}px: the filters scroll sideways`);
+    eq(filters.scrollWidth > filters.clientWidth, true, `${F}px: the chips do not fit the dialog, so the row scrolls`);
+    near(filters.getBoundingClientRect().height, H + S, `${F}px: the filters stay one line, H + S tall`);
+    const chips = [...filters.children], c0 = chips[0].getBoundingClientRect(), c1 = chips[chips.length - 1].getBoundingClientRect();
+    near(c1.top, c0.top, `${F}px: every chip is on the first line`);
+    filters.scrollLeft = filters.scrollWidth;
+    eq(chips[chips.length - 1].getBoundingClientRect().right <= filters.getBoundingClientRect().right + 0.02, true, `${F}px: scrolled to its end, the last chip is whole`);
+    const fr = footer.getBoundingClientRect(), hints = [...footer.children].map((h) => h.getBoundingClientRect());
+    near(fr.height, H + 2 * token(f.w, '--margin') + B, `${F}px: the footer keeps its height`);
+    eq(hints[0].bottom <= fr.bottom + 0.02 && hints[0].top >= fr.top - 0.02, true, `${F}px: the first hint is inside the footer`);
+    eq(hints.some((h) => h.top >= fr.bottom - 0.02), true, `${F}px: a hint that does not fit wraps below the footer's clip`);
+    eq(hints.every((h, i) => i === 0 || h.top >= hints[i - 1].top - 0.02), true, `${F}px: the hints drop in order, the last first`);
+    near(f.dlg.getBoundingClientRect().height, Math.min(11 * H + 3 * S + 12 * token(f.w, '--margin') + 3 * B, document.documentElement.clientHeight - 2 * token(f.w, '--page-margin')), `${F}px: the set height (or what the viewport leaves) does not depend on the width`);
+    f.bc.close();
+  }
+});
+
+await test('block-command: the dialog keeps at most one slot from the viewport\'s sides', async () => {
+  const f = await fixture({ size: 22, attrs: ' style="--block-command-width:400em"' });
+  await open(f);
+  const S = token(f.w, '--slot'), d = f.dlg.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  near(d.width, vw - 2 * S, 'a dialog wider than the viewport takes it less one slot at each side');
+  f.bc.close();
+});
+
+await test('block-command: a keycap in an end part sits on the label\'s line, centred in the row, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const f = await fixture({ size: F, cmds: RICH });
+    await open(f);
+    const row = f.cb.querySelector('ui-option[value="new"]'), r = row.getBoundingClientRect(), k = row.querySelector('[data-part="end"] kbd').getBoundingClientRect();
+    near((k.top + k.bottom) / 2, (r.top + r.bottom) / 2, `${F}px: the keycap is centred on the row's middle, which is the label's line`);
+    const t = [...row.childNodes].flatMap((n) => n.nodeType === 3 || n.matches?.('[data-part="label"]') ? [n] : []).find((n) => (n.textContent ?? '').trim()), range = document.createRange(); range.selectNodeContents(t);
+    const tr = range.getBoundingClientRect();
+    eq(Math.abs((k.top + k.bottom) / 2 - (tr.top + tr.bottom) / 2) <= 1, true, `${F}px: and on the label's text, within a pixel of the glyphs' own box`);
+    f.bc.close();
+  }
+});
+
+await test('block-command: a read-only palette shows where focus is: the caret-focus state is off and the field draws the combobox\'s own ring; an editable one draws none', async () => {
+  const f = await fixture({ size: 14, cmds: RICH, inside: FULL });
+  await open(f);
+  eq([f.bc.matches(':state(caret-focus)'), ringOf(f.cb), document.activeElement === f.text], [true, null, true], 'editable: the caret shows focus, no ring');
+  f.bc.close();
+  f.cb.setAttribute('readonly', '');
+  await settle(f);
+  await open(f);
+  eq(f.bc.matches(':state(caret-focus)'), false, 'read-only: there is no caret, so the state is off');
+  eq(document.activeElement === f.text && ringOf(f.cb) !== null, true, 'read-only: the focused field draws the combobox\'s ring');
+  f.bc.close();
+});
+
+await test('ui-option: it never moves what the author wrote: bare text beside an end part stays bare and is still the label; a label part is the label', async () => {
+  const f = await fixture({ size: 14, cmds: '<ui-option value="bare">Bare text<span data-part="end">Note</span></ui-option><ui-option value="part"><span data-part="label">Part text</span><span data-part="end">Note</span></ui-option>' });
+  await open(f);
+  const bare = f.cb.querySelector('ui-option[value="bare"]'), part = f.cb.querySelector('ui-option[value="part"]');
+  eq([bare.childNodes[0].nodeType, bare.querySelector('[data-part="label"]'), bare.label, bare.value], [3, null, 'Bare text', 'bare'], 'bare text is not wrapped, and is the label');
+  eq([part.label, part.value, part.children.length], ['Part text', 'part', 2], 'a label part is the label, and nothing is added');
+  f.bc.close();
 });

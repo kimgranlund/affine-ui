@@ -12,7 +12,7 @@
  *     activate(option, x, y, still)  the pointer moved over the option at (x, y); `still` is the event's word that nothing moved. A list
  *                          may make it active (the select, an embedded combobox) or ignore it (the listbox, a combobox's popup).
  *
- *   optionLabel(option)  an option's label: its text less a direct child marked data-part="end" (a shortcut, a note), whitespace
+ *   optionLabel(option)  an option's label: the text of a direct child marked data-part="label" when there is one, else its text less a direct child marked data-part="end" (a shortcut, a note), whitespace
  *                        collapsed and trimmed. Read on any element, upgraded or not; a list's filter and an option's value read it.
  */
 import { createContext } from '../../core/context.js';
@@ -25,6 +25,8 @@ export const SelectContext = createContext('select', null);
 
 /** @param {Element} option @returns {string} */
 export const optionLabel = (option) => {
+  const part = option.querySelector(':scope > [data-part="label"]');
+  if (part) return (part.textContent ?? '').replace(/\s+/g, ' ').trim();
   let text = '';
   for (const node of option.childNodes) {
     if (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE) text += node.textContent ?? '';

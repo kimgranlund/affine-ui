@@ -7,10 +7,10 @@ Built in the main checkout, uncommitted. Screenshots in `shots/` beside this fil
 ## What changed
 
 - **Narrow widths (`kit/blocks/command`).** The filters scroll sideways in their one line (`overflow-x: auto`, scroll bar hidden, chips `flex: none`); the footer's hints wrap inside the footer's fixed height and the hints that do not fit fall below its clip, so the first ones (move, run) stay; the dialog keeps at most one slot from the viewport's sides (`--block-command-inset`, new; it was the dialog pattern's page margin, which left 256px at 380px with 22px text); a hint's keys and word are spaced by `--block-command-footer-hint-gap` (new). Manifest properties and the behaviour sentence updated.
-- **Ellipsis (`kit/components/option`).** A row with an end part moves its bare text into a `span[data-part="label"]` (the option does it, once, in its children effect); the label has its own ellipsis and shrinks; the end part is `flex: none`, fixed at the end edge and whole. Manifest: a `label` part by the element, the end part's and behaviour sentences.
+- **Ellipsis (`kit/components/option`).** The author writes the label in a `span[data-part="label"]` when a row has an end part (the option moves nothing: kit/CLAUDE.md); the label has its own ellipsis and shrinks; the end part is `flex: none`, fixed at the end edge and whole. `optionLabel()` reads the label part when there is one. Manifest: `label` is an author part (accepts text); the examples of option and block-command, the demo and the tests write it. Bare text beside an end part still works (no ellipsis, clipped at the padding, as before).
 - **Select and listbox.** Their `#labelOf` is `optionLabel()`: the select box's shown text, `items()`, `setValue`, the typeahead and the value from text leave the end part out.
 - **Demo.** Phosphor's `x` registered in `demo/icons.js` in bold, regular and light (the paths copied from `site/site.js`, which L-069 recalled from Phosphor 2.1.1: `node_modules/@phosphor-icons` is not installed); the palette has a close part.
-- **Tests.** `kit/test/block-command.test.js` (the label's ellipsis and the end part at 10, 14, 22px; the narrow dialog: filters scroll, footer hints wrap below the clip, set height; the inset; the width line now uses the slot), `select.test.js` and `listbox.test.js` (an end part is not a label: box text, items, setValue, typeahead).
+- **Tests.** `kit/test/block-command.test.js` (the label part's ellipsis and the end part at 10, 14, 22px; an option moves nothing it was given; the narrow dialog: filters scroll, footer hints wrap below the clip, set height; the inset; the width line now uses the slot), `select.test.js` and `listbox.test.js` (an end part is not a label: box text, items, setValue, typeahead).
 
 ## Added by the review of L-067 to L-073 (scope widened)
 
@@ -27,7 +27,7 @@ Built in the main checkout, uncommitted. Screenshots in `shots/` beside this fil
 - **Dialog inset one slot** at narrow widths (the user did not say).
 - **A read-only palette keeps the combobox's own ring** (the coordinator's pick), partly clipped by the dialog.
 - **The end part's gap** is M / 2 between items.
-- **The option wraps the author's text**: a DOM change, only in a row with an end part; a `label` part the author writes is used.
+- **No validator rule for bare text beside an end part**: the rule names are a list in `scripts/validate.mjs` (out of scope) and `needs-text` and its fixtures are in `scripts/check.mjs`; a plan defect for the orchestrator. The manifest and the option's behaviour sentence say to write the label part.
 
 ## What I saw
 
@@ -37,3 +37,6 @@ Chromium: 380px at 22px (`after-demo-light-22px-380w-chromium.png`): the dialog 
 
 - The L-069 "left" items on narrow widths, select and listbox reading an end part, the lost ellipsis and the demo's missing close are done; a demo line for the palette's close was not run in the required set.
 - `kit/test/option.test.js` does not exist and `kit/test/suite.js` (out of scope) would need it: the option's tests are in `block-command.test.js`.
+
+- Breaking for authors of an end part: wrap the label text in `span[data-part="label"]` to get its ellipsis (L-069's markup still renders, clipped as before).
+- WebKit: the last run printed "the macOS session is locked (CGSSessionScreenIsLocked): WebKit was not run"; the earlier runs in this layer ran WebKit and passed.

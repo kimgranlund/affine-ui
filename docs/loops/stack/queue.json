@@ -2122,13 +2122,16 @@
         "kit/test/combobox.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-28T04:16:56Z",
       "base": "8d81111",
       "started": "2026-11-28T04:16:56Z",
       "before": [
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-28T06:36:19Z",
+      "checked": "static",
+      "commit": "65aabe2"
     },
     {
       "id": "L-075",

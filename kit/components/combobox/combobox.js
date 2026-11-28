@@ -270,7 +270,13 @@ export class UICombobox extends UITextElement {
     this.effect(() => () => { for (const o of this.#all()) if (this.#mine.has(o)) { this.#mine.delete(o); o.hidden = false; } });
 
     // Closed while disabled or readonly, or when no option is shown; an active option that left, was hidden or became disabled is dropped.
-    this.effect(() => { if (this.#open.value && (!this.editable || !this.options.length)) this.#open.value = false; });
+    // An embedded list that has focus when it goes (every option hidden, or the field made read-only) would take focus to the body with it
+    // (it is display: none once closed): focus goes back to the text part, which the list had it from.
+    this.effect(() => {
+      if (!this.#open.value || (this.editable && this.options.length)) return;
+      this.#open.value = false;
+      untracked(() => { const list = this.list; if (this.#embedded && list && list.contains(this.ownerDocument.activeElement)) part.focus(); });
+    });
     this.effect(() => {
       const active = this.#active.value, options = this.options;
       if (active && (!options.includes(active) || this.#off(active))) this.#active.value = null;

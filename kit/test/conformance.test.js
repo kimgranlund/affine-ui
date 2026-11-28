@@ -110,3 +110,17 @@ await test('conformance: tab stops are counted, and focus that draws nothing is 
   eq(focusShown(host), null, 'an outline');
 });
 stage.replaceChildren();
+
+// The caret-focus exemption (L-074): a focused element that is editable, inside an element with :state(caret-focus), draws its focus as the caret.
+await test('conformance: focus shown by the caret passes only for an editable element inside :state(caret-focus)', async () => {
+  if (!customElements.get('t-caret')) customElements.define('t-caret', class extends HTMLElement { constructor() { super(); this.attachInternals().states.add('caret-focus'); } });
+  const host = hostIn();
+  host.innerHTML = '<t-caret><span id="e" tabindex="0" contenteditable="plaintext-only" style="outline:none">text</span><span id="n" tabindex="0" style="outline:none">no caret</span></t-caret>';
+  host.querySelector('#e').focus();
+  eq(focusShown(host), null, 'an editable element inside the state draws focus as its caret');
+  host.querySelector('#n').focus();
+  eq(focusShown(host), 'focus is on <span>, which draws no outline, and nothing is :state(active)', 'a non-editable element inside the state is a fault');
+  host.innerHTML = '<div><span id="e" tabindex="0" contenteditable="plaintext-only" style="outline:none">text</span></div>';
+  host.querySelector('#e').focus();
+  eq(focusShown(host), 'focus is on <span>, which draws no outline, and nothing is :state(active)', 'an editable element outside the state is a fault');
+});

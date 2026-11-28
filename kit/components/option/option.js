@@ -10,7 +10,8 @@
  * option's is, and follows the text. To give it an empty value, write value="" (or set the property to '').
  * An end part, a direct child marked data-part="end" (a shortcut in a kbd, a quiet note), sits at the row's end. It is not the label:
  * `label`, the value taken from the text and a combobox's filter leave it out, and the option writes aria-hidden="true" on it unless the
- * author wrote aria-hidden, so the option's accessible name is its label alone.
+ * author wrote aria-hidden, so the option's accessible name is its label alone. With an end part the author also writes the label in a span marked
+ * data-part="label", which ends in an ellipsis before the end part (bare text in a flex row has none); `label` then reads that span's text.
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';

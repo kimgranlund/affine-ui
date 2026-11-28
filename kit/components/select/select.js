@@ -48,7 +48,7 @@ import { signal, untracked } from '../../core/signals.js';
 import { tabStop, place, anchored } from '../shared.js';
 import { stepWidth } from '../../core/popup.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
-import { SelectContext } from '../option/context.js';
+import { SelectContext, optionLabel } from '../option/context.js';
 
 /** What a ui-option reads from the select it sits in: SelectContext and its SelectApi live in ../option/context.js, shared with ui-listbox. */
 export { SelectContext };
@@ -116,7 +116,7 @@ export class UISelect extends UIFormElement {
   /** @param {HTMLElement} option */
   #off(option) { return /** @type {any} */ (option).disabled ?? option.hasAttribute('disabled'); }
   /** @param {HTMLElement} option */
-  #labelOf(option) { return (option.textContent ?? '').replace(/\s+/g, ' ').trim(); }
+  #labelOf(option) { return optionLabel(option); }
 
   /** @param {HTMLElement[]} options @param {string} value The first option with this value, or null. */
   #byValue(options, value) { return options.find((o) => this.#valueOf(o) === value) ?? null; }

@@ -580,10 +580,11 @@
         <ui-combobox aria-label="Command" placeholder="Search this page">
           <ui-icon name="magnifying-glass"></ui-icon>
           <div data-part="list">
-            <div role="group" aria-label="Go to" data-filter="sections"><ui-option value="menus"><ui-icon name="dots-three"></ui-icon>Menus<span data-part="end">Section</span></ui-option><ui-option value="overlays"><ui-icon name="bookmark-simple"></ui-icon>Overlays<span data-part="end">Section</span></ui-option><ui-option value="views"><ui-icon name="chart-bar"></ui-icon>Views<span data-part="end">Section</span></ui-option></div>
-            <div role="group" aria-label="Page" data-filter="scheme"><ui-option value="dark"><ui-icon name="gear"></ui-icon>Use the dark scheme<span data-part="end">Scheme</span></ui-option><ui-option value="light"><ui-icon name="gear"></ui-icon>Use the light scheme<span data-part="end">Scheme</span></ui-option><ui-option value="system" disabled><ui-icon name="gear"></ui-icon>Follow the system</ui-option></div>
+            <div role="group" aria-label="Go to" data-filter="sections"><ui-option value="menus"><ui-icon name="dots-three"></ui-icon><span data-part="label">Menus</span><span data-part="end">Section</span></ui-option><ui-option value="overlays"><ui-icon name="bookmark-simple"></ui-icon><span data-part="label">Overlays</span><span data-part="end">Section</span></ui-option><ui-option value="views"><ui-icon name="chart-bar"></ui-icon><span data-part="label">Views</span><span data-part="end">Section</span></ui-option></div>
+            <div role="group" aria-label="Page" data-filter="scheme"><ui-option value="dark"><ui-icon name="gear"></ui-icon><span data-part="label">Use the dark scheme</span><span data-part="end">Scheme</span></ui-option><ui-option value="light"><ui-icon name="gear"></ui-icon><span data-part="label">Use the light scheme</span><span data-part="end">Scheme</span></ui-option><ui-option value="system" disabled><ui-icon name="gear"></ui-icon>Follow the system</ui-option></div>
           </div>
         </ui-combobox>
+        <ui-button data-part="close" variant="quiet" aria-label="Close"><ui-icon name="x"></ui-icon></ui-button>
         <ui-toggle-group data-part="filters" aria-label="Show" value="all"><ui-button value="all" variant="quiet">All</ui-button><ui-button value="sections" variant="quiet">Sections</ui-button><ui-button value="scheme" variant="quiet">Scheme</ui-button></ui-toggle-group>
         <div data-part="footer"><span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> Move</span><span><kbd class="kbd">↵</kbd> Run</span><span><kbd class="kbd">Esc</kbd> Close</span></div>
       </dialog>

@@ -8,7 +8,7 @@
  *       <ui-combobox aria-label="Command" placeholder="Search">
  *         <ui-icon name="magnifying-glass"></ui-icon>                                         optional: a leading icon
  *         <div data-part="list">
- *           <div role="group" aria-label="File" data-filter="files"><ui-option value="new"><ui-icon name="file"></ui-icon>New file<span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">N</kbd></span></ui-option>…</div>
+ *           <div role="group" aria-label="File" data-filter="files"><ui-option value="new"><ui-icon name="file"></ui-icon><span data-part="label">New file</span><span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">N</kbd></span></ui-option>…</div>
  *           <ui-option value="quit">Quit</ui-option>
  *         </div>
  *       </ui-combobox>
@@ -257,7 +257,7 @@ export class BlockCommand extends UIElement {
     }
     this.state('empty', none);
     this.state('open', this.opened);
-    this.state('caret-focus', this.opened);
+    this.state('caret-focus', this.opened && !combobox?.readonly);
     const trigger = this.#trigger;
     if (trigger && this.#dialog && !trigger.hasAttribute('aria-haspopup')) trigger.setAttribute('aria-haspopup', 'dialog');
   }
@@ -368,7 +368,7 @@ export class BlockCommand extends UIElement {
     this.#sync();
     this.use(() => {
       const observer = new MutationObserver(() => this.#sync());
-      observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'value', 'aria-pressed', 'data-filter'] });
+      observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'value', 'aria-pressed', 'data-filter', 'readonly'] });
       return () => observer.disconnect();
     });
   }

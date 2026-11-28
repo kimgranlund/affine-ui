@@ -41,7 +41,7 @@ import { signal, untracked } from '../../core/signals.js';
 import { roving } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
 import { tabStop } from '../shared.js';
-import { SelectContext } from '../option/context.js';
+import { SelectContext, optionLabel } from '../option/context.js';
 
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
@@ -82,7 +82,7 @@ export class UIListbox extends UIFormElement {
   /** @param {HTMLElement} option An option not upgraded yet reads its value attribute, else its text. */
   #valueOf(option) { const own = /** @type {any} */ (option).value; return own !== undefined ? own : option.getAttribute('value') ?? this.#labelOf(option); }
   /** @param {HTMLElement} option */
-  #labelOf(option) { return (option.textContent ?? '').replace(/\s+/g, ' ').trim(); }
+  #labelOf(option) { return optionLabel(option); }
   /** @param {HTMLElement} option */
   #off(option) { return /** @type {any} */ (option).disabled ?? option.hasAttribute('disabled'); }
 
