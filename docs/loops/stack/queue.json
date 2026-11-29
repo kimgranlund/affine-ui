@@ -1,5 +1,5 @@
 {
-  "next": 98,
+  "next": 99,
   "green": 41,
   "layers": [
     {
@@ -2740,7 +2740,7 @@
         "kit/components/button/button.manifest.ts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-29T17:21:07Z",
       "base": "f4bf7ad",
       "started": "2026-11-29T17:21:16Z",
@@ -2748,7 +2748,10 @@
         "kit/components/button/button.css",
         "kit/test/button.test.js",
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-29T20:21:18Z",
+      "checked": "static, button",
+      "commit": "77d441e"
     },
     {
       "id": "L-097",
@@ -2771,7 +2774,8 @@
         "tokens/CLAUDE.md",
         "scripts/site-check.mjs",
         "kit/CLAUDE.md",
-        "package.json"
+        "package.json",
+        "kit/test/suite.js"
       ],
       "after": [],
       "state": "active",
@@ -2782,6 +2786,34 @@
         "kit/components/button/button.css",
         "kit/test/button.test.js",
         ".env.example"
+      ]
+    },
+    {
+      "id": "L-098",
+      "slug": "the-alert-s-icon-at-2f-and-its-gap-the-a",
+      "title": "The alert's icon at 2F and its gap the alert's padding",
+      "files": [
+        "kit/patterns/alert",
+        "kit/test/pattern-alert.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-29T19:37:11Z",
+      "base": "950aa4a",
+      "started": "2026-11-29T19:37:20Z",
+      "before": [
+        "demo/demo.js",
+        "kit/components/button/button.css",
+        "kit/components/button/button.manifest.ts",
+        "kit/test/button.test.js",
+        "kit/test/suite.js",
+        "site/copy.mjs",
+        "site/site.js",
+        "tokens/materials/materials.css",
+        "tokens/materials/materials.manifest.ts",
+        ".env.example",
+        "kit/core/lens.js",
+        "kit/test/lens.test.js"
       ]
     }
   ]

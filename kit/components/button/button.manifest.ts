@@ -89,7 +89,7 @@ export default defineComponent({
     { name: "--button-sm-icon-box-size", default: "var(--nested-height, calc(24em / 14))" },
     { name: "--button-sm-icon-glyph-size", default: "var(--text-label, 1em)" },
     { name: "--button-font-weight", default: "500" },
-    { name: "--button-line-height", default: "1", note: "The label text's own line height. At size md the line is the content box, H less two borders, held by the two ends as struts, so the text and a badge, a key or a spinner in the label sit centred on H / 2 (a badge or a key is moved half the line down and half its height up, which moves no other box)." },
+    { name: "--button-line-height", default: "1", note: "The label text's own line height. At size md the line is the content box, H less two borders, held by the two ends as struts, so the text and a badge, a key, a spinner or an avatar in the label sit centred on H / 2 (a badge, a key or an avatar is moved half the line down and half its height up, which moves no other box)." },
     { name: "--button-letter-spacing", default: "0px", note: "The label's tracking (an uppercase label, say). The button sets it as letter-spacing and as the label's text-indent, since the spacing also follows the last letter: the letters stay centred between the ends. Set this, not letter-spacing on the tag, which leaves the label off centre by one spacing." },
     { name: "--button-focus-offset", default: "0px" },
     { name: "--button-disabled-opacity", default: "0.45", note: "While disabled." },

@@ -198,10 +198,12 @@ await test('ui-button: geometry at 10, 14 and 22px: an end icon stays in its cel
 // The pieces keep the spaces between them (as wide as the same markup in a span), and a plain text label sits where it did on L-094.
 await test('ui-button: geometry at 10, 14 and 22px: a badge, a key or a spinner in the label keeps the text, each glyph and itself on H / 2', async () => {
   await import('../components/spinner/spinner.define.js');
+  await import('../components/avatar/avatar.define.js');
   const sheets = ['badge', 'kbd'].map((p) => `<link rel="stylesheet" href="../patterns/${p}/${p}.css">`).join('');
   const I = '<ui-icon name="plus"></ui-icon>';
   const labels = ['Inbox <span class="badge">3</span>', 'Save <kbd class="kbd">S</kbd>', `${I}New <span class="badge" data-tone="accent">3</span>`,
-    `Save <kbd class="kbd">S</kbd>${I}`, `${I}Save <kbd class="kbd">S</kbd>${I}`, '<ui-spinner></ui-spinner> Saving', '<span class="badge">3</span> left', 'Save'];
+    `Save <kbd class="kbd">S</kbd>${I}`, `${I}Save <kbd class="kbd">S</kbd>${I}`, '<ui-spinner></ui-spinner> Saving', '<span class="badge">3</span> left',
+    '<ui-avatar size="sm"><span data-part="fallback">K</span></ui-avatar> Kim', `Kim <ui-avatar size="sm"><span data-part="fallback">K</span></ui-avatar>${I}`, 'Save'];
   const r1 = (v) => Math.round(v * 10) / 10, mid = (r) => (r.top + r.bottom) / 2;
   for (const F of [10, 14, 22]) {
     const H = 4 * F - 26;

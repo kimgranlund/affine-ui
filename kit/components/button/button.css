@@ -75,12 +75,12 @@
   /* The line is the content box, H less two borders (L-095): the two ends' pseudo-elements, there on every md button (an end that holds an
      icon keeps its pseudo-element at no width), are struts that tall, and the text, in its own line height, is centred on them by their
      half-leading; so an inline box in the label that is taller than the text (a badge, a key) does not grow the line under it and lift the
-     text. An icon and a spinner are as tall as the line, their drawing centred in the box; a badge and a key, whose own margins make them one body line, are centred on the line by moving
+     text. An icon and a spinner are as tall as the line, their drawing centred in the box; a badge and a key, whose own margins make them one body line, and an avatar of any size are centred on the line by moving
      them half the line down and half their own height up, which moves no other box (each is an inline flex box, as its pattern makes it, so
      that one whose pattern stylesheet is missing is moved whole and not half a line down as an inline span would be). */
   ui-button:not([size="sm"]) > :is(ui-icon, ui-spinner) { height: calc(var(--_button-height) - 2 * var(--_button-border-width)); vertical-align: top; }
-  ui-button:not([size="sm"]) > :is(span.badge, kbd.kbd) { display: inline-flex; vertical-align: top; margin-block: 0; position: relative; top: 50%; translate: 0 -50%; }
-  ui-button > :is(span.badge, kbd.kbd)[hidden] { display: none !important; }
+  ui-button:not([size="sm"]) > :is(span.badge, kbd.kbd, ui-avatar) { display: inline-flex; vertical-align: top; margin-block: 0; position: relative; top: 50%; translate: 0 -50%; }
+  ui-button > :is(span.badge, kbd.kbd, ui-avatar)[hidden] { display: none !important; }
   ui-button:not([size="sm"]):state(icon-start) > ui-icon:first-of-type { float: inline-start; width: var(--_button-cell-width); }
   /* The end icon is pinned to its cell, not floated (L-094): a float after the line's content has no room beside a label wider than a set
      width and drops below the line. The button keeps the cell as its own end padding, so the label stops at H; a label too wide runs on
