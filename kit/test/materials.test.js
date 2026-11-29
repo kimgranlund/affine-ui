@@ -25,7 +25,8 @@ await test('materials: under each material a lifted button, a flush text box and
     eq([none['ui-button'].shadow, none['ui-card'].shadow, none['ui-button'].filter, none['ui-card'].filter], ['none', 'none', 'none', 'none'], `${at0} with no material nothing casts and nothing is blurred`);
     eq(flat, none, `${at0} Flat paints every surface exactly as no material`);
     // Physical: lit and opaque, the grounds and edges unchanged
-    eq([phys['ui-button'].bg, phys['ui-button'].edge, phys['ui-card'].bg, phys['ui-card'].edge], [none['ui-button'].bg, none['ui-button'].edge, none['ui-card'].bg, none['ui-card'].edge], `${at0} Physical keeps every ground and edge`);
+    eq([phys['ui-button'].bg, phys['ui-card'].bg], [none['ui-button'].bg, none['ui-card'].bg], `${at0} Physical keeps every ground`);
+    eq([phys['ui-button'].edge, phys['ui-card'].edge], [CLEAR, CLEAR], `${at0} Physical's lifted and floating border is clear: the bevel is the one edge (L-099)`);
     eq([layers(phys['ui-button'].shadow).some((l) => /inset/.test(l)), layers(phys['ui-button'].shadow).length > 4], [true, true], `${at0} Physical bevels a lifted button and casts under it (${phys['ui-button'].shadow})`);
     eq([layers(phys['ui-input'].shadow).some((l) => /inset/.test(l)), layers(phys['ui-card'].shadow).length > 4], [true, true], `${at0} Physical sinks a flush text box into a well and casts a floating card`);
     eq([phys['ui-button'].filter, phys['ui-card'].filter], ['none', 'none'], `${at0} Physical blurs nothing`);
@@ -34,6 +35,11 @@ await test('materials: under each material a lifted button, a flush text box and
       eq([alphaOf(g['ui-button'].bg) < 1, alphaOf(g['ui-card'].bg) < 1, g['ui-button'].edge, g['ui-card'].edge], [true, true, CLEAR, CLEAR], `${at0} ${name} gives a lifted and a floating surface a translucent face and a clear border (${g['ui-button'].bg})`);
       eq([/blur\(/.test(g['ui-button'].filter), /blur\(/.test(g['ui-card'].filter), layers(g['ui-card'].shadow).length > 6], [true, true, true], `${at0} ${name} blurs the backdrop and draws a rim and a cast (${g['ui-card'].filter})`);
       eq([g['ui-input'].bg, g['ui-input'].filter], [none['ui-input'].bg, 'none'], `${at0} ${name} leaves a flush text box solid`);
+    }
+    // L-099: one border. No lit material's lifted or floating shadow has an outer ring (a zero-offset, zero-blur spread outside the border box) or an inset half-border ring.
+    for (const [name, g] of [['Physical', phys], ['Frosted glass', frost], ['Liquid glass', liquid]]) for (const t of ['ui-button', 'ui-card']) {
+      const ring = layers(g[t].shadow).filter((l) => { const n = [...l.replace(/rgba?\([^)]*\)|color\([^)]*\)|oklab\([^)]*\)/g, '').matchAll(/(-?[\d.]+)px/g)].map((m) => Number(m[1])); return n.length >= 4 && n[0] === 0 && n[1] === 0 && n[2] === 0 && n[3] > 0; });
+      eq(ring, [], `${at0} ${name} ${t}: no ring layer (zero offset, zero blur, a spread) in the shadow (${g[t].shadow})`);
     }
     eq(alphaOf(liquid['ui-card'].bg) < alphaOf(frost['ui-card'].bg), true, `${at0} liquid glass is clearer than frosted`);
     const quiet = (m) => { const st = getComputedStyle(document.querySelector(`[data-material="${m}"] > ui-button.quiet`)); return [st.boxShadow, st.backdropFilter]; };
@@ -53,7 +59,7 @@ await test('materials: the nearest data-material wins, a region naming flat insi
   const st = (sel) => getComputedStyle(document.querySelector(sel));
   const ref = st('#ref > ui-button');
   eq([st('#a').boxShadow, st('#a').backgroundColor], ['none', ref.backgroundColor], 'flat inside physical: no cast, its own ground');
-  eq([st('#b').backgroundColor, st('#b').borderTopColor, st('#b').boxShadow !== 'none'], [ref.backgroundColor, ref.borderTopColor, true], 'physical inside outline: its own ground and edge, and a cast');
+  eq([st('#b').backgroundColor, st('#b').borderTopColor, st('#b').boxShadow !== 'none'], [ref.backgroundColor, CLEAR, true], 'physical inside outline: its own ground, a clear edge (the bevel is its edge, L-099) and a cast');
   eq([st('#c').backdropFilter, st('#c').backgroundColor], ['none', 'rgba(0, 0, 0, 0)'], 'outline inside a scope inside frosted glass: no blur, no ground');
 });
 

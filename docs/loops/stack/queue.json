@@ -2833,7 +2833,7 @@
         "site/copy.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-29T20:56:00Z",
       "base": "4b2b75e",
       "started": "2026-11-29T20:56:00Z",
@@ -2842,7 +2842,10 @@
         "kit/patterns/alert/alert.manifest.ts",
         "kit/test/pattern-alert.test.js",
         ".env.example"
-      ]
+      ],
+      "finished": "2026-11-29T22:25:52Z",
+      "checked": "static, materials,materials-sheen,lens,site",
+      "commit": "23e88c5"
     }
   ]
 }
