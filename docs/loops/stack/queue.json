@@ -1,6 +1,6 @@
 {
-  "next": 96,
-  "green": 40,
+  "next": 98,
+  "green": 41,
   "layers": [
     {
       "id": "L-001",
@@ -2727,7 +2727,62 @@
       ],
       "finished": "2026-11-29T12:02:04Z",
       "checked": "static",
-      "commit": "0e08afd"
+      "commit": "0e08afd",
+      "green": "green-41"
+    },
+    {
+      "id": "L-096",
+      "slug": "an-avatar-in-a-button-is-centred-on-the-",
+      "title": "An avatar in a button is centred on the line",
+      "files": [
+        "kit/components/button/button.css",
+        "kit/test/button.test.js",
+        "kit/components/button/button.manifest.ts"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-29T17:21:07Z",
+      "base": "f4bf7ad",
+      "started": "2026-11-29T17:21:16Z",
+      "before": [
+        "kit/components/button/button.css",
+        "kit/test/button.test.js",
+        ".env.example"
+      ]
+    },
+    {
+      "id": "L-097",
+      "slug": "liquid-glass-that-bends-the-light-a-lens",
+      "title": "Liquid Glass that bends the light: a lens, a lit rim and a clear face",
+      "files": [
+        "tokens/materials",
+        "tokens/themes",
+        "kit/core/lens.js",
+        "kit/test/lens.test.js",
+        "kit/test/materials.test.js",
+        "kit/test/index.html",
+        "site",
+        "demo",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "docs/decisions.md",
+        "docs/loops/stack/L-097-liquid-glass-that-bends-the-light-a-lens",
+        "tokens/manifest.ts",
+        "tokens/CLAUDE.md",
+        "scripts/site-check.mjs",
+        "kit/CLAUDE.md",
+        "package.json"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-29T17:21:07Z",
+      "base": "f4bf7ad",
+      "started": "2026-11-29T17:21:16Z",
+      "before": [
+        "kit/components/button/button.css",
+        "kit/test/button.test.js",
+        ".env.example"
+      ]
     }
   ]
 }
