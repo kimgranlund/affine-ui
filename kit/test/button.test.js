@@ -169,6 +169,29 @@ await test('ui-button: geometry at 10, 14 and 22px: a label that mixes text and 
   }
 });
 
+// L-094: an end icon stays in its cell on the label's line when the label is wider than a set width. Red on L-093's float: a float after
+// the line's content had no room beside it and dropped below the line. The label overflows toward the end, under the icon's cell, and the
+// icon keeps its state (the element still counts it in the row).
+await test('ui-button: geometry at 10, 14 and 22px: an end icon stays in its cell on the line when the label is wider than a set width, in ltr and rtl', async () => {
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const cases = [['Save every change now<ui-icon name="plus"></ui-icon>', 'ltr'], ['Save every change now<ui-icon name="plus"></ui-icon>', 'rtl'],
+    ['<ui-icon name="plus"></ui-icon>Save every change now<ui-icon name="plus"></ui-icon>', 'ltr'], ['Next<ui-icon name="plus"></ui-icon>', 'ltr']];
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26, B = 1;
+    const el = await mount(`<div class="scope" style="font-size:${F}px;display:flex;flex-direction:column;align-items:flex-start">${cases.map(([m, dir], i) => `<div dir="${dir}"><ui-button id="o${i}" style="width:${i === 3 ? '12em' : '4em'}">${m}</ui-button></div>`).join('')}</div>`);
+    await frames(2);
+    const got = [], want = [];
+    cases.forEach(([m, dir], i) => {
+      const b = el.querySelector(`#o${i}`), bb = b.getBoundingClientRect(), icons = b.querySelectorAll('ui-icon'), ib = icons[icons.length - 1].getBoundingClientRect();
+      const g = icons[icons.length - 1].querySelector('svg').getBoundingClientRect();
+      const edge = dir === 'rtl' ? ib.left - bb.left : bb.right - ib.right;
+      got.push([i, dir, b.matches(':state(icon-end)'), r1(bb.height), r1(edge), r1(ib.right - ib.left), r1((g.top + g.bottom) / 2 - bb.top)]);
+      want.push([i, dir, true, H, B, H - B, H / 2]);
+    });
+    eq(got, want, `${F}px: the end icon is marked, the button H tall, the icon's cell H − B wide at its end inside the border, its glyph on H / 2`);
+  }
+});
+
 // L-025: a submit button outside its form, joined to it by the form attribute.
 await test('ui-button: type="submit" with a form attribute, outside that form, submits it with its part as the submitter and its name and value in the data', async () => {
   const el = await mount('<div><form id="l025-far"><ui-input name="q" value="x"></ui-input></form><form id="l025-other"></form><ui-button type="submit" form="l025-far" name="act" value="save" id="go">Save</ui-button></div>');

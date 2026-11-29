@@ -84,7 +84,10 @@ export class UIButton extends UIFormElement {
         if (n.nodeType === Node.TEXT_NODE) return /[^ \t\n\r\f]/.test(n.nodeValue ?? '');
         if (n.nodeType !== Node.ELEMENT_NODE || n === this.#submit) return false;
         const s = getComputedStyle(/** @type {Element} */ (n));
-        return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed';
+        if (s.display === 'none') return false;
+        // The end icon the stylesheet pins to its cell while :state(icon-end) is absolute but still in the row (L-094).
+        const pinned = this.matches(':state(icon-end)') && n === [...this.children].filter((c) => c.localName === 'ui-icon').at(-1);
+        return (s.position !== 'absolute' && s.position !== 'fixed') || pinned;
       };
       const mark = () => {
         const nodes = [...this.childNodes].filter(inRow);

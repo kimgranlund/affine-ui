@@ -7,9 +7,10 @@
    align-content. An end that holds nothing is an empty inline pseudo-element padded half the height less the border, on every corner (pill,
    rounded or square): the label starts at H / 2; white space beside it is at the line's edge and not drawn. It is isolated so that bidi
    reordering keeps it at its own end in a right-to-left line. An end that holds an icon (the class marks it, :state(icon-start) and
-   :state(icon-end), since CSS cannot see a text node) floats that icon to its end, a cell H less the border wide, inside it, so the label starts
-   exactly at H and the glyph is centred half a border past H / 2 (the user's pick, 2026-11-28); a float is out of the line, so white space
-   beside it is not drawn either. One icon alone is a square, H less two borders, centred, its glyph exactly on H / 2. An icon's box is one line
+   :state(icon-end), since CSS cannot see a text node) puts that icon in a cell at its end, H less the border wide, inside it (a start icon
+   floats; an end icon is pinned, since a float after a too-wide label drops below the line, L-094), so the label starts exactly at H and the
+   glyph is centred half a border past H / 2 (the user's pick, 2026-11-28); the icon is out of the line, so white space beside it is not drawn
+   either. One icon alone is a square, H less two borders, centred, its glyph exactly on H / 2. An icon's box is one line
    tall and sits at the line's top, so its glyph is centred on the label's line. The button has no padding and no gap of its own. Size sm, a
    nested control, keeps its padding: it is not a cell layout.
    A tracked label (--button-letter-spacing) adds the spacing after its last letter too, so the label starts indented by the same spacing
@@ -73,11 +74,16 @@
   ui-button:not([size="sm"]):state(icon-start)::before, ui-button:not([size="sm"]):state(icon-end)::after { content: none; }
   ui-button:not([size="sm"]) > ui-icon { height: 1lh; vertical-align: top; }
   ui-button:not([size="sm"]):state(icon-start) > ui-icon:first-of-type { float: inline-start; width: var(--_button-cell-width); }
-  ui-button:not([size="sm"]):state(icon-end) > ui-icon:last-of-type { float: inline-end; width: var(--_button-cell-width); }
+  /* The end icon is pinned to its cell, not floated (L-094): a float after the line's content has no room beside a label wider than a set
+     width and drops below the line. The button keeps the cell as its own end padding, so the label stops at H; a label too wide runs on
+     under the cell. The element's marking still counts this icon in the row (button.js). */
+  ui-button:not([size="sm"]):state(icon-end) { position: relative; padding-inline-end: var(--_button-cell-width); }
+  ui-button:not([size="sm"]):state(icon-end) > ui-icon:last-of-type { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-cell-width); height: auto; }
   /* An icon pinned in its end cell takes the label beside it: with one icon end and a set width the label starts at its edge (H after the icon,
      H / 2 before one), as a row's does, and the free space goes to the far side. A text-only label, and one icon alone, stay centred. */
   ui-button:not([size="sm"]):is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))) { text-align: start; }
-  ui-button:not([size="sm"]):state(icon-start):state(icon-end) > ui-icon:only-of-type { float: none; width: calc(var(--_button-cell-width) - var(--_button-border-width)); padding-inline: 0; }
+  ui-button:not([size="sm"]):state(icon-start):state(icon-end):has(> ui-icon:only-of-type) { padding-inline-end: 0; }
+  ui-button:not([size="sm"]):state(icon-start):state(icon-end) > ui-icon:only-of-type { float: none; position: static; height: 1lh; width: calc(var(--_button-cell-width) - var(--_button-border-width)); padding-inline: 0; }
   ui-button[variant="primary"] { background: var(--_button-primary-bg); border-color: var(--_button-primary-border-color); color: var(--_button-primary-fg); }
   ui-button[variant="quiet"] { background: var(--_button-quiet-bg); border-color: var(--_button-quiet-border-color); box-shadow: none; backdrop-filter: none; }
   /* Under the pointer (only where a pointer can hover, so a touch leaves nothing behind) and while held: the scale's hover and press steps.
