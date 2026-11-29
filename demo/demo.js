@@ -4,6 +4,7 @@ import { UIElement, define } from '../kit/core/element.js';
 import { UIFormElement } from '../kit/core/form.js';
 import { html, repeat } from '../kit/core/html.js';
 import { openDialog } from '../kit/core/dialog.js';
+import { startLens } from '../kit/core/lens.js';
 import '../kit/components/icon/icon.define.js';
 import '../kit/components/button/button.define.js';
 import '../kit/components/field/field.define.js';
@@ -174,3 +175,6 @@ palette.addEventListener('command', (e) => {
   if (value === 'dark' || value === 'light') { document.documentElement.setAttribute('data-theme', value); document.querySelector('#scheme').value = value; }
   else if (document.getElementById(value)) location.hash = value;
 });
+
+/* Liquid Glass's lens (kit/core/lens.js): where a region of the page names data-material="liquid-glass", its glass bends what is behind it at the rim, in Chromium. */
+startLens({ attribute: 'data-material', value: 'liquid-glass' });

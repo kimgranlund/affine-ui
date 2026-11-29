@@ -8,6 +8,7 @@ import { registerIcons, setIconSource } from 'affine-ui/components/icon/icon.js'
 import { openDialog } from 'affine-ui/core/dialog.js';
 import { fitSpecimens } from 'affine-ui/core/specimens.js';
 import { announce } from 'affine-ui/core/live.js';
+import { startLens } from 'affine-ui/core/lens.js';
 
 /** Every icon the site draws (the specimens' names, and the bar's gear and the samples' copy, L-053), Phosphor (MIT licence), @phosphor-icons/core 2.1.1, the path data of each file as ui-icon keeps it, in the three weights the sizes draw in (ui-icon's WEIGHTS: bold for sm, regular for md, light for lg): a published page may not reach the CDN.
  *  A specimen that names another icon, or a size whose weight is missing, draws nothing (the source is turned off below, and check fails on an empty ui-icon); add its paths here, in all three. */
@@ -191,6 +192,8 @@ main.addEventListener('change', (e) => {
 
 addEventListener('hashchange', () => route(cause()));
 route(null, true);
+// Liquid Glass's lens (kit/core/lens.js, L-097): under Settings' Material "Liquid glass", and on the Materials tab's liquid glass specimens, the glass bends what is behind it at the rim, in Chromium.
+startLens({ attribute: 'data-material', value: 'liquid-glass' });
 
 // ---- the live geometry story (site/stories/every-length.mjs): the slider sets the text size of its scope and each read-out is the token as the browser resolves it there ----
 /** @param {Element} scope @param {string} name the token's value in px, read as the browser computes it: a margin of var(name), or of the name times 1px for a unitless one */
