@@ -4,10 +4,10 @@
  * The element is the button: it has the button role, a tab stop, and Enter and Space activate it.
  * Its children are the label and any <ui-icon>, in the order written. With an icon and no text it is an icon
  * button: give it aria-label. A toggle button: set aria-pressed on it.
- * Geometry: H tall. An icon box sits one margin from the outer edge, label text two margins.
+ * Geometry (button.css, D85, D86): H tall; at size md an end that holds an icon is a cell H square, an empty end half the height, the label one line of inline content between.
  * CSS cannot see a text node, so the element marks which edge an icon holds: :state(icon-start) when the first child in its
  * row (text that is not white space, or an element in flow) is a ui-icon, :state(icon-end) when the last is (the submit part
- * aside). That edge pads one margin less. It marks again when its children change, and a frame after it or a child element
+ * aside). At md that end is a cell; at sm that side pads one margin less. It marks again when its children change, and a frame after it or a child element
  * changes size: a style that hides a child does, and one that takes it out of flow as a visually hidden box. A child placed out of
  * flow at its own size, in a button whose width is set, changes no size, so it is not seen until the next change.
  * size="sm" is a nested control: one slot tall, to sit inside an input.
@@ -75,7 +75,8 @@ export class UIButton extends UIFormElement {
     // submit part, a hidden element or one placed out of flow, such as a label a sidebar's rail hides). A style can take a child out
     // of the row with no change to the tree (a container query, an ancestor's class, a rule on aria-busy). That need not change the
     // button's size (a stretched button keeps its width), but it changes the child's: a display: none box is 0 by 0, a visually hidden
-    // one 1px. So the resize observer watches the button and each of its element children, and a mark follows a resize of any of them.
+    // one 1px. So the resize observer watches the button and each of its element children, an intersection observer each child too (an inline child
+    // has no size a resize observer reports), and a mark follows a resize of any of them or a child's leaving or entering the button's box.
     // A child made absolute at its own size in a button of set width resizes nothing and is not seen until the next change.
     this.use(() => {
       const inRow = (/** @type {ChildNode} */ n) => {
@@ -91,14 +92,18 @@ export class UIButton extends UIFormElement {
         this.state('icon-start', icon(nodes[0]));
         this.state('icon-end', icon(nodes[nodes.length - 1]));
       };
-      // Marked in the next frame, not in the observer's callback: the mark changes the padding, which would resize the box inside the callback (a ResizeObserver loop error).
-      const resize = new ResizeObserver(() => requestAnimationFrame(() => { if (this.isConnected) mark(); }));
+      // Marked in the next frame, not in the observer's callback: the mark changes the ends, which would resize the box inside the callback (a ResizeObserver loop error).
+      const later = () => requestAnimationFrame(() => { if (this.isConnected) mark(); });
+      const resize = new ResizeObserver(later);
+      // A child that is inline in the label (a span, a b) has no size a ResizeObserver reports, so its going to display: none resizes nothing it
+      // sees; it stops intersecting the button, which an IntersectionObserver rooted on the button reports (only as a cue: mark() reads the styles).
+      const seen = new IntersectionObserver(later, { root: this });
       /** The element children it watches, so a removed one is let go and none is watched twice. @type {Set<Element>} */
       const watched = new Set();
       const watch = () => {
         const now = new Set([...this.children].filter((c) => c !== this.#submit));
-        for (const c of watched) if (!now.has(c)) { resize.unobserve(c); watched.delete(c); }
-        for (const c of now) if (!watched.has(c)) { resize.observe(c); watched.add(c); }
+        for (const c of watched) if (!now.has(c)) { resize.unobserve(c); seen.unobserve(c); watched.delete(c); }
+        for (const c of now) if (!watched.has(c)) { resize.observe(c); seen.observe(c); watched.add(c); }
       };
       resize.observe(this);
       watch();
@@ -108,7 +113,7 @@ export class UIButton extends UIFormElement {
         mark();
       });
       observer.observe(this, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
-      return () => { observer.disconnect(); resize.disconnect(); watched.clear(); };
+      return () => { observer.disconnect(); resize.disconnect(); seen.disconnect(); watched.clear(); };
     });
     // A disabled button is silent: nobody else hears its click.
     this.listen(this, 'click', (/** @type {Event} */ event) => {

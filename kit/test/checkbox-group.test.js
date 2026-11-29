@@ -95,3 +95,17 @@ await test('ui-checkbox-group: hidden hides it', async () => {
   const g = await mount(`<ui-checkbox-group aria-label="Letters" hidden>${boxes}</ui-checkbox-group>`);
   eq(getComputedStyle(g).display, 'none', 'hidden');
 });
+
+await test('ui-checkbox-group: a refused imperative change is refused to the caller; one that goes through fires input and change on the group only', async () => {
+  const f = await form(`<ui-checkbox-group name="letters" value="a" aria-label="Letters">${boxes}</ui-checkbox-group>`);
+  const g = f.firstElementChild, b = g.querySelector('ui-checkbox[value="b"]'), heard = [];
+  for (const type of ['input', 'change']) f.addEventListener(type, (e) => heard.push(`${type}:${e.target.localName}`));
+  g.addEventListener('beforechange', (e) => { if (e.target === g) e.preventDefault(); });
+  eq([b.setChecked(true), checks(g), entries(f), heard], [false, [true, false, false], ['a'], []], 'a group the page refuses cancels the box\'s own change, so the caller sees false');
+  const f2 = await form(`<ui-checkbox-group name="letters" value="a" aria-label="Letters">${boxes}</ui-checkbox-group>`);
+  const g2 = f2.firstElementChild, b2 = g2.querySelector('ui-checkbox[value="b"]'), heard2 = [];
+  for (const type of ['input', 'change']) f2.addEventListener(type, (e) => heard2.push(`${type}:${e.target.localName}`));
+  eq(b2.setChecked(true), true, 'an imperative change the group takes is let through');
+  await settled();
+  eq([entries(f2), heard2], [['a', 'b'], ['input:ui-checkbox-group', 'change:ui-checkbox-group']], 'and the box\'s own input and change stop at the group');
+});

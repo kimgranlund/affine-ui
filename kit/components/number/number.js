@@ -20,9 +20,9 @@
  * The element creates the unit (data-part="unit") before everything else. Geometry: a composite input whose ends are cells (D85): the unit
  * or an author's icon in the start cell, an end with nothing the corner's width.
  * The stylesheet reads the element's states (:state(disabled), :state(user-invalid), :state(empty), :state(affix-start)); this class
- * moves the focus to the text on a press elsewhere in the box.
+ * moves the focus to the text on a press elsewhere in the box, the caret at the start before the text (the unit too) and at the end after it.
  */
-import { UITextElement } from '../text-field/text-field.js';
+import { UITextElement, caretFromPress } from '../text-field/text-field.js';
 
 const round = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 const finite = (/** @type {number} */ n) => (Number.isFinite(n) ? String(n) : null);
@@ -120,6 +120,8 @@ export class UINumber extends UITextElement {
       if (own && own !== this && this.contains(own)) return;
       event.preventDefault();
       this.focus();
+      // The unit is before the text: a press on it puts the caret at the start, as a press in an empty start does (caretFromPress, L-093).
+      caretFromPress(this.textPart, event.clientX, event.clientY, this.matches(':dir(rtl)'));
     });
   }
 }

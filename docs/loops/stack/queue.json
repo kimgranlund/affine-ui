@@ -1,5 +1,5 @@
 {
-  "next": 93,
+  "next": 94,
   "green": 38,
   "layers": [
     {
@@ -2644,6 +2644,39 @@
       "checked": "static",
       "commit": "4842d60",
       "green": "green-38"
+    },
+    {
+      "id": "L-093",
+      "slug": "the-review-of-l-074-to-l-092-four-blocki",
+      "title": "The review of L-074 to L-092: four blocking findings and its notes",
+      "files": [
+        "kit/components/button",
+        "kit/components/combobox",
+        "kit/components/text-field",
+        "kit/components/input",
+        "kit/components/textarea",
+        "kit/components/field",
+        "kit/components/checkbox-group",
+        "kit/core/media.js",
+        "kit/test",
+        "kit/components/number",
+        "docs/model.md",
+        "site/news.mjs",
+        "jig/jig.src.html",
+        "tokens/control/control.manifest.ts",
+        "docs/loops/stack/L-093-the-review-of-l-074-to-l-092-four-blocki"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-29T05:01:00Z",
+      "base": "59cfd68",
+      "started": "2026-11-29T05:01:00Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-29T06:54:31Z",
+      "checked": "static",
+      "commit": "8e7164d"
     }
   ]
 }

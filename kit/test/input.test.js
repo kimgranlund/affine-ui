@@ -273,3 +273,15 @@ await test('ui-input: a nested control\'s change does not mark the box: a requir
   await settled();
   eq([q.matches(':state(user-invalid)'), q.internals.ariaInvalid], [true, 'true'], 'its own commit marks it');
 });
+
+// L-093, D85: an icon at either end is a cell H square from the outer edge, inside the border: H less the border at the edge, before or after the text.
+await test('ui-input: an icon written after the text is a cell as wide as one written before it, H − B, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26;
+    const row = await mount(`<div class="scope" style="font-size:${F}px;width:300px"><ui-input id="s" aria-label="s"><ui-icon name="user"></ui-icon><span data-part="text"></span></ui-input><ui-input id="e" aria-label="e"><span data-part="text"></span><ui-icon name="user"></ui-icon></ui-input></div>`);
+    await soon();
+    const w = (id) => row.querySelector(`#${id} > ui-icon`).getBoundingClientRect().width;
+    const box = row.querySelector('#e').getBoundingClientRect(), icon = row.querySelector('#e > ui-icon').getBoundingClientRect();
+    eq([w('s'), w('e'), box.right - 1 - icon.right], [H - 1, H - 1, 0], `${F}px: the start icon and the end icon are each H − B wide, the end one flush with the border`);
+  }
+});

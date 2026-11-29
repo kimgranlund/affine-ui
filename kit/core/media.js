@@ -10,7 +10,8 @@
  *     2. Reads the start of what is left with tab, newline and carriage return dropped, as the browser's URL parser drops
  *        them: a scheme is an ASCII letter, then letters, digits, "+", "-" or "." up to a ":".
  *        - http: and https: are kept only when written with two slashes ("/" or "\", which the browser reads alike) and a
- *          host that does not start with a slash, "?" or "#": https://host/… yes; https:host, https:/host, https:// and https:///x no.
+ *          non-empty host, found after any userinfo before "@" and before any ":port": https://host/…, https://user@host:8080/x yes;
+ *          https:host, https:/host, https://, https:///x, https://:80/x and https://@/x no.
  *        - data: is kept.
  *        - Any other scheme is null: javascript:, file:, blob:, ftp:, content:, and a scheme hidden by a dropped character
  *          (java\tscript:; ht\ttps://host reads as the scheme https only once its tab is dropped, as the guide says, and is
@@ -71,8 +72,16 @@ export function mediaUrl(value) {
   // http and https: two slashes, then a host's first character, none of them a dropped character.
   let k = i + 1;
   for (let n = 0; n < 2; n++, k++) if (k >= end || !slash(value.charCodeAt(k))) return null;
-  if (k >= end) return null;
-  const h = value.charCodeAt(k);
-  if (dropped(h) || slash(h) || h === 63 || h === 35) return null; // "?" "#": no host
+  // The authority runs to the first "/", "\\", "?" or "#", dropped characters left out; its host is what follows the last "@" (userinfo
+  // before it) up to a ":" (the port), or a bracketed address whole. An empty host is refused: https://:80/x, https://@/x, https://user@/x.
+  let host = '', afterAt = true;
+  for (let m = k; m < end; m++) {
+    const c = value.charCodeAt(m);
+    if (dropped(c)) continue;
+    if (slash(c) || c === 63 || c === 35) break;
+    if (c === 64) { host = ''; afterAt = true; continue; } // "@": what came before was userinfo
+    if (afterAt) { if (c === 58 && host !== '[' && !host.startsWith('[')) afterAt = false; else host += String.fromCharCode(c); }
+  }
+  if (!host) return null;
   return kept;
 }

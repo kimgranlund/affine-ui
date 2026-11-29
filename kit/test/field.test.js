@@ -180,3 +180,17 @@ await test('ui-field: the label and the help start where the input\'s text start
     eq([start(text), start(field.querySelector('[data-part="label"]')), start(field.querySelector('[data-part="help"]'))], [H / 2, H / 2, H / 2], `${F}px: the text, the label and the help start H / 2 from the input's outer edge`);
   }
 });
+
+// L-093, D86: a textarea's empty end is H / 2 too, so its text lines up with the field's label and help (7, 15 and 31px at 10, 14 and 22px).
+await test('ui-field: the label and the help start where a textarea\'s text starts, H / 2 in, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26;
+    for (const mono of ['', ' mono']) {
+      const root = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-field label="Notes" help="Plain text, no markup."><ui-textarea${mono} value="Some text"></ui-textarea></ui-field></div>`);
+      await soon();
+      const field = root.firstElementChild, area = field.querySelector('ui-textarea'), text = area.querySelector('[data-part="text"]');
+      const start = (e) => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft) - area.getBoundingClientRect().left;
+      eq([start(text), start(field.querySelector('[data-part="label"]')), start(field.querySelector('[data-part="help"]'))], [H / 2, H / 2, H / 2], `${F}px${mono}: the text, the label and the help start H / 2 from the textarea's outer edge`);
+    }
+  }
+});

@@ -129,7 +129,7 @@ await test('ui-textarea: rows set the height (60, 110 at 14px); mono is label si
   const mono = px(q('m').querySelector('[data-part="text"]'), 'fontSize'), plain = px(textPart(q('b')), 'fontSize');
   eq([mono, plain, mono < plain, getComputedStyle(q('m')).fontFamily !== getComputedStyle(q('b')).fontFamily, h('m')], [small, 14, true, true, Math.round((5 * 1.5 * small + 10) * 100) / 100], 'mono sets the label size, in the monospace face, on a line and a half');
   const radius = px(q('i'), 'borderTopLeftRadius');
-  eq([px(q('a'), 'borderTopLeftRadius'), radius, px(q('a'), 'borderTopWidth'), getComputedStyle(q('a')).resize, px(textPart(q('a')), 'borderTopWidth'), px(textPart(q('a')), 'paddingLeft')], [8, 8, 1, 'vertical', 0, 9], 'the corner is the control\'s, the border and resize are on the element and the padding on the text part that fills it');
+  eq([px(q('a'), 'borderTopLeftRadius'), radius, px(q('a'), 'borderTopWidth'), getComputedStyle(q('a')).resize, px(textPart(q('a')), 'borderTopWidth'), px(textPart(q('a')), 'paddingLeft')], [8, 8, 1, 'vertical', 0, 14], 'the corner is the control\'s, the border and resize are on the element and the padding on the text part that fills it, H / 2 less the border inline (D86)');
   eq([getComputedStyle(q('a')).outlineStyle, getComputedStyle(textPart(q('a'))).outlineStyle], ['none', 'none'], 'no ring while not focused');
   textPart(q('a')).focus();
   eq([getComputedStyle(q('a')).outlineStyle !== 'none', getComputedStyle(textPart(q('a'))).outlineStyle], [true, 'none'], 'the focus ring is the element\'s, not the part\'s');

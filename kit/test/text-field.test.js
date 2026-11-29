@@ -2,6 +2,8 @@ import { settled } from '../core/signals.js';
 import { html } from '../core/html.js';
 import { UITextElement } from '../components/text-field/text-field.js';
 import { define } from '../core/element.js';
+import '../components/combobox/combobox.define.js';
+import '../components/date-picker/date-picker.define.js';
 import { stage, eq, test, mount, soon, drive, form, data, key, textOf, press, shape, textPart, submitsOf, typed, changesOn, userInvalid, task } from './harness.js';
 
 const TEXTS = [['ui-input', 'textbox', ''], ['ui-number', 'spinbutton', ''], ['ui-textarea', 'textbox', '']];
@@ -734,4 +736,66 @@ await test('UITextElement: a subclass seam: the part shows textFor(value), typin
   el.formStateRestoreCallback('pq');
   await settled();
   eq([el.value, part.textContent], ['pq', 'PQ'], 'a restored value is shown as its text');
+});
+
+// L-093: the composition's end reads the part through valueFor, as an input does: a subclass that shows one thing and holds another keeps its value.
+await test('UITextElement: a composition ends on valueFor(text): the composed text gives the value through the seam', async () => {
+  const f = await mount('<form><t-upper name="n" value="ab"></t-upper></form>');
+  const el = f.firstElementChild, part = textPart(el);
+  el.focus();
+  part.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+  part.textContent = 'ABC';
+  part.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+  await settled();
+  eq([el.value, new FormData(f).get('n')], ['abc', 'abc'], 'the composed ABC is the value abc, not the shown text');
+});
+
+// L-093, D86: a single-line control's empty start is the host's ::before, H / 2 wide; a press there puts the caret at the start, a press in its
+// empty end at the end, as a native input's padding does, focused or not, and under rtl the start is on the right. A press on an icon before
+// the text is the start; a press above the text, in its span, lands where pressed.
+const caretIn = (part) => { const s = getSelection(); if (!s.rangeCount || !part.contains(s.anchorNode)) return null; const r = document.createRange(); r.selectNodeContents(part); r.setEnd(s.anchorNode, s.anchorOffset); return r.toString().length; };
+await test('ui-input, ui-number, ui-combobox, ui-date-picker: a press in the empty start puts the caret at the start, in the empty end at the end', async () => {
+  const rows = [['ui-input', 'Hello world', true], ['ui-number', '12345', true], ['ui-combobox', 'Bern', false], ['ui-date-picker', '2026-01-02', false]];
+  for (const dir of ['ltr', 'rtl']) {
+    for (const [tag, value, end] of rows) {
+      const root = await mount(`<div class="scope" dir="${dir}" style="font-size:14px;width:320px;padding:20px"><${tag} aria-label="x" value="${value}"></${tag}><button>out</button></div>`);
+      await soon(); await new Promise((r) => requestAnimationFrame(r));
+      const el = root.firstElementChild, part = textPart(el), b = el.getBoundingClientRect(), y = b.top + b.height / 2;
+      const length = part.textContent.length, rtl = dir === 'rtl';
+      const startX = rtl ? b.right - 4 : b.left + 4, endX = rtl ? b.left + 4 : b.right - 4;
+      document.activeElement?.blur?.();
+      await drive([{ click: [startX, y] }]);
+      await soon();
+      eq([document.activeElement === part, caretIn(part)], [true, 0], `${dir} ${tag}: unfocused, a press in the empty start puts the caret at the start`);
+      if (end) {
+        await drive([{ click: [endX, y] }]);
+        await soon();
+        eq(caretIn(part), length, `${dir} ${tag}: focused, a press in the empty end puts it at the end`);
+        await drive([{ click: [startX, y] }]);
+        await soon();
+        eq(caretIn(part), 0, `${dir} ${tag}: focused, a press in the empty start puts it back at the start`);
+      }
+      el.remove();
+    }
+  }
+  const root = await mount('<div class="scope" style="font-size:14px;width:320px;padding:20px"><ui-input aria-label="x" value="Hello world"><ui-icon name="user"></ui-icon></ui-input></div>');
+  await soon(); await new Promise((r) => requestAnimationFrame(r));
+  const el = root.firstElementChild, part = textPart(el), icon = el.querySelector('ui-icon').getBoundingClientRect(), b = el.getBoundingClientRect();
+  document.activeElement?.blur?.();
+  await drive([{ click: [icon.left + icon.width / 2, icon.top + icon.height / 2] }]);
+  await soon();
+  eq([document.activeElement === part, caretIn(part)], [true, 0], 'a press on an icon before the text puts the caret at the start');
+  const r = document.createRange(); r.setStart(part.firstChild, 5); r.collapse(true);
+  const at = r.getClientRects()[0] ?? r.getBoundingClientRect();
+  eq(b.top + 2 < part.getBoundingClientRect().top, true, 'first: the box is taller than the text part, so a press near its top is on the box');
+  await drive([{ click: [at.left, b.top + 2] }]);
+  await soon();
+  eq(caretIn(part), 5, 'a press above the text, in its span, puts the caret under the press');
+  const n = (await mount('<div class="scope" style="font-size:14px;width:320px;padding:20px"><ui-number aria-label="n" unit="kg" value="12345"></ui-number></div>')).firstElementChild;
+  await soon(); await new Promise((r) => requestAnimationFrame(r));
+  const unit = n.querySelector(':scope > [data-part="unit"]').getBoundingClientRect();
+  document.activeElement?.blur?.();
+  await drive([{ click: [unit.left + unit.width / 2, unit.top + unit.height / 2] }]);
+  await soon();
+  eq([document.activeElement === textPart(n), caretIn(textPart(n))], [true, 0], 'a press on a number\'s unit, before the text, puts the caret at the start');
 });

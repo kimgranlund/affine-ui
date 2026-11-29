@@ -42,7 +42,7 @@ A form control (button md, input, number, select, combo box, date picker; an opt
 | nothing | H / 2, on every corner | `--<id>-end-width` = H / 2 − B | 7, 15, 31 |
 
 - **The label** starts at H / 2 or at H and has no padding: today's 2M = 2F − 18 becomes H / 2 = 2F − 13, 5px further in at every size, on a pill, a rounded box and a square alike (the user, 2026-11-28: "square would still use 1/2 height as margin").
-- **The border:** a cell sits inside it (the user's pick), so the label beside it is exactly at H and the glyph is centred half a border past H / 2 (15.5 at 14px). One icon alone spans the three columns, H − 2B, its glyph exactly on H / 2.
+- **The border:** a cell sits inside it (the user's pick), so the label beside it is exactly at H and the glyph is centred half a border past H / 2 (15.5 at 14px). One icon alone sits inline, H − 2B wide, its glyph exactly on H / 2; the label is in inline flow, so bare text and inline elements share one line (L-093).
 - **Rows** have no border: an empty end is H / 2 ("1/2 height margin"), a cell H. With the list's border and inset (M) a row's text sits M + H / 2 from the list's edge, one margin past the box's text.
 - **Shape and height:** a cell is H square whatever the corner (pill, square, a `corner-shape` a page sets), since no end reads the radius; a taller control (`--<id>-height` over H at the same text size) widens its cells and its empty ends to its height while the glyph keeps its icon size.
 - **Tracking:** `--button-letter-spacing` sets the label's letter-spacing and the same text-indent, so the space after the last letter is balanced and the letters stay centred.

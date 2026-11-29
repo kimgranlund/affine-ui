@@ -80,7 +80,10 @@
     padding-inline: var(--_combobox-end-width); }
   ui-combobox[multiple] > :is(ui-icon, [data-part="chevron"]) { align-self: center; width: var(--_combobox-chevron-size); height: var(--_combobox-chevron-size); padding-inline: 0; }
   ui-combobox[multiple] > ui-icon { margin-inline-end: var(--_combobox-chip-gap); }
-  ui-combobox[multiple] > [data-part="text"] { flex: 1 1 var(--_combobox-multiple-text-min-width); line-height: var(--_combobox-chip-height); }
+  /* The text's least width gives way where the box is narrower than it plus the chevron (and the icon), so the end cells stay on the first line
+     and an empty box is one line at any width; the chips and the text wrap between them. */
+  ui-combobox[multiple] > [data-part="text"] { flex: 1 1 min(var(--_combobox-multiple-text-min-width), calc(100% - var(--_combobox-chevron-size) - var(--_combobox-chip-gap))); min-width: 0; line-height: var(--_combobox-chip-height); }
+  ui-combobox[multiple]:has(> ui-icon) > [data-part="text"] { flex-basis: min(var(--_combobox-multiple-text-min-width), calc(100% - 2 * var(--_combobox-chevron-size) - 2 * var(--_combobox-chip-gap))); }
   ui-combobox > [data-part="chips"] { display: contents; }
   ui-combobox > [data-part="chips"] > [role="button"] { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--_combobox-chip-glyph-gap); flex: none; min-width: 0; max-width: 100%;
     height: var(--_combobox-chip-height); padding-inline: var(--_combobox-chip-padding-inline); margin-inline-end: var(--_combobox-chip-gap); border-radius: var(--_combobox-chip-radius);

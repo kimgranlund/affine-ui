@@ -811,12 +811,23 @@ await test('ui-combobox: multiple, geometry at 10, 14 and 22px: one line is H wi
     await settle(el);
     eq(el.values.length, CITIES.length, `${F}px: all five chosen`);
     const nb = el.getBoundingClientRect();
-    // The chevron is a flex item too: where the text's least width (2H) leaves it no room after the last chip, it wraps to a line of its own (at 22px, 9em is 198px), so it counts as a line.
-    const chevron = el.querySelector(':scope > [data-part="chevron"]');
-    const tops = [...new Set([...chipsOf(el), part, chevron].map((x) => Math.round((x === part || x === chevron ? x.getBoundingClientRect().top + (x.getBoundingClientRect().height - S) / 2 : x.getBoundingClientRect().top) * 100) / 100))].sort((a, z) => a - z);
+    const tops = [...new Set([...chipsOf(el), part].map((x) => Math.round((x === part ? x.getBoundingClientRect().top + (x.getBoundingClientRect().height - S) / 2 : x.getBoundingClientRect().top) * 100) / 100))].sort((a, z) => a - z);
     if (tops.length < 2) throw new Error(`${F}px: the chips did not wrap (${tops.length} line)`);
     tops.forEach((t, i) => near(t - nb.top, M + i * (S + M), `${F}px: line ${i + 1} starts M + ${i}(S + M) below the top`));
     near(nb.height, H + (tops.length - 1) * (S + M), `${F}px: ${tops.length} lines: the box is H + ${tops.length - 1}(S + M)`);
+  }
+});
+
+await test('ui-combobox: multiple, at any width down to its least the chevron stays at the end of the first line and an empty box is H (fails on the CSS before L-093, where under 3H + S the chevron wrapped to a second line)', async () => {
+  for (const F of [10, 14, 22]) {
+    const S = 2 * F - 8, H = 4 * F - 26;
+    for (const w of ['9em', `${3 * H + S - 1}px`, `${3 * H + S}px`, `${2 * H + S}px`]) {
+      const root = await mount(`<div class="scope" style="font-size:${F}px; width: 40em">${box(` multiple style="width: ${w}"`)}</div>`);
+      const el = root.firstElementChild, b = el.getBoundingClientRect(), ch = el.querySelector(':scope > [data-part="chevron"]').getBoundingClientRect();
+      near(b.height, H, `${F}px, ${w}: empty, the box is H`);
+      near(ch.top + ch.height / 2 - b.top, H / 2, `${F}px, ${w}: the chevron is on the first line`);
+      near(b.right - ch.right, H / 2, `${F}px, ${w}: and half the height from the end edge`);
+    }
   }
 });
 

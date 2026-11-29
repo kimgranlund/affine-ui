@@ -73,7 +73,9 @@
  * On blur a single-line part scrolls back to its start. A press anywhere on a disabled element focuses nothing.
  * Readonly: not editable, still focusable and submitted. Disabled: not editable, no tab stop, not submitted.
  * Methods: focus() (caret at the end), select(), and everything UIFormElement has.
- * A click on the element itself (its padding, or a <label for>) focuses the part.
+ * A click on the element itself (its padding, or a <label for>) focuses the part. On a single-line control a press on the box, an icon or a
+ * text affix puts the caret as a native input's padding does: at the start before the text, at the end after it, under the press above or
+ * below the line (caretFromPress).
  * One MutationObserver per root node (the document, or a shadow root) follows the labels for every text control in it; a control that moves
  * to another root, in one task or with moveBefore, joins that root's and names itself again from the labels there.
  */
@@ -82,6 +84,10 @@ import { tabStop } from '../shared.js';
 
 /** Children that are no affix at an end: the parts a subclass places elsewhere (D85). */
 const NOT_AFFIX_PARTS = new Set(['list', 'calendar', 'chips']);
+/** What a press on the box may land on and still place the caret: an icon or a text affix written in it, never a control or a part. */
+const PRESS_AFFIX = new Set(['ui-icon', 'span', 'kbd']);
+/** Inside an affix, what takes the press itself. */
+const PRESS_OWN = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]';
 /** Elements that draw no box. */
 const UNDRAWN = new Set(['template', 'style', 'script', 'link', 'meta', 'datalist', 'noscript']);
 /** Attributes copied from the element to the part. */
@@ -140,6 +146,32 @@ export const caretToEnd = (part) => {
   if (!selection) return;
   const range = document.createRange();
   range.setStart(part, part.lastChild?.nodeName === 'BR' ? part.childNodes.length - 1 : part.childNodes.length);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+};
+
+/**
+ * Puts the caret where a press on a single-line control's box (not on its text) would put it in a native input (L-093): before the text part,
+ * in the inline direction, at the start; after it, at the end; in its span (above or below the line), under the press, or the end where the
+ * engine finds no text there. @param {HTMLElement} part @param {number} x @param {number} y @param {boolean} rtl
+ */
+export const caretFromPress = (part, x, y, rtl) => {
+  const box = part.getBoundingClientRect();
+  if (rtl ? x <= box.left : x >= box.right) { caretToEnd(part); return; }
+  const selection = getSelection();
+  if (!selection) return;
+  /** @type {[Node, number] | null} */
+  let at = null;
+  if (rtl ? x >= box.right : x <= box.left) { at = [part, 0]; part.scrollLeft = 0; } else {
+    const doc = /** @type {any} */ (part.ownerDocument), mid = box.top + box.height / 2;
+    const pos = doc.caretPositionFromPoint?.(x, mid), range = pos ? null : doc.caretRangeFromPoint?.(x, mid);
+    const node = pos ? pos.offsetNode : range?.startContainer, offset = pos ? pos.offset : range?.startOffset;
+    if (node && part.contains(node)) at = [node, offset];
+  }
+  if (!at) { caretToEnd(part); return; }
+  const range = document.createRange();
+  range.setStart(at[0], at[1]);
   range.collapse(true);
   selection.removeAllRanges();
   selection.addRange(range);
@@ -531,6 +563,22 @@ export class UITextElement extends UIFormElement {
     this.listen(this, 'change', (/** @type {Event} */ event) => { if (event.target === this) { this.#atFocus = self.value; this.#userEdited = false; } });
     this.listen(part, 'focusout', () => { this.#commit(); if (!this.#multiline) part.scrollLeft = 0; });
     this.listen(this, 'click', (/** @type {Event} */ event) => { if (event.target === this) this.focus(); });
+    // A press on a single-line box itself (its empty ends, D86), or on an icon or a text affix written in it, puts the caret as a native
+    // input's padding does: at the start before the text, at the end after it (caretFromPress, L-093). In capture, so it runs before a
+    // subclass's own mousedown, whose focus() then finds the part focused and leaves the caret. Not a textarea, whose part fills its box.
+    if (!this.#multiline) this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
+      const target = /** @type {Element} */ (event.target);
+      if (event.button !== 0 || this.isDisabled) return;
+      if (target !== this) {
+        // The child of the box the press is in (an icon's glyph is inside it): an affix, and not on anything that takes focus inside it.
+        const child = [...this.children].find((c) => c.contains(target));
+        const own = target.closest(PRESS_OWN);
+        if (!child || child.hasAttribute('data-part') || !PRESS_AFFIX.has(child.localName) || (own && child.contains(own))) return;
+      }
+      event.preventDefault();
+      this.focus();
+      caretFromPress(part, event.clientX, event.clientY, this.matches(':dir(rtl)'));
+    }, { capture: true });
 
     this.listen(part, 'input', (/** @type {InputEvent} */ event) => {
       event.stopPropagation();

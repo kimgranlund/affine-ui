@@ -52,9 +52,9 @@
   /* An end that holds nothing: half the height. */
   ui-input:not(:state(affix-start))::before, ui-input:not(:state(affix-end))::after { content: ""; flex: none; width: var(--_input-end-width); }
   ui-input:state(empty) > [data-part="text"]::before { color: var(--_input-placeholder-fg); }
-  /* An icon (written before the text): a cell, H square; at the outer edge H less the border, inside it. */
+  /* An icon, before the text or after it: a cell, H square; at the outer edge, either one, H less the border, inside it. */
   ui-input > ui-icon { flex: none; width: var(--_input-height); color: var(--_input-icon-fg); }
-  ui-input > ui-icon:first-child { width: var(--_input-cell-width); }
+  ui-input > ui-icon:is(:first-child, :last-child) { width: var(--_input-cell-width); }
   /* A text affix or a key hint: its content and one margin on each side, at least a square; the margin at the outer edge is one border less. */
   ui-input > :is(span, kbd):not([data-part]) { flex: none; white-space: nowrap; font-weight: var(--_input-affix-font-weight); }
   ui-input > span:not([data-part]) { box-sizing: border-box; min-width: var(--_input-height); padding-inline: var(--_input-affix-padding-inline); text-align: center; }

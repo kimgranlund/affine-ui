@@ -1,4 +1,4 @@
-// Tests of ui-text (kit/components/text; built in L-081 as ui-text-role, renamed in L-088): A2UI's Text, the type roles as an element. Written, not yet run.
+// Tests of ui-text (kit/components/text; built in L-081 as ui-text-role, renamed in L-088): A2UI's Text, the type roles as an element.
 // Every expected length is a probe of its token, not a literal.
 import '../components/text/text.define.js';
 import { eq, test, mount } from './harness.js';

@@ -16,6 +16,8 @@ const KEPT = [
   ['  https://example.com/a.png \n', 'https://example.com/a.png'],
   ['\u0000\u001fhttps://example.com/a.png\u0007', 'https://example.com/a.png'],
   ['/\tpath', '/\tpath'],
+  ['https://user@example.com:8080/a.png', 'https://user@example.com:8080/a.png'], ['https://user:pw@example.com/a.png', 'https://user:pw@example.com/a.png'], ['https://example.com:/a.png', 'https://example.com:/a.png'], ['https://[::1]:8080/a.png', 'https://[::1]:8080/a.png'],
+  ['1a:b.png', '1a:b.png'], ['-x:y', '-x:y'],
 ];
 const REFUSED = [
   ['', 'empty'], ['   ', 'white space only'], ['\t\n\r', 'dropped characters only'], ['\u0000', 'a control character only'],
@@ -27,6 +29,8 @@ const REFUSED = [
   ['ht\ttps://example.com', 'ht\\ttps://host (the guide\'s)'], ['https:\t//example.com', 'a tab between the colon and the slashes'],
   ['//example.com/a.png', '//host'], ['\\\\example.com/a.png', '\\\\host'], ['/\\example.com/a.png', '/\\host'], ['\\/example.com', '\\/host'],
   ['/\t/example.com', '/\\t/host (the guide\'s)'], ['/\n/example.com', '/\\n/host'], ['  //example.com', '//host after white space'],
+  ['https://:80/x', 'https://:port, no host'], ['https://@/x', 'https://@, no host'], ['https://user@/x', 'userinfo and no host'], ['https://user@:80/x', 'userinfo, a port and no host'], ['https://user@\t/x', 'userinfo and a host of dropped characters'],
+  ['blob://example.com/1', 'blob: with two slashes and a host (only the allow-list refuses it)'], ['file://example.com/a.png', 'file: with two slashes and a host (only the allow-list refuses it)'], ['file:///a.png', 'file:///'],
   [':a.png', 'a colon with no scheme before it'], ['a:b.png', 'a one-letter scheme'],
 ];
 
@@ -52,7 +56,7 @@ await test('media: a data: URL megabytes long is not read past its scheme', asyn
   const t0 = performance.now();
   for (let n = 0; n < 200; n++) mediaUrl(big);
   const each = (performance.now() - t0) / 200;
-  eq(mediaUrl(big) === big, true, 'kept, the same string (not a copy)');
+  eq(mediaUrl(big) === big, true, 'kept, the same text');
   eq(each < 0.5, true, `each check is far under a scan of 4 MB (${each.toFixed(3)} ms)`);
   eq(mediaUrl(' ' + big) === big, true, 'trimmed, the same text (=== compares strings by content; that it is a copy is the header\'s claim, not observable)');
   eq(mediaUrl(' ' + big)?.length, big.length, 'of the same length');
