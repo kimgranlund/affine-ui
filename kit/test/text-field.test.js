@@ -1,6 +1,7 @@
 import { settled } from '../core/signals.js';
 import { html } from '../core/html.js';
 import { UITextElement } from '../components/text-field/text-field.js';
+import { define } from '../core/element.js';
 import { stage, eq, test, mount, soon, drive, form, data, key, textOf, press, shape, textPart, submitsOf, typed, changesOn, userInvalid, task } from './harness.js';
 
 const TEXTS = [['ui-input', 'textbox', ''], ['ui-number', 'spinbutton', ''], ['ui-textarea', 'textbox', '']];
@@ -679,4 +680,58 @@ await test('ui-input, ui-number, ui-textarea: a page rule `:focus-visible { outl
     eq(rows.map((r) => r.slice(0, 4)), [['ui-input', true, true, 'none'], ['ui-number', true, true, 'none'], ['ui-textarea', true, true, 'none']], 'keyboard focus is in the text part, which draws no outline whatever the page says');
     eq(rows.map((r) => [r[4], r[5]]), [['solid', '2px'], ['solid', '2px'], ['solid', '2px']], 'the control draws its own ring');
   } finally { rule.remove(); }
+});
+
+// L-089: the seam between the value and the text (textFor, valueFor). The default is the identity, so every text control reads and writes as before;
+// a subclass that overrides the pair shows one thing and holds another. t-upper shows its value in capitals and gives the lower case of its text.
+class TUpper extends UITextElement {
+  static parts = { text: { tag: 'span', at: 'end', attrs: { role: 'textbox' } } };
+  textFor(value) { return value.toUpperCase(); }
+  valueFor(text) { return text.toLowerCase(); }
+}
+define('t-upper', TUpper);
+
+await test('UITextElement: the default seam is the identity: the part shows the value as written, typing gives the text as the value', async () => {
+  const f = await mount('<form><t-text name="n" value="Ab"></t-text></form>');
+  const el = f.firstElementChild, part = textPart(el);
+  eq([el.textFor('Ab c'), el.valueFor('Ab c'), el.textFor(''), el.valueFor('')], ['Ab c', 'Ab c', '', ''], 'both are the identity');
+  eq([el.value, part.textContent, new FormData(f).get('n')], ['Ab', 'Ab', 'Ab'], 'the attribute: value, text and form value are one');
+  const seen = [];
+  el.addEventListener('beforechange', (e) => seen.push(e.detail.value));
+  await typed(el, 'Cd');
+  eq([el.value, part.textContent, seen], ['AbCd', 'AbCd', ['AbC', 'AbCd']], 'typing: the value is the text, in the detail too');
+  el.value = 'xY';
+  await settled();
+  eq([part.textContent, new FormData(f).get('n')], ['xY', 'xY'], 'a write shows as written');
+  f.reset();
+  await settled();
+  eq([el.value, part.textContent], ['Ab', 'Ab'], 'a reset');
+});
+
+await test('UITextElement: a subclass seam: the part shows textFor(value), typing proposes valueFor(text), and the form, the detail and the events carry the value', async () => {
+  const f = await mount('<form><t-upper name="n" value="ab"></t-upper></form>');
+  const el = f.firstElementChild, part = textPart(el);
+  eq([el.value, part.textContent, new FormData(f).get('n')], ['ab', 'AB', 'ab'], 'the attribute: the value, shown as its text; the form gets the value');
+  const seen = [], inputs = [];
+  el.addEventListener('beforechange', (e) => seen.push([e.detail.value, e.detail.previous]));
+  el.addEventListener('input', () => inputs.push(el.value));
+  await typed(el, 'c');
+  eq([el.value, part.textContent, seen, inputs, new FormData(f).get('n')], ['abc', 'ABc', [['abc', 'ab']], ['abc'], 'abc'], 'typed: the value is valueFor(text); the part keeps what was typed, since it gives that value');
+  await typed(el, 'C');
+  eq([el.value, part.textContent, seen.length, inputs], ['abcc', 'ABcC', 2, ['abc', 'abcc']], 'each new value is proposed once');
+  el.value = 'xy';
+  await settled();
+  eq([part.textContent, new FormData(f).get('n')], ['XY', 'xy'], 'a page write shows textFor(value)');
+  el.addEventListener('beforechange', (e) => e.preventDefault(), { once: true });
+  await typed(el, 'z');
+  eq([el.value, part.textContent], ['xy', 'XY'], 'a refused edit puts textFor(value) back');
+  eq(el.setValue('q'), true, 'setValue');
+  await settled();
+  eq([el.value, part.textContent, seen.at(-1)], ['q', 'Q', ['q', 'xy']], 'setValue proposes the value as given, and the part shows its text');
+  f.reset();
+  await settled();
+  eq([el.value, part.textContent], ['ab', 'AB'], 'a reset returns to the attribute, shown as its text');
+  el.formStateRestoreCallback('pq');
+  await settled();
+  eq([el.value, part.textContent], ['pq', 'PQ'], 'a restored value is shown as its text');
 });

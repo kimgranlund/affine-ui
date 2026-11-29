@@ -11,6 +11,11 @@
  * anything else typed is kept and is invalid (badInput for text that is no date, rangeUnderflow and rangeOverflow outside the limits),
  * and shows nothing chosen in the calendar. The calendar always shows the text: this element writes the calendar's value, min, max and week-start
  * as attributes, never as properties (the calendar may be defined later), and never reads the calendar back.
+ * With mode="time" the clock follows the nearest lang (D87): a locale on the 12-hour clock (en, ko, hi) shows and takes h:mm and its day period
+ * (9:30 PM; 오후 9:30), and takes ISO hh:mm too; any other shows and takes hh:mm. The value is ISO hh:mm on the 24-hour clock in every locale,
+ * through UITextElement's seam (textFor, valueFor): the property, the form value, the beforechange detail and the agent read 21:30, a page's or an
+ * agent's 21:30 (or 9:30 PM) shows as 9:30 PM, and text that reads as no time is the value as it is (badInput). min and max are ISO hh:mm.
+ * Datetime keeps its 24-hour text, yyyy-mm-ddThh:mm.
  *
  * Its value changes through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
  *   typing, paste, drop, composition, setValue(), clear()   as in ui-input (reason `input-change` or `imperative`).
@@ -41,9 +46,78 @@ import { parseISO } from '../calendar/calendar.js';
 
 /** `HH:mm` on the 24-hour clock as minutes since midnight, else null. @param {string} text @returns {number | null} */
 const parseTime = (text) => { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(text); return m ? +m[1] * 60 + +m[2] : null; };
-/** The date and the time of a value in a mode: each a number or null (null also when the mode has no such part); `ok` is false when the text is not that mode's form. @param {string} mode @param {string} text */
-const split = (mode, text) => {
-  if (mode === 'time') { const t = parseTime(text); return { ok: t !== null, date: null, time: t }; }
+/** Minutes since midnight as ISO `HH:mm`. @param {number} t */
+const iso = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+
+/**
+ * The clock of a locale (D87, L-089): `twelve` where its hour cycle is h11 or h12, with its two day periods, whether the period comes first
+ * (ko: 오후 9:30) and the literal between the hour and the minute. Read from Intl.DateTimeFormat with an hour in the format, since resolvedOptions()
+ * names no hourCycle without one. @typedef {{ twelve: boolean, cycle: string, am: string, pm: string, first: boolean, sep: string }} Clock
+ */
+/** @type {Map<string, Clock>} */
+const clocks = new Map();
+/** @param {string} lang @returns {Clock} */
+const clockFor = (lang) => {
+  let clock = clocks.get(lang);
+  if (clock) return clock;
+  const options = /** @type {Intl.DateTimeFormatOptions} */ ({ hour: 'numeric', minute: '2-digit', timeZone: 'UTC', numberingSystem: 'latn' });
+  let format;
+  // A malformed lang (en_US) throws: the page's default locale then, as for no lang at all.
+  try { format = new Intl.DateTimeFormat(lang || undefined, options); } catch { format = new Intl.DateTimeFormat(undefined, options); }
+  const cycle = format.resolvedOptions().hourCycle ?? 'h23';
+  const pm = format.formatToParts(Date.UTC(2026, 0, 1, 21, 5)), am = format.formatToParts(Date.UTC(2026, 0, 1, 9, 5));
+  const at = (/** @type {Intl.DateTimeFormatPart[]} */ parts, /** @type {string} */ type) => parts.findIndex((p) => p.type === type);
+  const hour = at(pm, 'hour'), period = at(pm, 'dayPeriod');
+  const sep = (pm[hour + 1]?.type === 'literal' ? pm[hour + 1].value.trim() : '') || ':';
+  const twelve = (cycle === 'h11' || cycle === 'h12') && period >= 0;
+  clock = { twelve, cycle, am: twelve ? am[at(am, 'dayPeriod')]?.value ?? 'AM' : 'AM', pm: twelve ? pm[period].value : 'PM', first: twelve && period < hour, sep };
+  clocks.set(lang, clock);
+  return clock;
+};
+/** A period's text for matching: lower case, with no dots or spaces (p.m., PM and pm are one). @param {string} text */
+const norm = (text) => text.toLowerCase().replace(/[.\s]/gu, '');
+/** Escapes a literal for a RegExp. @param {string} text */
+const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * A time as a person types it in a clock: minutes since midnight and where its hour, minute and period sit in the text ([start, end]), else null.
+ * Every clock takes ISO `HH:mm`; a twelve-hour clock also takes its own form, h:mm (or hh:mm) and a period before or after (its own words,
+ * or am and pm, any case, dots and spaces ignored; a or p alone too), the hour 1 to 12 (0 to 11 on h11).
+ * @param {string} text @param {Clock} clock
+ * @returns {{ t: number, hour: number[], minute: number[], period: number[] | null } | null}
+ */
+const readTime = (text, clock) => {
+  const m = new RegExp(`^\\s*(\\D*?)\\s*(\\d{1,2})(?::|${esc(clock.sep)})(\\d{2})\\s*(\\D*?)\\s*$`, 'du').exec(text);
+  if (!m || !m.indices) return null;
+  const [, before, hh, mm, after] = m, ix = /** @type {number[][]} */ (/** @type {unknown} */ (m.indices));
+  const h = +hh, min = +mm;
+  if (min > 59) return null;
+  const spans = { hour: ix[2], minute: ix[3] };
+  if (!before && !after) {
+    const t = parseTime(`${hh}:${mm}`);
+    return text === `${hh}:${mm}` && t !== null ? { t, ...spans, period: null } : null;
+  }
+  if (!clock.twelve || (before && after)) return null;
+  const word = norm(before || after), period = before ? ix[1] : ix[4];
+  const isAm = word === norm(clock.am) || word === 'am' || word === 'a', isPm = word === norm(clock.pm) || word === 'pm' || word === 'p';
+  if (isAm === isPm) return null;
+  const h11 = clock.cycle === 'h11';
+  if (h11 ? h > 11 : h < 1 || h > 12) return null;
+  return { t: ((h11 ? h : h % 12) + (isPm ? 12 : 0)) * 60 + min, ...spans, period };
+};
+/** Minutes since midnight in a clock's own form: h:mm and its period on a twelve-hour clock (a plain space between), else ISO HH:mm. @param {number} t @param {Clock} clock */
+const writeTime = (t, clock) => {
+  if (!clock.twelve) return iso(t);
+  const h = Math.floor(t / 60), shown = clock.cycle === 'h11' ? h % 12 : h % 12 || 12, period = h < 12 ? clock.am : clock.pm;
+  const time = `${shown}${clock.sep}${String(t % 60).padStart(2, '0')}`;
+  return clock.first ? `${period} ${time}` : `${time} ${period}`;
+};
+/** The form a clock takes, for a message: "h:mm AM or PM" (in its own words and order), else "hh:mm". @param {Clock} clock */
+const formOf = (clock) => (clock.twelve ? (clock.first ? `${clock.am} or ${clock.pm} h${clock.sep}mm` : `h${clock.sep}mm ${clock.am} or ${clock.pm}`) : 'hh:mm');
+
+/** The date and the time of a value in a mode: each a number or null (null also when the mode has no such part); `ok` is false when the text is not that mode's form. A time alone is read in the clock. @param {string} mode @param {string} text @param {Clock} clock */
+const split = (mode, text, clock) => {
+  if (mode === 'time') { const t = readTime(text, clock)?.t ?? null; return { ok: t !== null, date: null, time: t }; }
   if (mode === 'datetime') {
     const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(text);
     const d = m ? parseISO(m[1]) : null, t = m ? parseTime(m[2]) : null;
@@ -93,6 +167,35 @@ export class UIDatePicker extends UITextElement {
   set open(value) { if (!value) this.#open.value = false; else if (this.#canOpen) this.#open.value = true; }
   /** Editable, and has a calendar to show: a time-only picker never opens. */
   get #canOpen() { return this.editable && /** @type {any} */ (this).mode !== 'time'; }
+  /** The clock of the nearest lang (the element's own, an ancestor's, the root's): twelve-hour where that locale uses it (D87). */
+  get #clock() { return clockFor(this.closest('[lang]')?.getAttribute('lang') ?? ''); }
+
+  /** The seam of UITextElement (text-field.js): in mode time a value in ISO HH:mm shows in the locale's clock (21:30 is 9:30 PM in en); anything else shows as it is. @param {string} value */
+  textFor(value) {
+    if (/** @type {any} */ (this).mode !== 'time') return value;
+    const t = parseTime(value);
+    return t === null ? value : writeTime(t, this.#clock);
+  }
+
+  /** The seam: in mode time a text that reads as a time in the locale's clock (or ISO) gives ISO HH:mm; other text is the value as it is (and invalid). @param {string} text */
+  valueFor(text) {
+    if (/** @type {any} */ (this).mode !== 'time') return text;
+    const read = readTime(text, this.#clock);
+    return read ? iso(read.t) : text;
+  }
+
+  /** A value written in the locale's form (el.value = '9:30 PM', or a value attribute) is kept as ISO; so is one written before mode time was read. @param {string} name @param {unknown} value @param {unknown} before */
+  changed(name, value, before) {
+    const self = /** @type {any} */ (this);
+    if ((name === 'value' || name === 'mode') && typeof self.value === 'string') {
+      const iso = this.valueFor(self.value);
+      if (iso !== self.value) { self.value = iso; if (name === 'value') return; }
+    }
+    super.changed(name, value, before);
+  }
+
+  /** An action: as UITextElement's, the value read through the seam first, so an agent's 9:30 PM is 21:30. @param {string | number} value */
+  setValue(value) { return super.setValue(this.valueFor(String(value ?? ''))); }
 
   problem() {
     const found = super.problem();
@@ -100,12 +203,12 @@ export class UIDatePicker extends UITextElement {
     const self = /** @type {any} */ (this), value = self.value;
     if (value === '') return null;
     const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
-    const mode = self.mode, parts = split(mode, value);
-    if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? 'Please enter a time as hh:mm.' : mode === 'datetime' ? 'Please enter a date and time as yyyy-mm-ddThh:mm.' : 'Please enter a date as yyyy-mm-dd.', anchor };
+    const mode = self.mode, clock = this.#clock, parts = split(mode, value, clock);
+    if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? `Please enter a time as ${formOf(clock)}.` : mode === 'datetime' ? 'Please enter a date and time as yyyy-mm-ddThh:mm.' : 'Please enter a date as yyyy-mm-dd.', anchor };
     if (mode === 'time') {
       const lo = parseTime(self.min), hi = parseTime(self.max);
-      if (lo !== null && parts.time < lo) return { flags: { rangeUnderflow: true }, message: `Please choose ${self.min} or a later time.`, anchor };
-      if (hi !== null && parts.time > hi) return { flags: { rangeOverflow: true }, message: `Please choose ${self.max} or an earlier time.`, anchor };
+      if (lo !== null && parts.time < lo) return { flags: { rangeUnderflow: true }, message: `Please choose ${writeTime(lo, clock)} or a later time.`, anchor };
+      if (hi !== null && parts.time > hi) return { flags: { rangeOverflow: true }, message: `Please choose ${writeTime(hi, clock)} or an earlier time.`, anchor };
       return null;
     }
     const n = parts.date, lo = parseISO(dateOf(mode, self.min) ?? ''), hi = parseISO(dateOf(mode, self.max) ?? '');
@@ -128,20 +231,40 @@ export class UIDatePicker extends UITextElement {
     this.#open.value = true;
   }
 
-  /** Time only: Up and Down move the part the caret is in, the hour (caret before the colon) or the minute, by one, wrapping inside its own part as a time input does; an empty or invalid text becomes 00:00. @param {number} by @param {Event} event */
+  /**
+   * Time only: Up and Down move the part of the time the caret is in (the nearest, between them) by one, as a time input does: the hour wraps
+   * inside its clock (1 to 12 inside its period on a twelve-hour clock, so 11 AM goes to 12 AM; 0 to 23 else), the minute inside 0 to 59, and the
+   * period, a part of its own, turns AM to PM and back. The text is then written in the clock's own form (21:30 typed in en becomes 9:31 PM), the caret
+   * in the same part; an empty or invalid text becomes midnight (12:00 AM, or 00:00). @param {number} by @param {Event} event
+   */
   #step(by, event) {
     if (!this.editable) return;
-    const part = this.textPart, text = /** @type {any} */ (this).value, t = parseTime(text);
-    const sel = getSelection(), at = sel && sel.anchorNode && part.contains(sel.anchorNode) ? sel.anchorOffset : 0;
-    let next = '00:00';
-    if (t !== null) {
-      let h = Math.floor(t / 60), m = t % 60;
-      if (at <= 2) h = (h + by + 24) % 24; else m = (m + by + 60) % 60;
-      next = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    const clock = this.#clock, part = this.textPart, read = readTime(part.textContent ?? '', clock);
+    // The caret as a character offset: an anchor on the part itself (focus() puts it there, after the text node) counts in child nodes.
+    const sel = getSelection(), node0 = sel?.anchorNode, length = part.textContent?.length ?? 0;
+    const at = !sel || !node0 || !part.contains(node0) ? 0 : node0 === part ? (sel.anchorOffset >= part.childNodes.length ? length : 0) : sel.anchorOffset;
+    /** @param {NonNullable<typeof read>} r */
+    const nearest = (r) => {
+      const far = (/** @type {number[]} */ [s, e]) => (at < s ? s - at : at > e ? at - e : 0);
+      return /** @type {const} */ (['hour', 'minute', 'period']).filter((k) => r[k]).reduce((best, k) => (far(/** @type {number[]} */ (r[k])) < far(/** @type {number[]} */ (r[best])) ? k : best));
+    };
+    const which = read ? nearest(read) : 'hour';
+    let t = 0;
+    if (read) {
+      const h = Math.floor(read.t / 60), m = read.t % 60;
+      if (which === 'period') t = (read.t + 720) % 1440;
+      else if (which === 'minute') t = h * 60 + (m + by + 60) % 60;
+      else if (clock.twelve) { const half = h >= 12 ? 12 : 0; t = (half + (h - half + by + 12) % 12) * 60 + m; }
+      else t = ((h + by + 24) % 24) * 60 + m;
     }
-    this.proposeText(next, { reason: 'input-change', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: next } });
-    const node = part.firstChild;
-    if (node && sel) sel.collapse(node, Math.min(at, node.textContent?.length ?? 0));
+    // The value is ISO; the text the base then shows for it is the clock's (textFor).
+    const next = iso(t), shown = writeTime(t, clock);
+    this.proposeText(next, { reason: 'input-change', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: shown } });
+    // The caret stays in the part it was in, as far into it as it was.
+    const node = part.firstChild, now = readTime(part.textContent ?? '', clock);
+    if (!node || !sel || !now) return;
+    const was = read?.[which] ?? [0, 0], span = /** @type {number[]} */ (now[which] ?? now.hour);
+    sel.collapse(node, Math.min(span[0] + Math.max(at - was[0], 0), span[1]));
   }
 
   #focusCalendar() { /** @type {any} */ (this.calendar).focus?.(); }
@@ -241,6 +364,12 @@ export class UIDatePicker extends UITextElement {
     });
     this.listen(this, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === this.#held) this.#held = ''; });
     this.listen(part, 'blur', () => { this.#held = ''; });
+    // Time: a time typed in another form it takes (21:30 in en) is shown in the locale's own once focus leaves; the value is the same, so nothing fires.
+    this.listen(part, 'focusout', () => {
+      if (self.mode !== 'time') return;
+      const text = part.textContent ?? '', shown = this.textFor(self.value);
+      if (text !== shown && this.valueFor(text) === self.value && part.childNodes.length <= 1) part.textContent = shown;
+    });
     this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.defaultPrevented || this.isDisabled || event.isComposing || event.keyCode === 229) return;
       if (event.ctrlKey || event.metaKey) return;

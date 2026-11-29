@@ -17,6 +17,12 @@
  *   - aria-disabled, aria-readonly, aria-required, aria-invalid and (for a textbox) aria-placeholder follow
  *     the element's state; `data-placeholder` holds the placeholder text for a stylesheet's ::before.
  * A subclass starts its own work in connected(): the part exists by then. It must not override setup().
+ * The value and the text (the seam, L-089): `textFor(value)` is what the part shows for a value, `valueFor(text)` the value a text in the part
+ * gives; both are the identity here, so the value is the text. A subclass may override the two (ui-date-picker shows 9:30 PM for 21:30 in an en
+ * page), keeping valueFor(textFor(v)) === v. Every move between them goes through the pair: a write of the value (property, attribute, reset,
+ * restore, setValue) shows textFor(value) in the part, unless the part already holds a text whose valueFor is that value (so what the user typed
+ * stays while it means the same); typing, paste, drop and composition propose valueFor(the part's text). So the form value, the beforechange
+ * detail, the events and the agent all carry the value. Typing and paste stop at maxlength by the part's text; tooLong and tooShort count the value.
  *
  * Props: name, disabled, required (from UIFormElement); value (a property only, never written to an attribute);
  * defaultValue (the `value` attribute: what a reset returns to, and what value shows until it is written);
@@ -236,6 +242,12 @@ export class UITextElement extends UIFormElement {
   /** The part that is typed into. @returns {HTMLElement} */
   get textPart() { return /** @type {HTMLElement} */ (this.ensurePart('text')); }
 
+  /** What the part shows for a value (the seam, above): the value itself here; a subclass may format it. @param {string} value @returns {string} */
+  textFor(value) { return value; }
+
+  /** The value a text in the part gives (the seam): the text itself here; a subclass may parse it, returning the text as it is when it reads no value. @param {string} text @returns {string} */
+  valueFor(text) { return text; }
+
   /** True while the user may type: not disabled, not readonly. */
   get editable() { return !this.isDisabled && !(/** @type {any} */ (this).readonly); }
 
@@ -319,10 +331,13 @@ export class UITextElement extends UIFormElement {
     if (this.#composing) return;
     const value = /** @type {any} */ (this).value;
     // A single-line part must hold its value as one text node and nothing else: a line break or an element that reached it (a drop, execCommand, a script) goes.
-    if (this.#multiline ? this.#read() === value : oneLine(part, value)) return;
-    part.textContent = value;
+    // A part whose text already gives the value is left as it is (the identity seam: its text is the value), so what the user typed stays while it means the same.
+    const shown = part.textContent ?? '';
+    if (this.#multiline ? this.valueFor(this.#read()) === value : oneLine(part, shown) && this.valueFor(shown) === value) return;
+    const text = this.textFor(value);
+    part.textContent = text;
     // A value that ends in a line break needs a closing <br>, or the empty last line would not show.
-    if (this.#multiline && value.endsWith('\n')) part.append(document.createElement('br'));
+    if (this.#multiline && text.endsWith('\n')) part.append(document.createElement('br'));
     if (document.activeElement === part) caretToEnd(part);
   }
 
@@ -521,7 +536,7 @@ export class UITextElement extends UIFormElement {
       event.stopPropagation();
       this.#scripted = false;
       const init = { inputType: event.inputType, data: event.data, isComposing: event.isComposing };
-      const next = this.#read();
+      const next = this.valueFor(this.#read());
       if (next === self.value) {
         // No new value (Firefox's last input after compositionend, or the rest of a multi-line paste): re-announced, with no beforechange.
         // Not after a refusal in this task: the browser's remaining inputs of that edit have nothing left to announce.
@@ -586,6 +601,7 @@ export class UITextElement extends UIFormElement {
       this.#scripted = false;
       let next = scripted ? self.value : this.#read();
       if (next.length > self.maxlength) next = next.slice(0, self.maxlength);
+      if (!scripted) next = this.valueFor(next);
       if (next !== self.value) this.proposeText(next, { reason: 'input-change', event, cancelable: false, announce: 'none' });
       this.#sync();
     });

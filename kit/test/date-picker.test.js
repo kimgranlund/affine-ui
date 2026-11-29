@@ -407,7 +407,7 @@ await test('ui-date-picker: under dir=rtl the calendar is the mirror of ltr\'s: 
 });
 
 // L-083: time. A2UI's DateTimeInput (enableDate, enableTime) is `mode`: date, datetime or time.
-await test('ui-date-picker: mode datetime and time: the text is yyyy-mm-ddThh:mm or hh:mm on the 24-hour clock, or invalid; the calendar shows the date part', async () => {
+await test('ui-date-picker: mode datetime and time: the text is yyyy-mm-ddThh:mm or ISO hh:mm (taken in every locale, en here), or invalid; the calendar shows the date part', async () => {
   const f = await mount(`<div lang="en" id="m">${picker(' mode="datetime" value="2026-11-18T09:30" min="2026-11-10" max="2026-11-20"')}${picker(' mode="time" value="09:30" min="08:00" max="17:00"')}</div>`);
   const [dt, tm] = f.querySelectorAll('ui-date-picker');
   const flags = (el) => { const v = el.validity; return ['badInput', 'rangeUnderflow', 'rangeOverflow', 'valueMissing'].filter((k) => v[k]); };
@@ -445,8 +445,8 @@ await test('ui-date-picker: mode datetime: choosing a day keeps the time typed, 
   eq([t.open, isOpen(t), t.hasAttribute('data-open')], [false, false, false], 'time: never opens');
 });
 
-await test('ui-date-picker: mode time: Up and Down step the hour before the colon and the minute after it, wrapping inside the part, one change each; empty becomes 00:00', async () => {
-  const f = await mount(`<form lang="en">${picker(' mode="time" value="09:30"')}${picker(' mode="time" value="23:59" id="w"')}${picker(' mode="time"  id="e"')}</form>`);
+await test('ui-date-picker: mode time on the 24-hour clock (lang en-GB): Up and Down step the hour before the colon and the minute after it, wrapping inside the part, one change each; empty becomes 00:00', async () => {
+  const f = await mount(`<form lang="en-GB">${picker(' mode="time" value="09:30"')}${picker(' mode="time" value="23:59" id="w"')}${picker(' mode="time"  id="e"')}</form>`);
   const [el, w, e] = f.querySelectorAll('ui-date-picker');
   const log = heard(el);
   el.focus();
@@ -480,5 +480,108 @@ await test('ui-date-picker: mode time: geometry at 10, 14 and 22px is the date b
     const el = root.firstElementChild, part = textOf(el), b = el.getBoundingClientRect();
     near(b.height, H, `${F}px: H`);
     near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, E, `${F}px: text half the height in`);
+  }
+});
+
+// L-089: the time follows the locale (D87): the 12-hour clock with AM and PM where the nearest lang uses it; the value ISO on the 24-hour clock (UITextElement's seam).
+await test('ui-date-picker: mode time follows the nearest lang: en shows h:mm AM or PM and takes it and ISO hh:mm, en-GB and de take hh:mm alone, ko puts the period first; the value is ISO', async () => {
+  const tp = (name, attrs) => `<ui-date-picker aria-label="When" name="${name}" mode="time"${attrs}></ui-date-picker>`;
+  const f = await form(`<div lang="en">${tp('d', ' value="21:30" min="08:00" max="22:00"')}<div lang="de">${tp('de', ' value="9:30 PM"')}</div></div><div lang="ko">${tp('ko', ' value="21:30"')}</div><div lang="en-GB">${tp('gb', ' value="9:30 PM"')}</div>`);
+  const [en, de, ko, gb] = f.querySelectorAll('ui-date-picker');
+  const flags = (el) => { const v = el.validity; return ['badInput', 'rangeUnderflow', 'rangeOverflow', 'valueMissing'].filter((k) => v[k]); };
+  eq([en.value, textOf(en).textContent, flags(en), data(f).d], ['21:30', '9:30 PM', [], '21:30'], 'en: the attribute\'s 21:30 is the value and shows as 9:30 PM');
+  eq([de.value, flags(de), gb.value, flags(gb)], ['9:30 PM', ['badInput'], '9:30 PM', ['badInput']], 'de, the nearest lang, and en-GB take no period: the text is the value, invalid');
+  eq([ko.value, textOf(ko).textContent, flags(ko)], ['21:30', '오후 9:30', []], 'ko: the period first');
+  for (const [write, value, shown, want] of [['9:30 pm', '21:30', '9:30 PM', []], ['9:30PM', '21:30', '9:30 PM', []], ['09:30 a', '09:30', '9:30 AM', []], ['12:00 AM', '00:00', '12:00 AM', ['rangeUnderflow']], ['12:00 PM', '12:00', '12:00 PM', []], ['10:30 PM', '22:30', '10:30 PM', ['rangeOverflow']], ['9:30', '9:30', '9:30', ['badInput']], ['13:00 PM', '13:00 PM', '13:00 PM', ['badInput']], ['0:30 AM', '0:30 AM', '0:30 AM', ['badInput']], ['AM 9:30 PM', 'AM 9:30 PM', 'AM 9:30 PM', ['badInput']]]) {
+    en.value = write; await settled();
+    eq([en.value, textOf(en).textContent, flags(en), data(f).d], [value, shown, want, value], `en: a write of ${JSON.stringify(write)}`);
+  }
+  en.value = '22:30'; await settled();
+  eq(en.validationMessage.includes('10:00 PM'), true, `the limit is named in the locale's form (${en.validationMessage})`);
+  gb.value = '21:30'; await settled();
+  eq([textOf(gb).textContent, flags(gb), data(f).gb], ['21:30', [], '21:30'], 'en-GB: hh:mm');
+  const g = await form(`<div lang="en">${tp('r', ' value="9:30 AM"')}</div>`), r = g.querySelector('ui-date-picker');
+  r.value = '13:15'; await settled();
+  g.reset(); await settled();
+  eq([r.value, textOf(r).textContent], ['09:30', '9:30 AM'], 'a reset returns to the attribute, kept as ISO and shown in the clock');
+});
+
+await test('ui-date-picker: mode time in en: typing, an agent\'s setValue and beforechange carry ISO; a time typed as 21:30 stays while typing and shows as 9:30 PM when focus leaves', async () => {
+  const f = await form(`<div lang="en">${picker(' mode="time"')}</div>`);
+  const el = f.querySelector('ui-date-picker'), log = heard(el), seen = [];
+  el.addEventListener('beforechange', (e) => seen.push([e.detail.value, e.detail.reason]));
+  el.focus();
+  await drive([{ type: '7:05 pm' }]);
+  await settled();
+  eq([el.value, textOf(el).textContent, data(f).d, seen.at(-1)], ['19:05', '7:05 pm', '19:05', ['19:05', 'input-change']], 'typed: the value and the detail are ISO, the text stays as typed');
+  el.select();
+  await drive([{ type: '21:30' }]);
+  await settled();
+  eq([el.value, textOf(el).textContent], ['21:30', '21:30'], 'typed as ISO: kept while typing');
+  log.length = 0;
+  textOf(el).blur();
+  await settled();
+  eq([textOf(el).textContent, el.value, log.map((l) => l[0])], ['9:30 PM', '21:30', ['change']], 'focus left: one change for the edit, and the text shows the clock\'s form');
+  seen.length = 0;
+  eq(el.setValue('8:00 AM'), true, 'setValue in the locale\'s form');
+  await settled();
+  eq([el.value, textOf(el).textContent, seen], ['08:00', '8:00 AM', [['08:00', 'imperative']]], 'an agent\'s 8:00 AM is 08:00');
+  el.value = '';
+  await settled();
+  eq(textOf(el).textContent, '', 'empty');
+});
+
+await test('ui-date-picker: mode time on the 12-hour clock (lang en): Up and Down step the hour inside its period, the minute, and AM and PM as a part of their own; the value is ISO, the text the locale\'s', async () => {
+  const f = await mount(`<form lang="en">${picker(' mode="time" value="9:30 AM"')}${picker(' mode="time" value="11:15 AM" id="h"')}${picker(' mode="time" id="i"')}${picker(' mode="time" id="e"')}</form>`);
+  const [el, h, i, e] = f.querySelectorAll('ui-date-picker');
+  const log = heard(el), seen = [];
+  el.addEventListener('beforechange', (ev) => seen.push(ev.detail.value));
+  const at = (p, n) => getSelection().collapse(textOf(p).firstChild, n);
+  const shown = (p) => textOf(p).textContent;
+  el.focus(); at(el, 0);
+  await keys('ArrowUp');
+  eq([el.value, shown(el), log.map((l) => l[0]), seen, getSelection().anchorOffset], ['10:30', '10:30 AM', ['beforechange', 'input', 'change'], ['10:30'], 0], 'Up at the hour: the value and the detail ISO, the caret stays');
+  at(el, 8);
+  await keys('ArrowUp');
+  eq([el.value, shown(el), getSelection().anchorOffset >= 6], ['22:30', '10:30 PM', true], 'Up on the period: PM, the caret still on it');
+  await keys('ArrowDown');
+  eq(shown(el), '10:30 AM', 'Down on the period: AM');
+  await keys('ArrowDown');
+  eq(shown(el), '10:30 PM', 'and Down again: PM, each key turns it');
+  at(el, 4);
+  await keys('ArrowDown');
+  eq([el.value, shown(el)], ['22:29', '10:29 PM'], 'Down at the minute');
+  h.focus(); at(h, 1);
+  await keys('ArrowUp');
+  eq([h.value, shown(h)], ['00:15', '12:15 AM'], '11 AM up is 12 AM: the hour wraps inside its period');
+  at(h, 1);
+  await keys('ArrowUp');
+  eq(shown(h), '1:15 AM', '12 AM up is 1 AM');
+  at(h, 0);
+  await keys('ArrowDown', 'ArrowDown');
+  eq(shown(h), '11:15 AM', 'down past 12 back to 11, still AM');
+  i.focus();
+  await drive([{ type: '21:30' }]);
+  await settled();
+  at(i, 4);
+  await keys('ArrowUp');
+  eq([i.value, shown(i), getSelection().anchorOffset], ['21:31', '9:31 PM', 3], 'a time typed as 21:30 is stepped and shown in the locale\'s form, the caret as far into the minute');
+  el.value = '09:30'; await settled();
+  el.focus(); // from another picker: focus() puts the caret at the end, on the part element in some engines, in the text node in others
+  await keys('ArrowUp');
+  eq([el.value, shown(el)], ['21:30', '9:30 PM'], 'a caret at the end, on the part itself, is on the period');
+  e.focus();
+  await keys('ArrowUp');
+  eq([e.value, shown(e), isOpen(e)], ['00:00', '12:00 AM', false], 'empty becomes midnight in the locale\'s form, and nothing opens');
+});
+
+await test('ui-date-picker: mode time: a 12-hour time widens a box its content sizes by the measure of its longer text, and no more', async () => {
+  for (const F of [10, 14, 22]) {
+    const root = await mount(`<div class="scope" style="font-size:${F}px; display: flex; flex-direction: column; align-items: start"><div lang="en">${picker(' mode="time" value="12:45 PM"')}</div><div lang="en-GB">${picker(' mode="time" value="12:45"')}</div></div>`);
+    const [wide, narrow] = root.querySelectorAll('ui-date-picker');
+    const measure = (el) => { const r = document.createRange(); r.selectNodeContents(textOf(el)); return r.getBoundingClientRect().width; };
+    const dw = wide.getBoundingClientRect().width - narrow.getBoundingClientRect().width, dt = measure(wide) - measure(narrow);
+    eq(dt > 0, true, `${F}px: the 12-hour text is longer`);
+    if (!(Math.abs(dw - dt) <= 0.05)) throw new Error(`${F}px: the box widens by the text's measure: ${dw} against ${dt}`);
   }
 });

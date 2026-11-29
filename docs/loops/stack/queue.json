@@ -2535,14 +2535,25 @@
       "title": "The date picker's time follows the locale (D87)",
       "files": [
         "kit/components/date-picker",
-        "kit/test/date-picker.test.js"
+        "kit/test/date-picker.test.js",
+        "kit/components/text-field",
+        "kit/test/text-field.test.js",
+        "demo/index.html"
       ],
       "after": [
         "L-087",
         "L-088"
       ],
-      "state": "queued",
-      "asked": "2026-11-28T21:20:02Z"
+      "state": "done",
+      "asked": "2026-11-28T21:20:02Z",
+      "base": "415d100",
+      "started": "2026-11-28T23:05:23Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-29T00:32:30Z",
+      "checked": "static",
+      "commit": "3546ec7"
     },
     {
       "id": "L-090",
