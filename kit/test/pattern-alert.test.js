@@ -23,12 +23,12 @@ const colorIn = (at, value) => { const i = document.createElement('i'); i.style.
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern alert at ${f}px: padding --surface-padding from the outer edge, the icon --gutter before the body, radius --surface-radius, heading --text-title / --line-title / 600, description right under it`, async () => {
+  await test(`pattern alert at ${f}px: padding --surface-padding from the outer edge, the icon 2F square, the alert's padding before the body, radius --surface-radius, heading --text-title / --line-title / 600, description right under it`, async () => {
     await mount(markup(f));
     const scope = $('a').parentElement, box = $('a').getBoundingClientRect(), r = (id) => $(id).getBoundingClientRect(), st = getComputedStyle($('a')), hs = getComputedStyle($('h'));
     near(r('i').left - box.left, token(scope, '--surface-padding'), 'icon from the left outer edge');
     near(r('i').top - box.top, token(scope, '--surface-padding'), 'icon from the top outer edge');
-    near(r('b').left - r('i').right, token(scope, '--gutter'), 'icon to body');
+    near(r('b').left - r('i').right, token(scope, '--surface-padding') - token(scope, '--border'), 'icon to body: the padding inside the border');
     near(box.bottom - r('d').bottom, token(scope, '--surface-padding'), 'description from the bottom outer edge');
     near(parseFloat(st.borderTopLeftRadius), token(scope, '--surface-radius'), 'radius');
     near(parseFloat(st.borderTopWidth), token(scope, '--border'), 'border width');
@@ -36,7 +36,9 @@ for (const f of [10, 14, 22]) {
     near(parseFloat(hs.fontSize), token(scope, '--text-title'), 'heading size');
     near(parseFloat(hs.lineHeight), token(scope, '--line-title'), 'heading line height');
     eq(hs.fontWeight, '600', 'heading weight');
-    near(r('i').width, token(scope, '--slot'), 'icon box');
+    near(r('i').width, 2 * token(scope, '--icon-sm'), 'icon box: 2F');
+    near(r('i').height, 2 * token(scope, '--icon-sm'), 'icon box height');
+    near($('i').querySelector('svg')?.getBoundingClientRect().width ?? r('i').width, r('i').width, 'the glyph fills its box');
   });
 }
 

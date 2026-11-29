@@ -1,5 +1,5 @@
 {
-  "next": 99,
+  "next": 100,
   "green": 41,
   "layers": [
     {
@@ -2800,7 +2800,7 @@
         "kit/test/pattern-alert.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-29T19:37:11Z",
       "base": "950aa4a",
       "started": "2026-11-29T19:37:20Z",
@@ -2817,6 +2817,31 @@
         ".env.example",
         "kit/core/lens.js",
         "kit/test/lens.test.js"
+      ],
+      "finished": "2026-11-29T21:51:07Z",
+      "checked": "static, pattern-alert",
+      "commit": "6c22714"
+    },
+    {
+      "id": "L-099",
+      "slug": "one-border-on-lit-materials-the-highligh",
+      "title": "One border on lit materials: the highlights are the edge, no outer ring",
+      "files": [
+        "tokens/materials",
+        "kit/test/materials.test.js",
+        "kit/test/materials-sheen.test.js",
+        "site/copy.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-11-29T20:56:00Z",
+      "base": "4b2b75e",
+      "started": "2026-11-29T20:56:00Z",
+      "before": [
+        "kit/patterns/alert/alert.css",
+        "kit/patterns/alert/alert.manifest.ts",
+        "kit/test/pattern-alert.test.js",
+        ".env.example"
       ]
     }
   ]

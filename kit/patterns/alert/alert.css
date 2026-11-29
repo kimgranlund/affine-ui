@@ -6,7 +6,8 @@
   div.alert {
     --_pattern-alert-padding: var(--pattern-alert-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
     --_pattern-alert-radius: var(--pattern-alert-radius, var(--surface-radius, 1.0625em));
-    --_pattern-alert-gap: var(--pattern-alert-gap, var(--gutter, 0.4375em));
+    --_pattern-alert-gap: var(--pattern-alert-gap, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
+    --_pattern-alert-icon-size: var(--pattern-alert-icon-size, calc(2 * var(--icon-sm, 1em)));
     --_pattern-alert-border-width: var(--pattern-alert-border-width, var(--border, 1px));
     --_pattern-alert-border-color: var(--pattern-alert-border-color, var(--relief-lifted-edge, var(--color-line, gainsboro)));
     --_pattern-alert-bg: var(--pattern-alert-bg, var(--relief-lifted-ground, var(--color-over-1, white)));
@@ -32,7 +33,9 @@
     padding: var(--_pattern-alert-padding); border: var(--_pattern-alert-border-width) solid var(--_pattern-alert-border-color);
     border-radius: var(--_pattern-alert-radius); background: var(--_pattern-alert-bg); color: var(--_pattern-alert-fg); box-shadow: var(--_pattern-alert-shadow); backdrop-filter: var(--_pattern-alert-filter); }
   div.alert[hidden] { display: none !important; }
-  div.alert > [data-part="icon"] { flex: none; }
+  /* The icon is twice the small icon (2F: 1.5 to 2 times the md icon from 10px to 22px text), its glyph filling its box, and stands off the body by the alert's own padding (the user, 2026-11-29). */
+  div.alert > [data-part="icon"] { flex: none; width: var(--_pattern-alert-icon-size); height: var(--_pattern-alert-icon-size); }
+  div.alert > ui-icon[data-part="icon"] > svg { width: 100%; height: 100%; }
   div.alert > [data-part="body"] { flex: 1; min-width: 0; }
   div.alert > [data-part="body"] > * { margin-block: 0; }
   div.alert [data-part="heading"] { display: block; margin: 0; font-size: var(--_pattern-alert-heading-font-size); line-height: var(--_pattern-alert-heading-line-height); font-weight: var(--_pattern-alert-heading-font-weight); }
